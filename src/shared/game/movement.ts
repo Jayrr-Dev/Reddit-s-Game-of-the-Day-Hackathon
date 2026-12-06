@@ -17,7 +17,7 @@ import { equipmentValue } from './equipmentCatalog.ts';
 import { taxiarchPlayerLine } from './mikhaelCampaign.ts';
 import { appendCombatHistory, recordEffects } from './combatHistory.ts';
 import { chargeGuardOf, iFramesOf, movementDiscountOf } from './skills.ts';
-import { addGuard, frostThaw } from './combatant.ts';
+import { addGuard, thawAfterPlayerAction, revealActionCloak } from './combatant.ts';
 import { hasFrontlineTrap, isTrap, summonTravel, summonsFitFormation, moveAroundFieldObjects, nearestSummonDepth, shiftSummonsWithFormation } from './fieldObjects.ts';
 import { activeRows, aloftApproachOf, fallBack, isAloft, isDeep, rowDepth, stepForward } from './battlefield.ts';
 import { canPlayCard, canPlayCardOnSelf, canReleaseWaitPlay, combatOutcome, waitSkipCost } from './combat.ts';
@@ -74,7 +74,7 @@ const withAloftApproach = (heroes: HeroUnit[], steps: number) =>
 
 /** True when a Back Step would move anyone (someone has room behind). */
 const hasRoomToFallBack = (heroes: readonly HeroUnit[]): boolean =>
-  changesRows(heroes, fallBack(heroes, BACK_STEP_ROWS));
+  changesRows(heroes, fallBack(heroes, BACK_STEP_ROWS, undefined, true));
 
 // --- REGISTRY ---
 export const MOVEMENTS: Record<MovementId, MovementDef> = {
@@ -94,19 +94,17 @@ export const MOVEMENTS: Record<MovementId, MovementDef> = {
     grants: { status: 'momentum', amount: 1 },
   },
   /**
-   * Fall back while anyone stands on Frontline and someone has room behind:
-   * every hero drops BACK_STEP_ROWS row where it can. A boss reaching
-   * back still shows it, locked (see movementBlockReason).
+   * Fall back one row wherever there is room, including from Midline.
+   * A deep boss on the Frontline can still show a locked Backstep.
    */
   backStep: {
     baseCost: BACK_STEP_COST,
     fitsFormation: (heroes) =>
-      (heroes.some(unit => !isAloft(unit) && unit.row === 'front') &&
-        (heroes.some(unit => !isAloft(unit) && isDeep(unit)) || hasRoomToFallBack(heroes))) ||
+      hasRoomToFallBack(heroes) ||
+      heroes.some(unit => !isAloft(unit) && unit.row === 'front' && isDeep(unit)) ||
       heroes.some(unit => canApproachMikhael(unit) && aloftApproachOf(unit) > 0),
     reshape: (heroes, extraRows = 0) =>
-      withAloftApproach(fallBack(heroes, BACK_STEP_ROWS + extraRows), -(BACK_STEP_ROWS + extraRows)),
-    grants: { status: 'reflex', amount: 1 },
+      withAloftApproach(fallBack(heroes, BACK_STEP_ROWS + extraRows, undefined, true), -(BACK_STEP_ROWS + extraRows)),
   },
 };
 
@@ -177,6 +175,11 @@ export const offeredMovement = (state: CombatState): MovementId | null =>
   state.heroes.some(unit => unit.taxiarch) && taxiarchPlayerLine(state) < 2
     ? 'backStep'
     : MOVEMENT_IDS.find((move) => isFormationFor(state, move)) ?? null;
+
+export const offeredMovements = (state: CombatState): MovementId[] => {
+  const primary = offeredMovement(state);
+  return primary ? [primary, ...MOVEMENT_IDS.filter(move => move !== primary && isFormationFor(state, move))] : [];
+};
 
 /**
  * Why an offered move can't be made at all (cost aside), or null. A
@@ -259,7 +262,7 @@ const shiftFormation = (state: CombatState, moveId: MovementId, extraRows = 0) =
     ...(fieldObjects && { fieldObjects }),
     travelRows,
     ...(state.player.worldCurse?.marchPercent && { worldCurseFlags: { ...state.worldCurseFlags, movedTurn: state.turn } }),
-    ...(tactical && { taxiarchLine: Math.max(0, Math.min(2, taxiarchPlayerLine(state) + (moveId === 'backStep' ? 1 : extraRows ? -Math.max(1, distance) : -1))) }),
+    ...(tactical && { taxiarchLine: Math.max(0, Math.min(2, taxiarchPlayerLine(state) + (moveId === 'backStep' ? BACK_STEP_ROWS + extraRows : extraRows ? -Math.max(1, distance) : -1))) }),
     player: {
       ...state.player,
       statuses: { ...state.player.statuses, move: 0 },
@@ -339,7 +342,7 @@ export const move = (state: CombatState, moveId: MovementId): CombatState => {
   };
   const moved = skillGrant(moveId === 'charge' ? grantMomentum(paid) : grant(paid, def.grants), moveId);
   const equipped = equipmentAfterMovement(moved, moveId);
-  return recordEffects(state, { ...equipped, player: frostThaw(equipped.player) });
+  return recordEffects(state, thawAfterPlayerAction(state, { ...equipped, player: revealActionCloak(equipped.player) }));
 };
 
 /** Charge and Momentum cards share the capped Momentum stack. */
@@ -358,7 +361,8 @@ export const moveFromCard = (
   moveId: MovementId,
   rows?: number,
 ): CombatState => {
-  return moveFree(state, moveId, moveId === 'charge' ? Math.max(0, (rows ?? CHARGE_ROWS) - CHARGE_ROWS) : 0);
+  const baseRows = moveId === 'charge' ? CHARGE_ROWS : BACK_STEP_ROWS;
+  return moveFree(state, moveId, Math.max(0, (rows ?? baseRows) - baseRows));
 };
 
 /**

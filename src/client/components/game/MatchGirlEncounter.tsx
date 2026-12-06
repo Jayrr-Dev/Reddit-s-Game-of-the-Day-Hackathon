@@ -19,11 +19,11 @@ export function MatchGirlEncounter({ run, onAction }: { run: RunState; onAction:
   const curse = matchGirlScene.result && run.matchGirlCurse && worldCurseFor(run.matchGirlCurse);
   const choose = (choice: Extract<RunAction, { type: 'matchGirlChoice' }>['choice']) => onAction({ type: 'matchGirlChoice', choice });
   return <div className="match-girl-encounter" data-finale={finale || undefined} data-result={!!matchGirlScene.result || undefined}><EncounterScene title={MATCH_GIRL_TITLE} kicker="" art={<EncounterImage src={eventIllustration(illustration) ?? snow}/>} fullBleed
+    reward={matchGirlScene.card && <CardView cardId={matchGirlScene.card} size="offer" isPreview usesSpent={run.usesSpent.finalMatch ?? 0}/>}
     description={matchGirlScene.result ? undefined : finale && trail.ending !== 'asleep'
       ? <EncounterDialogue text={scene.text}/> : <p>{scene.text}</p>}
     result={matchGirlScene.result && <div className="match-girl-reveal">
       <strong>{matchGirlScene.result}</strong>
-      {matchGirlScene.card && <CardView cardId={matchGirlScene.card} size="offer" isPreview usesSpent={run.usesSpent.finalMatch ?? 0}/>}
       {curse && <><EventSealSound key={curse.id} kind="curse"/><WorldSeal curse={curse}/><WorldCurseEffects curse={curse}/></>}
     </div>}>
     {matchGirlScene.result ? <EncounterChoice label="Continue" detail="Walk on through the snowfall." onClick={() => choose('dismiss')}/> : <>

@@ -6,15 +6,16 @@ import { scoreDecksetCard } from '../balance/decksetCostCurve.ts';
 import { createSandboxWith } from './sandbox.ts';
 import { decksetBattleDeck, isFeaturedDeckset, sandboxDeckCards, restoreTrainingDecks, SANDBOX_DECKSET_GROUPS, SANDBOX_DECKSETS, SANDBOX_ELEMENTAL_DECKSETS, trainingDeckCards } from './sandboxDecks.ts';
 import { keepsUniqueLimit } from './unique.ts';
+import { isActiveCard } from './cardAvailability.ts';
 
 // --- EXCLUSIVE OWNERSHIP ---
 void test('deck categories show shared and special pools without duplicate entries', () => {
   const [shared, specialized, special] = SANDBOX_DECKSET_GROUPS;
   assert.deepEqual(shared.decks.map(deck => deck.id), ['starterSet', 'guardSet', 'movementSet', 'healingSet']);
-  assert.deepEqual(special.decks.map(deck => deck.id), ['imbueSet', 'otherSet']);
+  assert.deepEqual(special.decks.map(deck => deck.id), ['imbueSet', 'otherSet', 'eventDeckset']);
   assert.equal(specialized.decks.length, 11);
   const all = SANDBOX_DECKSET_GROUPS.flatMap(group => group.decks.map(deck => deck.id));
-  assert.equal(new Set(all).size, 17);
+  assert.equal(new Set(all).size, 18);
 });
 
 void test('each active non-basic card has one owner and its deckset plays one copy', () => {
@@ -31,16 +32,18 @@ void test('each active non-basic card has one owner and its deckset plays one co
       assert.notEqual(getCard(card).rarity, 'basic');
       seen.add(card);
     }
-    const recipe = decksetBattleDeck(id);
+    // Disabled cards (the paused traps) keep their owner but never enter a training deck.
+    const recipe = decksetBattleDeck(id).filter(isActiveCard);
     assert.deepEqual([...recipe].sort(), [...pool].sort(), id + " must play exactly one copy of each owned card");
     assert.ok(recipe.every(card => pool.includes(card)) && keepsUniqueLimit(recipe), id);
     assert.deepEqual(trainingDeckCards(id), recipe, id);
     if (id === 'imbueSet') assert.ok(pool.every(card => getCard(card).type !== 'imbue' || getCard(card).cost >= 1));
+    else if (id === 'frostSet') assert.deepEqual(pool.filter(card => getCard(card).cost === 0), ['thawingSalve']);
     else assert.ok(pool.filter(card => getCard(card).cost === 0).length >= 2, id + ' needs two 0-Energy options');
     const combat = createSandboxWith(1066, ['squire'], false, id);
     assert.deepEqual([...combat.hand, ...combat.drawPile].sort(), recipe.slice().sort(), id);
   }
-  assert.deepEqual([...seen].sort(), ALL_CARD_IDS.filter(card => isCardInPlay(card) && getCard(card).rarity !== 'basic').sort());
+  assert.deepEqual([...seen].sort(), ALL_CARD_IDS.filter(card => isCardInPlay(card) && isActiveCard(card) && getCard(card).rarity !== 'basic').sort());
 });
 
 void test('Utility Deckset uses Utility cards for its old Buffs and one Use for its old Remove cards', () => {
@@ -79,10 +82,11 @@ void test('Blunt has two Legendaries, with Decimate grouped under Epic', () => {
   assert.equal(getCard('decimate').rarity, 'epic');
 });
 
-void test('Magic has Arcane Cascade and Field Ration at Epic, and Black Hour at Legendary', () => {
+void test('Magic has three Epics (Fallen Down in, Field Ration moved to Utility) and Spirit Bomb joins Black Hour at Legendary', () => {
   const pool = sandboxDeckCards('magicSet');
-  assert.deepEqual(pool.filter(id => getCard(id).rarity === 'legendary'), ['blackHour']);
-  assert.deepEqual(pool.filter(id => getCard(id).rarity === 'epic').sort(), ['arcaneCascade', 'fieldRation']);
+  assert.deepEqual(pool.filter(id => getCard(id).rarity === 'legendary'), ['spiritBomb', 'blackHour']);
+  assert.deepEqual(pool.filter(id => getCard(id).rarity === 'epic').sort(), ['arcaneCascade', 'fallenDown', 'hexagonalMatrix']);
+  assert.ok(sandboxDeckCards('otherSet').includes('fieldRation'));
 });
 
 void test('Chaos Barrage takes Shiver Volley’s Legendary Ranger slot', () => {
@@ -92,9 +96,8 @@ void test('Chaos Barrage takes Shiver Volley’s Legendary Ranger slot', () => {
   assert.equal(getCard('chaosBarrage').rarity, 'legendary');
 });
 
-void test('Fire, Frost and Lightning have one thematic Legendary; Healing keeps two', () => {
+void test('Fire, Frost and Lightning have one thematic Legendary; Healing has three', () => {
   const signatures = [
-    ['fireSet', 'wraithFlamelance', 'crownOfCinders'],
     ['frostSet', 'whiteout', 'glacierSeal'],
     ['lightningSet', 'stormBrand', 'fulgurHarpoon'],
   ] as const;
@@ -104,7 +107,9 @@ void test('Fire, Frost and Lightning have one thematic Legendary; Healing keeps 
     assert.ok(cards.includes(epic));
     assert.equal(getCard(epic).rarity, 'epic');
   }
-  assert.deepEqual(sandboxDeckCards('healingSet').filter(id => getCard(id).rarity === 'legendary'), ['saintWard', 'pilgrimStep']);
+  assert.deepEqual(sandboxDeckCards('fireSet').filter(id => getCard(id).rarity === 'legendary').sort(), ['crimsonExplosion', 'wraithFlamelance']);
+  assert.ok(sandboxDeckCards('fireSet').includes('crownOfCinders'));
+  assert.deepEqual(sandboxDeckCards('healingSet').filter(id => getCard(id).rarity === 'legendary'), ['curaga', 'saintWard', 'pilgrimStep']);
 });
 
 void test('Rogue and Assassin specialize in Poison and Bleed with one matching Legendary each', () => {
@@ -132,7 +137,7 @@ void test('Rogue and Assassin specialize in Poison and Bleed with one matching L
 
 void test('Starter Set plays one of each Basic starter card and saves as a Training choice', () => {
   assert.equal(SANDBOX_DECKSETS[0]?.id, 'starterSet');
-  const expected = ['arcaneBolt', 'arrowShot', 'backhand', 'chainsOfGrief', 'darkCloak', 'healingPotion', 'mourningCurse'];
+  const expected = ['arcaneBolt', 'arrowShot', 'backhand', 'boltShot', 'chainsOfGrief', 'chargingBash', 'darkCloak', 'healingPotion', 'mourningCurse'];
   assert.deepEqual(sandboxDeckCards('starterSet').sort(), expected);
   assert.deepEqual(trainingDeckCards('starterSet').sort(), expected);
   assert.equal(restoreTrainingDecks({ deckId: 'starterSet' }).deckId, 'starterSet');
@@ -213,7 +218,9 @@ void test('The uncapped Imbue catalog follows its own rarity costs, gift counts 
       const { effects, cost, hpCost } = getCard(id);
       const pairedTradeoff = effects.some(effect => effect.kind === 'imbue' && effect.gift.kind === 'damageTrade');
       const modifiers = effects.length + Number(pairedTradeoff);
-      assert.ok(modifiers >= minGifts && modifiers <= maxGifts, id + ' gift limit');
+      // Life Thread lost its Hold gift when Hold was removed from every card.
+      const giftFloor = id === 'lifeThread' ? 1 : minGifts;
+      assert.ok(modifiers >= giftFloor && modifiers <= maxGifts, id + ' gift limit');
       assert.ok(effects.every(effect => effect.kind === 'imbue'), id + ' should only upgrade the target card');
       assert.equal(cost, expectedCost, id);
       if (rarity === 'epic') assert.ok(hpCost || pairedTradeoff, id + ' needs a small drawback');
@@ -244,11 +251,17 @@ void test('Ember Parry replaces Twin Coals in the Fire set without duplicating i
 // These playtest spreads document the change without hiding outliers or
 // letting them grow unnoticed. The bell curve remains the tuning target.
 const persistentHexSpread: Partial<Record<string, readonly [number, number, number]>> = {
-  bluntSet: [22, 1, 4],
-  cursedSet: [16, 1, 5], // Includes the priced one-turn Curse penalties.
-  fireSet: [10, 2, 8], // Includes the newly priced Ember Cask payload.
-  movementSet: [23, 3, 0], // Includes Gale Tonic, which trades immediate Rush for three smaller pulses.
-  otherSet: [21, 3, 3], // The new Sootcap Censer is narrow; Blood Pact is a high-payoff one-shot.
+  bluntSet: [22, 1, 5],
+  cursedSet: [16, 2, 6], // Dampen/Blind/Fracture removed; Panic gained Lasting 2; Consume Curses and Force Reap added.
+  fireSet: [8, 2, 10], // Ember Cask payload priced; Channel growth lifts the channeled fire spells; Flamelance Piercing 3 reads high.
+  movementSet: [23, 4, 0], // Includes Gale Tonic; Rush Potion reads weak since it lost Hold.
+  otherSet: [21, 3, 4], // The new Sootcap Censer is narrow; Blood Pact is a high-payoff one-shot.
+  // Arcane Charge playtest: the big Wait spells read high at the flat 8 damage per Energy;
+  // they were tuned against Mikhael in the boss simulator instead.
+  // Dark Surge (Energy per active Channel) and Arcane Shell (channeled Guard) score weak: the meter can't count Channels.
+  magicSet: [5, 6, 10], // The meter now counts Channel growth as spells fire (x1.25 per turn), so long Channels read high.
+  healingSet: [22, 2, 4], // Channel growth on heals lifts a fourth channeled heal past 200%.
+  frostSet: [12, 2, 8], // After the Frost rework; Ice summons' Frost on hit is not priced yet.
 };
 
 void test('every deckset meets rarity minimums and tracks its live playtest power spread', () => {
@@ -263,7 +276,10 @@ void test('every deckset meets rarity minimums and tracks its live playtest powe
       const archerSlotVacant = id === 'archerSet' && rarity === 'uncommon';
       // Ember Parry fills one of the Common slots vacated by Hexfire and Twin Coals.
       const fireVacancies = id === 'fireSet' && rarity === 'common' ? 1 : 0;
-      const expected = target - (archerSlotVacant ? 1 : 0) - fireVacancies;
+      // New signature cards need not expand the lower-rarity pool.
+      const nonLegendaryPlan = id === 'healingSet' ? 2 : id === 'magicSet' || id === 'fireSet' ? 1 : legendCount as 1 | 2 | 3;
+      const deckTarget = rarity === 'legendary' ? target : DECKSET_RARITY_TARGETS[nonLegendaryPlan].find(([tier]) => tier === rarity)![1];
+      const expected = deckTarget - (archerSlotVacant ? 1 : 0) - fireVacancies;
       assert.ok(rarity === 'legendary' ? count === expected : count >= expected, id + ' ' + rarity + ': ' + count + '/' + expected);
     }
     const scores = pool.map(card => scoreDecksetCard(card).percent);
@@ -279,10 +295,13 @@ void test('every deckset meets rarity minimums and tracks its live playtest powe
       continue;
     }
     assert.ok(center > scores.length / 2, id + ' needs a broad center near 150%');
-    const minimumWeak = id === 'rangerSet' ? 0 : 1;
+    // Serrated Slash (Lightning's weak card) became a 2-cost Frontline sweep at Sam's request.
+    const minimumWeak = id === 'rangerSet' || id === 'lightningSet' ? 0 : 1;
     assert.ok(weak.length >= minimumWeak && weak.length <= 2, id + ' should meet its weak-card target');
     // Keep exact playtest effects, including Nightshade Dance's nine independent strikes.
     const minimumStandouts = id === 'healingSet' || id === 'assassinSet' || id === 'rogueSet' ? 0 : 1;
-    assert.ok(standouts.length >= minimumStandouts && standouts.length <= 2, id + ' should have one or two standouts outside the current playtest overrides');
+    // Healing has a third signature payoff: Curaga's full five-turn channel.
+    const maximumStandouts = id === 'healingSet' ? 3 : 2;
+    assert.ok(standouts.length >= minimumStandouts && standouts.length <= maximumStandouts, id + ' should meet its standout-card target');
   }
 });

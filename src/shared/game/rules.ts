@@ -21,12 +21,31 @@ export const LEGACY_PLAYER_HP_CAP = 333;
 export const PLAYER_HP_CAP = 666;
 export const ENERGY_PER_TURN = 3;
 /**
+ * CHANNEL: each turn a Magic spell spends channeling multiplies its damage
+ * (and elemental stacks) by this much again, compounding: x1.25, x1.5625, x1.95...
+ */
+export const CHANNEL_GROWTH_PER_TURN = 1.25;
+/** Spirit Bomb changes to its final charge effect after this many completed turns. */
+export const SPIRIT_BOMB_CHANNEL_TURNS = 10;
+/**
+ * The total bonus percent after this many channeled turns (2 turns: +56%).
+ * `extraGrowth` adds to the per-turn multiplier (Overwhelming Power: +0.01 per rank).
+ */
+export const channelPercentForTurns = (turns: number, extraGrowth = 0): number =>
+  turns > 0 ? Math.round(((CHANNEL_GROWTH_PER_TURN + extraGrowth) ** turns - 1) * 100) : 0;
+/** The channeled turns a bonus percent stands for (its inverse, rounded). */
+export const channelTurnsForPercent = (percent: number): number =>
+  percent > 0 ? Math.round(Math.log(1 + percent / 100) / Math.log(CHANNEL_GROWTH_PER_TURN)) : 0;
+/** The per-turn multiplier as players read it: "x1.25". */
+export const CHANNEL_GROWTH_LABEL = 'x' + CHANNEL_GROWTH_PER_TURN;
+/**
  * RESERVE ENERGY: how much unspent energy can carry over when you end
  * your turn. It sits in the reserve slots through the heroes' turn and
  * is added on top of the next turn's ENERGY_PER_TURN.
  */
 export const RESERVE_ENERGY_SLOTS = 0;
-export const CARDS_PER_TURN = 5;
+export const LEGACY_CARDS_PER_TURN = 5;
+export const CARDS_PER_TURN = LEGACY_CARDS_PER_TURN + 1;
 /** Cards drawn beyond this are discarded instead of added to the hand. */
 export const MAX_HAND_SIZE = 10;
 /** The most imbues one card in hand can hold; a full card takes no more. */
@@ -47,8 +66,10 @@ export const RAMPAGE_MOMENTUM_MULTIPLIER = 2;
 export const SHARPSHOOTER_DAMAGE_FACTOR = 1.2;
 /** Sharpshooter adds this to every shot's chance to land (capped at 1). */
 export const SHARPSHOOTER_ACCURACY_BONUS = 0.5;
-/** The printed or imbued card bonus formerly called Longrange. */
+/** Longrange: added to a card's Accuracy when it targets a hero in the Backline. */
 export const CARD_ACCURACY_BONUS = 0.5;
+/** Longrange: extra damage a card deals to a hero in the Backline. */
+export const LONGRANGE_DAMAGE_BONUS = 0.25;
 /**
  * The afflictions Bane strengthens: those counted in stacks. (Weaken
  * counts turns and Enfeeble tiers, so Bane leaves them alone.)
@@ -69,9 +90,10 @@ export const BANE_AFFLICTIONS: ReadonlySet<StatusId> = new Set([
 export const ELEMENTAL_AFFLICTIONS: ReadonlySet<StatusId> = new Set(['burn', 'frost', 'shock']);
 /**
  * BLEED: a Melee or Range attack landed on a bleeding unit bites for this share of
- * its Bleed, rounded up (so even Bleed 1 bites for 1), then Bleed -1.
+ * its Bleed once per attack, rounded up, then Bleed -1.
  */
-export const BLEED_BITE_FACTOR = 1 / 3;
+export const BLEED_BITE_FACTOR = 1 / 2;
+export const LEGACY_BLEED_BITE_FACTOR = 1 / 3;
 /** Buffs that are on or off: their stacks are never printed or shown. */
 export const ON_OFF_BUFFS: ReadonlySet<BuffId> = new Set([
   'reflex',
@@ -135,12 +157,11 @@ export const ROW_LABEL: Readonly<Record<HeroRow, string>> = {
   back: 'Midline',
   horizon: 'Backline',
 };
-/**
- * OUT OF RANGE: the farthest row. A Range or Magic shot fired from it,
- * or into it, lands only this share of the time (rolled per hit on the
- * fight's seeded rng). Longrange ignores it, both ways.
- */
+/** The farthest row; distance reduces Range damage, not Accuracy. */
 export const OUT_OF_RANGE_ROW: HeroRow = 'horizon';
+export const OUT_OF_RANGE_DAMAGE_FACTOR = 0.75;
+export const CLOSE_QUARTERS_RANGE_DAMAGE_FACTOR = 0.50;
+/** Prior replay versions rolled distance as a miss chance. */
 export const OUT_OF_RANGE_HIT_CHANCE = 0.5;
 
 /** Each row a Knockback attack actually moves adds this share of the triggering damage. */
@@ -207,7 +228,8 @@ export const HEX_BURST_FACTOR = 1;
 /** A Shock that goes off deals its stacks times this. */
 export const SHOCK_BURST_FACTOR = 2;
 /** Each stack of Frost takes this much off every hit its bearer deals. */
-export const FROST_DAMAGE_PER_STACK = 1;
+export const FROST_DAMAGE_PER_STACK = 1; // Legacy outgoing penalty.
+export const FROST_DAMAGE_RECEIVED_PERCENT = 1;
 /**
  * Statuses only enemy units deal in or carry, listed under Unit Statuses.
  */
@@ -224,10 +246,6 @@ export const STATUS_IS_AFFLICTION: Record<StatusId, boolean> = {
   shock: true,
   bleed: true,
   vex: true,
-  expose: true,
-  blind: true,
-  dampen: true,
-  fracture: true,
   weaken: true,
   enfeeble: true,
   malaise: true,
@@ -260,6 +278,7 @@ export const STATUS_IS_AFFLICTION: Record<StatusId, boolean> = {
   strained: true,
   fatigueAll: true,
   scramble: true,
+  manaWell: false,
 };
 
 /** The five stackable status effects that belong to Scorn's Status route. */
@@ -313,13 +332,24 @@ export type ElementOnHit = { status: StatusId; amount: number };
 
 /**
  * What each element adds to every hit its card lands (null: the
- * element is only a look). Ice chills: 1 Frost per hit.
+ * element is only a look). Ice chills: 1 Frost per hit on enemy moves.
  */
 export const ELEMENT_ON_HIT: Record<MagicElement, ElementOnHit | null> = {
   fire: null,
   ice: { status: 'frost', amount: 1 },
   healing: null,
   lightning: null,
+};
+
+/** Card-specific strength for the existing elemental hit, shared by combat and card text. */
+/** Player Ice cards lay double Frost per hit (Sam, 2026-12-05); enemy moves keep ELEMENT_ON_HIT. */
+export const CARD_ICE_FROST_PER_HIT = 2;
+
+export const cardElementOnHit = (card: { element?: MagicElement; elementOnHitAmount?: number }): ElementOnHit | null => {
+  const hit = card.element ? ELEMENT_ON_HIT[card.element] : null;
+  if (!hit) return null;
+  if (card.elementOnHitAmount !== undefined) return { ...hit, amount: card.elementOnHitAmount };
+  return hit.status === 'frost' ? { ...hit, amount: CARD_ICE_FROST_PER_HIT } : hit;
 };
 
 // --- THE KINGDOM ---

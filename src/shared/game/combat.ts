@@ -1,3 +1,5 @@
+import { advanceStoryCurioMovementWindow, storyCurioModifierPercent, storyCurioOpeningRushAmount, type StoryCurioMovementWindow } from './storyCurioTimedModifiers.ts';
+import type { LegendaryGiftToll } from './hellArtifacts.ts';
 // ===================================================================
 // COMBAT ENGINE
 // One fight between the villain and a horde of heroes, as pure
@@ -18,13 +20,15 @@
 
 import { assignRangedHome } from './battlefield.ts';
 import { usesSniperTactics } from './sniperTactics.ts';
-import { crackHalo, evadeTaxiarchWings, haloWardsCurses, newTaxiarch, settleTaxiarch, taxiarchBlessing, taxiarchCardHit, taxiarchInterrupt, taxiarchMagicFactor, taxiarchMoves, taxiarchPlayerLine, TAXIARCH_SLING, TAXIARCH_STORM, TAXIARCH_STRIDE, FALLING_STAR } from './mikhaelCampaign.ts';
+import { crackHalo, evadeTaxiarchWings, haloWardsCurses, settleTaxiarch, taxiarchBlessing, taxiarchCardHit, taxiarchInterrupt, taxiarchMagicFactor, taxiarchMoves, taxiarchPlayerLine, TAXIARCH_SLING, TAXIARCH_STORM, TAXIARCH_STRIDE, FALLING_STAR } from './mikhaelCampaign.ts';
+import { ASHFALL_DAMAGE_PER_LANE, hasKemorReleasedSun, HELLS_DOMAIN, isKemorHovering, KEMOR_MOVES, nextHellsDomainBurn, queuesEarlyRuthlessSun, ruthlessSunMove, RUTHLESS_SUN, RUTHLESS_SUN_HOVER_EVASION, RUTHLESS_SUN_HP, RUTHLESS_SUN_HOLD_TURNS, ruthlessSunPower, ruthlessSunWard, sunWardRemaining } from './kemor.ts';
 import { SUN_TRIAL_BURN } from './secretEncounters.ts';
-import { enterHeroSecondPhase, movesForHeroPhase, summonedMightOf } from './heroPhases.ts';
-import { legacyArcaneAccuracyOf, afflictsThroughBlocksOf, bonusUsesOf, debuffPowerOf, disruptBonusOf, hasHexSixOf, SIXFOLD_BREACH_MIN, stackedBuffTurnsOf, empoweredStacks, handSizeBonusOf, battlemageBonusOf, isSpellpierceOn, volleyHitsOf, fleshWoundBonusOf, fleshWoundGuardOf, grimoireGuardOf, LUNGE_DAMAGE_BONUS, rangeAccuracyBonusOf, sniperBonusOf, guardBreakBonusOf, hasMomentumCleave, meleeReachOf, lineTwoRangeBonusOf, rageEnergyOf, reflexDodgeOf, type SkillPick } from './skills.ts';
-import { appendCombatHistory, closeTrainingDamageRound, recordEffects } from './combatHistory.ts';
+import { enterHeroSecondPhase, movesForHeroPhase, spendsBolt, summonedMightOf } from './heroPhases.ts';
+import { legacyArcaneAccuracyOf, afflictsThroughBlocksOf, bonusUsesOf, debuffPowerOf, disruptBonusOf, hasHexSixOf, SIXFOLD_BREACH_MIN, stackedBuffTurnsOf, empoweredStacks, handSizeBonusOf, heraldChannelTurnsOf, overwhelmingPowerGrowthOf, volleyHitsOf, fleshWoundBonusOf, fleshWoundGuardOf, grimoireGuardOf, LUNGE_DAMAGE_BONUS, rangeAccuracyBonusOf, sniperBonusOf, guardBreakBonusOf, hasMomentumCleave, meleeReachOf, lineTwoRangeBonusOf, rageEnergyOf, reflexDodgeOf, type SkillPick } from './skills.ts';
+import { appendCombatHistory, closeTrainingDamageRound, creditCardDamage, damageDealtToHeroes, recordEffects } from './combatHistory.ts';
 import {
   advanceHeroes,
+  activeRows,
   usesHybridFormation,
   advanceHeroBy,
   retreatHeroToMidline,
@@ -43,6 +47,7 @@ import {
   pullHeroes,
   forcedMoveBlockReason,
   displacementDestinations,
+  forcedDistance,
   shufflePair,
   shuffleBoard,
   pushHero,
@@ -53,6 +58,7 @@ import {
   cellsOf,
   freeHeroCells,
   isAloft,
+  isAnchored,
   isCellOpen,
   isPinned,
   heroesPiercedPast,
@@ -64,11 +70,12 @@ import { bossBoonNeedsTarget, bossHpPayment } from './bossEquipment.ts';
 import { bossCardProcs } from './bossEquipmentRules.ts';
 import { equipmentValue, breakEquipment } from './equipmentCatalog.ts';
 import { equipmentReady, spendEquipmentRule, equipmentDamageBonus, equipmentOpeningDamageBonus, equipmentEffect, equipmentEffects, recordEquipmentPlay, equipmentSignatureKinds, equipmentDirectPercent } from './equipmentRules.ts';
-import { healEffectBase, starterEquipment } from './character.ts';
-import { cardForCombat, cardCost, cardHpPayment, hitsPerPlay, getCard, type CardId } from './cards.ts';
+import { enduranceHandReward, healEffectBase, starterEquipment } from './character.ts';
+import { cardForCombat, cardCost, cardHpPayment, hitsPerPlay, getCard, isKeywordOn, type CardId } from './cards.ts';
 import {
   addGuard,
   addResolvedGuard,
+  addFixedGuard,
   addStatus,
   afflictionAmount,
   elementalStacks,
@@ -77,9 +84,7 @@ import {
   scornBonus,
   directHitBonus,
   elementalDamageFactor,
-  cursedHitCount,
-  curseMultiplier,
-  scaledCursePenalty,
+  disruptedHitCount,
   castProtection,
   castRankedProtection,
   castTimedProtection,
@@ -88,6 +93,8 @@ import {
   castCardProtection,
   bleedOnAttack,
   dropRoundBuffs,
+  armorOf,
+  refreshArmor,
   burstShock,
   shockChain,
   enfeebleTimes,
@@ -102,7 +109,7 @@ import {
   createCombatant,
   afterAction,
   afterPlayerTurnAfflictions,
-  frostThaw,
+  thawAfterPlayerAction,
   burnTick,
   applyBurn,
   hurtByBurn,
@@ -119,6 +126,7 @@ import {
   isDefeated,
   isCloaked,
   revealCloak,
+  revealActionCloak,
   tickCloak,
   dodge,
   missShot,
@@ -133,11 +141,17 @@ import {
   consumeAllAfflictions,
   cardDamageWithGuard,
 } from './combatant.ts';
-import { FIELD_OBJECTS, advanceFieldGolems, attackWithFieldGolems, blockingFieldObject, burstKnockbackBarrels, canPlaceFieldObjects, fieldSlotOf, fieldUnitAnchors, fieldWithObjects, hasPlacementRoom, hitFieldObject, interceptingFieldObject, isTrap, moveAroundFieldObjects, openPlacementSlots, placeEffectOf, placeFieldObjects, repairFieldSummon, shoveFieldObject, tickFieldTriggers, triggerEnteredTraps, type FieldObject } from './fieldObjects.ts';
+import { faultlineCrown, STORY_CURIO_RELICS } from './storyCurioRelics.ts';
+import { applyUnnamedRingPoison } from './unnamedRing.ts';
+import { FIELD_OBJECTS, activateGolemIntercept, activeGolemInterceptor, canActivateGolemIntercept, advanceFieldGolems, attackWithFieldGolems, blockingFieldObject, burstKnockbackBarrels, canPlaceFieldObjects, cryobombBlastBands, inCryobombBlast, fieldObjectInShotPath, fieldSlotOf, fieldUnitAnchors, fieldWithObjects, hasPlacementRoom, hitFieldObject, inSummonTauntReach, interceptingFieldObject, isFrostSummon, isTrap, moveAroundFieldObjects, openFieldGuardTurn, openPlacementSlots, placeEffectOf, placeFieldObjects, repairFieldSummon, shoveFieldObject, tickFieldTriggers, triggerEnteredTraps, tauntingSummon, type FieldObject } from './fieldObjects.ts';
 import { retaliationOnHit } from './retaliation.ts';
+import type { CurioDeckCopy } from './storyCurioDeckOperations.ts';
+import { orderCurioOpeningDraw } from './storyCurioDrawOrder.ts';
 import { isLongRangeOn } from './features.ts';
 import { foldPerHitAfflictions, getHero, MIKHAEL_SKY_CHARGE, MIKHAEL_FINAL_JUDGMENT, MIKHAEL_JUDGMENT_HP, MIKHAEL_JUDGMENT_PULSES, MIKHAEL_RAPTURE_SKY_OPEN, MIKHAEL_RAPTURE_STAR_FLARE, type HeroId } from './heroes.ts';
 import { preBandStatsOf } from './gildedBandStats.ts';
+import { tunedBaseHp, type TunedRegion } from './regionalEncounterBalance.ts';
+import { VEILED_WILDS_REGION } from './veiledWildsBalance.ts';
 // A cycle (movement.ts reads combatOutcome) is safe: both sides only
 // call each other inside functions, never while loading.
 import { empowerMomentum, grantMomentum, hasRoomFor, moveFree, moveFromCard, spendRush } from './movement.ts';
@@ -166,14 +180,17 @@ import { randomOutcomeCard, randomOutcomes } from './randomEffects.ts';
 import { APOSTLES_GATE_COUNT, APOSTLES_GATE_NAME, APOSTLES_SPEARS_PER_VOLLEY, APOSTLES_SPEAR_DAMAGE, HEAVEN_GATES_BURN_PER_HIT, HEAVEN_GATES_PROJECTILE_COUNT, HEAVEN_GATES_DELAY, HEAVEN_GATES_ELEMENT, HEAVEN_GATES_MAX_DAMAGE, HEAVEN_GATES_MIN_DAMAGE, HEAVEN_GATES_NAME, type HeavenVolley } from './heavenGates.ts';
 import {
   BATTLEFIELD_COLUMNS,
-  ELEMENT_ON_HIT,
+  cardElementOnHit,
   ON_OFF_BUFFS,
   LONG_RANGE_DAMAGE_FACTOR,
   KNOCKBACK_DAMAGE_PER_ROW,
   MAX_HAND_SIZE,
+  CARDS_PER_TURN,
   MALAISE_TURNS,
   TIERED_MAX_TIER,
   OUT_OF_RANGE_HIT_CHANCE,
+  OUT_OF_RANGE_DAMAGE_FACTOR,
+  CLOSE_QUARTERS_RANGE_DAMAGE_FACTOR,
   WAIT_SKIP_ENERGY_PER_TURN,
   ALOFT_EVADING_TYPES,
   ALOFT_EVASION,
@@ -182,16 +199,19 @@ import {
   GRAZE_SHARE_OF_EVASIONS,
   SHARPSHOOTER_ACCURACY_BONUS,
   CARD_ACCURACY_BONUS,
+  LONGRANGE_DAMAGE_BONUS,
   OUT_OF_RANGE_ROW,
   OUT_OF_RANGE_TYPES,
   PHYSICAL_TYPES,
   PIERCE_DAMAGE_FACTOR,
   STATUS_IS_AFFLICTION,
+  channelPercentForTurns,
 } from './rules.ts';
 import type {
   CardDef,
   CardEffect,
   CardTarget,
+  CombatHistoryRecord,
   CombatOutcome,
   CombatState,
   Combatant,
@@ -211,15 +231,26 @@ import type {
   UsesSpent,
 } from './types.ts';
 import { hasRunUses, runUsesSpent, spendUse } from './uses.ts';
+import { isCardDisabled } from './cardAvailability.ts';
 import { combineWorldCurseRules, mergeWorldCurseStats, worldCurseRules, type WorldCurseId } from './worldCurses.ts';
 import { pandoraTrade, type PandoraRunEffect } from './pandora.ts';
 
 // --- SETUP ---
 export type CombatSetup = {
+  storyCurioFight?: Combatant['storyCurioFight'];
+  continuationWave?: true;
+  storyCurioRushTurnsOpened?: number;
+  storyCurioRevive?: true;
+  curioDrawOrder?: readonly CurioDeckCopy[];
+  storyCurioGuardReviveSource?: string;
   albumUtilitySlots?: Record<number, number> | undefined;
   trainingSniper?: boolean;
+  boltReloads?: boolean;
   legendaryGiftDrawPenalty?: 0 | 1;
+  /** The accepted Legendary gift's drawback, kept so the fight's artifact panel can name it. */
+  legendaryGiftToll?: LegendaryGiftToll | undefined;
   regionalMoveRegion?: number;
+  tunedRegion?: TunedRegion;
   mountedTactics?: true;
   campaignRules?: boolean;
   legacyInquisitor?: boolean;
@@ -231,12 +262,30 @@ export type CombatSetup = {
   blackNoteCurse?: WorldCurseId;
   storyCurioCurses?: readonly WorldCurseId[];
   worldCursePreviousWave?: CombatState | undefined;
+  /** Spells still sealed when the previous wave fell; they keep counting in this fight. */
+  carriedWaitPlays?: readonly PendingWaitPlay[];
+  storyCurioScornRanks?: number;
+  storyCurioRelics?: readonly import('./storyCurioRelics.ts').StoryCurioRelicId[];
   legacyCombatSkills?: boolean;
   legacyArcaneFocus?: boolean;
   legacyElementalScaling?: boolean;
   legacyTraitLayout?: boolean;
   legacyChargeMomentum?: boolean;
   legacyEnergyAccuracy?: boolean;
+  legacyStoryPolish?: boolean;
+  legacyRangeRules?: boolean;
+  legacyBaseDraw?: boolean;
+  legacyRetainNodes?: boolean;
+  legacyEnduranceDraw?: boolean;
+  balancedTraitBoard?: boolean;
+  arcaneCharge?: boolean;
+  edgeArms?: boolean;
+  specificArms?: boolean;
+  legacyPerHitBleed?: boolean;
+  legacyFrostPenalty?: boolean;
+  legacyFrostSummons?: boolean;
+  legacyIceSummonScaling?: boolean;
+  legacyIceSummonDurability?: boolean;
   /** Retained only to replay already-issued legacy runs. */
   usesSpent?: UsesSpent;
   traits?: import('./character.ts').Traits;
@@ -248,7 +297,8 @@ export type CombatSetup = {
   maxHp: number;
   deck: readonly CardId[];
   heroIds: readonly HeroId[];
-  formation?: 'march' | 'furthest';
+  /** 'home': an ambush, every hero already standing in its ideal line. */
+  formation?: 'march' | 'furthest' | 'home';
   /** Hero strength multiplier for this depth (1 = base stats). */
   might: number;
   seed: RngState;
@@ -268,32 +318,63 @@ export const createHeroUnit = (
   alreadyScaled = false,
   legacyInquisitor = false,
   legacyFormation = false,
-  legacyUnitStats = false
+  legacyUnitStats = false,
+  tunedRegion?: TunedRegion
 ): UnplacedHero => {
   // Runs issued before the Gilded Lowlands band change keep the old HP and innate might.
   const { maxHp: baseHp, armor = 0, innateMight = 1, trainingOnly } = { ...getHero(heroId), ...(legacyUnitStats && preBandStatsOf(heroId)) };
   if (trainingOnly) might = 1;
   else if (!alreadyScaled) might *= innateMight;
-  const maxHp = scaleByMight(baseHp, might);
+  const maxHp = scaleByMight(tunedBaseHp(tunedRegion, heroId, baseHp), might);
   const unit = createCombatant(maxHp, maxHp);
   const statuses = { ...unit.statuses, armor };
   return { ...unit, statuses, uid, heroId, moveIndex: 0, might,
     ...(legacyFormation && { legacyFormation: true as const }),
+    ...(tunedRegion !== undefined && { tunedRegion }),
     ...(legacyUnitStats && { legacyUnitStats: true as const }),
     ...(heroId === 'inquisitor' && legacyInquisitor && { legacyInquisitor: true as const }) };
 };
 
 /** Starts a fight: shuffles the deck and deals the first hand. */
+// --- CHANNEL CARRY ACROSS A WAVE RESET ---
+/**
+ * The deck slots of spells still sealed when the previous wave fell, so the
+ * reset fight does not draw them again. A spell without a tracked copy
+ * claims the first free slot holding its card.
+ */
+const sealedDeckIndices = (deck: readonly CardId[], spells: readonly PendingWaitPlay[]): ReadonlySet<number> =>
+  spells.reduce((taken, spell) => {
+    const slot = spell.copy ?? deck.findIndex((id, index) => id === spell.cardId && !taken.has(index));
+    return slot >= 0 ? new Set([...taken, slot]) : taken;
+  }, new Set<number>());
+
+/**
+ * Re-dates sealed spells onto the reset fight's clock. Its first turn stands
+ * for the turn after the previous wave's last one, so countdowns and
+ * Channel bonuses continue as if nothing reset.
+ */
+const carrySealedSpells = (state: CombatState, priorWave: CombatState | undefined, spells: readonly PendingWaitPlay[] | undefined): CombatState => {
+  if (!priorWave || !spells?.length) return state;
+  const shift = state.turn - priorWave.turn;
+  const pendingWaitPlays = spells.map(spell => ({ ...spell,
+    castTurn: (spell.castTurn ?? Number(spell.id.split(':')[0])) + shift,
+    resolvesOnTurn: spell.resolvesOnTurn + shift,
+  }));
+  return { ...state, pendingWaitPlays, nextWaitPlayId: priorWave.nextWaitPlayId ?? spells.length };
+};
+
 export const startCombat = (setup: CombatSetup): CombatState => {
   const [shuffled, rng] = shuffle(setup.seed, setup.deck.map((_, index) => index));
   const startsInHand = (index: number) => cardHasKeyword(setup.deck[index]!, setup.copyImbues?.[index] ?? [], 'opening');
-  const openingCopies = shuffled.filter(startsInHand);
-  const order = openingCopies.length ? [...openingCopies, ...shuffled.filter(index => !startsInHand(index))] : shuffled;
+  const penumbraSpent = setup.worldCursePreviousWave?.player.penumbraSpent === true;
+  const sealed = sealedDeckIndices(setup.deck, setup.carriedWaitPlays ?? []);
+  const canDraw = shuffled.filter(index => !sealed.has(index) && !(penumbraSpent && setup.deck[index] === 'penumbra'));
+  const { order, openingCount } = orderCurioOpeningDraw(canDraw, setup.deck, startsInHand, setup.curioDrawOrder);
   const drawPile = order.map(index => setup.deck[index]!);
   const copies = setup.copyImbues ?? (setup.albumUtilitySlots || (!setup.legacyCombatSkills && setup.deck.some(id => getCard(id).repeatAfterPlay)) || equipmentValue(setup.equipment, 'uses') ? {} : undefined);
   const equipmentUsesCopy = equipmentValue(setup.equipment, 'uses') ? setup.deck.findIndex(id => {
     const card = getCard(id);
-    return !hasRunUses(id) && (card.uses ?? 0) >= 2 && card.keywords.includes('exhaust') && !card.keywords.includes('unique') && !card.keywords.includes('remove');
+    return !hasRunUses(id, setup.legacyStoryPolish) && (card.uses ?? 0) >= 2 && card.keywords.includes('exhaust') && !card.keywords.includes('unique') && !card.keywords.includes('remove');
   }) : -1;
   const equipmentUsesCard = setup.deck[equipmentUsesCopy];
   const ids = [...new Set([setup.pandoraEffect, setup.additionalWorldCurse, setup.blackNoteCurse, ...(setup.storyCurioCurses ?? [])])];
@@ -302,32 +383,40 @@ export const startCombat = (setup: CombatSetup): CombatState => {
   const previous = rules ? setup.worldCursePreviousWave : undefined;
   const flags = previous?.worldCurseFlags;
   const initial: CombatState = {
+    ...(setup.worldCursePreviousWave?.kilnWitnessSummoned && { kilnWitnessSummoned: true as const }),
+    ...(setup.worldCursePreviousWave?.sedgeSaintSummoned && { sedgeSaintSummoned: true as const }),
     ...(setup.albumUtilitySlots && { albumUtilitySlots: setup.albumUtilitySlots }),
     ...(previous && { worldCurseContinuation: true as const }),
+    ...(setup.worldCursePreviousWave?.shadeclutchSummoned && { shadeclutchSummoned: true as const }),
     ...(flags && { worldCurseFlags: { attacked: flags.attacked, knockback: flags.knockback, kill: flags.kill } }),
     ...(setup.legendaryGiftDrawPenalty && { legendaryGiftDrawPenalty: setup.legendaryGiftDrawPenalty }),
+    ...(setup.legendaryGiftToll && { legendaryGiftToll: setup.legendaryGiftToll }),
     ...(setup.campaignRules && { campaignRules: true }),
     ...(setup.pandoraEffect && { pandoraEffect: setup.pandoraEffect }),
-    player: { ...createCombatant(setup.hp, setup.maxHp), ...(equipmentUsesCard && { equipmentUsesCard, equipmentUsesCopy }), ...(stats && { borrowedStats: stats }), ...(rules && { worldCurse: rules }), ...(previous?.player.worldCurseSavedLife && { worldCurseSavedLife: true as const }), highestEquipmentHpBonus: equipmentValue(setup.equipment, 'maxHp'), ...(setup.legacyCombatSkills && { legacyCombatSkills: true }), ...(setup.legacyArcaneFocus && { legacyArcaneFocus: true }), ...(setup.legacyElementalScaling && { legacyElementalScaling: true }), ...(setup.legacyTraitLayout && { legacyTraitLayout: true }), ...(setup.legacyChargeMomentum && { legacyChargeMomentum: true }), ...(setup.legacyEnergyAccuracy && { legacyEnergyAccuracy: true }), equipment: setup.equipment ?? starterEquipment(), ...(setup.traits && { traits: setup.traits }), ...(setup.traitNodes && { traitNodes: setup.traitNodes }), ...(setup.skillPicks && { skillPicks: setup.skillPicks }) },
+    player: { ...createCombatant(setup.hp, setup.maxHp), ...(equipmentValue(setup.equipment, 'combatHealingReductionPercent') && { combatHealingScope: true as const }), ...(setup.worldCursePreviousWave?.player.eclipseShellSpent && { eclipseShellSpent: true as const }), ...(setup.worldCursePreviousWave?.player.crucibleMittSpent && { crucibleMittSpent: true as const }), ...((setup.storyCurioRevive || setup.storyCurioGuardReviveSource) && { storyCurioRevive: 'armed' as const }), ...(setup.storyCurioGuardReviveSource && { storyCurioGuardReviveSource: setup.storyCurioGuardReviveSource }), ...(setup.storyCurioScornRanks && { storyCurioScornRanks: setup.storyCurioScornRanks }), ...(setup.storyCurioFight && { storyCurioFight: setup.storyCurioFight }), ...(equipmentUsesCard && { equipmentUsesCard, equipmentUsesCopy }), ...(stats && { borrowedStats: stats }), ...(rules && { worldCurse: rules }), ...(setup.storyCurioRelics?.length && { storyCurioRelics: setup.storyCurioRelics }), ...(setup.worldCursePreviousWave?.player.unnamedRingSpent && { unnamedRingSpent: true as const }), ...(penumbraSpent && { penumbraSpent: true as const }), ...(setup.worldCursePreviousWave?.player.censerOfPassageSpent && { censerOfPassageSpent: true as const }), ...(setup.worldCursePreviousWave?.player.coalOathSpent && { coalOathSpent: true as const }), ...(setup.worldCursePreviousWave?.player.faultlineCrownSpent && { faultlineCrownSpent: true as const }), ...(setup.worldCursePreviousWave?.player.sunclayGuardSpent && { sunclayGuardSpent: true as const }), ...(previous?.player.worldCurseSavedLife && { worldCurseSavedLife: true as const }), highestEquipmentHpBonus: equipmentValue(setup.equipment, 'maxHp'), ...(setup.legacyCombatSkills && { legacyCombatSkills: true }), ...(setup.legacyArcaneFocus && { legacyArcaneFocus: true }), ...(setup.legacyElementalScaling && { legacyElementalScaling: true }), ...(setup.legacyTraitLayout && { legacyTraitLayout: true }), ...(setup.legacyChargeMomentum && { legacyChargeMomentum: true }), ...(setup.legacyEnergyAccuracy && { legacyEnergyAccuracy: true }), ...(setup.legacyStoryPolish && { legacyStoryPolish: true }), ...(setup.legacyRangeRules && { legacyRangeRules: true }), ...(setup.legacyBaseDraw && { legacyBaseDraw: true }), ...(setup.legacyRetainNodes && { legacyRetainNodes: true }), ...(setup.legacyEnduranceDraw && { legacyEnduranceDraw: true }), ...(setup.balancedTraitBoard && { balancedTraitBoard: true }), ...(setup.arcaneCharge && { arcaneCharge: true }), ...(setup.edgeArms && { edgeArms: true }), ...(setup.specificArms && { specificArms: true }), ...(setup.legacyPerHitBleed && { legacyPerHitBleed: true }), ...(setup.legacyFrostPenalty && { legacyFrostPenalty: true }), ...(setup.legacyFrostSummons && { legacyFrostSummons: true }), ...(setup.legacyIceSummonScaling && { legacyIceSummonScaling: true }), ...(setup.legacyIceSummonDurability && { legacyIceSummonDurability: true }), equipment: setup.equipment ?? starterEquipment(), ...(setup.traits && { traits: setup.traits }), ...(setup.traitNodes && { traitNodes: setup.traitNodes }), ...(setup.skillPicks && { skillPicks: setup.skillPicks }) },
     heroes: formUp(
       setup.heroIds.map((id, index) =>
-        assignRangedHome({ ...createHeroUnit(id, index + 1, setup.might, false, setup.legacyInquisitor, setup.legacyFormation, setup.legacyUnitStats), ...(setup.regionalMoveRegion !== undefined && { regionalMoveRegion: setup.regionalMoveRegion }),
-          ...(setup.mountedTactics && { mountedTactics: true as const }), ...(setup.trainingSniper && getHero(id).archetype === 'sniper' && { trainingSniper: true as const }) }, setup.seed)
+        assignRangedHome({ ...(setup.legacyFrostPenalty && { legacyFrostPenalty: true as const }), ...createHeroUnit(id, index + 1, setup.might, false, setup.legacyInquisitor, setup.legacyFormation, setup.legacyUnitStats, setup.tunedRegion), ...(setup.regionalMoveRegion !== undefined && { regionalMoveRegion: setup.regionalMoveRegion }),
+          ...(setup.mountedTactics && { mountedTactics: true as const }), ...(setup.boltReloads && { boltReloads: true as const }), ...(setup.trainingSniper && getHero(id).archetype === 'sniper' && { trainingSniper: true as const }) }, setup.seed)
       ),
-      setup.formation
+      setup.formation,
+      [],
+      true,
     ),
     energy: 0,
-    reserve: 0,
+    // Opening reserve is available before the first refill; it is not a refill bonus.
+    reserve: setup.worldCursePreviousWave ? 0 : equipmentValue(setup.equipment, 'fightOpeningReserve'),
     hand: [],
     drawPile,
     discardPile: [],
     removedPile: [],
     exhausted: [],
-    usesSpent: setup.legacyCombatSkills ? setup.usesSpent ?? {} : runUsesSpent(setup.usesSpent ?? {}),
+    usesSpent: setup.legacyCombatSkills ? setup.usesSpent ?? {} : runUsesSpent(setup.usesSpent ?? {}, setup.legacyStoryPolish),
     handImbues: [],
     stowedImbues: [],
     ...(copies && { copies: { hand: [], draw: order, discard: [], destroyed: [], gifts: copies } }),
     timedBuffs: [],
+    ...(setup.storyCurioRushTurnsOpened !== undefined && { storyCurioRushTurnsOpened: setup.storyCurioRushTurnsOpened }),
     turn: 0,
     slain: 0,
     rng,
@@ -336,7 +425,19 @@ export const startCombat = (setup: CombatSetup): CombatState => {
     nextUid: setup.heroIds.length + 1,
     fallen: [],
   };
-  return startPlayerTurn(initial, undefined, undefined, openingCopies.length);
+  // A fresh wave can redraw the deck, but does not reset this summon’s lifetime or cast lock.
+  const priorWave = setup.worldCursePreviousWave;
+  const priorWitness = priorWave?.fieldObjects?.find(object => object.kind === 'kilnWitness');
+  const remaining = priorWitness && (priorWitness.expiresAtTurn ?? 0) - (priorWave?.turn ?? 0);
+  const open = remaining && remaining > 1 ? openPlacementSlots(initial) : [];
+  const witnessSlot = priorWitness && (open.includes(priorWitness.slot) ? priorWitness.slot : open[0]);
+  const withWitness = priorWitness && remaining && remaining > 1 && witnessSlot !== undefined
+    ? { ...initial, fieldObjects: [{ ...priorWitness, uid: initial.nextUid, slot: witnessSlot, expiresAtTurn: remaining }],
+        nextUid: initial.nextUid + 1 }
+    : initial;
+  const turnOne = startPlayerTurn(carrySealedSpells(withWitness, priorWave, setup.carriedWaitPlays), undefined, undefined, openingCount, !setup.worldCursePreviousWave);
+  const guard = setup.continuationWave || setup.worldCursePreviousWave ? 0 : equipmentValue(turnOne.player.equipment, 'fightOpeningGuard');
+  return guard && turnOne.player.hp > 0 ? { ...turnOne, player: addFixedGuard(turnOne.player, guard) } : turnOne;
 };
 
 // --- QUERIES ---
@@ -376,14 +477,22 @@ const canMakeMove = (
   unit: HeroUnit,
   heroes: readonly HeroUnit[]
 ): boolean =>
+  (!heroMove.requiresAloft || isAloft(unit)) &&
+  (heroMove.bowlingCombo !== 'followUp' || unit.bowlingReady === true) &&
+  (heroMove.colossusCombo !== 'followUp' || (unit.colossusChargeReady === true && !isPinned(unit))) &&
   heroMove.effects.every((effect) => {
     const charge = heroMove.effects.find(part => part.kind === 'advanceSelf');
     if (effect.kind === 'advanceSelf') {
+      if (effect.backlineOnly && unit.row !== 'horizon') return false;
       if (unit.row === 'front') return !!effect.mountedCharge || (isAloft(unit) && unit.statuses.pin <= 0);
       if (effect.mountedCharge && isAloft(unit) && !isPinned(unit)) return true;
       return advanceHeroBy(heroes, withAloft(unit, 0), effect.lines).some(foe => foe.uid === unit.uid && foe.row === 'front');
     }
-    if (charge && effect.kind === 'attack' && effect.type === 'melee') return true;
+    if (effect.kind === 'attack' && effect.type === 'melee') {
+      if (charge) return true;
+      const opening = heroMove.effects[0];
+      if (opening?.kind === 'pullPlayer' && !isAloft(unit)) return rowDepth(unit.row) <= opening.lines;
+    }
     if (effect.kind === 'might') {
       const amount = heroOutput(unit, effect.amount).amount;
       return heroes.some(ally => ally.hp > 0 && !ally.isFieldObject && ally.statuses.might < amount);
@@ -391,6 +500,7 @@ const canMakeMove = (
     if (effect.kind === 'summon') return summonSpots(heroes, unit, effect).length > 0;
     if (effect.kind === 'apostlesGate') return unit.phase === 2 && !unit.apostlesGateCast;
     if (effect.kind === 'heavenGates') return isAloft(unit);
+    if (effect.kind === 'inertiaShatter') return unit.inertiaReady === true;
     if (effect.kind === 'attack' && effect.maxRange !== undefined && rowDepth(unit.row) >= effect.maxRange) return false;
     return (
       unit.row === 'front' ||
@@ -451,7 +561,8 @@ const plannedHeroMoveInFormation = (
       .map((_, step) => {
         const index = scheduledIndex + step;
         const original = activeMoves[index % activeMoves.length];
-        if (original?.name === MIKHAEL_FINAL_JUDGMENT) return { move: undefined, index };
+        if (original?.name === MIKHAEL_FINAL_JUDGMENT ||
+            (original?.name === RUTHLESS_SUN && !hasKemorReleasedSun(unit))) return { move: undefined, index };
         if (!original || !(unit.statuses.malaise > 0 || unit.statuses.hitLimit > 0)) return { move: original, index };
         const effects = original.effects
           .filter((effect, i) => !(unit.statuses.malaise > 0 && (effect.kind === 'wrath' || effect.kind === 'might' || effect.kind === 'protect')) &&
@@ -469,14 +580,82 @@ const plannedHeroMoveInFormation = (
     return { move: { name: 'Regain Formation', effects: [] }, index: scheduledIndex - 1 };
   }
   // A scheduled ward, takeoff or gate cast takes precedence over a recovery charge.
-  if (next && (isAloft(unit) || isSoaring(next.move) || next.move.effects.some(effect =>
+  if (next && (next.move.name === RUTHLESS_SUN || isAloft(unit) || isSoaring(next.move) || next.move.effects.some(effect =>
     effect.kind === 'heavenGates' || (next.index === unit.moveIndex && effect.kind === 'protect' && effect.turns !== undefined)))) return next;
   return available.find(({ move }) => move.effects.some(effect => effect.kind === 'advanceSelf')) ?? next ?? null;
 };
 
+/**
+ * A readied combo's follow-up (Bowling Strike), wherever it sits in the rotation.
+ * Pin Set comes right before it, so the rotation already lands there; the Inertia
+ * Shatter sits elsewhere, so the strike borrows this turn and the rotation resumes after.
+ */
+const comboFollowUp = (unit: HeroUnit, heroes: readonly HeroUnit[]): PlannedMove | null => {
+  if (!unit.bowlingReady) return null;
+  const moves = movesForHeroPhase(unit, getHero(unit.heroId));
+  if (moves[unit.moveIndex % moves.length]?.bowlingCombo === 'followUp') return null;
+  const move = moves.find(candidate => candidate.bowlingCombo === 'followUp');
+  return move && canMakeMove(move, unit, heroes) ? { move, index: unit.moveIndex - 1 } : null;
+};
+
 /** Ranged and magic moves still go past a barrel. Only a blocked melee march can swing at it. */
 export function plannedHeroMove(unit: HeroUnit, heroes: readonly HeroUnit[], objects: readonly FieldObject[] = []): PlannedMove | null {
-  const normal = plannedHeroMoveInFormation(unit, heroes);
+  if ((unit.frozenTurns ?? 0) > 0 || (unit.stunTurns ?? 0) > 0) return null;
+  if (unit.heroId === 'kemor' && unit.hp > 0 && (isKemorHovering(unit) ||
+    (unit.ruthlessSun === undefined && unit.hp <= unit.maxHp * RUTHLESS_SUN_HP))) {
+    const held = unit.ruthlessSunTurns ?? unit.ruthlessSun ?? 0;
+    const holdTurn = held + 1;
+    const move = held >= RUTHLESS_SUN_HOLD_TURNS || queuesEarlyRuthlessSun(unit)
+      ? ruthlessSunMove(3, ruthlessSunPower(held))
+      : ruthlessSunMove(holdTurn === 1 ? 1 : 2, ruthlessSunPower(holdTurn), holdTurn,
+        ruthlessSunWard(unit.ruthlessSunWardSize, sunWardRemaining(unit)));
+    return { move, index: unit.moveIndex - 1 };
+  }
+  if (unit.inertiaReady) {
+    const moves = movesForHeroPhase(unit, getHero(unit.heroId));
+    const index = unit.moveIndex;
+    const move = moves[index % moves.length];
+    if (move?.effects.some(effect => effect.kind === 'inertiaShatter')) return { move, index };
+  }
+  const followUp = comboFollowUp(unit, heroes);
+  if (followUp) return followUp;
+  if (unit.boltReloadPending) {
+    const moves = movesForHeroPhase(unit, getHero(unit.heroId));
+    const next = moves[unit.moveIndex % moves.length];
+    // Keep authored reload bonuses (e.g. the Musketeer's Guard) without reloading twice.
+    if (next?.name === 'Reload' && !next.effects.some(effect => effect.kind === 'attack')) return { move: next, index: unit.moveIndex };
+    return { move: { name: 'Reload', effects: [] }, index: unit.moveIndex - 1 };
+  }
+  if (unit.heroId === 'sloth' && !unit.inertiaReady && !unit.bowlingReady) {
+    const loss = inertiaTurnLoss(unit);
+    // Only a substantial new record can move Inertia forward in the rotation.
+    if (loss >= unit.maxHp * 0.1 && loss > (unit.inertiaDamageRecord ?? 0)) {
+      const moves = movesForHeroPhase(unit, getHero(unit.heroId));
+      const index = moves.findIndex(move => move.effects.some(effect => effect.kind === 'inertiaGather'));
+      if (index >= 0) {
+        const offset = (index - unit.moveIndex % moves.length + moves.length) % moves.length;
+        return { move: moves[index]!, index: unit.moveIndex + offset };
+      }
+    }
+  }
+  const original = plannedHeroMoveInFormation(unit, heroes);
+  // Snapshot the launch lane before Ashfall advances, for both intent and impact.
+  const normal = unit.heroId === "kemor" && original?.move.name === KEMOR_MOVES.land ? {
+    ...original, move: { ...original.move, effects: original.move.effects.map(effect =>
+      effect.kind === "attack" ? { ...effect, amount: effect.amount + ASHFALL_DAMAGE_PER_LANE * rowDepth(unit.row) } : effect) },
+  } : original;
+  if (normal?.move.name === RUTHLESS_SUN) return normal;
+  const taunt = tauntingSummon(unit, objects);
+  if (taunt && !normal?.move.effects.some(effect => effect.kind === 'attack' && effect.type !== 'melee')) {
+    const close = normal?.move.effects.some(effect => effect.kind === 'attack' && effect.type === 'melee')
+      ? normal : plannedHeroMoveInFormation({ ...unit, row: 'front' }, heroes);
+    const attacks = close?.move.effects.filter(effect => effect.kind === 'attack' && effect.type === 'melee');
+    if (close && attacks?.length && (!normal || normal.index !== unit.moveIndex ||
+      normal.move.effects.some(effect => effect.kind === 'attack' && effect.type === 'melee'))) {
+      return { index: close.index, fieldTargetUid: taunt.uid, move: { name: 'Attack ' + FIELD_OBJECTS[taunt.kind].name,
+        effects: [...attacks, ...close.move.effects.filter(effect => effect.kind === 'knockBack')] } };
+    }
+  }
   if (usesHybridFormation(unit) && unit.row === 'back' && !isAloft(unit) && normal?.index !== unit.moveIndex) {
     const field = [...heroes, ...fieldUnitAnchors({ fieldObjects: [...objects] })];
     const advanced = advanceHeroBy(field, unit, 1).find(hero => hero.uid === unit.uid);
@@ -500,8 +679,9 @@ export const isSoaring = (heroMove: HeroMove): boolean =>
   heroMove.effects.some((effect) => effect.kind === 'soar');
 
 /** A one-turn windup or flight leaves the rest of the enemy's actions for later. */
-const endsHeroActions = (move: HeroMove): boolean =>
-  isSoaring(move) || move.effects.some(effect => effect.kind === 'raptureWindup');
+const endsHeroActions = (move: HeroMove, actor: HeroUnit): boolean =>
+  !!move.bowlingCombo || !!move.colossusCombo || isSoaring(move) || (actor.boltReloadPending && move.name === 'Reload') ||
+  move.effects.some(effect => effect.kind === 'raptureWindup' || effect.kind === 'demonBarrier' || effect.kind === 'ruthlessSun' || effect.kind === 'inertiaGather' || effect.kind === 'inertiaShatter' || effect.kind === 'absorbPain' || spendsBolt(actor, effect));
 
 /** Moves a hero with Vigor makes each heroes' turn. */
 const VIGOR_ACTIONS = 2;
@@ -537,7 +717,7 @@ export const plannedHeroMoves = (
     const next = plannedHeroMove(cursor, heroes, objects);
     if (!next) break;
     planned.push(next);
-    if (endsHeroActions(next.move)) break;
+    if (endsHeroActions(next.move, cursor)) break;
     cursor = { ...cursor, moveIndex: next.index + 1 };
   }
   return planned;
@@ -592,23 +772,54 @@ const longRangeHit = (perHit: number, factor = LONG_RANGE_DAMAGE_FACTOR): number
 const villainLongRangeFactor = (unit: HeroUnit, picks?: readonly SkillPick[]): number =>
   LONG_RANGE_DAMAGE_FACTOR + (combatRowOf(unit) === 'back' ? lineTwoRangeBonusOf(picks) : 0);
 
-/**
- * How one hero attack lands from where the hero stands: its type and
- * damage per hit. A Range attack from past the front row is at its
- * proper range (LONG_RANGE_DAMAGE_FACTOR); made up close (the front row)
- * it loses that bonus but is still a Range hit (its VFX, Shock and
- * anything else that reads the type all see Range).
- */
+/** Only HP lost during the current player turn counts, not damage soaked by Guard. */
+const inertiaTurnLoss = (unit: HeroUnit): number =>
+  unit.inertiaDamageLocked ?? Math.max(0, unit.damageTaken - (unit.inertiaDamageStart ?? unit.damageTaken));
+
+export const inertiaGuardGain = (unit: HeroUnit): number =>
+  2 * Math.max(unit.inertiaDamageRecord ?? 0, inertiaTurnLoss(unit));
+
+/** Shatter loses half its damage for each row of distance from the player. */
+export const inertiaShatterDamage = (unit: Pick<HeroUnit, 'guard' | 'row'>): number =>
+  Math.round(2 * unit.guard * 0.5 ** rowDepth(unit.row));
+
+export const inertiaShatterBurn = (guard: number, burnPercent: number): number =>
+  Math.round(guard * burnPercent / 100);
+
+/** Sloth's existing move Guard waits for his next attack, so his combos can spend it. */
+const keepsComboGuard = (unit: Pick<HeroUnit, 'heroId'>): boolean => unit.heroId === 'sloth';
+
+/** One Brace can preserve both temporary Guard pools through this turn change. */
+export const settleTemporaryGuard = (unit: HeroUnit): HeroUnit => {
+  const temporary = (unit.adaptiveStoneskinGuard ?? 0) + (unit.basaltLayerGuard ?? 0);
+  if (!temporary || unit.bracedTemporaryGuard) return unit;
+  if (unit.guard > 0 && unit.statuses.brace > 0) return {
+    ...unit, bracedTemporaryGuard: true, statuses: { ...unit.statuses, brace: unit.statuses.brace - 1 },
+  };
+  return { ...unit, adaptiveStoneskinGuard: undefined, basaltLayerGuard: undefined,
+    guard: Math.max(0, unit.guard - temporary) };
+};
+
+/** Resolves one enemy hit with its row modifier, before target defenses. */
 export const heroAttackOf = (
   unit: HeroUnit,
   effect: Extract<HeroEffect, { kind: 'attack' }>,
-  debuffBonus = 0
+  debuffBonus = 0,
+  legacyRangeRules = false
 ): { type: HeroAttackType; perHit: number; original: number } => {
+  if (effect.guardMultiplier !== undefined) {
+    const damage = unit.guard * effect.guardMultiplier + Math.round(unit.hp * (effect.currentHpDamageFraction ?? 0));
+    const { original, amount } = heroOutput(unit, damage);
+    return { type: effect.type, perHit: amount, original };
+  }
   const perHit = attackDamage(
     scaleByMight(effect.amount, unit.might), unit, effect.type === 'melee' && (unit.statuses.might > 0 || unit.statuses.momentum > 0) ? 'melee' : undefined, false, 1, undefined, effect.damageKind ? undefined : effect.element, debuffBonus
   );
-  const isLongRange = effect.type === 'range' && rowDepth(unit.row) > 0;
-  const { original, amount } = heroOutput(unit, isLongRange ? longRangeHit(perHit) : perHit);
+  const factor = effect.type !== 'range' ? 1 : legacyRangeRules
+    ? rowDepth(unit.row) > 0 ? LONG_RANGE_DAMAGE_FACTOR : 1
+    : heroLongRangeFromBackline(unit, effect) ? 1 + LONGRANGE_DAMAGE_BONUS
+      : rangeRowDamageFactor(unit.row, !!effect.longshot || hasLongRangePassive(unit));
+  const { original, amount } = heroOutput(unit, factor === 1 ? perHit : longRangeHit(perHit, factor));
   return { type: effect.type, perHit: amount, original };
 };
 
@@ -653,7 +864,8 @@ const targetsInPosition = (state: CombatState, cardId: CardId): HeroUnit[] => {
   if (card.effects.some(effect => effect.kind === 'repair')) return [];
   if (hasShuffle(card)) return shuffleTargets(state);
   if (namesLowerHpEnemy(card)) return state.heroes.filter(unit => canNameLowerHpEnemy(state, unit));
-  const heroes = card.keywords.includes('line') ? state.heroes.filter(unit => !isAloft(unit)) : state.heroes;
+  const groundOnly = card.keywords.includes('line') || card.effects.some(effect => effect.kind === 'damage' && effect.cryobombGrid);
+  const heroes = state.heroes.filter(unit => !groundOnly || !isAloft(unit));
   return legalTargets(heroes, targetRuleOf(cardId), card.type,
     card.effects.find(effect => effect.kind === 'push')?.rows ?? 1,
     meleeReachOf(state.player.skillPicks, state.player.legacyCombatSkills),
@@ -678,6 +890,14 @@ function isPursuitCard(card: CardDef): boolean {
   return shove?.kind === 'push' && advance?.kind === 'charge' && strike?.kind === 'damage';
 }
 
+/** Grounded enemies in Cryobomb's clipped diamond, centered on the aimed unit's tile. */
+const spiritBombTargets = (state: CombatState, uid: number): number[] => {
+  const selected = state.heroes.find(unit => unit.uid === uid && unit.hp > 0 && !unit.inReserve && !isAloft(unit));
+  if (!selected) return [];
+  const bands = cryobombBlastBands({ row: selected.row, col: selected.col });
+  return livingBoardEnemies(state).filter(unit => !isAloft(unit) && inCryobombBlast(unit, bands)).map(unit => unit.uid);
+};
+
 /** Grounded enemies in the selected unit's row, like Exploding Barrel's blast. */
 const lineDamageTargets = (state: CombatState, uid: number): number[] => {
   const selected = state.heroes.find(unit => unit.uid === uid && !isAloft(unit));
@@ -689,7 +909,7 @@ function alliedTargetsInPosition(state: CombatState, cardId: CardId): HeroUnit[]
   if (!state.fieldObjects?.length || isPursuitCard(getCard(cardId))) return [];
   const card = getCard(cardId);
   if (card.effects.some(effect => effect.kind === 'repair')) return fieldUnitAnchors(state).filter(unit => unit.hp > 0);
-  if (cardTargetRestriction(card) || card.keywords.includes('line')) return [];
+  if (cardTargetRestriction(card) || card.keywords.includes('line') || card.effects.some(effect => effect.kind === 'damage' && effect.cryobombGrid)) return [];
   if (!card.effects.some(effect => (effect.kind === 'damage' && effect.target === 'one') ||
       (effect.kind === 'push' && effect.target !== 'all'))) return [];
   const reach = meleeReachOf(state.player.skillPicks, state.player.legacyCombatSkills);
@@ -720,7 +940,7 @@ export const piercingPreviewTargets = (state: CombatState, handIndex: number, ui
   if (!count) return [];
   const field = positionForCard(state, cardId, handIndex).heroes.filter(unit => !isDefeated(unit));
   const target = field.find(unit => unit.uid === uid);
-  return target ? heroesPiercedPast(field, target).slice(0, count) : [];
+  return target ? heroesPiercedPast(field, target, (getCard(cardId).targets ?? 1) > 1).slice(0, count) : [];
 };
 
 /**
@@ -740,6 +960,10 @@ export const soleTargetFor = (
  * through area effects, and none of them reach anyone (a front-row
  * sweep like Cleave while the front row stands empty).
  */
+const hasCycloneTarget = (state: CombatState): boolean =>
+  cardAreaTargets(state.heroes, 'cycloneCleave', meleeReachOf(state.player.skillPicks, state.player.legacyCombatSkills))
+    .some(unit => !isDefeated(unit) && !unit.inReserve);
+
 const isAreaCardWasted = (state: CombatState, cardId: CardId): boolean =>
   !affectsSelf(cardId) &&
   getCard(cardId).effects.some(
@@ -810,7 +1034,7 @@ const applyFatigueAll = (state: CombatState): CombatState => {
 
 const canSpendCard = (state: CombatState, handIndex: number): boolean => {
   const cardId = state.hand[handIndex];
-  if (cardId === undefined || combatOutcome(state) !== 'ongoing' || buffLockedByMalaise(state, cardId)) return false;
+  if (cardId === undefined || isCardDisabled(cardId, state.player.legacyStoryPolish) || (cardId === 'penumbra' && state.player.penumbraSpent) || combatOutcome(state) !== 'ongoing' || buffLockedByMalaise(state, cardId)) return false;
   const card = getCard(cardId);
   if (state.player.hp <= cardHpPayment(card, state.player.maxHp) + (state.equipmentAutomatic ? 0 : equipmentValue(state.player.equipment, 'bloodToll'))) return false;
   if ((state.mostKillsInOneHit ?? 0) < (card.requiredKillsInOneHit ?? 0)) return false;
@@ -831,6 +1055,7 @@ export const canPlayCard = (state: CombatState, handIndex: number): boolean => {
   if (cardId === undefined || !canSpendCard(state, handIndex)) return false;
   const place = placeEffectOf(getCard(cardId));
   if (place) return hasPlacementRoom(state, place);
+  if (cardId === 'cycloneCleave' && !state.player.legacyStoryPolish && !hasCycloneTarget(state)) return false;
   return imbueEffectOf(cardId) ? imbueSlotsFor(state, handIndex).length > 0
     : targetRuleOf(cardId) === 'none'
       ? !isAreaCardWasted(positionForCard(state, cardId, handIndex), cardId)
@@ -851,8 +1076,12 @@ const reshuffleDiscard = (state: CombatState): CombatState => {
 };
 
 /** Maximum playable cards in hand, including skill and borrowed-power bonuses. */
-export const handCapacity = (player: CombatState['player']): number =>
-  MAX_HAND_SIZE + handSizeBonusOf(player.skillPicks) + (player.borrowedStats?.cardsPerTurn ?? 0);
+export const handCapacity = (player: CombatState['player']): number => {
+  const endurance = enduranceHandReward(player.traits?.endurance, player.traitNodes?.endurance,
+    player.legacyTraitLayout, player.legacyRetainNodes, player.legacyEnduranceDraw);
+  const base = player.legacyEnduranceDraw ? Math.max(MAX_HAND_SIZE, CARDS_PER_TURN + endurance) : MAX_HAND_SIZE + endurance;
+  return base + handSizeBonusOf(player.skillPicks) + (player.borrowedStats?.cardsPerTurn ?? 0);
+};
 
 /** Draws one card; with a full hand the card is discarded instead. */
 const drawOne = (state: CombatState, forceOpening = false): CombatState => {
@@ -939,7 +1168,7 @@ export const removeFallen = (state: CombatState): CombatState => {
     const definition = getHero(unit.heroId);
     let phased = enterHeroSecondPhase(unit, definition);
     if (phased !== unit && state.campaignRules && phased.heroId === 'archangelMikhael') {
-      phased = { ...phased, maxHp: phased.hp, taxiarch: newTaxiarch() };
+      phased = { ...phased, maxHp: phased.hp };
     }
     if (phased !== unit) phases[index] = definition.secondPhase?.row ? takePhaseSeat(fieldWithObjects({ ...state, heroes: phases }), phased) : phased;
   });
@@ -1000,13 +1229,15 @@ const resolveTargets = (
 export const isLongRangeShot = (unit: HeroUnit, cardDef: CardDef): boolean =>
   cardDef.type === 'range' && rowDepth(combatRowOf(unit)) > 0;
 
-// --- OUT OF RANGE ---
-/**
- * True when a shot of `type` that starts or ends in `row` may miss: a
- * Range or Magic shot touching the Horizon (OUT_OF_RANGE_ROW), unless
- * the shooter has Longrange. It applies both ways: to the villain's
- * cards aimed into the Horizon and to heroes shooting from it.
- */
+// --- RANGE BY ROW ---
+export const rangeRowDamageFactor = (row: HeroUnit['row'], ignoresOutOfRange = false): number =>
+  row === 'front' ? CLOSE_QUARTERS_RANGE_DAMAGE_FACTOR :
+  row === OUT_OF_RANGE_ROW && !ignoresOutOfRange ? OUT_OF_RANGE_DAMAGE_FACTOR : 1;
+
+const legacyDistanceChance = (type: CardType | HeroAttackType, row: HeroUnit['row'], bypass: boolean, legacy = false): number =>
+  legacy && isOutOfRangeShot(type, row, bypass) ? OUT_OF_RANGE_HIT_CHANCE : 1;
+
+/** Whether a shot crosses the Backline distance threshold without a bypass. */
 export const isOutOfRangeShot = (
   type: CardDef['type'] | HeroAttackType,
   row: HeroUnit['row'],
@@ -1014,30 +1245,24 @@ export const isOutOfRangeShot = (
 ): boolean =>
   !hasLongRange && OUT_OF_RANGE_TYPES.has(type) && row === OUT_OF_RANGE_ROW;
 
-/**
- * The chance (0..1) that one villain hit of a `type` card lands on
- * `unit`: Out of Range (OUT_OF_RANGE_HIT_CHANCE, unless Longrange)
- * times a hero Aloft's evasion against Range and Magic (ALOFT_EVASION;
- * Longrange is about distance, so it does not help against flight),
- * plus the attacker's `accuracyBonus` (Sharpshooter), capped at 1.
- */
+/** Distance rolls only in older replays; Aloft evasion and Accuracy still apply. */
 const shotAccuracy = (
   type: CardType,
   unit: HeroUnit,
   hasLongRange: boolean,
   accuracyBonus = 0,
-  accuracyFactor = 1
+  accuracyFactor = 1,
+  legacyRangeRules = false
 ): number => {
-  const rangeChance = isOutOfRangeShot(type, combatRowOf(unit), hasLongRange)
-    ? OUT_OF_RANGE_HIT_CHANCE
-    : 1;
-  const isEvaded = isAloft(unit) && ALOFT_EVADING_TYPES.has(type);
-  const chance = rangeChance * (isEvaded ? 1 - ALOFT_EVASION : 1);
+  const rangeChance = legacyDistanceChance(type, combatRowOf(unit), hasLongRange, legacyRangeRules);
+  const flightEvasion = ALOFT_EVADING_TYPES.has(type) ?
+    (isAloft(unit) ? ALOFT_EVASION : isKemorHovering(unit) ? RUTHLESS_SUN_HOVER_EVASION : 0) : 0;
+  const chance = rangeChance * (1 - flightEvasion);
   return (chance + accuracyBonus) * accuracyFactor;
 };
 
-export const shotHitChance = (type: CardType, unit: HeroUnit, longRange: boolean, bonus = 0, factor = 1) =>
-  Math.min(1, shotAccuracy(type, unit, longRange, bonus, factor)) * (1 - dodgeChanceAgainst(unit, bonus));
+export const shotHitChance = (type: CardType, unit: HeroUnit, longRange: boolean, bonus = 0, factor = 1, legacyRangeRules = false) =>
+  Math.min(1, shotAccuracy(type, unit, longRange, bonus, factor, legacyRangeRules)) * (1 - dodgeChanceAgainst(unit, bonus));
 
 const usesBonusAccuracy = (type: CardType) => type === 'range' || type === 'magic';
 const legacyCritChance = (player: Combatant, type: CardType, accuracy: number) =>
@@ -1092,27 +1317,32 @@ const shootHeroes = (
       const player = returned.bleed > 0 ? addStatus(burned, 'bleed', returned.bleed) : burned;
       return updateHeroes({ ...current, player }, [uid], () => returned.defender);
     };
-    const bonusAccuracy = accuracyBonusOf(current.player, cardDef.type) + (cardDef.equipmentAccuracyBonus ?? 0) + (hasAccuracyBonus ? CARD_ACCURACY_BONUS : 0);
-    const chance = shotAccuracy(cardDef.type, unit, false, bonusAccuracy, curseMultiplier(current.player, 'blind'));
+    const convertCenserMiss = () => {
+      if (current.player.censerOfPassageSpent || !current.player.storyCurioRelics?.includes('censerOfPassage')) return false;
+      current = { ...current, player: { ...current.player, censerOfPassageSpent: true as const } };
+      current = landShot(unit, markGraze(land(unit, GRAZE_DAMAGE_FACTOR)));
+      return true;
+    };
+    const bonusAccuracy = accuracyBonusOf(current.player, cardDef.type) + (cardDef.equipmentAccuracyBonus ?? 0) + longRangeAccuracyOn(hasAccuracyBonus, unit);
+    const chance = shotAccuracy(cardDef.type, unit, false, bonusAccuracy, 1, current.player.legacyRangeRules);
     let grazed = false;
     if (chance < 1) {
       const [roll, rng] = nextFloat(current.rng);
       current = { ...current, rng };
-      // Losing range alone is still a clean miss. Only the accuracy lost
-      // to Aloft can be converted to a graze.
-      const withoutFlight = isAloft(unit) && ALOFT_EVADING_TYPES.has(cardDef.type)
-        ? Math.min(1, ((isOutOfRangeShot(cardDef.type, combatRowOf(unit), false) ? OUT_OF_RANGE_HIT_CHANCE : 1) + bonusAccuracy) * curseMultiplier(current.player, 'blind'))
+      // Only the accuracy lost to flight can be converted to a graze.
+      const withoutFlight = (isAloft(unit) || isKemorHovering(unit)) && ALOFT_EVADING_TYPES.has(cardDef.type)
+        ? Math.min(1, (legacyDistanceChance(cardDef.type, combatRowOf(unit), false, current.player.legacyRangeRules) + bonusAccuracy))
         : chance;
       grazed = roll >= chance && roll < chance + (withoutFlight - chance) * GRAZE_SHARE_OF_EVASIONS;
       if (roll >= chance && !grazed) {
-        current = landShot(unit, missShot(unit));
+        if (!convertCenserMiss()) current = landShot(unit, missShot(unit));
         continue;
       }
     }
     const [evasion, rolled] = rollAttackEvasion(current, dodgeChanceAgainst(unit, bonusAccuracy));
     current = rolled;
     if (evasion === 'miss') {
-      current = landShot(unit, dodge(unit));
+      if (!convertCenserMiss()) current = landShot(unit, dodge(unit));
       continue;
     }
     grazed ||= evasion === 'graze';
@@ -1147,6 +1377,13 @@ const markGraze = <T extends Combatant>(target: T): T =>
 const markCriticalHit = <T extends Combatant>(target: T, critical: boolean): T =>
   critical ? { ...target, criticalHitsTaken: (target.criticalHitsTaken ?? 0) + 1 } : target;
 
+export const playerRangeFactor = (unit: HeroUnit, card: CardDef, picks?: readonly SkillPick[], legacy = false): number => {
+  if (card.type !== 'range') return 1;
+  if (legacy) return isLongRangeShot(unit, card) ? villainLongRangeFactor(unit, picks) : 1;
+  const row = combatRowOf(unit);
+  return rangeRowDamageFactor(row, true) + (row === 'back' ? lineTwoRangeBonusOf(picks) : 0);
+};
+
 /**
  * The damage multiplier a card gets from the hero it is aimed at (1
  * when the target adds nothing). Today only a long-range shot does.
@@ -1155,22 +1392,35 @@ export const targetDamageFactor = (
   unit: HeroUnit,
   cardDef: CardDef,
   picks?: readonly SkillPick[],
-  legacyCombatSkills = false
+  legacyCombatSkills = false,
+  legacyRangeRules = false
 ): number =>
-  (isLongRangeShot(unit, cardDef) ? villainLongRangeFactor(unit, picks) : 1) *
-  skillTargetFactor(unit, cardDef, picks, legacyCombatSkills);
+  playerRangeFactor(unit, cardDef, picks, legacyRangeRules) *
+  skillTargetFactor(unit, cardDef, picks, legacyCombatSkills) *
+  longRangeDamageFactor(unit, cardDef);
+
+// --- LONGRANGE ---
+/** True when a hero stands in the Backline (the farthest line). */
+const isBacklineTarget = (unit: HeroUnit): boolean => combatRowOf(unit) === OUT_OF_RANGE_ROW;
+
+/** Longrange's Accuracy bonus: only when the card targets a hero in the Backline. */
+const longRangeAccuracyOn = (hasLongRange: boolean, unit: HeroUnit): number =>
+  hasLongRange && isBacklineTarget(unit) ? CARD_ACCURACY_BONUS : 0;
+
+/** Longrange's flat +25% damage against a hero in the Backline. */
+const longRangeDamageFactor = (unit: HeroUnit, cardDef: CardDef): number =>
+  cardDef.keywords.includes('longRange') && isKeywordOn('longRange') && isBacklineTarget(unit) ? 1 + LONGRANGE_DAMAGE_BONUS : 1;
 
 /**
  * GUARD BREAK / FLESH WOUND (skill tree): a Blunt Melee card hits a hero
  * with Guard or Armor harder; a Sharp one hits a hero with neither harder.
  */
 const skillTargetFactor = (unit: HeroUnit, cardDef: CardDef, picks?: readonly SkillPick[], legacyCombatSkills = false): number => {
-  // BATTLEMAGE / SNIPER (skill tree): Magic at Frontline, Range past it.
-  if (cardDef.type === 'magic' && unit.row === 'front') return 1 + battlemageBonusOf(picks);
+  // SNIPER (skill tree): Range past the Frontline.
   if (cardDef.type === 'range' && unit.row !== 'front') return 1 + sniperBonusOf(picks);
   if (cardDef.type !== 'melee') return 1;
   const lunging = !legacyCombatSkills && unit.row !== 'front' && meleeReachOf(picks) > 0 ? LUNGE_DAMAGE_BONUS : 0;
-  const isProtected = unit.guard > 0 || unit.statuses.armor > 0;
+  const isProtected = unit.guard > 0 || armorOf(unit) > 0;
   if (cardDef.edge === 'blunt' && isProtected) return 1 + guardBreakBonusOf(picks) + lunging;
   if (cardDef.edge === 'sharp' && !isProtected) return 1 + fleshWoundBonusOf(picks) + lunging;
   return 1 + lunging;
@@ -1190,7 +1440,7 @@ export const playDamageFactor = (
   const factor =
     (1 + directHitBonus(attacker, cardDef.type, cardDef.element, cardDef.edge, cardDef.projectile).percent / 100) * elementalDamageFactor(attacker, cardDef.element) *
     damageFactorOf(attacker, cardDef.type, isRampage, cardDef.edge) *
-    targetDamageFactor(unit, cardDef, attacker.skillPicks, attacker.legacyCombatSkills) * taxiarchMagicFactor(unit, cardDef.type);
+    targetDamageFactor(unit, cardDef, attacker.skillPicks, attacker.legacyCombatSkills, attacker.legacyRangeRules) * taxiarchMagicFactor(unit, cardDef.type);
   return Math.round(factor * 100) / 100;
 };
 
@@ -1200,12 +1450,12 @@ export const cardHitOn = (
   perHit: number,
   cardDef: CardDef,
   picks?: readonly SkillPick[],
-  legacyCombatSkills = false
-): number =>
-  Math.round(
-    (isLongRangeShot(unit, cardDef) ? longRangeHit(perHit, villainLongRangeFactor(unit, picks)) : perHit) *
-      skillTargetFactor(unit, cardDef, picks, legacyCombatSkills)
-  );
+  legacyCombatSkills = false,
+  legacyRangeRules = false
+): number => {
+  const factor = playerRangeFactor(unit, cardDef, picks, legacyRangeRules);
+  return Math.round((factor === 1 ? perHit : longRangeHit(perHit, factor)) * skillTargetFactor(unit, cardDef, picks, legacyCombatSkills));
+};
 
 /**
  * SHOCKWAVE preview: every hero a card's one-target Melee strike would
@@ -1235,14 +1485,14 @@ function strikeAlliedUnit(state: CombatState, uid: number, cardId: CardId, effec
   const target = alliedTargetsInPosition(state, cardId).find(unit => unit.uid === uid);
   if (!target || effect.amount <= 0) return state;
   const { type } = getCard(cardId);
-  const bonus = accuracyBonusOf(state.player, type) + (hasAccuracyBonus ? CARD_ACCURACY_BONUS : 0);
-  const accuracy = shotAccuracy(type, target, false, bonus, curseMultiplier(state.player, 'blind'));
+  const bonus = accuracyBonusOf(state.player, type) + longRangeAccuracyOn(hasAccuracyBonus, target);
+  const accuracy = shotAccuracy(type, target, false, bonus, 1, state.player.legacyRangeRules);
   let current = state;
   const hits = volleyHitsOf(effect.hits, type, state.player);
   for (let i = 0; i < hits; i += 1) {
     if (!current.fieldObjects?.some(unit => unit.uid === uid)) break;
     const [lands, rolled] = accuracy >= 1 ? [true, current] : rollShot(current, accuracy);
-    current = lands ? hitFieldObject(rolled, uid, { kind: 'card', cardId }) : rolled;
+    current = lands ? hitFieldObject(rolled, uid, { kind: 'card', cardId }, effect.amount) : rolled;
   }
   return current;
 }
@@ -1274,12 +1524,10 @@ const villainAttack = (
     effect.target === 'one' &&
     hasMomentumFor(state.player, cardDef.type) &&
     hasMomentumCleave(state.player.skillPicks);
-  const isLine = effect.target === 'one' && cardDef.keywords.includes('line');
+  const isLine = !effect.cryobombGrid && effect.target === 'one' && cardDef.keywords.includes('line');
   const isFollowThrough = effect.target === 'one' && !effect.allRandomly && !isCleave && !isLine;
   const perHit = damageFor();
-  // SPELLPIERCE (skill tree): Magic ignores Guard and Armor like Piercing.
-  const isSpellpierce = isSpellpierceOn(state.player, cardDef.type);
-  const bypass = play.pierceCount > 0 || isSpellpierce ? true : play.penetrates ? 'penetrate' : false;
+  const bypass = play.pierceCount > 0 ? true : play.penetrates ? 'penetrate' : false;
   const hits = volleyHitsOf(effect.hits, cardDef.type, state.player);
   const restriction = cardTargetRestriction(cardDef);
   return Array.from({ length: hits }).reduce<CombatState>((current) => {
@@ -1288,7 +1536,8 @@ const villainAttack = (
       effect.target === 'random'
         ? randomAim(current, isMelee, cardDef.type, restriction)
         : [{ target: isCleave ? 'all' as const : effect.target, uid: targetUid }, current];
-    const targets = isLine ? lineDamageTargets(rolled, aim.uid)
+    const targets = effect.cryobombGrid ? spiritBombTargets(rolled, aim.uid)
+      : isLine ? lineDamageTargets(rolled, aim.uid)
       : restriction && aim.target === 'all' ? legalTargets(rolled.heroes, restriction, cardDef.type).map(unit => unit.uid)
       : resolveTargets(rolled, aim.target, aim.uid, cardDef.type, isMelee, isFollowThrough, cardDef.targetsAloft);
     const aims = targets.filter(uid => !play.taxiarchEvasions?.has(uid));
@@ -1303,7 +1552,7 @@ const villainAttack = (
       (unit, factor) => {
         const extra = !rolled.equipmentResolution?.damage && !equipmentBonusUsed ? equipmentOpeningDamageBonus(rolled, cardDef) : 0;
         if (extra) equipmentBonusUsed = true;
-        return taxiarchAwareHit(unit, cardHitOn(unit, extra || effect.fromAfflictions ? damageFor(unit, extra) : perHit, cardDef, state.player.skillPicks, state.player.legacyCombatSkills) * factor, cardDef, bypass, state.player);
+        return taxiarchAwareHit(unit, cardHitOn(unit, extra || effect.fromAfflictions ? damageFor(unit, extra) : perHit, cardDef, state.player.skillPicks, state.player.legacyCombatSkills, state.player.legacyRangeRules) * factor, cardDef, bypass, state.player);
       },
       cardDef,
       play.hasAccuracyBonus,
@@ -1320,10 +1569,18 @@ const villainAttack = (
         struck = { ...struck, player: heal(struck.player, victim.maxHp) };
       }
     }
-    const afterHit = !isLine && !effect.allRandomly && play.pierceCount > 0 && aim.target === 'one' && hitsInReach.includes(aim.uid)
+    let afterHit = !effect.cryobombGrid && !isLine && !effect.allRandomly && play.pierceCount > 0 && aim.target === 'one' && hitsInReach.includes(aim.uid)
       ? pierceBehind(struck, aim.uid, Math.floor(pierceBase * PIERCE_DAMAGE_FACTOR), cardDef, play.hasAccuracyBonus, play.pierceCount, play.reflected)
       : struck;
     if (afterHit !== struck) observeHit?.(struck, afterHit);
+    if (cardDef.edge === 'blunt' && !afterHit.player.crucibleMittSpent && !isDefeated(afterHit.player)) {
+      const guard = equipmentValue(afterHit.player.equipment, 'crucibleFirstBluntGuard');
+      if (guard > 0 && hasLandedHit(rolled, afterHit)) {
+        const finished = { ...afterHit, player: { ...addResolvedGuard(afterHit.player, guard), crucibleMittSpent: true as const } };
+        observeHit?.(afterHit, finished);
+        afterHit = finished;
+      }
+    }
     // Count fresh defeats from this hit, including its piercing damage.
     const kills = afterHit.heroes.filter((hero, index) =>
       hero.hp === 0 && (current.heroes[index]?.hp ?? 0) > 0
@@ -1358,8 +1615,8 @@ const randomAim = (
 
 /**
  * A Piercing hit's second half: the same hit (scaled by
- * PIERCE_DAMAGE_FACTOR) on every living hero in the target's column
- * up to the numbered cap, each rolled for range and dodge separately.
+ * PIERCE_DAMAGE_FACTOR) on the nearest living heroes behind the target
+ * (any column) up to the numbered cap, each rolled for range and dodge separately.
  * Nobody in line, nothing happens.
  */
 const pierceBehind = (
@@ -1374,13 +1631,13 @@ const pierceBehind = (
   const target = state.heroes.find((unit) => unit.uid === targetUid);
   if (!target) return state;
   const living = state.heroes.filter((unit) => !isDefeated(unit));
-  const inLineUids = heroesPiercedPast(living, target).slice(0, count).map((unit) => unit.uid);
+  const inLineUids = heroesPiercedPast(living, target, (cardDef.targets ?? 1) > 1).slice(0, count).map((unit) => unit.uid);
   return shootHeroes(
     state,
     inLineUids,
     // Each linked target takes a Piercing hit (no Armor, Protection or Guard).
     (unit, factor) =>
-      taxiarchAwareHit(unit, cardHitOn(unit, amount, cardDef, state.player.skillPicks, state.player.legacyCombatSkills) * factor, cardDef, true, state.player),
+      taxiarchAwareHit(unit, cardHitOn(unit, amount, cardDef, state.player.skillPicks, state.player.legacyCombatSkills, state.player.legacyRangeRules) * factor, cardDef, true, state.player),
     cardDef,
     hasAccuracyBonus,
     reflected
@@ -1398,13 +1655,13 @@ const elementalHit = <T extends Combatant>(
   bypass: boolean | 'penetrate',
   attacker: Combatant
 ): T => {
-  const hit = takeHit(unit, Math.round(amount), cardDef.type, bypass);
+  const hit = takeHit(unit, Math.round(amount), cardDef.type, bypass, undefined, attacker);
   // A hit for 0 (all Armor or Protection) carries no element, unless
   // RELENTLESS (skill tree) lets afflictions ride even a blocked hit.
   const isLanded =
     hit.damageTaken > unit.damageTaken || hit.guard < unit.guard || afflictsThroughBlocksOf(attacker.skillPicks);
-  const onHit = cardDef.element ? ELEMENT_ON_HIT[cardDef.element] : null;
-  return onHit && isLanded ? addStatus(hit, onHit.status, elementalStacks(onHit.amount + scornBonus(attacker, onHit.status) + equipmentValue(attacker.equipment, onHit.status), onHit.status, attacker)) : hit;
+  const onHit = cardElementOnHit(cardDef);
+  return onHit && isLanded ? addStatus(hit, onHit.status, elementalStacks(onHit.amount + scornBonus(attacker, onHit.status) + equipmentValue(attacker.equipment, onHit.status), onHit.status, attacker), attacker) : hit;
 };
 
 /**
@@ -1428,13 +1685,13 @@ const reapStacks = (
   const bonus = 1 + damagePercent / 100;
   return shootHeroes(
     state,
-    resolveTargets(state, 'one', targetUid, cardDef.type, !cardDef.reach),
+    resolveTargets(state, effect.target ?? 'one', targetUid, cardDef.type, !cardDef.reach),
     (unit, factor) => {
       if (!effect.consumeBleed) return takeHit(unit, Math.round(reapDamage(unit.statuses.hex, effect.multiplier, state.player) * factor * bonus), cardDef.type);
       const stacks = unit.statuses.bleed;
       if (!stacks) return unit;
       const damage = attackDamage(stacks * effect.multiplier, state.player, cardDef.type, false, 1, cardDef.edge, cardDef.element, 0, cardDef.projectile);
-      const struck = taxiarchAwareHit(unit, cardHitOn(unit, damage, cardDef, state.player.skillPicks, state.player.legacyCombatSkills) * factor * bonus, cardDef, false, state.player);
+      const struck = taxiarchAwareHit(unit, cardHitOn(unit, damage, cardDef, state.player.skillPicks, state.player.legacyCombatSkills, state.player.legacyRangeRules) * factor * bonus, cardDef, false, state.player);
       return { ...struck, statuses: { ...struck.statuses, bleed: 0 } };
     },
     cardDef,
@@ -1471,7 +1728,7 @@ const applyOnPortrait = (
       const amount = effect.kind === 'reap'
         ? reapDamage(player.statuses.hex, effect.multiplier, player)
         : attackDamage(cardDamageWithGuard(effect.amount, player.guard, effect.guardBonus), player, cardDef.type, play.isRampage, hitsPerPlay(cardDef), cardDef.edge, cardDef.element, 0, cardDef.projectile);
-      const criticalChance = legacyCritChance(player, cardDef.type, (1 + accuracyBonusOf(player, cardDef.type) + (play.hasAccuracyBonus ? CARD_ACCURACY_BONUS : 0)) * curseMultiplier(player, 'blind'));
+      const criticalChance = legacyCritChance(player, cardDef.type, (1 + accuracyBonusOf(player, cardDef.type) + (play.hasAccuracyBonus ? CARD_ACCURACY_BONUS : 0)));
       const [critical, current] = criticalChance > 0 && criticalChance < 1 ? rollShot(state, criticalChance)
         : [criticalChance >= 1, state];
       const damage = (effect.kind === 'damage' ? imbuedDirectDamage(amount, play.directDamagePercent) : amount) * (critical ? 2 : 1);
@@ -1523,6 +1780,13 @@ const applyOnPortrait = (
  * `play.slot` is the hand slot an Imbue effect goes on.
  */
 /** Resolve trapped pulls one row at a time so hazards fire even before the final landing. */
+/** True when some hero still on the field stands in a different cell than before. */
+const movedAnyHero = (before: CombatState, after: CombatState): boolean =>
+  after.heroes.some(unit => {
+    const old = before.heroes.find(other => other.uid === unit.uid);
+    return !!old && unit.hp > 0 && (old.row !== unit.row || old.col !== unit.col);
+  });
+
 function pullThroughTraps(state: CombatState, targets: ReadonlySet<number>, rows: number, onTrap?: (step: CombatState) => void): CombatState {
   if (!state.fieldObjects?.some(object => isTrap(object.kind))) {
     return { ...state, heroes: moveAroundFieldObjects(state, field => pullHeroes(field, targets, rows)) };
@@ -1530,11 +1794,12 @@ function pullThroughTraps(state: CombatState, targets: ReadonlySet<number>, rows
   const order = state.heroes.filter(unit => targets.has(unit.uid)).sort((a, b) =>
     (rowDepth(combatRowOf(a)) + a.statuses.aloft) - (rowDepth(combatRowOf(b)) + b.statuses.aloft));
   let current = state;
-  for (const { uid } of order) {
-    for (let step = 0; step < rows; step++) {
+  for (const target of order) {
+    const { uid } = target;
+    for (let step = 0; step < forcedDistance(target, rows); step++) {
       const unit = current.heroes.find(hero => hero.uid === uid);
-      if (!unit || isDefeated(unit) || isPinned(unit)) break;
-      const heroes = moveAroundFieldObjects(current, field => pullHero(field, uid, 1));
+      if (!unit || isDefeated(unit)) break;
+      const heroes = moveAroundFieldObjects(current, field => pullHero(field, uid, 1, true));
       if (heroes === current.heroes) break;
       const moved = { ...current, heroes };
       current = triggerEnteredTraps(current, moved);
@@ -1552,7 +1817,7 @@ function standaloneAfflictionTargets(state: CombatState, target: CardTarget, uid
   const origin = state.heroes.find(unit => unit.uid === uid);
   if (!origin) return primary;
   const living = state.heroes.filter(unit => !isDefeated(unit) && !unit.inReserve && !isCloaked(unit));
-  return [...primary, ...heroesPiercedPast(living, origin).slice(0, play.pierceCount).map(unit => unit.uid)];
+  return [...primary, ...heroesPiercedPast(living, origin, (card.targets ?? 1) > 1).slice(0, play.pierceCount).map(unit => unit.uid)];
 }
 
 const applyCardEffect = (
@@ -1595,7 +1860,10 @@ const applyCardEffect = (
     case 'place':
       return state; // Placement is resolved as a batch in cardBeats.
     case 'killLowerHp':
-      return updateHeroes(state, [targetUid], unit => canNameLowerHpEnemy(state, unit) ? { ...unit, hp: 0 } : unit);
+      return updateHeroes(state, [targetUid], unit => {
+        if (!canNameLowerHpEnemy(state, unit)) return unit;
+        return unit.statuses.invincible > 0 ? spendInvincible(unit) : { ...unit, hp: 0 };
+      });
     case 'repair':
       return repairFieldSummon(state, targetUid, effect.amount);
     case 'damage':
@@ -1606,7 +1874,7 @@ const applyCardEffect = (
       if (effect.recastBurn) {
         if (!burnTargets.includes(targetUid)) return state;
         const sources = livingBoardEnemies(state).filter(unit => unit.statuses.burn > 0);
-        const stacks = flamelanceBurnTotal(state.heroes);
+        const stacks = channelStacks(flamelanceBurnTotal(state.heroes), effect.channelPercent ?? 0);
         if (!stacks) return state;
         const consumed = updateHeroes(state, sources.map(unit => unit.uid), unit =>
           ({ ...unit, statuses: { ...unit.statuses, burn: 0 } }));
@@ -1618,10 +1886,14 @@ const applyCardEffect = (
     case 'hex':
       return updateHeroes(state, standaloneAfflictionTargets(state, effect.target === 'random' ? 'one' : effect.target, targetUid, cardDef, play), unit =>
         haloWardsCurses(unit) ? unit : applyHex(unit, afflictionAmount(effect.amount, state.player, 'hex', unit), state.player));
-    case 'cursePenalty': {
-      const penalty = scaledCursePenalty(effect.amount, state.player);
-      return updateHeroes(state, resolveTargets(state, effect.target, targetUid, 'curse'), unit =>
-        haloWardsCurses(unit) ? unit : { ...unit, statuses: { ...unit.statuses, [effect.curse]: Math.max(unit.statuses[effect.curse] ?? 0, penalty) } });
+    case 'consumeHex': {
+      // CONSUME HEX: every Hex stack on the targets is removed and returned to the villain as HP.
+      const targets = new Set(resolveTargets(state, effect.target, targetUid, cardDef.type));
+      const consumed = state.heroes.reduce((sum, unit) => sum + (targets.has(unit.uid) ? unit.statuses.hex : 0), 0);
+      if (!consumed) return state;
+      const heroes = state.heroes.map(unit => targets.has(unit.uid) ? { ...unit, statuses: { ...unit.statuses, hex: 0 } } : unit);
+      const healed = heal(state.player, consumed);
+      return { ...state, heroes, player: { ...healed, consumeHeals: (healed.consumeHeals ?? 0) + 1, lastConsumeHeal: consumed } };
     }
     case 'vex':
       return updateHeroes(state, standaloneAfflictionTargets(state, effect.target, targetUid, cardDef, play), unit =>
@@ -1638,7 +1910,8 @@ const applyCardEffect = (
           addStatus(
             unit,
             effect.kind,
-            afflictionAmount(effect.amount, state.player, effect.kind, unit) * (effect.kind === 'frost' && state.equipmentNaturalFrost ? 2 : 1)
+            afflictionAmount(effect.amount, state.player, effect.kind, unit) * (effect.kind === 'frost' && state.equipmentNaturalFrost ? 2 : 1),
+            state.player
           )
       );
     case 'malaise':
@@ -1673,22 +1946,27 @@ const applyCardEffect = (
         play.worldAttackPercent
       );
     case 'guard': {
+      // PER ACTIVE CHANNEL: Protection Barrier scales with charging Channels and grants nothing without one.
+      const channels = effect.perActiveChannel ? activeChannelCount(state) : 1;
+      if (channels === 0) return state;
       const flat = (state.equipmentResolution?.guard ? 0 : equipmentValue(state.player.equipment, 'guard')) - (equipmentSignatureKinds(state, cardDef).includes('bulwark') ? 2 : 0);
-      const amount = guardAmount(effect.amount + flat, state.player, guardRepeats);
+      const amount = guardAmount(effect.amount * channels + flat, state.player, guardRepeats);
       return { ...state, equipmentResolution: { ...state.equipmentResolution, guard: true }, player: addResolvedGuard(state.player, amount) };
     }
     case 'protect':
       return { ...state, player: castCardProtection(state.player, 0, effect.tier, effect.turns) };
     case 'cloak':
-      return { ...state, player: addStatus(state.player, 'cloak', effect.amount) };
+      return { ...state, player: effect.untilNextAction
+        ? { ...state.player, cloakUntilAction: true, statuses: { ...state.player.statuses, cloak: effect.amount } }
+        : addStatus(state.player, 'cloak', effect.amount) };
     case 'charge':
       return moveFromCard(state, effect.kind, effect.rows);
     case 'backStep':
-      return moveFromCard(state, effect.kind);
+      return moveFromCard(state, effect.kind, effect.rows);
     case 'momentum':
       return effect.doubleDamage
         ? (state.player.statuses.momentum > 0 ? empowerMomentum(state) : state)
-        : equipmentValue(state.player.equipment, 'momentum') ? empowerMomentum(grantMomentum(state)) : grantMomentum(state);
+        : gainCardMomentum(state);
     case 'brace':
     case 'move':
     case 'rush':
@@ -1711,9 +1989,16 @@ const applyCardEffect = (
     case 'fatigue':
       return { ...state, player: applyDrawFatigue(state.player, effect.amount, effect.thisTurn) };
     case 'energy': {
+      // MANA REFUND: a whenEmpty refill only pays out once every Energy is spent.
+      if (effect.whenEmpty && state.energy > 0) return state;
       const extra = state.equipmentResolvingManual && equipmentReady(state, 'energy') ? equipmentValue(state.player.equipment, 'energy') : 0;
-      return gainEnergy(extra ? spendEquipmentRule(state, 'energy') : state, effect.amount + extra, combatantBonuses(state.player).maxEnergy);
+      const amount = effect.perActiveChannel ? effect.amount * activeChannelCount(state) : effect.amount;
+      return gainEnergy(extra ? spendEquipmentRule(state, 'energy') : state, amount + extra, combatantBonuses(state.player).maxEnergy);
     }
+    case 'manaWell':
+      return { ...state, player: addStatus(state.player, 'manaWell', effect.amount) };
+    case 'accelerate':
+      return accelerateChannels(state, effect.amount);
     case 'strained': {
       const previous = state.player.statuses.strained > 0 ? state.player.strainedTurns : undefined;
       const turns = effect.turns === undefined ? previous : Math.max(effect.turns, previous ?? 0);
@@ -1722,6 +2007,13 @@ const applyCardEffect = (
     case 'heal': {
       const flat = state.equipmentResolution?.heal ? 0 : equipmentValue(state.player.equipment, 'heal');
       return { ...state, equipmentResolution: { ...state.equipmentResolution, heal: true }, player: heal(state.player, Math.floor((healEffectBase(effect, state.player.maxHp) + flat) * (equipmentSignatureKinds(state, cardDef).includes('mercySeat') ? .8 : 1))) };
+    }
+    case 'turnAccuracy':
+      return { ...state, player: { ...state.player, turnAccuracy: (state.player.turnAccuracy ?? 0) + effect.amount } };
+    case 'removePoison': {
+      const poison = Math.max(0, state.player.statuses.poison - effect.amount);
+      if (poison === state.player.statuses.poison) return state;
+      return { ...state, player: { ...state.player, statuses: { ...state.player.statuses, poison } } };
     }
     case 'cleanse': {
       const [cleansed, rng] = cleanseOne(state.player, state.rng);
@@ -1733,6 +2025,8 @@ const applyCardEffect = (
     case 'dispel':
     case 'disrupt': {
       const targets = new Set(resolveTargets(state, effect.target, targetUid, cardDef.type));
+      const drawIfIntent = effect.kind === 'disrupt' && effect.drawIfIntent && state.heroes.some(unit =>
+        targets.has(unit.uid) && unit.hp > 0 && plannedHeroMove(unit, state.heroes, state.fieldObjects)) ? effect.drawIfIntent : 0;
       let rng = state.rng;
       const heroes = state.heroes.map(unit => {
         if (!targets.has(unit.uid)) return unit;
@@ -1747,27 +2041,36 @@ const applyCardEffect = (
         rng = next;
         return markDispel(reduced);
       });
-      return { ...state, heroes, rng };
+      const resolved = { ...state, heroes, rng };
+      return drawIfIntent ? drawCards(resolved, drawIfIntent) : resolved;
     }
     case 'shuffle':
       return state; // The selected pair is handled together in cardBeats.
     case 'displacement': {
       const primed = effect.disrupt === undefined ? state
         : applyCardEffect(state, { kind: 'disrupt', amount: effect.disrupt, target: effect.target }, targetUid, cardDef, play, guardRepeats);
-      return effect.target === 'one' ? displaceHero(primed, targetUid)
+      return effect.target === 'one' ? displaceHero(primed, targetUid, effect.step ?? 1)
         : resolveTargets(primed, 'all', targetUid, cardDef.type)
-          .reduce((current, uid) => displaceHero(current, uid), primed);
+          .reduce((current, uid) => displaceHero(current, uid, effect.step ?? 1), primed);
     }
     case 'pull': {
-      if (effect.target !== 'all') return pullThroughTraps(state, new Set([targetUid]), effect.rows, onTrap);
+      // FOLLOW UP: any enemy moved by a Pull readies the free Follow Up, like Push and Knockback.
+      const readyFollowUp = (before: CombatState, after: CombatState): CombatState =>
+        after.followUpReady || !movedAnyHero(before, after) ? after : { ...after, followUpReady: true };
+      if (effect.target !== 'all') return readyFollowUp(state, pullThroughTraps(state, new Set([targetUid]), effect.rows, onTrap));
       const living = removeFallen(state);
       const targets = new Set(resolveTargets(living, 'all', targetUid, cardDef.type, !cardDef.reach));
       for (const hero of living.heroes) if (isAloft(hero)) targets.add(hero.uid);
-      return pullThroughTraps(living, targets, effect.rows, onTrap);
+      return readyFollowUp(living, pullThroughTraps(living, targets, effect.rows, onTrap));
     }
     case 'push': {
       const bonus = state.player.worldCurse?.knockback && !state.worldCurseFlags?.knockback && !effect.noImpactDamage;
-      const rows = effect.rows + Number(!!bonus);
+      const crown = !effect.noImpactDamage && !state.player.faultlineCrownSpent && state.player.storyCurioRelics?.includes('faultlineCrown');
+      const rows = effect.rows + Number(!!bonus) + (crown ? faultlineCrown.firstKnockbackExtraRows : 0);
+      const crownSpent = (next: CombatState, heroes: HeroUnit[]) => crown && heroes.some(unit => {
+        const old = next.heroes.find(other => other.uid === unit.uid);
+        return old && (old.row !== unit.row || old.col !== unit.col);
+      }) ? { player: { ...next.player, faultlineCrownSpent: true as const } } : {};
       const record = (next: CombatState, heroes: HeroUnit[]) => {
         const moved = bonus && heroes.some(unit => {
           const old = next.heroes.find(other => other.uid === unit.uid);
@@ -1781,12 +2084,12 @@ const applyCardEffect = (
         const shove = (field: HeroUnit[]) => fallBack(field, rows, new Set(targets));
         const heroes = moveAroundFieldObjects(living, shove, effect.noImpactDamage === true);
         const moved = heroes.some((hero, index) => hero.row !== living.heroes[index]?.row);
-        return { ...living, heroes, ...(bonus && { worldCurseFlags: record(living, heroes) }), followUpReady: moved || !!living.followUpReady };
+        return { ...living, heroes, ...crownSpent(living, heroes), ...(bonus && { worldCurseFlags: record(living, heroes) }), followUpReady: moved || !!living.followUpReady };
       }
       const shove = (field: HeroUnit[]) => pushHero(field, targetUid, rows);
       const heroes = moveAroundFieldObjects(state, shove, effect.noImpactDamage === true);
       const moved = heroes !== state.heroes && heroes.some(hero => hero.uid === targetUid && hero.hp > 0);
-      return { ...state, heroes, ...(bonus && { worldCurseFlags: record(state, heroes) }), followUpReady: moved || !!state.followUpReady };
+      return { ...state, heroes, ...crownSpent(state, heroes), ...(bonus && { worldCurseFlags: record(state, heroes) }), followUpReady: moved || !!state.followUpReady };
     }
     case 'amplify':
       // Multiply only existing stacks; this does not apply or trigger the status.
@@ -1829,6 +2132,26 @@ export const movementFailsOn = (state: CombatState, cardId: CardId, uid: number)
   movementBlockReasonOn(state, cardId, uid) !== undefined;
 
 /**
+ * Every enemy a card's Push or Pull will fail to move, for the "Resisted" label: the aimed
+ * enemy when its move is blocked, plus any Anchored enemy caught by an every-enemy Push or Pull
+ * (those land on units the player never aimed at, so the aimed check alone missed them).
+ */
+export const forcedMoveResistersOf = (state: CombatState, cardId: CardId, targetUid: number | undefined): number[] => {
+  const card = getCard(cardId);
+  const resisters = new Set<number>();
+  if (targetUid !== undefined && movementFailsOn(state, cardId, targetUid)) resisters.add(targetUid);
+  const sweeps = card.effects.some(effect => (effect.kind === 'push' || effect.kind === 'pull') && effect.target === 'all');
+  if (sweeps) {
+    const caught = resolveTargets(state, 'all', targetUid ?? -1, card.type, !card.reach);
+    for (const uid of caught) {
+      const unit = state.heroes.find(hero => hero.uid === uid);
+      if (unit && isAnchored(unit)) resisters.add(uid);
+    }
+  }
+  return [...resisters];
+};
+
+/**
  * The hero a card actually hits: the requested one when it is a legal
  * target, otherwise the first legal hero. A replayed log can therefore
  * never aim at a ghost or past the front row.
@@ -1841,10 +2164,37 @@ const aimCard = (
   // Mid-card (between picks) a felled hero still stands at 0 HP.
   const legal = targetsInPosition(state, cardId).filter((unit) => !isDefeated(unit));
   if (alliedTargetsInPosition(state, cardId).some(unit => unit.uid === targetUid)) return targetUid;
-  return legal.some((unit) => unit.uid === targetUid)
-    ? targetUid
-    : (legal[0]?.uid ?? -1);
+  if (legal.some((unit) => unit.uid === targetUid)) return targetUid;
+  // RETARGET (Sam, 2026-12-05): a felled aim moves to the legal enemy nearest where it stood.
+  const lost = state.heroes.find(unit => unit.uid === targetUid) ?? state.fallen?.find(unit => unit.uid === targetUid);
+  const nearest = lost && [...legal].sort((a, b) => fieldDistance(a, lost) - fieldDistance(b, lost))[0];
+  return (nearest ?? legal[0])?.uid ?? -1;
 };
+
+/** Steps across the field between two units: rows of depth plus columns apart. */
+const fieldDistance = (a: HeroUnit, b: HeroUnit): number =>
+  Math.abs(rowDepth(a.row) - rowDepth(b.row)) + Math.abs(a.col - b.col);
+
+/** A card's plain Momentum line: one stack, raised at once by Momentum equipment. */
+const gainCardMomentum = (state: CombatState): CombatState =>
+  equipmentValue(state.player.equipment, 'momentum') ? empowerMomentum(grantMomentum(state)) : grantMomentum(state);
+
+// --- PRINTED ORDER MOMENTUM ---
+/**
+ * Lines resolve in printed order (Sam, 2026-12-06). Momentum printed below a card's last
+ * attack is for the follow-up attack, so it is held back until this card has spent the
+ * Momentum its own hits used. Printed above the attack, it resolves first and boosts the hit.
+ */
+const isTrailingMomentum = (effects: readonly CardEffect[], index: number): boolean => {
+  const effect = effects[index];
+  if (effect?.kind !== 'momentum' || effect.doubleDamage) return false;
+  const lastAttack = effects.findLastIndex(line => (line.kind === 'damage' || line.kind === 'reap' || line.kind === 'random') && !isSelfEffect(line));
+  return lastAttack >= 0 && index > lastAttack;
+};
+const withoutTrailingMomentum = (effects: readonly CardEffect[]): CardEffect[] =>
+  effects.filter((_, index) => !isTrailingMomentum(effects, index));
+const trailingMomentumCount = (effects: readonly CardEffect[]): number =>
+  effects.filter((_, index) => isTrailingMomentum(effects, index)).length;
 
 /** A Melee card uses up Momentum once it has resolved (all its hits). */
 const spendMomentum = (state: CombatState, cardDef: CardDef): CombatState =>
@@ -1871,9 +2221,13 @@ const payForCard = (state: CombatState, handIndex: number, resolvingNow = true):
     [...getCard(cardId).effects, ...imbuedEffects(imbuesAt(state, handIndex))]
       .some(effect => effect.kind === 'damage' || effect.kind === 'reap');
   const hpCost = cardId === undefined ? 0 : cardHpPayment(getCard(cardId), state.player.maxHp) + (state.equipmentAutomatic ? 0 : equipmentValue(state.player.equipment, 'bloodToll'));
-  const paid = hpCost > 0 ? { ...loseHp(state.player, hpCost), hpPaid: (state.player.hpPaid ?? 0) + hpCost } : state.player;
+  const hpPaid = hpCost > 0 ? { ...loseHp(state.player, hpCost, true), hpPaid: (state.player.hpPaid ?? 0) + hpCost } : state.player;
+  // CAST FATIGUE: paid on play, so a Channel's caster tires now rather than when it fires.
+  const castFatigue = cardId === undefined ? 0 : getCard(cardId).castFatigue ?? 0;
+  const paid = castFatigue > 0 ? applyDrawFatigue(hpPaid, castFatigue) : hpPaid;
   const rushed = handCardUsesRush(state, handIndex) ? spendRush(paid) : paid;
-  const player = attacking && resolvingNow ? revealCloak(rushed) : rushed;
+  const unveiled = attacking && resolvingNow ? revealCloak(rushed) : revealActionCloak(rushed);
+  const player = cardId === 'penumbra' ? { ...unveiled, penumbraSpent: true as const } : unveiled;
   const equipmentPaid = cardId !== undefined && equipmentChoirEligible(state, getCard(cardId)) ? spendEquipmentRule(state, 'choir') : state;
   const copy = state.copies?.hand[handIndex];
   const albumSlot = copy === undefined || cardId === undefined || getCard(cardId).type !== 'utility' ? undefined : state.albumUtilitySlots?.[copy];
@@ -1890,9 +2244,11 @@ const grantBuff = (
 ): CombatState => {
   // EMPOWER (skill tree): stacked buffs gain more stacks (on/off ones can't).
   const picks = state.player.skillPicks;
+  // HEXAGONAL MATRIX: X stacks, one per active Channel.
+  const base = effect.perActiveChannel ? effect.amount * activeChannelCount(state) : effect.amount;
   const amount = ON_OFF_BUFFS.has(effect.buff)
-    ? effect.amount
-    : empoweredStacks(effect.amount, picks);
+    ? base
+    : empoweredStacks(base, picks);
   const granted = addStatus(state.player, effect.buff, amount);
   const player = effect.buff === 'thorns' && effect.inflictsBleed && granted.statuses.thorns > 0
     ? { ...granted, bleedingThorns: true }
@@ -1959,7 +2315,7 @@ const oneHitAtATime = (effect: CardEffect): CardEffect[] =>
     : effect.kind === 'disrupt' && (effect.hits ?? 1) > 1
       ? Array.from({ length: effect.hits ?? 1 }, () => ({ ...effect, hits: 1 }))
     : effect.kind === 'displacement' && effect.amount > 1
-      ? Array.from({ length: effect.amount }, () => ({ ...effect, amount: 1 }))
+      ? Array.from({ length: effect.amount }, (_, index) => ({ ...effect, amount: 1, step: index + 1 }))
       : [effect];
 
 /**
@@ -1984,6 +2340,9 @@ const requestedPicks = (
  * the hand after the card itself has left it.
  */
 type PlayPlan = PlayContext & {
+  curioMovement?: { window: StoryCurioMovementWindow; percent: number };
+  /** CHANNEL: extra damage percent for the turns a Magic spell spent channeling. */
+  channelPercent?: number;
   equipmentChoir?: boolean;
   equipmentShockTarget?: number;
   picks: readonly number[];
@@ -1992,13 +2351,26 @@ type PlayPlan = PlayContext & {
   imbueAim?: 'all' | 'random' | undefined;
 };
 
-/** An already-paid spell's repeat effect; its physical card cycles normally. */
+/** An already-paid spell's repeat effect; its physical card usually cycles on expiration. */
 export type LastingPlay = {
   cardId: CardId;
   expiresOnTurn: number;
   plan: PlayPlan;
   imbues: readonly Imbue[];
   copy?: number;
+  consumedAtCast?: true;
+};
+
+/**
+ * LASTING COUNTER: how many more times a Lasting card will go off. A pulsing card acts
+ * on cast and on each turn before it expires, so the expiry turn itself never pulses.
+ * Passive ones (Mirror of Want) stay on through their last turn, so that turn still counts.
+ * Demon Army Volley's next volley is already on screen while its animation plays.
+ */
+export const lastingPulsesLeft = (spell: LastingPlay, turn: number, volleyPlaying = false): number => {
+  const isPassive = getCard(spell.cardId).effects.length === 0;
+  const countsExpiryTurn = isPassive || (spell.cardId === 'winterbindArrow' && volleyPlaying);
+  return spell.expiresOnTurn - turn - (countsExpiryTurn ? 0 : 1);
 };
 
 /** A paid spell, targeting plan, and physical card copy held outside the piles. */
@@ -2006,9 +2378,13 @@ export type PendingWaitPlay = {
   id: string;
   cardId: CardId;
   resolvesOnTurn: number;
+  /** The turn it was played; Channel counts its bonus from here (older saves read it from the id). */
+  castTurn?: number;
   plan: Omit<PlayPlan, 'reflected' | 'taxiarchEvasions'>;
   imbues: readonly Imbue[];
   copy?: number;
+  /** Overwhelming Power's extra per-turn Channel growth, locked in at cast (0.01 per rank). */
+  channelGrowth?: number;
 };
 
 /** True for a card effect that lays an affliction (Burn 3, Hex 1 ...). */
@@ -2021,13 +2397,15 @@ function tallyKnockbackHits(hits: Map<number, number>, before: CombatState, afte
   for (const unit of after.heroes) {
     const old = before.heroes.find(hero => hero.uid === unit.uid);
     if (!old) continue;
-    const damage = unit.damageTaken - old.damageTaken + old.guard - unit.guard;
+    const shockDamage = (unit.shockDamageTaken ?? 0) - (old.shockDamageTaken ?? 0);
+    const statusBlocked = (unit.afflictionGuardSoaked ?? 0) - (old.afflictionGuardSoaked ?? 0);
+    const damage = unit.damageTaken - old.damageTaken - shockDamage + old.guard - unit.guard - statusBlocked;
     if (damage > 0) hits.set(unit.uid, (hits.get(unit.uid) ?? 0) + damage);
   }
 }
 
 /** Impact follows the move; it uses damage already reduced by Armor and Protection. */
-function knockbackImpact(before: CombatState, moved: CombatState, hits: ReadonlyMap<number, number>, piercing: boolean): CombatState {
+function knockbackImpact(before: CombatState, moved: CombatState, hits: ReadonlyMap<number, number>, bypass: boolean | 'penetrate'): CombatState {
   let changed = false;
   let kills = 0;
   const heroes = moved.heroes.map(unit => {
@@ -2037,7 +2415,7 @@ function knockbackImpact(before: CombatState, moved: CombatState, hits: Readonly
     const distance = rowDepth(unit.row) - rowDepth(origin.row);
     if (distance <= 0) return unit;
     const bonus = Math.ceil(landed * distance * KNOCKBACK_DAMAGE_PER_ROW);
-    const hurt = piercing ? loseHp(unit, bonus) : takeDamage(unit, bonus);
+    const hurt = bypass ? loseHp(unit, bonus, false, bypass === 'penetrate') : takeDamage(unit, bonus);
     changed = true;
     if (hurt.hp <= 0) kills++;
     return hurt;
@@ -2064,11 +2442,11 @@ function respondToKnockback(before: CombatState, after: CombatState): CombatStat
 }
 
 /** Shatter only Knockback recipients, whether or not they move. */
-function shatterKnockedHeroes(after: CombatState, targets: readonly number[], bonusPercent = 0): CombatState {
+function shatterKnockedHeroes(after: CombatState, targets: readonly number[], knockback: number, bonusPercent = 0): CombatState {
   let kills = 0;
   const heroes = after.heroes.map(unit => {
     if (!targets.includes(unit.uid)) return unit;
-    const shattered = shatterFrost(unit, after.player, bonusPercent);
+    const shattered = shatterFrost(unit, after.player, bonusPercent, knockback);
     if (shattered !== unit && shattered.hp <= 0) kills++;
     return shattered;
   });
@@ -2093,9 +2471,9 @@ function burstDisplacedHex(before: CombatState, after: CombatState): CombatState
 }
 
 /** Takes one seeded displacement step and triggers Hex only if the target moved. */
-export const displaceHero = (state: CombatState, uid: number): CombatState => {
+export const displaceHero = (state: CombatState, uid: number, step = 1): CombatState => {
   const unit = state.heroes.find(hero => hero.uid === uid);
-  if (!unit) return state;
+  if (!unit || forcedDistance(unit, step) === 0) return state;
   const destinations = displacementDestinations(fieldWithObjects(state), unit);
   if (!destinations.length) return state;
   const [arrived, rng] = pickOne(state.rng, destinations);
@@ -2140,7 +2518,7 @@ const cardBeats = (
   onDisplacementStep?: (beatIndex: number) => void
 ): { states: CombatState[]; lastChargeSlain: number | undefined } => {
   paid = { ...paid, ...(plan.equipmentShockTarget !== undefined ? { equipmentShockTarget: plan.equipmentShockTarget } : {}) };
-  const printed = cardForCombat(cardId, paid.player.legacyEnergyAccuracy);
+  const printed = channelBoostedCard(cardForCombat(cardId, paid.player.legacyEnergyAccuracy), plan.channelPercent);
   const cardDef = equipmentSignatureKinds(paid, printed).includes('sightline') ? { ...printed, equipmentAccuracyBonus: .1 } : printed;
   const bonusTargets = paid.equipmentResolvingManual && cardDef.targets >= 2 && equipmentReady(paid, 'target');
   if (bonusTargets) paid = spendEquipmentRule(paid, 'target');
@@ -2151,12 +2529,18 @@ const cardBeats = (
   const world = opening.player.worldCurse;
   const flags = opening.worldCurseFlags;
   const attack = cardDef.effects.some(effect => (effect.kind === 'damage' || effect.kind === 'reap' || effect.kind === 'random') && !isSelfEffect(effect));
+  const coalOath = attack && !opening.player.coalOathSpent && opening.player.storyCurioRelics?.includes('coalOath');
+  const oathBurned = new Set<number>();
+  if (coalOath) opening = { ...opening, player: { ...opening.player, coalOathSpent: true as const } };
   const march = attack && flags?.movedTurn === opening.turn && flags?.marchTurn !== opening.turn ? world?.marchPercent ?? 0 : 0;
   const firstAttack = attack && !flags?.attacked ? world?.firstAttackPercent ?? 0 : 0;
-  const worldAttackPercent = march + firstAttack + (opening.player.shrineDamagePercent ?? 0);
+  const chargeAttackPercent = attack && plan.hasCharge
+    ? storyCurioModifierPercent(opening.player.storyCurioFight, 'chargeAttackDamage') : 0;
+  const worldAttackPercent = march + firstAttack + chargeAttackPercent + (opening.player.shrineDamagePercent ?? 0) + (plan.curioMovement?.percent ?? 0) + (plan.channelPercent ?? 0);
   if (march || firstAttack) opening = { ...opening, worldCurseFlags: { ...flags, ...(march && { marchTurn: opening.turn }), ...(firstAttack && { attacked: true as const }) } };
   const bonus = cardDef.momentumBonus && hasMomentumFor(opening.player, cardDef.type) ? cardDef.momentumBonus : undefined;
-  const effects = bonus ? [...equipment.effects, bonus] : equipment.effects;
+  const printedOrder = withoutTrailingMomentum(equipment.effects);
+  const effects = bonus ? [...printedOrder, bonus] : printedOrder;
   // Imbued damage joins the card's own Damage; the rest proc per hit.
   const { own, extra } = foldImbuedDamage(effects, plan.imbued, plan.extraHit);
   const guardRepeats = guardApplications(cardDef, plan.imbued);
@@ -2170,10 +2554,10 @@ const cardBeats = (
     isProcPerHit && isAfflictionEffect(effect) && !isSelfEffect(effect);
   const splitHits = (effect: CardEffect): CardEffect[] =>
     effect.kind === 'random'
-      ? Array.from({ length: paid.player.statuses.hitLimit > 0 ? 1 : cursedHitCount(effect.hits, paid.player) }, () => effect)
+      ? Array.from({ length: paid.player.statuses.hitLimit > 0 ? 1 : effect.hits }, () => effect)
       : effect.kind === 'damage'
-        ? (effect.allRandomly ? [{ ...effect, hits: paid.player.statuses.hitLimit > 0 ? 1 : cursedHitCount(effect.hits, paid.player) }]
-          : oneHitAtATime({ ...effect, hits: paid.player.statuses.hitLimit > 0 ? 1 : cursedHitCount(effect.hits, paid.player) }))
+        ? (effect.allRandomly ? [{ ...effect, hits: paid.player.statuses.hitLimit > 0 ? 1 : effect.hits }]
+          : oneHitAtATime({ ...effect, hits: paid.player.statuses.hitLimit > 0 ? 1 : effect.hits }))
         : oneHitAtATime(effect);
   const beats = own.filter((effect) => !isOnHitOwn(effect)).flatMap(splitHits);
   // Resource spikes and their tradeoffs happen once per played card, not per hit.
@@ -2186,7 +2570,6 @@ const cardBeats = (
   const taxiarchEvasions = new Set<number>();
   const reflected = new Map<number, number>();
   const primed = new Set(paid.heroes.filter(unit => unit.statuses.shock > 0).map(unit => unit.uid));
-  let selfPrimed = paid.player.statuses.shock > 0;
   const bleeders = new Map<number, number>();
   if (isProcPerHit && PHYSICAL_TYPES.has(cardDef.type)) {
     for (const unit of paid.heroes) if (unit.statuses.bleed > 0) bleeders.set(unit.uid, 0);
@@ -2241,7 +2624,8 @@ const cardBeats = (
       const before = current;
       if (effect.kind === 'damage' && target !== SELF_TARGET_UID && current.heroes.some(unit => unit.taxiarch)) {
         const restriction = cardTargetRestriction(source);
-        const candidates = effect.target === 'one' && source.keywords.includes('line') ? lineDamageTargets(current, target)
+        const candidates = effect.cryobombGrid ? spiritBombTargets(current, target)
+          : effect.target === 'one' && source.keywords.includes('line') ? lineDamageTargets(current, target)
           : effect.target !== 'one' && restriction
           ? legalTargets(current.heroes, restriction, source.type).map(unit => unit.uid)
           : resolveTargets(current, effect.target === 'random' ? 'all' : effect.target, target, source.type, !source.reach);
@@ -2253,7 +2637,7 @@ const cardBeats = (
       }
       if (shuffles && pick > 0 && (effect.kind === 'shuffle' || ('target' in effect && effect.target === 'all'))) return;
       current = effect.kind === 'shuffle' ? resolveShuffle(before, effect.target === 'all', plan.picks)
-        : effect.kind === 'place' ? placeFieldObjects(current, effect, plan.picks)
+        : effect.kind === 'place' ? placeWithSummonOpening(current, effect, plan.picks)
         : allied && effect.kind === 'damage' && effect.target === 'one'
         ? strikeAlliedUnit(current, target, cardId, effect, plan.hasAccuracyBonus)
         : allied && effect.kind === 'push' && effect.target !== 'all'
@@ -2262,6 +2646,7 @@ const cardBeats = (
           onDisplacementStep?.(states.length);
           states.push(step);
         });
+      if (effect.kind === 'poison') current = applyUnnamedRingPoison(before, current, target);
       if (effect.kind === 'bleed' && isProcPerHit && world?.bleed && current.worldCurseFlags?.bleedTurn !== current.turn) {
         const bled = current.heroes.find(unit => unit.statuses.bleed > (before.heroes.find(old => old.uid === unit.uid)?.statuses.bleed ?? 0));
         if (bled) current = updateHeroes({ ...current, worldCurseFlags: { ...current.worldCurseFlags, bleedTurn: current.turn } }, [bled.uid], unit => addStatus(unit, 'bleed', 2));
@@ -2278,6 +2663,13 @@ const cardBeats = (
       if (effect.kind === 'damage' && selfHits !== undefined && target === SELF_TARGET_UID && villainWasHit(before.player, current.player))
         bleeders.set(SELF_TARGET_UID, selfHits + 1);
       const isAttack = effect.kind === 'damage' || effect.kind === 'reap';
+      if (coalOath && (isAttack || effect.kind === 'random') && target !== SELF_TARGET_UID) {
+        const struck = before.heroes.filter(unit => unit.hp > 0 && !oathBurned.has(unit.uid) &&
+          current.heroes.some(now => now.uid === unit.uid && now.hp > 0 && villainWasHit(unit, now)));
+        for (const unit of struck) oathBurned.add(unit.uid);
+        if (struck.length) current = updateHeroes(current, struck.map(unit => unit.uid), unit =>
+          applyBurn(unit, STORY_CURIO_RELICS.coalOath.firstAttackBurn, current.player));
+      }
       if (effect.kind === 'damage' && effect.target === 'one' && plan.pierceCount > 0 && imbuedBeats.some(travelsWithPiercing)) {
         landedTargets.clear();
         for (const old of before.heroes) {
@@ -2287,25 +2679,10 @@ const cardBeats = (
       }
       // Count the card's own damage before Shock or other triggered damage.
       if (knockbackHits && isAttack) tallyKnockbackHits(knockbackHits, before, current);
-      if (isAttack && target === SELF_TARGET_UID && selfPrimed && villainWasHit(before.player, current.player)) {
-        current = { ...current, player: burstShock(current.player, current.player) };
-        selfPrimed = false;
-      }
-      if (isAttack && target !== SELF_TARGET_UID && primed.size) {
-        let burst = false;
-        const heroes = current.heroes.map(unit => {
-          const old = before.heroes.find(hero => hero.uid === unit.uid);
-          if (!old || !primed.has(unit.uid) || unit.statuses.shock <= 0 || !villainWasHit(old, unit)) return unit;
-          primed.delete(unit.uid);
-          burst = true;
-          return burstShock(unit, current.player);
-        });
-        if (burst) current = { ...current, heroes };
-      }
       if ((effect.kind === 'displacement' || effect.kind === 'shuffle' || (pursuit && effect.kind === 'push')) && current.heroes !== before.heroes) onDisplacementStep?.(states.length);
       states.push(current);
       if (knockbackHits?.size && effect.kind === 'push' && !effect.noImpactDamage) {
-        const impact = knockbackImpact(before, current, knockbackHits, plan.pierceCount > 0 || !!plan.penetrates || isSpellpierceOn(current.player, source.type));
+        const impact = knockbackImpact(before, current, knockbackHits, plan.pierceCount > 0 ? true : plan.penetrates ? 'penetrate' : false);
         if (impact !== current) {
           if (onKnockbackImpact) {
             const targets = impact.heroes.filter((unit, i) => {
@@ -2327,7 +2704,7 @@ const cardBeats = (
       if (effect.kind === 'pull' || effect.kind === 'push') {
         if (effect.kind === 'push' && !effect.noImpactDamage) {
           const targets = effect.target === 'all' ? resolveTargets(before, 'all', target, source.type, !source.reach) : [target];
-          const shattered = shatterKnockedHeroes(current, targets, equipmentSignatureKinds(paid, cardDef).includes('rimebreaker') ? 25 : 0);
+          const shattered = shatterKnockedHeroes(current, targets, effect.rows, equipmentSignatureKinds(paid, cardDef).includes('rimebreaker') ? 25 : 0);
           if (shattered !== current) { current = shattered; states.push(current); }
         }
         const displaced = burstDisplacedHex(before, current);
@@ -2352,6 +2729,8 @@ const cardBeats = (
       }
     };
     for (const [index, effect] of stages.entries()) {
+      // If Rampage cannot reach another target, stop the swings but keep the self-cost.
+      if (cardId === 'cycloneCleave' && !paid.player.legacyStoryPolish && effect.kind === 'damage' && !hasCycloneTarget(current)) continue;
       if (effect.kind === 'damage' && effect.allRandomly) {
         // Roll again from every eligible enemy for each strike, including repeats.
         for (let strike = 0; strike < effect.hits && !isDefeated(current.player); strike += 1) {
@@ -2495,7 +2874,7 @@ function guardFromFightSkills(before: CombatState, after: CombatState, card: Car
   return after;
 }
 
-/** Apply a single combined Bleed tick to each target that was bleeding before the attack. */
+/** Apply one Bleed bonus to each target that was bleeding before the attack. */
 const biteBleedOnAttack = (
   before: CombatState,
   after: CombatState,
@@ -2528,13 +2907,15 @@ const isPlayWith = (
 const hasCardAccuracy = (state: CombatState, handIndex: number): boolean =>
   isPlayWith(state, handIndex, 'longRange');
 
-/** Whether distance still reduces the hit chance after Accuracy bonuses. */
+/** Whether the current shot has a distance penalty. */
 export const aimHasRangePenalty = (state: CombatState, handIndex: number, unit: HeroUnit): boolean => {
   const id = state.hand[handIndex];
   if (id === undefined) return false;
   const card = getCard(id);
+  if (unit.taxiarchStar && card.type === 'range') return false;
+  if (!state.player.legacyRangeRules) return false;
   if (!isOutOfRangeShot(card.type, combatRowOf(unit), false) || card.effects.every(effect => effect.kind === 'dispel' || effect.kind === 'disrupt')) return false;
-  return shotAccuracy(card.type, unit, false, totalCardAccuracy(state, handIndex, card.type), curseMultiplier(state.player, 'blind')) < 1;
+  return shotAccuracy(card.type, unit, false, totalCardAccuracy(state, handIndex, card.type, unit), 1, state.player.legacyRangeRules) < 1;
 };
 
 /** The villain's bonus to each shot's chance to land (Sharpshooter). */
@@ -2543,11 +2924,13 @@ const accuracyBonusOf = (villain: Combatant, type: CardType): number =>
   (type === 'magic' && usesLegacyArcaneFocus(villain) ? legacyArcaneAccuracyOf(villain.skillPicks) : 0) +
   // STEADY AIM (skill tree): Range shots land more often.
   (type === 'range' ? rangeAccuracyBonusOf(villain.skillPicks) : 0) +
-  (usesBonusAccuracy(type) && (villain.traits || villain.equipment) ? combatantBonuses(villain).accuracyPercent / 100 : 0);
+  (usesBonusAccuracy(type) && (villain.traits || villain.equipment) ? combatantBonuses(villain).accuracyPercent / 100 : 0) +
+  (usesBonusAccuracy(type) ? ((villain.turnAccuracy ?? 0) + storyCurioModifierPercent(villain.storyCurioFight, 'accuracy')) / 100 : 0) +
+  (type === 'magic' ? storyCurioModifierPercent(villain.storyCurioFight, 'magicAccuracy') / 100 : 0);
 
-/** Accuracy from the player plus the printed or imbued card bonus. */
-const totalCardAccuracy = (state: CombatState, index: number, type: CardType): number =>
-  accuracyBonusOf(state.player, type) + (hasCardAccuracy(state, index) ? CARD_ACCURACY_BONUS : 0);
+/** Accuracy from the player plus the printed or imbued Longrange bonus (Backline targets only). */
+const totalCardAccuracy = (state: CombatState, index: number, type: CardType, unit: HeroUnit): number =>
+  accuracyBonusOf(state.player, type) + longRangeAccuracyOn(hasCardAccuracy(state, index), unit);
 
 /**
  * The chance (0..1) that each shot of the card in `handIndex` lands on
@@ -2559,7 +2942,7 @@ export const aimCritChance = (state: CombatState, index: number, unit: HeroUnit)
   if (id === undefined) return 0;
   const card = getCard(id);
   if (!state.player.legacyEnergyAccuracy || !usesBonusAccuracy(card.type) || ![...card.effects, ...imbuedEffects(imbuesAt(state, index))].some(e => e.kind === 'damage' || e.kind === 'reap')) return 0;
-  return legacyCritChance(state.player, card.type, shotAccuracy(card.type, unit, false, totalCardAccuracy(state, index, card.type), curseMultiplier(state.player, 'blind')));
+  return legacyCritChance(state.player, card.type, shotAccuracy(card.type, unit, false, totalCardAccuracy(state, index, card.type, unit), 1, state.player.legacyRangeRules));
 };
 export const aimHitChance = (
   state: CombatState,
@@ -2577,7 +2960,7 @@ export const aimHitChance = (
     const moved = pullHero(state.heroes, unit.uid, pull?.rows ?? 1).find(hero => hero.uid === unit.uid);
     if (!moved || isAloft(moved) || rowDepth(moved.row) > meleeReachOf(state.player.skillPicks, state.player.legacyCombatSkills)) return 0;
   }
-  return shotHitChance(card.type, unit, false, totalCardAccuracy(state, handIndex, card.type), curseMultiplier(state.player, 'blind'));
+  return shotHitChance(card.type, unit, false, totalCardAccuracy(state, handIndex, card.type, unit), 1, state.player.legacyRangeRules);
 };
 
 /**
@@ -2631,7 +3014,14 @@ const planPlay = (
     return null;
   // The played card leaves the hand first, so later slots shift down.
   const asked = imbueIndex ?? -1;
+  const window = state.storyCurioMovementWindow ?? 'unarmed';
+  const curioMovement = advanceStoryCurioMovementWindow(window,
+    card.type === 'movement' ? 'movement' : !self && card.effects.some(effect =>
+      (effect.kind === 'damage' || effect.kind === 'reap' || effect.kind === 'random') && !isSelfEffect(effect))
+      ? 'attack' : 'other',
+    state.player.storyCurioFight);
   return {
+    ...(curioMovement.window !== window && { curioMovement }),
     picks,
     imbueAim,
     imbued: imbuedEffects(imbuesAt(state, handIndex)),
@@ -2674,7 +3064,9 @@ const pileThePlayed = (
   const usesSpent = enhancedCopy ? state.usesSpent : nextUses;
   const isImbue = imbueEffectOf(cardId) !== undefined;
   const legacyConsumable = state.player.legacyCombatSkills && !getCard(cardId).fixedUses;
-  const destroyed = (isExhausted && (legacyConsumable || hasRunUses(cardId))) || (state.copies !== undefined && isImbue);
+  const runLimited = hasRunUses(cardId, state.player.legacyStoryPolish);
+  const destroyed = (isExhausted && (legacyConsumable || runLimited)) || (state.copies !== undefined && isImbue);
+  const destroyedWithoutRemoval = destroyed && runLimited && !state.player.legacyStoryPolish;
   const isRemoved = isExhausted || cardHasKeyword(cardId, imbues, 'remove') || isImbue;
   const spent = {
     ...state,
@@ -2687,6 +3079,7 @@ const pileThePlayed = (
       destroyed: destroyed ? [...state.copies.destroyed, copy] : state.copies.destroyed,
     } }),
   };
+  if (destroyedWithoutRemoval) return spent;
   return isRemoved
     ? { ...spent, removedPile: [...spent.removedPile, cardId] }
     : { ...spent, discardPile: [...spent.discardPile, cardId] };
@@ -2709,27 +3102,35 @@ export const playCard = (
   const cardId = state.hand[handIndex];
   const plan = planPlay(state, handIndex, targetUid, targetUids, imbueIndex);
   if (cardId === undefined || !plan) return state;
-  const wait = cardForCombat(cardId, state.player.legacyEnergyAccuracy).waitTurns ?? 0;
-  const paid = payForCard(state, handIndex, wait === 0);
+  // HERALD OF THE ARCANE / OVERWHELMING POWER (skill tree): Channel spells seal longer and grow faster.
+  const isChannel = getCard(cardId).keywords.includes('channel');
+  const picks = state.player.skillPicks;
+  const wait = (cardForCombat(cardId, state.player.legacyEnergyAccuracy).waitTurns ?? 0) + (isChannel ? heraldChannelTurnsOf(picks) : 0);
+  const channelGrowth = isChannel ? overwhelmingPowerGrowthOf(picks) : 0;
+  const payment = payForCard(state, handIndex, wait === 0);
+  const paid = plan.curioMovement ? { ...payment, storyCurioMovementWindow: plan.curioMovement.window } : payment;
   const imbues = cardImbuesAt(state, handIndex);
   const copy = state.copies?.hand[handIndex];
-  const entry = {
+  const queued = paid.pendingWaitPlays ?? [];
+  const nextId = paid.nextWaitPlayId ?? queued.length;
+  const waitId = state.turn + ':' + nextId;
+  const entry: CombatHistoryRecord = {
     turn: state.turn,
     cardId,
     cost: state.energy - paid.energy,
     ...(imbues.length ? { imbues } : {}),
     ...(state.usesSpent[cardId] ? { usesSpent: state.usesSpent[cardId] } : {}),
+    ...(wait > 0 && { waitId }),
   };
   const withHistory = { ...paid, playHistory: appendCombatHistory(state.playHistory, entry) };
   if (wait > 0) {
-    const queued = paid.pendingWaitPlays ?? [];
-    const nextId = paid.nextWaitPlayId ?? queued.length;
     const pending: PendingWaitPlay = {
-      id: state.turn + ':' + nextId,
+      id: waitId, castTurn: state.turn,
       cardId, resolvesOnTurn: state.turn + Math.max(1, wait - (equipmentReady(state, 'wait') ? equipmentValue(state.player.equipment, 'wait') : 0)), plan, imbues,
       ...(copy !== undefined && { copy }),
+      ...(channelGrowth > 0 && { channelGrowth }),
     };
-    return equipmentAfterManual({ ...spendEquipmentRule(withHistory, 'wait'), equipmentResolvingManual: false, nextWaitPlayId: nextId + 1, pendingWaitPlays: [...queued, pending] });
+    return equipmentAfterManual(thawAfterPlayerAction(state, { ...spendEquipmentRule(withHistory, 'wait'), equipmentResolvingManual: false, nextWaitPlayId: nextId + 1, pendingWaitPlays: [...queued, pending] }));
   }
   const resolved = resolvePaidCard(state, withHistory, cardId, plan, imbues, copy, imbuesAt(state, handIndex), undefined, handIndex);
   const echo = !state.equipmentAutomatic && withHistory.equipmentManualCount === 1 && equipmentValue(state.player.equipment, 'echoFirst') > 0;
@@ -2741,10 +3142,12 @@ export const playCard = (
     const picks = targetRuleOf(cardId) === 'none' ? plan.picks : plan.picks.filter(uid => legal.has(uid));
     if (targetRuleOf(cardId) === 'none' || picks.length) {
       const automatic = { ...result, equipmentAutomatic: true, equipmentResolvingManual: false };
-      result = removeFallen(cardBeats(automatic, cardId, { ...plan, picks }).states.at(-1) ?? automatic);
+      result = removeFallen(cardBeats(automatic, cardId, { ...plan, picks, ...(plan.curioMovement && { curioMovement: { ...plan.curioMovement, percent: 0 } }) }).states.at(-1) ?? automatic);
     }
   }
-  return { ...equipmentAfterManual({ ...result, equipmentAutomatic: state.equipmentAutomatic ?? false }), equipmentResolvingManual: false };
+  const settled = { ...equipmentAfterManual({ ...thawAfterPlayerAction(state, result), equipmentAutomatic: state.equipmentAutomatic ?? false }), equipmentResolvingManual: false };
+  // The entry object itself marks this play, so a same-named card played earlier is never credited.
+  return creditCardDamage(settled, record => record === entry, damageDealtToHeroes(state, settled));
 };
 
 /** Award only the third manual play, using the normal resource caps. */
@@ -2797,7 +3200,7 @@ function bossAfterCard(before: CombatState, after: CombatState, card: CardDef, p
       case 'hpPercent': {
         const payment = bossHpPayment(current.player.maxHp, cost);
         if (current.player.hp <= payment) continue;
-        current = { ...current, player: { ...loseHp(current.player, payment), hpPaid: (current.player.hpPaid ?? 0) + payment } };
+        current = { ...current, player: { ...loseHp(current.player, payment, true), hpPaid: (current.player.hpPaid ?? 0) + payment } };
         break;
       }
       case 'guard':
@@ -2863,7 +3266,7 @@ function bossAfterCard(before: CombatState, after: CombatState, card: CardDef, p
     };
     switch (item.boon) {
       case 'shock': case 'frost': case 'pin': case 'hex': case 'burn': case 'bleed': foe(item.boon); break;
-      case 'poisonHeal': foe('poison'); hp(4); break;
+      case 'poisonHeal': { const beforePoison = current; foe('poison'); current = applyUnnamedRingPoison(beforePoison, current, uid); hp(4); break; }
       case 'guard': guard(); break;
       case 'guardEnergy': guard(); energy(1); break;
       case 'guardHeal': guard(); hp(5); break;
@@ -2902,10 +3305,14 @@ function resolvePaidCard(
   const lastBeat = bossWaitRelease || paid.equipmentResolvingManual ? bossAfterCard(state, settled, cardDef, plan.picks, bossWaitRelease) : settled;
   reportImpacts?.(lastBeat === settled ? states : [...states, lastBeat]);
   const spentMomentum = spendMomentum(lastBeat, cardDef);
-  const resolved = lastChargeSlain !== undefined ? grantMomentum(spentMomentum) : spentMomentum;
+  const charged = lastChargeSlain !== undefined ? grantMomentum(spentMomentum) : spentMomentum;
+  // Momentum printed under the attack lands now, after this card's hits spent the old stack.
+  const resolved = Array.from({ length: trailingMomentumCount(cardDef.effects) }).reduce<CombatState>(state => gainCardMomentum(state), charged);
   const kept = lapseActionBuffs(resolved, state.timedBuffs.length);
+  const consumedAtCast = !!cardDef.lastingTurns && hasRunUses(cardId, state.player.legacyStoryPolish);
   const repeated = cardDef.lastingTurns ? undefined : repeatPlayedCard(kept, cardId, copy, ownedImbues, imbues, repeatSlot);
-  const cleared = removeFallen(cardDef.lastingTurns ? kept : repeated ?? pileThePlayed(stowPlayedImbues(kept, cardId, imbues), cardId, imbues, copy));
+  const cleared = removeFallen(cardDef.lastingTurns && !consumedAtCast ? kept
+    : repeated ?? pileThePlayed(stowPlayedImbues(kept, cardId, imbues), cardId, imbues, copy));
   const outcome: PlayOutcome = {
     hasKilled: cleared.slain > state.slain,
     hasHit: plan.picks.includes(SELF_TARGET_UID)
@@ -2926,13 +3333,12 @@ function resolvePaidCard(
   const choirPulse = cardDef.lastingTurns && plan.equipmentChoir ? equipmentValue(state.player.equipment, 'choir') : 0;
   const lastingPlays = cardDef.lastingTurns ? [
     ...(cycled.lastingPlays ?? []).filter(active => active.cardId !== cardId),
-    { cardId, expiresOnTurn: state.turn + cardDef.lastingTurns + extraLasting + choirPulse, plan: { ...plan, hasCharge: false, imbued: [] }, imbues,
-      ...(copy !== undefined && { copy }) },
+    { cardId, expiresOnTurn: state.turn + cardDef.lastingTurns + extraLasting + choirPulse, plan: { ...plan, hasCharge: false, imbued: [], ...(plan.curioMovement && { curioMovement: { ...plan.curioMovement, percent: 0 } }) }, imbues,
+      ...(copy !== undefined && { copy }), ...(consumedAtCast && { consumedAtCast: true as const }) },
   ] : cycled.lastingPlays;
   return recordEffects(state, {
     ...cycled,
-    // A cast only thaws Frost that was present before the action.
-    player: syncLastingAfflictionPower(cardDef.lastingTurns && state.player.statuses.frost === 0 ? moved.player : frostThaw(moved.player), lastingPlays),
+    player: syncLastingAfflictionPower(moved.player, lastingPlays),
     ...(lastingPlays && { lastingPlays }),
     ...(extraLasting && { equipmentCounters: { ...cycled.equipmentCounters, lastingFight: 1 } }),
   });
@@ -3005,6 +3411,75 @@ export function canReleaseWaitPlay(state: CombatState, spell: PendingWaitPlay): 
   return waitPlacementPicks(state, spell) !== null && (!namesLowerHpEnemy(getCard(spell.cardId)) || waitTargetsFor(state, spell).length > 0);
 }
 
+/**
+ * CHANNEL: x1.25 damage, compounding, for each turn a Magic spell actually spent channeling.
+ * Turns skipped with Haste add nothing, so Haste trades the bonus for speed.
+ */
+/** The stack-based effects that grow with Channel. */
+const CHANNEL_GROWN_KINDS: ReadonlySet<CardEffect['kind']> = new Set(['burn', 'frost', 'shock', 'guard']);
+
+/** Elemental stacks grown by a Channel bonus, rounded to the nearest stack. */
+const channelStacks = (amount: number, percent: number): number => Math.round(amount * (1 + percent / 100));
+
+/**
+ * A channeled spell as it fires: healing, elemental stacks and Guard grow by
+ * the same percent as its damage. Percentage heals keep their precision until
+ * they are converted to HP. Damage itself is
+ * boosted separately through the attack percent.
+ */
+export const channelBoostedCard = (card: CardDef, percent = 0): CardDef => {
+  if (!percent) return card;
+  const onHit = cardElementOnHit(card);
+  return {
+    ...card,
+    effects: card.effects.map(effect => effect.kind === 'burn' && effect.recastBurn
+      // GATHERED BURN: its X is read at release, so carry the growth and apply it there.
+      ? { ...effect, channelPercent: percent }
+      : effect.kind === 'heal'
+      ? { ...effect, amount: effect.percentMaxHp ? effect.amount * (100 + percent) / 100 : channelStacks(effect.amount, percent) }
+      : CHANNEL_GROWN_KINDS.has(effect.kind) && 'amount' in effect
+      ? { ...effect, amount: channelStacks(effect.amount, percent) } : effect),
+    ...(onHit && { elementOnHitAmount: channelStacks(onHit.amount, percent) }),
+  };
+};
+
+/** The Burn a gathering card (Flamelance) would place now with this Channel growth, after the villain's Burn bonus. */
+export const liveGatheredBurn = (cardId: CardId, state: CombatState, channelPercent = 0): number | undefined =>
+  cardId === 'wraithFlamelance'
+    ? elementalStacks(channelStacks(flamelanceBurnTotal(state.heroes), channelPercent), 'burn', state.player) : undefined;
+
+/** The live X a card prints in a fight: Flamelance's board Burn, Dark Surge's active Channels. */
+export const liveCardX = (cardId: CardId, state: CombatState): number | undefined =>
+  cardId === 'wraithFlamelance' ? flamelanceBurnTotal(state.heroes)
+    : cardId === 'darkSurge' || cardId === 'hexagonalMatrix' || cardId === 'protectionBarrier' ? activeChannelCount(state) : undefined;
+
+/**
+ * ACCELERATE: pull every active Channel N turns closer, but no sooner than next turn.
+ * Growth counts sealed turns up to the current turn, so skipped turns add no Channel scaling.
+ */
+export const accelerateChannels = (state: CombatState, turns: number): CombatState => ({
+  ...state,
+  pendingWaitPlays: (state.pendingWaitPlays ?? []).map(spell => cardHasKeyword(spell.cardId, spell.imbues, 'channel')
+    ? { ...spell, resolvesOnTurn: Math.max(state.turn + 1, Math.min(spell.resolvesOnTurn, spell.resolvesOnTurn - turns)) }
+    : spell),
+});
+
+/** ACTIVE CHANNELS: your sealed Channel spells still charging (plain Waits don't count). */
+export const activeChannelCount = (state: CombatState): number =>
+  (state.pendingWaitPlays ?? []).filter(spell => cardHasKeyword(spell.cardId, spell.imbues, 'channel')).length;
+
+export function channelPercentOf(spell: PendingWaitPlay, turn: number): number {
+  if (!getCard(spell.cardId).keywords.includes('channel')) return 0;
+  return channelPercentForTurns(sealedTurnsOf(spell, turn), spell.channelGrowth);
+}
+
+/** Turns a sealed Wait or Channel spell has counted down so far, capped at its full delay. */
+export function sealedTurnsOf(spell: PendingWaitPlay, turn: number): number {
+  const castTurn = spell.castTurn ?? Number(spell.id.split(':')[0]);
+  const sealed = Math.min(turn, spell.resolvesOnTurn) - castTurn;
+  return Number.isFinite(sealed) ? Math.max(0, sealed) : 0;
+}
+
 /** Take a queued spell out of the seal and resolve it without charging its original cost again. */
 function releaseWaitPlay(state: CombatState, spell: PendingWaitPlay, extraCost: number, targetUid?: number, reportImpacts?: (states: readonly CombatState[]) => void, natural = false): CombatState {
   const picks = waitPlacementPicks(state, spell);
@@ -3013,8 +3488,12 @@ function releaseWaitPlay(state: CombatState, spell: PendingWaitPlay, extraCost: 
   const glacier = natural && equipmentValue(state.player.equipment, 'glacierGlass') > 0 && getCard(spell.cardId).effects.some(effect => effect.kind === 'frost');
   const paid = { ...state, equipmentNaturalFrost: glacier, equipmentResolvingManual: false, energy: state.energy - extraCost, pendingWaitPlays, player: revealCloak(state.player) };
   // A manual aimed drop can redirect the first pick without changing the cast's other picks.
-  const plan = { ...spell.plan, picks: targetUid === undefined ? picks : [targetUid, ...picks.slice(1)] };
-  const resolved = resolvePaidCard(state, paid, spell.cardId, plan, spell.imbues, spell.copy, spell.imbues, reportImpacts, undefined, true);
+  const channelPercent = channelPercentOf(spell, state.turn);
+  const plan = { ...spell.plan, picks: targetUid === undefined ? picks : [targetUid, ...picks.slice(1)], ...(channelPercent && { channelPercent }) };
+  const released = resolvePaidCard(state, paid, spell.cardId, plan, spell.imbues, spell.copy, spell.imbues, reportImpacts, undefined, true);
+  const credited = creditCardDamage(released, record => 'waitId' in record && record.waitId === spell.id, damageDealtToHeroes(state, released));
+  const fatigue = getCard(spell.cardId).releaseFatigue ?? 0;
+  const resolved = fatigue > 0 ? { ...credited, player: applyDrawFatigue(credited.player, fatigue) } : credited;
   if (!glacier || !resolved.player.equipment) return { ...resolved, equipmentNaturalFrost: false };
   const equipment = resolved.player.equipment;
   const remaining = Math.max(0, (equipment.charges?.['vr-r062'] ?? 2) - 1);
@@ -3031,7 +3510,9 @@ export function skipWait(state: CombatState, waitId: string, targetUid?: number,
   if (targetUid !== undefined && (targetRuleOf(spell.cardId) === 'none' ||
     !waitTargetsFor(state, spell).some(unit => unit.uid === targetUid))) return state;
   const cost = waitSkipCost(state, spell);
-  return cost <= state.energy ? releaseWaitPlay(state, spell, cost, targetUid, reportImpacts) : state;
+  if (cost > state.energy) return state;
+  const released = releaseWaitPlay(state, spell, cost, targetUid, reportImpacts);
+  return released === state ? state : thawAfterPlayerAction(state, released);
 }
 
 /** Resolve ready spells in the order played, after the new hand has been dealt. */
@@ -3148,10 +3629,10 @@ export const wouldFell = (
 ): boolean => felledByPlay(state, handIndex, picks).has(uid);
 
 /** The sum of this unit's announced attack hits, using the same numbers as its intent chips. */
-const announcedAttackDamage = (unit: HeroUnit, field: readonly HeroUnit[]): number =>
+const announcedAttackDamage = (unit: HeroUnit, field: readonly HeroUnit[], legacyRangeRules = false): number =>
   plannedHeroMoves(unit, field).reduce((total, { move }) =>
     total + move.effects.reduce((damage, effect) =>
-      effect.kind === 'attack' ? damage + heroAttackOf(unit, effect).perHit * effect.hits : damage, 0), 0);
+      effect.kind === 'attack' ? damage + heroAttackOf(unit, effect, 0, legacyRangeRules).perHit * effect.hits : damage, 0), 0);
 
 /**
  * Every hero a card would be played at when the player lets the game
@@ -3185,14 +3666,14 @@ export const autoTargets = (
   if (legal.length === 0) return [...chosen];
   const weaknesses = [...card.effects, ...imbuedEffects(imbuesAt(state, handIndex))]
     .some(effect => effect.kind === 'enfeeble' || effect.kind === 'weaken' || effect.kind === 'frost');
-  const frostOnHit = card.element && ELEMENT_ON_HIT[card.element]?.status === 'frost';
+  const frostOnHit = cardElementOnHit(card)?.status === 'frost';
   const prioritizesThreat = weaknesses || frostOnHit;
   const prefersNearest = piercingCountOf(cardId, cardImbuesAt(state, handIndex)) > 0;
   const positioned = prioritizesThreat ? positionForCard(state, cardId, handIndex) : state;
   const ranked = legal.map(unit => ({
     unit,
     lethal: wouldFell(state, handIndex, [unit.uid], unit.uid),
-    threat: prioritizesThreat ? announcedAttackDamage(unit, positioned.heroes) : 0,
+    threat: prioritizesThreat ? announcedAttackDamage(unit, positioned.heroes, state.player.legacyRangeRules) : 0,
   })).sort((a, b) =>
     (prefersNearest ? rowDepth(combatRowOf(a.unit)) - rowDepth(combatRowOf(b.unit)) : 0) ||
     b.threat - a.threat || Number(b.lethal) - Number(a.lethal) ||
@@ -3229,10 +3710,12 @@ export const playCardSteps = (
   if (cardId === undefined || !plan) return [];
   if (cardForCombat(cardId, state.player.legacyEnergyAccuracy).waitTurns) return [playCard(state, handIndex, targetUid, targetUids, imbueIndex)];
   const { states: beats } = cardBeats(payForCard(state, handIndex), cardId, plan, onKnockbackImpact, onDisplacementStep);
-  return [
-    ...beats,
-    playCard(state, handIndex, targetUid, targetUids, imbueIndex),
-  ];
+  const final = playCard(state, handIndex, targetUid, targetUids, imbueIndex);
+  // playCard() resolves the card again, minting a fresh freeMove for the same Charge.
+  // The view bursts once per new freeMove object, so hand back the beats' one.
+  const beatMove = beats.at(-1)?.freeMove;
+  const sameMove = beatMove && final.freeMove && beatMove.move === final.freeMove.move;
+  return [...beats, sameMove ? { ...final, freeMove: beatMove } : final];
 };
 
 // --- HERO TURN ---
@@ -3258,12 +3741,17 @@ const summonHeroes = (
   const marked = effect.onceAt ? updateHeroes(state, [summoner.uid], unit => ({
     ...unit, summonedOnceIds: [...(unit.summonedOnceIds ?? []), effect.heroId],
   })) : state;
-  const summonMight = summonedMightOf(summoner.heroId, effect.heroId, summoner.might, state.campaignRules);
+  // The Queen's summoned saplings are weaker than full road units.
+  const groveSapling = summoner.tunedRegion === VEILED_WILDS_REGION && summoner.heroId === 'elfQueen' && effect.heroId === 'entSapling';
+  const summonMight = groveSapling ? .55 : summonedMightOf(summoner.heroId, effect.heroId, summoner.might, state.campaignRules);
   const summoned = seats.map(({ row, col }, index): HeroUnit => ({
-    ...createHeroUnit(effect.heroId, state.nextUid + index, summonMight, false, summoner.legacyInquisitor, summoner.legacyFormation, summoner.legacyUnitStats),
+    ...(state.player.legacyFrostPenalty && { legacyFrostPenalty: true as const }),
+    ...createHeroUnit(effect.heroId, state.nextUid + index, summonMight, false, summoner.legacyInquisitor, summoner.legacyFormation, summoner.legacyUnitStats, groveSapling ? VEILED_WILDS_REGION : undefined),
+    ...(groveSapling && { regionalMoveRegion: VEILED_WILDS_REGION }),
     row,
     col,
     summonerUid: summoner.uid,
+    ...(summoner.boltReloads && { boltReloads: true as const }),
     joinedMidFight: true,
     ...(effect.onceAt ? { onceSummoned: true as const } : {}),
   }));
@@ -3284,10 +3772,11 @@ const reviveFallen = (state: CombatState): CombatState => {
   let heroes = state.heroes;
   let nextUid = state.nextUid;
   const stillFallen: HeroUnit[] = [];
+  const anchors = fieldUnitAnchors(state);
   for (const ghost of state.fallen) {
     if (ghost.onceSummoned || ghost.phase === 2) { stillFallen.push(ghost); continue; }
     const isFull = cellCountOf(ghost) > freeHeroCells(heroes);
-    if (isFull || !cellsOf(ghost).every((cell) => isCellOpen(heroes, cell))) {
+    if (isFull || !cellsOf(ghost).every((cell) => isCellOpen(heroes, cell) && isCellOpen(anchors, cell))) {
       stillFallen.push(ghost);
       continue;
     }
@@ -3296,12 +3785,14 @@ const reviveFallen = (state: CombatState): CombatState => {
       summonerUid !== undefined &&
       heroes.some((unit) => unit.uid === summonerUid);
     const revived: HeroUnit = {
-      ...createHeroUnit(ghost.heroId, nextUid, ghost.might, true, ghost.legacyInquisitor, ghost.legacyFormation, ghost.legacyUnitStats),
+      ...(ghost.legacyFrostPenalty && { legacyFrostPenalty: true as const }),
+      ...createHeroUnit(ghost.heroId, nextUid, ghost.might, true, ghost.legacyInquisitor, ghost.legacyFormation, ghost.legacyUnitStats, ghost.tunedRegion),
       row: ghost.row,
       col: ghost.col,
       ...(ghost.regionalMoveRegion !== undefined && { regionalMoveRegion: ghost.regionalMoveRegion }),
       ...(ghost.rangedHomeRow && { rangedHomeRow: ghost.rangedHomeRow }),
       ...(ghost.trainingSniper && { trainingSniper: true as const }),
+      ...(ghost.boltReloads && { boltReloads: true as const }),
       joinedMidFight: true,
       ...(isBound ? { summonerUid } : {}),
     };
@@ -3321,12 +3812,18 @@ export function heroSupportOutput(unit: HeroUnit, effect: HeroEffect) {
   switch (effect.kind) {
     case 'hex': case 'poison': case 'burn': case 'frost': case 'bleed': case 'shock':
       return heroOutput(unit, scaleByMight(effect.amount, unit.might));
+    case 'stoneSleep':
+      return heroOutput(unit, Math.round(unit.hp * effect.currentHpFraction));
+    case 'absorbPain':
+      return heroOutput(unit, 2 * inertiaTurnLoss(unit));
+    case 'basaltLayer':
+      return heroOutput(unit, Math.floor(Math.max(0, unit.maxHp - unit.hp) / 2) + inertiaTurnLoss(unit));
     case 'guard':
       return heroOutput(unit, effect.maxHpFraction === undefined
         ? scaleByMight(effect.amount, unit.might) : Math.round(unit.maxHp * effect.maxHpFraction));
     case 'heal':
       return heroOutput(unit, scaleByMight(effect.amount, unit.might));
-    case 'weaken': case 'malaise': case 'pin': case 'scramble': case 'fatigue': case 'wrath': case 'might': case 'cloak':
+    case 'weaken': case 'malaise': case 'pin': case 'scramble': case 'fatigue': case 'wrath': case 'might': case 'cloak': case 'brace':
       return heroOutput(unit, effect.amount);
     case 'protect':
       return heroOutput(unit, 1);
@@ -3341,7 +3838,7 @@ export function heroProcOutput(unit: HeroUnit, { status, amount }: HeroHitProc) 
 }
 
 /** Per-attack state shared across all hits in a hero's move. */
-type HeroAttackBlock = { invincible: boolean; shockPrimed: boolean; bleedHits: number; reflectedTotal?: number; interceptedUid?: number };
+type HeroAttackBlock = { invincible: boolean; bleedHits: number; reflectedTotal?: number; interceptedUid?: number };
 
 /** Resolves one effect of a hero's move. */
 const applyHeroEffect = (
@@ -3358,6 +3855,35 @@ const applyHeroEffect = (
   switch (effect.kind) {
     case 'attack':
       return heroShoots(state, actor, effect, attackBlock, forecast, undefined, recordPulse);
+    case 'stoneSleep':
+      return updateHeroes(state, [actor.uid], unit => ({
+        ...addFixedGuard(unit, power),
+        ...(effect.pulses > 1 && { stoneSleep: { currentHpFraction: effect.currentHpFraction, remaining: effect.pulses - 1 } }),
+      }));
+    case 'basaltLayer':
+      return power <= 0 ? state : updateHeroes(state, [actor.uid], unit => {
+        const granted = addFixedGuard(unit, power);
+        return { ...granted, basaltLayerGuard: (unit.basaltLayerGuard ?? 0) + granted.guard - unit.guard };
+      });
+    case 'absorbPain':
+      return power <= 0 ? state : updateHeroes(state, [actor.uid], unit => addFixedGuard(unit, power));
+    case 'brace':
+      return power > 0 ? updateHeroes(state, [actor.uid], unit => addStatus(unit, 'brace', power)) : state;
+    case 'inertiaGather':
+      return updateHeroes(state, [actor.uid], unit => ({ ...addFixedGuard(unit, inertiaGuardGain(unit)), inertiaReady: true }));
+    case 'inertiaShatter': {
+      const broken = updateHeroes(state, [actor.uid], unit => {
+        const { inertiaReady, ...rest } = unit;
+        return { ...rest, guard: 0, basaltLayerGuard: undefined, adaptiveStoneskinGuard: undefined };
+      });
+      const damage = inertiaShatterDamage(actor);
+      if (damage <= 0) return broken;
+      const hit = takeHit(broken.player, damage, 'magic');
+      const blocked = hit.statuses.invincible < broken.player.statuses.invincible;
+      if (blocked) return { ...broken, player: hit };
+      const scorched = { ...broken, player: applyBurn(hit, inertiaShatterBurn(actor.guard, effect.burnPercent), actor) };
+      return isDefeated(scorched.player) ? scorched : forcePlayerMovement(scorched, false, effect.knockback, true, true);
+    }
     case 'burn':
       return afflictVillain(state, 'burn', power, accuracyBonusOf(actor, 'magic'), forecast);
     case 'hex':
@@ -3370,7 +3896,13 @@ const applyHeroEffect = (
       return afflictVillain(state, 'weaken', power, accuracyBonusOf(actor, 'magic'), forecast);
     case 'malaise':
       return afflictVillain(state, 'malaise', power, accuracyBonusOf(actor, 'magic'), forecast);
-    case 'pin':
+    case 'pin': {
+      const pinned = afflictVillain(state, 'pin', power, accuracyBonusOf(actor, 'magic'), forecast);
+      return effect.basaltCage && power > 0 && pinned.player.statuses.pin > 0 &&
+        pinned.player.dodgedHits === state.player.dodgedHits
+        ? { ...pinned, player: { ...pinned.player, basaltCageTurns: pinned.player.statuses.pin } }
+        : pinned;
+    }
     case 'scramble':
       return afflictVillain(state, effect.kind, power, accuracyBonusOf(actor, 'magic'), forecast);
     case 'fatigue': {
@@ -3431,6 +3963,27 @@ const applyHeroEffect = (
       return summonHeroes(state, actor, effect);
     case 'revive':
       return reviveFallen(state);
+    case 'demonBarrier':
+      return updateHeroes(state, [actor.uid], unit => ({ ...addStatus(unit, 'invincible', effect.amount), demonBarrierCast: true }));
+    case 'ruthlessSun': {
+      const charging = updateHeroes(state, [actor.uid], unit => {
+        const airborne = { ...withAloft(unit, 0), ruthlessSun: effect.stage, ruthlessSunPower: effect.power };
+        // Repeat throws grant normal Invincible charges, not temporary charge-phase ward.
+        if (effect.stage === 3) return effect.ward
+          ? addStatus(airborne, 'invincible', effect.ward)
+          : airborne;
+        const ward = effect.ward ?? ruthlessSunWard(undefined, 0);
+        return {
+          ...addStatus(airborne, 'invincible', ward),
+          ruthlessSunTurns: effect.holdTurn ?? effect.stage,
+          ruthlessSunWardSize: ward,
+          ruthlessSunWardRemaining: sunWardRemaining(unit) + ward,
+        };
+      });
+      // Back off once. Later stages preserve any ground the player has closed.
+      return actor.ruthlessSun === undefined ? { ...charging, heroes: moveAroundFieldObjects(charging,
+        field => pushHero(field, actor.uid, activeRows().length - 1, false, true)) } : charging;
+    }
     case 'raptureWindup':
       return updateHeroes(state, [actor.uid], unit => ({ ...unit, raptureReady: true }));
     case 'apostlesGate':
@@ -3471,7 +4024,10 @@ const applyHeroEffect = (
       return withMomentum(current);
     }
     case 'retreatSelf': {
-      const heroes = moveAroundFieldObjects(state, field => retreatHeroToMidline(field, actor.uid));
+      if (effect.fullDistance && (isAnchored(actor) || isPinned(actor) || isAloft(actor))) return state;
+      const heroes = moveAroundFieldObjects(state, field => effect.fullDistance
+        ? pushHero(field, actor.uid, effect.lines, false, true)
+        : retreatHeroToMidline(field, actor.uid));
       return triggerEnteredTraps(state, { ...state, heroes });
     }
     case 'knockBack':
@@ -3487,12 +4043,11 @@ const applyHeroEffect = (
 };
 
 /** Forced movement changes the shared relative formation and grants no movement buffs. */
-const forcePlayerMovement = (state: CombatState, pulling: boolean, lines: number, shatters = !pulling): CombatState => {
-  // PIN: a pinned villain holds its ground against forced movement too.
-  const player = shatters ? shatterFrost(state.player) : state.player;
-  if (state.player.statuses.pin > 0) return player === state.player ? state : { ...state, player };
+const forcePlayerMovement = (state: CombatState, pulling: boolean, lines: number, shatters = !pulling, ignoreEnemyHeavy = false): CombatState => {
+  // PIN only stops the villain moving itself: enemies can still knock it around.
+  const player = shatters ? shatterFrost(state.player, undefined, 0, lines) : state.player;
   // The displacement targets the player, not the allies they placed on the board.
-  const heroes = moveAroundFieldObjects(state, field => pulling ? stepForward(field, lines) : fallBack(field, lines));
+  const heroes = moveAroundFieldObjects(state, field => pulling ? stepForward(field, lines) : fallBack(field, lines, undefined, ignoreEnemyHeavy));
   const distance = Math.max(0, ...heroes.map((unit, i) => Math.abs(rowDepth(unit.row) - rowDepth(state.heroes[i]!.row))));
   return {
     ...state, heroes,
@@ -3538,8 +4093,8 @@ const markDispel = <T extends Combatant>(target: T): T => ({
 
 /** Bonus Accuracy subtracts percentage points before bounding the probability. */
 export const dodgeChanceAgainst = (target: Combatant, bonusAccuracy = 0): number => {
-  const dodge = dodgeChanceOf(target.statuses.instinct) + equipmentValue(target.equipment, 'dodgePercent') / 100 + (target.statuses.reflex > 0 ? reflexDodgeOf(target) : 0);
-  return Math.min(1, Math.max(0, dodge * curseMultiplier(target, 'expose') - Math.max(0, bonusAccuracy)));
+  const dodge = dodgeChanceOf(target.statuses.instinct) + (equipmentValue(target.equipment, 'dodgePercent') + storyCurioModifierPercent(target.storyCurioFight, 'dodge')) / 100 + (target.statuses.reflex > 0 ? reflexDodgeOf(target) : 0);
+  return Math.min(1, Math.max(0, dodge - Math.max(0, bonusAccuracy)));
 };
 
 /** No chance to dodge means no RNG roll. */
@@ -3572,9 +4127,20 @@ const afflictVillain = (
   };
 };
 
-/** True for a hero whose shots ignore Out of Range (Longrange). */
+/** True for a hero whose shots have Longrange. */
 export const hasLongRangePassive = (unit: Pick<HeroUnit, 'heroId' | 'regionalMoveRegion' | 'trainingSniper'>): boolean =>
   passivesOf(unit).includes('longRange');
+
+/**
+ * LONGRANGE (ENEMY): the player's keyword mirrored. Your villain never stands in
+ * a Backline, so an enemy's Longrange shot gets its bonus when fired from the Backline.
+ */
+const heroLongRangeFromBackline = (actor: HeroUnit, effect: Extract<HeroEffect, { kind: 'attack' }>): boolean =>
+  effect.type === 'range' && (!!effect.longshot || hasLongRangePassive(actor)) && actor.row === OUT_OF_RANGE_ROW;
+
+/** Enemy Longrange's Accuracy bonus (see heroLongRangeFromBackline). */
+const heroLongRangeAccuracy = (actor: HeroUnit, effect: Extract<HeroEffect, { kind: 'attack' }>): number =>
+  heroLongRangeFromBackline(actor, effect) ? CARD_ACCURACY_BONUS : 0;
 
 /** The chance one enemy attack hit lands, before Guard. */
 export const heroAttackHitChance = (
@@ -3582,18 +4148,12 @@ export const heroAttackHitChance = (
   effect: Extract<HeroEffect, { kind: 'attack' }>,
   target: Combatant
 ): number => {
-  const rangeChance = isOutOfRangeShot(effect.type, actor.row, !!effect.longshot || hasLongRangePassive(actor))
-    ? OUT_OF_RANGE_HIT_CHANCE : 1;
-  const dodge = effect.isHoming ? 0 : dodgeChanceAgainst(target, accuracyBonusOf(actor, effect.type));
-  return rangeChance * curseMultiplier(actor, 'blind') * (1 - dodge);
+  const rangeChance = legacyDistanceChance(effect.type, actor.row, !!effect.longshot || hasLongRangePassive(actor), target.legacyRangeRules);
+  const dodge = effect.isHoming ? 0 : dodgeChanceAgainst(target, accuracyBonusOf(actor, effect.type) + heroLongRangeAccuracy(actor, effect));
+  return rangeChance * (1 - dodge);
 };
 
-/**
- * A hero's attack on the villain, hit by hit. Fired from the Horizon, a
- * Range or Magic hit rolls for Out of Range first (Longrange heroes
- * never miss); a miss counts on the villain (missedShots) so the view
- * can pop "Miss". Imperative: each roll moves the rng on.
- */
+/** Applies each enemy hit, including independent dodge and legacy distance rolls. */
 const heroShoots = (
   state: CombatState,
   actor: HeroUnit,
@@ -3604,15 +4164,15 @@ const heroShoots = (
   recordPulse?: (state: CombatState) => void
 ): CombatState => {
   const { type, perHit: baseHit } = gateHit === undefined
-    ? heroAttackOf(actor, effect, debuffPowerOf(state.player.skillPicks))
+    ? heroAttackOf(actor, effect, debuffPowerOf(state.player.skillPicks), state.player.legacyRangeRules)
     : { type: 'magic' as const, perHit: gateHit.amount };
   const perHit = Math.round(baseHit * (100 + (pandoraTrade(state.pandoraEffect).enemyAttackPercent ?? 0)) / 100);
-  const shotChance = gateHit === undefined ? curseMultiplier(actor, 'blind') * (isOutOfRangeShot(type, actor.row, !!effect.longshot || hasLongRangePassive(actor)) ? OUT_OF_RANGE_HIT_CHANCE : 1) : 1;
+  const shotChance = gateHit === undefined ? legacyDistanceChance(type, actor.row, !!effect.longshot || hasLongRangePassive(actor), state.player.legacyRangeRules) : 1;
   const isBurn = effect.damageKind === 'burn';
   const dealHit = (player: Combatant, amount: number): Combatant =>
     isBurn ? hurtByBurn(player, amount, actor) : takeHit(player, amount, type, false,
-      !player.legacyCombatSkills && (effect.weapon === 'blunt' || effect.weapon === 'gun') ? effect.weapon : undefined);
-  const bonusAccuracy = accuracyBonusOf(actor, type);
+      !player.legacyCombatSkills && (effect.weapon === 'blunt' || effect.weapon === 'gun') ? effect.weapon : undefined, actor);
+  const bonusAccuracy = accuracyBonusOf(actor, type) + (gateHit === undefined ? heroLongRangeAccuracy(actor, effect) : 0);
   const counterAttacker = (ready: CombatState, source: Combatant, returned: ReturnType<typeof retaliationOnHit>): CombatState => {
     if (!(returned.damage > 0 || returned.burn > 0 || returned.bleed > 0)) return ready;
     return updateHeroes(ready, [actor.uid], unit => {
@@ -3624,26 +4184,29 @@ const heroShoots = (
   const retaliateAgainstBlocked = (ready: CombatState) =>
     counterAttacker(ready, ready.player, retaliationOnHit(ready.player, ready.player));
   let current = state;
-  for (let hit = 0; hit < cursedHitCount(effect.hits, actor); hit += 1) {
+  for (let hit = 0; hit < disruptedHitCount(effect.hits, actor); hit += 1) {
     const attacker = current.heroes.find(unit => unit.uid === actor.uid);
     if (attacker && isDefeated(attacker)) { recordPulse?.(current); continue; }
     if (recordPulse && isDefeated(current.player)) { recordPulse(current); continue; }
     const [lands, rolled] = shotChance < 1 && !forecast
       ? rollShot(current, shotChance)
       : [true, current];
-    const wall = lands && type === 'range' && perHit > 0 && !isBurn ? interceptingFieldObject(rolled, actor) : undefined;
+    const wall = lands && perHit > 0 && !isBurn && (type === 'range' || type === 'magic')
+      ? activeGolemInterceptor(rolled, actor) ?? (type === 'range' ? interceptingFieldObject(rolled, actor) : undefined)
+      : undefined;
     if (wall) {
       attackBlock.interceptedUid = wall.uid;
-      current = hitFieldObject(rolled, wall.uid, { kind: 'enemy', type: 'range', shooterUid: actor.uid });
+      current = hitFieldObject(rolled, wall.uid, { kind: 'enemy', type, shooterUid: actor.uid, ...(wall.interceptActive && { intercepted: true }) }, perHit);
       recordPulse?.(current);
       continue;
     }
     // A hit that would land may still be dodged, unless Homing.
     const mayDodge = lands && !effect.isHoming;
-    const [evasion, ready] = mayDodge
+    const [naturalEvasion, evasive] = mayDodge
       ? rollAttackEvasion(rolled, dodgeChanceAgainst(rolled.player, bonusAccuracy), forecast)
       : ['hit', rolled] as const;
-    const isStruck = lands && evasion !== 'miss';
+    const isStruck = lands && naturalEvasion !== 'miss';
+    let ready = evasive;
     if (isStruck && perHit > 0 && !isBurn) {
       if (attackBlock.invincible) {
         current = retaliateAgainstBlocked(ready);
@@ -3656,6 +4219,15 @@ const heroShoots = (
         recordPulse?.(current);
         continue;
       }
+    }
+    let evasion = naturalEvasion;
+    const eclipseChance = equipmentValue(ready.player.equipment, 'eclipseShellGraze') / 100;
+    if (isStruck && !isBurn && perHit > 0 && eclipseChance > 0 && !ready.player.eclipseShellSpent) {
+      // A miss, intercept, or invincible block never spends the first hit taken.
+      const [shellGrazes, spent] = naturalEvasion === 'hit' && !forecast
+        ? rollShot(ready, Math.min(1, eclipseChance)) : [false, ready];
+      ready = { ...spent, player: { ...spent.player, eclipseShellSpent: true } };
+      if (shellGrazes) evasion = 'graze';
     }
     const struck = {
       ...ready,
@@ -3677,10 +4249,6 @@ const heroShoots = (
       struck.heroes = counterAttacker(struck, ready.player, returned).heroes;
     }
     if (hasLanded && PHYSICAL_TYPES.has(type)) attackBlock.bleedHits++;
-    if (hasLanded && !isBurn && attackBlock.shockPrimed) {
-      struck.player = burstShock(struck.player);
-      attackBlock.shockPrimed = false;
-    }
     current = hasLanded
       ? (effect.perHit ?? []).reduce(
           (laid, proc) => {
@@ -3724,7 +4292,8 @@ const heroActs = (
   isLast: boolean,
   forecast: boolean,
   recordAttack?: (state: CombatState) => void,
-  beforeRetreat?: (state: CombatState) => void
+  beforeRetreat?: (state: CombatState) => void,
+  afterAdvance?: (state: CombatState) => void,
 ): CombatState => {
   const actor = state.heroes.find((unit) => unit.uid === uid);
   if (!actor || isDefeated(state.player)) return state;
@@ -3740,8 +4309,8 @@ const heroActs = (
   // A HIT FOR 0 PROCS NOTHING: a move whose attacks all came to 0 (missed,
   // dodged, or stopped by Armor) lays none of its effects on the villain.
   let hasLanded = false;
-  const specialStorm = actor.taxiarch && (name === TAXIARCH_STORM || name === MIKHAEL_SKY_CHARGE);
-  const attackBlock: HeroAttackBlock = { invincible: false, shockPrimed: !specialStorm && state.player.statuses.shock > 0, bleedHits: 0 };
+  let firedBolt = false;
+  const attackBlock: HeroAttackBlock = { invincible: false, bleedHits: 0 };
   const acted = effects.reduce<CombatState>((current, effect, index) => {
     if (actor.taxiarch && name === TAXIARCH_STRIDE && line >= 2) return current;
     if (actor.taxiarch && name === MIKHAEL_SKY_CHARGE) {
@@ -3768,10 +4337,19 @@ const heroActs = (
     if (effect.kind === 'knockBack' && !hasLanded && attackBlock.interceptedUid !== undefined) {
       return knockSummonFromEnemy(current, attackBlock.interceptedUid, effect.lines);
     }
+    // A pull-then-strike can only land its melee hit if the pull closed the gap.
+    if (effects[0]?.kind === 'pullPlayer' && effect.kind === 'attack' && effect.type === 'melee' &&
+        freshActor.row !== 'front' && !isAloft(freshActor)) return current;
     const isSkipped = hasAttack && !hasLanded && isOnVillain(effect);
     if (isSkipped) return current;
     if (effect.kind === 'attack' && planned?.move.element) effect = { ...effect, element: planned.move.element };
-    const next = flushEquipmentDraw(applyHeroEffect(current, freshActor, effect, attackBlock, forecast, judgment || name === TAXIARCH_STORM ? recordAttack : undefined));
+    firedBolt ||= spendsBolt(freshActor, effect);
+    // This shoves the player, so the Colossus's own Heavy cannot absorb its setup.
+    const effectResult = effect.kind === 'knockBack' && planned?.move.colossusCombo === 'setup'
+      ? forcePlayerMovement(current, false, effect.lines, true, true)
+      : applyHeroEffect(current, freshActor, effect, attackBlock, forecast, judgment || name === TAXIARCH_STORM ? recordAttack : undefined);
+    const next = flushEquipmentDraw(effectResult);
+    if (effect.kind === 'advanceSelf') afterAdvance?.(next);
     if (effect.kind === 'retreatSelf' && next.heroes.find(unit => unit.uid === uid)?.row !== freshActor.row)
       beforeRetreat?.(current);
     if (effect.kind === 'soar' && actor.taxiarch && name === TAXIARCH_STORM) {
@@ -3785,14 +4363,19 @@ const heroActs = (
   }, hasAttack ? updateHeroes(state, [uid], revealCloak) : state);
 
   const afterBleed = acted.player.hp > 0 ? bleedOnAttack(acted.player, state.player.statuses.bleed, actor, attackBlock.bleedHits) : acted.player;
-  const isDiving = planned !== null && isAloft(actor) && !effects.some(effect => effect.kind === 'heavenGates' || effect.kind === 'raptureWindup');
+  const isDiving = planned !== null && isAloft(actor) && !effects.some(effect => effect.kind === 'heavenGates' || effect.kind === 'raptureWindup' || effect.kind === 'demonBarrier');
   const settled = updateHeroes({ ...acted, player: afterBleed }, [uid], (unit) => {
     // FROST AND SHOCK RUN AFTER EVERY ACTION, UPKEEP AFTER THE LAST ONE
-    const moved = isDiving ? withAloft(unit, 0) : unit;
+    const positioned = isDiving ? withAloft(unit, 0) : unit;
+    const moved = hasAttack && keepsComboGuard(positioned) && !positioned.bracedTemporaryGuard ? expireGuard(positioned) : positioned;
     const usedMomentum = moved.mountedTactics && moved.statuses.momentum > 0 && effects.some(effect => effect.kind === 'attack' && effect.type === 'melee');
     const landed = afterAction(usedMomentum ? { ...moved, stackedMomentum: undefined, statuses: { ...moved.statuses, momentum: 0 } } : moved);
+    const { boltReloadPending, bowlingReady: _bowlingReady, colossusChargeReady: _colossusChargeReady, ...ready } = isLast ? endOfTurnUpkeep(landed) : landed;
     const updated: HeroUnit = {
-      ...(isLast ? endOfTurnUpkeep(landed) : landed),
+      ...ready,
+      ...(planned?.move.bowlingCombo === 'setup' && { bowlingReady: true as const }),
+      ...(planned?.move.colossusCombo === 'setup' && hasLanded && unit.row === 'horizon' && { colossusChargeReady: true as const }),
+      ...((firedBolt || (boltReloadPending && name !== 'Reload')) && { boltReloadPending: true as const }),
       ...(isLast && unit.disruptedOutput && { disruptedOutput: 0 }),
       ...(judgment && { finalJudgmentCast: true, raptureReady: false }),
       moveIndex: planned ? planned.index + 1 : unit.moveIndex,
@@ -3804,6 +4387,7 @@ const heroActs = (
   const withStar: CombatState = sling ? {
     ...settled, nextUid: settled.nextUid + 1,
     heroes: [...settled.heroes, {
+      ...(settled.player.legacyFrostPenalty && { legacyFrostPenalty: true as const }),
       ...createHeroUnit('zeruelRedSun', settled.nextUid, actor.might, true),
       row: 'horizon', col: actor.col === 1 ? 2 : 1, taxiarchStar: { ownerUid: uid },
     }],
@@ -3830,15 +4414,20 @@ function hitBlockingBarrel(state: CombatState, actor: HeroUnit, plan: PlannedMov
       current = knockSummonFromEnemy(current, target, effect.lines);
       continue;
     }
-    if (effect.kind !== 'attack' || heroAttackOf(actor, effect, debuffPowerOf(state.player.skillPicks)).perHit <= 0) continue;
+    if (effect.kind !== 'attack') continue;
+    const perHit = heroAttackOf(actor, effect, debuffPowerOf(state.player.skillPicks), state.player.legacyRangeRules).perHit;
+    if (perHit <= 0) continue;
     const edge = effect.weapon === 'blunt' ? 'blunt' : effect.type === 'melee' ? 'sharp' : undefined;
-    for (let i = 0; i < cursedHitCount(effect.hits, actor); i += 1) current = hitFieldObject(current, target, { kind: 'enemy', type: effect.type, edge });
+    for (let i = 0; i < disruptedHitCount(effect.hits, actor); i += 1) current = hitFieldObject(current, target, { kind: 'enemy', type: effect.type, edge }, perHit);
   }
-  current = updateHeroes(current, [actor.uid], unit => ({
-    ...(isLast ? endOfTurnUpkeep(afterAction(unit)) : afterAction(unit)),
+  current = updateHeroes(current, [actor.uid], unit => {
+    const { bowlingReady: _bowlingReady, colossusChargeReady: _colossusChargeReady, ...settled } = afterAction(keepsComboGuard(unit) && !unit.bracedTemporaryGuard ? expireGuard(unit) : unit);
+    return {
+    ...(isLast ? endOfTurnUpkeep(settled) : settled),
     ...(isLast && unit.disruptedOutput && { disruptedOutput: 0 }),
     moveIndex: plan.index + 1,
-  }));
+    };
+  });
   return removeFallen(current);
 }
 
@@ -3895,7 +4484,8 @@ const beforePlayerUpkeep = (player: CombatState['player']) =>
  */
 /** Send the exact sealed card back to the normal card cycle when its spell expires. */
 function finishLastingPlay(state: CombatState, play: LastingPlay): CombatState {
-  return pileThePlayed(stowPlayedImbues(state, play.cardId, play.imbues), play.cardId, play.imbues, play.copy);
+  return play.consumedAtCast ? state
+    : pileThePlayed(stowPlayedImbues(state, play.cardId, play.imbues), play.cardId, play.imbues, play.copy);
 }
 
 function syncLastingAfflictionPower(player: Combatant, plays?: readonly LastingPlay[]): Combatant {
@@ -3914,18 +4504,32 @@ function tickLastingPlays(state: CombatState, report?: ReportLastingPulse): Comb
   return active.reduce<CombatState>((current, play) => {
     if (combatOutcome(current) !== 'ongoing') return current;
     const impacts = cardBeats(current, play.cardId, play.plan).states;
-    if (report && impacts.length > 1 && hasStaggeredSpellHits(play.cardId)) report({ cardId: play.cardId, before: current, impacts });
+    // Curse cards always report their pulse, so the view can send banshees
+    // and play their pulse sounds (Cursed Doll, Calamity, Panic).
+    const pulseCard = getCard(play.cardId);
+    const isCurse = pulseCard.type === 'curse' || pulseCard.effects.some(effect => effect.kind === 'hex');
+    if (report && impacts.length && (isCurse || play.cardId === 'cataclysm' || (impacts.length > 1 && hasStaggeredSpellHits(play.cardId)))) report({ cardId: play.cardId, before: current, impacts });
     const pulsed = impacts.at(-1);
-    return pulsed ? removeFallen(pulsed) : current;
+    return pulsed ? removeFallen(recordLastingPulse(current, pulsed, play.cardId)) : current;
   }, settled);
 }
 
-export const startPlayerTurn = (state: CombatState, reportWaitRelease?: ReportWaitRelease, reportLastingPulse?: ReportLastingPulse, openingCount = 0): CombatState => {
+/** LASTING HISTORY: each pulse gets its own history card, carrying the damage it dealt. */
+function recordLastingPulse(before: CombatState, pulsed: CombatState, cardId: CardId): CombatState {
+  const card = getCard(cardId);
+  const damage = damageDealtToHeroes(before, pulsed);
+  // Same rule as card plays: only attacks print "0"; status-only pulses stay clean.
+  const showsDamage = damage > 0 || card.effects.some(effect => effect.kind === 'damage');
+  const record: CombatHistoryRecord = { turn: pulsed.turn, cost: card.cost, cardId, lastingPulse: true, ...(showsDamage && { damage }) };
+  return { ...pulsed, playHistory: appendCombatHistory(pulsed.playHistory, record) };
+}
+
+export const startPlayerTurn = (state: CombatState, reportWaitRelease?: ReportWaitRelease, reportLastingPulse?: ReportLastingPulse, openingCount = 0, storyCurioFightOpening = false): CombatState => {
   const { startingEnergy, maxEnergy, cardsPerTurn } = combatantBonuses(state.player);
   const opening = state.turn === 0 && !state.worldCurseContinuation ? state.player.worldCurse : undefined;
   const legacyOpening = state.turn === 0 && !state.worldCurseContinuation && !worldCurseRules(state.pandoraEffect) ? pandoraTrade(state.pandoraEffect) : undefined;
   const trial = state.surviveUntilTurn !== undefined;
-  const strained = advanceStrain(state.player);
+  const strained = advanceStrain(refreshArmor(state.player));
   const upkeep = beforePlayerUpkeep(trial ? applyBurn(strained, SUN_TRIAL_BURN) : strained);
   const carry = Math.min(state.player.guard, equipmentValue(state.player.equipment, 'guardCarry'));
   const ready = carry > upkeep.guard ? { ...upkeep, guard: carry } : upkeep;
@@ -3933,21 +4537,46 @@ export const startPlayerTurn = (state: CombatState, reportWaitRelease?: ReportWa
   // immediately halve the same Burn twice before the player can act.
   const burnsOnOpen = ready.hp > 0 && ready.statuses.burn > 0 &&
     (trial || state.playerBurnFallbackTurn !== state.turn);
+  const trumpet = state.turn === 0 && storyCurioFightOpening && state.player.storyCurioRelics?.includes('muteTrumpet')
+    ? STORY_CURIO_RELICS.muteTrumpet : undefined;
+  const upkeepPlayer = poisonTick(burnsOnOpen ? burnTick(ready) : ready);
+  const openingPlayer = trumpet && upkeepPlayer.hp > 0 ? addFixedGuard(upkeepPlayer, trumpet.openingGuard) : upkeepPlayer;
+  const curioRushTurn = state.storyCurioRushTurnsOpened === undefined ? undefined : state.storyCurioRushTurnsOpened + 1;
   const openedRaw: CombatState = {
     ...state,
+    heroes: state.heroes.map(unit => {
+      const refreshed = refreshArmor(unit);
+      const reset = refreshed.shockHits ? { ...refreshed, shockHits: 0 } : refreshed;
+      if (unit.heroId !== 'sloth') return reset;
+      const { inertiaDamageLocked, bracedTemporaryGuard: _braceSpent, ...rest } = reset;
+      const opened = { ...rest, inertiaDamageStart: unit.damageTaken,
+        inertiaDamageRecord: Math.max(unit.inertiaDamageRecord ?? 0, inertiaDamageLocked ?? 0) };
+      const amount = Math.floor((inertiaDamageLocked ?? 0) / 2);
+      if (amount <= 0 || unit.hp <= 0 || !passivesOf(unit).includes('adaptiveStoneskin')) return opened;
+      const guarded = addFixedGuard(opened, amount);
+      return { ...guarded, adaptiveStoneskinGuard: (opened.adaptiveStoneskinGuard ?? 0) + guarded.guard - opened.guard };
+    }),
+    ...(curioRushTurn !== undefined && { storyCurioRushTurnsOpened: curioRushTurn }),
     ...(burnsOnOpen && { playerBurnTickTurn: state.turn + 1 }),
-    player: { ...poisonTick(burnsOnOpen ? burnTick(ready) : ready), equipmentDetonated: false },
+    player: { ...openingPlayer, shockHits: 0, equipmentDetonated: false,
+      // Wave restarts are not the first player turn of the encounter.
+      ...(state.turn === 0 && storyCurioFightOpening &&
+        storyCurioModifierPercent(state.player.storyCurioFight, 'openingTurnDamage') > 0 &&
+        { storyCurioOpeningTurn: true as const }) },
     ...(state.trainingDamage && { trainingDamage: closeTrainingDamageRound(state) }),
     energy: Math.min(maxEnergy, state.reserve),
     reserve: 0,
     turn: state.turn + 1,
+    ...(state.storyCurioMovementWindow && { storyCurioMovementWindow: 'unarmed' as const }),
     killsThisTurn: 0,
     followUpReady: false,
   };
-  const rush = openedRaw.player.borrowedStats?.rushPerTurn ?? 0;
-  const opened = flushEquipmentDraw(rush ? { ...openedRaw, player: addStatus(openedRaw.player, 'rush', rush) } : openedRaw);
-  const { pendingFieldSupply, ...withoutSupply } = opened;
-  const energized = gainEnergy(pendingFieldSupply ? withoutSupply : opened, startingEnergy + (state.turn === 0 ? equipmentValue(state.player.equipment, 'openingEnergy') : 0) + (opening?.openingEnergy ?? 0) + (legacyOpening?.openingEnergy ?? 0) + (pendingFieldSupply?.energy ?? 0), maxEnergy, startingEnergy);
+  const rush = (openedRaw.player.borrowedStats?.rushPerTurn ?? 0) + (curioRushTurn === undefined || openedRaw.player.hp <= 0 ? 0 : storyCurioOpeningRushAmount(openedRaw.player.storyCurioFight, curioRushTurn));
+  const opened = flushEquipmentDraw(openFieldGuardTurn(rush ? { ...openedRaw, player: addStatus(openedRaw.player, 'rush', rush) } : openedRaw));
+  const { pendingFieldSupply, manaWellEnergy, ...withoutSupply } = opened;
+  const refilled = gainEnergy(withoutSupply, startingEnergy + (state.turn === 0 ? equipmentValue(state.player.equipment, 'openingEnergy') : 0) + (opening?.openingEnergy ?? 0) + (legacyOpening?.openingEnergy ?? 0) + (pendingFieldSupply?.energy ?? 0), maxEnergy, startingEnergy);
+  // MANA WELL: banked Energy lands on top of the refill, past the usual cap.
+  const energized = manaWellEnergy ? gainEnergy(refilled, manaWellEnergy) : refilled;
   const queuedFatigue = energized.player.statuses.fatigue;
   const readyToDraw = queuedFatigue || energized.player.fatigueDrawLoss ? {
     ...energized, player: { ...energized.player, fatigueDrawLoss: 0,
@@ -3955,14 +4584,18 @@ export const startPlayerTurn = (state: CombatState, reportWaitRelease?: ReportWa
   } : energized;
   const guaranteed = Array.from({ length: openingCount }).reduce<CombatState>(current => drawOne(current, true), readyToDraw);
   const drawCount = cardsPerTurn + (state.turn === 0 ? equipmentValue(state.player.equipment, 'openingDraw') - equipmentValue(state.player.equipment, 'waitReward') : 0)
-    + (opening?.openingDraw ?? 0) + (legacyOpening?.openingDraw ?? 0) + (pendingFieldSupply?.draw ?? 0) - queuedFatigue - (state.legendaryGiftDrawPenalty ?? 0);
+    + (opening?.openingDraw ?? 0) + (legacyOpening?.openingDraw ?? 0) + (pendingFieldSupply?.draw ?? 0) - queuedFatigue - (state.legendaryGiftDrawPenalty ?? 0) - (trumpet?.openingDrawPenalty ?? 0);
   const dealt = applyFatigueAll(drawCards(guaranteed, Math.max(0, drawCount - openingCount)));
   return autoPlayScrambled(resolveWaitPlays(tickLastingPlays(dealt, reportLastingPulse), reportWaitRelease));
 };
 
 /** Expire temporary buffs before end-of-turn afflictions tick. */
-const playerAfterTimedBuffs = (state: Pick<CombatState, 'player' | 'timedBuffs'>) =>
-  takeBackBuffs(state.player, state.timedBuffs);
+const playerAfterTimedBuffs = (state: Pick<CombatState, 'player' | 'timedBuffs'>) => {
+  const player = takeBackBuffs(state.player, state.timedBuffs);
+  if (player.turnAccuracy === undefined && !player.storyCurioOpeningTurn) return player;
+  const { turnAccuracy: _expired, storyCurioOpeningTurn: _openingTurnExpired, ...rest } = player;
+  return rest;
+};
 
 /** Whether the current player turn needs its fallback periodic tick. */
 const playerBurnFallsBack = (state: Pick<CombatState, 'player' | 'turn' | 'playerBurnTickTurn' | 'surviveUntilTurn'>): boolean =>
@@ -4018,6 +4651,8 @@ export const finishPlayerTurn = (state: CombatState): CombatState => {
     // RESERVE ENERGY: unspent energy fills the reserve slots; the rest is lost.
     energy: 0,
     reserve: pandoraTrade(lapsed.pandoraEffect).noReserve || lapsed.equipmentCounters?.bossNoReserveTurn === lapsed.turn ? 0 : Math.min(lapsed.energy, combatantBonuses(lapsed.player).retainEnergy),
+    // MANA WELL: ending the turn on 0 Energy banks extra Energy for the next turn, above the cap.
+    manaWellEnergy: lapsed.energy === 0 ? lapsed.player.statuses.manaWell ?? 0 : 0,
     player: burnFallback ? burnTick(player) : player,
   });
 };
@@ -4028,7 +4663,8 @@ export const finishPlayerTurn = (state: CombatState): CombatState => {
  * turn), and how that move's attacks landed (null if it had none).
  */
 export type TurnStep = {
-  fieldAction?: 'move' | 'windup' | 'attack';
+  fieldAction?: 'move' | 'windup' | 'attack' | 'intercept' | 'taunt';
+  fieldCastUid?: number;
   fieldWindupUids?: readonly number[];
   waitReleases?: readonly WaitReleaseBeat[];
   lastingPulses?: readonly LastingPulseBeat[];
@@ -4037,6 +4673,8 @@ export type TurnStep = {
   heavenVolley?: HeavenVolley;
   skyChargeBeat?: -1 | 0 | 1 | 2;
   stormBeat?: number;
+  bowlingRollBeat?: 'tuck' | 'roll' | 'impact';
+  colossusChargeBeat?: 'advance' | 'impact';
   judgmentBeat?: number;
   actorUid: number | null;
   attackType: HeroAttackType | null;
@@ -4063,7 +4701,7 @@ const heavenVolleySteps = (state: CombatState, actor: HeroUnit, forecast: boolea
   let current: CombatState = apostles ? state : { ...withoutGates, ...(apostlesGate && { apostlesGate }) };
   const steps: TurnStep[] = [{ actorUid: actor.uid, attackType: null, move: null,
     heavenVolley: volley(-1), state: current }];
-  const defense = { invincible: false, shockPrimed: state.player.statuses.shock > 0, bleedHits: 0 };
+  const defense = { invincible: false, bleedHits: 0 };
   for (let index = 0; index < count; index++) {
     if (current.player.hp > 0 && (!apostles || !isCloaked(current.player))) {
       const [roll, rng] = apostles ? [0, current.rng] : nextInt(current.rng, HEAVEN_GATES_MAX_DAMAGE - HEAVEN_GATES_MIN_DAMAGE + 1);
@@ -4098,6 +4736,7 @@ const plannedAttackType = (
   unit: HeroUnit,
   planned: PlannedMove | null
 ): HeroAttackType | null => {
+  if (planned?.move.effects.some(effect => effect.kind === 'inertiaShatter')) return 'melee';
   const attack = planned?.move.effects.find(
     (effect) => effect.kind === 'attack'
   );
@@ -4116,7 +4755,7 @@ function fallingTaxiarchStar(state: CombatState, uid: number, forecast: boolean)
       ({ ...unit, taxiarch: { ...rest, scorched: { row: star.row, endsOnTurn: state.turn + 2 } } }));
     const attack = FALLING_STAR.effects[0];
     const landed = line === star.row && attack?.kind === 'attack'
-      ? heroShoots(cleared, actor, attack, { invincible: false, shockPrimed: false, bleedHits: 0 }, forecast) : cleared;
+      ? heroShoots(cleared, actor, attack, { invincible: false, bleedHits: 0 }, forecast) : cleared;
     return { actorUid: uid, attackType: 'magic', move: FALLING_STAR, state: landed };
   }
   if (!halo.scorched || state.turn > halo.scorched.endsOnTurn || line !== halo.scorched.row) return undefined;
@@ -4157,9 +4796,12 @@ function enterTrapsAfterAdvance(state: CombatState, hold?: ReadonlySet<number>):
   return triggered === advanced ? advanced : removeFallen(triggered);
 }
 
-/** Age the player's stacked buffs at the normal round boundary. */
+/**
+ * Age the player's stacked buffs at the normal round boundary. Reflex clears, and
+ * the villain's Invincible (Hexagonal Matrix) loses 1 stack, on top of any attacks it blocked.
+ */
 const expirePlayerRoundStacks = (player: CombatState['player']) =>
-  expireStackedBuffs({ ...player, statuses: { ...player.statuses, reflex: 0 } });
+  expireStackedBuffs({ ...player, statuses: { ...player.statuses, reflex: 0, invincible: Math.max(0, player.statuses.invincible - 1) } });
 
 /** Open the next round after enemy actions, including a wave that ended in upkeep. */
 export function openPlayerRound(state: CombatState, reportWaitRelease?: ReportWaitRelease, reportLastingPulse?: ReportLastingPulse): CombatState {
@@ -4189,37 +4831,119 @@ const endEnemyBurnSteps = (state: CombatState, alreadyTicked: ReadonlySet<number
 /** Only an upcoming enemy action can put Hex damage in the health forecast. */
 export const pendingPlayerHexDamage = (state: CombatState): number => forecastEnemyDamage(state).hex;
 
-/**
- * Ends the villain's turn, beat by beat, so the view can play the
- * heroes' attacks one at a time. The last step is the final state.
- * Empty when the fight is already over.
- */
-const resolveTurnSteps = (state: CombatState, forecast = false): TurnStep[] => {
-  if (combatOutcome(state) !== 'ongoing') return [];
+function interceptThreatsFor(state: CombatState): HeroUnit[] {
+  return state.heroes.filter(hero => {
+    if (hero.inReserve || isDefeated(hero)) return false;
+    const planned = plannedHeroMove(hero, state.heroes, state.fieldObjects);
+    return planned?.fieldTargetUid === undefined && !!planned?.move.effects.some(effect =>
+      effect.kind === 'attack' && (effect.type === 'magic' ||
+        (effect.type === 'range' && !interceptingFieldObject(state, hero))));
+  });
+}
 
+function tauntTargetsFor(state: CombatState, object: FieldObject): Set<number> {
+  return new Set(state.heroes.filter(unit => {
+    if (unit.summonTaunt || !inSummonTauntReach(unit, object)) return false;
+    const plan = plannedHeroMoveInFormation(unit, state.heroes);
+    if (plan?.move.effects.some(effect => effect.kind === 'attack' && effect.type !== 'melee')) return false;
+    return !!(plan?.move.effects.some(effect => effect.kind === 'attack' && effect.type === 'melee') ||
+      plannedHeroMoveInFormation({ ...unit, row: 'front' }, state.heroes)?.move.effects.some(effect => effect.kind === 'attack' && effect.type === 'melee'));
+  }).map(unit => unit.uid));
+}
+
+function applySummonTaunt(state: CombatState, uid: number, targets: ReadonlySet<number>): CombatState {
+  if (!targets.size) return state;
+  return { ...state, heroes: state.heroes.map(unit => targets.has(unit.uid)
+    ? { ...unit, summonTaunt: { sourceUid: uid, turns: 3 } } : unit) };
+}
+
+/** The Ice Golem can protect the player as soon as Wait releases it onto the board. */
+function placeWithSummonOpening(
+  state: CombatState, effect: Parameters<typeof placeFieldObjects>[1], slots: readonly number[],
+): CombatState {
+  const placed = placeFieldObjects(state, effect, slots);
+  if (placed === state || effect.object !== 'iceGolem' || state.player.legacyIceSummonDurability) return placed;
+  const golem = placed.fieldObjects?.find(object => object.kind === 'iceGolem' && object.uid >= state.nextUid);
+  if (!golem?.hp) return placed;
+  if (!activeGolemInterceptor(placed) && interceptThreatsFor(placed).some(hero => fieldObjectInShotPath(golem, hero)))
+    return activateGolemIntercept(placed, golem.uid);
+  return applySummonTaunt(placed, golem.uid, tauntTargetsFor(placed, golem));
+}
+
+const prepareSummonTurn = (state: CombatState) => {
   // 1. DISCARD THE HAND (HOLD CARDS STAY), THE VILLAIN'S UPKEEP, AND THE HEROES' GUARD FROM LAST ROUND FADES
   const closed: CombatState = {
     ...finishPlayerTurn(state),
     // The player has just finished their window to attack timed hero Protection.
     heroes: state.heroes.map((unit) => {
-      const guarded = expireGuard(tickCloak(unit));
+      const uncloaked = tickCloak(unit.heroId === 'sloth' ? { ...unit, inertiaDamageLocked: inertiaTurnLoss(unit) } : unit);
+      const refreshed = uncloaked.shockHits ? { ...uncloaked, shockHits: 0 } : uncloaked;
+      const guardReady = settleTemporaryGuard(refreshed);
+      const guarded = keepsComboGuard(unit) ? guardReady : expireGuard(guardReady);
       if (state.waveArrival) return guarded;
-      const active = dropRoundBuffs(tickProtection(guarded));
+      const { stoneSleep, ...rest } = dropRoundBuffs(tickProtection(guarded));
+      const active = stoneSleep && rest.hp > 0 ? {
+        ...addFixedGuard(rest, Math.round(rest.hp * (stoneSleep.currentHpFraction ?? stoneSleep.maxHpFraction))),
+        ...(stoneSleep.remaining > 1 && { stoneSleep: { ...stoneSleep, remaining: stoneSleep.remaining - 1 } }),
+      } : rest;
       return unit.statuses.protection === TIERED_MAX_TIER && !active.statuses.protection
         ? applyMalaise(active) : active;
     }),
   };
   const canAct = !isDefeated(closed.player);
   const moved = canAct ? advanceFieldGolems(closed) : closed;
-  const attacked = canAct ? attackWithFieldGolems(moved) : moved;
-  const settled = attacked === moved ? moved : removeFallen(attacked);
+  const candidates = canAct && !state.waveArrival && !moved.player.legacyIceSummonDurability && !activeGolemInterceptor(moved)
+    ? moved.fieldObjects?.filter(canActivateGolemIntercept) : undefined;
+  const interceptThreats = candidates?.length ? interceptThreatsFor(moved) : [];
+  const readyInterceptor = candidates?.find(object => interceptThreats.some(hero => fieldObjectInShotPath(object, hero)));
+  // A separate seeded roll avoids changing subsequent shot and damage rolls.
+  const caster = readyInterceptor &&
+    nextFloat(hashSeed(`${moved.rng}:${moved.turn}:${readyInterceptor.uid}:intercept`))[0] < 0.5
+      ? readyInterceptor : undefined;
+  const taunt = canAct && !state.waveArrival && !moved.player.legacyIceSummonDurability ?
+    moved.fieldObjects?.flatMap(object => {
+      if (!isFrostSummon(object.kind) || !object.hp || object.hitsRemaining <= 1 || object.uid === caster?.uid) return [];
+      const targets = tauntTargetsFor(moved, object);
+      return targets.size ? [{ uid: object.uid, targets }] : [];
+    })[0] : undefined;
+  return { closed, canAct, moved, caster, taunt };
+};
+
+export function plannedSummonSkills(state: CombatState) {
+  if (state.waveArrival || !state.fieldObjects?.some(object => canActivateGolemIntercept(object) || isFrostSummon(object.kind)) || combatOutcome(state) !== 'ongoing') return undefined;
+  const { caster, taunt } = prepareSummonTurn(state);
+  return { interceptUid: caster?.uid, tauntUid: taunt?.uid };
+}
+
+/** The summon that will cast Intercept if the player ends the turn now. */
+export const plannedInterceptUid = (state: CombatState) => plannedSummonSkills(state)?.interceptUid;
+
+/**
+ * Ends the villain's turn, beat by beat, so the view can play the
+ * heroes' attacks one at a time. The last step is the final state.
+ * Empty when the fight is already over.
+ */
+const resolveTurnSteps = (raw: CombatState, forecast = false): TurnStep[] => {
+  const state = raw.ambushStrike ? yieldAmbushHand(raw) : raw;
+  if (combatOutcome(state) !== 'ongoing') return [];
+
+  const { closed, canAct, moved, caster, taunt } = prepareSummonTurn(state);
+  const cast = caster ? activateGolemIntercept(moved, caster.uid) : moved;
+  const taunted = taunt ? applySummonTaunt(cast, taunt.uid, taunt.targets) : cast;
+  const actedUids = [caster?.uid, taunt?.uid].filter((uid): uid is number => uid !== undefined);
+  const attacked = canAct ? attackWithFieldGolems(taunted, actedUids) : taunted;
+  const settled = attacked === taunted ? taunted : removeFallen(attacked);
   const ticked = canAct ? tickFieldTriggers(settled) : settled;
   const discarded = ticked.fieldExplosions !== settled.fieldExplosions ? removeFallen(ticked) : ticked;
   const steps: TurnStep[] = [];
   if (moved !== closed) steps.push({ actorUid: null, attackType: null, move: null, fieldAction: 'move', state: moved });
-  if (attacked !== moved) {
-    const fieldWindupUids = attacked.fieldExplosions?.filter(event => event.kind === 'iceGolem' && event.turn === moved.turn).map(event => event.uid) ?? [];
-    steps.push({ actorUid: null, attackType: null, move: null, fieldAction: 'windup', fieldWindupUids, state: moved });
+  if (caster) steps.push({ actorUid: null, attackType: null, move: { name: 'Intercept', effects: [] },
+    fieldAction: 'intercept', fieldCastUid: caster.uid, state: cast });
+  if (taunt) steps.push({ actorUid: null, attackType: null, move: { name: 'Taunt', effects: [] },
+    fieldAction: 'taunt', fieldCastUid: taunt.uid, state: taunted });
+  if (attacked !== taunted) {
+    const fieldWindupUids = attacked.fieldExplosions?.filter(event => event.kind === 'iceGolem' && event.turn === cast.turn).map(event => event.uid) ?? [];
+    steps.push({ actorUid: null, attackType: null, move: null, fieldAction: 'windup', fieldWindupUids, state: taunted });
     steps.push({ actorUid: null, attackType: null, move: null, fieldAction: 'attack', state: settled });
   }
   steps.push({ actorUid: null, attackType: null, move: null, state: discarded });
@@ -4248,8 +4972,48 @@ const resolveTurnSteps = (state: CombatState, forecast = false): TurnStep[] => {
   //    ROW (imperative: each step builds on the last, and fallen heroes
   //    or a fallen villain end it early)
   let current = discarded;
+  const kemor = current.heroes.find(unit => unit.hp > 0 && passivesOf(unit).includes('hellsDomain'));
+  if (kemor) {
+    const burn = nextHellsDomainBurn(kemor.hellsDomainBurn);
+    current = updateHeroes({ ...current, player: applyBurn(current.player, burn, kemor) }, [kemor.uid],
+      unit => ({ ...unit, hellsDomainBurn: burn }));
+    steps.push({ actorUid: null, attackType: null, move: { name: HELLS_DOMAIN, effects: [] }, state: current });
+    if (combatOutcome(current) !== 'ongoing') return steps;
+  }
   const holdFormation = new Set<number>();
   for (const { uid, heroId } of heroTurnOrder(discarded.heroes.filter(hero => !hero.taxiarchStar))) {
+    if (heroId === 'kemor' && current.heroes.some(unit => unit.uid === uid && unit.ruthlessSun === 3)) {
+      const over = current.heroes.find(unit => unit.uid === uid);
+      // Resume his normal footprint in the Midline if the player never closed the gap.
+      if (over?.row === 'horizon') {
+        current = { ...current, heroes: moveAroundFieldObjects(current, field => advanceHeroBy(field, over, 1)) };
+      }
+      current = updateHeroes(current, [uid], unit => ({
+        ...unit, ruthlessSun: 4, ruthlessSunWardRemaining: 0,
+      }));
+    }
+    const halted = current.heroes.find(unit => unit.uid === uid);
+    const stunned = (halted?.stunTurns ?? 0) > 0;
+    if (stunned || (halted?.frozenTurns ?? 0) > 0) {
+      const burn = burnStep(current, uid);
+      if (burn) { burnedHeroes.add(uid); steps.push(burn); current = burn.state; }
+      if (combatOutcome(current) !== 'ongoing') return steps;
+      const poison = poisonStep(current, uid);
+      if (poison) { steps.push(poison); current = poison.state; }
+      if (combatOutcome(current) !== 'ongoing') return steps;
+      current = updateHeroes(current, [uid], unit => {
+        const { stunTurns, inertiaReady, bowlingReady: _bowlingReady, colossusChargeReady: _colossusChargeReady, ...rest } = endOfTurnUpkeep(unit);
+        return {
+          ...rest,
+          ...(unit.frozenTurns && { frozenTurns: unit.frozenTurns - 1 }),
+          ...(stunTurns && stunTurns > 1 && { stunTurns: stunTurns - 1 }),
+          ...(inertiaReady && (stunned ? { moveIndex: unit.moveIndex + 1 } : { inertiaReady })),
+        };
+      });
+      holdFormation.add(uid);
+      steps.push({ actorUid: uid, attackType: null, move: { name: stunned ? 'Stunned' : 'Frozen', effects: [] }, state: current });
+      continue;
+    }
     const star = fallingTaxiarchStar(current, uid, forecast);
     if (star) {
       steps.push(star);
@@ -4285,7 +5049,7 @@ const resolveTurnSteps = (state: CombatState, forecast = false): TurnStep[] => {
       const hasMove = planned !== null;
       // Out of moves early, or flying up: this is its last action
       // (upkeep runs now).
-      const isLast = action === actions || !hasMove || endsHeroActions(planned.move);
+      const isLast = action === actions || !hasMove || endsHeroActions(planned.move, actor);
       const attackType = planned?.fieldTargetUid !== undefined ? 'melee' : plannedAttackType(actor, planned);
       const skyCharge = planned?.move.name === MIKHAEL_SKY_CHARGE;
       const taxiarchStorm = !!actor.taxiarch && planned?.move.name === TAXIARCH_STORM;
@@ -4293,10 +5057,16 @@ const resolveTurnSteps = (state: CombatState, forecast = false): TurnStep[] => {
       const judgment = rapture && attackType !== null;
       const impacts: CombatState[] = [];
       let beforeRetreat: CombatState | undefined;
+      let afterComboAdvance: CombatState | undefined;
+      const bowling = planned?.move.bowlingCombo === 'followUp' && !forecast;
+      const colossusCharge = planned?.move.colossusCombo === 'followUp' && !forecast;
       const acted = heroActs(current, uid, isLast, forecast,
         (skyCharge || judgment || taxiarchStorm) && !forecast ? beat => impacts.push(beat) : undefined,
-        beat => { beforeRetreat = beat; });
-      if (beforeRetreat || ((heroId === 'rogue' || heroId === 'frostTrapper') &&
+        beat => { beforeRetreat = beat; },
+        bowling || colossusCharge ? beat => { afterComboAdvance = beat; } : undefined);
+      // A combo setup (Pin Set, Inertia Shatter) holds its line so the follow-up Charge has room.
+      const setsUpCombo = planned?.move.bowlingCombo === 'setup';
+      if (setsUpCombo || beforeRetreat || ((heroId === 'rogue' || heroId === 'frostTrapper') &&
           planned?.move.effects.some(effect => effect.kind === 'advanceSelf') &&
           actor.row !== acted.heroes.find(unit => unit.uid === uid)?.row)) holdFormation.add(uid);
       if (acted !== current) {
@@ -4311,7 +5081,18 @@ const resolveTurnSteps = (state: CombatState, forecast = false): TurnStep[] => {
           }),
         } : acted;
         // One planned move, one history entry, three independently timed contacts.
-        if (skyCharge && !forecast && planned) {
+        if (colossusCharge && planned && afterComboAdvance) {
+          steps.push(
+            { actorUid: uid, attackType: null, move: planned.move, colossusChargeBeat: 'advance', state: afterComboAdvance },
+            { actorUid: uid, attackType, move: planned.move, colossusChargeBeat: 'impact', state: next },
+          );
+        } else if (bowling && planned && afterComboAdvance) {
+          steps.push(
+            { actorUid: uid, attackType: null, move: null, bowlingRollBeat: 'tuck', state: current },
+            { actorUid: uid, attackType: null, move: null, bowlingRollBeat: 'roll', state: afterComboAdvance },
+            { actorUid: uid, attackType, move: planned.move, bowlingRollBeat: 'impact', state: next },
+          );
+        } else if (skyCharge && !forecast && planned) {
           steps.push(
             { actorUid: uid, attackType: null, move: planned.move, skyChargeBeat: -1, state: current },
             { actorUid: uid, attackType, move: planned.move, skyChargeBeat: 0, state: impacts.length === 3 ? impacts[0]! : current },
@@ -4426,6 +5207,11 @@ export function potentialEnemyHpLoss(state: CombatState): number {
 export function endTurnSteps(state: CombatState): TurnStep[] {
   let previous = state;
   let raw = state.playHistory;
+  // Lasting pulses are appended to the engine history; carry each new one into the shown history once.
+  const freshPulses = (history: CombatState['playHistory']) => {
+    const seen = new Set(raw ?? []);
+    return (history ?? []).filter(entry => 'lastingPulse' in entry && !seen.has(entry));
+  };
   return resolveTurnSteps(state).map(step => {
     // Wait already records its own outcomes. Replay each visible boundary
     // against the accumulated history so deaths and status gains appear once.
@@ -4443,18 +5229,32 @@ export function endTurnSteps(state: CombatState): TurnStep[] {
       const cast = scramble?.turn === step.state.turn
         ? step.state.playHistory?.findLast(entry => 'cardId' in entry && entry.turn === scramble.turn && entry.cardId === scramble.cardId)
         : undefined;
-      const history = cast ? appendCombatHistory(previous.playHistory, cast) : previous.playHistory;
+      const pulses = freshPulses(step.state.playHistory);
+      const history = appendCombatHistory(previous.playHistory, ...pulses, ...(cast ? [cast] : []));
       raw = step.state.playHistory;
       previous = recordEffects(previous, { ...step.state, playHistory: history ?? [] });
       return { ...step, state: previous, ...(waitReleases && { waitReleases }), ...(lastingPulses && { lastingPulses }) };
     }
-    const record = step.state.playHistory !== raw ? step.state.playHistory?.at(-1) : undefined;
+    const pulses = freshPulses(step.state.playHistory);
+    const last = step.state.playHistory !== raw ? step.state.playHistory?.at(-1) : undefined;
+    const record = last && !pulses.includes(last) ? last : undefined;
     raw = step.state.playHistory;
-    const history = record ? appendCombatHistory(previous.playHistory, record) : previous.playHistory;
+    const added = [...pulses, ...(record ? [record] : [])];
+    const history = added.length ? appendCombatHistory(previous.playHistory, ...added) : previous.playHistory;
     previous = recordEffects(previous, { ...step.state, ...(history && { playHistory: history }) });
     return { ...step, state: previous };
   });
 }
+
+/**
+ * AMBUSH: before the heroes' opening strike, your untouched opening hand goes
+ * back on top of the draw pile (in order), so the next turn draws it again.
+ */
+const yieldAmbushHand = (state: CombatState): CombatState => {
+  const { ambushStrike: _struck, ...rest } = state;
+  return { ...rest, hand: [], drawPile: [...state.hand, ...state.drawPile],
+    ...(state.copies && { copies: { ...state.copies, hand: [], draw: [...state.copies.hand, ...state.copies.draw] } }) };
+};
 
 /** Ends the villain's turn and plays out the heroes' turn. */
 export const endTurn = (state: CombatState): CombatState =>

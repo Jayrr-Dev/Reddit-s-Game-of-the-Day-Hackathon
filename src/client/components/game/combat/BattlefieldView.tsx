@@ -12,7 +12,7 @@ import { TaxiarchTactics } from './TaxiarchTactics';
 
 import { BOSS_ENTRANCE_MS, BOSS_LANDING_MS, bossEntranceOf } from '../../../content/bossEntrances';
 import { bossIntroOf } from '../../../content/bossIntros';
-import { memo, useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { activeRows, drawColumnOf, rowDepth, sizeOf } from '../../../../shared/game/battlefield';
 import { BATTLEFIELD_COLUMNS } from '../../../../shared/game/rules';
 import type { Combatant, HeroRow, HeroUnit } from '../../../../shared/game/types';
@@ -20,26 +20,43 @@ import { weatherOf } from '../../../content/fieldWeather';
 import { isBoss, type HeroAction } from '../../../content/heroLooks';
 import { FieldWeather } from './FieldWeather';
 import { FIELD_ATTR } from '../../../hooks/useCardDrag';
+import { prefersReducedMotion } from '../../../lib/motion';
+import { playSound } from '../../../lib/gameAudio';
+import './wavePresentation.css';
 import { cssVars, depthStyle } from '../../../lib/cssVars';
 import { Backdrop } from './Backdrop';
+import { CorruptedSunBackdrop } from './CorruptedSunBackdrop';
+import { KemorBackdrop } from './KemorBackdrop';
+import { hasKemorReleasedSun } from '../../../../shared/game/kemor';
 import type { BossArena } from '../../../content/bossArenas';
 import type { AimState, PickMarker } from '../../../hooks/useCombatControls';
+import type { SpellAtmosphereLayer } from '../../../hooks/useSpellAtmosphere';
+import { SceneEmbers } from '../menu/SceneEmbers';
 import type { useBossEntrance } from '../../../hooks/useBossEntrance';
-import { useFallenHeroes } from '../../../hooks/useFallenHeroes';
+import { useFallenHeroes, type PillarDrop } from '../../../hooks/useFallenHeroes';
 import { HERO_LAYOUT_ATTR, usePlateSpacing } from '../../../hooks/usePlateSpacing';
 
 import { DENSE_FIRE_TARGETS } from '../../../lib/effectScale';
 import { useBarrelRelief } from '../../../hooks/useBarrelRelief';
 import { HeroOnField } from './HeroOnField';
 import { BattlefieldObjects, CryobombGround, TrapBurstLayer } from './BattlefieldObjects';
-import type { FieldExplosion, FieldHit, FieldObject } from '../../../../shared/game/fieldObjects';
+import { fieldUnitAnchors, type FieldExplosion, type FieldHit, type FieldObject } from '../../../../shared/game/fieldObjects';
 import { RaptureWhiteout } from './MikhaelJudgment';
 import { FrostShatters } from './FrostShatters';
 
 // --- TYPES ---
 export type BattlefieldViewProps = {
+  /** The light pillar the current spell drops: its kills fall as their lasers land. */
+  pillarDrop?: PillarDrop | undefined;
+  spellAtmosphere?: readonly SpellAtmosphereLayer[] | undefined;
+  cataclysmHeat?: number;
   bossEntrance: ReturnType<typeof useBossEntrance>;
   denseFirePlayback: boolean;
+  arrivalDelays: ReadonlyMap<number, number>;
+  formationPending: boolean;
+  waveArrivalKey?: string | undefined;
+  /** The heroes spend this turn walking in, so they show Arriving, not an attack. */
+  isArriving?: boolean;
   isDragging: boolean;
   heroes: readonly HeroUnit[];
   player: Combatant;
@@ -63,12 +80,20 @@ export type BattlefieldViewProps = {
   /** The newest hit still floating over each hurt hero, by uid. */
   lastHitIds: ReadonlyMap<number, number>;
   burnHitIds: ReadonlyMap<number, number>;
+  /** The newest Hex detonation on each hero, by uid: its seal bursts. */
+  hexHitIds: ReadonlyMap<number, number>;
   onTapHero: (uid: number) => void;
   fieldObjects?: readonly FieldObject[] | undefined;
   fieldWindupUids?: readonly number[] | undefined;
+  fieldCastUid?: number | undefined;
+  interceptIntentUid?: number | undefined;
+  tauntIntentUid?: number | undefined;
+  fieldTauntUid?: number | undefined;
   cryobombsPriming?: readonly FieldExplosion[] | undefined;
   fieldExplosions?: readonly FieldExplosion[] | undefined;
   whiteoutCast?: number | undefined;
+  corruptedSunActive?: boolean;
+  kemorSunRumble?: 2 | 3 | undefined;
   stormBeat?: number | undefined;
   fieldHits?: readonly FieldHit[] | undefined;
   placementKind?: FieldObject['kind'] | undefined;
@@ -133,6 +158,10 @@ function useDelayedName(uid: number | null, delayMs: number): number | null {
 /** Renders the scene with every hero in its row and columns. */
 export const BattlefieldView = memo(function BattlefieldView({
   bossEntrance,
+  arrivalDelays,
+  formationPending,
+  waveArrivalKey,
+  isArriving = false,
   denseFirePlayback,
   isDragging,
   heroes,
@@ -153,10 +182,23 @@ export const BattlefieldView = memo(function BattlefieldView({
   acting,
   lastHitIds,
   burnHitIds,
+  hexHitIds,
   onTapHero,
-  fieldObjects, fieldWindupUids, cryobombsPriming, fieldExplosions, fieldHits, whiteoutCast, stormBeat, placementKind, placementSlots, pickedPlacementSlots, activePlacementSlot, onPlace, onDisarmTrap,
+  pillarDrop,
+  spellAtmosphere, cataclysmHeat = 0,
+  fieldObjects, fieldWindupUids, fieldCastUid, interceptIntentUid, tauntIntentUid, fieldTauntUid, cryobombsPriming, fieldExplosions, fieldHits, whiteoutCast, corruptedSunActive, kemorSunRumble, stormBeat, placementKind, placementSlots, pickedPlacementSlots, activePlacementSlot, onPlace, onDisarmTrap,
 }: BattlefieldViewProps) {
   const fieldRef = useRef<HTMLDivElement>(null);
+  const waveCamera = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    if (waveArrivalKey === undefined || !arrivalDelays.size) return;
+    const node = waveCamera.current;
+    const step = window.setTimeout(() => playSound('enemyStep', .92, .54), 75);
+    const cue = !prefersReducedMotion() ? node?.animate([{ translate: '0 0' }, { translate: '1px 2px', offset: .27 },
+      { translate: '-1px -1px', offset: .57 }, { translate: '0 0' }], { duration: 260, easing: 'ease-out' }) : undefined;
+    return () => { window.clearTimeout(step); cue?.cancel(); };
+  }, [waveArrivalKey, arrivalDelays]);
   // Measure the visible combat field, not the whole page or the sprite.
   useLayoutEffect(() => {
     const stage = fieldRef.current;
@@ -178,12 +220,13 @@ export const BattlefieldView = memo(function BattlefieldView({
   const nameUid = activeHover === null ? selectedName : hoveredName;
   usePlateSpacing(fieldRef, heroes, !!bossEntrance.entering, denseFirePlayback || isDragging);
   useBarrelRelief(fieldRef, heroes, fieldObjects);
-  const fallen = useFallenHeroes(heroes, fieldExplosions);
-  const ghosts = fallen.ghosts.filter(ghost => !ghost.taxiarchStar && !heroes.some(unit => unit.uid === ghost.uid));
-  const hitPause = fallen.hitPause.filter(ghost => !heroes.some(unit => unit.uid === ghost.uid));
+  const fallen = useFallenHeroes(heroes, fieldExplosions, pillarDrop);
+  const activeUids = new Set(heroes.map(unit => unit.uid));
+  const ghosts = fallen.ghosts.filter(ghost => !ghost.taxiarchStar && !activeUids.has(ghost.uid));
+  const hitPause = fallen.hitPause.filter(ghost => !activeUids.has(ghost.uid));
 
   // A boss's death shakes the whole field and flashes it white.
-  const isBossFalling = ghosts.some(unit => isBoss(unit) && !unit.secretRetreat);
+  const isBossFalling = ghosts.some(unit => isBoss(unit) && !unit.secretRetreat && unit.heroId !== "kemor");
   // A signature blow struck in Melee (a dive from the sky) lands hard.
   const isHeavyBlow = [...acting.values()].some(
     (action) => action.isSignature && action.style === 'melee'
@@ -198,8 +241,16 @@ export const BattlefieldView = memo(function BattlefieldView({
   const entrance = bossEntrance.entering && bossEntranceOf(bossEntrance.entering.heroId);
   const skipClass = bossEntrance.isSkipped ? 'boss-entrance-skipped' : '';
   const cervielDark = heroes.some(unit => unit.phase === 2 && unit.hp > 0);
+  const formation = useMemo(() => fieldObjects?.some(object => object.kind !== 'explodingBarrel')
+    ? [...heroes, ...fieldUnitAnchors({ fieldObjects }, false)] : heroes, [heroes, fieldObjects]);
   const focused = heroes.find((unit) => unit.uid === focusUid);
   const taxiarch = heroes.find(unit => unit.taxiarch);
+
+  const kemorStorm = heroes.some(unit => unit.heroId === 'kemor' && unit.hp > 0 &&
+    ((unit.hellsDomainBurn ?? 0) > 0 || unit.ruthlessSun !== undefined));
+  const backdrop = bossArena?.motion === 'kemor' ? <KemorBackdrop revealed={heroes.some(unit => unit.heroId === 'kemor' && hasKemorReleasedSun(unit))}
+    domainBurn={heroes.find(unit => unit.heroId === 'kemor' && unit.hp > 0)?.hellsDomainBurn ?? 0} /> : <Backdrop terrainIndex={terrainIndex} ambushRegion={ambushRegion} bossArena={bossArena} depths={ROW_DEPTH} hasHorizon={activeRows().includes('horizon')} skyChargeBeat={skyChargeBeat} skyTorn={skyTorn}
+            judgmentBeat={judgmentBeat} judgmentClosing={judgmentClosing} />;
 
   return (
     <div
@@ -207,12 +258,17 @@ export const BattlefieldView = memo(function BattlefieldView({
       data-arena-ground-plane={bossArena?.groundPlane}
       className={`parallax-stage relative min-h-0 flex-1 overflow-hidden ${skipClass}`}
       {...{ [FIELD_ATTR]: true }}
-      style={cssVars({ '--cam': cameraFor(focused, heroes), '--travel-rows': travelRows, '--arena-half-ground': Number(bossArena?.groundPlane === 'half'), '--intro-ms': entrance?.durationMs ?? BOSS_ENTRANCE_MS, '--landing-ms': entrance?.landingMs ?? BOSS_LANDING_MS })}
+      style={cssVars({ '--cam': cameraFor(focused, formation), '--travel-rows': travelRows, '--arena-half-ground': Number(bossArena?.groundPlane === 'half'), '--intro-ms': entrance?.durationMs ?? BOSS_ENTRANCE_MS, '--landing-ms': entrance?.landingMs ?? BOSS_LANDING_MS })}
     >
-      <div className={`absolute isolate inset-0 ${shakeClass}`}>
-        <div className="field-camera pointer-events-none absolute inset-0" style={{ transformOrigin: '50% var(--horizon)' }}>
-          <Backdrop terrainIndex={terrainIndex} ambushRegion={ambushRegion} bossArena={bossArena} depths={ROW_DEPTH} hasHorizon={activeRows().includes('horizon')} skyChargeBeat={skyChargeBeat} skyTorn={skyTorn}
-            judgmentBeat={judgmentBeat} judgmentClosing={judgmentClosing} />
+      <div ref={waveCamera} data-kemor-sun-rumble={shakeClass ? undefined : kemorSunRumble} className={`absolute isolate inset-0 ${shakeClass}`}>
+        <div className="field-camera pointer-events-none absolute inset-0" style={{ transformOrigin: bossArena?.motion === 'kemor' ? '50% 50%' : '50% var(--horizon)' }}>
+          {corruptedSunActive ? <CorruptedSunBackdrop>{backdrop}</CorruptedSunBackdrop> : backdrop}
+          <div className="cataclysm-sky-glow" aria-hidden="true" style={{ opacity: cataclysmHeat }}>
+            {cataclysmHeat > 0 && <><span /><span /><span /></>}
+          </div>
+          {kemorStorm && <div className="kemor-storm" aria-hidden="true">
+            <i className="kemor-storm__cloud" /><i className="kemor-storm__cloud" />
+          </div>}
           {taxiarch?.taxiarch && <TaxiarchTactics unit={taxiarch} playerLine={taxiarchLine ?? Math.max(0, Math.min(2, -travelRows))} />}
           <div aria-hidden="true" data-cerviel-dark={cervielDark ? '' : undefined}
             className="pointer-events-none absolute inset-0 bg-[#090611] transition-opacity duration-[1300ms] motion-reduce:transition-none"
@@ -230,13 +286,16 @@ export const BattlefieldView = memo(function BattlefieldView({
         <div className="field-object-camera field-object-ground-camera"><CryobombGround explosions={fieldExplosions} whiteoutCast={whiteoutCast} /></div>
         <FieldWeather key={whiteoutCast ?? 'ambient'} weather={whiteoutCast ? 'snow' : weatherOf(heroes)} overArena={bossArena !== undefined} />
         {stormBeat !== undefined && <FieldWeather weather="storm" pulse={stormBeat} />}
+        {spellAtmosphere?.map(layer => <SceneEmbers
+          key={layer.element + ':' + (layer.burstId ?? 'channel')} battlefield={layer.strength}
+          burst={layer.burstId !== undefined} element={layer.element} />)}
         {[
           ...heroes.map(unit => ({ unit, isDying: false, beforeDeath: false })),
           ...hitPause.map(unit => ({ unit, isDying: false, beforeDeath: true })),
           ...ghosts.map(unit => ({ unit, isDying: true, beforeDeath: false })),
         ].map(({ unit, isDying, beforeDeath }) => (
           <RowLayer key={unit.uid} row={unit.row}>
-            <HeroOnField unit={unit} player={player} isDying={isDying} beforeDeath={beforeDeath} fieldObjects={fieldObjects}
+            <HeroOnField unit={unit} player={player} formationDelay={arrivalDelays.get(unit.uid)} formationPending={formationPending} isArriving={isArriving} isDying={isDying} beforeDeath={beforeDeath} fieldObjects={fieldObjects}
               compactBurn={heroes.length + ghosts.length >= DENSE_FIRE_TARGETS}
               isFocused={!isDying && unit.uid === focusUid}
               showName={!isDying && unit.uid === nameUid}
@@ -247,17 +306,19 @@ export const BattlefieldView = memo(function BattlefieldView({
               action={isDying ? null : acting.get(unit.uid) ?? null}
               lastHitId={isDying ? null : lastHitIds.get(unit.uid) ?? null}
               burnHitId={burnHitIds.get(unit.uid) ?? null}
-              field={heroes} onTap={tapHero} onHover={setHoveredUid} />
+              hexHitId={hexHitIds.get(unit.uid) ?? null}
+              field={heroes} formation={formation} onTap={tapHero} onHover={setHoveredUid} />
           </RowLayer>
         ))}
       </div>
       <div className="field-object-camera" data-field-world-camera="">
-        <BattlefieldObjects player={player} objects={fieldObjects} windupUids={fieldWindupUids} cryobombsPriming={cryobombsPriming} explosions={fieldExplosions} hits={fieldHits}
+        <BattlefieldObjects player={player} objects={fieldObjects} windupUids={fieldWindupUids} fieldCastUid={fieldCastUid} interceptIntentUid={interceptIntentUid} tauntIntentUid={tauntIntentUid} fieldTauntUid={fieldTauntUid} cryobombsPriming={cryobombsPriming} explosions={fieldExplosions} hits={fieldHits}
         placementKind={placementKind} placementSlots={placementSlots} pickedSlots={pickedPlacementSlots} activeSlot={activePlacementSlot} onPlace={onPlace} onDisarmTrap={onDisarmTrap} aimOf={aimOf} onTapUnit={onTapHero} />
       </div>
       <TrapBurstLayer explosions={fieldExplosions} />
       <FrostShatters stage={fieldRef} player={player} heroes={heroes} />
       <RaptureWhiteout beat={judgmentBeat} closing={!!judgmentClosing} />
+      {waveArrivalKey !== undefined && formationPending && <div className="formation-fade" aria-hidden="true" key={waveArrivalKey} />}
       {isBossFalling && (
         <div className="pointer-events-none absolute inset-0 bg-[#fffbe8] opacity-0 animate-boss-flash" />
       )}

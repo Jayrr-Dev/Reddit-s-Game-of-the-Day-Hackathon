@@ -92,7 +92,7 @@ export const poisonValue = (
   return total;
 };
 
-/** Bleed N: each later physical attack bites ⅓ (rounded up), then -1. */
+/** Bleed N: each later physical attack bites for half its existing stacks (rounded up), then -1. */
 export const bleedValue = (config: CostCurveConfig, stacks: number): number => {
   let total = 0;
   let bleed = stacks;

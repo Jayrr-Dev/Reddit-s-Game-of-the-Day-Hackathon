@@ -2,6 +2,7 @@
 // Each demo owns only temporary React state. Never write to a Story run or Album here.
 import { EventActionCopy } from '../EncounterScene';
 import { useState, type ReactNode } from 'react';
+import { isActiveCard } from '../../../../shared/game/cardAvailability';
 import { getCard, type CardId } from '../../../../shared/game/cards';
 import { IMBUE_CARDS } from '../../../../shared/game/carryCards';
 import { canImbueOnto, imbueEffectsOf } from '../../../../shared/game/imbue';
@@ -194,8 +195,8 @@ const CASKWRIGHT_REPLIES: Record<CaskwrightCard, string> = {
 };
 
 function dealCaskwrightStock(): CaskwrightCard[] {
-  const remaining = CASKWRIGHT_STOCK.slice(1);
-  return ['explodingBarrel', ...Array.from({ length: 2 }, () =>
+  const remaining = CASKWRIGHT_STOCK.slice(1).filter(isActiveCard);
+  return ['explodingBarrel', ...Array.from({ length: Math.min(2, remaining.length) }, () =>
     remaining.splice(Math.floor(Math.random() * remaining.length), 1)[0]!)];
 }
 

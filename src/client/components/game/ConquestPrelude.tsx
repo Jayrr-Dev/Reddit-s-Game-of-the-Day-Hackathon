@@ -1,9 +1,9 @@
-import { PRIDE_RUSH_CONQUEST_VERSION, EMBER_HEART_CONQUEST_VERSION, LEGENDARY_GIFT_DRAW_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
-import { CRIMSON_BLEED_CONQUEST_VERSION, GREED_REWARDS_CONQUEST_VERSION, HELL_DOUBLE_POOL_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, SIN_CARD_POOL_CONQUEST_VERSION, VACANT_CITY_BOSSES_CONQUEST_VERSION, type ConquestVersion } from '../../../shared/game/conquestAreas';
+import { PRIDE_RUSH_CONQUEST_VERSION, EMBER_HEART_CONQUEST_VERSION, LEGENDARY_TOLL_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
+import { STORY_POLISH_CONQUEST_VERSION, CRIMSON_BLEED_CONQUEST_VERSION, GREED_REWARDS_CONQUEST_VERSION, HELL_DOUBLE_POOL_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, SIN_CARD_POOL_CONQUEST_VERSION, VACANT_CITY_BOSSES_CONQUEST_VERSION, type ConquestVersion } from '../../../shared/game/conquestAreas';
 import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { hashSeed, nextFloat } from '../../../shared/game/rng';
-import { buildAreaBattles, conquestStops, hasAreaApproaches, CONQUEST_VERSION, type AreaApproach, GRANDANGEL_BOSSES, PURGATORY_ARENA_LORE, PURGATORY_ARENA_TITLE } from '../../../shared/game/conquestAreas';
-import { areaTrailKey, currentAreaTrail } from '../../../shared/game/run';
+import { buildAreaBattles, conquestStops, hasAreaApproaches, CONQUEST_VERSION, type AreaApproach, isCampaignArchangelRegion, PURGATORY_ARENA_LORE, PURGATORY_ARENA_TITLE } from '../../../shared/game/conquestAreas';
+import { areaTrailKey, currentAreaTrail, legendaryTollOfRun } from '../../../shared/game/run';
 import { areaVisitCount } from '../../../shared/game/areaMap';
 import { STOPS_PER_REGION } from '../../../shared/game/rules';
 import { regionChoices, type RegionChoice } from '../../../shared/game/regionRoutes';
@@ -13,6 +13,8 @@ import { STOP_COPY } from '../../content/lore';
 import { useAtlasAmbience } from '../../lib/mapAudio';
 import { useSinOpeningAmbience } from '../../lib/sinOpeningAmbience';
 import { MAP_IMAGES, MAP_NAMES } from './combat/Backdrop';
+import kingsRoadArt from '../../assets/terrain/kings-road.webp';
+import waysideRoadArt from '../../assets/terrain/wayside-road.webp';
 import { ProgressiveImg } from '../ui/ProgressiveImage';
 import { Button } from '../ui/Button';
 import { WorldMapExitDialog } from './WorldMapExitDialog';
@@ -34,7 +36,10 @@ import { MapVisitIcon } from './MapVisitIcon';
 import './conquestPrelude.css';
 import { WraithMapPin } from './WraithMapPin';
 import { RunHud } from './RunHud';
+import { activeRunQuestlines } from '../../../shared/game/activeRunQuestlines';
 import { BattleCharacterSheet } from './BattleCharacterSheet';
+import { mapBackStep } from './mapBack';
+import { playSound } from '../../lib/gameAudio';
 
 // Existing sound-library terrain beds for each atlas chapter.
 const ATLAS_AMBIENCE_SCENES: readonly string[] = [
@@ -91,7 +96,7 @@ export function ConquestMap({
   const exploring = viewRegion !== undefined;
   const stop = exploring ? viewRegion * STOPS_PER_REGION + 1 : runStop;
   const viewRoute = exploring ? undefined : route;
-  const mapVersion = exploring ? VACANT_CITY_BOSSES_CONQUEST_VERSION
+  const mapVersion = exploring ? runControls?.run.conquestVersion ?? STORY_POLISH_CONQUEST_VERSION
     : runControls?.run.conquestVersion ?? VACANT_CITY_BOSSES_CONQUEST_VERSION;
   const options = exploring ? conquestStops(worldSeed, stop, viewRoute, mapVersion) : runOptions;
   const map = useRef<HTMLDivElement>(null);
@@ -252,7 +257,7 @@ export function ConquestMap({
   const branching = !!site && hasAreaApproaches(site) && (runControls?.run.conquestVersion ?? CONQUEST_VERSION) >= 3;
   const visits = site && localBattles?.reduce((total, battle) => total + areaVisitCount(site, battle), 0);
   const typeLabel = (node: Stop) => node.site?.kind === 'capital'
-    ? regionIndex >= GRANDANGEL_BOSSES.length ? 'Final Boss' : 'Region Boss'
+    ? isCampaignArchangelRegion(regionIndex, mapVersion) ? 'Final Boss' : 'Region Boss'
     : node.site?.kind === 'secret' ? node.site.secretLocked ? 'Secret Boss · Locked' : 'Secret Boss'
     : node.site?.kind === 'dragon' ? 'Area Boss' : node.site?.cityBoss ? 'City Boss' : undefined;
   useLayoutEffect(() => {
@@ -310,16 +315,18 @@ export function ConquestMap({
   const carriedArtifacts = runControls?.run.artifacts;
   const visibleArtifacts = carriedArtifacts?.length ? carriedArtifacts : isHellArtifact(gift) ? [gift] : undefined;
   const standaloneArtifacts = (runControls?.run.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION;
+  // MAP BACK ARROW: shared area -> region -> world -> main menu chain.
+  const mapBack = mapBackStep(showWorld ? 'world' : localOpen ? 'area' : 'region');
   const withHud = (content: ReactNode, location?: string) => !runControls || readOnly ? content : (
     <div className="run-board relative flex h-full w-full flex-col overflow-hidden">
       <RunHud run={runControls.run} location={location} onMainMenu={runControls.onMainMenu}
-        onMapBack={showWorld ? () => setConfirmWorldExit(true) : localOpen ? goToRegion : goToWorld}
-        mapBackLabel={showWorld ? 'Back to main menu' : localOpen ? 'Back to region' : 'Back to world map'}
+        onMapBack={{ region: goToRegion, world: goToWorld, 'main-menu': () => setConfirmWorldExit(true) }[mapBack.to]}
+        mapBackLabel={mapBack.label}
         onOpenCharacter={() => setSheet('deck')} onOpenProfile={() => setSheet('profile')}
         onOpenWorldMap={goToWorld} onOpenRegionMap={returnToCurrentRegion} mapToolsRef={setMapToolbar} />
       <div className="run-map-content" inert={sheet !== undefined}>{content}</div>
       {confirmWorldExit && <WorldMapExitDialog onCancel={() => setConfirmWorldExit(false)} onExit={runControls.onMainMenu} />}
-      {sheet && <BattleCharacterSheet initialPage={sheet} runStats={runControls.run.stats} deck={runControls.run.deck}
+      {sheet && <BattleCharacterSheet initialPage={sheet} runQuests={activeRunQuestlines(runControls.run)} runStats={runControls.run.stats} deck={runControls.run.deck}
         artifacts={visibleArtifacts} standaloneArtifacts={standaloneArtifacts} character={runControls.run.character}
         vitals={{ hp: runControls.run.hp, maxHp: runControls.run.maxHp }}
         onAction={runControls.onAction} onClose={() => setSheet(undefined)} />}
@@ -372,8 +379,8 @@ export function ConquestMap({
       }}>World map</button>
     </div>}
     {!readOnly && (isCampaign || runControls) && !showWorld && <AtlasSettings view={mapHandoff} />}
-    {runControls && !readOnly && !exploring && !showWorld && <AtlasArtifacts legendaryDrawTrade={(runControls.run.conquestVersion ?? 0) >= LEGENDARY_GIFT_DRAW_CONQUEST_VERSION} standalone={standaloneArtifacts} artifacts={visibleArtifacts} />}
-    {showWorld && <WorldAtlas current={regionIndexOf(runStop)} showBack={!runControls}
+    {runControls && !readOnly && !exploring && !showWorld && <AtlasArtifacts legendaryTollOf={legendaryTollOfRun(runControls.run)} standalone={standaloneArtifacts} artifacts={visibleArtifacts} />}
+    {showWorld && <WorldAtlas current={regionIndexOf(runStop)} conquestVersion={mapVersion} showBack={!runControls}
       controls={<AtlasSettings view={mapHandoff} />}
       {...(!readOnly && (runControls || isCampaign) && { onEnterCurrent: () => {
         returnToCurrentRegion();
@@ -397,11 +404,13 @@ export function ConquestMap({
         </div>}
         {rows.map(row => row.nodes.map(({ node, option, location, point, mark }) => {
           const name = isSummit && node.site?.kind === 'capital' ? PURGATORY_ARENA_TITLE : location.name;
-          const available = !node.site?.secretLocked && !exploring && row.at === stop;
+          // Once the villain has entered a stop on this row, the row's other towns are no longer open.
+          const passedBy = currentLocation?.stop === row.at && currentLocation.option !== option;
+          const available = !node.site?.secretLocked && !exploring && row.at === stop && !passedBy;
           const inspected = selected?.at === row.at && selected.option === option;
           return <button type="button" key={row.at + ':' + option}
             className={available ? 'atlas-destination' : 'atlas-city atlas-inspectable'}
-            data-state={available ? 'open' : row.at < stop ? 'past' : 'future'}
+            data-state={available ? 'open' : row.at < stop || passedBy ? 'past' : 'future'}
             aria-label={name} aria-expanded={inspected} aria-pressed={inspected}
             ref={available && option === 0 ? activeMarker : undefined} style={position(point)}
             onClick={event => {
@@ -433,6 +442,7 @@ export function ConquestMap({
         <p>{isSummit && active.node.site?.kind === 'capital' ? PURGATORY_ARENA_LORE : active.location.flavour}</p>
         {localBattles && <small>{localBattles.length} {localBattles.length === 1 ? 'battle' : 'battles'} · {visits} {visits === 1 ? 'stop' : 'stops'}</small>}
         {lockedSecret && !canPractice ? null : site && !canBrowseAreas ? <span className="atlas-location-state">Area maps are only available in your current region.</span> : site ? <Button variant="menuPrimary" onClick={() => {
+          playSound('doorOpen');
           returnScroll.current = map.current?.scrollTop;
           onPreviewArea?.({ name: isSummit && site.kind === 'capital' ? PURGATORY_ARENA_TITLE : site.name, back: goToRegion });
           setLocalOpen(true);
@@ -461,9 +471,13 @@ export function RegionCrossroads({ stop, conquered, campaign, onChoose }: {
       <div className="region-choices">
         {choices.map((option, i) => {
           const choice = i === 0 ? 0 : 1;
-          const image = MAP_IMAGES[MAP_NAMES.findIndex(name => name === option.map)];
+          const road = (name: string) => name.toLowerCase().replace(/[\u2019']/g, '').trim() === 'kings road';
+          const isKingsRoad = road(option.name) || road(option.map);
+          const image = isKingsRoad ? kingsRoadArt : MAP_IMAGES[MAP_NAMES.findIndex(name => name === option.map)] ?? waysideRoadArt;
           return <button type="button" className="region-choice" key={option.name} aria-pressed={selected === choice} onClick={() => setSelected(choice)}>
-            {image && <ProgressiveImg src={image} alt="" />}
+            <ProgressiveImg src={image} alt="" onError={event => {
+              if (!event.currentTarget.src.endsWith(waysideRoadArt)) event.currentTarget.src = waysideRoadArt;
+            }} />
             <span><small>{campaign ? ATLAS_REGIONS[index]?.name : 'Region ' + (index + 1)}</small><strong>{option.name}</strong><small>{campaign ? ATLAS_REGIONS[index]?.angel : option.map}</small></span>
           </button>;
         })}
@@ -505,13 +519,13 @@ export function ConquestPrelude({ seed, options, worldSeed, atlasOptions, runCon
   const expandedGreed = (run?.conquestVersion ?? 0) >= GREED_REWARDS_CONQUEST_VERSION;
   const standalone = (run?.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION;
   const offers = themed
-    ? hellGiftOffers(sceneSeed, run.character.inventory.map(item => item.id), run.deck, expandedGreed, standalone, (run.conquestVersion ?? 0) >= HELL_DOUBLE_POOL_CONQUEST_VERSION, (run.conquestVersion ?? 0) >= CRIMSON_BLEED_CONQUEST_VERSION, (run.conquestVersion ?? 0) >= 21, (run.conquestVersion ?? 0) >= EMBER_HEART_CONQUEST_VERSION, (run.conquestVersion ?? 0) >= PRIDE_RUSH_CONQUEST_VERSION, (run.conquestVersion ?? 0) >= SIN_CARD_POOL_CONQUEST_VERSION)
+    ? hellGiftOffers(sceneSeed, run.character.inventory.map(item => item.id), run.deck, expandedGreed, standalone, (run.conquestVersion ?? 0) >= HELL_DOUBLE_POOL_CONQUEST_VERSION, (run.conquestVersion ?? 0) >= CRIMSON_BLEED_CONQUEST_VERSION, (run.conquestVersion ?? 0) >= 21, (run.conquestVersion ?? 0) >= EMBER_HEART_CONQUEST_VERSION, (run.conquestVersion ?? 0) >= PRIDE_RUSH_CONQUEST_VERSION, (run.conquestVersion ?? 0) >= SIN_CARD_POOL_CONQUEST_VERSION, (run.conquestVersion ?? 0) >= LEGENDARY_TOLL_CONQUEST_VERSION)
     : HELL_ARTIFACTS;
   if (accepted && (accepted === 'accepted' || offers.some(offer => offer.id === accepted))) return <ConquestMap gift={accepted} runControls={runControls} options={options} {...(worldSeed && {worldSeed})} {...(atlasOptions && {atlasOptions})}
     onChoose={(option, approach) => onChoose(option, isHellArtifact(accepted) ? accepted : undefined, approach)} />;
   return <HellGiftScene host={host} sceneSeed={sceneSeed} offers={offers} themed={Boolean(themed)}
     standalone={standalone} selected={selected} onSelect={setSelected}
-    legendaryDrawTrade={(run?.conquestVersion ?? 0) >= LEGENDARY_GIFT_DRAW_CONQUEST_VERSION}
+    legendaryTollOf={run && legendaryTollOfRun(run)}
     onAccept={id => {
       try { sessionStorage.setItem(saveKey, id); } catch { /* storage is optional */ }
       setAccepted(id);

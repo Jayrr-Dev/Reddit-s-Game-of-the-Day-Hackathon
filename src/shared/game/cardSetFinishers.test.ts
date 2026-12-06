@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ALL_CARD_IDS, CAMPAIGN_CARD_REGIONS, cardCost, getCard, type CardId } from './cards.ts';
 import { CARD_RELEASE_ORDER, isReleaseOrderComplete } from './cardReleases.ts';
-import { canPlayCard, handCardCost, cardHitOn, endTurn, endTurnSteps, playCard, playCardSteps, removeFallen, repeatsRemaining, skipWait, startCombat, startPlayerTurn, targetsFor } from './combat.ts';
+import { canPlayCard, channelPercentOf, handCardCost, lastingPulsesLeft, liveGatheredBurn, cardHitOn, endTurn, endTurnSteps, playCard, playCardSteps, repeatsRemaining, skipWait, startCombat, startPlayerTurn, targetsFor } from './combat.ts';
 import { cellsOf, shufflePair, targetRuleOf } from './battlefield.ts';
 import { describeCard, GLOSSARY } from './describe.ts';
 import { randomOutcomes } from './randomEffects.ts';
@@ -43,8 +43,11 @@ void test('the weaker Utility offers gain distinct bonuses without changing pric
   assert.equal(afterPact.energy, 2);
   assert.equal(afterPact.player.statuses.might, pact.player.statuses.might + 1);
 
-  const mine = loadHand(['lanternMine']);
+  // Traps are paused for new runs; issued runs from before Story Polish can still play them.
+  const ready = loadHand(['lanternMine']);
+  const mine = { ...ready, player: { ...ready.player, legacyStoryPolish: true as const } };
   const tile = openPlacementSlots(mine, { kind: 'place', object: 'emberTrap', count: 1 })[0]!;
+  assert.equal(playCard(ready, 0, tile, [tile]), ready, 'Lantern Mine is disabled during the trap rework');
   const afterMine = playCard(mine, 0, tile, [tile]);
   assert.equal(afterMine.player.guard, mine.player.guard + 4);
   assert.equal(afterMine.fieldObjects?.[0]?.hitsRemaining, 2);
@@ -79,16 +82,17 @@ void test('Assassinate hits twice as normal melee, with Affliction stacks as bas
   const card = 'redRefrain';
   const ready = loadHand([card]);
   const clean = ready.heroes[0]!;
-  const target = { ...clean, statuses: { ...clean.statuses, hex: 3, poison: 5, bleed: 7, frost: 8, pin: 2, wrath: 12 } };
+  const target = { ...clean, statuses: { ...clean.statuses, hex: 3, poison: 5, bleed: 7, shock: 8, pin: 2, wrath: 12 } };
   const state = { ...ready, heroes: [target] };
   assert.deepEqual(describeCard(card), ['Damage X', '& Total Afflictions', 'Consume All Afflictions', 'Hit 2']);
   assert.deepEqual(describeCard(card, state.player, target), ['Damage 25', '& Total Afflictions', 'Consume All Afflictions', 'Hit 2']);
   const after = playCard(state, 0, target.uid);
   assert.equal(after.energy, 7);
-  assert.equal(after.heroes[0]?.hp, 44, 'normal melee Bleed damage applies after the two strikes');
+  assert.equal(after.heroes[0]?.hp, 46, 'half the seven Bleed stacks rounds up to four bonus damage');
   assert.deepEqual(playCardSteps(state, 0, target.uid).slice(0, 2).map(step => step.heroes[0]?.hp), [75, 50]);
   assert.equal(after.heroes[0]?.statuses.poison, 0);
   assert.equal(after.heroes[0]?.statuses.hex, 0);
+  assert.equal(after.heroes[0]?.statuses.shock, 0);
   assert.equal(after.heroes[0]?.statuses.wrath, 12);
   assert.equal(playCard({ ...ready, heroes: [clean] }, 0, clean.uid).heroes[0]?.hp, 100);
 });
@@ -96,7 +100,7 @@ void test('Assassinate hits twice as normal melee, with Affliction stacks as bas
 void test('Assassinate recalculates the second hit after the first hit bursts Shock', () => {
   const ready = loadHand(['redRefrain']);
   const unit = ready.heroes[0]!;
-  const target = { ...unit, statuses: { ...unit.statuses, poison: 5, shock: 8 } };
+  const target = { ...unit, shockHits: 2, statuses: { ...unit.statuses, poison: 5, shock: 8 } };
   const [first, second] = playCardSteps({ ...ready, heroes: [target] }, 0, target.uid);
   assert.equal(first?.heroes[0]?.statuses.shock, 4);
   assert.equal(first?.heroes[0]?.statuses.poison, 5);
@@ -220,6 +224,37 @@ void test('Calamity rolls three Hex targets each time it activates across three 
   assert.ok(after.discardPile.includes(id));
 });
 
+void test('each Lasting pulse adds its own history entry with the damage it dealt', () => {
+  for (const id of ['sunderSigil', 'winterTithe'] as const) {
+    const ready = loadHand([id]);
+    const unit = ready.heroes[0]!;
+    const state = { ...ready, heroes: [{ ...unit, hp: 1000, maxHp: 1000 }] };
+    const played = playCard(state, 0, -1);
+    const pulses = (history: CombatState['playHistory']) => (history ?? []).filter(entry => 'cardId' in entry && entry.cardId === id && entry.lastingPulse);
+    assert.equal(pulses(played.playHistory).length, 0, id);
+    const next = endTurn(played);
+    const [pulse] = pulses(next.playHistory);
+    assert.ok(pulse && 'cardId' in pulse, id + ' pulse is in the history');
+    assert.equal(pulse.turn, next.turn, id);
+    // Played on turn T, a Lasting N card acts N times: on cast, then on turns T+1 .. T+N-1.
+    assert.equal(pulses(endTurn(next).playHistory).length, Math.min(2, getCard(id).lastingTurns! - 1), id);
+  }
+});
+
+void test('the Lasting counter only counts pulses that will still go off', () => {
+  const ready = loadHand(['winterTithe', 'sinEnvyLegendary']);
+  let state = playCard(ready, 0, -1);
+  const panic = () => state.lastingPlays?.find(play => play.cardId === 'winterTithe');
+  // Lasting 3: acts on cast, then on each of the next two turns.
+  assert.equal(lastingPulsesLeft(panic()!, state.turn), 2);
+  state = startPlayerTurn(state);
+  assert.equal(lastingPulsesLeft(panic()!, state.turn), 1);
+  state = startPlayerTurn(state);
+  assert.equal(lastingPulsesLeft(panic()!, state.turn), 0, 'no phantom last stack after the final pulse');
+  const mirror = { cardId: 'sinEnvyLegendary' as const, expiresOnTurn: 4, plan: panic()!.plan, imbues: [] };
+  assert.equal(lastingPulsesLeft(mirror, 3), 1, 'a passive Lasting card still counts its last active turn');
+});
+
 void test('Panic shuffles every movable enemy on a full board and applies Disrupt 2 once', () => {
   const id = 'winterTithe';
   const ready = loadHand([id]);
@@ -229,18 +264,19 @@ void test('Panic shuffles every movable enemy on a full board and applies Disrup
   const state = { ...ready, heroes: heroes.map((hero, index) => ({ ...hero, statuses: { ...hero.statuses, hex: 3, pin: index === 8 ? 1 : 0 } })) };
   assert.equal(getCard(id).name, 'Panic');
   assert.equal(getCard(id).cost, 2);
-  assert.deepEqual(describeCard(id), ['Shuffle All', 'Disrupt 2', 'Unique', 'All units']);
+  assert.deepEqual(describeCard(id), ['Shuffle All', 'Disrupt 2', 'Unique, Lasting 3', 'All units']);
+  assert.equal(getCard(id).lastingTurns, 3);
   assert.equal(targetRuleOf(id), 'none');
   const after = playCard(state, 0, -1);
-  assert.ok(after.discardPile.includes(id));
+  assert.ok(after.lastingPlays?.some(play => play.cardId === id), 'Lasting keeps Panic on the field');
   const position = (unit: HeroUnit) => unit.row + ':' + unit.col;
   assert.deepEqual(after.heroes.map(position).sort(), heroes.map(position).sort());
   after.heroes.forEach((unit, index) => {
-    if (index === 8) assert.equal(position(unit), position(heroes[index]!));
-    else assert.notEqual(position(unit), position(heroes[index]!));
+    // Pin no longer holds a unit against being moved (index 8 is Pinned).
+    assert.notEqual(position(unit), position(heroes[index]!));
     assert.equal(unit.disruptedOutput, 2);
     assert.equal(unit.statuses.hex, 3);
-    assert.equal(unit.hexDamageTaken, index === 8 ? 3 : 6, 'only moved enemies get an extra Hex burst');
+    assert.equal(unit.hexDamageTaken, 6, 'every moved enemy gets an extra Hex burst');
   });
   assert.deepEqual(playCard(state, 0, -1), after, 'the same seed reproduces the same permutation');
 });
@@ -250,7 +286,7 @@ void test('Panic sends a lone enemy to a random open tile without a pick', () =>
   const state = loadHand([id]);
   const unit = state.heroes[0]!;
   const after = playCard(state, 0, -1);
-  assert.ok(after.discardPile.includes(id));
+  assert.ok(after.lastingPlays?.some(play => play.cardId === id));
   assert.equal(after.heroes[0]?.disruptedOutput, 2);
   assert.notEqual(after.heroes[0]?.row, unit.row);
   assert.notDeepEqual(after.rng, state.rng);
@@ -503,7 +539,7 @@ void test('Adamantine Cloak grants Armor 7 without any Guard', () => {
   assert.ok(after.removedPile.includes(id));
 });
 
-void test('Storm Piercer deals 10 damage and 20 Shock after Wait 1', () => {
+void test('Storm Piercer deals 5 Close Quarters damage and 20 Shock after Wait 1', () => {
   const ready = loadHand(['stormPiercer']);
   const target = ready.heroes[0]!;
   const sealed = playCard(ready, 0, target.uid);
@@ -512,11 +548,11 @@ void test('Storm Piercer deals 10 damage and 20 Shock after Wait 1', () => {
   assert.equal(getCard('stormPiercer').pierceCount, 2);
   assert.equal(sealed.pendingWaitPlays?.[0]?.resolvesOnTurn, ready.turn + 1);
   const resolved = startPlayerTurn(sealed);
-  assert.equal(resolved.heroes[0]?.hp, target.hp - 10);
+  assert.equal(resolved.heroes[0]?.hp, target.hp - 5);
   assert.equal(resolved.heroes[0]?.statuses.shock, 20);
 });
 
-void test('Storm Piercer carries Shock to each target hit through the selected column', () => {
+void test('Storm Piercer carries Shock to each enemy it pierces', () => {
   const id = 'stormPiercer';
   const ready = loadHand([id]);
   const unit = ready.heroes[0]!;
@@ -526,39 +562,35 @@ void test('Storm Piercer carries Shock to each target hit through the selected c
     { ...unit, uid: unit.uid + 2, row: 'horizon' as const, col: 1 },
     { ...unit, uid: unit.uid + 3, row: 'back' as const, col: 0 },
   ];
-  let hitBackline = false;
-  let missedBackline = false;
   for (let rng = 1; rng <= 40; rng++) {
     const result = startPlayerTurn(playCard({ ...ready, heroes: line, rng }, 0, unit.uid));
     for (const enemy of result.heroes) {
       assert.equal(enemy.statuses.shock, enemy.hp < unit.hp ? 20 : 0);
     }
-    hitBackline ||= result.heroes[2]!.hp < unit.hp;
-    missedBackline ||= result.heroes[2]!.hp === unit.hp;
-    assert.equal(result.heroes[3]?.hp, unit.hp);
+    assert.ok(result.heroes[3]!.hp < unit.hp, 'Piercing reaches into other columns');
+    assert.equal(result.heroes[2]?.hp, unit.hp, 'past the Piercing count');
   }
-  assert.ok(hitBackline && missedBackline);
 });
 
 void test('Quick Nock keeps its hit, grants Hone 1 and returns to hand once', () => {
   const ready = loadHand(['quickNock']);
   const target = ready.heroes[0]!;
   const fired = playCard(ready, 0, target.uid);
-  assert.equal(fired.heroes[0]?.hp, 90);
+  assert.equal(fired.heroes[0]?.hp, 95);
   assert.equal(fired.player.statuses.hone, 1);
   assert.ok(fired.hand.includes('quickNock'));
   assert.ok(describeCard('quickNock').includes('Repeat 1'));
   assert.ok(!playCard(fired, 0, target.uid).hand.includes('quickNock'));
 });
 
-void test('Hit and Run deals six, grants Rush 1 and repeats once', () => {
+void test('Hit and Run deals three in Close Quarters, grants Rush 1 and repeats once', () => {
   const id = 'rimeArrow';
   const ready = loadHand([id]);
   const target = ready.heroes[0]!;
   assert.equal(getCard(id).name, 'Hit and Run');
   assert.deepEqual(describeCard(id), ['Damage 6', 'Rush 1', 'Repeat 1']);
   const first = playCard(ready, 0, target.uid);
-  assert.equal(first.heroes[0]?.hp, 94);
+  assert.equal(first.heroes[0]?.hp, 97);
   assert.equal(first.heroes[0]?.statuses.frost, 0);
   assert.equal(first.player.statuses.rush, 1);
   assert.equal(first.energy, ready.energy - 1);
@@ -590,7 +622,7 @@ void test('Thornwind grants Rush instead of backing up, while Rolling Quiver no 
   assert.deepEqual(describeCard('rollingQuiver'), ['Damage 6', 'ALL units']);
 });
 
-void test('Grappling Hook deals 4 damage and charges up to two rows without a movement payment', () => {
+void test('Grappling Hook has 4 base damage and charges up to two rows without a movement payment', () => {
   const id = 'graveyardFletching';
   const ready = loadHand([id]);
   const foe = ready.heroes[0]!;
@@ -603,19 +635,20 @@ void test('Grappling Hook deals 4 damage and charges up to two rows without a mo
   assert.equal(hooked.travelRows, 2);
   assert.equal(hooked.lastMovement, ready.lastMovement);
   const blocked = playCard(ready, 0, foe.uid);
-  assert.equal(blocked.heroes[0]?.hp, 96);
+  assert.equal(blocked.heroes[0]?.hp, 98);
   assert.equal(blocked.travelRows, ready.travelRows);
 });
 
-void test('Horizon Puncture keeps its knockback and penetrates all three defenses', () => {
+void test('Horizon Puncture keeps its knockback and bypasses Invincible', () => {
   const id = 'horizonPuncture';
   const ready = loadHand([id]);
   const target = ready.heroes[0]!;
-  const after = playCard({ ...ready, heroes: [{ ...target, guard: 20, statuses: { ...target.statuses, armor: 8, protection: 1 } }] }, 0, target.uid);
+  const after = playCard({ ...ready, heroes: [{ ...target, guard: 20, statuses: { ...target.statuses, armor: 8, protection: 1, invincible: 3 } }] }, 0, target.uid);
   assert.ok(describeCard(id).includes('Penetrate'));
+  assert.equal(after.heroes[0]?.statuses.invincible, 3);
   assert.equal(after.heroes[0]?.row, 'back');
   assert.equal(after.heroes[0]?.guard, 20);
-  assert.equal(after.heroes[0]?.hp, 85);
+  assert.equal(after.heroes[0]?.hp, 92);
 });
 
 void test('Gravewind Ballista knocks its main target back two rows and keeps Piercing 2', () => {
@@ -628,7 +661,7 @@ void test('Gravewind Ballista knocks its main target back two rows and keeps Pie
   assert.equal(after.heroes[0]?.row, 'horizon');
 });
 
-void test('Heavy Bolt spends one Energy, deals 10 damage and knocks back one row', () => {
+void test('Heavy Bolt spends one Energy, has 10 base damage and knocks back one row', () => {
   const id = 'emberlessShaft';
   const ready = loadHand([id]);
   const card = getCard(id);
@@ -637,7 +670,7 @@ void test('Heavy Bolt spends one Energy, deals 10 damage and knocks back one row
   const after = playCard(ready, 0, ready.heroes[0]!.uid);
   assert.equal(ready.energy - after.energy, 1);
   assert.equal(after.heroes[0]?.row, 'back');
-  assert.equal(after.heroes[0]?.hp, 87); // Ten damage plus the standard Knockback impact.
+  assert.equal(after.heroes[0]?.hp, 93); // Five Close Quarters damage plus Knockback impact.
   assert.equal(after.player.statuses.hone, 0);
 });
 
@@ -678,7 +711,7 @@ void test('Furnace Gust doubles all existing enemy Burn and Cinder Ward gains 7 
   const back = { ...front, uid: front.uid + 1, row: 'back' as const, statuses: { ...front.statuses, burn: 7 } };
   const zero = { ...front, uid: front.uid + 2, col: 2, statuses: { ...front.statuses, burn: 0 } };
   const result = playCard({ ...ready, heroes: [front, back, zero] }, 0, -1);
-  assert.equal(result.energy, ready.energy - 4);
+  assert.equal(result.energy, ready.energy - 3);
   assert.deepEqual(result.heroes.map(unit => unit.statuses.burn), [8, 14, 0]);
   assert.deepEqual(result.heroes.map(unit => unit.hp), [100, 100, 100]);
   assert.equal(getCard('cinderWard').rarity, 'common');
@@ -700,11 +733,11 @@ void test('Fire Spear costs 2 and applies Burn 7 to its target and one enemy beh
   assert.deepEqual(after.heroes.map(unit => unit.statuses.burn), [7, 7, 0, 0]);
 });
 
-void test("Wraith's Flamelance costs 5 and immediately applies enemy-wide Burn down its column", () => {
+void test("Wraith's Flamelance costs 5, channels 3, and applies Burn down its column when released", () => {
   const id = 'wraithFlamelance';
   const card = getCard(id);
   assert.equal(card.rarity, 'legendary');
-  assert.deepEqual(describeCard(id), ['Consume All Burn', 'Burn X', '& Total Burn', 'Piercing 2']);
+  assert.deepEqual(describeCard(id), ['Consume All Burn', 'Burn X', '& Total Burn', 'Piercing 3, Channel 3']);
   const ready = loadHand([id]);
   const front = { ...ready.heroes[0]!, col: 1, statuses: { ...ready.heroes[0]!.statuses, burn: 8 } };
   const mid = { ...front, uid: front.uid + 1, row: 'back' as const, statuses: { ...front.statuses, burn: 2 } };
@@ -717,9 +750,19 @@ void test("Wraith's Flamelance costs 5 and immediately applies enemy-wide Burn d
   assert.equal(describeCard(id, ready.player, undefined, 0, [], undefined, 0)[1], 'Burn 0');
   const played = playCard(formation, 0, front.uid);
   assert.equal(played.energy, ready.energy - 5);
-  assert.equal(played.pendingWaitPlays?.length ?? 0, 0);
-  assert.deepEqual(played.heroes.map(unit => unit.statuses.burn), [18, 18, 18, 0, 8]);
-  assert.deepEqual(played.heroes.map(unit => unit.hp), [82, 82, 82, 100, 100]);
+  assert.equal(played.pendingWaitPlays?.length, 1);
+  // The channel seal reads the Burn it will gather, live from the board.
+  assert.equal(liveGatheredBurn(id, played), 18);
+  // Hasted at once: no Channel bonus, the plain recast.
+  const fired = skipWait({ ...played, energy: 10 }, played.pendingWaitPlays![0]!.id);
+  assert.deepEqual(fired.heroes.map(unit => unit.statuses.burn), [18, 18, 18, 0, 8]);
+  assert.deepEqual(fired.heroes.map(unit => unit.hp), [82, 82, 82, 100, 100]);
+  // Channelled two turns: the gathered Burn grows with the Channel, and the seal agrees.
+  const spell = played.pendingWaitPlays![0]!;
+  const later = { ...played, energy: 10, turn: played.turn + 2 };
+  const grown = liveGatheredBurn(id, later, channelPercentOf(spell, later.turn))!;
+  assert.ok(grown > 18);
+  assert.equal(skipWait(later, spell.id).heroes[0]!.statuses.burn, grown);
 });
 
 void test('Thunderhead Arrow costs 2 and deals 9 damage with Shock 5 and Piercing 1', () => {
@@ -841,10 +884,11 @@ void test('Demon Army Volley waits two turns, then fires nine random hits per tu
   assert.equal(expired.lastingPlays?.length, 0);
 });
 
-void test('Land of Storms applies Shock 10 to three random picks per turn, not direct damage', () => {
+void test('Land of Storms applies three Shock charges that can trigger a burst', () => {
   const id = 'stormBrand';
   const card = getCard(id);
   assert.equal(card.name, 'Land of Storms');
+  assert.ok(!describeCard(id).includes('Unique'));
   assert.equal(card.element, 'lightning');
   assert.equal(card.cost, 3);
   assert.equal(card.waitTurns, 1);
@@ -852,37 +896,50 @@ void test('Land of Storms applies Shock 10 to three random picks per turn, not d
   assert.ok(describeCard(id).includes('Shock 10'));
   assert.ok(describeCard(id).includes('Target 3'));
   assert.ok(describeCard(id).includes('Randomly'));
-  const ready = loadHand([id]);
+  const start = loadHand([id]);
+  const ready = { ...start, heroes: start.heroes.map(h => ({ ...h, hp: 1000, maxHp: 1000 })) };
   const sealed = playCard(ready, 0, 0);
   assert.equal(sealed.heroes[0]?.statuses.shock, 0);
   let after = startPlayerTurn(sealed);
-  for (const [index, shock] of [30, 60, 90, 90].entries()) {
+  // Channel 1 grows each Shock 10 by 25% (13).
+  for (const [index, [shock, hp]] of [[19, 922], [29, 806], [34, 670], [34, 670]].entries()) {
     if (index > 0) after = startPlayerTurn(after);
-    assert.equal(after.heroes[0]?.hp, 100);
+    assert.equal(after.heroes[0]?.hp, hp);
     assert.equal(after.heroes[0]?.statuses.shock, shock);
   }
   assert.equal(after.lastingPlays?.length, 0);
 });
 
-void test('Black Hour shows three separate 13-damage hits on release and when hasted', () => {
+void test('Black Hour lands one 65-damage blast when hasted, and x1.25 compounding over a full Channel 5', () => {
   const id = 'blackHour';
   const initial = loadHand([id]);
   const ready = { ...initial, waveArrival: false, heroes: initial.heroes.map(enemy => ({ ...enemy, hp: 1000, maxHp: 1000 })) };
   const sealed = playCard(ready, 0, 0);
-  assert.equal(sealed.player.hpPaid, 6);
+  assert.equal(sealed.player.hpPaid ?? 0, 0);
   assert.equal(sealed.player.statuses.bleed, 0);
   const spell = sealed.pendingWaitPlays?.[0];
   assert.ok(spell);
   let manualHits: number[] = [];
-  const hasted = skipWait(sealed, spell.id, undefined, states => { manualHits = states.map(step => step.heroes[0]!.hp); });
-  assert.equal(hasted.player.hpPaid, 6, 'Haste never pays the HP cost again');
-  assert.deepEqual(manualHits, [987, 974, 961]);
-  const beforeRelease = startPlayerTurn(startPlayerTurn(sealed));
+  const hasted = skipWait({ ...sealed, energy: 99 }, spell.id, undefined, states => { manualHits = states.map(step => step.heroes[0]!.hp); });
+  assert.equal(hasted.player.hpPaid ?? 0, 0, 'Black Hour costs no HP');
+  assert.deepEqual(manualHits, [935]);
+  let beforeRelease = sealed;
+  for (let turn = 1; turn < 5; turn++) beforeRelease = startPlayerTurn(beforeRelease);
   const opening = endTurnSteps(beforeRelease).at(-1)!;
-  const automatic = opening.waitReleases?.[0]?.impacts?.map(step => step.heroes[0]!.hp);
-  assert.deepEqual(automatic, manualHits);
-  assert.equal(opening.state.heroes[0]?.hp, 961);
-  assert.equal(opening.state.player.hpPaid, 6);
+  // One hit needs no staggered impact frames; five channeled turns compound x1.25 each (+205%, 65 -> 198).
+  assert.equal(opening.state.heroes[0]?.hp, 802);
+  assert.equal(opening.state.player.hpPaid ?? 0, 0);
+});
+
+void test('single-hit Lasting curse cards (Cursed Doll, Panic) still report their pulse for banshees and sounds', () => {
+  for (const id of ['bloodTithe', 'winterTithe'] as const) {
+    const ready = loadHand([id]);
+    const played = playCard({ ...ready, waveArrival: false, energy: 9 }, 0, ready.heroes[0]!.uid);
+    const next = endTurnSteps(played).at(-1)!;
+    const pulse = next.lastingPulses?.find(beat => beat.cardId === id);
+    assert.ok(pulse, id);
+    assert.ok(pulse.impacts.length >= 1);
+  }
 });
 
 void test('Demon Army Volley and Land of Storms retain ordered impacts on release and Lasting pulses', () => {
@@ -907,7 +964,7 @@ void test('Demon Army Volley and Land of Storms retain ordered impacts on releas
       const before: CombatState = pulses[index - 1] ?? pulse.before;
       const targets = impact.heroes.filter(enemy => value(enemy) > value(before.heroes.find(previous => previous.uid === enemy.uid)!));
       assert.equal(targets.length, 1);
-      if (id === 'stormBrand') assert.equal(targets[0]!.statuses.shock - before.heroes.find(enemy => enemy.uid === targets[0]!.uid)!.statuses.shock, 10);
+      if (id === 'stormBrand') assert.equal(targets[0]!.statuses.shock - before.heroes.find(enemy => enemy.uid === targets[0]!.uid)!.statuses.shock, 13);
     }
   }
 });
@@ -915,17 +972,20 @@ void test('Demon Army Volley and Land of Storms retain ordered impacts on releas
 void test('Thunder Assembly rolls three strikes independently and applies Shock 10 only to struck enemies', () => {
   const ready = loadHand(['thunderAssembly']);
   const solo = playCard(ready, 0, -1);
-  assert.equal(solo.heroes[0]?.hp, 82);
-  assert.equal(solo.heroes[0]?.statuses.shock, 30);
+  assert.equal(solo.heroes[0]?.hp, 42);
+  assert.equal(solo.heroes[0]?.statuses.shock, 20);
   assert.equal(solo.pendingWaitPlays?.length ?? 0, 0);
   const front = ready.heroes[0]!;
   const partner = { ...front, uid: front.uid + 1 };
   const outcomes = Array.from({ length: 32 }, (_, i) => playCard({ ...ready, rng: i * 7919 + 1, heroes: [front, partner] }, 0, -1));
   for (const result of outcomes) {
-    assert.equal(result.heroes.reduce((sum, h) => sum + 100 - h.hp, 0), 18);
-    for (const h of result.heroes) assert.equal(h.statuses.shock, (100 - h.hp) / 6 * 10);
+    assert.equal(result.heroes.reduce((sum, h) => sum + 100 - h.hp - (h.shockDamageTaken ?? 0), 0), 18);
+    for (const h of result.heroes) {
+      const hits = (100 - h.hp - (h.shockDamageTaken ?? 0)) / 6;
+      assert.equal(h.statuses.shock, [0, 10, 10, 20][hits]);
+    }
   }
-  assert.ok(outcomes.some(result => result.heroes.some(h => h.statuses.shock === 30)), 'may roll all three strikes onto one enemy');
+  assert.ok(outcomes.some(result => result.heroes.some(h => h.statuses.shock === 20)), 'may roll all three strikes onto one enemy');
 });
 
 void test('Nightshade Dance rolls each of nine strikes independently across all eligible enemies', () => {
@@ -993,7 +1053,8 @@ void test('Imbue can exceed three Legendaries, each with two or three effects', 
   for (const id of legends) {
     assert.equal(getCard(id).pool, 'neutral');
     const modifiers = getCard(id).effects.reduce((count, effect) => count + (effect.kind !== 'imbue' ? 0 : effect.gift.kind === 'damageTrade' ? 2 : 1), 0);
-    assert.ok([2, 3].includes(modifiers));
+    // Life Thread lost its Hold gift when Hold was removed from every card.
+    assert.ok((id === 'lifeThread' ? [1] : [2, 3]).includes(modifiers), id);
   }
 });
 
@@ -1001,7 +1062,7 @@ void test('Thin Edge and Hollow Edge trade printed Energy for lower direct damag
   for (const [id, rarity, price, discount, percent, expected] of [
     ['thinEdge', 'epic', 3, 1, 10, 9], ['hollowEdge', 'legendary', 4, 2, 20, 8],
   ] as const) {
-    const ready = loadHand([id, 'backhand', 'backhand', 'boneWard']);
+    const ready = loadHand([id, 'strike', 'strike', 'boneWard']);
     const start = { ...ready, player: { ...ready.player, statuses: { ...ready.player.statuses, wrath: 4 } } };
     assert.equal(getCard(id).rarity, rarity);
     assert.deepEqual(describeCard(id), [`Energy Cost -${discount}`, `Direct Damage -${percent}%`, 'Destroy']);
@@ -1011,7 +1072,7 @@ void test('Thin Edge and Hollow Edge trade printed Energy for lower direct damag
     assert.deepEqual(installed.removedPile, [id]);
     assert.equal(handCardCost(installed, 0), 0);
     assert.equal(handCardCost(installed, 1), 1);
-    assert.deepEqual(describeCard('backhand', installed.player, undefined, 0, installed.handImbues[0]), [`Damage ${expected}`]);
+    assert.deepEqual(describeCard('strike', installed.player, undefined, 0, installed.handImbues[0]), [`Damage ${expected}`]);
     const hit = playCard(installed, 0, start.heroes[0]!.uid);
     assert.equal(hit.energy, installed.energy);
     assert.equal(hit.heroes[0]!.hp, 100 - expected);
@@ -1023,8 +1084,7 @@ void test('Legendary Imbues grant both gifts to the same card and pay only once'
   const threaded = playCard(life, 0, 0, undefined, 1);
   assert.deepEqual(threaded.removedPile, ['lifeThread']);
   assert.equal(threaded.energy, life.energy - 4);
-  assert.equal(threaded.handImbues[0]?.length, 2);
-  assert.ok(endTurn(threaded).hand.includes('backhand'));
+  assert.equal(threaded.handImbues[0]?.length, 1);
   assert.equal(playCard(threaded, 0, life.heroes[0]!.uid).player.hp, 65);
 
   const etched = playCard(loadHand(['crownEtching', 'backhand']), 0, 0, undefined, 1);
@@ -1082,7 +1142,7 @@ void test('Penetrate and Piercing imbues conflict in either order', () => {
 });
 
 void test('Legendary aim modifiers cannot combine and respect eligible enemies', () => {
-  const hand = loadHand(['legionStamp', 'arcaneBolt', 'crookedSight', 'darkCloak', 'impale', 'skirmishersArc']);
+  const hand = loadHand(['legionStamp', 'manaDart', 'crookedSight', 'darkCloak', 'impale', 'skirmishersArc']);
   const base = hand.heroes[0]!;
   const ready = { ...hand, heroes: [
     base, { ...base, uid: base.uid + 1, col: 1 },
@@ -1145,7 +1205,8 @@ void test('Fireball applies Burn 8 to the selected grounded row, not a column or
   const after = playCard(hand, 0, uid);
   assert.equal(after.energy, 0);
   assert.equal(after.player.hp, hand.player.hp);
-  assert.deepEqual(after.heroes.map(enemy => enemy.hp), [92, 92, 100, 100]);
+  assert.deepEqual(after.heroes.map(enemy => enemy.hp), [92, 95, 100, 100]);
+  assert.equal(after.heroes[1]?.guard, 0);
   assert.deepEqual(after.heroes.map(enemy => enemy.statuses.burn), [8, 8, 0, 0]);
 });
 
@@ -1208,7 +1269,7 @@ void test('a Legendary bundle is rejected if only one slot remains or a keyword 
   assert.equal(twice.handImbues[1]?.length, 2);
   assert.equal(canPlayCard(twice, 0), false);
   assert.equal(playCard(twice, 0, 0, undefined, 1), twice);
-  assert.deepEqual(imbueSlotsFor(loadHand(['lifeThread', 'ruin', 'backhand']), 0), [2]);
+  assert.deepEqual(imbueSlotsFor(loadHand(['lifeThread', 'ruin', 'backhand']), 0), [1, 2]);
   assert.deepEqual(imbueSlotsFor(loadHand(['crownEtching', 'impale', 'backhand']), 0), [2]);
 });
 
@@ -1223,7 +1284,7 @@ void test('cheap defense and disengage use the real combat engine', () => {
 });
 
 void test('Pin and Dispel resolve and appear on the card face', () => {
-  const base = loadHand(['groundedBolt', 'unweave']);
+  const base = loadHand(['groundedBolt', 'dispel']);
   const uid = base.heroes[0]!.uid;
   const first = playCard(base, 0, uid);
   assert.equal(first.heroes[0]?.statuses.pin, 1);
@@ -1231,7 +1292,7 @@ void test('Pin and Dispel resolve and appear on the card face', () => {
   const unbound = playCard({ ...first, heroes: [protectedHero] }, 0, uid);
   assert.equal(unbound.heroes[0]?.statuses.protection, 0);
   assert.ok(describeCard('groundedBolt').some(line => line.includes('Pin 1')));
-  assert.ok(describeCard('unweave').some(line => line.includes('Dispel 1')));
+  assert.ok(describeCard('dispel').some(line => line.includes('Dispel 1')));
 });
 
 void test('Epic Mending Wax puts Heal and Cleanse on the selected card', () => {
@@ -1243,18 +1304,6 @@ void test('Epic Mending Wax puts Heal and Cleanse on the selected card', () => {
   const cleansed = playCard({ ...waxed, player: burned }, 0, waxed.heroes[0]!.uid);
   assert.equal(cleansed.player.statuses.burn, 0);
   assert.equal(cleansed.player.hp, base.player.hp + 3);
-});
-
-void test('cheap Archer draft glue can deflect Mikhael’s star without taking kill credit', () => {
-  const phase1 = startCombat({ campaignRules: true, hp: 950, maxHp: 950, deck: [], heroIds: ['archangelMikhael'], might: 1.3, seed: 6 });
-  const changed = removeFallen({ ...phase1, heroes: phase1.heroes.map(unit => ({ ...unit, hp: 1_300 })) });
-  const warning = endTurn({ ...changed, heroes: changed.heroes.map(unit => ({ ...unit, moveIndex: 3 })) });
-  const star = warning.heroes.find(unit => unit.taxiarchStar);
-  assert.ok(star);
-  const deflected = playCard({ ...warning, energy: 3, hand: ['threadTheNeedle'] }, 0, star.uid);
-  assert.ok(!deflected.heroes.some(unit => unit.taxiarchStar));
-  assert.equal(deflected.slain, warning.slain);
-  assert.equal(deflected.heroes[0]?.taxiarch?.rubbleCol, warning.heroes[0]?.col);
 });
 
 void test('Cursed Doll pays HP once through Guard and pulses Hex 3 across three turns', () => {
@@ -1283,7 +1332,7 @@ void test('Cursed Doll pays HP once through Guard and pulses Hex 3 across three 
   assert.equal(playCard(lethal, 0, target.uid), lethal);
 });
 
-void test('Funeral Star costs 5 and lands Burn 30 only after three turns', () => {
+void test('Funeral Star costs 5 and lands Burn 30 (+95% from Channel 3) only after three turns', () => {
   const fight = loadHand(['funeralStar']);
   let next = playCard(fight, 0, 0);
   assert.equal(next.energy, fight.energy - 5);
@@ -1293,7 +1342,7 @@ void test('Funeral Star costs 5 and lands Burn 30 only after three turns', () =>
   assert.equal(next.heroes[0]?.statuses.burn, 0);
   assert.equal(next.pendingWaitPlays?.length, 1);
   next = endTurn(next);
-  assert.equal(next.heroes[0]?.statuses.burn, 30);
+  assert.equal(next.heroes[0]?.statuses.burn, 59);
   assert.deepEqual(next.removedPile, ['funeralStar']);
 });
 

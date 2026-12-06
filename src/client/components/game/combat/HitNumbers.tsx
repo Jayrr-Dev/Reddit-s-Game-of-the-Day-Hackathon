@@ -12,6 +12,7 @@ import { CARD_LOOK, ELEMENT_LOOK, POP_LOOK, STATUS_LOOK, toneVarOf } from '../..
 import { healthOutcomeOf, POP_LABEL_STEP_MS, POP_LABEL_MAX_DELAY_MS, type HitPop, type PlayerHitPop, type PopKind } from '../../../hooks/useHitPops';
 import { afflictionDamageKind, specialToneOf, type AfflictionDamageKind } from '../../../lib/popTone';
 import { ImpactOverlay } from './ImpactOverlay';
+import { useRevealedPops } from '../../../hooks/useRevealedPops';
 import { FireCrash, GroundFire } from './FireCrash';
 import { FireImpact } from './FireImpact';
 import { isBurnKill, METEOR_DAMAGE_REVEAL_MS } from '../../../lib/combatFx';
@@ -344,7 +345,10 @@ export const HealthOutcomeLabel = ({ word, style, slot = 0 }: {
 );
 
 /** Each number retains the viewport position captured when its own hit landed. */
-export const HitNumbers = ({ pops }: { pops: HitPop[] }) => (
+export const HitNumbers = ({ pops: arrived }: { pops: HitPop[] }) => {
+  // A light pillar's hits wait for their laser to land before they show.
+  const pops = useRevealedPops(arrived);
+  return (
   <div className="pointer-events-none fixed inset-0 z-40">
     {pops.map(pop => {
       const word = healthOutcomeOf(pop);
@@ -355,7 +359,7 @@ export const HitNumbers = ({ pops }: { pops: HitPop[] }) => (
       <div key={pop.id} className="absolute" style={{ left: pop.point.x, top: pop.point.y }}>
         {pop.firePoint ? (
           <div className="absolute size-36 -translate-1/2" style={{ left: pop.firePoint.x - pop.point.x, top: pop.firePoint.y - pop.point.y }}>
-            {pop.fireStyle === 'meteor' ? <FireCrash stacks={pop.fireStacks ?? 1} damage={pop.amount} compact={!!pop.compactFire} />
+            {pop.fireStyle === 'meteor' ? <FireCrash stacks={pop.fireStacks ?? 1} damage={pop.amount} compact={!!pop.compactFire} barrel={!!pop.barrelBlast} />
               : pop.fireStyle === 'ground' ? <GroundFire stacks={pop.fireStacks ?? 1} compact={!!pop.compactFire} />
               : <FireImpact damage={pop.amount} id={pop.id} />}
           </div>
@@ -380,3 +384,4 @@ export const HitNumbers = ({ pops }: { pops: HitPop[] }) => (
     ))}
   </div>
 );
+};

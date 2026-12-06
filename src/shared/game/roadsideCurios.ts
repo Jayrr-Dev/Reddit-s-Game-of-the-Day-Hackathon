@@ -1,5 +1,5 @@
 import { areaTerrain, type AreaMapNode } from './areaMap.ts';
-import { LOCAL_VILLAGE_CONQUEST_VERSION, type AreaBattle, type AreaSite, type RoomEvent } from './conquestAreas.ts';
+import { LOCAL_VILLAGE_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION, type AreaBattle, type AreaSite, type RoomEvent } from './conquestAreas.ts';
 
 /** Reserved explicit room IDs keep existing seeded routes and older replays unchanged. */
 const roadside = [
@@ -21,9 +21,10 @@ export function roadsideCurios(site: AreaSite, battles: readonly AreaBattle[], v
     return [{id:'roadside-' + CENTER_OUTDOOR_CURIO, battle, kind:'curio', room:CENTER_OUTDOOR_CURIO, x:50, y:24, label:title,
       destination:{title, detail:'Rain has worn the face from the little shrine.', heal:.05}}];
   }
-  if ((version ?? 0) < LOCAL_VILLAGE_CONQUEST_VERSION || battles.length !== 1 || battles[0]?.finish !== 'elite') return [];
+  const battle = (version ?? 0) >= STORY_POLISH_CONQUEST_VERSION ? battles.length - 1 : 0;
+  if ((version ?? 0) < LOCAL_VILLAGE_CONQUEST_VERSION || (battle === 0 && battles.length !== 1) || battles[battle]?.finish !== 'elite') return [];
   return roadside.map(({room,x,y,title,detail,...effect}) => ({
-    id:'roadside-' + room, battle:0, kind:'curio', room, x, y, label:title,
+    id:'roadside-' + room, battle, kind:'curio', room, x, y, label:title,
     destination: {title,detail,...effect} satisfies RoomEvent,
   }));
 }

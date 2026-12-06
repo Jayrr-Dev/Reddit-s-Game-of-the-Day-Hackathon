@@ -11,7 +11,7 @@ import type { CardId } from './cards.ts';
 export const REST_STASH_CAPACITY = 5;
 export const REST_MINIMUM_DECK = 20;
 export const restStashCapacity = (run: RunState) => (run.conquestVersion ?? 0) < WORLD_CAPACITY_CONQUEST_VERSION
-  ? REST_STASH_CAPACITY : stashSlotsForTier(capacityTierInRun(run, 'stash'));
+  ? REST_STASH_CAPACITY : stashSlotsForTier(capacityTierInRun(run, 'stash')) * (run.startingStashBoon ? 2 : 1);
 export const restStashDeckFloor = (run: RunState) => (run.conquestVersion ?? 0) < WORLD_CAPACITY_CONQUEST_VERSION ? REST_MINIMUM_DECK : 1;
 export { BASE_STASH_CAPACITY };
 export const CAMPFIRE_HEAL_PERCENT = 33;
@@ -46,6 +46,11 @@ export function sharedRestBattle(site: AreaSite, battles: readonly AreaBattle[])
 export function battleNeedsRest(battle: AreaBattle | undefined): boolean {
   return !!battle && (battle.finish === 'location-boss' || battle.finish === 'region-boss'
     || battle.finish === 'dragon-boss' || battle.finish === 'secret-boss');
+}
+
+/** A single-wave boss opens its Rest Site the moment you face it; longer boss fights rest after the escorts. */
+export function bossRestOpensFirst(battle: AreaBattle | undefined): boolean {
+  return battleNeedsRest(battle) && battle!.waves.length === 1;
 }
 
 /** Equipped recovery amulets add max-HP percentage points to this service only. */

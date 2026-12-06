@@ -106,3 +106,6 @@
   .fire-crash-ball { display: none; }
   .fire-crash-flames .burn-effect[data-burn-impact] { animation-delay: 0ms; }
 }
+
+/* FIREBALL: the exploding barrel's blast, centred on the crash and a little larger. */
+.fire-crash-barrel { position: absolute; left: 50%; top: 62%; width: 0; height: 0; scale: 1.5; }

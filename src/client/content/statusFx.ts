@@ -265,7 +265,7 @@ export const STATUS_FX: Record<FxKind, FxSpec> = {
     hasGlow: true,
   },
   /**
-   * Shock discharging (on the next attack): the bolt flashes, lightning lashes
+   * Shock discharging (when it bursts): the bolt flashes, lightning lashes
    * across the body and sparks fly off.
    */
   shockBurst: {

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createCharacter, restoreCharacter } from './character.ts';
 import { endTurnSteps, startCombat } from './combat.ts';
 import { equipmentItem, equipmentValue, implementedEquipment } from './equipmentCatalog.ts';
-import { CARDS_PER_TURN, ENERGY_PER_TURN } from './rules.ts';
+import { LEGACY_CARDS_PER_TURN, ENERGY_PER_TURN } from './rules.ts';
 import { createRun, replayRun, runReducer, type RunAction, type RunState } from './run.ts';
 import { replayForScore } from './replayForScore.ts';
 import { retryTrainingFight } from './sandbox.ts';
@@ -52,10 +52,10 @@ void test('Endurance reserve and Iron Ring add independently, including old char
   assert.equal(legacyEquipped.equipment.rings[0], ring);
   assert.equal(legacyEquipped.equipment.amulet, amulet);
   const naked = startCombat({ ...setup, traits, equipment: legacyEmpty.equipment });
-  for (const [fight, reserve] of [[equipped, 12], [naked, 11]] as const) {
+  for (const [fight, reserve] of [[equipped, 7], [naked, 6]] as const) {
     const steps = endTurnSteps({ ...fight, energy: 20 });
     assert.equal(steps[0]?.state.reserve, reserve);
-    assert.equal(steps.at(-1)?.state.energy, 15, 'refill plus reserve stops at the trained cap');
+    assert.equal(steps.at(-1)?.state.energy, 6 + reserve, 'refill plus the reduced Reserve');
   }
 });
 
@@ -63,15 +63,15 @@ void test('Traveler’s Amulet changes the opening and later draws without retro
   const fresh = { ...createRun(day), deck: plainDeck };
   const battle = runReducer(fresh, enter);
   const equippedAtStart = runReducer(runReducer(fresh, equipAmulet(amulet)), enter);
-  assert.equal(battleOf(battle).hand.length, CARDS_PER_TURN);
-  assert.equal(battleOf(equippedAtStart).hand.length, CARDS_PER_TURN + 1);
+  assert.equal(battleOf(battle).hand.length, LEGACY_CARDS_PER_TURN);
+  assert.equal(battleOf(equippedAtStart).hand.length, LEGACY_CARDS_PER_TURN + 1);
   const equipped = runReducer(battle, equipAmulet(amulet));
   assert.deepEqual(battleOf(equipped).hand, battleOf(battle).hand);
   const next = runReducer(equipped, turn);
-  assert.equal(battleOf(next).hand.length, CARDS_PER_TURN + 1);
+  assert.equal(battleOf(next).hand.length, LEGACY_CARDS_PER_TURN + 1);
   const removed = runReducer(next, equipAmulet(null));
   assert.deepEqual(battleOf(removed).hand, battleOf(next).hand);
-  assert.equal(battleOf(runReducer(removed, turn)).hand.length, CARDS_PER_TURN);
+  assert.equal(battleOf(runReducer(removed, turn)).hand.length, LEGACY_CARDS_PER_TURN);
 });
 
 void test('training retry uses the current amulet, preserving every card when enlarging or reducing its opening hand', () => {

@@ -136,6 +136,8 @@ export const CREATURE_IDS = [
   'lust',
   'gluttony',
   'apollyonSeraph',
+  'grandangelApollyon',
+  'grandangelSariel',
   'lightLordMori',
   'mageBorneAzula',
   'grandangelCherubiel',
@@ -167,7 +169,7 @@ export const CREATURE_IDS = [
 ] as const satisfies readonly HeroId[];
 export type CreatureId = (typeof CREATURE_IDS)[number];
 /** Every hero drawn by the shared humanoid figure. */
-export type HumanoidId = Exclude<LegacyHeroId, CreatureId | 'punchingDummy'>;
+export type HumanoidId = Exclude<LegacyHeroId, CreatureId | 'punchingDummy' | 'colossus' | 'kemor'>;
 
 /** True for a boss: drawn as big as the whole field, whatever its slot. */
 export const isBoss = (unit: Pick<HeroUnit, 'heroId'>): boolean =>
@@ -204,9 +206,11 @@ const HUMANOID_SHADOW: GroundShadow = {
 };
 const CREATURE_SHADOW: Record<CreatureId, GroundShadow> = {
   apollyonSeraph: { halfWidthShare: 0.32, opacity: 0.38, ...LIFT_RESPONSE },
+  grandangelApollyon: { halfWidthShare: 0.32, opacity: 0.38, ...LIFT_RESPONSE },
+  grandangelSariel: { halfWidthShare: 0.22, opacity: 0.24, ...LIFT_RESPONSE },
   lightLordMori: { halfWidthShare: 0.23, opacity: 0.3, ...LIFT_RESPONSE },
   greed: { halfWidthShare: 0.29, opacity: 0.33, ...LIFT_RESPONSE },
-  sloth: { halfWidthShare: 0.4, opacity: 0.32, ...LIFT_RESPONSE },
+  sloth: { halfWidthShare: 0.58, opacity: 0.56, ...LIFT_RESPONSE },
   pride: { halfWidthShare: 0.24, opacity: 0.32, ...LIFT_RESPONSE },
   lust: { halfWidthShare: 0.2, opacity: 0.32, ...LIFT_RESPONSE },
   gluttony: { halfWidthShare: 0.42, opacity: 0.32, ...LIFT_RESPONSE },
@@ -294,7 +298,7 @@ export const isCreature = (id: HeroId): id is CreatureId =>
 /** The humanoid look of a hero, or null for a creature. */
 export const humanoidLookOf = (id: HeroId): HeroLook | null => {
   const template = heroVisualTemplateOf(id);
-  return template === 'punchingDummy' || isCreature(template) ? null : HERO_LOOKS[template];
+  return template === 'kemor' || template === 'punchingDummy' || template === 'colossus' || isCreature(template) ? null : HERO_LOOKS[template];
 };
 
 // --- CATALOG (HUMANOIDS) ---
@@ -550,17 +554,22 @@ export type HeroAction = {
   isSignature: boolean;
   /** Present for a live signature: true during windup, false on release. */
   isCharging?: boolean;
+  /** Kuromori is moving on Shrine Charge’s approach beat, before impact. */
+  colossusCharging?: boolean;
   /** Actual move applies Guard or another beneficial effect on release. */
   isBuffing?: boolean;
   /** A two-handed swipe: the claws cross (Crossed Talon). */
   isTwoHanded: boolean;
   moveName?: string;
+  /** Mounted Judgment advances before the strike, if it has room. */
+  mammothCharge?: boolean;
   element?: MagicElement;
   isHealing?: boolean;
   isSummoning?: boolean;
   isDebuffing?: boolean;
   cervielVolleyKey?: number;
   skyChargeBeat?: -1 | 0 | 1 | 2;
+  bowlingRollBeat?: 'tuck' | 'roll' | 'impact';
   khanAttackPhase?: 'cleave' | 'charge' | 'slam' | 'signature-preview';
   wolfAttack?: WolfAttack;
 };

@@ -2,7 +2,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSP
 import { nameTraitNodes } from '../../content/traitNodeNames';
 import { createPortal } from 'react-dom';
 import { placeFloating } from '../../lib/floatingPlacement';
-import { characterBonuses, TRAIT_CAP, TRAIT_LABELS, traitNodeIds, canSetTraitNode, traitNodeWeight, traitNodeGains, traitNodeArms, isTwoPathTrait, traitPointsAvailable, isTraitNodeSaved, unsavedTraitNodeCount, type CharacterState, type TraitId } from '../../../shared/game/character';
+import { characterBonuses, TRAIT_CAP, TRAIT_LABELS, traitNodeIds, canSetTraitNode, traitNodeWeight, traitNodeGains, traitNodeArms, isTwoPathTrait, traitNodeCost, traitPointsAvailable, isTraitNodeSaved, armSplitOf, unsavedTraitNodeCount, type CharacterState, type TraitId } from '../../../shared/game/character';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { Glyph, type GlyphName } from '../ui/Glyph';
 import '../../semanticStats.css';
@@ -18,13 +18,13 @@ type Props = {
   onSaveTraits?: (() => void) | undefined;
 };
 const INKS: Record<Stat['key'], string> = {
-  healingPercent: 'heal', cardsPerTurn: 'draw', maxHp: 'hp', shieldPercent: 'guard', shieldFlat: 'guard', meleePercent: 'melee', meleeFlat: 'melee', bluntPercent: 'melee', bluntFlat: 'melee', sharpPercent: 'melee', sharpFlat: 'melee',
+  healingPercent: 'heal', cardsPerTurn: 'draw', handSize: 'draw', maxHp: 'hp', shieldPercent: 'guard', shieldFlat: 'guard', meleePercent: 'melee', meleeFlat: 'melee', bluntPercent: 'melee', bluntFlat: 'melee', sharpPercent: 'melee', sharpFlat: 'melee',
   rangePercent: 'range', rangeFlat: 'range', arrowFlat: 'range', arrowPercent: 'range', boltFlat: 'range', boltPercent: 'range', accuracyPercent: 'range', magicPercent: 'magic', magicFlat: 'magic', elementalPercent: 'magic',
   afflictionDamagePercent: 'status', afflictionFlat: 'status', statusFlat: 'status', statusDamagePercent: 'status', curseFlat: 'magic', curseDamagePercent: 'magic', cursePotencyPercent: 'magic', startingEnergy: 'energy', retainEnergy: 'energy', maxEnergy: 'energy',
 };
 const ICONS: Record<Stat['key'], GlyphName | 'spark'> = {
-  healingPercent: 'heartbeat', cardsPerTurn: 'cards', maxHp: 'heart', shieldPercent: 'aegis', shieldFlat: 'shield', meleePercent: 'battleAxe', meleeFlat: 'sword', bluntPercent: 'battleAxe', bluntFlat: 'battleAxe', sharpPercent: 'sword', sharpFlat: 'sword',
-  rangePercent: 'bow', rangeFlat: 'arrowhead', arrowFlat: 'arrowhead', arrowPercent: 'bow', boltFlat: 'targeting', boltPercent: 'targeting', accuracyPercent: 'targeting', magicPercent: 'swirl', magicFlat: 'spark', elementalPercent: 'bolt',
+  healingPercent: 'heartbeat', cardsPerTurn: 'cards', handSize: 'cards', maxHp: 'heart', shieldPercent: 'aegis', shieldFlat: 'shield', meleePercent: 'battleAxe', meleeFlat: 'sword', bluntPercent: 'battleAxe', bluntFlat: 'battleAxe', sharpPercent: 'sword', sharpFlat: 'sword',
+  rangePercent: 'bow', rangeFlat: 'arrowhead', arrowFlat: 'arrowhead', arrowPercent: 'bow', boltFlat: 'targeting', boltPercent: 'targeting', accuracyPercent: 'accuracyEye', magicPercent: 'swirl', magicFlat: 'spark', elementalPercent: 'bolt',
   afflictionDamagePercent: 'skull', afflictionFlat: 'drop', statusFlat: 'drop', statusDamagePercent: 'skull', curseFlat: 'swirl', curseDamagePercent: 'skull', cursePotencyPercent: 'swirl', startingEnergy: 'bolt', retainEnergy: 'hourglass', maxEnergy: 'flask',
 };
 
@@ -37,10 +37,16 @@ function StatIcon({ stat }: { stat: Stat['key'] }) {
 type Point = { x: number; y: number };
 const CENTER = 180;
 type Arm = 'left' | 'right' | 'mixed';
+const BALANCED_DAMAGE_LABELS: [string, string] = ['Left arm', 'Right arm'];
 const PATH_LABELS: Record<TraitId, [string, string, string?]> = {
   vigor: ['HP', 'Defense'], strength: ['Blunt Damage', 'Sharp Damage'],
   dexterity: ['Arrow Damage', 'Bolt Damage'], intelligence: ['Magic Damage', 'Elemental Damage'],
-  scorn: ['Status Effects', 'Curses'], endurance: ['Guard', 'Energy', 'Healing'],
+  scorn: ['Status Effects', 'Curses'], endurance: ['Guard', 'Utility', 'Healing'],
+};
+/** PATH LABELS: pooled boards read Left/Right arm; edge-arm boards name each arm's own damage. */
+const pathLabelsOf = (trait: TraitId, character: CharacterState): readonly (string | undefined)[] => {
+  const edgeArm = character.specificArms || (character.edgeArms && (trait === 'strength' || trait === 'dexterity'));
+  return character.balancedTraitBoard && !edgeArm && trait !== 'vigor' && trait !== 'endurance' ? BALANCED_DAMAGE_LABELS : PATH_LABELS[trait];
 };
 const JUNCTION = { x: CENTER, y: CENTER - 13 };
 const upperLeft = { x: 89, y: 94 };
@@ -125,7 +131,7 @@ const HybridHalves = ({ stats, showIcon }: { stats: readonly [Stat, Stat]; showI
 const SaveTraitsButton = ({ unsaved, onSave }: { unsaved: number; onSave: () => void }) => {
   const [isConfirming, setIsConfirming] = useState(false);
   const isAllSaved = unsaved === 0;
-  const points = unsaved + (unsaved === 1 ? ' point' : ' points');
+  const points = unsaved + (unsaved === 1 ? ' node' : ' nodes');
   return (
     <>
       <button type="button" className="cs-respec trait-save" data-pending={!isAllSaved && !isConfirming ? true : undefined} disabled={isAllSaved} onClick={() => setIsConfirming(true)}>
@@ -159,9 +165,10 @@ export const TraitSpiral = ({ trait, character, stats, onSetNode, onSaveTraits }
   const spiral = useRef<HTMLElement>(null);
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const detailsId = useId();
+  const armSplit = armSplitOf(character);
   const { nodes, curves } = useMemo(() => {
     const rewards = Array.from({ length: TRAIT_CAP }, (_, i) => {
-      const gains = traitNodeGains(trait, i + 1, character.legacyVigor, legacy);
+      const gains = traitNodeGains(trait, i + 1, character.legacyVigor, legacy, character.legacyRetainNodes, character.legacyEnduranceDraw, character.balancedTraitBoard, character.arcaneCharge, armSplit);
       return { id: i + 1, changes: stats.flatMap(stat => {
         const delta = gains[stat.key] ?? 0;
         return delta > 0 ? [{ ...stat, delta }] : [];
@@ -184,7 +191,7 @@ export const TraitSpiral = ({ trait, character, stats, onSetNode, onSaveTraits }
       return { ...node, hitSize: Math.min(32, nearest * 1.15) / 3.6 + 'cqw' };
     });
     return { nodes: nodes.map(node => ({ ...node, diameter: diameters[node.id - 1]! * scale / 3.6 + 'cqw' })), curves };
-  }, [trait, stats, character.legacyVigor, legacy]);
+  }, [trait, stats, character.legacyVigor, character.legacyRetainNodes, character.legacyEnduranceDraw, character.balancedTraitBoard, character.arcaneCharge, armSplit, legacy]);
   const nodeNames = useMemo(() => nameTraitNodes(nodes), [nodes]);
   const activeIndex = preview;
   const active = activeIndex === null ? undefined : nodes[activeIndex];
@@ -199,12 +206,14 @@ export const TraitSpiral = ({ trait, character, stats, onSetNode, onSaveTraits }
     return [1, ...arm.slice(0, arm.indexOf(id) + 1)].filter(step => !owned.has(step));
   };
   const available = traitPointsAvailable(character);
+  const costOf = (nodes: readonly number[]) => nodes.reduce((sum, node) => sum + traitNodeCost(character, trait, node), 0);
+  const pointsOf = (cost: number) => cost + (cost === 1 ? ' point' : ' points');
   // SAVED NODES: locked by Save traits, so they can't be refunded here.
   const isSaved = (id: number) => owned.has(id) && isTraitNodeSaved(character, trait, id);
   const action = (id: number) => {
     if (isSaved(id)) return 'Saved. Respec to change';
-    const count = planFor(id).length;
-    const points = count + (count === 1 ? ' point' : ' points');
+    const count = costOf(planFor(id));
+    const points = pointsOf(count);
     return owned.has(id) ? 'Refund ' + points : count > available ? 'Need ' + count + ' (' + available + ' free)' : 'Spend ' + points;
   };
   useEffect(() => {
@@ -264,7 +273,8 @@ export const TraitSpiral = ({ trait, character, stats, onSetNode, onSaveTraits }
         {(['left', 'right', 'mixed'] as const).map((arm, i) => {
           const path = arms[arm];
           if (!path.length) return null;
-          const label = legacy ? (['Left path', 'Right path', 'Hybrid path'] as const)[i] : PATH_LABELS[trait][i];
+          const paths = pathLabelsOf(trait, character);
+          const label = legacy ? (['Left path', 'Right path', 'Hybrid path'] as const)[i] : paths[i];
           const rank = path.filter(id => owned.has(id)).length;
           // The starting star is shared. Spend or refund it once, before/after any path nodes.
           const next = owned.has(1) ? path[rank] : 1;
@@ -272,7 +282,7 @@ export const TraitSpiral = ({ trait, character, stats, onSetNode, onSaveTraits }
           const change = (id: number, add: boolean) => {
             setPreview(null);
             onSetNode(id, add);
-            setReceipt(add ? 'Spent 1 point' : 'Refunded 1 point');
+            setReceipt((add ? 'Spent ' : 'Refunded ') + pointsOf(costOf([id])));
           };
           return <div key={arm} className="trait-compact-row">
             <strong>{label}</strong>
@@ -281,19 +291,19 @@ export const TraitSpiral = ({ trait, character, stats, onSetNode, onSaveTraits }
               onClick={() => { if (previous !== undefined) change(previous, false); }}>−</button>
             <span className="trait-compact-rank" aria-label={rank + ' of ' + path.length}>{rank}/{path.length}</span>
             <button type="button" aria-label={'Add ' + label + ' point'}
-              title={next === 1 ? 'Unlocks all paths in this trait' : undefined}
+              title={next === undefined ? undefined : pointsOf(costOf([next])) + (next === 1 ? ' to unlock the paths' : '')}
               disabled={next === undefined || !canSetTraitNode(character, trait, next, true)}
               onClick={() => { if (next !== undefined) change(next, true); }}>+</button>
           </div>;
         })}
-        {!owned.has(1) && <small>First point unlocks the paths.</small>}
+        {!owned.has(1) && <small>Spend {pointsOf(costOf([1]))} to unlock the paths.</small>}
       </div>
       <div className="trait-spiral-chart" data-two-paths={twoPaths ? trait : undefined} data-endurance={trait === 'endurance' && !legacy || undefined}>
         {twoPaths && <div className="trait-path-labels">
-          <span>{PATH_LABELS[trait][0]}</span>
-          <span>{PATH_LABELS[trait][1]}</span>
+          <span>{pathLabelsOf(trait, character)[0]}</span>
+          <span>{pathLabelsOf(trait, character)[1]}</span>
         </div>}
-        {trait === 'endurance' && !legacy && <div className="trait-endurance-labels"><span>Guard</span><span>Energy</span><span>Healing</span></div>}
+        {trait === 'endurance' && !legacy && <div className="trait-endurance-labels"><span>Guard</span><span>Utility</span><span>Healing</span></div>}
         <svg aria-hidden="true" viewBox="0 0 360 360">
           {curves.map(({ arm, path }) => <polyline key={arm} data-arm={arm} points={path} />)}
         </svg>
@@ -305,7 +315,8 @@ export const TraitSpiral = ({ trait, character, stats, onSetNode, onSaveTraits }
           const filled = owned.has(node.id);
           const steps = planFor(node.id);
           const saved = isSaved(node.id);
-          const blocked = saved || (!filled && steps.length > available);
+          const cost = costOf(steps);
+          const blocked = saved || (!filled && cost > available);
           const style: CSSProperties = { left: point.x / 3.6 + '%', top: point.y / 3.6 + '%', width: node.hitSize, height: node.hitSize };
           return <button key={node.id} type="button" ref={button => { refs.current[i] = button; }}
             className="trait-spiral-node" style={style} data-node-id={node.id} data-arm={node.arm} data-reward={gain?.key}
@@ -326,7 +337,7 @@ export const TraitSpiral = ({ trait, character, stats, onSetNode, onSaveTraits }
               }
               for (const id of steps) onSetNode(id, !filled);
               setPreview(null);
-              setReceipt((filled ? 'Refunded ' : 'Spent ') + steps.length + (steps.length === 1 ? ' point' : ' points'));
+              setReceipt((filled ? 'Refunded ' : 'Spent ') + pointsOf(cost));
             }}
             onKeyDown={event => browse(event, i)}>
             <span className={'trait-spiral-disc' + (gain ? ' stat-ink' : '')}
@@ -341,6 +352,7 @@ export const TraitSpiral = ({ trait, character, stats, onSetNode, onSaveTraits }
         })}
       </div>
       {active && portalHost && createPortal(<div ref={popover} id={detailsId} role="region" aria-label="Trait bonus" className="trait-spiral-inspect" data-trait-popover>
+        <span>{action(active.id)}</span>
         {active.changes.length ? active.changes.map(stat => <span key={stat.key}>{stat.label} <b>+{stat.delta}{stat.percent ? '%' : ''}</b></span>) : <span>No stat bonus</span>}
       </div>, portalHost)}
       <p className="trait-arm-hint" aria-live="polite">{receipt || <span className="trait-desktop-hint">Click a node to preview. Click it again to confirm.</span>}</p>

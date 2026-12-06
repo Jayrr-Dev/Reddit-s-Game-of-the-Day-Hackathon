@@ -1,5 +1,5 @@
 import { GoldAmount } from './GoldAmount';
-import { playSound, type Sound } from '../../lib/gameAudio';
+import { playQuestAccepted, playSound, type Sound } from '../../lib/gameAudio';
 import { useId, type ReactNode } from 'react';
 import type { CardId } from '../../../shared/game/cards';
 import { CardView } from './CardView';
@@ -10,19 +10,23 @@ import { TypedSpeechText } from '../ui/TypedSpeechText';
 import { ProgressiveImg } from '../ui/ProgressiveImage';
 import './encounterScene.css';
 import './encounterCenteredChoices.css';
+import { LegendaryText } from '../ui/LegendaryText';
 
-export function EncounterScene({ title, kicker = 'Encounter', art, offerCard, description, narration, result, children, fullBleed = false, choiceLayout, centerChoices = false, plainHeading = false }: {
-  title:string; kicker?:string; art:ReactNode; offerCard?:CardId | undefined; description?:ReactNode; narration?:ReactNode; result?:ReactNode; children?:ReactNode; fullBleed?: boolean; choiceLayout?: 'stack'; centerChoices?: boolean; plainHeading?: boolean;
+/**
+ * Every event's screen. Its reward (offerCard for a card, or any reward node)
+ * always sits above the kicker and title, the Card Cache layout, so events can't drift apart.
+ */
+export function EncounterScene({ title, kicker = 'Encounter', art, offerCard, reward, description, narration, result, children, fullBleed = false, choiceLayout, centerChoices = false, plainHeading = false, uiPosition }: {
+  title:string; kicker?:string; art:ReactNode; offerCard?:CardId | undefined; reward?:ReactNode; description?:ReactNode; narration?:ReactNode; result?:ReactNode; children?:ReactNode; fullBleed?: boolean; choiceLayout?: 'stack'; centerChoices?: boolean; plainHeading?: boolean; uiPosition?: 'left' | 'center' | 'right' | undefined;
 }) {
   const titleId = useId();
-  return <section className="encounter-scene" data-full-bleed={fullBleed || undefined} data-card-offer={offerCard ? '' : undefined} data-plain-heading={plainHeading || undefined} aria-labelledby={titleId}>
+  const rewardShown = offerCard ? <CardView cardId={offerCard} size="offer" isPreview /> : reward;
+  return <section className="encounter-scene" data-full-bleed={fullBleed || undefined} data-ui-position={uiPosition} data-card-offer={rewardShown ? '' : undefined} data-plain-heading={plainHeading || undefined} aria-labelledby={titleId}>
     <div className="encounter-illustration">{art}</div>
     <div className="encounter-side">
       <div className="encounter-copy">
-        {offerCard && <div className="encounter-reward-card" role="group" aria-label="Card offer">
-          <CardView cardId={offerCard} size="offer" isPreview />
-        </div>}
-        {kicker.trim() && <small>{kicker}</small>}
+        {rewardShown && <div className="encounter-reward-card" role="group" aria-label="Reward">{rewardShown}</div>}
+        {kicker.trim() && <small><LegendaryText text={kicker} /></small>}
         <h1 id={titleId}>{title}</h1>
         {description && <div className="encounter-description">{description}</div>}
       </div>
@@ -36,8 +40,8 @@ export function EncounterScene({ title, kicker = 'Encounter', art, offerCard, de
     </div>
   </section>;
 }
-export function EncounterImage({ src, alt = '', objectPosition }: {src:string;alt?:string;objectPosition?:string | undefined}) {
-  return <ProgressiveImg src={src} alt={alt} className="encounter-image" style={objectPosition ? { objectPosition } : undefined} />;
+export function EncounterImage({ src, alt = '', objectPosition, lighting }: {src:string;alt?:string;objectPosition?:string | undefined;lighting?:'dusk' | undefined}) {
+  return <ProgressiveImg src={src} alt={alt} className="encounter-image" style={objectPosition || lighting ? { objectPosition, ...(lighting === 'dusk' && { filter: 'brightness(.66) saturate(.76) hue-rotate(14deg)' }) } : undefined} />;
 }
 /** Use the same typed fade as the game's shop dialogue. */
 export function EncounterDialogue({ text }: { text: string }) {
@@ -53,7 +57,8 @@ export function EventActionCopy({ title, detail }: { title: ReactNode; detail: s
 }
 
 const INN_ACTION_CUES = {
-  campExplore: ['move', .96, .65],
+  // Sam's enemy footsteps, pitched lower so leaving the firelight doesn't sound like an enemy advancing.
+  campExplore: ['enemyStep', .8, .7],
   explore: ['innExplore', 1, .72],
   forge: ['forgeHammer', 1, .69],
   bucket: ['bucketSplash', 1, .82],
@@ -67,7 +72,7 @@ export function EncounterChoice({ label, detail, goldCost, icon, onClick, disabl
 }) {
   return <button type="button" className="encounter-choice" data-choice-icon data-own-sound={(questAccept || !!actionCue) || undefined}
     onClick={() => {
-      if (questAccept) playSound('buffMinor', 1.15, .64);
+      if (questAccept) playQuestAccepted();
       else if (actionCue) {
         const cue = INN_ACTION_CUES[actionCue];
         if (cue) playSound(cue[0], cue[1], cue[2]);

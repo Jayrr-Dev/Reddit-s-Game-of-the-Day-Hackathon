@@ -34,6 +34,7 @@ export type GlyphName =
   | 'longrangeArrow'
   | 'buffUp'
   | 'ruleX'
+  | 'ruleIf'
   | 'ruleThen'
   | 'backstepDown'
   | 'enchantRune'
@@ -60,6 +61,7 @@ export type GlyphName =
   | 'ghost'
   | 'cards'
   | 'cardReturn'
+  | 'quiver'
   | 'rippedCard'
   | 'cardBurn'
   | 'battleAxe'
@@ -71,6 +73,7 @@ export type GlyphName =
   | 'crackedShield'
   | 'heartbeat'
   | 'breastplate'
+  | 'bag'
   | 'dagger'
   | 'hammer'
   | 'dodging'
@@ -78,7 +81,10 @@ export type GlyphName =
   | 'speaker'
   | 'close'
   | 'book'
-  | 'trash';
+  | 'trash'
+  | 'taunt'
+  | 'stun'
+  | 'heavyWeight';
 
 export type GlyphProps = {
   name: GlyphName;
@@ -105,7 +111,20 @@ const FatigueOrb = ({ className }: Pick<GlyphProps, 'className'>) => {
 };
 
 /** Renders one icon from the set, filled with the current text colour. */
-export const Glyph = ({ name, className = 'size-4' }: GlyphProps) => name === 'regretTome' ? (
+export const Glyph = ({ name, className = 'size-4' }: GlyphProps) => name === 'heavyWeight' ? (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true" data-glyph="heavyWeight">
+    <circle cx="12" cy="5.1" r="2.8" fill="none" stroke="currentColor" strokeWidth="1.6" />
+    <path d="M6.2 7.4h11.6a1 1 0 0 1 .95.7l4.1 12.55A.9.9 0 0 1 22 21.8H2a.9.9 0 0 1-.86-1.15L5.25 8.1a1 1 0 0 1 .95-.7Z" fill="currentColor" />
+  </svg>
+) : name === 'stun' ? (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true" data-glyph="stun">
+    <path d="m12 4 1.65 4.45L18 10l-4.35 1.55L12 16l-1.65-4.45L6 10l4.35-1.55L12 4ZM5 3l.6 1.7L7.3 5.3l-1.7.6L5 7.6l-.6-1.7-1.7-.6 1.7-.6L5 3Zm14 11 .75 2.25L22 17l-2.25.75L19 20l-.75-2.25L16 17l2.25-.75L19 14ZM6 15l.7 2.3L9 18l-2.3.7L6 21l-.7-2.3L3 18l2.3-.7L6 15Z" fill="currentColor" />
+  </svg>
+) : name === 'taunt' ? (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true" data-glyph="taunt">
+    <path d="M4 4h4L7 15H5zm6 0h4l-1 11h-2zm6 0h4l-1 11h-2zM4.5 17h3v3h-3zm6 0h3v3h-3zm6 0h3v3h-3z" fill="currentColor" />
+  </svg>
+) : name === 'regretTome' ? (
     <svg viewBox="0 0 48 48" className={className} aria-hidden="true" data-glyph="regretTome"
       strokeLinejoin="round" strokeLinecap="round">
       <g transform="rotate(-12 24 24)">
@@ -133,6 +152,11 @@ export const Glyph = ({ name, className = 'size-4' }: GlyphProps) => name === 'r
   <svg viewBox="0 0 24 24" className={className} aria-hidden="true"
     fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round">
     <path d="m6 6 12 12M18 6 6 18" />
+  </svg>
+) : name === 'ruleIf' ? (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true" data-glyph="ruleIf"
+    fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="square" strokeLinejoin="round">
+    <path d="M3.5 5.5h6m-3 0v13m-3 0h6m5 0v-13h7m-7 6h5.5" />
   </svg>
 ) : name === 'ruleThen' ? (
   <svg viewBox="0 0 24 24" className={className} aria-hidden="true" data-glyph="ruleThen"

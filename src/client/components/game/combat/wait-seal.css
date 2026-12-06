@@ -40,3 +40,91 @@
 .dueling-table [data-wait-slot] > [data-card-size],
 .dueling-table [data-wait-release] > [data-card-size],
 .dueling-table [data-dragged-card]:has([data-wait-seal]) > [data-card-size] { animation: none; }
+
+/* WAIT HOURGLASS: white glass, element-tinted sand, a bold count on top. */
+.wait-hourglass-svg {
+  fill: #fff;
+  stroke: #10131a;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 6px rgb(255 255 255 / 55%)) drop-shadow(0 2px 3px rgb(0 0 0 / 60%));
+}
+.wait-hourglass-glass { fill: rgb(255 255 255 / 88%); }
+.wait-hourglass-sand { fill: var(--wait-seal-color); stroke: none; opacity: .75; }
+[data-wait-hourglass-count] {
+  font-size: clamp(18px, 3em, 40px);
+  color: #fff;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 4px #10131a;
+}
+
+/* Releasing: the hourglass flips once and fades as the spell fires. */
+[data-wait-spinning-up] [data-wait-hourglass] {
+  animation: wait-hourglass-flip var(--wait-spin-ms) cubic-bezier(.52,.01,.89,.53) forwards;
+}
+@keyframes wait-hourglass-flip {
+  0% { transform: rotate(0) scale(1); }
+  72% { transform: rotate(180deg) scale(1.1); opacity: 1; }
+  100% { transform: rotate(180deg) scale(1.3); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-wait-spinning-up] [data-wait-hourglass] { animation: none; }
+}
+
+/* CHANNEL: the turns left sit in the middle of the magic circle. */
+[data-channel-count] {
+  font-size: clamp(18px, 3em, 40px);
+  color: #fff;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 4px #10131a;
+}
+[data-wait-spinning-up] [data-channel-count] { opacity: 0; transition: opacity .2s; }
+[data-channel-count] { transition: opacity .15s; }
+/* The spell's Damage with the Magic icon: plain black when first cast,
+   then big and green once Channel boosts it. */
+[data-channel-bonus] .channel-damage-number { color: #111; paint-order: stroke fill; -webkit-text-stroke: 2px #000; }
+[data-channel-bonus] .channel-damage-icon { filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000); }
+[data-channel-bonus][data-boosted] .channel-damage-number {
+  color: #7dff8a;
+  -webkit-text-stroke: 4px #000;
+  text-shadow: 0 0 8px rgb(80 255 110 / 70%);
+}
+/* HOVER SWAP: hovering trades the full-Channel Damage for this turn's normal Damage. */
+[data-channel-now] { display: none; }
+[data-channel-now] .channel-damage-number { color: #fff; paint-order: stroke fill; -webkit-text-stroke: 4px #000; }
+[data-channel-now] .channel-damage-icon { filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000); }
+
+/* HOVER TO READ: a sealed card's art and numbers show through while hovered. */
+.wait-seal-overlay { transition: background-color .15s; }
+.wait-seal-overlay > :not(button) { transition: opacity .15s; }
+@media (hover: hover) {
+  [data-wait-slot]:hover { z-index: 1; }
+  [data-wait-slot]:hover .wait-seal-overlay { background-color: transparent; }
+  [data-wait-slot]:hover .wait-seal-overlay > :not(button):not(.channel-readout),
+  [data-wait-slot]:hover [data-channel-count] { opacity: .12; }
+  [data-wait-slot]:hover [data-channel-bonus] { display: none; }
+  [data-wait-slot]:hover [data-channel-now] { display: inline-flex; }
+}
+
+/* A dark Channel circle keeps a pale rim and a red ember glow so it reads on any card art. */
+.channel-circle { filter: drop-shadow(0 0 1.5px rgb(255 255 255 / 85%)) drop-shadow(0 0 5px rgb(255 90 90 / 45%)); }
+
+/* UNSTABLE CHANNEL (+75%): the circle trembles as if it could burst.
+   Uses `translate`, so it stacks with the seal's own transform animations. */
+[data-channel-unstable] .channel-circle { animation: channel-unstable-shake .22s steps(2, jump-none) infinite; }
+@keyframes channel-unstable-shake {
+  0% { translate: 0 0; }
+  20% { translate: -1.5px 1px; }
+  40% { translate: 1.5px -1px; }
+  60% { translate: -1px -1.5px; }
+  80% { translate: 1px 1.5px; }
+  100% { translate: 0 0; }
+}
+@media (prefers-reduced-motion: reduce) { [data-channel-unstable] .channel-circle { animation: none; } }
+
+/* Spirit Bomb grows each turn. The luminous ring only appears on full release. */
+.wait-seal-overlay > [data-spirit-bomb-seal] { transition: opacity .15s, scale .22s ease-out; }
+[data-spirit-bomb-ready] { box-shadow: 0 0 16px 2px #a0f4ff, inset 0 0 16px #a0f4ff; }
+@media (prefers-reduced-motion: reduce) {
+  .wait-seal-overlay > [data-spirit-bomb-seal] { transition: none; }
+}

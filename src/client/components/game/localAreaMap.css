@@ -372,3 +372,16 @@
 
 /* Scale the encounter sprite only; keep its baseline, label and node position. */
 .local-area-pin-icon > .local-fight-art { transform: scale(1.5); transform-origin: center bottom; }
+
+/* --- REACHABLE STOPS ---
+   Matches the world map: the stops the player can move to next get a soft blue glow on
+   their icon, later stops sit slightly back, and roads stay plain. */
+.local-area-map[data-route-focus] :is(.local-area-pin, .local-area-door-button, .village-route-terminal):not([data-reachable]) {
+  opacity: .7;
+}
+.local-area-map[data-route-focus] :is(.local-area-pin, .local-area-door-button):not([data-reachable]):is(:hover, :focus-visible, [aria-pressed='true'], [aria-expanded='true']) {
+  opacity: 1;
+}
+.local-area-map[data-route-focus] :is(.local-area-pin, .local-area-door-button)[data-reachable] :is(.area-stop-landmark, .local-area-pin-icon, .local-area-door-icon, .village-stop-art, .atlas-landmark) {
+  filter: drop-shadow(0 0 5px #4f8fe0) drop-shadow(0 0 10px #4f8fe0aa);
+}

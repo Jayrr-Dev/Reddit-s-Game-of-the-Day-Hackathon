@@ -1,0 +1,26 @@
+/* --- SIN BREATHING (title screen) --- */
+/*
+ * A very subtle idle on the six Sin silhouettes only: a slight rise of the
+ * chest (scaleY) with a hair of sway. The group's origin is the Sin's feet,
+ * so they stay planted on the ridge. Timing comes from per-Sin CSS vars.
+ */
+.title-sin-breath {
+  transform-origin: 0 0;
+  animation: title-sin-breath var(--breath-speed, 5s) ease-in-out
+    var(--breath-delay, 0s) infinite alternate;
+}
+
+@keyframes title-sin-breath {
+  from {
+    transform: scaleY(1) rotate(-0.35deg);
+  }
+  to {
+    transform: scaleY(1.018) rotate(0.35deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .title-sin-breath {
+    animation: none;
+  }
+}

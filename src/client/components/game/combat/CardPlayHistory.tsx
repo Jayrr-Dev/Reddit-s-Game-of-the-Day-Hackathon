@@ -1,8 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { getCard } from '../../../../shared/game/cards';
 import { getHero } from '../../../../shared/game/heroes';
+import { historyThumbnails } from '../../../../shared/game/combatHistory';
 import type { CombatHistoryRecord, TrainingTurnDamage } from '../../../../shared/game/types';
-import { CARD_LOOK, ELEMENT_LOOK, MOVEMENT_LOOK, STATUS_LOOK } from '../../../content/visuals';
+import { CARD_LOOK, ELEMENT_LOOK, MOVEMENT_LOOK } from '../../../content/visuals';
 import { Glyph } from '../../ui/Glyph';
 import { CardView, MovementCard } from '../CardView';
 
@@ -16,7 +17,9 @@ const updateScrollFade = (list: HTMLOListElement) => {
 };
 
 /** Keep played artwork at the battlefield edge; inspect a play without leaving combat. */
-export const CardPlayHistory = ({ entries, damage }: { entries: readonly CombatHistoryRecord[]; damage?: DamageHistory | undefined }) => {
+export const CardPlayHistory = ({ entries: records, damage }: { entries: readonly CombatHistoryRecord[]; damage?: DamageHistory | undefined }) => {
+  // One thumbnail per play, each card carrying its total damage (see historyThumbnails).
+  const entries = useMemo(() => historyThumbnails(records), [records]);
   const hasDamage = !!damage;
   const root = useRef<HTMLElement>(null);
   const listRef = useRef<HTMLOListElement>(null);
@@ -86,8 +89,7 @@ export const CardPlayHistory = ({ entries, damage }: { entries: readonly CombatH
           const move = 'move' in played ? played.move : undefined;
           const enemy = 'heroId' in played ? played : null;
           const type = enemy?.attackType ?? card?.type ?? 'movement';
-          const event = 'event' in played ? played : null;
-          const name = 'event' in played ? played.subject + ', ' + played.detail : 'heroId' in played ? getHero(played.heroId).name + ', ' + played.attackName
+          const name = 'heroId' in played ? getHero(played.heroId).name + ', ' + played.attackName
             : 'move' in played ? MOVEMENT_LOOK[played.move].label : getCard(played.cardId).name;
           const look = CARD_LOOK[type];
           const boss = enemy && getHero(enemy.heroId);
@@ -96,27 +98,23 @@ export const CardPlayHistory = ({ entries, damage }: { entries: readonly CombatH
               .find(known => known.name === enemy.attackName)?.element
             : undefined);
           const elementLook = element ? ELEMENT_LOOK[element] : undefined;
-          const statusLook = event?.status ? STATUS_LOOK[event.status] : undefined;
-          const eventGlyph = event ? statusLook?.glyph ??
-            (event.event === 'dodge' ? 'dodging' : event.event === 'death' ? 'skull' : event.event === 'heal' ? 'heart' : event.event === 'guard' ? 'shield' : 'march')
-            : undefined;
-          const glyph = eventGlyph ?? elementLook?.glyph ?? (move ? MOVEMENT_LOOK[move].glyph : look.glyph);
+          const glyph = elementLook?.glyph ?? (move ? MOVEMENT_LOOK[move].glyph : look.glyph);
           return (
             <li key={index}>
               <button type="button" className="history-thumbnail"
-                data-event={event?.event} data-enemy-attack={enemy ? true : undefined} data-card-type={enemy || event ? undefined : type} data-card-id={'cardId' in played ? played.cardId : undefined} data-move={move}
+                data-enemy-attack={enemy ? true : undefined} data-card-type={enemy ? undefined : type} data-card-id={'cardId' in played ? played.cardId : undefined} data-move={move}
                 data-history-element={element}
                 aria-label={`${name}, turn ${played.turn}`}
                 aria-expanded={selected?.index === index}
-                style={{ borderColor: enemy || event?.event === 'dodge' || event?.event === 'hexDamage' ? undefined : elementLook?.energy ?? look.glowVar }}
+                style={{ borderColor: enemy ? undefined : elementLook?.energy ?? look.glowVar }}
                 onPointerEnter={event => { if (event.pointerType === 'mouse') inspect(index, event.currentTarget); }}
                 onFocus={event => inspect(index, event.currentTarget)}
                 onClick={event => {
                   if (pinned === index) close();
                   else { inspect(index, event.currentTarget); setPinned(index); }
                 }}>
-                <Glyph name={glyph} className={`size-4 ${elementLook?.toneClass ?? statusLook?.toneClass ?? ""}`} />
-                {event?.event === 'hexDamage' && <b className="history-hex-damage" aria-hidden="true">{event.damage}</b>}
+                <Glyph name={glyph} className={`size-4 ${elementLook?.toneClass ?? ""}`} />
+                {'cardId' in played && played.damage !== undefined && <b className="history-hex-damage" aria-hidden="true">{played.damage}</b>}
               </button>
             </li>
           );
@@ -124,7 +122,7 @@ export const CardPlayHistory = ({ entries, damage }: { entries: readonly CombatH
       </ol>
       {entry && selected && (
         <div className="history-preview" style={{ top: `clamp(0px, ${selected.top}px, max(0px, 100% - var(--table-card-height) - 28px))` }}>
-          {'event' in entry ? <div className="history-enemy-detail"><header><span>{entry.subject}</span><small>Turn {entry.turn}</small></header><strong>{entry.detail}</strong></div> : 'heroId' in entry ? (
+          {'heroId' in entry ? (
             <div className="history-enemy-detail">
               <header><span>{getHero(entry.heroId).name}</span><small>Turn {entry.turn}</small></header>
               <strong>{entry.attackName}</strong>
@@ -136,7 +134,7 @@ export const CardPlayHistory = ({ entries, damage }: { entries: readonly CombatH
             ? <MovementCard move={entry.move} cost={entry.cost} disabled={false} blockReason={null} onPlay={() => {}} />
             : <CardView cardId={entry.cardId} paidCost={entry.cost} imbues={entry.imbues ?? []}
                 usesSpent={entry.usesSpent ?? 0} size="fan" />}
-          {!('heroId' in entry) && !('event' in entry) && <small>Turn {entry.turn}</small>}
+          {!('heroId' in entry) && <small>Turn {entry.turn}{'lastingPulse' in entry && entry.lastingPulse && ' · Lasting'}{'damage' in entry && entry.damage !== undefined && <> · <b className="history-card-damage">{entry.damage} damage</b></>}</small>}
         </div>
       )}
     </aside>

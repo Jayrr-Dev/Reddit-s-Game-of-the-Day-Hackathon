@@ -30,6 +30,7 @@ import { createPortal } from 'react-dom';
 import { Glyph } from './Glyph';
 import { RichText, type BoostedNumber } from './RichText';
 import { lookOfTerm } from '../../content/glossaryLooks';
+import { isCurseKeyword } from '../../../shared/game/describe';
 import type { Look } from '../../content/visuals';
 import {
   placeFloating,
@@ -145,6 +146,8 @@ const TooltipLabel = ({
           <RichText text={content.description} boostedNumber={content.boostedNumber} />
         </div>
       )}
+      {/* CURSE TAG: a curse keyword is marked Curse, in red, at the bottom right */}
+      {isCurseKeyword(content.title) && <p className="mt-0.5 text-right text-[10px] font-bold uppercase tracking-wide text-blood">Curse</p>}
       {content.action && <button type="button" className="mt-2 min-h-8 w-full rounded border border-edge bg-surface px-2 text-xs font-bold text-ink hover:text-accent focus-visible:outline focus-visible:outline-accent"
         onClick={content.action.onSelect}>{content.action.label}</button>}
     </div>
@@ -201,6 +204,7 @@ export const Tooltip = ({
   isInline = false,
   opensOn = 'hover',
   gap = TRIGGER_GAP,
+  triggerClassName = '',
 }: {
   content: TooltipContent;
   children: ReactNode;
@@ -213,6 +217,8 @@ export const Tooltip = ({
   opensOn?: 'hover' | 'click';
   /** Space between the label and the trigger (px). */
   gap?: number;
+  /** Extra classes for the trigger box (e.g. to cover a whole card). */
+  triggerClassName?: string;
 }) => {
   const keyboardAccess = useContext(TooltipKeyboardAccess);
   const [placement, setPlacement] = useState<Placement | null>(null);
@@ -320,7 +326,7 @@ export const Tooltip = ({
           onKeyDown: (event: ReactKeyboardEvent) => { if (event.key === 'Escape') { event.stopPropagation(); hide(); } },
         } : {})}
         onContextMenu={(event) => event.preventDefault()}
-        className={`pointer-events-auto ${isInline ? 'inline' : 'inline-flex'}`}
+        className={`pointer-events-auto ${isInline ? 'inline' : 'inline-flex'} ${triggerClassName}`}
       >
         {children}
       </span>

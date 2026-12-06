@@ -1,0 +1,43 @@
+// ===================================================================
+// LEADERBOARD TABS
+// Today's two boards in one sheet: Daily Run (waves cleared) and Story
+// Mode (points). Daily Run opens first because every player can play it;
+// the Story tab only shows when Story Mode is open to this viewer.
+// ===================================================================
+
+import { useState } from 'react';
+import { LEADERBOARD_SIZE } from '../../../shared/constants/game';
+import type { LeaderboardBoard, LeaderboardEntry } from '../../../shared/types/api';
+import { LeaderboardList } from '../LeaderboardList';
+import { TabBar } from '../ui/TabBar';
+
+// --- TYPES ---
+export type LeaderboardTabsProps = {
+  storyEntries: LeaderboardEntry[];
+  dailyRunEntries: LeaderboardEntry[];
+  currentUsername: string | null;
+  showStory: boolean;
+};
+
+// --- CONSTANTS ---
+const BOARD_IDS: readonly LeaderboardBoard[] = ['dailyRun', 'story'];
+const BOARD_LABELS: Readonly<Record<LeaderboardBoard, string>> = { dailyRun: 'Daily Run', story: 'Story Mode' };
+const SCORE_LABELS: Readonly<Record<LeaderboardBoard, string>> = { dailyRun: 'Waves', story: 'Points' };
+
+// --- COMPONENT ---
+/** Renders the tab row (when both boards apply) and the chosen board. */
+export const LeaderboardTabs = ({ storyEntries, dailyRunEntries, currentUsername, showStory }: LeaderboardTabsProps) => {
+  const [board, setBoard] = useState<LeaderboardBoard>('dailyRun');
+  const shown = showStory ? board : 'dailyRun';
+  return (
+    <>
+      {showStory && <TabBar ids={BOARD_IDS} labels={BOARD_LABELS} tab={shown} onTab={setBoard} className="leaderboard-tabs" />}
+      <LeaderboardList
+        entries={shown === 'story' ? storyEntries : dailyRunEntries}
+        limit={LEADERBOARD_SIZE}
+        currentUsername={currentUsername}
+        scoreLabel={SCORE_LABELS[shown]}
+      />
+    </>
+  );
+};

@@ -1,7 +1,7 @@
 import { useWaysideInnAudio } from '../../../lib/mapAudio';
 // --- DEV EVENTS TAB ---
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { hellGiftOffers, pickHellHost, type HellArtifactId } from '../../../../shared/game/hellArtifacts';
+import { hellGiftOffers, legendaryGiftTollOf, pickHellHost, type HellArtifactId } from '../../../../shared/game/hellArtifacts';
 import { HellGiftScene } from '../HellGiftScene';
 import ruins from '../../../assets/terrain/ancient-ruins.webp';
 import forge from '../../../assets/terrain/blacksmith-interior.webp';
@@ -40,7 +40,7 @@ import { EventRuleText } from '../EventRuleText';
 import { EncounterChoice, EncounterDialogue, EncounterImage, EncounterScene } from '../EncounterScene';
 import hellFallArt from '../../../assets/terrain/event-plates/fall-back-to-hell.webp';
 import { FallToHellPreview } from './FallToHellPreview';
-import { BENNY_FROSTBOUND_LEAVE_RESULT, BENNY_FROSTBOUND_TAKE_RESULT, BENNY_WELL_RESULT, BennyWellReward, InnIllustration, RoomEncounter } from '../VillageInterior';
+import { BENNY_FROSTBOUND_LEAVE_RESULT, BENNY_FROSTBOUND_TAKE_RESULT, BENNY_WELL_RESULT, InnIllustration, RoomEncounter } from '../VillageInterior';
 import { playAcquisitionSound } from '../../../lib/acquisitionAudio';
 import { CampfireIllustration } from '../CampfireIllustration';
 import { SectionHeading } from '../SectionHeading';
@@ -50,7 +50,9 @@ import { currentStoryStockPrices, isWorldStockMerchant, rollRoamingSlothStock, r
 import { hashSeed } from '../../../../shared/game/rng';
 import { HELL_HOSTS, sinFromRoomArt } from '../../../content/sinScenes';
 import { useSinOpeningAmbience } from '../../../lib/sinOpeningAmbience';
-import { LIVE_DEV_EVENTS, UNRELEASED_DEV_EVENTS, EVENT_RARITIES, EVENT_TYPES, EVENT_TYPE_COPY, isEventDraft, type DevEvent } from './devEvents';
+import { LIVE_DEV_EVENTS, UNRELEASED_DEV_EVENTS, EVENT_TYPE_COPY, isEventDraft, type DevEvent } from './devEvents';
+import { CORRUPTED_EVENTS, devEventSectionOf, groupDevEventsBySection } from './devEventSections';
+import { DEV_EVENT_RARITY_ORDER, orderDevEventsByRarity } from './devEventOrder';
 import { EventDemoThumb, EventMiniGame, type EventDemo } from './EventMiniGame';
 import { EventIcon } from './EventIcon';
 import { WishingWellDemo, DireCoinflipDemo } from './FortuneEventDemos';
@@ -88,6 +90,7 @@ import { RestStashDialog } from '../RestStashDialog';
 import { RestSiteChoiceIcon } from '../RestSiteChoiceIcon';
 import { villainChoiceOutcome } from './eventReviewDrafts';
 import './eventLibrary.css';
+import { LegendaryText } from '../../ui/LegendaryText';
 
 const ROLL_REGIONS = [...new Set(UNRELEASED_DEV_EVENTS.flatMap(event =>
   isEventDraft(event.id) && event.type === 'Region' && event.location ? [event.location] : []))];
@@ -196,7 +199,8 @@ function EventArt({ event, tile=false }: { event: DevEvent; tile?: boolean }) {
   const sin = sinFromRoomArt(event.art);
   if (sin) return <SinRoomArt sin={sin} tile={tile}/>;
   const src = plate ?? ART[event.art] ?? event.art;
-  return tile ? <ProgressiveImg src={src} alt="" loading="lazy" decoding="async"/> : <EncounterImage src={src}/>;
+  // Keep catalogue tiles natively lazy: ProgressiveImg starts its own full-image request.
+  return tile ? <img src={src} alt="" loading="lazy" decoding="async"/> : <EncounterImage src={src}/>;
 }
 
 /** Preview choices explain their outcomes without changing a game, unlock, or save. */
@@ -280,17 +284,16 @@ function EventPreview({ event, onClose, review }: { event: DevEvent; onClose: ()
         ? 'The branches go still. A blade catches the firelight.' : 'A weathered road marker bears a fresh carving.'}>
       <EncounterChoice label="Back to camp" detail="Follow the firelight back." disabled={explorationFade.busy} onClick={() => setExploration(undefined)}/>
     </EncounterScene> : host ? <HellGiftScene key={host.id} host={host} sceneSeed={previewSeed}
-      offers={hellGiftOffers(previewSeed, [], [], true, true, true, true, true, true, true, true)}
-      themed standalone legendaryDrawTrade selected={selectedGift} onSelect={setSelectedGift}
+      offers={hellGiftOffers(previewSeed, [], [], true, true, true, true, true, true, true, true, true)}
+      themed standalone legendaryTollOf={id => legendaryGiftTollOf(id, previewSeed)} selected={selectedGift} onSelect={setSelectedGift}
       onAccept={() => onClose()} /> : merchant && previewStock ? <SinShop merchant={merchant} title={event.title}
       preview roaming={merchant === 'sloth'} art={<SinRoomArt sin={merchant} roaming={merchant === 'sloth'}/>}
       offers={previewStock} {...(dialogue && { greeting: dialogue })}/> : <EncounterScene title={drinkQuest?.title ?? event.title} kicker={drinkQuest?.host.name ?? (event.id === 'village-0' || event.id === 'campfire' ? '' : event.rarity)} plainHeading={event.id === 'campfire'}
       {...(!drinkQuest && (event.id === 'village-0' || event.id === 'campfire') && { choiceLayout: 'stack' as const })}
       centerChoices={wellBenny || event.id === 'frostbound-benny'}
-      art={<EventArt event={event}/>} offerCard={wellBenny || event.id === 'frostbound-benny' || event.id === 'hollow-watch' ? undefined : event.curio?.room.fixedCard} description={innRested ? <p>{INN_RESTED_FLAVOR}</p> : drinkQuest ? <EncounterDialogue text={drinkQuest.line}/> : dialogue ? <EncounterDialogue text={dialogue}/> : <p>{drinkFlavor ?? event.description}</p>}
+      art={<EventArt event={event}/>} offerCard={bennyPrize ?? (wellBenny || event.id === 'frostbound-benny' || event.id === 'hollow-watch' ? undefined : event.curio?.room.fixedCard)} description={innRested ? <p>{INN_RESTED_FLAVOR}</p> : drinkQuest ? <EncounterDialogue text={drinkQuest.line}/> : dialogue ? <EncounterDialogue text={dialogue}/> : <p>{drinkFlavor ?? event.description}</p>}
       narration={!bennyEvent && result && <EventRuleText text={result}/> }>
       {gainPop && <EventGainOverlay key={gainPop.number} kind={gainPop.kind} amount={gainPop.amount}/>}
-      {bennyPrize && <BennyWellReward card={bennyPrize}/>}
       {innRested || bennyPrize ? <EncounterChoice label="Leave" detail={bennyPrize ? "Leave the well behind." : "Leave the hearth behind."} onClick={onClose} autoFocus/> : choices.map((choice, index) => <EncounterChoice key={choice.label} label={choice.label}
           actionCue={wellBenny && index === 0 ? 'bucket' : (event.id === 'village-0' || event.id === 'campfire') && !drinkQuest
             ? choice.label === 'Explore' ? (event.id === 'campfire' ? 'campExplore' : 'explore') : choice.label === 'Drink' ? 'drink' : choice.label === 'Manage stash' ? 'stash' : undefined : undefined} detail={choice.detail} disabled={explorationFade.busy}
@@ -426,7 +429,7 @@ export function EventTile({ event, reviewTag = false }: { event: DevEvent; revie
     <span className="dev-event-thumb" aria-hidden="true"><EventArt event={event} tile/>
       <EventIcon eventId={event.id}/>
     </span>
-    <span className="dev-event-card-copy"><span className="dev-event-rarity" data-tier={event.rarity}>{event.rarity}{reviewTag && isEventDraft(event.id) && ' · Draft'}</span>
+    <span className="dev-event-card-copy"><span className="dev-event-rarity" data-tier={event.rarity}><LegendaryText text={event.rarity} />{reviewTag && isEventDraft(event.id) && ' · Draft'}</span>
       <strong>{event.title}</strong>
       {event.location && <small>{event.location}</small>}
     </span>
@@ -455,10 +458,8 @@ function restoreApprovals(): Set<string> {
 }
 
 function orderedPreviewEntries(rows: readonly DevEvent[], demos: readonly { id: DemoId }[]): PreviewEntry[] {
-  const events = EVENT_TYPES.flatMap(type => {
-    const group = rows.filter(row => row.type === type);
-    return type === 'Region' ? regionalEventGroups(group).flatMap(region => region.events) : group;
-  });
+  const events = groupDevEventsBySection(rows).flatMap(({ type, group }) =>
+    type === 'Region' ? regionalEventGroups(group).flatMap(region => region.events) : group);
   const entries: PreviewEntry[] = [...demos.map(({ id }) => ({ demo: id })), ...events.map(event => ({ event }))];
   return [...new Map(entries.map(entry => [previewKey(entry), entry])).values()];
 }
@@ -469,7 +470,7 @@ function EventCounts({ scope }: { scope: string }) {
   const row = eventCountTargets.find(entry => entry.scope === scope);
   if (!row) return null;
   return <span className="dev-event-inline-counts" aria-label="Live events by rarity">
-    {row.tiers.toReversed().map(({ rarity, target, live, draft }) => {
+    {row.tiers.map(({ rarity, target, live, draft }) => {
       const label = rarity + ': ' + live + ' of ' + target + ' live' + (draft ? ', ' + draft + ' draft' + (draft === 1 ? '' : 's') : '');
       return <span className="dev-event-rarity" key={rarity} data-tier={rarity} title={label} role="img" aria-label={label}>
         <span aria-hidden="true">▲ {live}/{target}</span>
@@ -490,13 +491,14 @@ export function EventLibrary() {
   const [resetCount, setResetCount] = useState(0);
   const needle = query.trim().toLowerCase();
   const notLive = status === 'not-live';
-  const rows = (notLive ? UNRELEASED_DEV_EVENTS : LIVE_DEV_EVENTS).flatMap(bennyPreviewVariants).filter(event => (tier === 'All' || event.rarity === tier)
-    && [event.title,event.character,event.location,event.type].some(value => value?.toLowerCase().includes(needle)));
+  const catalog = orderDevEventsByRarity((notLive ? UNRELEASED_DEV_EVENTS : LIVE_DEV_EVENTS).flatMap(bennyPreviewVariants));
+  const rows = catalog.filter(event => (tier === 'All' || event.rarity === tier)
+    && [event.title,event.character,event.location,event.type,devEventSectionOf(event)].some(value => value?.toLowerCase().includes(needle)));
   const demos = notLive && tier === 'All' ? DEMOS.filter(entry => entry.title.toLowerCase().includes(needle)) : [];
   const current: PreviewEntry | undefined = demo ? { demo } : active ? { event: active } : undefined;
   if (current) {
     const matching = orderedPreviewEntries(rows, demos);
-    const full = orderedPreviewEntries((notLive ? UNRELEASED_DEV_EVENTS : LIVE_DEV_EVENTS).flatMap(bennyPreviewVariants), notLive ? DEMOS : []);
+    const full = orderedPreviewEntries(catalog, notLive ? DEMOS : []);
     const key = previewKey(current);
     const queue = matching.length > 1 && matching.some(entry => previewKey(entry) === key) ? matching : full;
     const index = queue.findIndex(entry => previewKey(entry) === key);
@@ -537,7 +539,7 @@ export function EventLibrary() {
       <div className="dev-event-filters">
         <label>Search events<input value={query} onChange={event => setQuery(event.currentTarget.value)} placeholder="Title, character, or location"/></label>
         <label>Rarity<select value={tier} onChange={event => setTier(event.currentTarget.value)}>
-          {['All', ...EVENT_RARITIES].map(value => <option key={value}>{value}</option>)}
+          {['All', ...DEV_EVENT_RARITY_ORDER].map(value => <option key={value}>{value}</option>)}
         </select></label>
       </div>
     </header>
@@ -546,19 +548,18 @@ export function EventLibrary() {
       <SectionHeading>Playable demos</SectionHeading>
       <ul>{demos.map(entry => <li key={entry.id}>
         <button type="button" aria-label={'Play ' + entry.title} onClick={() => setDemo(entry.id)}>
-          <span className="dev-event-thumb">{prototypeFor(entry.id) ? <ProgressiveImg src={prototypeFor(entry.id)!.art} alt="" loading="lazy"/> : <EventDemoThumb kind={entry.id as EventDemo}/>}</span>
+          <span className="dev-event-thumb">{prototypeFor(entry.id) ? <img src={prototypeFor(entry.id)!.art} alt="" loading="lazy" decoding="async"/> : <EventDemoThumb kind={entry.id as EventDemo}/>}</span>
           <span className="dev-event-card-copy"><span className="dev-event-rarity">{prototypeFor(entry.id) ? 'Prototype' : 'Free demo'}</span><strong>{entry.title}</strong></span>
         </button>
       </li>)}</ul>
     </section>}
     {rows.length === 0 && demos.length === 0 && <p>No events match those filters.</p>}
-    {EVENT_TYPES.map(type => {
-      const group = rows.filter(event => event.type === type);
-      if (!group.length) return null;
-      return <section key={type} className="dev-event-group" aria-label={type + ' events'}>
+    {groupDevEventsBySection(rows).map(({ type, group }) => {
+      const corrupted = type === CORRUPTED_EVENTS;
+      return <section key={type} className="dev-event-group" aria-label={corrupted ? type : type + ' events'}>
         {type === 'Global' ? <div className="dev-event-count-heading"><SectionHeading>Global</SectionHeading><EventCounts scope="Global"/></div>
           : <SectionHeading>{type} ({group.length})</SectionHeading>}
-        <p>{EVENT_TYPE_COPY[type]}</p>
+        <p>{type === CORRUPTED_EVENTS ? 'Fiery Corruption discoveries and their triggered encounters.' : EVENT_TYPE_COPY[type]}</p>
         {type === 'Region' ? regionalEventGroups(group).map(({ region, events }) => (
           <section className="dev-event-region" key={region} aria-label={region + ' events'}>
             <div className="dev-event-count-heading"><h4>{region}</h4><EventCounts scope={region}/></div>

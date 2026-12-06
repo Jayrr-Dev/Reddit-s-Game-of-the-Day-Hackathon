@@ -1,14 +1,16 @@
 import { useLayoutEffect, useRef, type CSSProperties, type RefObject } from 'react';
 import type { PendingWaitPlay } from '../../../../shared/game/combat';
-import { SELF_TARGET_UID } from '../../../../shared/game/combat';
+import { channelPercentOf, liveGatheredBurn, sealedTurnsOf, SELF_TARGET_UID } from '../../../../shared/game/combat';
 import { getCard } from '../../../../shared/game/cards';
 import type { CombatState } from '../../../../shared/game/types';
+import { CATACLYSM_CARD } from '../../../lib/meteorShower';
 import { FIELD_ATTR, HERO_ANCHOR_ATTR, HERO_UID_ATTR, VILLAIN_ANCHOR_ATTR, type CardBox, type Point } from '../../../hooks/useCardDrag';
 import { playBlackNoteCue, playCardSound, playSound } from '../../../lib/gameAudio';
 import { BLACK_NOTE_SEAL_MS, isBlackNoteCard, waitMotion } from '../../../lib/waitMotion';
 import { CardView } from '../CardView';
 import { LIFT_SCALE } from './DraggedCard';
 import { WaitSeal } from './WaitSeal';
+import { channeledAmountOf, channelStatOf } from '../../../lib/channelDamage';
 import { BlackNoteSeal, blackNoteSealPoint } from './BlackNoteSeal';
 
 export type WaitFlight = {
@@ -47,11 +49,13 @@ export const WaitRelease = ({ cast, combat, viewRef, onLaunch }: {
   const note = useRef<HTMLDivElement>(null);
   const soundedKill = useRef<string | undefined>(undefined);
   const { spell, targets, origin } = cast;
+  const spiritBomb = spell.cardId === 'spiritBomb';
+  const releaseTurn = spiritBomb ? cast.before.turn : combat.turn;
   const blackNote = isBlackNoteCard(spell.cardId);
   const sealedTarget = blackNote ? targets.find(uid => uid >= 0 &&
     cast.before.heroes.some(hero => hero.uid === uid && hero.hp > 0) &&
     (cast.resolved.fallen.some(hero => hero.uid === uid) || cast.resolved.heroes.some(hero => hero.uid === uid && hero.hp <= 0))) : undefined;
-  const { spin, flight, total, reduced } = waitMotion(spell.cardId);
+  const { spin, flight, total, reduced } = waitMotion(spell.cardId, spiritBomb ? sealedTurnsOf(spell, releaseTurn) : 0);
   useLayoutEffect(() => {
     const view = viewRef.current;
     const face = ref.current;
@@ -90,10 +94,10 @@ export const WaitRelease = ({ cast, combat, viewRef, onLaunch }: {
     const launch = window.setTimeout(() => {
       if (view.closest('[inert]')) return;
       if (!blackNote) playCardSound(spell.cardId);
-      if (!reduced || spell.cardId === 'funeralStar') onLaunch(cast, from.center);
+      if (!reduced || spell.cardId === 'funeralStar' || spell.cardId === CATACLYSM_CARD || spiritBomb) onLaunch(cast, from.center);
     }, spin);
     return () => { animation.cancel(); window.clearTimeout(launch); window.clearTimeout(landing); };
-  }, [blackNote, cast, flight, onLaunch, origin, reduced, spin, sealedTarget, spell, targets, total, viewRef]);
+  }, [blackNote, cast, flight, onLaunch, origin, reduced, spin, sealedTarget, spell, spiritBomb, targets, total, viewRef]);
   return (<>
     {sealedTarget !== undefined && <div ref={note} className="black-note-landing" aria-hidden="true"
       data-black-note-target={sealedTarget}
@@ -104,7 +108,7 @@ export const WaitRelease = ({ cast, combat, viewRef, onLaunch }: {
       className="pointer-events-none invisible fixed z-[55]"
       style={{ '--wait-spin-ms': spin + 'ms' } as CSSProperties} inert>
       <CardView cardId={spell.cardId} imbues={spell.imbues} attacker={combat.player} size="fan" hideEnergy />
-      <WaitSeal element={getCard(spell.cardId).element} turns={Math.max(1, spell.resolvesOnTurn - combat.turn)} cost={0} canRelease releasing />
+      <WaitSeal element={getCard(spell.cardId).element} channel={getCard(spell.cardId).keywords.includes('channel')} spiritBomb={spiritBomb} channelStat={channelStatOf(spell.cardId)} channelBonusPercent={channelPercentOf(spell, releaseTurn)} channelNextDamage={liveGatheredBurn(spell.cardId, cast.before, channelPercentOf(spell, releaseTurn)) ?? channeledAmountOf(spell.cardId, channelPercentOf(spell, spiritBomb ? releaseTurn : spell.resolvesOnTurn))} turns={Math.max(1, spell.resolvesOnTurn - combat.turn)} cost={0} canRelease releasing />
     </div>
   </>);
 };

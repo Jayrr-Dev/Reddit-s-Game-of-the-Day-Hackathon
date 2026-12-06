@@ -8,9 +8,11 @@ import { buildEndlessWaves } from './endlessWaves.ts';
 import { canSetTraitNode, progressionFromWins } from './character.ts';
 import { createRun, type RunState } from './run.ts';
 import { ALL_CARD_IDS, STORY_PREVIEW_DECKSET_CARD_IDS, getCard, isCardInPlay } from './cards.ts';
-import { ENDLESS_CLASS_TYPES, endlessDraftOffers, endlessDraftSize, isSavedEndlessDraft, pendingDraftPandora, pendingDraftPower, refreshEndlessDraft, type EndlessDraft } from './endlessDraft.ts';
+import { ENDLESS_CLASS_TYPES, endlessDraftOffers, openingClassPacks, endlessDraftSize, isSavedEndlessDraft, pendingDraftPandora, pendingDraftPower, refreshEndlessDraft, type EndlessDraft } from './endlessDraft.ts';
 import { applyBorrowedPower, isRunAction, runReducer } from './run.ts';
+import { endlessDraftMove } from './endlessPayout.ts';
 import { starterNames } from './starters.ts';
+import { GENERALIZED_DECKSET_IDS, decksetOwnerOf } from './decksetCatalog.ts';
 
 void test('Endless starts at a seeded fight without changing Conquest', () => {
   const day = '2026-11-27';
@@ -36,7 +38,7 @@ void test('Endless advances directly to seeded fights well past the campaign fin
   assert.equal(reduceEndless(fallen, { type: 'endTurn' }), fallen);
 });
 
-void test('opening packs roll both class supports and one eligible Rare or Legendary', () => {
+void test('opening packs draw two class-pack cards and one Generalized deckset card', () => {
   const seen = new Map(starterNames.map(name => [name, [new Set<string>(), new Set<string>(), new Set<string>()]]));
   for (const day of ['2026-11-27', '2026-11-28']) {
     for (let number = 1; number <= 30; number++) {
@@ -49,17 +51,17 @@ void test('opening packs roll both class supports and one eligible Rare or Legen
         assert.ok(name);
         assert.equal(cards.length, 3);
         const series = seen.get(name)!;
+        const classPacks: readonly string[] = openingClassPacks(name);
+        const generalPacks: readonly string[] = GENERALIZED_DECKSET_IDS;
+        assert.ok(!classPacks.includes('guardSet'));
         cards.forEach((id, index) => {
           const card = getCard(id);
           assert.ok(isCardInPlay(id) && !card.trainingOnly && card.pool !== 'unit' && card.type !== 'imbue');
           assert.ok(!STORY_PREVIEW_DECKSET_CARD_IDS.includes(id));
-          if (index < 2) {
-            assert.equal(card.type, ENDLESS_CLASS_TYPES[name][index]);
-            assert.ok(card.cost <= 2 && ['common', 'uncommon'].includes(card.rarity));
-          } else {
-            assert.ok(['rare', 'legendary'].includes(card.rarity));
-            if (name !== 'Archer') assert.ok(ENDLESS_CLASS_TYPES[name].includes(card.type));
-          }
+          assert.ok((index < 2 ? classPacks : generalPacks).includes(decksetOwnerOf(id)!), name + ' got ' + id);
+          // Archer packs have no Rare yet, so its premium slot falls back to any Archer pack card.
+          if (index === 1 && name !== 'Archer') assert.ok(['rare', 'legendary'].includes(card.rarity));
+          if (index !== 1) assert.ok(card.cost <= 2 && ['common', 'uncommon'].includes(card.rarity));
           series[index]!.add(id);
         });
       }
@@ -171,7 +173,7 @@ void test('class bias favors its primary type without locking the draft or break
   assert.equal(endlessDraftSize({ number: 1, cards: ['cruelSlash', 'cleave', 'boneWard'] }), 11);
 });
 
-void test('Endless clears five waves, drafts a prize, and carries the same combat into Wave 6', () => {
+void test('Endless clears five waves, drafts a prize, and carries the same combat into Wave 6 on a fresh turn', () => {
   const initial = createEndless('2026-11-27', undefined, ENDLESS_BATTLE_VERSION);
   assert.equal(initial.area?.battles[0]?.waves.length, 5);
   assert.equal(initial.area?.battles[0]?.waves.at(-1)?.name, 'Officer');
@@ -203,10 +205,12 @@ void test('Endless clears five waves, drafts a prize, and carries the same comba
   assert.equal(next.phase.kind, 'combat');
   assert.equal(endlessWaveNumber(next), 6);
   assert.equal(endlessClearedWaves(next), 5);
-  assert.equal(next.phase.combat.player, run.phase.combat.player);
-  assert.equal(next.phase.combat.turn, run.phase.combat.turn);
-  assert.equal(next.phase.combat.hand, run.phase.combat.hand);
-  assert.equal(next.phase.combat.discardPile.at(-1), offered);
+  // Wave 6 opens on a fresh player turn of the same combat.
+  assert.equal(next.phase.combat.player.hp, run.phase.combat.player.hp);
+  assert.equal(next.phase.combat.turn, run.phase.combat.turn + 1);
+  assert.ok(!next.phase.combat.waveArrival);
+  const { hand, drawPile, discardPile } = next.phase.combat;
+  assert.ok([...hand, ...drawPile, ...discardPile].includes(offered));
   assert.equal(next.deck.at(-1), offered);
   assert.equal(next.area?.site, initial.area?.site);
   const choice = { type: 'battleRespite', choice: 'borrow' } as const;
@@ -220,7 +224,7 @@ void test('Endless clears five waves, drafts a prize, and carries the same comba
   assert.equal(endlessWaveNumber(borrowed), 6);
   assert.equal(borrowed.phase.kind, 'combat');
   assert.equal(borrowed.phase.combat.borrowedPowers?.length, 1);
-  assert.equal(borrowed.phase.combat.turn, run.phase.combat.turn);
+  assert.equal(borrowed.phase.combat.turn, run.phase.combat.turn + 1);
 });
 
 void test('Endless refills once after an End Turn clear at the fifth-wave respite', () => {
@@ -338,12 +342,13 @@ void test('new Endless drops the extra Vigor HP without changing Conquest, older
   const fresh = createEndless('vigor-test', ['backhand'], ENDLESS_BATTLE_VERSION, profile);
   const old = createEndless('vigor-test', ['backhand'], 1, profile);
   assert.equal(fresh.character.traits.vigor, 64);
-  assert.equal(fresh.maxHp, 333);
+  // New Endless runs use the balanced trait board, whose Vigor cap is 66 + 260.
+  assert.equal(fresh.maxHp, 326);
   assert.equal(old.maxHp, 666);
   assert.equal(conquest.maxHp, 666);
   assert.equal(fresh.phase.kind, 'combat');
-  assert.equal(fresh.phase.combat.player.hp, 333);
-  assert.equal(applyBorrowedPower(fresh, { rarity: 'common', benefit: { kind: 'hp', amount: 8, percent: false }, seed: 1 }).maxHp, 341);
+  assert.equal(fresh.phase.combat.player.hp, 326);
+  assert.equal(applyBorrowedPower(fresh, { rarity: 'common', benefit: { kind: 'hp', amount: 8, percent: false }, seed: 1 }).maxHp, 334);
 });
 
 void test('a fresh Endless run fills HP after replaying Vigor edits without changing earlier saves', () => {
@@ -357,10 +362,12 @@ void test('a fresh Endless run fills HP after replaying Vigor edits without chan
   assert.equal(fresh.phase.kind, 'combat');
   assert.equal(old.phase.combat.player.hp, 66);
   assert.equal(old.maxHp, 76);
-  assert.equal(fresh.phase.combat.player.hp, 76);
+  assert.equal(fresh.phase.combat.player.hp, 71);
   assert.equal(fresh.hp, fresh.maxHp);
-  assert.equal(fresh.maxHp, old.maxHp);
-  assert.deepEqual(fresh.character, old.character);
+  assert.equal(fresh.maxHp, 71);
+  const { legacyRetainNodes, ...oldCharacter } = old.character;
+  assert.equal(legacyRetainNodes, true);
+  assert.deepEqual(fresh.character, { ...oldCharacter, balancedTraitBoard: true, highestVigorHp: 71 });
   const paid = applyBorrowedPower(fresh, { rarity: 'rare', benefit: { kind: 'stat', stat: 'startingEnergy', amount: 1 },
     price: { kind: 'blood', percent: 20 }, seed: 123 });
   assert.equal(paid.phase.kind, 'combat');
@@ -495,4 +502,39 @@ void test('legacy open offers keep their seed on resume, with a guarantee on ref
   assert.ok(endlessDraftOffers(day, refreshed).some(offer => ENDLESS_CLASS_TYPES.Archer.includes(getCard(offer.cards[0]!).type)));
   const noClass: EndlessDraft = { number: 1, cards: [...legacy.cards] };
   assert.deepEqual(endlessDraftOffers(day, noClass), endlessDraftOffers(day, { ...noClass, classOfferGuarantee: true }));
+});
+
+void test('a 10-card class draft finishes at ten and scales Pandora and both powers to 4, 5 and 10 cards', () => {
+  const day = '2026-12-05';
+  const start: EndlessDraft = { number: 1, cards: [] };
+  const draft = endlessDraftMove(day, start, { type: 'pick', index: 1, at: 0, size: 10 });
+  assert.equal(draft.size, 10);
+  assert.equal(endlessDraftSize(draft), 10);
+  // The class offers match the default 20-card draft, so the seed stays fair.
+  const { size: _size, ...twenty } = draft;
+  assert.deepEqual(endlessDraftOffers(day, draft), endlessDraftOffers(day, twenty));
+  const pickTo = (target: EndlessDraft, cards: number) => {
+    let next = target;
+    while (next.cards.length < cards) next = endlessDraftMove(day, next, { type: 'pick', index: 0, at: next.cards.length });
+    return next;
+  };
+  const atPandora = pickTo(draft, 4);
+  assert.ok(pendingDraftPandora(atPandora));
+  const opened = endlessDraftMove(day, endlessDraftMove(day, atPandora, { type: 'draftPandora', choice: 'reveal' }), { type: 'draftPandora', choice: 'continue' });
+  assert.equal(opened.pandora, 'opened');
+  assert.ok(draftPandoraReward(day, opened));
+  const atFirstPower = pickTo(opened, 5);
+  assert.equal(pendingDraftPower(atFirstPower), 10);
+  const firstPicked = endlessDraftMove(day, atFirstPower, { type: 'draftPower', stage: 10, index: 0 });
+  const full = pickTo(firstPicked, 10);
+  assert.equal(full.cards.length, 10);
+  assert.equal(endlessDraftOffers(day, full).length, 0);
+  assert.equal(pendingDraftPower(full), 20);
+  const done = endlessDraftMove(day, full, { type: 'draftPower', stage: 20, index: 0 });
+  assert.equal(pendingDraftPower(done), undefined);
+  assert.ok(isSavedEndlessDraft(JSON.parse(JSON.stringify(done))));
+  assert.equal(isSavedEndlessDraft({ ...done, cards: [...done.cards, 'cleave'] }), false);
+  // Saves without a size stay 20-card drafts.
+  const { size: _doneSize, ...legacy } = done;
+  assert.equal(endlessDraftSize(legacy), 20);
 });

@@ -34,7 +34,7 @@ export const REGION_MOVES_EARLY = {
     ],
     rogue: [
       move('Poisoned Dart', advance(1), shot(3, 1, 'thrown'), stat('poison', 1), stat('weaken', 1)),
-      move('Throwing Knives', shot(3, 2, 'thrown'), { kind: 'retreatSelf', lines: 1 }),
+      move('Double Stab', hit(3, 2, 'sharp'), { kind: 'retreatSelf', lines: 1 }),
     ],
     archer: [
       move('Volley', shot(2, 3, 'bow', 3)),
@@ -93,38 +93,38 @@ export const REGION_MOVES_EARLY = {
   1: {
     // Glacier March: a telegraphed Frost turn precedes knockback Shatter. Pin is a separate pressure tool.
     glacierWarden: [
-      move('Brace', guard(7), stat('frost', 1)),
+      move('Brace', guard(7), stat('frost', 2)),
       move('Shield Bash', hit(5, 1, 'blunt'), push(1)),
     ],
     mammothRider: [
-      move('Holy Shield', guard(9), stat('frost', 2)),
+      move('Holy Shield', guard(9), stat('frost', 4)),
       move('Judgment', advance(1), hit(11, 1, 'blunt'), push(1)),
       move('Consecrate', wrath(2)),
     ],
     frostbornSpearman: [
-      move('Swing', hit(5), stat('frost', 1)),
+      move('Swing', hit(5), stat('frost', 2)),
       move('Raise Shield', advance(1), guard(3), hit(3)),
     ],
     frostTrapper: [
-      move('Rime Dart', advance(1), shot(3, 1, 'thrown'), stat('frost', 2)),
+      move('Rime Dart', advance(1), shot(3, 1, 'thrown'), stat('frost', 4)),
       move('Cold Steel', shot(3, 2, 'thrown'), stat('pin', 1), { kind: 'retreatSelf', lines: 1 }),
     ],
     snowRanger: [
-      move('Rime Volley', shot(2, 3, 'bow', 3), stat('frost', 1)),
+      move('Rime Volley', shot(2, 3, 'bow', 3), stat('frost', 2)),
       move('Cold Shot', shot(4, 1, 'bow', 3), stat('pin', 1)),
     ],
     harpoonWhaler: [
-      move('Volley', shot(6, 1, 'crossbow'), stat('frost', 2)),
+      move('Volley', shot(6, 1, 'crossbow'), stat('frost', 4)),
       move('Aimed Shot', shot(7, 1, 'crossbow'), push(1)),
     ],
     rimeWitch: [
       move('Borrowed Time', guard(5, 'allies')),
-      ice('Stasis Pulse', magic(6), stat('frost', 3)),
+      ice('Stasis Pulse', magic(6), stat('frost', 6)),
       move('Reverse Time', heal(7), cleanse()),
       ice('Clockhand Barrage', magic(3, 3)),
     ],
     hearthPriest: [
-      ice('Smite', magic(4), stat('frost', 1)),
+      ice('Smite', magic(4), stat('frost', 2)),
       move('Mend', heal(4, 'allies'), cleanse('allies')),
     ],
   },

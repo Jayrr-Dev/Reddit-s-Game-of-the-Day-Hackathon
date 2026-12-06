@@ -1,6 +1,6 @@
 // --- SHARED EVENT CATALOG ---
 import { STORY_CURIOS, STORY_CURIO_LEAVE_DETAIL, storyCurioChoiceDetail, storyCurioChoices } from './storyCurios.ts';
-import { GLACIER_MATCH_GIRL_CONQUEST_VERSION, STORY_CURIOS_CONQUEST_VERSION } from './conquestAreas.ts';
+import { FIERY_CORRUPTION_CONQUEST_VERSION, GLACIER_MATCH_GIRL_CONQUEST_VERSION, STORY_CURIOS_CONQUEST_VERSION } from './conquestAreas.ts';
 import { MATCH_GIRL_ID, MATCH_GIRL_TITLE, MATCH_GIRL_CLUES } from './matchGirl.ts';
 import { SHINIGAMI_ID, SHINIGAMI_TITLE, SHINIGAMI_RARITY, SHINIGAMI_LEAVE, SHINIGAMI_FLAVOR, SHINIGAMI_STEAL, SHINIGAMI_HAND_APPLE, SHINIGAMI_APPLE_FLAVOR, SHINIGAMI_STEAL_FLAVOR } from './shinigami.ts';
 import { CURIO_COOLDOWN_CONQUEST_VERSION, BLACK_NOTE_CONQUEST_VERSION, MATCH_GIRL_CONQUEST_VERSION, ELEMENTAL_HIT_CONQUEST_VERSION, HOLLOW_WATCH_CONQUEST_VERSION, ROOM_EVENTS, VILLAGE_EVENTS, type RoomEvent } from './conquestAreas.ts';
@@ -12,6 +12,8 @@ import { areaTerrain, type AreaTerrain } from './areaMap.ts';
 import { nextFloat, pickOne, type RngState } from './rng.ts';
 import { risingRarityOdds, rollRatedEvent, type EventRarity, type RarityMisses } from './eventRarity.ts';
 import { MILE_MARKER_EVENT_CHOICES } from './mapVisits.ts';
+import { STOPS_PER_REGION } from './rules.ts';
+import { storyCurioChainPermitsSite } from './storyCurioChains.ts';
 import { CAMPFIRE_EXPLORE_FLAVOR, CAMPFIRE_FLAVOR, CAMPFIRE_HEAL_PERCENT, INN_HEAL_PERCENT, INN_OPTION_DETAILS, INN_ARRIVAL_FLAVOR } from './restSites.ts';
 import type { AreaSite, ConquestVersion } from './conquestAreas.ts';
 
@@ -24,7 +26,7 @@ export type DevEvent = {
   id: string; title: string; type: EventType; rarity: EventRarity; description: string;
   choices: readonly EventChoice[]; art: 'shrine' | 'ruins' | 'cache' | 'forge' | 'vault' | 'grave' | 'pandora' | string;
   character?: string; trigger?: string; location?: string;
-  curio?: { room: RoomEvent; terrain?: AreaTerrain; region?: string; alternateRegion?: string; once?: true; source?: 'curio'; since?: ConquestVersion };
+  curio?: { room: RoomEvent; terrain?: AreaTerrain; firstRegionIndex?: number; lastRegionIndex?: number; minimumRegionBossWins?: number; siteName?: string; siteMap?: string; requiresPellaReceipt?: true; approach?: { map: string; regionStep: number }; outsideFinale?: true; region?: string; alternateRegion?: string; once?: true; source?: 'curio'; since?: ConquestVersion };
   /** Reserved for later triggered quest events; this catalog does not advance quests. */
   quest?: { name: string; stage: string };
 };
@@ -146,7 +148,7 @@ const fixed: readonly DevEvent[] = [
     choices:[{label:'Go inside',detail:'Enter the vault.'},{label:'Walk away',detail:'Return to the region without entering.'}]},
   {id:'greed-bargain',title:'A Door into Gold',type:'Triggered',rarity:'Rare',art:'vault',location:'Gilded Lowlands',
     character:'Greed the Gold Glutton',trigger:'Find a room where Greed offers his bargain.',description:'The Sin Lord weighs your card in his hand without turning it over.',
-    choices:[{label:'Surrender card',detail:'Trust him to keep it safe.'},leave]},
+    choices:[{label:'Bring to Hell',detail:'Pay 100 Gold and trust him to keep it safe.'},leave]},
   {id:'reliquary',title:'The Unclaimed Reliquary',type:'Triggered',rarity:'Epic',art:'cache',
     trigger:'An eligible Curio or Inn exploration rolls the Hex Box after the opening stops, if not yet found.',
     description:'An iron box lies under a broken seal. A red hex still burns on the lid.',
@@ -182,15 +184,19 @@ export const EVENT_LIBRARY: readonly DevEvent[] = [
   ...fixed,
   ...sins,
   ...STORY_CURIOS.map((entry): DevEvent => ({
-    id: entry.id, title: entry.title, type: entry.region ? 'Region' : 'Global', rarity: entry.rarity, art: entry.art,
-    description: entry.description, ...(entry.region && { location: entry.region }),
-    choices: [...storyCurioChoices(entry).map(choice => ({ label: choice.label, detail: storyCurioChoiceDetail(choice) })), { label: 'Leave', detail: STORY_CURIO_LEAVE_DETAIL }],
-    curio: { room: { title: entry.title, detail: entry.description }, ...(entry.region && { region: entry.region }),
-      source: 'curio', once: true, since: entry.since ?? STORY_CURIOS_CONQUEST_VERSION },
+    id: entry.id, title: entry.title, type: entry.triggered ? 'Triggered' : entry.siteName ? 'Area' : entry.region ? 'Region' : 'Global', rarity: entry.rarity, art: entry.art,
+    description: entry.description, ...((entry.siteName || entry.region) && { location: entry.siteName || entry.region }),
+    choices: [...storyCurioChoices(entry, entry.since === FIERY_CORRUPTION_CONQUEST_VERSION ? entry.since : undefined).map(choice => ({ label: choice.label, detail: storyCurioChoiceDetail(choice) })), { label: 'Leave', detail: STORY_CURIO_LEAVE_DETAIL }],
+    ...(!entry.triggered && { curio: { room: { title: entry.title, detail: entry.description }, ...(entry.region && { region: entry.region }), ...(entry.siteName && { siteName: entry.siteName }), ...(entry.approach && { approach: entry.approach }), ...(entry.outsideFinale && { outsideFinale: true }),
+      ...(entry.lastRegionIndex !== undefined && { lastRegionIndex: entry.lastRegionIndex }),
+      ...(entry.firstRegionIndex !== undefined && { firstRegionIndex: entry.firstRegionIndex }),
+      ...(entry.minimumRegionBossWins !== undefined && { minimumRegionBossWins: entry.minimumRegionBossWins }),
+      ...(entry.siteMap && { siteMap: entry.siteMap }), ...(entry.requiresPellaReceipt && { requiresPellaReceipt: true as const }),
+      source: 'curio', once: true, since: entry.since ?? STORY_CURIOS_CONQUEST_VERSION } }),
   })),
 ];
 
-type CurioContext = { site: AreaSite; regionName?: string; fromRest?: true; weightedRarity?: true; version?: ConquestVersion; excludeMatchGirl?: true;
+type CurioContext = { site: AreaSite; hasPellaReceipt?: boolean; stop?: number; regionIndex?: number; regionBossWins?: number; finaleSite?: boolean; regionName?: string; fromRest?: true; weightedRarity?: true; version?: ConquestVersion; excludeMatchGirl?: true;
   /** Rising odds: weighted draws favor rarities that have been missed. */
   rarityMisses?: RarityMisses };
 type CurioDraw = { id: string; room: RoomEvent; rarity: EventRarity };
@@ -205,7 +211,16 @@ function eligibleCurios(context: CurioContext, seen: readonly string[], curated:
   return (curated ? EVENT_LIBRARY : LEGACY_CURIO_EVENTS).flatMap(entry => {
     const curio = entry.curio;
     const legacyMatchGirl = entry.id === MATCH_GIRL_ID && (context.version ?? 0) < GLACIER_MATCH_GIRL_CONQUEST_VERSION;
-    if (!curio || (context.excludeMatchGirl && entry.id === MATCH_GIRL_ID) || (curio.since !== undefined && (context.version ?? 0) < curio.since) || (entry.type === 'Triggered' || entry.type === 'Quest Events') || (curio.terrain && curio.terrain !== terrain)
+    if (!curio || !storyCurioChainPermitsSite(entry.id, context.site, context.stop) || (context.excludeMatchGirl && entry.id === MATCH_GIRL_ID) || (curio.since !== undefined && (context.version ?? 0) < curio.since) || (entry.type === 'Triggered' || entry.type === 'Quest Events') || (curio.terrain && curio.terrain !== terrain)
+      || (curio.lastRegionIndex !== undefined && (context.regionIndex ?? Infinity) > curio.lastRegionIndex)
+      || (curio.firstRegionIndex !== undefined && (context.regionIndex ?? -1) < curio.firstRegionIndex)
+      || (curio.minimumRegionBossWins !== undefined && (context.regionBossWins ?? 0) < curio.minimumRegionBossWins)
+      || (curio.siteMap && curio.siteMap !== context.site.map && curio.siteMap !== context.site.name)
+      || (curio.requiresPellaReceipt && !context.hasPellaReceipt)
+      || (curio.approach
+        ? context.site.map !== curio.approach.map || context.site.kind !== 'field' || context.stop === undefined ||
+          (context.stop - 1) % STOPS_PER_REGION !== curio.approach.regionStep
+        : curio.siteName && curio.siteName !== context.site.name) || (curio.outsideFinale && context.finaleSite)
       || (!legacyMatchGirl && curio.region && curio.region !== context.regionName && curio.alternateRegion !== context.regionName) || ((cooldown || curio.once) && visited.has(entry.id))
       || (curio.source === 'curio' && context.fromRest)) return [];
     const room = entry.id === 'frostbound-benny' && context.regionName === 'Gilded Lowlands'

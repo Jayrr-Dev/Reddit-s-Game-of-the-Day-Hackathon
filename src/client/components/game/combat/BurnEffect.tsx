@@ -1,5 +1,5 @@
-import { memo, useId, type CSSProperties } from 'react';
-import { effectTierOf } from '../../../lib/effectScale';
+import { memo, useId, type CSSProperties, type ReactNode } from 'react';
+import { burnVisualTier, BURN_RIM } from '../../../lib/burnVisual';
 import './burn-effect.css';
 
 // Alternating heights and staggered phases keep the lower edge uneven.
@@ -58,13 +58,14 @@ export const BurnEffect = memo(function BurnEffect({ stacks = 0, impact = false,
   impact?: boolean;
   compact?: boolean;
 }) {
-  const stage = stacks > 0 ? effectTierOf(stacks) : undefined;
+  const stage = stacks > 0 ? burnVisualTier(stacks) : undefined;
   return (
     <div aria-hidden="true" className="burn-effect" data-compact-burn={compact || undefined} data-burn-stage={stage} data-burn-impact={impact || undefined}>
       <span className="burn-heat" />
       <span className="burn-bed">
         <span className="burn-sheet burn-sheet-left" />
-        {!compact && <><span className="burn-sheet burn-sheet-middle" /><span className="burn-sheet burn-sheet-right" /></>}
+        {!compact && <span className="burn-sheet burn-sheet-middle" />}
+        {!compact && <span className="burn-sheet burn-sheet-right" />}
         <FlameTongues compact={compact} />
         {(stage === undefined || impact) && EMBERS.slice(0, compact ? 2 : stage === 0 ? 2 : stage === 1 ? 3 : stage === 2 ? 5 : undefined).map(([left, drift], index) => (
           <i key={left} className="burn-ember" style={{
@@ -96,15 +97,51 @@ const BurnSmoke = () => (
  * Keeps the fire anchored to the unit, including its last hit and death. Each Burn tick (a new
  * hitId) remounts the swell wrapper, so the standing fire flares bigger once and smoke rises.
  */
-export const UnitBurn = ({ stacks, hitId, dying, compact = false }: { stacks: number; hitId: number | null; dying: boolean; compact?: boolean }) =>
+export const UnitBurn = ({ stacks, hitId, dying, compact = false, surround = false }: { stacks: number; hitId: number | null; dying: boolean; compact?: boolean; surround?: boolean }) =>
   stacks <= 0 && hitId === null ? null : (
-    <div className="unit-burn" data-fading={dying || undefined} data-burn-light={stacks < 10 || undefined} aria-hidden="true">
-      {stacks > 0 && (
+    <div className="unit-burn" data-fading={dying || undefined} data-burn-layer={burnVisualTier(stacks)} data-burn-surround={surround || undefined} aria-hidden="true">
+      {!surround && stacks > 0 && (
         <div key={hitId ?? 'idle'} className="burn-swell" data-burn-ticked={hitId !== null || undefined}>
           <BurnEffect stacks={stacks} compact={compact} />
         </div>
       )}
-      {hitId !== null && stacks <= 0 && <BurnEffect key={hitId} stacks={1} compact={compact} impact />}
+      {!surround && hitId !== null && stacks <= 0 && <BurnEffect key={hitId} stacks={1} compact={compact} impact />}
       {hitId !== null && <BurnSmoke key={'smoke-' + hitId} />}
     </div>
   );
+
+/** Paint an alpha rim and layer the fire around the pose, not across the face. */
+export function SpriteBurn({ stacks, hitId, compact = false, children }: {
+  stacks: number; hitId: number | null; compact?: boolean; children: ReactNode;
+}) {
+  const id = 'sprite-burn-' + useId();
+  const active = stacks > 0 || hitId !== null;
+  const tier = burnVisualTier(stacks);
+  const rim = BURN_RIM[tier];
+  const simple = compact;
+  return <div className="relative h-full w-full">
+    {active && !simple && <svg aria-hidden="true" className="absolute size-0">
+      <defs>
+        <filter id={id} x="-25%" y="-25%" width="150%" height="150%" colorInterpolationFilters="sRGB">
+          <feMorphology in="SourceAlpha" operator="dilate" radius={rim.spread} result="outside" />
+          <feTurbulence type="fractalNoise" baseFrequency=".09 .035" numOctaves="2" seed="4" result="noise" />
+          <feOffset in="noise" dy="0" result="flow">
+            <animate attributeName="dy" values="0;-18;-34;0" dur="1.5s" repeatCount="indefinite" />
+          </feOffset>
+          <feDisplacementMap in="outside" in2="flow" scale={rim.distortion} xChannelSelector="R" yChannelSelector="G" result="licks" />
+          <feComposite in="licks" in2="SourceAlpha" operator="out" result="edge" />
+          <feFlood floodColor="#ff5720" floodOpacity={rim.flame} result="orange" />
+          <feComposite in="orange" in2="edge" operator="in" result="fire" />
+          <feGaussianBlur in="fire" stdDeviation={rim.blur} result="glow" />
+          <feMorphology in="SourceAlpha" operator="dilate" radius={rim.spread / 2} result="rim" />
+          <feFlood floodColor="#ffcb56" floodOpacity={rim.core} result="gold" />
+          <feComposite in="gold" in2="rim" operator="in" result="core" />
+          <feMerge><feMergeNode in="glow" /><feMergeNode in="fire" /><feMergeNode in="core" /><feMergeNode in="SourceGraphic" /></feMerge>
+        </filter>
+      </defs>
+    </svg>}
+    <div className="relative h-full w-full" data-sprite-burn={active ? (simple ? 'compact' : 'full') : undefined}
+      data-burn-layer={active ? tier : undefined}
+      style={active && !simple ? { '--sprite-burn-filter': 'url(#' + id + ')' } as CSSProperties : undefined}>{children}</div>
+  </div>;
+}

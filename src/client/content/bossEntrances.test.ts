@@ -54,12 +54,14 @@ void test('Geonosis uses the three approved chapel captions without adding a rec
 void test('every boss has a distinct, short introduction without naming the player', () => {
   const bossIds = Object.keys(HEROES).filter((id): id is HeroId => Object.hasOwn(HEROES, id)).filter((id) => HEROES[id].tier === 'boss');
   const lines = bossIds.map((id) => {
-    const { epithet, line, captions } = bossEntranceOf(id);
+    const { epithet, line, captions, voice } = bossEntranceOf(id);
+    const timedCaptions = voice?.captions ?? captions;
     assert.notEqual(epithet, 'Champion of the Realm', id);
-    assert.ok(line.trim() && (captions?.every(({ text }) => text.length <= 100) ?? line.length <= 100), id);
+    assert.ok(line.trim() && (timedCaptions?.every(({ text }) => text.length <= 100) ?? line.length <= 100), id);
     // Cambiel's approved phrase hints at the Sin without naming the protagonist.
     const identityText = id === 'grandangelCambiel' ? line.replace('grief and wraith', 'grief')
-      : id === 'holyKing' ? line.replace('Your Wraith stops here!', '') : line;
+      : id === 'holyKing' ? line.replace('Your Wraith stops here!', '')
+      : id === 'kemor' ? line.replace('Your wrath is admirable.', '') : line;
     assert.doesNotMatch(identityText, /\b(?:wrath|wraith)\b/i, id);
     return line;
   });
@@ -130,4 +132,13 @@ void test('Rio captions and Sol dialogue still match their recorded scripts', ()
   const sol = bossEntranceOf('holyDragon');
   assert.equal(sol.voice?.cue, 'bossUncVoice');
   assert.equal(sol.line, 'I kept this flame when your kingdom was ash.');
+});
+
+void test('Kemor uses the Lord Nyx recording and three synchronized captions', () => {
+  const intro = bossEntranceOf('kemor');
+  assert.equal(intro.voice?.cue, 'bossKemorVoice');
+  const captions = intro.voice?.captions ?? [];
+  assert.equal(captions.length, 3);
+  assert.equal(captions.map(caption => caption.text).join(' '), intro.line);
+  assert.ok(captions.at(-1)!.endMs <= intro.voice!.durationMs);
 });

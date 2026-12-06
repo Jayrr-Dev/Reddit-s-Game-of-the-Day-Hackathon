@@ -8,6 +8,7 @@
 // ("BOSS ENTRANCE"), which must match them.
 // ===================================================================
 
+import { KEMOR_TITLE } from '../../shared/game/kemor.ts';
 import type { HeroId } from '../../shared/game/heroes';
 
 // --- TYPES ---
@@ -22,7 +23,7 @@ export type BossEntrance = {
   /** Unvoiced dialogue beats, timed from the start of the entrance. */
   captions?: readonly EntranceCaption[];
   voice?: {
-    cue: 'bossUncVoice' | 'bossRioVoice';
+    cue: 'bossUncVoice' | 'bossRioVoice' | 'bossKemorVoice';
     /** End of the spoken line, not including any non-verbal reaction. */
     durationMs: number;
     captions?: readonly EntranceCaption[];
@@ -42,6 +43,22 @@ const DEFAULT_ENTRANCE: BossEntrance = {
 };
 
 const BOSS_ENTRANCES: Partial<Record<HeroId, BossEntrance>> = {
+  kemor: {
+    epithet: KEMOR_TITLE,
+    line: 'Your wrath is admirable. However.... I cannot have Heaven if you choose to destroy it. HEAVEN IS MINE TO CONQUER!',
+    // His name appears after the recording; leave about three seconds before the fade.
+    durationMs: 17400,
+    voice: {
+      cue: 'bossKemorVoice',
+      durationMs: 11311,
+      captions: [
+        { text: 'Your wrath is admirable.', startMs: 0, endMs: 2500 },
+        { text: 'However.... I cannot have Heaven if you choose to destroy it.', startMs: 2650, endMs: 7880 },
+        { text: 'HEAVEN IS MINE TO CONQUER!', startMs: 8030, endMs: 11280 },
+      ],
+    },
+  },
+  colossus: { epithet: 'The Walking Shrine', line: 'You broke the seal. The stone remembers your hand.' },
   holyKing: {
     epithet: 'The Hallowed Crown',
     line: 'For the good of my kingdom! Begone, foul demon! Your Wraith stops here!',
@@ -128,6 +145,8 @@ const BOSS_ENTRANCES: Partial<Record<HeroId, BossEntrance>> = {
       { text: 'This is the one where you FALL.', startMs: 6100, endMs: 10100 },
     ],
   },
+  grandangelApollyon: { epithet: 'The Unanswered Trumpet', line: 'No trumpet for you, demon. The gates have heard enough.' },
+  grandangelSariel: { epithet: 'Blade of the Last Verdict', line: 'Heaven used to ask why. Now it sends me.' },
   lightLordMori: {
     epithet: 'Keeper of the Last Light',
     line: 'My knights put their faith in me. I will not spend their lives to save my own.',

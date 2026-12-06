@@ -27,19 +27,20 @@ void test('Pin stops the villain from moving until it wears off', () => {
   assert.equal(endOfTurnUpkeep(pinned.player).statuses.pin, 0);
 });
 
-void test('Pin never stacks past its longest duration', () => {
+void test('Pin adds to its existing duration', () => {
   const twice = addStatus(addStatus(fight().player, 'pin', 2), 'pin', 1);
-  assert.equal(twice.statuses.pin, 2);
+  assert.equal(twice.statuses.pin, 3);
 });
 
-void test('A pinned hero holds its line against Pull and Knockback', () => {
+void test('A pinned hero can still be moved by Pull and Knockback (Pin only stops its own movement)', () => {
   const state = fight();
   const hero = state.heroes[0]!;
-  // Unpinned, a Knockback does move this hero.
-  assert.notEqual(pushHero(state.heroes, hero.uid, 1).find((u) => u.uid === hero.uid)?.row, hero.row);
   const pinned = state.heroes.map((unit) => (unit.uid === hero.uid ? addStatus(unit, 'pin', 1) : unit));
-  assert.equal(pushHero(pinned, hero.uid, 1).find((u) => u.uid === hero.uid)?.row, hero.row);
-  assert.equal(pullHero(pinned, hero.uid, 1).find((u) => u.uid === hero.uid)?.row, hero.row);
+  const pushed = pushHero(pinned, hero.uid, 1).find((u) => u.uid === hero.uid)?.row;
+  assert.equal(pushed, pushHero(state.heroes, hero.uid, 1).find((u) => u.uid === hero.uid)?.row);
+  assert.notEqual(pushed, hero.row);
+  const back = pushHero(pinned, hero.uid, 1);
+  assert.equal(pullHero(back, hero.uid, 1).find((u) => u.uid === hero.uid)?.row, hero.row);
 });
 
 // --- FATIGUE ---
@@ -47,8 +48,9 @@ void test('Fatigue 1 reduces the next opening draw by one without changing card 
   const state = fight();
   const marked = { ...state, player: applyDrawFatigue(state.player, 1) };
   assert.deepEqual(drawCards(marked, 1).hand, drawCards(state, 1).hand, 'not charged during the current turn');
-  const normal = startPlayerTurn(state);
-  const tired = startPlayerTurn(marked);
+  const opening = { hand: [], drawPile: [...state.hand, ...state.drawPile, ...state.hand] };
+  const normal = startPlayerTurn({ ...state, ...opening });
+  const tired = startPlayerTurn({ ...marked, ...opening });
   assert.equal(tired.hand.length, normal.hand.length - 1);
   assert.equal(tired.player.statuses.fatigue, 0);
   assert.ok(tired.hand.every((_, slot) => fatigueAt(tired, slot) === 0));

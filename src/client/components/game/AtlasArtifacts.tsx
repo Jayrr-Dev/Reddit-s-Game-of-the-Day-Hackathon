@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { getRunArtifact, legendaryGiftDrawPenalty, type RunArtifactId } from '../../../shared/game/hellArtifacts';
+import { getRunArtifact, legendaryGiftDrawPenalty, type LegendaryTollOf, type RunArtifactId } from '../../../shared/game/hellArtifacts';
 import { ModalDialog } from '../ui/ModalDialog';
 import { ArtifactIllustration, hasArtifactIllustration } from './ArtifactIllustration';
 import { GiftEffects, GiftObject, previewFor } from './HellGiftOffers';
@@ -9,7 +9,7 @@ import { hellCurseRule } from '../../../shared/game/hellArtifactRelics';
 import './atlasArtifacts.css';
 
 /** Show the real run-owned gifts, including a selected gift before the first area commits it. */
-export function AtlasArtifacts({ artifacts, standalone = false, legendaryDrawTrade = false }: { artifacts?: readonly RunArtifactId[] | undefined; standalone?: boolean; legendaryDrawTrade?: boolean }) {
+export function AtlasArtifacts({ artifacts, standalone = false, legendaryTollOf }: { artifacts?: readonly RunArtifactId[] | undefined; standalone?: boolean; legendaryTollOf?: LegendaryTollOf | undefined }) {
   const [inspected, setInspected] = useState<RunArtifactId>();
   const artifact = inspected ? getRunArtifact(inspected, standalone) : undefined;
   const preview = artifact ? previewFor(artifact, standalone) : undefined;
@@ -35,7 +35,7 @@ export function AtlasArtifacts({ artifacts, standalone = false, legendaryDrawTra
           ? <ArtifactIllustration id={artifact.id} className="hell-gift-preview-art" size={96} />
           : 'cards' in preview ? <GiftObject preview={preview} />
             : <span className="sin-artifact-icon" style={{ color: artifact.color }}><HellGiftSeal gift={artifact.id} /></span>)}
-        {(!('cards' in artifact) || (legendaryDrawTrade && legendaryGiftDrawPenalty(artifact))) && <GiftEffects offer={artifact} legendaryDrawTrade={legendaryDrawTrade} />}
+        {(!('cards' in artifact) || (legendaryTollOf && legendaryGiftDrawPenalty(artifact))) && <GiftEffects offer={artifact} toll={legendaryTollOf?.(artifact.id)} />}
       </div>
     </ModalDialog>}
   </aside>;

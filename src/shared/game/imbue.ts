@@ -22,7 +22,6 @@
 // Pure functions, like the rest of the engine.
 // ===================================================================
 
-import { utilityHoldsOf } from './skills.ts';
 import { isSelfEffect, targetRuleOf } from './battlefield.ts';
 import { getCard, hasKeyword, hitsPerPlay, type CardId } from './cards.ts';
 import {
@@ -67,10 +66,7 @@ const buffImbuesOf = (state: CombatState, cardId: CardId): Imbue[] => {
   const fromBuffs = BUFF_KEYWORDS.filter(
     (entry) => state.player.statuses[entry.buff] > 0 && type === entry.type
   ).map(({ keyword }) => keyword);
-  // OVERFLOW (skill tree): every Utility card has Hold.
-  const fromSkills: CardKeyword[] =
-    type === 'utility' && utilityHoldsOf(state.player.skillPicks) ? ['hold'] : [];
-  return [...fromBuffs, ...fromSkills].map((keyword) => ({ gift: { kind: 'keyword', keyword } }));
+  return fromBuffs.map((keyword) => ({ gift: { kind: 'keyword', keyword } }));
 };
 
 /** Everything a card in hand carries when played: its imbues and buff keywords. */
@@ -189,6 +185,7 @@ const EFFECT_STACKS: Record<ImbuableEffect['kind'], boolean> = {
   draw: true,
   energy: true,
   strained: false,
+  manaWell: false,
   fatigue: false,
   heal: true,
   move: true,
@@ -261,6 +258,7 @@ const KEYWORD_FITS: Record<CardKeyword, (cardId: CardId) => boolean> = {
   opening: () => true,
   lasting: () => false,
   wait: () => false, // Delays and battle-wide grants are printed only.
+  channel: () => false,
   enchant: () => false,
   line: () => false, // Authored row attacks keep their own aiming rules.
   piercing: cardId => !getCard(cardId).keywords.includes('line') && hitsOneHero(cardId),
@@ -283,7 +281,7 @@ const KEYWORD_FITS: Record<CardKeyword, (cardId: CardId) => boolean> = {
 /** The target card's rarity sets its available Imbue slots. */
 export function imbueLimitFor(cardId: CardId): number {
   const { type, rarity } = getCard(cardId);
-  if (type === 'buff' || type === 'imbue') return 0;
+  if (type === 'buff' || type === 'imbue' || type === 'utility') return 0;
   if (rarity === 'epic' || rarity === 'legendary') return 1;
   return rarity === 'rare' ? 2 : MAX_IMBUES_PER_CARD;
 }
@@ -308,7 +306,7 @@ export const canImbueOnto = (
     if ((autoAimKeys.includes(gift.keyword) && cardHasKeyword(cardId, imbues, 'piercing')) ||
         (gift.keyword === 'piercing' && autoAimKeys.some(key => cardHasKeyword(cardId, imbues, key))) ||
         (autoAimKeys.includes(gift.keyword) && autoAimKeys.some(key => cardHasKeyword(cardId, imbues, key)))) return false;
-    // Piercing already bypasses the same defenses as Penetrate.
+    // Piercing and Penetrate are mutually exclusive defense-bypass keywords.
     if ((gift.keyword === 'penetrate' && cardHasKeyword(cardId, imbues, 'piercing')) ||
         (gift.keyword === 'piercing' && cardHasKeyword(cardId, imbues, 'penetrate'))) return false;
     return (

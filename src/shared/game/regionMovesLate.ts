@@ -128,7 +128,7 @@ export const REGION_MOVES_LATE = {
     ],
     angelMage: [
       move('Borrowed Time', guard(6, 'allies'), { kind: 'protect', who: 'self' }),
-      elemental('Stasis Pulse', 'ice', magic(6), { kind: 'frost', amount: 2 }),
+      elemental('Stasis Pulse', 'ice', magic(6), { kind: 'frost', amount: 4 }),
       move('Reverse Time', { kind: 'heal', amount: 7, who: 'self' }, { kind: 'cleanse', who: 'self' }),
       move('Clockhand Barrage', magic(4, 3)),
     ],

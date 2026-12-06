@@ -1,0 +1,159 @@
+/* FUNERAL STAR BLAST: every layer is centred on the landing point (0,0) and sized from --blast. */
+.funeral-blast { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.funeral-blast > span { position: absolute; left: 0; top: 0; }
+
+/* GLOW: the ground lit orange all around, lingering longest. */
+.funeral-blast-glow {
+  width: calc(var(--blast) * 2.2);
+  aspect-ratio: 2.6;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #fff2c0, #ffb04acc 25%, #ff5a1a66 55%, transparent);
+  mix-blend-mode: screen;
+  animation: funeral-glow 1600ms ease-out both;
+}
+@keyframes funeral-glow { from { opacity: 0; scale: .3; } 8% { opacity: 1; scale: 1; } 60% { opacity: .7; } to { opacity: 0; scale: 1.1; } }
+
+/* RING: a flat white-hot shockwave racing across the ground. */
+.funeral-blast-ring {
+  width: calc(var(--blast) * 2.4);
+  aspect-ratio: 3.2;
+  translate: -50% -50%;
+  border-radius: 50%;
+  border: 6px solid #fffbe8;
+  box-shadow: 0 0 18px 6px #ffd27a, inset 0 0 22px 6px #ffb04a;
+  animation: funeral-ring 650ms cubic-bezier(.1, .8, .3, 1) both;
+}
+.funeral-blast-ring-late { border-width: 3px; animation-delay: 140ms; animation-duration: 800ms; }
+@keyframes funeral-ring { from { scale: .05; opacity: 1; } 70% { opacity: .8; } to { scale: 1; opacity: 0; } }
+
+/* COLUMN: fire bursting back up along the trail, leaning toward where the meteor came from. */
+.funeral-blast-column {
+  width: calc(var(--blast) * .55);
+  height: calc(var(--blast) * 1.35);
+  translate: -50% -100%;
+  transform-origin: 50% 100%;
+  rotate: -34deg;
+  border-radius: 50% 50% 35% 35% / 30% 30% 20% 20%;
+  background: linear-gradient(to top, #ffffff, #fff2b0 18%, #ffb04a 45%, #ff5a1acc 70%, transparent);
+  filter: blur(3px) drop-shadow(0 0 20px #ff8a2a);
+  animation: funeral-column 1100ms cubic-bezier(.15, .7, .3, 1) both;
+}
+.funeral-blast-column > span {
+  position: absolute;
+  inset: 20% 30% 0;
+  border-radius: inherit;
+  background: linear-gradient(to top, #ffffff, #fff6d8 50%, transparent);
+}
+@keyframes funeral-column {
+  from { scale: .4 0; opacity: 1; }
+  25% { scale: 1 1; opacity: 1; }
+  to { scale: 1.25 1.15; opacity: 0; translate: -50% -112%; }
+}
+
+/* CROWN: molten spray flaring up and out from the blinding core. */
+.funeral-blast-spike {
+  width: 6px;
+  height: calc(var(--blast) * .62 * var(--spike-share));
+  translate: -50% -100%;
+  transform-origin: 50% 100%;
+  rotate: var(--spike-angle);
+  border-radius: 50% 50% 2px 2px;
+  background: linear-gradient(to top, #ffffff, #ffd27a 30%, #ff7a1a 70%, transparent);
+  box-shadow: 0 0 8px #ffb04a;
+  animation: funeral-spike 760ms cubic-bezier(.1, .8, .3, 1) both 40ms;
+}
+@keyframes funeral-spike { from { scale: 1 0; opacity: 1; } 40% { scale: 1 1; opacity: 1; } to { scale: .6 1.2; opacity: 0; } }
+
+/* RUBBLE: dark rock chunks thrown out in arcs that fall back to the ground. */
+.funeral-blast-rubble {
+  width: calc(var(--blast) * var(--rubble-size));
+  aspect-ratio: 1;
+  clip-path: polygon(20% 0, 80% 10%, 100% 55%, 70% 100%, 15% 85%, 0 35%);
+  background: linear-gradient(135deg, #ffb04a, #5a2a14 45%, #1e0e08);
+  animation: funeral-rubble 1100ms cubic-bezier(.2, .6, .4, 1) both var(--rubble-delay);
+}
+@keyframes funeral-rubble {
+  from { translate: -50% -50%; rotate: 0deg; opacity: 1; }
+  45% { translate: calc(-50% + var(--blast) * var(--rubble-x) * .7) calc(-50% + var(--blast) * var(--rubble-y)); }
+  to { translate: calc(-50% + var(--blast) * var(--rubble-x)) calc(-50% + var(--blast) * .08); rotate: 300deg; opacity: 0; }
+}
+
+/* CORE: the blinding white flash where the rock hits. */
+.funeral-blast-core {
+  width: calc(var(--blast) * .7);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #ffffff, #ffffffee 40%, #fff2c088 70%, transparent);
+  animation: funeral-core 520ms ease-out both;
+}
+@keyframes funeral-core { from { scale: .2; opacity: 1; } 30% { scale: 1.15; opacity: 1; } to { scale: 1.4; opacity: 0; } }
+
+/* REDUCED MOTION: only the glow and the core, no flying parts. */
+[data-reduced] .funeral-blast :is(.funeral-blast-ring, .funeral-blast-column, .funeral-blast-spike, .funeral-blast-rubble) { display: none; }
+
+/* Funeral Star breaks the ground, cools, then leaves only the map again. */
+.funeral-crater {
+  position: absolute;
+  width: var(--crater);
+  aspect-ratio: 2.55;
+  translate: -50% -50%;
+  pointer-events: none;
+  animation: funeral-crater-life var(--crater-duration) linear both;
+}
+.funeral-crater-ground { display: block; width: 100%; height: 100%; overflow: visible; }
+.funeral-crater-heat { animation: funeral-crater-cool 4.8s ease-out both; }
+@keyframes funeral-crater-life {
+  0% { scale: .62; opacity: 0; }
+  5%, 72% { scale: 1; opacity: 1; }
+  100% { scale: 1; opacity: 0; }
+}
+@keyframes funeral-crater-cool { from { opacity: .92; } 42% { opacity: .48; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .funeral-crater { animation-name: funeral-crater-fade; }
+  .funeral-crater-heat { animation: none; opacity: .25; }
+}
+@keyframes funeral-crater-fade { 0%, 72% { opacity: 1; } to { opacity: 0; } }
+
+/* Smoldering Crimson impact: short flame flickers while the rock cools. */
+.crimson-crater-flames { filter: drop-shadow(0 0 3px #fa3b12); animation: crimson-crater-embers 4.8s ease-out both; }
+.crimson-crater-flame { transform-box: fill-box; transform-origin: center bottom; animation: crimson-crater-flicker .72s ease-in-out infinite alternate; }
+@keyframes crimson-crater-embers { 0%, 44% { opacity: 1; } to { opacity: 0; } }
+@keyframes crimson-crater-flicker { from { transform: scale(.95, .72) skewX(-7deg); } to { transform: scale(1.05, 1) skewX(6deg); } }
+@media (prefers-reduced-motion: reduce) { .crimson-crater-flame { animation: none; } }
+
+/* The same corner that the meteor enters from heats up one step per Channel level. */
+.funeral-channel-glow {
+  position: fixed;
+  inset: 0;
+  z-index: 41;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 54% 48% at -2% -6%, #ffc269b8, #ff6a2473 40%, #e73b1533 67%, transparent 100%),
+    radial-gradient(ellipse 26% 40% at 9% -7%, #ff902564, transparent 100%);
+  opacity: var(--funeral-heat);
+  transition: opacity 420ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .funeral-channel-glow { transition: none; }
+}
+
+/* Separated pockets of heat in the sky, behind the battlefield and HUD. */
+.cataclysm-sky-glow {
+  position:absolute; inset:0 0 auto; height:24%;
+  overflow:hidden; pointer-events:none; transition:opacity 420ms ease-out;
+}
+.cataclysm-sky-glow span {
+  position:absolute; top:-34%; left:-4%; width:42%; height:124%;
+  background:radial-gradient(ellipse at 48% 36%, #ffde897d, #ff9f3c59 30%, #ca542638 52%, transparent 71%);
+  mask: url('../../../assets/table/storm-mist.webp') center / 100% 100% no-repeat;
+  animation:cataclysm-sky-drift 10s ease-in-out infinite alternate;
+}
+.cataclysm-sky-glow span:nth-child(2) { left:30%; width:39%; top:-48%; opacity:.8; animation-delay:-5s; }
+.cataclysm-sky-glow span:nth-child(3) { left:65%; width:43%; top:-29%; animation-delay:-2s; }
+@keyframes cataclysm-sky-drift { from { transform:translateX(-6%); } to { transform:translateX(7%); } }
+@media (prefers-reduced-motion: reduce) {
+  .cataclysm-sky-glow { transition:none; }
+  .cataclysm-sky-glow span { animation:none; }
+}

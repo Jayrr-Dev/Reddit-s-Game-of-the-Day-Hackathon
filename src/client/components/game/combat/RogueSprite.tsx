@@ -7,7 +7,7 @@ import './rogue.css';
 
 export function RogueSprite({ action }: { action?: HeroAction | null | undefined }) {
   const throwing = action?.style === 'range' &&
-    (action.moveName === 'Poisoned Dart' || action.moveName === 'Throwing Knives');
+    action.moveName === 'Poisoned Dart';
 
   return <div aria-hidden="true" data-rogue-sprite="" className="rogue-sprite"
     data-throwing={throwing || undefined}

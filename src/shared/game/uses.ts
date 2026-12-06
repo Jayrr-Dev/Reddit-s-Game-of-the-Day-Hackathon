@@ -1,7 +1,7 @@
 // ===================================================================
 // USES (EXHAUST)
 // A limited-use card can be played a few times per fight (EXHAUST_USES,
-// or its own number), then it's removed until the next battle. Its card shows
+// or its own number), then it's destroyed until the next battle. Its card shows
 // remaining uses: "Uses 3/3", "Uses 2/3", "Uses 1/3". Copies can't
 // be told apart, so they wear out one at a time.
 // ===================================================================
@@ -24,16 +24,19 @@ export const usesSpentOn = (usesSpent: UsesSpent, cardId: CardId): number =>
   usesSpent[cardId] ?? 0;
 
 /** These limited-use cards run out across the whole run, not just a fight. */
-export const hasRunUses = (id: CardId): boolean => id === 'finalMatch';
+const RUN_CONSUMABLES = ['finalMatch', 'healingPotion', 'goldenApple', 'enchantedGoldenApple'] as const satisfies readonly CardId[];
+export const hasRunUses = (id: CardId, legacyStoryPolish = false): boolean =>
+  id === 'finalMatch' || (!legacyStoryPolish && RUN_CONSUMABLES.some(card => card === id));
 
-export function runUsesSpent(spent: UsesSpent): UsesSpent {
-  const matchbox = spent.finalMatch;
-  return matchbox ? { finalMatch: matchbox } : {};
+export function runUsesSpent(spent: UsesSpent, legacyStoryPolish = false): UsesSpent {
+  const carried: UsesSpent = {};
+  for (const id of RUN_CONSUMABLES) if (spent[id] && hasRunUses(id, legacyStoryPolish)) carried[id] = spent[id];
+  return carried;
 }
 
 // --- SPENDING ---
 /**
- * Counts one play of `cardId`. Its last use removes it from the fight, and the count
+ * Counts one play of `cardId`. Its last use destroys it for the fight, and the count
  * clears so the next copy starts fresh. Cards that don't Exhaust are
  * never counted.
  */

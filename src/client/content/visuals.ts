@@ -40,12 +40,9 @@ export const STATUS_LOOK: Record<StatusId | 'guard', Look> = {
   shock: { glyph: 'bolt', toneClass: 'text-shock' },
   bleed: { glyph: 'drop', toneClass: 'text-bleed' },
   weaken: { glyph: 'weaken', toneClass: 'text-weaken' },
-  vex: { glyph: 'crackedShield', toneClass: 'text-vex' },
-  expose: { glyph: 'dodging', toneClass: 'text-hex' },
-  blind: { glyph: 'eyeOff', toneClass: 'text-hex' },
-  dampen: { glyph: 'swirl', toneClass: 'text-hex' },
-  fracture: { glyph: 'shatter', toneClass: 'text-hex' },
-  enfeeble: { glyph: 'shatter', toneClass: 'text-enfeeble' },
+  // Vex and Enfeeble set off Hex, so they wear the Curse purple too (Sam, 2026-12-05).
+  vex: { glyph: 'crackedShield', toneClass: 'text-hex' },
+  enfeeble: { glyph: 'shatter', toneClass: 'text-hex' },
   hitLimit: { glyph: 'padlock', toneClass: 'text-hex' },
   malaise: { glyph: 'padlock', toneClass: 'text-hex' },
   // Each buff wears the colour of what it boosts: Melee red, Range
@@ -83,6 +80,7 @@ export const STATUS_LOOK: Record<StatusId | 'guard', Look> = {
   strained: { glyph: 'strainedOrb', toneClass: 'text-energy' },
   fatigueAll: { glyph: 'fatigueOrb', toneClass: 'text-energy' },
   scramble: { glyph: 'swirl', toneClass: 'text-hex' },
+  manaWell: { glyph: 'flask', toneClass: 'text-energy' },
 };
 
 // --- KEYWORDS ---
@@ -92,6 +90,7 @@ export const KEYWORD_LOOK: Record<CardKeyword, Look> = {
   hold: { glyph: 'padlock', toneClass: 'text-accent' },
   lasting: { glyph: 'hourglass', toneClass: 'text-magic' },
   wait: { glyph: 'hourglass', toneClass: 'text-magic' },
+  channel: { glyph: 'enchantRune', toneClass: 'text-magic' },
   enchant: { glyph: 'enchantRune', toneClass: 'text-magic' },
   penetrate: { glyph: 'targeting', toneClass: 'text-accent' },
   piercing: { glyph: 'arrowhead', toneClass: 'text-accent' },
@@ -121,6 +120,10 @@ export const OUT_OF_RANGE_LOOK: Look = {
 // --- BOSS PASSIVES ---
 /** Boss passives are gold tiles (see StatusRow), so they read as innate. */
 export const PASSIVE_LOOK: Record<PassiveId, Look & { text: string }> = {
+  hellsDomain: { glyph: 'flame', toneClass: 'text-accent', text: '' },
+  adaptiveStoneskin: { glyph: 'shield', toneClass: 'text-accent', text: '' },
+  heavy: { glyph: 'heavyWeight', toneClass: 'text-accent', text: '1' },
+  heavy2: { glyph: 'heavyWeight', toneClass: 'text-accent', text: '2' },
   divineIntervention: { glyph: 'shield', toneClass: 'text-accent', text: '' },
   vigor: { glyph: 'crown', toneClass: 'text-accent', text: '×2' },
   longRange: { glyph: 'longrangeArrow', toneClass: 'text-range', text: '' },
@@ -146,6 +149,7 @@ export const INTENT_LOOK: Record<IntentKind, Look> = {
   pin: STATUS_LOOK.pin,
   fatigue: STATUS_LOOK.fatigue,
   scramble: STATUS_LOOK.scramble,
+  stun: { glyph: 'stun', toneClass: 'text-hp' },
   cloak: STATUS_LOOK.cloak,
   guard: { glyph: 'shield', toneClass: 'text-guard' },
   buff: STATUS_LOOK.wrath,

@@ -21,6 +21,7 @@
 // ===================================================================
 
 import { regionalMovesOf } from '../game/regionalHeroMoves.ts';
+import { tunedBaseHp, tunedMoves, tunedRegionFor } from '../game/regionalEncounterBalance.ts';
 import { foldPerHitAfflictions, getHero, HEROES, type HeroId } from '../game/heroes.ts';
 import { APOSTLES_GATE_COUNT, APOSTLES_SPEAR_DAMAGE, HEAVEN_GATES_BURN_PER_HIT, HEAVEN_GATES_PROJECTILE_COUNT, HEAVEN_GATES_DELAY, HEAVEN_GATES_MAX_DAMAGE, HEAVEN_GATES_MIN_DAMAGE } from '../game/heavenGates.ts';
 import {
@@ -120,6 +121,18 @@ const supportValue = (config: CostCurveConfig, def: HeroDef, effect: HeroEffect)
     case 'shock':
     case 'weaken':
       return afflictionValue(config, { status: effect.kind, amount: effect.amount });
+    case 'brace':
+      return .15 * villainTurn * effect.amount;
+    case 'absorbPain':
+      return villainTurn;
+    case 'stoneSleep':
+      return Math.min(def.maxHp * effect.currentHpFraction, villainTurn) * effect.pulses;
+    case 'basaltLayer':
+      return Math.min(def.maxHp * .25, villainTurn); // Estimate at half health.
+    case 'inertiaGather':
+      return villainTurn; // Approximate how much of the generated Guard can absorb the counter-turn.
+    case 'inertiaShatter':
+      return config.battle.heroHitDamage; // Variable and fully counterable; use one benchmark hit.
     case 'guard':
       return Math.min(effect.amount ?? def.maxHp * effect.maxHpFraction, villainTurn) * helpedCount(config, effect.who);
     case 'heal':
@@ -158,6 +171,10 @@ const supportValue = (config: CostCurveConfig, def: HeroDef, effect: HeroEffect)
       return villainTurn * ALOFT_EVASION * unit.soarShare;
     case 'revive':
       return unit.revive;
+    case 'demonBarrier':
+      return Math.min(effect.amount * config.battle.heroHitDamage, villainTurn);
+    case 'ruthlessSun':
+      return villainTurn;
     case 'raptureWindup':
       return 0;
     case 'apostlesGate':
@@ -235,7 +252,11 @@ const round1 = (value: number): number => Math.round(value * 10) / 10;
 /** Scores one unit. */
 export const unitPower = (config: CostCurveConfig, id: HeroId, region?: number): UnitPower => {
   const catalog = getHero(id);
-  const def = { ...catalog, moves: regionalMovesOf(id, catalog, region) };
+  const tuning = tunedRegionFor(region);
+  const moves = tunedMoves(tuning, id, regionalMovesOf(id, catalog, region));
+  const def = { ...catalog, maxHp: tunedBaseHp(tuning, id, catalog.maxHp), moves,
+    ...(catalog.secondPhase && { secondPhase: { ...catalog.secondPhase, moves: tunedMoves(tuning, id, catalog.secondPhase.moves) } }),
+  };
   const threat = threatOf(config, def);
   const toughness = toughnessOf(config, def);
   const turnsToKill = toughness / villainDamagePerTurn(config);

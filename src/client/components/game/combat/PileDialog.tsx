@@ -20,6 +20,7 @@ import { DecksetPowerGraph } from './DecksetPowerGraph';
 import { CardView } from '../CardView';
 import { RARITY_GEM, RARITY_LABEL, rarityNameColor } from '../../../content/visuals';
 import { SCROLL_FADE_STYLE } from '../../../lib/scrollFade';
+import { LegendaryText } from '../../ui/LegendaryText';
 
 // --- TYPES ---
 export type PileId = 'draw' | 'discard' | 'removed';
@@ -28,6 +29,8 @@ export type CardBrowserView = PileId | 'deck';
 
 export type PileDialogProps = {
   titleOverride?: string;
+  /** Replaces the default note under the title. */
+  noteOverride?: string | undefined;
   /** Request admin power labels when viewing a named Training deckset. */
   showCardPower?: boolean | undefined;
   /** Optional curated playable version of a catalog. */
@@ -103,6 +106,7 @@ export const PileDialog = ({
   battleCards,
   attacker,
   titleOverride,
+  noteOverride,
   preserveOrder,
   showCardPower = false,
   groupByRarity = false,
@@ -121,7 +125,7 @@ export const PileDialog = ({
   const shown = battleCards && view === 'build' ? battleCards : cards;
   const entries = preserveOrder ? shown : shownOrder(pile, shown);
   const grouped = groupByRarity && pile === 'deck';
-  const note = preserveOrder ? 'Recent reworks first, then new cards.' : PILE_TEXT[pile].note;
+  const note = noteOverride ?? (preserveOrder ? 'Recent reworks first, then new cards.' : PILE_TEXT[pile].note);
   const title = titleOverride ?? PILE_TEXT[pile].title;
   const scrollStart = useRef<{ y: number; top: number } | null>(null);
 
@@ -212,7 +216,7 @@ export const PileDialog = ({
               return <section key={rarity} className="pile-rarity-group" data-pile-rarity={rarity}>
                 <h3 className="pile-rarity-heading" style={{ color: rarityNameColor(rarity) }}>
                   {gem && <span className={'pile-rarity-gem ' + gem} aria-hidden="true" />}
-                  {RARITY_LABEL[rarity]} <span className="text-ink-muted">{list.length}</span>
+                  <LegendaryText text={RARITY_LABEL[rarity]} /> <span className="text-ink-muted">{list.length}</span>
                 </h3>
                 {renderCards(list)}
               </section>;

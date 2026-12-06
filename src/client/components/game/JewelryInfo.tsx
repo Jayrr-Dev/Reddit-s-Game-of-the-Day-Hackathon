@@ -9,6 +9,7 @@ import { JewelryIcon } from './jewelry';
 import { itemBonusSummary, itemFlavor } from './jewelryCopy';
 import './jewelryInfo.css';
 import './menu/equipmentLibrary.css';
+import { LegendaryText } from '../ui/LegendaryText';
 
 export function JewelryInfo({ id, name, slot, equipment, found = false, compact = false, givenRarity, flavor: ownFlavor, effect, power }: {
   id: string; name: string; slot: EquipmentSlot; equipment?: Equipment | undefined; found?: boolean;
@@ -25,7 +26,7 @@ export function JewelryInfo({ id, name, slot, equipment, found = false, compact 
     <div className="equipment-library-main">
       <span className="equipment-library-art"><JewelryIcon slot={slot} id={id} /></span>
       <div className="equipment-library-meta">
-        <div className="equipment-library-type">{rarity} {slot}</div>
+        <div className="equipment-library-type"><LegendaryText text={`${rarity} ${slot}`} /></div>
         {power && <div className="equipment-power-item" data-power={power.percent < 0 ? 'negative' : power.percent >= 150 ? 'high' : undefined}
           title={power.unavailable ? 'No eligible card in the current pool' : `Estimated benefit ${power.benefit.toFixed(1)}; drawback ${power.cost.toFixed(1)}. Compared with a Common ${slot}.`}>
           <span>Power</span> <strong>{power.unavailable ? 'N/A' : `${power.percent}%`}</strong>

@@ -54,7 +54,7 @@ const ASPECT_BY_ART: Readonly<Record<string, number>> = {
   'hedge-wizard': 0.619,
   'hero-of-the-north': 1.075,
   'hero-of-the-south': 0.908,
-  'mammoth-rider': 0.727,
+  'mammoth-rider': 298 / 436,
   'moon-knight': 0.734,
   'penitent-blade': 0.509,
   'previous-lord-of-wrath': 0.914,

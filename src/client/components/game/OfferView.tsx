@@ -3,14 +3,16 @@
 // Pick one of the offered cards after a won fight or at the dark altar.
 // ===================================================================
 
-import { getItem, REALM_APPLE, SHOP_APPLE, type ItemId } from '../../../shared/game/items';
+import { getItem, type ItemId } from '../../../shared/game/items';
 import { WorldItemArt } from './WorldItemArt';
 import './spoilsOffer.css';
 import type { CardId } from '../../../shared/game/cards';
+import { equipmentItem } from '../../../shared/game/equipmentCatalog';
 import { playSound } from '../../lib/gameAudio';
-import { useState } from 'react';
+import { isLegendary, playItemObtained, playLegendaryFind } from '../../lib/acquisitionAudio';
+import { useEffect, useRef, useState } from 'react';
 import type { RunAction } from '../../../shared/game/run';
-import { GoldCoins } from './profileParts';
+import { GoldAmount } from './GoldAmount';
 import { Button } from '../ui/Button';
 import { CardView } from './CardView';
 import { BossDropNotice } from './JewelryInfo';
@@ -47,9 +49,8 @@ export type OfferViewProps = {
 
 function FoundWorldItem({ id }: { id: ItemId }) {
   const item = getItem(id);
-  const copy = id === SHOP_APPLE ? 'Give to Metatron to refresh all five shop offers.'
-    : id === REALM_APPLE ? 'Give to Metatron to reveal at least one Legendary offer.'
-    : item.description;
+  // Found panels keep it to one short line; the Inventory tab has the full rules.
+  const copy = item.summary;
   return <aside className="spoils-world-item" aria-label="Items found">
     <h3>Items Found</h3>
     <div className="spoils-item-art"><WorldItemArt item={item} className="spoils-item-image" /></div>
@@ -57,6 +58,20 @@ function FoundWorldItem({ id }: { id: ItemId }) {
     <p>{copy}</p>
   </aside>;
 }
+
+/** Plays the prize sting once when the spoils screen opens with a found item or jewelry. */
+const usePrizeSound = (foundDrop: OfferViewProps['foundDrop']) => {
+  const hasPrize = !!(foundDrop?.item || foundDrop?.jewelry);
+  const legendary = isLegendary(equipmentItem(foundDrop?.jewelry)?.rarity);
+  // A ref, so a remount in dev (Strict Mode) or a reroll never plays it twice.
+  const played = useRef(false);
+  useEffect(() => {
+    if (!hasPrize || played.current) return;
+    played.current = true;
+    if (legendary) playLegendaryFind();
+    else playItemObtained();
+  }, [hasPrize, legendary]);
+};
 
 /** Shows the offers and a skip button. */
 export const OfferView = ({
@@ -73,6 +88,7 @@ export const OfferView = ({
   onAction,
 }: OfferViewProps) => {
   const [selected, setSelected] = useState<number | null>(null);
+  usePrizeSound(foundDrop);
   return (
   <div className={`${rerolls === undefined ? 'run-panel' : 'spoils-offer'} flex flex-col items-center gap-4`}>
     <header className="offer-heading text-center">
@@ -85,7 +101,7 @@ export const OfferView = ({
     </figure>}
     <BossDropNotice id={bossLoot} />
     {(goldReward !== undefined || xpReward !== undefined) && <div className="flex flex-wrap justify-center gap-x-3 gap-y-1 text-accent font-display font-bold">
-      {goldReward !== undefined && <span className="flex items-center gap-1.5" aria-label={goldReward + ' Gold earned'}><GoldCoins />+{goldReward} Gold</span>}
+      {goldReward !== undefined && <GoldAmount amount={goldReward} gained />}
       {xpReward !== undefined && <span>+{xpReward} XP</span>}
     </div>}
     {unlockedRingSlot !== undefined && <RingUnlockNotice slots={[unlockedRingSlot]} />}

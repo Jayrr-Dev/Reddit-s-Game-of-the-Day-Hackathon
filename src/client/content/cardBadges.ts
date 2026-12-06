@@ -80,6 +80,7 @@ const effectBadgeOf = (effect: ImbuableEffect): BadgeLook => {
     case 'rush':
     case 'armor':
     case 'strained':
+    case 'manaWell':
     case 'fatigue':
       return {
         ...STATUS_LOOK[effect.kind],
@@ -198,3 +199,14 @@ export const cardBadgesOf = (
     return imbueBadgeOf({ gift }, index, cardId);
   }));
 };
+
+/**
+ * The tooltip for an open Imbue socket: what the empty circle is, in
+ * plain words, with the Imbue icon and colour.
+ */
+export const EMPTY_SOCKET_TIP = {
+  title: 'Empty Imbue Slot',
+  description:
+    'Play an **Imbue** card on this card to fill it. Each gift adds an effect to this card for the rest of the run.',
+  look: { glyph: 'enchantRune', toneClass: 'text-imbue' },
+} as const satisfies { title: string; description: string; look: Look };

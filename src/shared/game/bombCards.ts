@@ -2,7 +2,7 @@ import type { CardDef, CardEffect } from './types.ts';
 
 export const PLACED_BOMBS = {
   emberCask: { name: 'Ember Cask', triggerHits: 3, onDeath: { kind: 'damage', amount: 13, target: 'line' }, element: 'fire', status: 'burn', stacks: 4 },
-  rimeGlobe: { name: 'Rime Globe', triggerHits: 2, onDeath: { kind: 'damage', amount: 8, target: 'adjacent' }, element: 'ice', status: 'frost', stacks: 4 },
+  rimeGlobe: { name: 'Rime Globe', triggerHits: 2, onDeath: { kind: 'damage', amount: 8, target: 'adjacent' }, element: 'ice', status: 'frost', stacks: 8 },
   stormLantern: { name: 'Storm Lantern', triggerHits: 3, onDeath: { kind: 'damage', amount: 10, target: 'adjacent' }, element: 'lightning', status: 'shock', stacks: 3 },
   sootcapCenser: { name: 'Sootcap Censer', triggerHits: 2, onDeath: { kind: 'damage', amount: 0, target: 'adjacent' }, status: 'weaken', stacks: 4 },
 } as const;
@@ -27,6 +27,6 @@ export const BOMB_CARDS = {
   stormLantern: planted('stormLantern', 2, 'rare'),
   sootcapCenser: planted('sootcapCenser', 1, 'rare'),
   cinderPip: mini('Cinder Pip', 7, { kind: 'burn', amount: 2, target: 'one' }),
-  frostBead: mini('Frost Bead', 5, { kind: 'frost', amount: 3, target: 'one' }),
+  frostBead: mini('Rime Charge', 3, { kind: 'frost', amount: 12, target: 'one' }),
   duskAmpoule: mini('Dusk Ampoule', 4, { kind: 'weaken', amount: 3, target: 'one' }),
 } as const;

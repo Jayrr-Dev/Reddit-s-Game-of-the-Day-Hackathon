@@ -6,11 +6,12 @@
 // for a boss). Ghosts are display only: no taps, no targeting.
 // ===================================================================
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { newBlastTargets, type FieldExplosion } from '../../shared/game/fieldObjects';
 import type { HeroUnit } from '../../shared/game/types';
 import { isBoss } from '../content/heroLooks';
 import { prefersReducedMotion } from '../lib/motion';
+import { pillarStrikeOf, type LightPillarMode } from '../lib/lightPillar';
 
 // --- CONSTANTS ---
 /** How long a death plays (matches --animate-hero-death). */
@@ -34,8 +35,14 @@ type Fallen = {
   lastHeroes: readonly HeroUnit[];
   lastExplosions: readonly FieldExplosion[] | undefined;
   hitPause: HeroUnit[];
+  /** Killed by a light pillar: standing at their last HP until its laser lands. */
+  pillarPause: PillarPause[];
   ghosts: HeroUnit[];
 };
+/** A hero held up until its pillar strikes, then it falls. */
+type PillarPause = { unit: HeroUnit; delayMs: number };
+/** The light pillar the current spell drops, if any (see lib/lightPillar). */
+export type PillarDrop = { mode: LightPillarMode; heat?: number | undefined };
 
 // --- HELPERS ---
 /** Heroes in `before` that are gone from `after`, at 0 HP. */
@@ -62,13 +69,29 @@ export const deathHandoffMs = (bossFell: boolean): number => {
   return Math.max(CLEARED_FIELD_HOLD_MS, deathMs + REINFORCEMENT_BREATH_MS);
 };
 
+/**
+ * PILLAR ORDER
+ * When each fallen hero's laser lands. Lasers strike hit heroes in the
+ * order their numbers pop (useHitPops): survivors first, then the fallen.
+ */
+const pillarPausesOf = (before: readonly HeroUnit[], after: readonly HeroUnit[], dead: readonly HeroUnit[], pillar: PillarDrop): PillarPause[] => {
+  const struck = after.filter(unit => (before.find(prior => prior.uid === unit.uid)?.hp ?? unit.hp) > unit.hp).map(unit => unit.uid);
+  const order = [...struck, ...dead.map(unit => unit.uid)];
+  return dead.map(unit => ({
+    // Keep its last HP so the bar drops with the laser, not before it.
+    unit: before.find(prior => prior.uid === unit.uid) ?? unit,
+    delayMs: pillarStrikeOf(order.indexOf(unit.uid), pillar.mode, pillar.heat),
+  }));
+};
+
 // --- HOOK ---
 /** Returns the heroes whose death animation is playing right now. */
-export const useFallenHeroes = (heroes: readonly HeroUnit[], explosions?: readonly FieldExplosion[]) => {
+export const useFallenHeroes = (heroes: readonly HeroUnit[], explosions?: readonly FieldExplosion[], pillar?: PillarDrop) => {
   const [fallen, setFallen] = useState<Fallen>({
     lastHeroes: heroes,
     lastExplosions: explosions,
     hitPause: [],
+    pillarPause: [],
     ghosts: [],
   });
 
@@ -84,9 +107,13 @@ export const useFallenHeroes = (heroes: readonly HeroUnit[], explosions?: readon
       ...newBlastTargets(fallen.lastExplosions, explosions, 'trap'),
     ]);
     const pausedByBlast = dead.filter(unit => blastTargets.has(unit.uid));
+    const unblasted = dead.filter(unit => !blastTargets.has(unit.uid));
+    // A light pillar kill waits for its laser before the death plays.
+    const pausedByPillar = pillar && !prefersReducedMotion() ? pillarPausesOf(fallen.lastHeroes, heroes, unblasted, pillar) : [];
     current = { lastHeroes: heroes, lastExplosions: explosions,
       hitPause: pausedByBlast.length ? [...fallen.hitPause, ...pausedByBlast] : fallen.hitPause,
-      ghosts: [...fallen.ghosts, ...dead.filter(unit => !blastTargets.has(unit.uid))],
+      pillarPause: pausedByPillar.length ? [...fallen.pillarPause, ...pausedByPillar] : fallen.pillarPause,
+      ghosts: [...fallen.ghosts, ...(pausedByPillar.length ? [] : unblasted)],
     };
     setFallen(current);
   }
@@ -99,6 +126,28 @@ export const useFallenHeroes = (heroes: readonly HeroUnit[], explosions?: readon
     })), BLAST_DEATH_PAUSE_MS);
     return () => window.clearTimeout(timer);
   }, [paused]);
+
+  // PILLAR KILLS: each falls (becomes a ghost at 0 HP) as its laser lands.
+  // Each paused hero gets one timer, kept across re-renders so a delay never restarts.
+  const pillarPaused = current.pillarPause;
+  const pillarTimers = useRef(new Map<number, number>());
+  useEffect(() => {
+    for (const { unit, delayMs } of pillarPaused) {
+      if (pillarTimers.current.has(unit.uid)) continue;
+      pillarTimers.current.set(unit.uid, window.setTimeout(() => {
+        pillarTimers.current.delete(unit.uid);
+        setFallen(state => ({
+          ...state,
+          pillarPause: state.pillarPause.filter(paused => paused.unit.uid !== unit.uid),
+          ghosts: [...state.ghosts, { ...unit, hp: 0, guard: 0 }],
+        }));
+      }, delayMs));
+    }
+  }, [pillarPaused]);
+  useEffect(() => {
+    const timers = pillarTimers.current;
+    return () => { timers.forEach(timer => window.clearTimeout(timer)); timers.clear(); };
+  }, []);
 
   // EACH GHOST LEAVES WHEN ITS ANIMATION ENDS
   // (all at once, after the longest death among them)
@@ -113,5 +162,5 @@ export const useFallenHeroes = (heroes: readonly HeroUnit[], explosions?: readon
     return () => window.clearTimeout(timer);
   }, [ghostUids, longestDeathMs]);
 
-  return { ghosts: current.ghosts, hitPause: current.hitPause };
+  return { ghosts: current.ghosts, hitPause: [...current.hitPause, ...current.pillarPause.map(paused => paused.unit)] };
 };

@@ -19,11 +19,13 @@ const fight = (rings: string[] = [], amulet: string | null = null, hand: CardId[
 };
 
 void test('all approved IDs and art names are unique, additive and save-restorable', () => {
-  assert.equal(EQUIPMENT_CATALOG.length, 110);
-  assert.equal(EQUIPMENT_CATALOG.filter(item => item.slot === 'ring').length, 74);
-  assert.equal(new Set(EQUIPMENT_CATALOG.map(item => item.id)).size, 110);
-  assert.equal(new Set(EQUIPMENT_CATALOG.map(item => item.art)).size, 110);
-  assert.equal(shopRingIds(EQUIPMENT_CATALOG.map(item => item.id)).length, 110);
+  assert.equal(EQUIPMENT_CATALOG.length, 116);
+  assert.equal(EQUIPMENT_CATALOG.filter(item => item.slot === 'ring').length, 78);
+  assert.equal(new Set(EQUIPMENT_CATALOG.map(item => item.id)).size, 116);
+  // Numbered catalog items each have their own art; a few story items borrow it for now.
+  const numbered = EQUIPMENT_CATALOG.filter(item => item.id.startsWith('vr-'));
+  assert.equal(new Set(numbered.map(item => item.art)).size, numbered.length);
+  assert.equal(shopRingIds(EQUIPMENT_CATALOG.map(item => item.id)).length, 116);
   const character = { ...createCharacter({ bossWins: 5, rareSlots: [] }), inventory: [...createCharacter().inventory, ...ringInventory(['vr-r006'])] };
   const equipped = equipItem(character, 'ring', 'vr-r006', 0);
   assert.equal(restoreCharacter(JSON.parse(JSON.stringify(equipped))).equipment.rings[0], 'vr-r006');
@@ -163,7 +165,7 @@ void test('Rimebreaker trades direct damage for exactly twenty-five percent more
   const seed=fight([],null,[id]);const bare={...seed,heroes:seed.heroes.map(h=>({...h,statuses:{...h.statuses,frost:10}}))};
   const worn={...bare,player:{...bare.player,equipment:{rings:['vr-r059'],amulet:null}}};
   const a=playCard(bare,0,1),b=playCard(worn,0,1);
-  assert.equal(a.heroes[0]!.frostShatterDamageTaken,20);assert.equal(b.heroes[0]!.frostShatterDamageTaken,25);
+  assert.equal(a.heroes[0]!.frostShatterDamageTaken,10);assert.equal(b.heroes[0]!.frostShatterDamageTaken,12);
   assert.equal(b.equipmentCounters?.rimebreaker,b.turn);
 });
 
@@ -240,7 +242,7 @@ void test('Frost Sacristan combines with Trigger gear without resetting either o
   const cleared={...one,fieldObjects:[]};
   const two=placeFieldObjects(cleared,effect,[openPlacementSlots(cleared)[0]!]);
   assert.equal(two.fieldObjects![0]!.hitsRemaining,4);assert.equal(two.fieldObjects![0]!.frostBonus,undefined);
-  assert.equal(frostShatterDamage(10,initial.player),24);
+  assert.equal(frostShatterDamage(10,initial.player),12);
 });
 
 void test('Keepsake enhances only the selected physical copy and previews its own Uses counter', () => {

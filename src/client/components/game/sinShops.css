@@ -27,6 +27,9 @@
 }
 .sin-shop .ring-counter-shelf { inset: auto var(--shelf-end) var(--shelf-bottom) var(--shelf-start); }
 .sin-shop .ring-counter-stock { row-gap: .55rem; }
+.sin-shop .sin-shop-leave { display: flex; position: relative; z-index: 3; pointer-events: auto; width: fit-content; min-width: 8.5rem; min-height: 44px; margin: .75rem auto 0; padding-inline: 1.4rem; gap: .55rem; cursor: pointer; }
+.sin-shop .sin-shop-leave > svg { width: 1.1rem; height: 1.1rem; flex: none; }
+.sin-shop [data-shelf-exit] .ring-counter-readout { position: static; margin-top: .3rem; }
 .sin-shop .ring-counter-name {
   white-space: normal; overflow: visible; overflow-wrap: anywhere; text-overflow: clip;
 }
@@ -143,6 +146,18 @@
 }
 @media (max-width:330px) {
   .sin-shop[data-readable-stock] .ring-counter-item > .card-face { zoom:.72; }
+}
+/* FACE-UP CARD OFFERS: the regular five-column shelf shows real card faces,
+   shrunk with zoom so two rows still fit under the shop painting. */
+.sin-shop:not([data-readable-stock]) .ring-counter-item > .card-face { zoom:.85; pointer-events:auto; }
+@container (width <= 760px) or (aspect-ratio <= 1/1) {
+  .sin-shop:not([data-readable-stock]) .ring-counter-item > .card-face { zoom:.66; }
+}
+@container (width <= 420px) {
+  .sin-shop:not([data-readable-stock]) .ring-counter-item > .card-face { zoom:.56; }
+}
+@media (max-height: 540px) and (min-aspect-ratio: 4/3) {
+  .sin-shop:not([data-readable-stock]) .ring-counter-item > .card-face { zoom:.62; }
 }
 .sin-shop[data-merchant='forge'] { --shop-floor:#251b17; --shop-edge:#49342a; --shelf-start:5%; --shelf-end:50%; --shelf-bottom:9%; }
 .sin-shop .metatron-scene-layer {

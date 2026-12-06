@@ -1,10 +1,11 @@
 import { cardValueParts, verdictFor, waitPayoffFactor, type ValuePart } from './costCurve.ts';
 import { COST_CURVE_CONFIG, type CostCurveConfig } from './costCurveConfig.ts';
 import { cardHpPayment, getCard, hitsPerPlay, type CardId } from '../game/cards.ts';
-import { MOMENTUM_DAMAGE_FACTOR, PLAYER_MAX_HP } from '../game/rules.ts';
+import { channelPercentForTurns, MOMENTUM_DAMAGE_FACTOR, PLAYER_MAX_HP } from '../game/rules.ts';
 import type { CardDef, Combatant } from '../game/types.ts';
 import { afflictionAmount, afflictionDamage, buffedAttackDamage, createCombatant, guardAmount } from '../game/combatant.ts';
 import { healEffectBase, healingAmount } from '../game/character.ts';
+import { channelBoostedCard } from '../game/combat.ts';
 
 // --- ANALYSIS BASELINE ---
 // Ian Schreiber's cost-curve method: start with simple comparables, express
@@ -66,7 +67,9 @@ const damageStatuses = new Set(['burn', 'hex', 'poison', 'shock', 'bleed']);
 
 /** Count only support a baseline player can use in this snapshot. */
 function contextualParts(config: CostCurveConfig, card: CardDef, scenario: SupportScenario, owner?: Combatant): ValuePart[] {
-  let hpRoom: number = scenario.missingHp;
+  const channelTurns = card.keywords.includes('channel') ? card.waitTurns ?? 0 : 0;
+  const released = channelBoostedCard(card, channelPercentForTurns(channelTurns));
+  let hpRoom: number = scenario.missingHp + (card.effects.some(effect => effect.kind === 'heal') ? channelTurns * scenario.incoming : 0);
   let guardRoom: number = scenario.incoming;
   // Guard kept by Brace may still pay off on a later turn.
   const grantsBrace = card.effects.some(effect => effect.kind === 'brace');
@@ -78,8 +81,9 @@ function contextualParts(config: CostCurveConfig, card: CardDef, scenario: Suppo
       hpRoom += effect.amount; // The immediate self-burn happens before healing.
       return part;
     }
-    if (effect?.kind === 'heal') {
-      const amount = effect.percentMaxHp ? healingAmount(healEffectBase(effect, owner?.maxHp), owner) : effect.amount;
+    const releasedEffect = released.effects[index];
+    if (releasedEffect?.kind === 'heal') {
+      const amount = releasedEffect.percentMaxHp ? healingAmount(healEffectBase(releasedEffect, owner?.maxHp), owner) : releasedEffect.amount;
       let value = 0;
       for (let turn = 0; turn < (card.lastingTurns ?? 1); turn++) {
         if (turn > 0) hpRoom += scenario.incoming;
@@ -89,8 +93,9 @@ function contextualParts(config: CostCurveConfig, card: CardDef, scenario: Suppo
       }
       return { label: 'usable healing', points: value * config.prices.heal };
     }
-    if (effect?.kind === 'guard' && !grantsBrace) {
-      const used = Math.min(effect.amount, guardRoom);
+    const releasedGuard = released.effects[index];
+    if (effect?.kind === 'guard' && releasedGuard?.kind === 'guard' && !grantsBrace) {
+      const used = Math.min(releasedGuard.amount, guardRoom);
       guardRoom -= used;
       return { label: 'usable guard', points: used * config.prices.guard };
     }

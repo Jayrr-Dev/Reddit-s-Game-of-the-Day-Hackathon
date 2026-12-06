@@ -9,18 +9,19 @@
 // Moves without a row keep the shared sounds (blade, arrow, impact).
 // ===================================================================
 
+import { KEMOR_ASHFALL_LAND_MS, KEMOR_MOVES } from '../../shared/game/kemor.ts';
 import type { HeroId } from '../../shared/game/heroes';
 import type { Sound } from '../lib/gameAudio';
 
 // --- TYPES ---
 /** One sound and how loud to play it (0..1). */
-export type Cue = { sound: Sound; gain: number };
+export type Cue = { sound: Sound; gain: number; rate?: number; impactDelayMs?: number };
 export type MoveMoment = 'charge' | 'start' | 'impact';
 type MoveCues = Partial<Record<MoveMoment, Cue>>;
 
 // --- TABLE ---
 const BOSS_MOVE_CUES: Partial<Record<HeroId, Record<string, MoveCues>>> = {
-  sloth: { 'Basalt Layer': { start: { sound: 'armorUp', gain: 0.65 } }, 'Mountain Breaker': { impact: { sound: 'bluntImpact', gain: 0.9 } } },
+  sloth: { 'Basalt Layer': { start: { sound: 'armorUp', gain: 0.65 } }, 'Heavy Drag': { impact: { sound: 'bluntImpact', gain: 0.82 } }, 'Adamantium Inertia: Shatter': { impact: { sound: 'barrelExplosion', gain: 0.9, rate: 0.65 } } },
   pride: { 'Royal Challenge': { start: { sound: 'buffMajor', gain: 0.75 } }, 'Sovereign’s Verdict': { charge: { sound: 'bossDescent', gain: 0.55 }, impact: { sound: 'bladeHit', gain: 0.88 } } },
   lust: { Beckon: { start: { sound: 'curse', gain: 0.65 } }, 'Velvet Thrall': { charge: { sound: 'hexTrigger', gain: 0.55 }, impact: { sound: 'magicArcaneHit', gain: 0.72 } } },
   gluttony: { 'Ravenous Lash': { start: { sound: 'move', gain: 0.60 } }, Devour: { charge: { sound: 'curse', gain: 0.68 }, impact: { sound: 'bluntImpact', gain: 0.92 } } },
@@ -34,6 +35,10 @@ const BOSS_MOVE_CUES: Partial<Record<HeroId, Record<string, MoveCues>>> = {
       impact: { sound: 'griffonDive', gain: 0.87 },
     },
     "The Taxiarch’s Sentence": { start: { sound: 'charge', gain: 0.86 } },
+  },
+  kemor: {
+    [KEMOR_MOVES.soar]: { start: { sound: 'tempestWings', gain: 0.87 } },
+    [KEMOR_MOVES.land]: { start: { sound: 'kemorAshfallDive', gain: .94 }, impact: { sound: 'bladeHit', gain: .98, impactDelayMs: KEMOR_ASHFALL_LAND_MS } },
   },
   holyDragon: {
     'Halo of Judgment': { impact: { sound: 'uncUltimate', gain: 0.95 } },

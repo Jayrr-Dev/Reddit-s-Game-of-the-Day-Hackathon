@@ -81,6 +81,11 @@ export const sweepStyleFor = (
 ): SweepStyleId => {
   const own = CARD_SWEEPS[cardId];
   if (own && hitIndex === 0) return own;
+  return randomSweepStyle(previous, roll);
+};
+
+/** Any cut but the one just drawn (roll in [0, 1)). */
+export const randomSweepStyle = (previous: SweepStyleId | null, roll: number): SweepStyleId => {
   const pool = SWEEP_STYLE_IDS.filter((id) => id !== previous);
   return pool[Math.floor(roll * pool.length)] ?? 'sweep';
 };

@@ -1,3 +1,4 @@
+import { FoundReward } from './FoundReward';
 import { equipmentValue } from '../../../shared/game/equipmentCatalog';
 import { useState } from 'react';
 import { INN_DRINK_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
@@ -5,7 +6,7 @@ import { campfireStashEndsVisit, type RunAction, type RunState } from '../../../
 import { CAMPFIRE_EXPLORE_FLAVOR, CAMPFIRE_FLAVOR, INN_ARRIVAL_FLAVOR, INN_RESTED_FLAVOR, INN_OPTION_DETAILS, restHealPercent, restStashDeckFloor, restStashCapacity } from '../../../shared/game/restSites';
 import { CampfireIllustration } from './CampfireIllustration';
 import { EncounterChoice, EncounterDialogue, EncounterScene } from './EncounterScene';
-import { useWaysideInnAudio } from '../../lib/mapAudio';
+import { useCampfireAudio, useWaysideInnAudio } from '../../lib/mapAudio';
 import { InnIllustration } from './VillageInterior';
 import { EventGainOverlay } from './EventGainOverlay';
 import { RestStashDialog } from './RestStashDialog';
@@ -19,7 +20,9 @@ export function RestSite({ run, onAction }: RestSiteProps) {
   const [editing, setEditing] = useState(false);
   const [restStartHp, setRestStartHp] = useState<number>();
   const { area, phase } = run;
-  useWaysideInnAudio(Boolean(area && phase.kind === 'rest-site' && phase.style === 'inn'));
+  const atRestSite = Boolean(area && phase.kind === 'rest-site');
+  useWaysideInnAudio(atRestSite && phase.kind === 'rest-site' && phase.style === 'inn');
+  useCampfireAudio(atRestSite && phase.kind === 'rest-site' && phase.style !== 'inn');
   if (!area || phase.kind !== 'rest-site') return null;
   const { outcome, style, resume, returned } = phase;
   const inn = style === 'inn';
@@ -31,8 +34,8 @@ export function RestSite({ run, onAction }: RestSiteProps) {
   const heal = Math.floor(restHealPercent(run, style) * (100 - equipmentValue(run.character.equipment, 'healingReductionPercent')) / 100);
   const art = inn ? <InnIllustration /> : <CampfireIllustration />;
   const healed = outcome?.title === 'Rested' && restStartHp !== undefined ? Math.max(0, run.hp - restStartHp) : 0;
-  return <><EncounterScene title={innRested ? 'Wayside Inn' : outcome?.title ?? (inn ? 'Wayside Inn' : 'Campfire')} kicker="" plainHeading={!inn} art={art} offerCard={outcome?.cardOffer} {...(!outcome && { choiceLayout: 'stack' as const })}
-    description={acceptedStashQuest ? <EncounterDialogue text="IΓÇÖll keep the chest empty till you come back."/> : innRested ? INN_RESTED_FLAVOR : (outcome?.title === 'Rested' ? 'The fire has done its work.' : outcome?.detail) ?? (inn ? INN_ARRIVAL_FLAVOR : CAMPFIRE_FLAVOR)}
+  return <><EncounterScene title={innRested ? 'Wayside Inn' : outcome?.title ?? (inn ? 'Wayside Inn' : 'Campfire')} kicker="" plainHeading={!inn} art={art} offerCard={outcome?.cardOffer} reward={outcome?.found && <FoundReward found={outcome.found} />} {...(!outcome && { choiceLayout: 'stack' as const })}
+    description={acceptedStashQuest ? <EncounterDialogue text="I’ll keep the chest empty till you come back."/> : innRested ? INN_RESTED_FLAVOR : (outcome?.title === 'Rested' ? 'The fire has done its work.' : outcome?.detail) ?? (inn ? INN_ARRIVAL_FLAVOR : CAMPFIRE_FLAVOR)}
     result={!outcome && returned ? (returned === 1 ? '1 stashed card returned' : returned + ' stashed cards returned') : undefined}>
     {outcome ? (outcome.cardOffer ? <div className="encounter-card-actions">
         <EncounterChoice label="Take card" detail="Lift it from the ashes." onClick={() => onAction({ type: 'restSite', choice: 'takeCard' })} />

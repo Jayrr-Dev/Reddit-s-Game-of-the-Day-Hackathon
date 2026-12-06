@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CARD_POOL_LABELS, getCard, isKeywordOn, type CardId } from '../../../shared/game/cards';
-import { cardConditionOf, describeCardRules, describeCardUse, describeCardWait, isCardModifier, GLOSSARY, KEYWORD_INFO } from '../../../shared/game/describe';
+import { cardConditionOf, describeCardRules, describeCardChannel, describeCardUse, describeCardWait, COUNTED_RULE_DESCRIBERS, isCardModifier, GLOSSARY, KEYWORD_INFO } from '../../../shared/game/describe';
 import { cardTargetDetailLabel, cardTargetRows, isCardTargetDetail } from '../../../shared/game/cardTargetCopy';
 import { CARD_LOOK, ELEMENT_LOOK, RARITY_LABEL, rarityNameColor } from '../../content/visuals';
 import { RichText } from '../ui/RichText';
@@ -13,6 +13,7 @@ import { CardRuleIcon } from '../ui/CardRuleIcon';
 import { CardView, EnergyCost } from './CardView';
 import './cardInspection.css';
 import '../../semanticStats.css';
+import { LegendaryText } from '../ui/LegendaryText';
 
 const cardTerms = (id: CardId, lines: readonly string[]) => {
   const printed = ' ' + lines.join(' ').toLowerCase().replace(/[^a-z]+/g, ' ') + ' ';
@@ -21,8 +22,13 @@ const cardTerms = (id: CardId, lines: readonly string[]) => {
     key === 'exhaust'
       ? (describeCardUse(id) ?? KEYWORD_INFO.exhaust)
       : key === 'wait' && card.waitTurns ? describeCardWait(card.waitTurns)
+      : key === 'channel' && card.waitTurns ? describeCardChannel(card.waitTurns)
         : KEYWORD_INFO[key]);
-  const effects = Object.values(GLOSSARY).filter(info => printed.includes(' ' + info.label.toLowerCase() + ' '));
+  const effects = Object.values(GLOSSARY).filter(info => printed.includes(' ' + info.label.toLowerCase() + ' '))
+    .map(info => {
+      const describe = COUNTED_RULE_DESCRIBERS[info.label];
+      return describe ? lines.map(describe).find(Boolean) ?? info : info;
+    });
   return [...new Map([...effects, ...keywords].map(info => [info.label, info])).values()];
 };
 
@@ -68,7 +74,7 @@ export const CardInspection = ({ id, onClose, closeLabel = 'Back to deck' }: {
           <div className="card-inspection-preview" aria-hidden="true" inert><CardView cardId={id} /></div>
           <div className="card-inspection-rules">
             <div className="card-inspection-badges" aria-label="Card classification">
-              <span className="card-inspection-badge" style={{ color: rarityNameColor(card.rarity) }}>{RARITY_LABEL[card.rarity]}</span>
+              <span className="card-inspection-badge" style={{ color: rarityNameColor(card.rarity) }}><LegendaryText text={RARITY_LABEL[card.rarity]} /></span>
               <span className="card-inspection-badge" data-type={card.type}><Glyph name={kind.glyph} />{kind.typeName}</span>
               {(card.element || card.edge) && <span className="card-inspection-badge" data-element={card.element ?? card.edge}>
                 <Glyph name={element?.glyph ?? (card.edge === 'blunt' ? 'hammer' : 'sword')} />{card.element ?? card.edge}
@@ -80,14 +86,15 @@ export const CardInspection = ({ id, onClose, closeLabel = 'Back to deck' }: {
             <p className="card-inspection-meta">Card Pool: {CARD_POOL_LABELS[card.pool]}</p>
             <h3>Effects</h3>
             {lines.map((line, i) => {
-              if (isCardTargetDetail(line)) return <p key={i} className="card-inspection-effect" data-card-target-detail>
-                <span aria-hidden="true">↳</span><i>{cardTargetDetailLabel(line)}</i>
+              if (isCardTargetDetail(line) || /^If\s+/i.test(line)) return <p key={i} className="card-inspection-effect" data-card-target-detail>
+                <span aria-hidden="true">↳</span><i>{isCardTargetDetail(line) ? cardTargetDetailLabel(line) : line}</i>
               </p>;
               const damage = damageRuleOf(line, card);
               const condition = cardConditionOf(line);
               return <p key={i} className="card-inspection-effect stat-ink" data-stat={effectTone(line)}
                 data-card-condition={condition?.label}>
                 {damage && <DamageIcon kind={damage.kind} isBuff={damage.text.startsWith('Damage +')} />}
+                {condition && <Glyph name="ruleIf" className="card-rule-if" />}
                 {!isCardModifier(line) && !condition && <CardRuleIcon line={line} />}
                 {isCardModifier(line) ? <i>{line}</i> : condition ? <u>{line}</u> : damage?.text ?? (line.startsWith('& ') ? line.slice(2) : line)}
               </p>;

@@ -2,6 +2,7 @@ import type { AreaSite } from '../../../shared/game/conquestAreas';
 import { MAP_IMAGES, MAP_NAMES } from './combat/Backdrop';
 import { EncounterImage, EncounterScene } from './EncounterScene';
 import { Button } from '../ui/Button';
+import { playBattleStart } from '../../lib/gameAudio';
 
 type EntryChoice = { label: string; onBegin: () => void };
 type Props = { site: AreaSite; title: string; choices: readonly EntryChoice[]; onBack: () => void };
@@ -13,7 +14,7 @@ export function AreaArrival({ site, title, choices, onBack }: Props) {
     description={<p>{site.flavour}</p>}>
     <div className="area-arrival-actions">
       <Button variant="menu" onClick={onBack}>Back to map</Button>
-      {choices.map(choice => <Button key={choice.label} variant="menuPrimary" onClick={choice.onBegin}>{choice.label}</Button>)}
+      {choices.map(choice => <Button key={choice.label} variant="menuPrimary" onClick={() => { playBattleStart(); choice.onBegin(); }}>{choice.label}</Button>)}
     </div>
   </EncounterScene>;
 }

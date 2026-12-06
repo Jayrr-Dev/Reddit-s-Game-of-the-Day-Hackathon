@@ -1,6 +1,6 @@
 import { areaBranches, type AreaBranchSeed } from './areaBranches.ts';
 import { areaTerrain, areaVisitCount, type AreaMapNode } from './areaMap.ts';
-import { ROAMING_SLOTH_CONQUEST_VERSION, areaRoomEvent, type AreaBattle, type AreaSite } from './conquestAreas.ts';
+import { ROAMING_SLOTH_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION, areaRoomEvent, type AreaBattle, type AreaSite } from './conquestAreas.ts';
 import { regionIndexOf, stopSeed } from './kingdom.ts';
 import { MAP_VISITS_CONQUEST_VERSION } from './mapVisits.ts';
 import { roadsideCurios } from './roadsideCurios.ts';
@@ -30,8 +30,11 @@ export function regionalService(site: AreaSite, battles: readonly AreaBattle[], 
   const step = (seed.stop - 1) % STOPS_PER_REGION;
   if ((seed.version ?? 0) < MAP_VISITS_CONQUEST_VERSION || site.kind === 'secret' ||
       step < 0 || step > 2 || (seed.authoredVillage && villagePatrolOwnsFirstStop(battles, seed.stop)) || battles[battle]?.finish !== 'elite') return undefined;
-  if (step === 0) return { id: 'region-sin-shop', label: 'Shop', kind: 'curio', battle, room: GUARANTEED_SHOP_ROOM, x: 76, y: 17 };
-  return step === 1
+  // Rotate rather than reroll independently: each region still schedules Shop, Inn and Smith exactly once.
+  const service = (seed.version ?? 0) >= STORY_POLISH_CONQUEST_VERSION
+    ? (step + nextInt(stopSeed(seed.dailyKey, 'building-rotation:' + seed.attempt, seed.stop - step), 3)[0]) % 3 : step;
+  if (service === 0) return { id: 'region-sin-shop', label: 'Shop', kind: 'curio', battle, room: GUARANTEED_SHOP_ROOM, x: 76, y: 17 };
+  return service === 1
     ? { id: 'region-inn', label: 'Wayside Inn', kind: 'building', battle, room: REGIONAL_INN_ROOM, x: 76, y: 17 }
     : { id: 'region-blacksmith', label: 'Blacksmith', kind: 'building', battle, room: REGIONAL_SMITH_ROOM, x: 76, y: 17 };
 }
@@ -58,7 +61,7 @@ export function bonusShop(site: AreaSite, battles: readonly AreaBattle[], seed: 
       if ((village && room < 3) || (index === 0 && room === 0 && (region === 2 || region === 5))) continue;
       const event = branches.find(branch => branch.room === room)?.event ??
         roadside.find(node => node.battle === index && node.room === room)?.destination ??
-        areaRoomEvent(seed.dailyKey, seed.stop, site, index, { ...battle, rooms: count }, room, true);
+        areaRoomEvent(seed.dailyKey, seed.stop, site, index, { ...battle, rooms: count }, room, true, false, seed.version);
       if (event.secret || event.greed) continue;
       if (nextInt(stopSeed(seed.dailyKey, 'bonus-shop:' + seed.attempt + ':' + site.name + ':' + index + ':' + room, seed.stop), 100)[0] < BONUS_SHOP_CHANCE) {
         return { battle: index, room };

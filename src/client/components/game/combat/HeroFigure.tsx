@@ -1,3 +1,6 @@
+import { RUTHLESS_SUN, type KemorIdleStance, type RuthlessSunPhase, type RuthlessSunPower } from '../../../../shared/game/kemor';
+import { ColossusFigure } from './ColossusFigure';
+import { MammothRiderFigure } from './MammothRiderFigure';
 // ===================================================================
 // HERO FIGURE
 // A hero standing on the battlefield, drawn flat and hard-edged: a few
@@ -53,6 +56,7 @@ import { regionalSpriteOf } from '../../../content/regionalSprites';
 import { RegionalAttack } from './RegionalAttack';
 import { SerisBattleFigure } from './SerisBattleFigure';
 import { HoltBattleFigure } from './HoltBattleFigure';
+import { KemorFigure } from './KemorFigure';
 import { BrannocBattleFigure } from './BrannocBattleFigure';
 import { RegionalWeaponRig } from './RegionalWeaponRig';
 import { RegionalMouth } from './RegionalMouth';
@@ -65,6 +69,8 @@ import wyvernFlightAtlas from '../../../assets/heroes/regions/wyvern-flight-atla
 
 // --- TYPES ---
 export type HeroFigureProps = {
+  kemorStance?: KemorIdleStance | undefined;
+  kemorSun?: { phase: RuthlessSunPhase; ward: number; power?: RuthlessSunPower | undefined } | undefined;
   heroId: HeroId;
   size: HeroSize;
   phase?: 2 | undefined;
@@ -1606,6 +1612,8 @@ const PunchingDummyFigure = () => (
  */
 const LegacyFigure = (props: HeroFigureProps & { heroId: LegacyHeroId }) => {
   const { heroId } = props;
+  if (heroId === 'kemor') return <KemorFigure move={props.action?.moveName} stance={props.kemorStance} sun={props.kemorSun} launching={props.action?.moveName === RUTHLESS_SUN && props.action.isCharging === true} />;
+  if (heroId === 'colossus') return <ColossusFigure attacking={props.action?.style === 'melee'} charging={props.action?.colossusCharging === true} />;
   if (heroId === 'punchingDummy') return <PunchingDummyFigure />;
   if (heroId === 'archer' || heroId === 'lysa' || heroId === 'wingedArcher') {
     return <div className="relative size-full"><ArcherSprite heroId={heroId} action={props.action ?? null} /></div>;
@@ -1621,6 +1629,7 @@ const LegacyFigure = (props: HeroFigureProps & { heroId: LegacyHeroId }) => {
 const RegionalSprite = ({ src, props }: { src: string; props: HeroFigureProps }) => {
   const [failed, setFailed] = useState(false);
   if (failed) return <LegacyFigure {...props} heroId={heroVisualTemplateOf(props.heroId)} />;
+  if (props.heroId === 'mammothRider') return <MammothRiderFigure src={src} action={props.action} onIdleError={() => setFailed(true)} />;
   if (props.heroId === 'seris') return <SerisBattleFigure action={props.action} onIdleError={() => setFailed(true)} />;
   if (props.heroId === 'holt') return <HoltBattleFigure action={props.action} onIdleError={() => setFailed(true)} />;
   if (props.heroId === 'brannoc') return <BrannocBattleFigure action={props.action} onIdleError={() => setFailed(true)} />;
@@ -1648,7 +1657,7 @@ const RegionalSprite = ({ src, props }: { src: string; props: HeroFigureProps })
         </GlacierFrameArt>
       </PaintedRegionalPose>}
       {props.heroId === 'dwarfCannon' && <DwarfCannonMuzzle action={props.action} />}
-      {props.action && props.heroId !== 'dwarfCannon' && !(props.heroId === 'mammothRider' && props.action.style === 'melee') && (
+      {props.action && props.heroId !== 'dwarfCannon' && (
         <RegionalAttack action={props.action} weapon={heroWeaponOf(props.heroId)} thrust={props.heroId === 'frostbornSpearman'} />
       )}
     </div>
@@ -1656,6 +1665,7 @@ const RegionalSprite = ({ src, props }: { src: string; props: HeroFigureProps })
 };
 
 export const HeroFigure = (props: HeroFigureProps) => {
+  if (props.heroId === 'colossus') return <ColossusFigure attacking={props.action?.style === 'melee'} charging={props.action?.colossusCharging === true} />;
   if (props.heroId === 'bard') return <div className="relative size-full"><BardSprite action={props.action} /></div>;
   if (props.heroId === 'squire') return <div className="relative size-full"><SquireSprite action={props.action} /></div>;
   if (props.heroId === 'shieldmaiden') return <div className="relative size-full"><ShieldmaidenSprite action={props.action} /></div>;

@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { activeRunQuestlines } from './activeRunQuestlines.ts';
+import { describeCard } from './describe.ts';
 import { arrangeBag } from './bagLayout.ts';
 import { CAPACITY_QUESTS, backpackRunProgress, capacityQuestMetric, capacityQuestObjective, illusionQuestTarget, capacityOfferChance, capacityQuestDrops, capacityQuestVisit } from './capacityQuests.ts';
 import { backpackSlotsForBag, capacityTiersForBag, carrySlotsForBag } from './capacityUpgrades.ts';
@@ -184,7 +186,23 @@ void test('rest-site stash accepts 16 cards at tier III and rejects 17', () => {
   const action = { type: 'restSite', choice: 'stash', indices: Array.from({ length: 16 }, (_, index) => index) } as const;
   assert.equal(isRunAction(action), true);
   assert.equal(runReducer(run, action).restStash?.length, 16);
+  // The action shape allows the doubled Starting Stash boon; the run itself still caps tier III at 16.
   const tooMany = { ...action, indices: [...action.indices, 16] };
-  assert.equal(isRunAction(tooMany), false);
+  assert.equal(isRunAction(tooMany), true);
   assert.equal(runReducer(run, tooMany), run);
+  assert.equal(isRunAction({ ...action, indices: Array.from({ length: 33 }, (_, index) => index) }), false);
+});
+
+void test('active quests show only accepted and unclaimed objectives', () => {
+  const run: RunState = { ...initial(), conquestVersion: CAPACITY_GOALS_CONQUEST_VERSION };
+  assert.deepEqual(activeRunQuestlines(run), []);
+  const ongoing = { ...run, capacityQuestStarted: { 'wayfarer-cache': 0 }, capacityCardsDestroyed: 7 };
+  assert.deepEqual(activeRunQuestlines(ongoing), [{
+    id: 'wayfarer-cache', title: 'A Place to Rest', giver: 'stash', objective: 'Destroy 10 cards in one run.', current: 7, target: 10,
+  }]);
+  assert.deepEqual(activeRunQuestlines({ ...ongoing, capacityQuestClaims: ['wayfarer-cache'] }), []);
+});
+
+void test('Fang First prints its draw bonus before the Momentum condition', () => {
+  assert.deepEqual(describeCard('fangFirst').slice(-2), ['Draw 1', 'If Momentum']);
 });

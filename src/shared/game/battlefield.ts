@@ -28,6 +28,7 @@
 //   - Piercing chains to enemies farther back in the target's column.
 // ===================================================================
 
+import { isKemorHovering } from './kemor.ts';
 import { hashSeed, nextInt } from './rng.ts';
 import { regionalMovesOf } from './regionalHeroMoves.ts';
 import { usesSniperTactics } from './sniperTactics.ts';
@@ -67,7 +68,7 @@ export type UnplacedHero = Omit<HeroUnit, 'row' | 'col'>;
  * - pushable: a hero short of the last row with room one row farther,
  *             or an immovable one there (the push fails the same way)
  */
-export type TargetRule = 'none' | 'front' | 'backline' | 'aloft' | 'backlineOrAloft' | 'any' | 'pullable' | 'pushable' | 'meleePull';
+export type TargetRule = 'none' | 'frontline' | 'front' | 'backline' | 'aloft' | 'backlineOrAloft' | 'any' | 'pullable' | 'pushable' | 'meleePull';
 
 // --- GEOMETRY ---
 
@@ -119,21 +120,31 @@ export const drawColumnOf = (
 };
 
 /** The back-row columns (offsets from its own) a front hero also fills. */
-const backColsOf = (unit: Pick<HeroUnit, 'heroId'>): readonly number[] =>
-  getHero(unit.heroId).backCols ?? [];
+const backColsOf = (unit: Pick<HeroUnit, 'heroId' | 'ruthlessSun'>): readonly number[] =>
+  // Hovering Kemor occupies his own row, not the ground strip behind him.
+  isKemorHovering(unit) || unit.ruthlessSun === 3 ? [] : getHero(unit.heroId).backCols ?? [];
 
 /** True for a hero that also fills cells in the row behind its own. */
-export const isDeep = (unit: Pick<HeroUnit, 'heroId'>): boolean =>
+export const isDeep = (unit: Pick<HeroUnit, 'heroId' | 'ruthlessSun'>): boolean =>
   backColsOf(unit).length > 0;
 
 /**
- * Only explicit Anchored and Pin effects grant forced-movement immunity.
- * Large footprints have to fit their destination, but can still move.
+ * Only Anchored grants forced-movement immunity. Pin stops a unit moving itself,
+ * but Push, Pull and Knockback still move it. Large footprints have to fit
+ * their destination, but can still move.
  */
-export const isImmovable = (unit: Pick<HeroUnit, 'heroId' | 'taxiarchStar'> & { statuses?: Pick<HeroUnit['statuses'], 'pin'> }): boolean =>
-  isAnchored(unit) || isPinned(unit);
+export const isImmovable = (unit: Pick<HeroUnit, 'heroId' | 'taxiarchStar'>): boolean => isAnchored(unit);
 
-/** True for a hero under Pin: it holds its line like an Anchored hero. */
+/** Innate resistance reduces each effect once, not each animation step. */
+export const heavyOf = (unit: Pick<HeroUnit, 'heroId'>): number => {
+  const passives = getHero(unit.heroId).passives;
+  return passives?.includes('heavy2') ? 2 : passives?.includes('heavy') ? 1 : 0;
+};
+
+export const forcedDistance = (unit: Pick<HeroUnit, 'heroId'>, amount: number): number =>
+  Math.max(0, amount - heavyOf(unit));
+
+/** True for a hero under Pin: it can't move itself (enemies can still move it). */
 export const isPinned = (unit: { statuses?: Pick<HeroUnit['statuses'], 'pin'> }): boolean =>
   (unit.statuses?.pin ?? 0) > 0;
 
@@ -167,18 +178,19 @@ export const combatRowOf = (unit: Pick<HeroUnit, 'row' | 'statuses' | 'approache
  * a hero Aloft only for Range, Magic and Curse (ALOFT_REACHABLE_TYPES).
  */
 export const canReach = (
-  unit: Pick<HeroUnit, 'statuses' | 'taxiarch' | 'taxiarchStar'>,
+  unit: Pick<HeroUnit, 'row' | 'statuses' | 'taxiarch' | 'taxiarchStar' | 'ruthlessSun'>,
   type: CardType
 ): boolean => unit.taxiarchStar || (unit.taxiarch?.landingCol !== undefined && isAloft(unit))
   ? type === 'range'
-  : !isAloft(unit) || ALOFT_REACHABLE_TYPES.has(type);
+  : isKemorHovering(unit) && type === 'melee' ? unit.row === 'front' :
+    !isAloft(unit) || ALOFT_REACHABLE_TYPES.has(type);
 
 /** One battlefield cell. */
 export type Cell = { row: HeroRow; col: number };
 
 /** Every cell a hero fills where it stands: its row, plus any back reach. */
 export const cellsOf = (
-  unit: Pick<HeroUnit, 'heroId' | 'row' | 'col' | 'isFieldObject'>
+  unit: Pick<HeroUnit, 'heroId' | 'row' | 'col' | 'isFieldObject' | 'ruthlessSun'>
 ): Cell[] => unit.isFieldObject
   ? spanOf(unit.col, 1).filter(col => col >= 0 && col < BATTLEFIELD_COLUMNS).map(col => ({ row: unit.row, col }))
   : [
@@ -203,32 +215,27 @@ const pierceLaneOf = (unit: HeroUnit): number =>
   unit.col + Math.floor(sizeOf(unit) - 0.5) / 2;
 
 /**
- * Additional targets behind the primary in its pierce lane, nearest first.
+ * Additional targets behind the primary, in any column, nearest first.
  * A deep hero counts once. Aloft heroes are out of reach.
  */
 export const heroesPiercedPast = (
   heroes: readonly HeroUnit[],
-  unit: HeroUnit
+  unit: HeroUnit,
+  ownColumnOnly = false
 ): HeroUnit[] => {
   const preferredLane = pierceLaneOf(unit);
   const targetDepth = rowDepth(unit.row);
-  const cellsByEnemy = heroes.flatMap(other =>
-    other.uid === unit.uid || other.hp <= 0 || other.inReserve || isCloaked(other) || isAloft(other)
-      ? [] : [{ unit: other, cells: cellsOf(other) }]
-  );
-  // Keep the preferred lane when occupied. A wide target can expose an adjacent
-  // ray through its own silhouette, but Piercing must never branch into two lanes.
-  const fallbackLanes = spanOf(unit.col, sizeOf(unit))
-    .filter(lane => lane !== preferredLane)
-    .sort((a, b) => Math.abs(a - preferredLane) - Math.abs(b - preferredLane));
-  for (const lane of [preferredLane, ...fallbackLanes]) {
-    const targets = cellsByEnemy.flatMap(other => {
-      const depth = Math.min(...other.cells.filter(cell => cell.col === lane).map(cell => rowDepth(cell.row)));
-      return depth > targetDepth && Number.isFinite(depth) ? [{ unit: other.unit, depth }] : [];
-    });
-    if (targets.length) return targets.sort((a, b) => a.depth - b.depth).map(entry => entry.unit);
-  }
-  return [];
+  // ANY COLUMN (Sam, 2026-12-05): every enemy deeper than the target can be pierced.
+  // Nearest row first; within a row, the column closest to the target's lane first.
+  return heroes.flatMap(other => {
+    if (other.uid === unit.uid || other.hp <= 0 || other.inReserve || isCloaked(other) || isAloft(other)) return [];
+    const cells = cellsOf(other);
+    const depth = Math.min(...cells.map(cell => rowDepth(cell.row)));
+    const laneGap = Math.min(...cells.map(cell => Math.abs(cell.col - preferredLane)));
+    // Multi-pick cards (Dragonfire) pierce down each picked column, so picks never overlap.
+    const inColumn = laneGap < 0.5 || cells.some(cell => spanOf(unit.col, sizeOf(unit)).includes(cell.col));
+    return depth > targetDepth && (!ownColumnOnly || inColumn) ? [{ unit: other, depth, laneGap }] : [];
+  }).sort((a, b) => a.depth - b.depth || a.laneGap - b.laneGap).map(entry => entry.unit);
 };
 
 /** The rows a hero stands in: its own, plus the one behind for a deep one. */
@@ -378,7 +385,7 @@ export function assignRangedHome(unit: UnplacedHero, seed: RngState): UnplacedHe
   if ((unit.heroId === 'wolfCentaur' && unit.regionalMoveRegion === 2) || BACKLINE_SUPPORTS.has(unit.heroId)) {
     return { ...unit, rangedHomeRow: FEATURES.threeRowField ? 'horizon' : 'back' };
   }
-  // Longshot lets the Musketeer ignore Out of Range, so it always favors Backline.
+  // Longrange makes the Musketeer stronger from Backline, so it always favors Backline.
 
   if (!canHoldBackline(unit.heroId, unit.regionalMoveRegion)) return unit;
   const [roll] = nextInt(hashSeed('ranged-home:' + seed + ':' + unit.uid + ':' + unit.heroId), 2);
@@ -447,7 +454,7 @@ const marchInFromAfar = (heroes: HeroUnit[]): HeroUnit[] => {
       rowsBehindHome(current) === 0 &&
       canPush(field, current, 1, false)
     )
-      field = pushHero(field, current.uid, 1, false);
+      field = pushHero(field, current.uid, 1, false, true);
   }
   return field;
 };
@@ -460,15 +467,17 @@ const marchInFromAfar = (heroes: HeroUnit[]): HeroUnit[] => {
  */
 export const formUp = (
   units: readonly UnplacedHero[],
-  formation: 'march' | 'furthest' = 'march',
-  occupied: readonly HeroUnit[] = []
+  formation: 'march' | 'furthest' | 'home' = 'march',
+  occupied: readonly HeroUnit[] = [],
+  frontSloth = false,
 ): HeroUnit[] => {
   // Replacement waves enter at maximum distance, spilling into nearer rows.
   const entryRows =
     formation === 'furthest' ? activeRows().toReversed() : undefined;
-  const bySizeDesc = [...units].sort((a, b) => cellCountOf(b) - cellCountOf(a));
+  const leads = (unit: UnplacedHero) => frontSloth && unit.heroId === 'sloth';
+  const bySizeDesc = [...units].sort((a, b) => Number(leads(b)) - Number(leads(a)) || cellCountOf(b) - cellCountOf(a));
   const placed = bySizeDesc.reduce<HeroUnit[]>(
-    (field, unit) => [...field, placeHero(field, unit, entryRows)],
+    (field, unit) => [...field, placeHero(field, unit, leads(unit) ? ['front', 'back', 'horizon'] : entryRows)],
     [...occupied]
   );
   const ordered = units.map(
@@ -899,9 +908,9 @@ export const canPush = (
 export function forcedMoveBlockReason(
   heroes: readonly HeroUnit[], unit: HeroUnit, kind: 'pull' | 'push', rows: number,
 ): string | undefined {
-  if (kind === 'pull' ? canPull(heroes, unit) : canPush(heroes, unit, rows)) return undefined;
+  if (forcedDistance(unit, rows) === 0 && !isImmovable(unit)) return 'Heavy ' + heavyOf(unit);
+  if (kind === 'pull' ? canPull(heroes, unit) : canPush(heroes, unit, forcedDistance(unit, rows))) return undefined;
   if (isAnchored(unit)) return 'Anchored';
-  if (isPinned(unit)) return 'Pinned';
   if (kind === 'pull' && isAloft(unit)) return 'No room to land';
   if (kind === 'pull' && rowDepth(unit.row) === 0) return 'At Frontline';
   if (kind === 'push' && !rowShifted(unit.row, 1)) return 'At Back Edge';
@@ -994,8 +1003,10 @@ export function retreatHeroToMidline(heroes: HeroUnit[], uid: number): HeroUnit[
 }
 
 /** Pull N: the hero steps up to `rows` rows nearer (stops if blocked). */
-export const pullHero = (heroes: HeroUnit[], uid: number, rows = 1) =>
-  moveRowsUpTo(heroes, uid, -1, rows);
+export const pullHero = (heroes: HeroUnit[], uid: number, rows = 1, alreadyReduced = false) => {
+  const unit = heroes.find(hero => hero.uid === uid);
+  return unit ? moveRowsUpTo(heroes, uid, -1, alreadyReduced ? rows : forcedDistance(unit, rows)) : heroes;
+};
 
 /** Pull the nearest enemies first, freeing space for the ones behind them. */
 export function pullHeroes(heroes: HeroUnit[], targets: ReadonlySet<number>, rows: number): HeroUnit[] {
@@ -1009,10 +1020,13 @@ export const pushHero = (
   heroes: HeroUnit[],
   uid: number,
   rows = 1,
-  useReserve = true
+  useReserve = true,
+  voluntarySetup = false,
 ) => {
+  const unit = heroes.find(hero => hero.uid === uid);
+  if (!unit) return heroes;
   let field = heroes;
-  let remaining = Math.min(rows, lastRowDepth());
+  let remaining = Math.min(voluntarySetup ? rows : forcedDistance(unit, rows), lastRowDepth());
   for (let distance = 1; distance <= remaining; distance++) {
     const moved = moveRows(field, uid, distance, false, useReserve);
     if (moved === field) continue;
@@ -1048,7 +1062,8 @@ export const advanceHeroes = (heroes: HeroUnit[], hold?: ReadonlySet<number>): H
 export const fallBack = (
   heroes: readonly HeroUnit[],
   rows: number,
-  knockbackTargets?: ReadonlySet<number>
+  knockbackTargets?: ReadonlySet<number>,
+  voluntary = false,
 ): HeroUnit[] => {
   let field = [...heroes];
   if (knockbackTargets) {
@@ -1067,7 +1082,8 @@ export const fallBack = (
     for (const unit of farthestFirst) {
       field = isImmovable(unit) || isDeep(unit)
         ? shiftWhole(field, unit.uid, 1)
-        : pushHero(field, unit.uid, 1, false);
+        // Backstep changes the player's distance; it isn't a Knockback on the enemy.
+        : pushHero(field, unit.uid, 1, false, voluntary);
     }
   }
   return field;
@@ -1077,7 +1093,7 @@ export const fallBack = (
 
 /** True for effects that are aimed at one chosen hero. */
 const isSingleTarget = (effect: CardDef['effects'][number]): boolean =>
-  effect.kind === 'reap' || effect.kind === 'killLowerHp' || (effect.kind === 'shuffle' && effect.target !== 'all') ||
+  (effect.kind === 'reap' && effect.target !== 'all') || effect.kind === 'consumeHex' || effect.kind === 'killLowerHp' || (effect.kind === 'shuffle' && effect.target !== 'all') ||
   (effect.kind === 'random' && (effect.baseDamage ?? 0) > 0) ||
   (effect.kind === 'pull' && effect.target !== 'all') ||
   (effect.kind === 'push' && effect.target !== 'all') ||
@@ -1093,8 +1109,8 @@ const isSingleTarget = (effect: CardDef['effects'][number]): boolean =>
     effect.kind === 'disrupt') &&
     effect.target === 'one' && !(effect.kind === 'burn' && effect.self));
 
-export const cardTargetRestriction = (card: Pick<CardDef, 'backlineOnly' | 'targetsAloft'>) =>
-  card.targetsAloft ? (card.backlineOnly ? 'backlineOrAloft' : 'aloft') : card.backlineOnly ? 'backline' : undefined;
+export const cardTargetRestriction = (card: Pick<CardDef, 'frontlineOnly' | 'backlineOnly' | 'targetsAloft'>) =>
+  card.frontlineOnly ? 'frontline' : card.targetsAloft ? (card.backlineOnly ? 'backlineOrAloft' : 'aloft') : card.backlineOnly ? 'backline' : undefined;
 
 /** Works out which heroes a card may be aimed at (see TargetRule). */
 export const targetRuleOf = (cardId: CardId): TargetRule => {
@@ -1108,6 +1124,9 @@ export const targetRuleOf = (cardId: CardId): TargetRule => {
   // A front-row Melee target still takes the strike when Knockback is blocked.
   if (type === 'melee' && !reach && effects.some(isSingleTarget))
     return 'front';
+  // A ranged strike still has a legal target when its bonus Knockback cannot move it.
+  if (type === 'range' && effects.some(effect => effect.kind === 'damage' && effect.target === 'one') &&
+      effects.some(effect => effect.kind === 'push' && effect.target !== 'all')) return 'any';
   if (effects.some(effect => effect.kind === 'pull' && effect.target !== 'all')) return 'pullable';
   if (
     effects.some((effect) => effect.kind === 'push' && effect.target !== 'all')
@@ -1134,6 +1153,8 @@ const SELF_EFFECT_KINDS: ReadonlySet<CardDef['effects'][number]['kind']> =
     'fatigue',
     'heal',
     'cleanse',
+    'removePoison',
+    'turnAccuracy',
     'protect',
     'brace',
     'move',
@@ -1180,6 +1201,8 @@ export const legalTargets = (
         (isAloft(unit) || (rule === 'backlineOrAloft' && unit.row === 'horizon' && canReach(unit, type))));
     case 'backline':
       return reachable.filter(unit => unit.hp > 0 && !unit.inReserve && unit.row === 'horizon');
+    case 'frontline':
+      return reachable.filter(unit => unit.hp > 0 && !unit.inReserve && !isAloft(unit) && rowDepth(combatRowOf(unit)) === 0);
     case 'front':
       // LUNGE (skill tree) lets Melee reach meleeDepth rows past the front.
       return reachable.filter((unit) => rowDepth(unit.row) <= meleeDepth);

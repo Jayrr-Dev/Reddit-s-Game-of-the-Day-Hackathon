@@ -52,6 +52,7 @@ export const PlayerCorner = ({
   // Keyed on the newest hit, so the portrait shakes once per hit.
   const latestHitId = hits.findLast((hit) => hit.kind === 'hit')?.id ?? -1;
   const burnHitId = hits.findLast(hit => hit.tick === 'burn' && hit.amount > 0)?.id ?? null;
+  const hexHitId = hits.findLast(hit => hit.tick === 'hex' && hit.amount > 0)?.id ?? null;
   return (
     <div className="relative shrink-0">
       {history}
@@ -93,7 +94,7 @@ export const PlayerCorner = ({
         {/* THE HEX SIGIL TURNS OVER YOU WHILE YOU ARE HEXED */}
         <UnitBurn stacks={player.statuses.burn} hitId={burnHitId} dying={isDead} />
         {!isDead && player.statuses.shock > 0 && <ShockAura stacks={player.statuses.shock} />}
-        <HexAura hex={isDead ? 0 : player.statuses.hex} />
+        <HexAura hex={isDead ? 0 : player.statuses.hex} hitId={hexHitId} />
         <FrostAura frost={player.statuses.frost} />
         {player.statuses.scramble > 0 && <ScrambleScribble className="left-1/2 -top-[10%] w-[90%]" />}
         {/* HIT MARKS, ARROWS AND GLOWS OVER THE PORTRAIT */}

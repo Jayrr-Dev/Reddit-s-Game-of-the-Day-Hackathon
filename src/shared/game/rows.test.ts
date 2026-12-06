@@ -1,3 +1,5 @@
+import { offeredMovements } from './movement.ts';
+import { heroAttackOf } from './combat.ts';
 // ===================================================================
 // THREE-ROW FIELD TESTS
 // The Front line, the Backline and the Horizon: moving between rows,
@@ -25,6 +27,7 @@ import { type CardId } from './cards.ts';
 import {
   aimHitChance,
   autoTargets,
+  canPlayCard,
   aimCritChance,
   aimHasRangePenalty,
   dodgeChanceOf,
@@ -37,7 +40,7 @@ import {
   startCombat,
   targetsFor,
 } from './combat.ts';
-import { describeCard, describeHeroIntent } from './describe.ts';
+import { describeCard, describeCardDamagePenalties, describeHeroIntent } from './describe.ts';
 import { FEATURES } from './features.ts';
 import { RESERVE_SPOTS_PER_LINE } from './rules.ts';
 import { canImbueOnto } from './imbue.ts';
@@ -66,7 +69,7 @@ type Spot = [HeroId, HeroRow, number];
  * A fight with heroes standing exactly at `spots` (uids in spot order),
  * the given hand, plenty of energy, and the rng seeded with `seed`.
  */
-const fightAt = (spots: Spot[], hand: CardId[] = [], seed = 3): CombatState => {
+const fightAt = (spots: Spot[], hand: CardId[] = [], seed = 3, legacyRangeRules = false): CombatState => {
   const fresh = startCombat({
     hp: 60,
     maxHp: 60,
@@ -74,6 +77,7 @@ const fightAt = (spots: Spot[], hand: CardId[] = [], seed = 3): CombatState => {
     heroIds: spots.map(([heroId]) => heroId),
     might: 1,
     seed,
+    legacyRangeRules,
   });
   return {
     ...fresh,
@@ -125,9 +129,9 @@ void test('Spiked Guard can strike a Paladin backed by Valen', () => {
   );
   assert.equal(after.player.guard, state.player.guard + 5);
   assert.equal(unitAt(after, 1).hp, unitAt(state, 1).hp);
-  // Midline is full, so the Knockback puts the Paladin in a reserve spot.
-  assert.equal(unitAt(after, 0).row, 'back');
-  assert.equal(unitAt(after, 0).inReserve, true);
+  // Heavy 1 blocks the Knockback, not the hit or the Guard gain.
+  assert.equal(unitAt(after, 0).row, 'front');
+  assert.equal(unitAt(after, 0).inReserve ?? false, false);
 });
 
 // --- FORMATION AND ADVANCING ---
@@ -153,14 +157,26 @@ void test('Knockback 2 crosses a full row and shoves the landing occupant sidewa
     const defended = playCard(pushed, 0, -1);
     const boosted = playCard(defended, 0, -1);
     assert.equal(boosted.energy, defended.energy);
-    assert.equal(boosted.player.statuses.move, 2);
+    assert.equal(boosted.player.statuses.move, 1);
     const second = playCard(boosted, 0, -1);
     assert.equal(second.energy, boosted.energy - 1);
     assert.equal(endTurn(pushed).followUpReady, false);
   }
 });
 
-void test('Move 2 boosts the next Charge or Back Step and is then spent', () => {
+void test('Follow Up gives Move +1 and is free after a Pull moves an enemy', () => {
+  const state = fightAt([['squire', 'back', 1]], ['beckon', 'followUp']);
+  const uid = state.heroes[0]!.uid;
+  const pulled = playCard(state, 0, uid);
+  assert.notEqual(unitAt(pulled, uid).row, 'back');
+  assert.equal(pulled.followUpReady, true);
+  const boosted = playCard(pulled, 0, -1);
+  assert.equal(boosted.energy, pulled.energy);
+  assert.equal(boosted.player.statuses.move, 1);
+  assert.deepEqual(describeCard('followUp').slice(0, 2), ['Move +1', '↳ Free after moving an enemy']);
+});
+
+void test('Move 1 boosts the next Charge or Back Step and is then spent', () => {
   for (const row of ['front', 'horizon'] as const) {
     const state = fightAt([['squire', row, 1]], ['followUp']);
     const ready = playCard(state, 0, -1);
@@ -190,7 +206,7 @@ void test('Siege Blast damages the front line and pushes its survivors up to two
     })),
   };
   const after = playCard(state, 0, -1);
-  assert.equal(after.energy, state.energy - 5);
+  assert.equal(after.energy, state.energy - 3);
   assert.deepEqual(
     after.heroes.map((hero) => [hero.hp, hero.row]),
     [
@@ -401,10 +417,21 @@ void test('Back Step moves everyone back a line where there is room', () => {
   assert.deepEqual(placesOf(after.heroes), ['back:0', 'horizon:2']);
 });
 
-void test('with nobody on Frontline there is no Back Step (Charge instead)', () => {
-  const state = fightAt([['squire', 'back', 0]]);
-  assert.equal(canMove(state, 'backStep'), false);
-  assert.ok(canMove(state, 'charge'));
+void test('Backstep can go Frontline to Midline to Backline, while Charge stays available', () => {
+  const state = fightAt([['sloth', 'front', 1]]);
+  const mid = move(state, 'backStep');
+  assert.equal(mid.heroes[0]?.row, 'back');
+  assert.ok(offeredMovements(mid).includes('charge'));
+  assert.ok(offeredMovements(mid).includes('backStep'));
+  assert.equal(canMove(mid, 'backStep'), true);
+  const far = move(mid, 'backStep');
+  assert.equal(far.heroes[0]?.row, 'horizon');
+  assert.equal(canMove(far, 'backStep'), false);
+  assert.ok(canMove(far, 'charge'));
+  const pinned = { ...mid, player: { ...mid.player, statuses: { ...mid.player.statuses, pin: 1 } } };
+  assert.equal(canMove(pinned, 'backStep'), false);
+  const bolt = playCard({ ...mid, hand: ['spiteBolt'] }, 0, mid.heroes[0]!.uid);
+  assert.equal(bolt.heroes[0]?.row, 'horizon');
 });
 
 void test('a deep boss Back Steps as a whole, then walks back in', () => {
@@ -474,7 +501,7 @@ void test('Convergence and Divergence reposition and Hex all enemies without a t
     const after = playCard(state, 0, 0);
     assert.equal(after.player.statuses.hex, 0);
     for (const unit of state.heroes) {
-      const expectedRow = unit.heroId === 'bard' ? 'back' : movingTo;
+      const expectedRow = movingTo; // the Pinned bard moves too
       assert.equal(unitAt(movement!, unit.uid).row, expectedRow);
       assert.equal(unitAt(movement!, unit.uid).statuses.hex, 0, 'movement happens first');
       assert.equal(unitAt(after, unit.uid).statuses.hex, 3);
@@ -498,7 +525,7 @@ void test('Knockback moves Mikhael and Rio and grants impact damage when their d
 });
 
 // --- PIERCING ---
-void test('Piercing runs down the whole column, every row', () => {
+void test('Piercing hits the nearest enemies behind the target in any column', () => {
   const state = fightAt(
     [
       ['squire', 'front', 0],
@@ -508,38 +535,21 @@ void test('Piercing runs down the whole column, every row', () => {
     ],
     ['impale']
   );
-  const [squire, priest, bard] = state.heroes;
-  assert.ok(squire && priest && bard);
+  const [squire, priest, bard, rogue] = state.heroes;
+  assert.ok(squire && priest && bard && rogue);
   assert.deepEqual(
     heroesPiercedPast(state.heroes, priest).map((unit) => unit.heroId),
     ['bard']
   );
-  assert.deepEqual(piercingPreviewTargets(state, 0, squire.uid).map(unit => unit.uid), [priest.uid, bard.uid]);
+  // Nearest row first; within a row, the closer column first. Other columns count.
+  assert.deepEqual(heroesPiercedPast(state.heroes, squire).map(unit => unit.heroId), ['priest', 'rogue', 'bard']);
+  assert.deepEqual(piercingPreviewTargets(state, 0, squire.uid).map(unit => unit.uid), [priest.uid, rogue.uid]);
   assert.deepEqual(piercingPreviewTargets({ ...state, hand: ['backhand'] }, 0, squire.uid), []);
   // Impale is Melee: Out of Range never applies, so all three are hit.
   const after = playCard(state, 0, squire.uid);
-  for (const unit of [squire, priest, bard])
+  for (const unit of [squire, priest, rogue])
     assert.ok(unitAt(after, unit.uid).hp < unit.hp, unit.heroId);
-  assert.equal(unitAt(after, 3).hp, unitAt(state, 3).hp, 'other column');
-});
-
-void test('Impale hits through the overlapping edge of Seris when her center lane is empty', () => {
-  const state = fightAt([['seris', 'front', 0], ['archmage', 'back', 1], ['rogue', 'horizon', 2]], ['impale']);
-  const [seris, mage, rogue] = state.heroes;
-  assert.ok(seris && mage && rogue);
-  assert.deepEqual(piercingPreviewTargets(state, 0, seris.uid).map(unit => unit.uid), [mage.uid]);
-  const after = playCard(state, 0, seris.uid);
-  assert.ok(unitAt(after, mage.uid).hp < mage.hp);
-  assert.ok(unitAt(after, mage.uid).statuses.bleed > 0);
-  assert.equal(unitAt(after, rogue.uid).hp, rogue.hp);
-});
-
-void test('Impale does not jump to a mage with no footprint overlap', () => {
-  const state = fightAt([['seris', 'front', 0], ['archmage', 'back', 1.5]], ['impale']);
-  const [seris, mage] = state.heroes;
-  assert.ok(seris && mage);
-  assert.deepEqual(piercingPreviewTargets(state, 0, seris.uid), []);
-  assert.equal(unitAt(playCard(state, 0, seris.uid), mage.uid).hp, mage.hp);
+  assert.equal(unitAt(after, bard.uid).hp, bard.hp, 'past the Piercing count');
 });
 
 void test('Piercing 1 caps both preview and damage at one rear target', () => {
@@ -579,9 +589,9 @@ void test('Piercing auto-targets the nearest eligible enemy and never changes a 
 
 // --- OUT OF RANGE ---
 /** Plays `cardId` at a Priest on the Horizon, once per seed. */
-const shotsIntoHorizon = (cardId: CardId, seeds: number) =>
+const shotsIntoHorizon = (cardId: CardId, seeds: number, legacy = false) =>
   Array.from({ length: seeds }, (_, index) => {
-    const state = fightAt([['priest', 'horizon', 1]], [cardId], index + 1);
+    const state = fightAt([['priest', 'horizon', 1]], [cardId], index + 1, legacy);
     const priest = unitAt(state, 0);
     const after = playCard(state, 0, priest.uid);
     // A big enough shot slays the Priest outright: that landed too.
@@ -592,9 +602,9 @@ const shotsIntoHorizon = (cardId: CardId, seeds: number) =>
     };
   });
 
-void test('Range and Magic shots into the Horizon land about half the time', () => {
-  for (const cardId of ['spiteBolt', 'arcaneBolt'] as CardId[]) {
-    const shots = shotsIntoHorizon(cardId, 200);
+void test('legacy: Range and Magic shots into Backline land about half the time', () => {
+  for (const cardId of ['spiteBolt', 'manaDart'] as CardId[]) {
+    const shots = shotsIntoHorizon(cardId, 200, true);
     const landed = shots.filter((shot) => shot.landed).length / shots.length;
     assert.ok(
       Math.abs(landed - OUT_OF_RANGE_HIT_CHANCE) < 0.12,
@@ -625,10 +635,10 @@ void test('Sharpshooter shots into the Horizon never miss', () => {
     assert.ok(!sharpshotsIntoHorizon(cardId, 60).some(Boolean), cardId);
 });
 
-void test("the aim shows a shot's hit chance: 50% into Backline, 100% with Sharpshooter", () => {
+void test("the aim shows full base hit chance into Backline, even without Sharpshooter", () => {
   const state = fightAt([['priest', 'horizon', 1]], ['spiteBolt', 'backhand']);
   const priest = unitAt(state, 0);
-  assert.equal(aimHitChance(state, 0, priest), OUT_OF_RANGE_HIT_CHANCE);
+  assert.equal(aimHitChance(state, 0, priest), 1);
   assert.equal(aimHitChance(state, 1, priest), 1, 'Melee is never a shot');
   const sharp = {
     ...state,
@@ -648,13 +658,13 @@ void test('the same shot into the Backline always lands', () => {
 
 void test('a miss is seeded: the same fight misses the same way', () => {
   assert.deepEqual(
-    shotsIntoHorizon('spiteBolt', 20),
-    shotsIntoHorizon('spiteBolt', 20)
+    shotsIntoHorizon('spiteBolt', 20, true),
+    shotsIntoHorizon('spiteBolt', 20, true)
   );
 });
 
-void test('Accuracy +50% cancels the ordinary Horizon penalty', () => {
-  const shots = shotsIntoHorizon('soulLance', 40);
+void test('Accuracy +50% cancels the legacy Backline accuracy penalty', () => {
+  const shots = shotsIntoHorizon('seerLance', 40, true);
   assert.ok(shots.every((shot) => shot.landed));
 });
 
@@ -687,21 +697,22 @@ void test('an imbue only lands with a shot that lands', () => {
   }
 });
 
-void test('aim reticle range penalty tracks distance and Longrange, not dodge', () => {
+void test('player aim does not show an Out of Range penalty under current rules', () => {
   const state = fightAt([['priest', 'horizon', 1]], ['spiteBolt']);
   const target = state.heroes[0]!;
-  assert.equal(aimHasRangePenalty(state, 0, target), true);
+  assert.equal(aimHasRangePenalty(state, 0, target), false);
   assert.equal(aimHasRangePenalty(state, 0, { ...target, row: 'front',
     statuses: { ...target.statuses, instinct: 4 } }), false);
   const longRange = { ...state, handImbues: [[{ gift: { kind: 'keyword', keyword: 'longRange' } as const }]] };
   assert.equal(aimHasRangePenalty(longRange, 0, target), false);
 });
 void test('card Accuracy offsets dodge without granting crit', () => {
-  const state = fightAt([['priest', 'back', 1]], ['soulLance']);
+  const state = fightAt([['priest', 'back', 1]], ['seerLance']);
   const target = state.heroes[0]!;
   assert.equal(aimCritChance(state, 0, target), 0);
   assert.equal(aimCritChance(state, 0, { ...target, row: 'horizon' }), 0);
-  assert.equal(aimHitChance(state, 0, { ...target, statuses: { ...target.statuses, reflex: 1 } }), 1);
+  // Longrange Accuracy only counts against the Backline.
+  assert.equal(aimHitChance(state, 0, { ...target, row: 'horizon', statuses: { ...target.statuses, reflex: 1 } }), 1);
 });
 
 void test('Eagle Eye goes on Range and Magic damage cards only', () => {
@@ -714,9 +725,9 @@ void test('Eagle Eye goes on Range and Magic damage cards only', () => {
 });
 
 /** How a Priest's Shock (Magic) from `row` lands on the villain, per seed. */
-const shocksFrom = (heroId: HeroId, row: HeroRow, seeds: number) =>
+const shocksFrom = (heroId: HeroId, row: HeroRow, seeds: number, legacy = false) =>
   Array.from({ length: seeds }, (_, index) => {
-    const state = fightAt([[heroId, row, 1]], [], index + 1);
+    const state = fightAt([[heroId, row, 1]], [], index + 1, legacy);
     const steps = endTurnSteps(state);
     const acted = steps[1]?.state ?? state;
     return {
@@ -725,17 +736,17 @@ const shocksFrom = (heroId: HeroId, row: HeroRow, seeds: number) =>
     };
   });
 
-void test('heroes shooting from the Horizon land about half the time', () => {
-  const shots = shocksFrom('priest', 'horizon', 200);
+void test('legacy: heroes shooting from Backline land about half the time', () => {
+  const shots = shocksFrom('priest', 'horizon', 200, true);
   const landed = shots.filter((shot) => shot.landed).length / shots.length;
   assert.ok(Math.abs(landed - OUT_OF_RANGE_HIT_CHANCE) < 0.12, `${landed}`);
   assert.ok(shocksFrom('priest', 'back', 30).every((shot) => shot.landed));
 });
 
-void test('the Archer has no Longrange: it misses from the Horizon too', () => {
-  // Its Volley fires 3 arrows, so count the turns where one missed.
+void test('the Archer never misses solely from shooting at Backline range', () => {
+  // All three arrows can land at Backline range.
   const shots = shocksFrom('archer', 'horizon', 40);
-  assert.ok(shots.some((shot) => shot.missed));
+  assert.ok(shots.every((shot) => shot.landed && !shot.missed));
 });
 
 void test('the Ballista fills 1 cell (drawn wider) and has Longrange', () => {
@@ -895,6 +906,18 @@ void test('the Ballista also looses plain arrows, fire and barbed bolts', () => 
     ),
     'a barbed bolt'
   );
+});
+
+void test('every Ballista attack is a single bolt, and a weaker one Pins 2', () => {
+  const { moves } = getHero('ballista');
+  const attacks = moves.flatMap((move) => move.effects.filter((effect) => effect.kind === 'attack'));
+  assert.ok(attacks.every((attack) => (attack.hits ?? 1) === 1), 'no volleys');
+  const heavy = moves.find((move) => move.name === 'Heavy Bolt');
+  const pinning = moves.find((move) => move.effects.some((effect) => effect.kind === 'pin' && effect.amount === 2));
+  const damageOf = (move: (typeof moves)[number] | undefined) =>
+    move?.effects.find((effect) => effect.kind === 'attack')?.amount ?? 0;
+  assert.ok(pinning, 'a Pin 2 bolt');
+  assert.ok(damageOf(pinning) > 0 && damageOf(pinning) < damageOf(heavy), 'weaker than Heavy Bolt');
 });
 
 void test('the Ballista scenario: tanks in front, archers, 2 Ballistas', () => {
@@ -1074,4 +1097,79 @@ void test('enemy Knockback moves the player but leaves an unhit golem on its own
   assert.equal(impact.state.fieldObjects?.[0]?.slot, 1);
   assert.equal(impact.state.fieldObjects?.[0]?.hitsRemaining, 2);
   assert.equal(impact.state.travelRows, -1);
+});
+
+void test('player Range shots deal 50%, 100%, 100% by row; Magic stays normal', () => {
+  for (const [row, expected] of [['front', 3], ['back', 6], ['horizon', 6]] as const) {
+    for (const [card, damage] of [['spiteBolt', expected], ['manaDart', 6]] as const) {
+      for (const seed of [1, 7, 44, 1989]) {
+        const base = fightAt([['priest', row, 1]], [card], seed);
+        const target = { ...unitAt(base, 0), hp: 100, maxHp: 100 };
+        const state = { ...base, heroes: [target] };
+        assert.equal(aimHitChance(state, 0, target), 1, card);
+        const after = playCard(state, 0, target.uid);
+        const hit = unitAt(after, 0);
+        assert.equal(target.hp - hit.hp, damage, row + ' ' + card);
+        assert.equal(hit.missedShots ?? 0, 0);
+      }
+    }
+  }
+});
+
+void test('enemy Range damage and intent agree, and Longrange from the Backline hits 25% harder', () => {
+  const effect = { kind: 'attack', type: 'range', amount: 20, hits: 1 } as const;
+  for (const [row, damage] of [['front', 10], ['back', 20], ['horizon', 15]] as const) {
+    const base = fightAt([['archer', row, 1]]);
+    const archer = unitAt(base, 0);
+    assert.equal(heroAttackOf(archer, effect).perHit, damage);
+    assert.equal(heroAttackOf(archer, { ...effect, longshot: true }).perHit, row === 'front' ? 10 : row === 'back' ? 20 : 25);
+    const [intent] = describeHeroIntent(archer, [archer], 0, base.player).intents;
+    const hit = row === 'front' ? 1 : 2;
+    assert.equal(intent?.text, hit + '×3');
+    assert.equal(intent?.hitChance, undefined, 'no distance miss');
+    const end = endTurnSteps(base).at(-1)!.state;
+    assert.equal(base.player.hp - end.player.hp, hit * 3);
+  }
+});
+
+void test('bows with Knockback still hit at Midline and Backline even if the target cannot move', () => {
+  const cards = ['emberlessShaft', 'groundedBolt', 'threefoldSight', 'windReadArrow', 'gallowsLongbow'] as const;
+  for (const card of cards) {
+    for (const row of ['back', 'horizon'] as const) {
+      const state = fightAt([['squire', row, 1]], [card]);
+      const target = state.heroes[0]!;
+      assert.equal(canPlayCard(state, 0), true, card + ' at ' + row);
+      assert.ok(targetsFor(state, card, 0).some(unit => unit.uid === target.uid));
+      const hit = playCard(state, 0, target.uid).heroes[0]!;
+      assert.ok(hit.hp < target.hp, card + ' should deal damage');
+      if (row === 'horizon') assert.equal(hit.row, 'horizon');
+    }
+  }
+});
+
+void test('Bodkin Line explains red damage using the actual range penalty and ignores Protection', () => {
+  const state = fightAt([['priest', 'front', 1]], ['bodkinLine']);
+  const target = state.heroes[0]!;
+  const protectedTarget = { ...target, statuses: { ...target.statuses, protection: 2 } };
+  assert.ok(describeCard('bodkinLine', state.player, protectedTarget).includes('Damage 5'));
+  assert.deepEqual(describeCardDamagePenalties('bodkinLine', state.player, protectedTarget),
+    [{ kind: 'range', label: 'Close Quarters', percent: 50 }]);
+  const far = { ...target, row: 'horizon' as const };
+  assert.ok(describeCard('bodkinLine', state.player, far).includes('Damage 10'));
+  assert.deepEqual(describeCardDamagePenalties('bodkinLine', state.player, far), []);
+  assert.deepEqual(describeCardDamagePenalties('bodkinLine', state.player, { ...target, row: 'back' }), []);
+  const weakened = { ...state.player, statuses: { ...state.player.statuses, weaken: 1 } };
+  assert.deepEqual(describeCardDamagePenalties('bodkinLine', weakened, target).map(x => [x.label, x.percent]),
+    [['Close Quarters', 50], ['Weaken', 25]]);
+});
+
+void test('a Charge card announces its one Charge once across its display beats', () => {
+  const state = fightAt([['archer', 'back', 0]], ['chargingBash']);
+  const [target] = state.heroes;
+  assert.ok(target);
+  const steps = playCardSteps(state, 0, target.uid);
+  const charges = new Set(steps.map(step => step.freeMove).filter(Boolean));
+  assert.ok(steps.length > 1);
+  // The view bursts once per new freeMove object, so the final state must reuse the beats' one.
+  assert.equal(charges.size, 1);
 });

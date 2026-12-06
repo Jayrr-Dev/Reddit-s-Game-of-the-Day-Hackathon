@@ -6,7 +6,9 @@ import type { Combatant } from './types.ts';
  * The caller keeps the running Reflect total across the original attack's hits.
  */
 export function retaliationOnHit<T extends Combatant>(before: T, after: T, reflectedTotal?: number) {
-  const impact = Math.max(0, after.damageTaken - before.damageTaken) + Math.max(0, before.guard - after.guard);
+  const shockDamage = (after.shockDamageTaken ?? 0) - (before.shockDamageTaken ?? 0);
+  const statusBlocked = (after.afflictionGuardSoaked ?? 0) - (before.afflictionGuardSoaked ?? 0);
+  const impact = Math.max(0, after.damageTaken - before.damageTaken - shockDamage) + Math.max(0, before.guard - after.guard - statusBlocked);
   const retaliation = before.hp > 0 ? before.statuses.retaliate ?? 0 : 0;
   let attemptDamage = retaliation;
   let attemptBleed = 0;

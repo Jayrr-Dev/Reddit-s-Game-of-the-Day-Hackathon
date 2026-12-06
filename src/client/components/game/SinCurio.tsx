@@ -6,7 +6,8 @@ import { useEffect, useRef, useState } from 'react';
 import { canBuySinCurio, imbueBoxTargets, sinCurioGold, type RunAction, type RunState } from '../../../shared/game/run';
 import { getCard, type CardId } from '../../../shared/game/cards';
 import { describeCard } from '../../../shared/game/describe';
-import { playShopCoinDrop } from '../../lib/gameAudio';
+import { playHammerBurst, playShopCoinDrop } from '../../lib/gameAudio';
+import { useSinTheme } from '../../lib/mapAudio';
 import { SIN_SCENES } from '../../content/sinScenes';
 import { EncounterChoice, EncounterImage, EncounterScene } from './EncounterScene';
 import { SinShop, sinMerchant } from './SinShop';
@@ -33,7 +34,11 @@ function ImbueBoxChoice({ run, cardId, onAction }: { run: RunState; cardId: Card
       })}
     </ul>
     <EncounterChoice label="Apply Imbue" detail="Press the mark into the card." disabled={selected === undefined || !targets.includes(selected)}
-      onClick={() => selected !== undefined && onAction({ type: 'applyImbueBox', index: selected })} />
+      onClick={() => {
+        if (selected === undefined) return;
+        playHammerBurst(.72);
+        onAction({ type: 'applyImbueBox', index: selected });
+      }} />
     <EncounterChoice label="Leave without applying" detail="Leave the mark untouched." onClick={() => onAction({ type: 'sinCurioExit' })} />
   </>;
 }
@@ -42,6 +47,7 @@ export function SinCurio({ run, onAction }: { run: RunState; onAction: (action: 
   const { phase } = run;
   const spent = run.sinCurioSpent ?? 0;
   const previousSpent = useRef(spent);
+  useSinTheme(phase.kind === 'sin-curio' && !phase.blacksmith ? phase.sin : undefined, true);
   useEffect(() => {
     // An actual debit confirms a sale; opening a saved shop stays silent.
     const purchased = spent > previousSpent.current;
@@ -51,14 +57,14 @@ export function SinCurio({ run, onAction }: { run: RunState; onAction: (action: 
   if (phase.kind !== 'sin-curio') return null;
   const scene = SIN_SCENES[phase.sin];
   const smith = phase.blacksmith;
-  if (smith && (run.conquestVersion ?? 0) >= BLACKSMITH_EVENT_CONQUEST_VERSION) return <BlacksmithEvent run={run} onAction={onAction}/>;
+  if (smith && (run.conquestVersion ?? 0) >= BLACKSMITH_EVENT_CONQUEST_VERSION) return <BlacksmithEvent run={run} onAction={onAction} runHeader/>;
   const merchant = smith ? 'sloth' : sinMerchant(phase.sin);
   const leave = () => onAction({ type: 'sinCurioExit' });
   if (!merchant) return <EncounterScene title={scene.name} kicker="Sin curio" art={<SinRoomArt sin={phase.sin}/>}>
     <EncounterChoice label="Leave" detail="Take the road again." onClick={leave}/>
   </EncounterScene>;
   const roaming = !smith && merchant === 'sloth';
-  return <SinShop merchant={merchant}
+  return <SinShop merchant={merchant} runHeader
     title={smith ? 'Blacksmith' : scene.name}
     greeting={smith ? BLACKSMITH_GREETING : SIN_SHOP_GREETINGS[merchant]}
     smith={!!smith} roaming={roaming} art={smith ? <EncounterImage src={forge}/> : <SinRoomArt sin={phase.sin} roaming={roaming}/>}

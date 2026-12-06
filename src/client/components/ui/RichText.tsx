@@ -111,7 +111,7 @@ const BoldTerm = ({ text }: { text: string }) => {
     return <b className="whitespace-nowrap font-bold text-energy"><span aria-hidden="true" className="glossary-energy-pip" />{text}</b>;
   const look = lookOfTerm(text);
   if (!look)
-    return <b className={`font-bold ${emphasisToneClass(text)}`}>{text}</b>;
+    return <b className={`font-bold ${emphasisToneClass(text)}`}><TintedText text={text} /></b>;
   return (
     <b className={`font-bold ${look.toneClass}`}>
       <Glyph

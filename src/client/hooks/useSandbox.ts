@@ -171,6 +171,7 @@ const reduce = (state: SandboxState, event: SandboxEvent): SandboxState => {
     action.type === 'playCard' ||
     action.type === 'skipWait' ||
     action.type === 'disarmTrap' ||
+    action.type === 'golemIntercept' ||
     action.type === 'endTurn' ||
     action.type === 'move';
   if (!isCombatInput || !state.combat || state.pendingHorde) return state;

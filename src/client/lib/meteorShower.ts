@@ -1,5 +1,7 @@
 import type { CardDef, CombatState } from '../../shared/game/types';
 
+export const CATACLYSM_CARD = 'cataclysm';
+
 // A lead strike, faster arrivals, then a brief break before the next volley.
 const SHOWER_GAPS_MS = [255, 164, 132, 116, 228, 150, 126, 104] as const;
 export const meteorGapAfter = (index: number) => SHOWER_GAPS_MS[index % SHOWER_GAPS_MS.length]!;

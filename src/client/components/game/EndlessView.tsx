@@ -1,18 +1,21 @@
 import { useAcquisitionCue } from '../../hooks/useAcquisitionCue';
-import { gainedRunCollectible } from '../../lib/acquisition';
+import { acquisitionCueOf, type AcquisitionCue } from '../../lib/acquisition';
+import { isLegendaryGain } from '../../lib/acquisitionRarity';
+import { getCard, type CardId } from '../../../shared/game/cards';
 import { useCallback, useEffect, useReducer, useRef, useState, useSyncExternalStore } from 'react';
 import { createEndless, draftBorrowedOffers, draftPandoraReward, ENDLESS_BATTLE_VERSION, endlessClearedWaves, endlessDraftCardChoiceBonus, endlessWaveNumber, isEndlessBattleVersion, reduceEndless, restoreEndlessProfile, withDraftBorrowedPowers, type EndlessBattleVersion, type EndlessProfile } from '../../../shared/game/endless';
 import { progressionFromWins, type RingProgress } from '../../../shared/game/character';
-import type { InitResponse } from '../../../shared/types/api';
+import type { InitResponse, StreakSummary } from '../../../shared/types/api';
+import { CommentScoreButton } from './CommentScoreButton';
 import { apiClient } from '../../lib/apiClient';
 import { localBuild } from '../../lib/playerBuild';
 import { getVolume, playSound, subscribeVolume } from '../../lib/gameAudio';
 import { STARTER_THEMES, useMapAudio } from '../../lib/mapAudio';
 import { useGameSettings } from '../../hooks/useGameSettings';
 import type { StarterName } from '../../../shared/game/starters';
-import { endlessDraftSize, isSavedEndlessDraft, pendingDraftPandora, pendingDraftPower, DRAFT_PANDORA_STAGE, type EndlessDraft } from '../../../shared/game/endlessDraft';
+import { endlessDraftSize, isSavedEndlessDraft, pendingDraftPandora, pendingDraftPower, draftPandoraAt, type EndlessDraft } from '../../../shared/game/endlessDraft';
 import { isRunAction, isRunOver, type RunAction, type RunState } from '../../../shared/game/run';
-import { ENDLESS_GOLD_CAP, ENDLESS_XP_CAP, endlessDraftMove, isEndlessDraftMove, readEndlessXpCap, type EndlessDraftMove, type EndlessPayout, type EndlessRewardStart } from '../../../shared/game/endlessPayout';
+import { endlessDraftMove, isEndlessDraftMove, readEndlessXpCap, type EndlessDraftMove, type EndlessPayout, type EndlessRewardStart } from '../../../shared/game/endlessPayout';
 import { MAX_RUN_ACTIONS } from '../../../shared/game/rules';
 import { Button } from '../ui/Button';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
@@ -30,7 +33,11 @@ import { ProfileView } from './ProfileView';
 import { PANDORA_BOX_NAME } from '../../../shared/game/ringShop';
 import { MysteryChest, MysteryReveal } from './menu/MysteryReveal';
 
-type Session = { acquisitionCue?: object; day: string; run: RunState; actions: RunAction[]; best: number; started: boolean; draft: EndlessDraft | null;
+/** A drafted card stashes into the deck; a Legendary one gets the Legendary fanfare. */
+const draftPickCue = (id: CardId | undefined): AcquisitionCue =>
+  ({ kind: 'card', ...(id && getCard(id).rarity === 'legendary' && { legendary: true }) });
+
+type Session = { acquisitionCue?: AcquisitionCue | undefined; day: string; run: RunState; actions: RunAction[]; best: number; started: boolean; draft: EndlessDraft | null;
   lastDraftNumber?: number; profile?: EndlessProfile; battleVersion?: EndlessBattleVersion; rewardRunId?: string; rewardXpCap?: number; draftMoves?: EndlessDraftMove[] };
 type Event = EndlessDraftMove | { type: 'act'; action: RunAction } | { type: 'newDraft'; cardChoiceBonus?: 1; start?: EndlessRewardStart } |
   { type: 'begin'; profile: EndlessProfile } | { type: 'discardDraft' };
@@ -78,52 +85,56 @@ function update(session: Session, event: Event): Session {
     const { start } = event;
     return { ...rest, actions: [], started: false, draft: { number: start?.number ?? (draft?.number ?? session.lastDraftNumber ?? 0) + 1, cards: [],
       ...(event.cardChoiceBonus && { cardChoiceBonus: event.cardChoiceBonus }) },
-      ...(start && { rewardRunId: start.runId, profile: start.profile, draftMoves: [] }),
+      ...(start && { rewardRunId: start.runId, profile: start.profile, battleVersion: start.battleVersion ?? 6, draftMoves: [] }),
       ...(start?.xpCap !== undefined && { rewardXpCap: start.xpCap }) };
   }
   if (event.type !== 'act' && event.type !== 'begin') {
     if (!draft || started) return session;
     const next = endlessDraftMove(session.day, draft, event);
     return next === draft ? session : { ...session, draft: next,
-      ...(event.type === 'pick' && next.cards.length > draft.cards.length && { acquisitionCue: {} }),
+      ...(event.type === 'pick' && next.cards.length > draft.cards.length && { acquisitionCue: draftPickCue(next.cards.at(-1)) }),
       ...(session.rewardRunId && { draftMoves: [...(session.draftMoves ?? []), event] }) };
   }
   if (event.type === 'begin') {
     if (started || !draft || draft.cards.length !== endlessDraftSize(draft) || pendingDraftPandora(draft) || pendingDraftPower(draft)) return session;
-    const run = createEndless(session.day, draft.cards, ENDLESS_BATTLE_VERSION, event.profile, draft.starter);
+    const battleVersion = session.rewardRunId ? session.battleVersion ?? 6 : ENDLESS_BATTLE_VERSION;
+    const run = createEndless(session.day, draft.cards, battleVersion, event.profile, draft.starter);
     return { ...session, run: withDraftBorrowedPowers(run, session.day, draft), actions: [], started: true,
-      battleVersion: ENDLESS_BATTLE_VERSION, profile: event.profile };
+      battleVersion, profile: event.profile };
   }
   if (!started) return session;
   const run = reduceEndless(session.run, event.action);
   if (run === session.run) return session;
   return { ...session, run, actions: [...session.actions, event.action],
-    ...(gainedRunCollectible(session.run, run, event.action) && { acquisitionCue: {} }),
+    acquisitionCue: acquisitionCueOf(session.run, run, event.action, isLegendaryGain) ?? session.acquisitionCue,
     best: Math.max(session.best, endlessClearedWaves(run)) };
 }
 
 /** Offer the same one-per-run box earlier, without spending a draft pick. */
 function DraftPandoraCheckpoint({ day, draft, onChoice }: {
-  day: string; draft: EndlessDraft; onChoice: (choice: 'reveal' | 'defer' | 'continue') => void;
+  day: string; draft: EndlessDraft; onChoice: (choice: 'reveal' | 'continue') => void;
 }) {
   const reward = draft.pandora === 'revealing' ? draftPandoraReward(day, draft) : undefined;
   return <main className="run-results results-layout">
     <header>
       <h1>{PANDORA_BOX_NAME}</h1>
-      <p className="mt-2 text-sm text-ink-muted">Draft checkpoint · {DRAFT_PANDORA_STAGE} / {endlessDraftSize(draft)} cards</p>
+      <p className="mt-2 text-sm text-ink-muted">Draft checkpoint · {draftPandoraAt(draft)} / {endlessDraftSize(draft)} cards</p>
     </header>
-    <div className="w-20" aria-hidden="true"><MysteryChest /></div>
-    <p className="text-sm text-ink-muted">A blessing or a curse, active from Wave 1.</p>
+    <div className="w-40" aria-hidden="true"><MysteryChest /></div>
+    {/* Subtext sits in the shared fantasy panel, as wide as the buttons below. */}
     <div className="grid w-full max-w-56 gap-2">
+      <p className="fantasy-float relative mb-1 px-3 py-2.5 text-center text-sm">
+        <FantasyOrnament />
+        A blessing or a curse, active from Wave 1.
+      </p>
       <Button variant="menuPrimary" onClick={() => onChoice('reveal')}>Open Box</Button>
-      <Button variant="menu" onClick={() => onChoice('defer')}>Save for a wave break</Button>
     </div>
     {reward && <MysteryReveal reward={{ kind: 'dailyPower', power: reward }} onClose={() => onChoice('continue')} />}
   </main>;
 }
 
 /** A completely separate daily-seeded run and local record. */
-export function EndlessView({ data, rings, onBack }: { data: InitResponse; rings: RingProgress; onBack: () => void }) {
+export function EndlessView({ data, rings, onBack, onStreak }: { data: InitResponse; rings: RingProgress; onBack: () => void; onStreak?: (streak: StreakSummary) => void }) {
   const { dailyKey: day, accountId } = data;
   const key = 'villain-arc:endless:v1:' + (accountId ?? 'guest') + ':' + day;
   const [session, send] = useReducer(update, key, storageKey => restore(day, storageKey));
@@ -142,15 +153,15 @@ export function EndlessView({ data, rings, onBack }: { data: InitResponse; rings
   const bankedReward = banked?.id === rewardRunId ? banked?.reward : undefined;
   const latest = useRef({ actions, draftMoves });
   useEffect(() => { latest.current = { actions, draftMoves }; }, [actions, draftMoves]);
-  const capped = bankedReward?.gold === ENDLESS_GOLD_CAP && bankedReward.xp === (rewardXpCap ?? ENDLESS_XP_CAP);
   useEffect(() => {
-    if (!rewardRunId || !started || cleared <= 0 || capped) return;
+    // Waves keep syncing after the Gold/XP cap: the server also ranks them on the Daily Run board.
+    if (!rewardRunId || !started || cleared <= 0) return;
     let active = true;
     void apiClient.saveEndlessRewards({ runId: rewardRunId, actions: latest.current.actions, draftMoves: latest.current.draftMoves ?? [] })
-      .then(reward => { if (active) { setSyncError(false); setBanked({ id: rewardRunId, waves: cleared, reward }); } })
+      .then(({ streak, ...reward }) => { onStreak?.(streak); if (active) { setSyncError(false); setBanked({ id: rewardRunId, waves: cleared, reward }); } })
       .catch(() => { if (active) setSyncError(true); });
     return () => { active = false; };
-  }, [rewardRunId, started, cleared, capped, syncRetry]);
+  }, [rewardRunId, started, cleared, syncRetry, onStreak]);
   const inDraft = page === 'draft' || page === 'profile';
   const draftMusic = inDraft && draft?.starter ? 'Birch Grove' :
     inDraft && previewClass ? STARTER_THEMES[previewClass] : undefined;
@@ -208,6 +219,8 @@ export function EndlessView({ data, rings, onBack }: { data: InitResponse; rings
     try {
       const snapshot = rewardRunId && profile ? profile : await loadEndlessProfile();
       send({ type: 'begin', profile: snapshot });
+      // The finished deck enters the run with the same chime as bringing a gift from Hell.
+      playSound('hellGiftAccept');
       setPage('battle');
     } catch {
       setLoadError(true);
@@ -224,15 +237,15 @@ export function EndlessView({ data, rings, onBack }: { data: InitResponse; rings
     {pendingDraftPandora(draft) ? <DraftPandoraCheckpoint day={day} draft={draft}
       onChoice={choice => send({ type: 'draftPandora', choice })} />
       : milestone ? <BorrowedPowerChoices key={milestone}
-      caption={'Draft checkpoint ' + milestone + '/20. This power is active from Wave 1.'}
+      caption="Power on loan from beyond. Every debt comes due."
       powers={draftBorrowedOffers(day, draft, milestone)}
       onPick={index => send({ type: 'draftPower', stage: milestone, index })} /> :
       <EndlessDraftView day={day} draft={draft} loading={loading} loadError={loadError}
-        onPick={index => send({ type: 'pick', index, at: draft.cards.length })}
+        onPick={(index, size) => send({ type: 'pick', index, at: draft.cards.length, ...(size === 10 && { size }) })}
         onRefresh={() => send({ type: 'refresh' })}
         onPreviewClass={setPreviewClass}
         onBegin={() => void begin()} />}
-    <EndlessDraftTools cards={draft.cards} level={profileLevel} busy={loading} onExit={openMenu}
+    <EndlessDraftTools cards={draft.cards} level={profileLevel} savedBoxes={draft.pandora === 'deferred' ? 1 : 0} busy={loading} onExit={openMenu}
       onDiscard={() => setConfirmDiscard(true)} onProfile={() => setPage('profile')} />
     {confirmDiscard && <ConfirmDialog title="Discard this draft?" confirmLabel="Discard draft" cancelLabel="Keep drafting" autoFocusCancel
       onConfirm={() => {
@@ -282,11 +295,12 @@ export function EndlessView({ data, rings, onBack }: { data: InitResponse; rings
       <StatTile label="Heroes slain" value={run.stats.heroesSlain} />
     </div>
     {bankedReward && <p role="status">Kept {bankedReward.gold} Gold and {bankedReward.xp} XP.</p>}
-    {rewardRunId && cleared > 0 && !capped && (banked?.id !== rewardRunId || banked.waves < cleared) &&
+    {rewardRunId && cleared > 0 && (banked?.id !== rewardRunId || banked.waves < cleared) &&
       (syncError ? <Button variant="menu" onClick={() => { setSyncError(false); setSyncRetry(count => count + 1); }}>Retry saving rewards</Button> : <p role="status">Saving your rewards…</p>)}
     <div className="results-actions">
-      <Button variant="menuPrimary" disabled={!!rewardRunId && cleared > 0 && !capped && (banked?.id !== rewardRunId || banked.waves < cleared)} onClick={startDraft}>Draft again</Button>
+      <Button variant="menuPrimary" disabled={!!rewardRunId && cleared > 0 && (banked?.id !== rewardRunId || banked.waves < cleared)} onClick={startDraft}>Draft again</Button>
       <Button variant="menu" onClick={openMenu}>Daily Run menu</Button>
     </div>
+    {data.username && bankedReward && <CommentScoreButton board="dailyRun" />}
   </main>;
 }
