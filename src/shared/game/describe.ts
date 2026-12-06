@@ -701,7 +701,10 @@ export const describeCardEffect = (
     case 'displacement':
       return `Displacement ${effect.amount}`;
     case 'pull':
-      return `${PULL_INFO.label} ${effect.rows}${areaWord(effect.target ?? 'one', isMelee)}`;
+      // A melee Pull to ALL reaches every row, not just the swing's
+      // Frontline, so it reads "Pull ALL N" (shown as "↳ All Units").
+      return isMelee && effect.target === 'all' ? `${PULL_INFO.label} ALL ${effect.rows}`
+        : `${PULL_INFO.label} ${effect.rows}${areaWord(effect.target ?? 'one', isMelee)}`;
     case 'push':
       return `${(effect.noImpactDamage ? PUSH_INFO : KNOCKBACK_INFO).label}${areaWord(effect.target ?? 'one', isMelee)} ${effect.rows}`;
     case 'amplify':

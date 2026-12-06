@@ -10,6 +10,11 @@ void test('frontline detail sits under damage, not under movement keywords', () 
   assert.deepEqual(rows('cinderHook'), ['Damage 8', '↳ Frontline Units', 'Backstep', 'Charge']);
 });
 
+void test('a melee Pull to all reads All Units while its swing stays on the Frontline', () => {
+  assert.deepEqual(rows('warpathEdge'), ['Pull 1', '↳ All Units', 'Damage 13', '↳ Frontline Units']);
+  assert.deepEqual(rows('longstrideCleave').slice(0, 4), ['Pull 1', '↳ All Units', 'Damage 8', '↳ Frontline Units']);
+});
+
 void test('cards with different targeting rules attach each detail to its own effect', () => {
   assert.deepEqual(rows('thunderAssembly'), ['Damage 6', 'Target 3', '↳ All Randomly', 'Shock 10']);
   assert.deepEqual(rows('nightshadeDance'), ['Damage 1', 'Target 9', '↳ All Randomly', 'Poison 2', 'Penetrate']);
