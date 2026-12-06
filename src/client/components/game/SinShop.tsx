@@ -1,5 +1,5 @@
 import { GoldAmount } from './GoldAmount';
-import { BLACKSMITH_DIALOGUE_TIMING, BLACKSMITH_IDLE_LINES, blacksmithVisitPair } from '../../../shared/game/sinShopDialogue';
+import { BLACKSMITH_DIALOGUE_TIMING, BLACKSMITH_IDLE_LINES, blacksmithVisitLine } from '../../../shared/game/sinShopDialogue';
 import { EventRuleText } from './EventRuleText';
 import { getItem } from '../../../shared/game/items';
 import { WorldItemArt } from './WorldItemArt';
@@ -34,10 +34,9 @@ export function SinShop({ merchant, title, art, offers, gold, smith, smithName, 
 }) {
   const headingId = useId();
   const [speechBeat, setSpeechBeat] = useState(smith ? -1 : 0);
-  const [speechStage, setSpeechStage] = useState<'read' | 'fade' | 'gap'>('read');
-  const [smithPair] = useState(() => smith
-    ? blacksmithVisitPair(greetingLines ?? [], repeatGreetingFrom)
-    : undefined);
+  const [speechStage, setSpeechStage] = useState<'read' | 'fade'>('read');
+  // The smith speaks one line per visit: after it fades, the bubble stays empty (idle remark aside).
+  const [smithLine] = useState(() => smith ? blacksmithVisitLine(greetingLines ?? []) : undefined);
   const [impatientLine, setImpatientLine] = useState<string>();
   const idlePromptShown = useRef(false);
   const replayCount = repeatGreetingFrom !== undefined ? (greetingLines?.length ?? 0) - repeatGreetingFrom : 0;
@@ -45,23 +44,21 @@ export function SinShop({ merchant, title, art, offers, gold, smith, smithName, 
     ? repeatGreetingFrom + (speechBeat - repeatGreetingFrom) % replayCount
     : speechBeat;
   const speechStepMs = smith ? BLACKSMITH_DIALOGUE_TIMING.step : undefined;
-  const spokenLine = smith && smithPair ? smithPair[speechBeat] : greetingLines?.[speechIndex] ?? greeting;
-  const visibleSpeech = impatientLine ?? (speechStage === 'gap' ? undefined : spokenLine);
+  const spokenLine = smith && smithLine ? (speechBeat === 0 ? smithLine : undefined) : greetingLines?.[speechIndex] ?? greeting;
+  const visibleSpeech = impatientLine ?? spokenLine;
   useEffect(() => {
     if (smith && speechBeat === -1) {
       const timer = window.setTimeout(() => setSpeechBeat(0), BLACKSMITH_DIALOGUE_TIMING.entry);
       return () => window.clearTimeout(timer);
     }
     if (!spokenLine) return;
-    if (smith && smithPair) {
-      const read = speechBeat === 0 ? BLACKSMITH_DIALOGUE_TIMING.quickRead : BLACKSMITH_DIALOGUE_TIMING.pairRead;
-      const delay = speechStage === 'read' ? typedSpeechDuration(spokenLine, speechStepMs) + read
-        : speechStage === 'fade' ? SPEECH_EXIT_MS : BLACKSMITH_DIALOGUE_TIMING.betweenLines;
+    if (smith && smithLine) {
+      // Read, fade out, then retire the line for good (beat 1 has no line).
+      const delay = speechStage === 'read' ? typedSpeechDuration(spokenLine, speechStepMs) + BLACKSMITH_DIALOGUE_TIMING.read : SPEECH_EXIT_MS;
       const timer = window.setTimeout(() => {
         if (speechStage === 'read') setSpeechStage('fade');
-        else if (speechStage === 'fade') setSpeechStage('gap');
         else {
-          setSpeechBeat(beat => beat + 1);
+          setSpeechBeat(1);
           setSpeechStage('read');
         }
       }, delay);
@@ -70,13 +67,13 @@ export function SinShop({ merchant, title, art, offers, gold, smith, smithName, 
     if (!greetingLines || (!replayCount && speechBeat + 1 >= greetingLines.length)) return;
     const timer = window.setTimeout(() => setSpeechBeat(beat => beat + 1), Math.max(8500, spokenLine.length * 42 + 4500));
     return () => window.clearTimeout(timer);
-  }, [greetingLines, replayCount, smith, smithPair, speechBeat, speechStage, speechStepMs, spokenLine]);
+  }, [greetingLines, replayCount, smith, smithLine, speechBeat, speechStage, speechStepMs, spokenLine]);
 
   const sceneRef = useRef<HTMLElement>(null);
   const stockRef = useRef<HTMLUListElement>(null);
   useEffect(() => {
     const scene = sceneRef.current;
-    if (!smith || !scene || speechBeat < 2) return;
+    if (!smith || !scene || speechBeat < 1) return;
     let idleTimer: number | undefined;
     let fadeTimer: number | undefined;
     const reset = () => {

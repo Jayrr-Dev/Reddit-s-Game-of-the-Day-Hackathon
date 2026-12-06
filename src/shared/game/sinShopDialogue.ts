@@ -35,16 +35,10 @@ export const BLACKSMITH_WORK_LINES = [
 ] as const;
 export const BLACKSMITH_DIALOGUE = [...BLACKSMITH_LORE, ...BLACKSMITH_WORK_LINES] as const;
 
-/** Pick an introductory line and one workshop line, once per blacksmith visit. */
-export function blacksmithVisitPair(lines: readonly string[], repeatFrom?: number, random = Math.random): readonly [string, string] | undefined {
+/** Pick the smith's single spoken line for this visit; he never queues a second bubble after it. */
+export function blacksmithVisitLine(lines: readonly string[], random = Math.random): string | undefined {
   const unique = [...new Set(lines)];
-  if (unique.length < 2) return undefined;
-  const pick = (pool: readonly string[]) => pool[Math.floor(random() * pool.length)]!;
-  const intro = repeatFrom === undefined ? [] : lines.slice(0, repeatFrom);
-  const first = pick(intro.length ? intro : unique);
-  const workshop = repeatFrom === undefined ? [] : lines.slice(repeatFrom).filter(line => line !== first);
-  const second = pick(workshop.length ? workshop : unique.filter(line => line !== first));
-  return [first, second];
+  return unique.length ? unique[Math.floor(random() * unique.length)] : undefined;
 }
 
 export const BLACKSMITH_IDLE_LINES = [
@@ -53,4 +47,4 @@ export const BLACKSMITH_IDLE_LINES = [
   "The forge won’t bank itself. Speak up when you’ve made your mind.",
 ] as const;
 
-export const BLACKSMITH_DIALOGUE_TIMING = { entry: 1450, step: 34, quickRead: 1900, pairRead: 2600, betweenLines: 450, quiet: 60000 } as const;
+export const BLACKSMITH_DIALOGUE_TIMING = { entry: 1450, step: 34, read: 2600, quiet: 60000 } as const;
