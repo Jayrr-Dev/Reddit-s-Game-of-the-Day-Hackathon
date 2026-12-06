@@ -1,3 +1,4 @@
+import { approvedRosterWindup, isApprovedRosterReload } from './approvedRoster.ts';
 import { HELLS_DOMAIN, HELLS_DOMAIN_START_BURN, RUTHLESS_SUN, ruthlessSunBurn } from './kemor.ts';
 import { tunedMoves, tunedRegionFor } from './regionalEncounterBalance.ts';
 import { assignRangedHome, canHoldBackline } from './battlefield.ts';
@@ -2089,25 +2090,29 @@ const describeMove = (
   heroMove: HeroMove,
   debuffBonus = 0,
   player?: Combatant
-): MoveIntent => ({
-  name: heroMove.name,
-  isSignature: heroMove.isSignature ?? false,
-  intents: [
-    ...(heroMove.name === 'Reload' && !heroMove.effects.some(effect => effect.kind === 'attack')
-      ? [{ kind: 'reload' as const, text: '', label: 'Reloading. No attack this turn.' }] : []),
-    ...(heroMove.name === OBSTACLE_IDLE_NAME && heroMove.effects.length === 0
-      ? [{ kind: 'hold' as const, text: '', label: 'An obstacle. It never acts, it only shelters the units behind it.' }] : []),
-    ...foldPerHitAfflictions(heroMove.effects)
-    .flatMap((effect) => heroMove.name === RUTHLESS_SUN && effect.kind === 'burn' ? [] : [
-      markDisruptedIntent(describeHeroEffect(unit, effect.kind === 'attack' && heroMove.element ? { ...effect, element: heroMove.element } : effect, debuffBonus, player), heroSupportOutput(unit, effect)),
-      ...perHitIntents(unit, effect),
-    ])
-    .map((intent) => ({
-      ...intent,
-      ...(heroMove.isSignature ? { isSignature: true } : {}),
-    })),
-  ],
-});
+): MoveIntent => {
+  const windup = approvedRosterWindup(unit.heroId, heroMove.name);
+  return {
+    name: heroMove.name,
+    isSignature: heroMove.isSignature ?? false,
+    intents: [
+      ...(windup ? [{ kind: 'hold' as const, text: '', label: windup }] : []),
+      ...((heroMove.name === 'Reload' || isApprovedRosterReload(unit.heroId, heroMove.name)) && !heroMove.effects.some(effect => effect.kind === 'attack')
+        ? [{ kind: 'reload' as const, text: '', label: 'Reloading. No attack this turn.' }] : []),
+      ...(heroMove.name === OBSTACLE_IDLE_NAME && heroMove.effects.length === 0
+        ? [{ kind: 'hold' as const, text: '', label: 'An obstacle. It never acts, it only shelters the units behind it.' }] : []),
+      ...foldPerHitAfflictions(heroMove.effects)
+      .flatMap((effect) => heroMove.name === RUTHLESS_SUN && effect.kind === 'burn' ? [] : [
+        markDisruptedIntent(describeHeroEffect(unit, effect.kind === 'attack' && heroMove.element ? { ...effect, element: heroMove.element } : effect, debuffBonus, player), heroSupportOutput(unit, effect)),
+        ...perHitIntents(unit, effect),
+      ])
+      .map((intent) => ({
+        ...intent,
+        ...(heroMove.isSignature ? { isSignature: true } : {}),
+      })),
+    ],
+  };
+};
 
 /** What a hero with no move it can make does: it steps up. */
 const ADVANCE_MOVE: MoveIntent = {

@@ -26,7 +26,7 @@ import { KEMOR_MOVES, KEMOR_NAME, RUTHLESS_SUN_WARD_START, ruthlessSunMove } fro
 import { APOSTLES_GATE_NAME, HEAVEN_GATES_NAME } from './heavenGates.ts';
 import { cervielSecondPhase, cervielSummonMoves } from './heroPhases.ts';
 import type { RegionalVariantId } from './regionUnits.ts';
-import { buildRegionalUnits, regionalVisualTemplate, REGIONAL_UNIT_IDS as regionalUnitIds } from './regionUnits.ts';
+import { buildRegionalUnits, regionalVisualTemplate, LEGACY_REGIONAL_UNIT_IDS, REGIONAL_UNIT_IDS as regionalUnitIds } from './regionUnits.ts';
 import { applyUnitOverride, getUnitOverrides } from './unitOverrides.ts';
 import { OBSTACLE_BASE_HP } from '../constants/cityObstacles.ts';
 
@@ -702,7 +702,8 @@ export const heroVisualTemplateOf = (id: HeroId): LegacyHeroId =>
   id === 'grandangelApollyon' ? 'apollyonSeraph' : id === 'grandangelSariel' ? 'angelAssassin'
     : Object.hasOwn(BASE_HEROES, id) ? id as LegacyHeroId : regionalVisualTemplate(id as Exclude<HeroId, LegacyHeroId>);
 
-export const REGIONAL_UNIT_IDS = regionalUnitIds satisfies readonly Readonly<Record<Exclude<HeroArchetype, 'sniper'>, readonly HeroId[]>>[];
+export { LEGACY_REGIONAL_UNIT_IDS };
+export const REGIONAL_UNIT_IDS: readonly Readonly<Record<Exclude<HeroArchetype, 'sniper'>, readonly HeroId[]>>[] = regionalUnitIds;
 
 const LEGACY_ARCHETYPES: Record<LegacyHeroId, HeroArchetype> = {
   kemor: 'fighter', colossus: 'tank', punchingDummy: 'tank', squire: 'fighter', bard: 'support', archer: 'ranged', priest: 'support', shieldmaiden: 'tank', rogue: 'assassin',

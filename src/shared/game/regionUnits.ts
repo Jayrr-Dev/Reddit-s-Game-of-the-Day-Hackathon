@@ -1,5 +1,6 @@
 // Campaign substitutions reuse existing poses and combat kits until bespoke art is available.
 import type { HeroArchetype, HeroDef, HeroEffect, HeroMove, HeroWeapon, UnitType } from './types.ts';
+import { APPROVED_ROSTER_VARIANTS, APPROVED_ROSTER_MOVES, isApprovedRosterId, type ApprovedRosterId } from './approvedRoster.ts';
 
 type Variant<BaseId extends string = string> = readonly [
   name: string, template: BaseId, archetype: HeroArchetype, weapon: HeroWeapon,
@@ -30,6 +31,7 @@ const reloadCannon = move('Reload');
 const cannonFire = (lines: 1 | 2) => move(DWARF_CANNON_FIRE, attack('range', 10), { kind: 'knockBack', lines });
 
 export const REGIONAL_VARIANTS = {
+  ...APPROVED_ROSTER_VARIANTS,
   townCrossbowman: ['Town Crossbowman', 'archer', 'sniper', 'crossbow', 'human', { maxHp: 10 }],
   hedgeWizard: ['Hedge Wizard', 'archmage', 'mage', 'spell', 'human', { tier: 'grunt', size: 1, innateMight: 0.7 }],
   frostbornSpearman: ['Frostborn Spearman', 'squire', 'fighter', 'sharp', 'human'],
@@ -177,6 +179,7 @@ export const REGIONAL_VARIANTS = {
 } as const satisfies Record<RegionalVariantId, Variant>;
 
 export type RegionalVariantId =
+  | ApprovedRosterId
   | 'townCrossbowman'
   | 'hedgeWizard'
   | 'frostbornSpearman'
@@ -239,7 +242,7 @@ export type RegionalVariantId =
   | 'previousLordOfWrath';
 export const regionalVisualTemplate = (id: RegionalVariantId) => REGIONAL_VARIANTS[id][1];
 
-export const REGIONAL_UNIT_IDS = [
+export const LEGACY_REGIONAL_UNIT_IDS = [
   { tank: ['shieldmaiden'], fighter: ['squire'], assassin: ['rogue'], ranged: ['archer', 'townCrossbowman'], mage: ['hedgeWizard'], support: ['priest', 'bard'] },
   { tank: ['glacierWarden', 'mammothRider'], fighter: ['frostbornSpearman'], assassin: ['frostTrapper'], ranged: ['snowRanger', 'harpoonWhaler'], mage: ['rimeWitch'], support: ['hearthPriest'] },
   { tank: ['entSapling'], fighter: ['groveWarden'], assassin: ['elfBladedancer', 'ivoryWerewolf'], ranged: ['elfArcher'], mage: ['thornCaller'], support: ['druid', 'wolfCentaur'] },
@@ -250,6 +253,19 @@ export const REGIONAL_UNIT_IDS = [
   { tank: ['moonKnight', 'sunKnight'], fighter: ['drakeSquire'], assassin: ['wyvernRider'], ranged: ['drakeArcher'], mage: ['eclipseMage'], support: ['dragonTamer'] },
   { tank: ['hornedSentinel'], fighter: ['wingedLancer'], assassin: ['angelAssassin'], ranged: ['wingedArcher'], mage: ['angelMage', 'apollyonSeraph'], support: ['angelArcher'] },
 ] as const satisfies readonly Readonly<Record<Exclude<HeroArchetype, 'sniper'>, readonly string[]>>[];
+
+/** Adds the new officers and siege engines to the region catalog. Encounter selection is version-gated. */
+export const REGIONAL_UNIT_IDS = LEGACY_REGIONAL_UNIT_IDS.map((roster, act) => {
+  const result: Record<Exclude<HeroArchetype, 'sniper'>, string[]> =
+    { tank: [...roster.tank], fighter: [...roster.fighter], assassin: [...roster.assassin],
+      ranged: [...roster.ranged], mage: [...roster.mage], support: [...roster.support] };
+  for (const id of Object.keys(APPROVED_ROSTER_VARIANTS).filter(isApprovedRosterId)) {
+    if (APPROVED_ROSTER_MOVES[id].act !== act + 1) continue;
+    const role = APPROVED_ROSTER_VARIANTS[id][2];
+    result[role === 'sniper' ? 'ranged' : role].push(id);
+  }
+  return result as { [K in keyof typeof result]: ReadonlyArray<(typeof LEGACY_REGIONAL_UNIT_IDS)[number][K][number] | ApprovedRosterId> };
+});
 
 type Attack = Extract<HeroEffect, { kind: 'attack' }>;
 

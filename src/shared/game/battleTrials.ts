@@ -12,7 +12,8 @@ import {
 import { REGIONAL_LINEUPS, regionalWave, type AreaBattle, type Wave } from './conquestAreas.ts';
 import { CITY_OBSTACLES_CONQUEST_VERSION } from '../constants/cityObstacles.ts';
 import { withCityObstacles } from './obstacles.ts';
-import { getHero, REGIONAL_UNIT_IDS, type HeroId } from './heroes.ts';
+import { APPROVED_OFFICERS_BY_REGION, APPROVED_SIEGE_BY_REGION, APPROVED_ROSTER_CONQUEST_VERSION } from './approvedRoster.ts';
+import { getHero, LEGACY_REGIONAL_UNIT_IDS, REGIONAL_UNIT_IDS, type HeroId } from './heroes.ts';
 import { regionIndexOf, stopSeed } from './kingdom.ts';
 import { pickRegionalScenario, type RegionalScenarioTier } from './regionalScenarios.ts';
 import { nextInt, pickOne, pickWeighted, type RngState } from './rng.ts';
@@ -31,14 +32,18 @@ const REGION_OFFICERS: readonly (readonly HeroId[])[] = [
 const LEGACY_NOT_COMMANDERS = new Set<HeroId>(['dwarfCannon']);
 
 /** A region's roster units of one tier, without duplicates. */
-function rosterOfTier(region: number, tier: 'grunt' | 'elite', siegeLeads = false): HeroId[] {
-  const roster = REGIONAL_UNIT_IDS[region] ?? REGIONAL_UNIT_IDS[0]!;
+function rosterOfTier(region: number, tier: 'grunt' | 'elite', siegeLeads = false, approvedRoster = false): HeroId[] {
+  const rosters = approvedRoster ? REGIONAL_UNIT_IDS : LEGACY_REGIONAL_UNIT_IDS;
+  const roster = rosters[region] ?? rosters[0]!;
   const ids: HeroId[] = Object.values(roster).flat();
   return [...new Set(ids)].filter(id => getHero(id).tier === tier && (siegeLeads || !LEGACY_NOT_COMMANDERS.has(id)));
 }
 
 /** Officers of a region. */
-const officersOf = (region: number): readonly HeroId[] => REGION_OFFICERS[region] ?? [];
+const officersOf = (region: number, approvedRoster = false): readonly HeroId[] => {
+  const recruit = approvedRoster ? APPROVED_OFFICERS_BY_REGION[region] : undefined;
+  return recruit ? [...(REGION_OFFICERS[region] ?? []), recruit] : REGION_OFFICERS[region] ?? [];
+};
 
 // --- COMMANDERS ---
 /**
@@ -47,9 +52,9 @@ const officersOf = (region: number): readonly HeroId[] => REGION_OFFICERS[region
  * Elites on the power bands (0.5 vs 0.23 of a hero). An Elite rank in a
  * region without Elites (the Lowlands) takes an Officer.
  */
-function commanderOf(region: number, rank: CommanderRank, rng: RngState, siegeLeads = false): HeroId[] {
-  const officers = officersOf(region);
-  const elites = rosterOfTier(region, 'elite', siegeLeads);
+function commanderOf(region: number, rank: CommanderRank, rng: RngState, siegeLeads = false, approvedRoster = false): HeroId[] {
+  const officers = officersOf(region, approvedRoster);
+  const elites = rosterOfTier(region, 'elite', siegeLeads, approvedRoster);
   if (rank === 'officer' && officers.length) return [pickOne(rng, officers)[0]];
   if (rank === 'officer' && elites.length) {
     const [first, next] = pickOne(rng, elites);
@@ -60,9 +65,9 @@ function commanderOf(region: number, rank: CommanderRank, rng: RngState, siegeLe
 }
 
 /** The rank a Challenge or Gauntlet leader takes: either, seeded, when the region has both. */
-function leaderRank(region: number, rng: RngState, siegeLeads = false): CommanderRank {
-  const hasOfficer = officersOf(region).length > 0;
-  const hasElite = rosterOfTier(region, 'elite', siegeLeads).length > 0;
+function leaderRank(region: number, rng: RngState, siegeLeads = false, approvedRoster = false): CommanderRank {
+  const hasOfficer = officersOf(region, approvedRoster).length > 0;
+  const hasElite = rosterOfTier(region, 'elite', siegeLeads, approvedRoster).length > 0;
   if (hasOfficer && hasElite) return nextInt(rng, 2)[0] ? 'officer' : 'elite';
   return hasOfficer ? 'officer' : 'elite';
 }
@@ -74,12 +79,13 @@ function supportOf(region: number, count: number, rng: RngState): HeroId[] {
 }
 
 /** A commander wave; unit stats come from the region tuning, so might stays 1. */
-function commanderWave(name: string, region: number, rank: CommanderRank, support: number, rng: RngState, siegeLeads = false): Wave {
-  return { name, heroIds: [...commanderOf(region, rank, rng, siegeLeads), ...supportOf(region, support, rng + 104729)], might: 1 };
+function commanderWave(name: string, region: number, rank: CommanderRank, support: number, rng: RngState, siegeLeads = false, approvedRoster = false): Wave {
+  return { name, heroIds: [...commanderOf(region, rank, rng, siegeLeads, approvedRoster), ...supportOf(region, support, rng + 104729)], might: 1 };
 }
 
 /** The siege engine each region rolls out: Dominion's own Dwarf Cannon, the Ballista everywhere else. */
-const siegeEngineOf = (region: number): HeroId => region === 4 ? 'dwarfCannon' : 'ballista';
+const siegeEngineOf = (region: number, approvedRoster: boolean): HeroId =>
+  (approvedRoster ? APPROVED_SIEGE_BY_REGION[region] : undefined) ?? (region === 4 ? 'dwarfCannon' : 'ballista');
 
 /**
  * A v93 Siege's last wave: an Officer plus a second leader (another Officer 35%
@@ -87,12 +93,14 @@ const siegeEngineOf = (region: number): HeroId => region === 4 ? 'dwarfCannon' :
  * grunt gives way to the region's siege engine. Regions
  * without Officers fill the Officer slot with two Elites, so that wave holds three.
  */
-function siegeCommandWave(name: string, region: number, rng: RngState, withEngine = false): Wave {
-  const second: CommanderRank = officersOf(region).length && (!rosterOfTier(region, 'elite', true).length || nextInt(rng + 61, 100)[0] < SIEGE_SECOND_OFFICER_PERCENT)
+function siegeCommandWave(name: string, region: number, rng: RngState, withEngine = false, approvedRoster = false): Wave {
+  const officers = officersOf(region, approvedRoster);
+  const mayDoubleOfficer = officers.length >= (approvedRoster ? 2 : 1);
+  const second: CommanderRank = mayDoubleOfficer && (!rosterOfTier(region, 'elite', true, approvedRoster).length || nextInt(rng + 61, 100)[0] < SIEGE_SECOND_OFFICER_PERCENT)
     ? 'officer' : 'elite';
-  const leaders = [...commanderOf(region, 'officer', rng, true), ...commanderOf(region, second, rng + 3571, true)];
+  const leaders = [...commanderOf(region, 'officer', rng, true, approvedRoster), ...commanderOf(region, second, rng + 3571, true, approvedRoster)];
   // From v94 a siege engine takes one grunt's place (unless a leader already is one), so the wave keeps its size.
-  const engine = siegeEngineOf(region);
+  const engine = siegeEngineOf(region, approvedRoster);
   const addsEngine = withEngine && !leaders.includes(engine);
   const support = supportOf(region, TRIAL_COMMANDER_SUPPORT - Number(addsEngine), rng + 104729);
   return { name, heroIds: [...leaders, ...(addsEngine ? [engine] : []), ...support], might: 1 };
@@ -133,20 +141,21 @@ const STRONGER_CHALLENGE_SUPPORT_WEIGHTS = [0, 55, 45] as const;
 export function buildTrialBattle(trial: BattleTrial, stop: number, rng: RngState, version = 0, stronger = false): AreaBattle {
   const region = regionIndexOf(stop);
   const siegeLeads = version >= SIEGE_COMMAND_CONQUEST_VERSION;
+  const approvedRoster = version >= APPROVED_ROSTER_CONQUEST_VERSION;
   const supportWeights = stronger ? STRONGER_CHALLENGE_SUPPORT_WEIGHTS : CHALLENGE_OFFICER_SUPPORT_WEIGHTS;
   const name = BATTLE_TRIAL_NAMES[trial];
   const used = new Set<string>();
   const waves = TRIAL_PLANS[trial].map((plan, index): Wave => {
     const seed = rng + 15485863 * (index + 1);
     if (plan === 'leader') {
-      const rank = leaderRank(region, seed, siegeLeads);
+      const rank = leaderRank(region, seed, siegeLeads, approvedRoster);
       const support = trial === 'challenge' && rank === 'officer'
         ? pickWeighted(seed + 31, supportWeights.map((weight, item) => ({ item, weight })).filter(({ weight }) => weight > 0))[0]
         : TRIAL_COMMANDER_SUPPORT;
-      return commanderWave(name, region, rank, support, seed, siegeLeads);
+      return commanderWave(name, region, rank, support, seed, siegeLeads, approvedRoster);
     }
-    if (plan === 'officer-commander') return siegeLeads ? siegeCommandWave(name, region, seed, version >= SIEGE_ENGINE_CONQUEST_VERSION) : commanderWave(name, region, 'officer', TRIAL_COMMANDER_SUPPORT, seed);
-    if (plan === 'elite-commander') return commanderWave(name, region, 'elite', TRIAL_COMMANDER_SUPPORT, seed, siegeLeads);
+    if (plan === 'officer-commander') return siegeLeads ? siegeCommandWave(name, region, seed, version >= SIEGE_ENGINE_CONQUEST_VERSION, approvedRoster) : commanderWave(name, region, 'officer', TRIAL_COMMANDER_SUPPORT, seed);
+    if (plan === 'elite-commander') return commanderWave(name, region, 'elite', TRIAL_COMMANDER_SUPPORT, seed, siegeLeads, approvedRoster);
     return scenarioWave(name, region, stronger ? STRONGER_TIER[plan] : plan, seed, used);
   });
   return { finish: 'elite', rooms: 0, secrets: 0, trial, waves };

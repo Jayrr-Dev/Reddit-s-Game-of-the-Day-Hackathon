@@ -17,7 +17,7 @@ const start = (heroId: HeroId, region?: number) => startCombat({
 });
 
 void test('all designated marksmen become Snipers without creating a new encounter pick bucket', () => {
-  assert.deepEqual(Object.keys(HEROES).filter(id => heroArchetypeOf(id as HeroId) === 'sniper').sort(), [...snipers.keys()].sort());
+  assert.deepEqual(Object.keys(HEROES).filter(id => heroArchetypeOf(id as HeroId) === 'sniper').sort(), [...snipers.keys(), 'gildedArbalist'].sort());
   for (const [id, region] of snipers) {
     assert.equal(trainingUnitLabels(id).style, 'Sniper');
     assert.ok((REGIONAL_UNIT_IDS[region]!.ranged as readonly HeroId[]).includes(id), id);

@@ -5,7 +5,7 @@
 //   combat.ts       they skip the heroes' turn and crumble when no defender is left
 // This file holds their region HP and where they appear.
 import { CITY_OBSTACLE_IDS, CITY_OBSTACLE_PERCENT, SECOND_OBSTACLE_PERCENT, SECOND_OBSTACLE_REGION, type CityObstacleId } from '../constants/cityObstacles.ts';
-import { getHero, REGIONAL_UNIT_IDS, type HeroId } from './heroes.ts';
+import { getHero, LEGACY_REGIONAL_UNIT_IDS, type HeroId } from './heroes.ts';
 import { tunedBaseHp, tunedRegionFor } from './regionalEncounterBalance.ts';
 import { nextInt, type RngState } from './rng.ts';
 import type { AreaBattle } from './conquestAreas.ts';
@@ -17,7 +17,7 @@ import type { AreaBattle } from './conquestAreas.ts';
  * make obstacles balloon.
  */
 const regionGruntHp = (region: number): number => {
-  const roster = REGIONAL_UNIT_IDS[region] ?? REGIONAL_UNIT_IDS.at(-1)!;
+  const roster = LEGACY_REGIONAL_UNIT_IDS[region] ?? LEGACY_REGIONAL_UNIT_IDS.at(-1)!;
   const tuning = tunedRegionFor(region);
   const grunts = Object.values(roster).flat().filter((id: HeroId) => getHero(id).tier === 'grunt');
   const hps = grunts.map((id: HeroId) => tunedBaseHp(tuning, id, getHero(id).maxHp));

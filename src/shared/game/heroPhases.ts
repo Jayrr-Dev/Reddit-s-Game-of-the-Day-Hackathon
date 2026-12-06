@@ -50,8 +50,10 @@ export function cervielSecondPhase(staff: CervielSupportId, bow: CervielSupportI
   };
 }
 
-/** Only physical bolts spend ammunition; the cannon already has its own reload cycle. */
+const AUTHORED_BOLT_CYCLES = new Set<HeroId>(['dwarfCannon', 'gildedArbalist', 'hildeBrassbeard']);
+
+/** Only physical bolts spend ammunition; these units already have an authored reload cycle. */
 export function spendsBolt(unit: HeroUnit, effect: HeroEffect): boolean {
-  return unit.boltReloads === true && unit.heroId !== 'dwarfCannon' && effect.kind === 'attack' &&
+  return unit.boltReloads === true && !AUTHORED_BOLT_CYCLES.has(unit.heroId) && effect.kind === 'attack' &&
     effect.type === 'range' && rangedProjectileOf(effect.weapon ?? heroWeaponOf(unit.heroId)) === 'bolt';
 }
