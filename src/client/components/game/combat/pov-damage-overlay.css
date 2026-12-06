@@ -28,12 +28,6 @@
 .pov-damage-wash:is([data-damage-overlay="melee"], [data-damage-overlay="bleed"]) .pov-damage-fleck {
   opacity: .38;
 }
-/* Fire already draws a flame impact; avoid a red brush tint over the upper HUD. */
-.pov-damage-wash[data-damage-overlay="fire"] {
-  inset:auto 0 0; height:22%;
-  background:radial-gradient(ellipse 34% 80% at 50% 110%, #ffb65b44, transparent 90%);
-}
-.pov-damage-wash[data-damage-overlay="fire"] svg { display:none; }
 @keyframes pov-damage-wash {
   0% { opacity: 0; }
   12% { opacity: var(--hurt-peak); }

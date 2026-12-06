@@ -5,29 +5,49 @@
   pointer-events: none;
 }
 
-/* Actual fire stays at the bottom corners; the field and HUD keep their colors. */
-.pov-burn__flames {
-  position:absolute; inset:auto 0 0; height:min(24%, 185px);
-  transform-origin:center bottom;
-  animation:pov-burn-flame 680ms ease-out both;
-}
-.pov-burn__flames > span { position:absolute; inset:0 auto 0 0; width:min(32%, 330px); }
-.pov-burn__flames > span + span { inset:0 0 0 auto; transform:scaleX(-1); }
-.pov-burn__flames .burn-effect[data-burn-stage] .burn-bed {
-  width:90%; height:84%;
-}
-.pov-burn__rim {
-  position:absolute; inset:auto 0 0; height:min(20%, 145px);
-  background:radial-gradient(ellipse 25% 88% at 5% 105%, #ffc15558, transparent 90%),
-    radial-gradient(ellipse 25% 88% at 95% 105%, #ff9c354a, transparent 90%);
-  animation:pov-burn-flame 520ms ease-out both;
+.pov-burn__air {
+  position: absolute;
+  inset: 0;
+  animation: pov-burn-wash 1320ms ease-out both;
 }
 
-@keyframes pov-burn-flame {
-  0% { opacity:0; transform:scaleY(.65); }
-  16% { opacity:var(--burn-peak); transform:scaleY(1.04); }
-  48% { opacity:calc(var(--burn-peak) * .58); }
-  100% { opacity:0; transform:scaleY(.89); }
+.pov-burn__air > span {
+  position: absolute;
+  inset: 33% -12% -22%;
+  background:
+    radial-gradient(ellipse 27% 54% at 13% 83%, #ff591bba, #ad271454 55%, transparent 87%),
+    radial-gradient(ellipse 26% 48% at 86% 81%, #ff8628bf, #a22a1745 57%, transparent 90%),
+    radial-gradient(ellipse 51% 27% at 48% 85%, #ee431b94, transparent);
+  animation: pov-burn-roll 1310ms cubic-bezier(.16,.65,.32,1) both;
+}
+
+.pov-burn__air > span:nth-child(2) {
+  opacity: .64;
+  scale: -1 1;
+  animation-delay: 64ms;
+  background:
+    radial-gradient(ellipse 20% 54% at 17% 79%, #ffad494d, #3d161b59 55%, transparent 85%),
+    radial-gradient(ellipse 24% 39% at 83% 84%, #ffc7565c, #3e121840 53%, transparent 90%);
+}
+
+.pov-burn__air > span:nth-child(3) {
+  opacity: .45;
+  background:
+    radial-gradient(ellipse 31% 43% at 24% 88%, #2a111bcc, transparent 90%),
+    radial-gradient(ellipse 29% 43% at 73% 92%, #30131cbb, transparent 86%);
+  animation-delay: 128ms;
+}
+
+.pov-burn__rim {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 38% 37% at 2% 104%, #ffed9fce, #ff7b22b8 25%, #ad24144d 62%, transparent 95%),
+    radial-gradient(ellipse 33% 42% at 100% 108%, #ffe899b8, #ff7b1ea8 27%, #b527164f 60%, transparent 96%),
+    radial-gradient(ellipse 37% 46% at -23% 64%, #ad291aa6, transparent 96%),
+    radial-gradient(ellipse 37% 46% at 125% 64%, #b43119c5, transparent 99%),
+    linear-gradient(0deg, #c5441c8c, transparent 19%);
+  animation: pov-burn-wash 1150ms ease-out both;
 }
 
 .pov-burn__ember {
@@ -40,6 +60,18 @@
   animation: pov-burn-ember var(--ember-time) var(--ember-delay) cubic-bezier(.12,.52,.36,1) both;
 }
 
+@keyframes pov-burn-wash {
+  0% { opacity: 0; }
+  9% { opacity: var(--burn-peak); }
+  35% { opacity: calc(var(--burn-peak) * .8); }
+  100% { opacity: 0; }
+}
+
+@keyframes pov-burn-roll {
+  from { transform: translate3d(0, 10%, 0) scale(.96); }
+  to { transform: translate3d(0, -17%, 0) scale(1.18); }
+}
+
 @keyframes pov-burn-ember {
   0% { opacity: 0; transform: translate3d(0, 0, 0) rotate(var(--ember-tilt)); }
   14% { opacity: .94; }
@@ -48,8 +80,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pov-burn__ember, .pov-burn__flames { display: none; }
-  .pov-burn__rim { animation: none; opacity:.32; }
+  .pov-burn__ember, .pov-burn__air { display: none; }
+  .pov-burn__rim { animation: pov-burn-wash 760ms ease-out both; --burn-peak: .4; }
 }
 
 /* Persistent Burn shows from the first stack through the last, soft at low tiers. */
@@ -70,8 +102,8 @@
 .pov-burning__heat {
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse 33% 31% at 0% 105%, #ffc66d70, #e27c252c 38%, transparent 100%),
-    radial-gradient(ellipse 33% 31% at 100% 105%, #ffad606e, #df70252c 38%, transparent 100%);
+  background: radial-gradient(ellipse 33% 31% at 0% 105%, #ffab59ba, #b7331b80 38%, transparent 100%),
+    radial-gradient(ellipse 33% 31% at 100% 105%, #ff933ebe, #be382780 38%, transparent 100%);
 }
 .pov-burning__side {
   position: absolute;
