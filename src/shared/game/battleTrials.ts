@@ -7,9 +7,10 @@
 // ===================================================================
 import {
   BATTLE_TRIAL_FIRST_STOP, BATTLE_TRIAL_LANE_PERCENT, BATTLE_TRIAL_NAMES, BATTLE_TRIALS, BATTLE_TRIALS_CONQUEST_VERSION,
-  CHALLENGE_OFFICER_SUPPORT_WEIGHTS, CITY_TRIAL_PERCENT, CITY_TRIALS_CONQUEST_VERSION, SIEGE_COMMAND_CONQUEST_VERSION, SIEGE_ELITE_WAVE, SIEGE_ENGINE_CONQUEST_VERSION, SIEGE_SECOND_OFFICER_PERCENT, TRIAL_COMMANDER_SUPPORT, type BattleTrial,
+  CHALLENGE_OFFICER_SUPPORT_WEIGHTS, CITY_TRIAL_PERCENT, CITY_TRIALS_CONQUEST_VERSION, SIEGE_COMMAND_CONQUEST_VERSION, SIEGE_ELITE_WAVE, SIEGE_ENGINE_CONQUEST_VERSION, SIEGE_SECOND_OFFICER_PERCENT, TRIAL_COMMANDER_SUPPORT, VARIED_LANE_FIGHTS_CONQUEST_VERSION, type BattleTrial,
 } from '../constants/battleTrials.ts';
 import { REGIONAL_LINEUPS, regionalWave, type AreaBattle, type Wave } from './conquestAreas.ts';
+import { CONQUEST_SCENARIOS } from './conquestScenarios.ts';
 import { CITY_OBSTACLES_CONQUEST_VERSION } from '../constants/cityObstacles.ts';
 import { withCityObstacles } from './obstacles.ts';
 import { getHero, REGIONAL_UNIT_IDS, type HeroId } from './heroes.ts';
@@ -168,11 +169,37 @@ function cityTrialOf(rng: RngState): BattleTrial {
 const isCityTrialRun = (city: boolean, version: number) => city && version >= CITY_TRIALS_CONQUEST_VERSION;
 
 /** A side fight after the first area: a seeded Challenge, Gauntlet or Siege, else the given Skirmish. Cities from v96 always roll a stronger trial. */
-export function sideFight(stop: number, version: number, rng: RngState, skirmish: () => AreaBattle, city = false): AreaBattle {
+export type LaneBattleRoll = { rowSeed: RngState; room: number; direct?: boolean };
+const OPENING_GUARDS = ['skirmish', 'patrol', 'ambush', 'skirmish', 'challenge', 'patrol'] as const;
+
+/** One small fight on each first-area side lane. The direct route stays a basic skirmish. */
+function openingGuardFight(lane: LaneBattleRoll, rng: RngState, skirmish: () => AreaBattle): AreaBattle {
+  const index = (lane.room + nextInt(lane.rowSeed, OPENING_GUARDS.length)[0]) % OPENING_GUARDS.length;
+  const type = OPENING_GUARDS[index];
+  if (lane.direct || type === 'skirmish' || !type) return skirmish();
+  if (type === 'challenge') {
+    // A solo local officer, with standard Challenge rewards but no early support mobs.
+    return { finish: 'elite', rooms: 0, secrets: 0, trial: type,
+      waves: [commanderWave(BATTLE_TRIAL_NAMES[type], 0, 'officer', 0, rng)] };
+  }
+  const scenario = type === 'patrol' ? CONQUEST_SCENARIOS.roadPatrol : CONQUEST_SCENARIOS.sideStreetAmbush;
+  return { finish: 'elite', rooms: 0, secrets: 0, openingGuard: type,
+    waves: [{ name: type === 'patrol' ? 'Patrol' : 'Ambush', heroIds: scenario.heroIds, might: 1 }] };
+}
+
+/** Preview labels and combat use the same row seed; each slot has its own fixed roll. */
+export function sideFight(stop: number, version: number, rng: RngState, skirmish: () => AreaBattle, city = false, lane?: LaneBattleRoll): AreaBattle {
   if (isCityTrialRun(city, version)) {
     const fight = buildTrialBattle(cityTrialOf(rng + TRIAL_ROLL_OFFSET), stop, rng, version, true);
     // CITY OBSTACLES (v97): Walls, Gates and Blockages guard city fights.
     return version >= CITY_OBSTACLES_CONQUEST_VERSION ? withCityObstacles(fight, rng + OBSTACLE_ROLL_OFFSET, regionIndexOf(stop)) : fight;
+  }
+  if (lane && version >= VARIED_LANE_FIGHTS_CONQUEST_VERSION) {
+    if (stop < BATTLE_TRIAL_FIRST_STOP) return openingGuardFight(lane, rng, skirmish);
+    // Spread adjacent rooms over the d100 without changing their overall trial odds.
+    const roll = (nextInt(lane.rowSeed, 100)[0] + lane.room * 17) % 100;
+    const trial = trialForRoll(roll);
+    return trial ? buildTrialBattle(trial, stop, rng, version) : skirmish();
   }
   const trial = laneTrialOf(stop, version, rng + TRIAL_ROLL_OFFSET);
   return trial ? buildTrialBattle(trial, stop, rng, version) : skirmish();
@@ -191,12 +218,16 @@ export function approachTrialBattle(trial: BattleTrial, dailyKey: string, stop: 
 }
 
 /** The map label of a side fight. */
-export const sideFightLabel = (battle: AreaBattle): string => battle.trial ? BATTLE_TRIAL_NAMES[battle.trial] : 'Skirmish';
+export const sideFightLabel = (battle: AreaBattle): string => battle.trial ? BATTLE_TRIAL_NAMES[battle.trial]
+  : battle.openingGuard === 'patrol' ? 'Patrol' : battle.openingGuard === 'ambush' ? 'Ambush' : 'Skirmish';
 
 /** Which trial, if any, guards one lane; seeded so the map and the reducer agree. */
 export function laneTrialOf(stop: number, version: number, rng: RngState): BattleTrial | undefined {
   if (version < BATTLE_TRIALS_CONQUEST_VERSION || stop < BATTLE_TRIAL_FIRST_STOP) return undefined;
-  let [roll] = nextInt(rng, 100);
+  return trialForRoll(nextInt(rng, 100)[0]);
+}
+
+function trialForRoll(roll: number): BattleTrial | undefined {
   return BATTLE_TRIALS.find(trial => (roll -= BATTLE_TRIAL_LANE_PERCENT[trial]) < 0);
 }
 

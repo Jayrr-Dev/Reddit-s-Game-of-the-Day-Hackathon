@@ -346,7 +346,7 @@ export function ConquestMap({
     clearedThrough={lastWin} trail={history} restRoom={history?.restRoom} practiceCleared={practiceCleared} mapShops bonusShopRegion={runControls?.run.bonusShopRegion}
     mapToolbar={readOnly ? previewToolbar : mapToolbar}
     {...(selected && { branchSeed: { dailyKey: runControls && !exploring ? runControls.run.dailyKey : worldSeed, stop: selected.at,
-      attempt: runControls && !exploring ? runControls.run.attempt : 0,
+      attempt: runControls && !exploring ? runControls.run.attempt : 0, runKey: runControls && !exploring ? runControls.run.hellGiftKey : undefined,
       version: history?.branchRules ?? (runControls && !exploring
         ? runControls.run.localMaps && (selected.at >= runStop || runControls.run.localRouteStops?.includes(selected.at))
           ? runControls.run.conquestVersion === undefined || runControls.run.conquestVersion < LOCAL_ROUTE_CONQUEST_VERSION

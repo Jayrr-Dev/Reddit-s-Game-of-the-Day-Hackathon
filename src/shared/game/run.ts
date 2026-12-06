@@ -1563,8 +1563,9 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
         return { ...state, phase: { kind: 'area-camp', explored: phase.explored + 1,
           visited: [...visited, FORGE_LIFT_ROOM], storyCurio: { id: lift.stageId, chain: lift } } };
     }
-    const shopSeed = { dailyKey: state.dailyKey, stop: state.stop, attempt: state.attempt, version: area.branchRules ?? state.conquestVersion, rulesVersion: state.conquestVersion,
-      authoredVillage: (state.conquestVersion ?? 0) >= GREED_REWARDS_CONQUEST_VERSION };
+    const branchSeed = { dailyKey: state.dailyKey, stop: state.stop, attempt: state.attempt, runKey: state.hellGiftKey,
+      version: area.branchRules ?? state.conquestVersion, rulesVersion: state.conquestVersion };
+    const shopSeed = { ...branchSeed, authoredVillage: (state.conquestVersion ?? 0) >= GREED_REWARDS_CONQUEST_VERSION };
     const extraShop = shopMap ? bonusShop(area.site, area.battles, shopSeed, state.bonusShopRegion) : undefined;
     if (choice === 'continue' && area.battles[area.battle]?.villageStage !== 'approach') {
         const departing = extraShop && area.battle + 1 === area.battles.length
@@ -1579,9 +1580,7 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
     }
     const battle = area.battles[area.battle]!;
     const visited = areaVisitedRooms(phase.explored, phase.visited);
-    const branches = areaBranches(area.site, battle, area.battle, {
-        dailyKey: state.dailyKey, stop: state.stop, attempt: state.attempt, version: area.branchRules ?? state.conquestVersion, rulesVersion: state.conquestVersion,
-    });
+    const branches = areaBranches(area.site, battle, area.battle, branchSeed);
     const wonRoom = area.branchWon?.visitManually && area.branchWon.battle === area.battle ? area.branchWon.room : undefined;
     const routeVisits = wonRoom === undefined || visited.includes(wonRoom) ? visited : [...visited, wonRoom];
     const lane = battle.villageStage === 'approach' ? villageLane(visited, branches) : undefined;
@@ -1626,8 +1625,7 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
         hasCampfire: (state.conquestVersion ?? 0) >= MAP_VISITS_CONQUEST_VERSION && !innHere && sharedRestBattle(area.site, area.battles) === area.battle && area.approach === undefined,
         hasCache: mainRouteVaultCache(area.site, area.battles, state.stop, state.conquestVersion)?.battle === area.battle,
     };
-    const guard = branch?.skirmish ?? laneGuard(area.site, area.battles, area.battle, roomIndex, {
-        dailyKey: state.dailyKey, stop: state.stop, attempt: state.attempt, version: area.branchRules ?? state.conquestVersion, rulesVersion: state.conquestVersion },
+    const guard = branch?.skirmish ?? laneGuard(area.site, area.battles, area.battle, roomIndex, branchSeed,
         { visited: routeVisits, corridor });
     if (guard && !(area.branchWon?.battle === area.battle && area.branchWon.room === roomIndex)) {
         return beginAreaBattle(state, { ...area, battle: area.battles.length, wave: 0,

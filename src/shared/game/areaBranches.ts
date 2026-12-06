@@ -4,10 +4,20 @@ import { areaTerrain, areaVisitCount, type AreaMapNode } from './areaMap.ts';
 import { regionIndexOf, stopSeed } from './kingdom.ts';
 import { nextInt, pickOne } from './rng.ts';
 import { sideFight, sideFightLabel } from './battleTrials.ts';
+import { VARIED_LANE_FIGHTS_CONQUEST_VERSION } from '../constants/battleTrials.ts';
 import { AREA_BRANCH_LAYOUT, CACHE_FORK_PERCENT } from '../constants/areaBranches.ts';
 
 /** version = the area's frozen fork rules (branchRules); rulesVersion = the run's own Conquest version, for rules added after forks froze. */
-export type AreaBranchSeed = { dailyKey: string; stop: number; attempt: number; version?: number | undefined; rulesVersion?: number | undefined };
+export type AreaBranchSeed = { dailyKey: string; stop: number; attempt: number; runKey?: string | undefined; version?: number | undefined; rulesVersion?: number | undefined };
+/** Canonical signed replay does not keep the browser's local retry count. */
+export const laneBattleRunKey = (site: AreaSite, seed: AreaBranchSeed) =>
+  site.kind === 'field' && (seed.rulesVersion ?? seed.version ?? 0) >= VARIED_LANE_FIGHTS_CONQUEST_VERSION
+    ? seed.runKey ?? seed.attempt : seed.attempt;
+
+/** Exclude the room itself so sibling fights spread from the same deterministic start. */
+export const laneBattleRowSeed = (site: AreaSite, battle: number, seed: AreaBranchSeed) =>
+  stopSeed(seed.dailyKey, 'lane-fight-row-v1:' + laneBattleRunKey(site, seed) + ':' + site.name + ':' + battle, seed.stop);
+
 export type AreaBranch = { room: number; event: RoomEvent; label: string; x: number; skirmish?: AreaBattle };
 
 /** Only ordinary locations in explicitly versioned new local runs gain forks. */
@@ -26,7 +36,7 @@ export function areaBranches(site: AreaSite, battle: AreaBattle, battleIndex: nu
     const event = areaRoomEvent(seed.dailyKey, seed.stop, site, battleIndex, layout, room, true, false, seed.version);
     return !event.secret && !event.greed && !(room === 0 && protectedClue);
   });
-  const rng = stopSeed(seed.dailyKey, 'local-fork-v1:' + seed.attempt + ':' + site.name + ':' + battleIndex, seed.stop);
+  const rng = stopSeed(seed.dailyKey, 'local-fork-v1:' + laneBattleRunKey(site, seed) + ':' + site.name + ':' + battleIndex, seed.stop);
   const replaced = areaTerrain(site) === 'village' ? count : candidates.length ? pickOne(rng, candidates)[0] : count;
   const heal = pickOne(rng, ROOM_EVENTS.filter(event => event.heal))[0];
   const cache = ROOM_EVENTS.find(event => event.reward)!;
@@ -41,10 +51,17 @@ export function areaBranches(site: AreaSite, battle: AreaBattle, battleIndex: nu
   const other = offPath ? hiddenPath : heal;
   const events = nextInt(rng, 2)[0] ? [other, freeRoom] : [freeRoom, other];
   const offset = nextInt(rng, AREA_BRANCH_LAYOUT.offsetVariants)[0] * AREA_BRANCH_LAYOUT.offsetStep;
-  return events.map((event, index) => ({ room: index === 0 ? replaced : Math.max(count, replaced + 1), event,
-    ...(fightFork && (!polished || (!event.reward && event !== hiddenPath && event !== eventRoom)) && { skirmish: sideFight(seed.stop, seed.rulesVersion ?? seed.version ?? 0, rng + index, () => buildBranchSkirmish(rng, seed.stop, index, tactical, !!event.reward), site.kind === 'city') }),
-    label: event === hiddenPath ? hiddenPath.title : polished ? 'Curio' : event.heal ? 'Balm ' + Math.round(event.heal * 100) + '%' : 'Card cache',
-    x: index === 0 ? AREA_BRANCH_LAYOUT.left + offset : AREA_BRANCH_LAYOUT.right - offset }));
+  return events.map((event, index) => {
+    const room = index === 0 ? replaced : Math.max(count, replaced + 1);
+    return { room, event,
+      ...(fightFork && (!polished || (!event.reward && event !== hiddenPath && event !== eventRoom)) && {
+        skirmish: sideFight(seed.stop, seed.rulesVersion ?? seed.version ?? 0, rng + index,
+          () => buildBranchSkirmish(rng, seed.stop, index, tactical, !!event.reward), site.kind === 'city',
+          site.kind === 'field' ? { rowSeed: laneBattleRowSeed(site, battleIndex, seed), room } : undefined),
+      }),
+      label: event === hiddenPath ? hiddenPath.title : polished ? 'Curio' : event.heal ? 'Balm ' + Math.round(event.heal * 100) + '%' : 'Card cache',
+      x: index === 0 ? AREA_BRANCH_LAYOUT.left + offset : AREA_BRANCH_LAYOUT.right - offset };
+  });
 }
 
 /** A village lane takes exactly one building, then its own skirmish if it has one. */

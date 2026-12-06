@@ -22,6 +22,8 @@ export const SIEGE_ENGINE_CONQUEST_VERSION = 94;
  * Challenge or bigger, with stronger enemies.
  */
 export const CITY_TRIALS_CONQUEST_VERSION = 96;
+/** Rotate real guard fights across each outdoor row instead of rolling every lane in isolation. */
+export const VARIED_LANE_FIGHTS_CONQUEST_VERSION = 105;
 /** City fight odds per trial (no Skirmish share). */
 export const CITY_TRIAL_PERCENT: Readonly<Record<BattleTrial, number>> = {
   challenge: 30,
@@ -50,7 +52,7 @@ export const BATTLE_TRIAL_LANE_PERCENT: Readonly<Record<BattleTrial, number>> = 
   gauntlet: 18,
   siege: 10,
 };
-/** The first area (stop 1) keeps plain Skirmishes. */
+/** Runs before v105 keep plain Skirmishes in the first area (stop 1). */
 export const BATTLE_TRIAL_FIRST_STOP = 2;
 
 // --- WAVES ---

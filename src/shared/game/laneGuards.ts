@@ -3,7 +3,7 @@
 // Before this, only one seeded fork lane had a guard Skirmish, so the second row held a
 // single node. Now every side lane gets its own guard, and the map and the run reducer
 // both ask this module, so what the map shows is exactly what the reducer starts.
-import type { AreaBranchSeed } from './areaBranches.ts';
+import { laneBattleRowSeed, laneBattleRunKey, type AreaBranchSeed } from './areaBranches.ts';
 import { areaVisitCount, type AreaMapNode } from './areaMap.ts';
 import { sideFight, sideFightLabel } from './battleTrials.ts';
 import { areaRoomEvent, buildBranchSkirmish, DIRECT_LANE_CONQUEST_VERSION, EVEN_LANES_CONQUEST_VERSION, type AreaBattle, type AreaSite } from './conquestAreas.ts';
@@ -64,9 +64,10 @@ export function laneGuard(site: AreaSite, battles: readonly AreaBattle[], battle
   const evenLanes = isEvenLaneRun(seed) && oneWayOutdoorRoutes(site, seed.version);
   if (!evenLanes || isSpecialDoor(site, battle, battleIndex, room, seed)) return undefined;
   if (isSharedCorridorRoom(room) && !(route && guardsDirectLane(room, seed, route))) return undefined;
-  const rng = stopSeed(seed.dailyKey, 'lane-guard-v1:' + seed.attempt + ':' + site.name + ':' + battleIndex + ':' + room, seed.stop);
+  const rng = stopSeed(seed.dailyKey, 'lane-guard-v1:' + laneBattleRunKey(site, seed) + ':' + site.name + ':' + battleIndex + ':' + room, seed.stop);
   // BATTLE TRIALS: a separate seeded roll, so lanes that stay Skirmishes keep the exact v85 fight.
-  return sideFight(seed.stop, seed.rulesVersion ?? seed.version ?? 0, rng, () => buildBranchSkirmish(rng, seed.stop, room, true, false));
+  return sideFight(seed.stop, seed.rulesVersion ?? seed.version ?? 0, rng, () => buildBranchSkirmish(rng, seed.stop, room, true, false),
+    false, { rowSeed: laneBattleRowSeed(site, battleIndex, seed), room, direct: isSharedCorridorRoom(room) });
 }
 
 // --- MAP NODES ---
