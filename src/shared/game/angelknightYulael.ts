@@ -16,23 +16,28 @@ export const YULAEL_SWEEP = 'Wingfall Sweep';
 export const YULAEL_RAY = 'Starlight Ray';
 export const YULAEL_BACKSTEP = 'Starstep';
 export const YULAEL_CHARGE = 'Vault Charge';
+export const YULAEL_PARRY = 'Angel Parry';
+export const YULAEL_PARRY_TURNS = 3;
+export const YULAEL_PARRY_DODGE = .20;
+export const YULAEL_STARSTEP_DODGE = .15;
 export type YulaelSide = 'left' | 'right';
 
 type Combo = 'starsteel' | 'oath' | 'sky' | 'range' | 'charge';
-type FollowUp = 'form' | 'feint' | 'verdict' | 'ascent' | 'sweep' | 'ray' | 'backstep' | 'chargeStrike';
+type FollowUp = 'parry' | 'form' | 'feint' | 'verdict' | 'ascent' | 'sweep' | 'ray' | 'backstep' | 'chargeStrike';
 export type YulaelComboState = { recent: Combo; followUp?: FollowUp };
 
 type PlannedBeat = { name: string; combo: YulaelComboState };
 
 /** Retain a telegraphed beat even if the player makes it miss. Choose only at combo boundaries. */
-export const yulaelNextBeat = (prior: YulaelComboState | undefined, close: boolean, flying: boolean, pinned: boolean, canCharge: boolean, flank?: YulaelSide): PlannedBeat => {
+export const yulaelNextBeat = (prior: YulaelComboState | undefined, close: boolean, flying: boolean, pinned: boolean, canCharge: boolean, flank?: YulaelSide, parryUsed = false): PlannedBeat => {
   const recent = prior?.recent;
   switch (prior?.followUp) {
     case 'backstep': return { name: YULAEL_BACKSTEP, combo: { recent: prior.recent } };
     case 'chargeStrike': return { name: !close ? YULAEL_RAY : flank === 'right' ? YULAEL_SWEEP : YULAEL_FEINT, combo: { recent: 'charge' } };
+    case 'parry': return { name: parryUsed ? YULAEL_FORM : YULAEL_PARRY, combo: { recent: prior.recent } };
     case 'form': return { name: YULAEL_FORM, combo: { recent: prior.recent } };
     case 'feint': return { name: YULAEL_FEINT, combo: { recent: 'oath', followUp: 'verdict' } };
-    case 'verdict': return { name: YULAEL_VERDICT, combo: { recent: 'oath', followUp: 'form' } };
+    case 'verdict': return { name: YULAEL_VERDICT, combo: { recent: 'oath', followUp: 'parry' } };
     case 'ascent': return { name: YULAEL_ASCENT, combo: { recent: 'sky' } };
     case 'sweep': return { name: YULAEL_SWEEP, combo: { recent: 'sky' } };
     case 'ray': return { name: YULAEL_RAY, combo: { recent: 'sky' } };
@@ -51,18 +56,19 @@ export const yulaelNextBeat = (prior: YulaelComboState | undefined, close: boole
 
 /** The catalog is shared by the unit sheet, combat selection, and intent tooltips. */
 export const YULAEL_MOVES = [
-  { name: YULAEL_CUT, effects: [{ kind: 'attack', type: 'melee', amount: 5, hits: 2, perHit: [{ status: 'bleed', amount: 1, fixed: true }] }] },
+  { name: YULAEL_CUT, effects: [{ kind: 'attack', type: 'melee', amount: 5, hits: 2, perHit: [{ status: 'bleed', amount: 2, fixed: true }] }] },
   { name: YULAEL_BACKSTEP, effects: [{ kind: 'retreatSelf', lines: 1 }] },
   { name: YULAEL_CHARGE, effects: [{ kind: 'advanceSelf', lines: 2 }] },
+  { name: YULAEL_PARRY, isSignature: true, effects: [{ kind: 'angelParry' }] },
   { name: YULAEL_FORM, effects: [{ kind: 'brace', amount: 1 }] },
   { name: YULAEL_WARD, isSignature: true, effects: [{ kind: 'guard', who: 'self', amount: 10 }, { kind: 'brace', amount: 1 }] },
-  { name: YULAEL_FEINT, effects: [{ kind: 'attack', type: 'melee', amount: 4, hits: 1, perHit: [{ status: 'bleed', amount: 1, fixed: true }] }] },
+  { name: YULAEL_FEINT, effects: [{ kind: 'attack', type: 'melee', amount: 4, hits: 1, perHit: [{ status: 'bleed', amount: 3, fixed: true }] }] },
   { name: YULAEL_VERDICT, isSignature: true, effects: [
-    { kind: 'attack', type: 'melee', amount: 9, hits: 1, perHit: [{ status: 'bleed', amount: 2, fixed: true }] },
+    { kind: 'attack', type: 'melee', amount: 9, hits: 1, perHit: [{ status: 'bleed', amount: 3, fixed: true }] },
     { kind: 'knockBack', lines: 1 },
   ] },
   { name: YULAEL_ASCENT, isSignature: true, effects: [{ kind: 'soar' }] },
-  { name: YULAEL_DIVE, effects: [{ kind: 'attack', type: 'magic', amount: 5, hits: 1, perHit: [{ status: 'bleed', amount: 1, fixed: true }] }] },
+  { name: YULAEL_DIVE, effects: [{ kind: 'attack', type: 'magic', amount: 5, hits: 1, perHit: [{ status: 'bleed', amount: 2, fixed: true }] }] },
   { name: YULAEL_RAY, effects: [{ kind: 'attack', type: 'magic', amount: 4, hits: 1 }] },
-  { name: YULAEL_SWEEP, effects: [{ kind: 'attack', type: 'melee', amount: 6, hits: 1, perHit: [{ status: 'bleed', amount: 1, fixed: true }] }] },
+  { name: YULAEL_SWEEP, effects: [{ kind: 'attack', type: 'melee', amount: 6, hits: 1, perHit: [{ status: 'bleed', amount: 2, fixed: true }] }] },
 ] as const satisfies readonly HeroMove[];

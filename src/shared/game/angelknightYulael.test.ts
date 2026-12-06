@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ARMOR_THREE_QUARTERS_CONQUEST_VERSION, buildAreaBattles, conquestStops } from './conquestAreas.ts';
-import { actionsOf, passivesOf, scrambleHero, plannedHeroMove, plannedHeroMoves, startCombat, endTurnSteps } from './combat.ts';
-import { YULAEL_ASCENT, YULAEL_BACKSTEP, YULAEL_BOSS_ID, YULAEL_CHARGE, YULAEL_CONQUEST_VERSION, YULAEL_CUT, YULAEL_DIVE, YULAEL_FEINT, YULAEL_FORM, YULAEL_RAY, YULAEL_SWEEP, YULAEL_WARD, YULAEL_VERDICT } from './angelknightYulael.ts';
+import { actionsOf, dodgeChanceAgainst, playCard, passivesOf, scrambleHero, plannedHeroMove, plannedHeroMoves, startCombat, endTurnSteps } from './combat.ts';
+import { YULAEL_ASCENT, YULAEL_BACKSTEP, YULAEL_BOSS_ID, YULAEL_CHARGE, YULAEL_CONQUEST_VERSION, YULAEL_CUT, YULAEL_DIVE, YULAEL_FEINT, YULAEL_FORM, YULAEL_PARRY, YULAEL_RAY, YULAEL_SWEEP, YULAEL_WARD, YULAEL_VERDICT } from './angelknightYulael.ts';
 import { describeHeroIntent } from './describe.ts';
 import { trainingUnitRegion } from './trainingUnitCatalog.ts';
+import { nextFloat } from './rng.ts';
 import { drawColumnOf } from './battlefield.ts';
 import type { CombatState } from './types.ts';
 import { STOPS_PER_REGION } from './rules.ts';
@@ -45,27 +46,29 @@ void test('Yulael alternates two grounded pairings and preserves his telegraphed
   assert.ok(passivesOf(unit).includes('vigor'));
   const preview = describeHeroIntent(unit, initial.heroes);
   assert.ok(preview.intents.some(chip => chip.text === '5×2' && chip.label === 'Sharp Damage 5×2'));
-  assert.ok(preview.intents.some(chip => chip.label === 'Bleed 1 on every hit'));
+  assert.ok(preview.intents.some(chip => chip.label === 'Bleed 2 on every hit'));
   const injured = { ...initial, heroes: [{ ...unit, hp: unit.maxHp - 90 }] };
   const steel = execute(injured, [YULAEL_CUT, YULAEL_BACKSTEP]);
-  assert.equal(steel.steps.find(step => step.move?.name === YULAEL_CUT)!.state.player.statuses.bleed, 2);
+  assert.equal(steel.steps.find(step => step.move?.name === YULAEL_CUT)!.state.player.statuses.bleed, 4);
   assert.equal(steel.next.heroes[0]!.row, 'back');
   assert.equal(steel.next.heroes[0]!.yulaelBackstepSide, 'right');
   assert.ok(steel.next.heroes[0]!.col > unit.col);
+  assert.equal(dodgeChanceAgainst(steel.next.heroes[0]!), .15);
   assert.ok(drawColumnOf(steel.next.heroes[0]!, steel.next.heroes) > drawColumnOf(unit, initial.heroes), 'solo visual does not recenter the right bank');
   const stepPreview = describeHeroIntent(injured.heroes[0]!, injured.heroes);
   assert.ok(stepPreview.intents.some(chip => chip.label.includes('Backsteps right') && chip.label.includes(YULAEL_SWEEP)));
   const charged = execute(steel.next, [YULAEL_CHARGE, YULAEL_SWEEP]);
   assert.equal(charged.next.heroes[0]!.row, 'front');
+  assert.equal(dodgeChanceAgainst(charged.next.heroes[0]!), 0, 'Starstep expired after the next player window');
   assert.equal(charged.next.heroes[0]!.yulaelBackstepSide, undefined);
   const wardState = inLane(charged.next, 'front');
   const wardIntent = describeHeroIntent(wardState.heroes[0]!, wardState.heroes);
   assert.ok(wardIntent.intents.some(chip => chip.label.includes('Starfall Verdict is next turn')));
   const oath = execute(wardState, [YULAEL_WARD, YULAEL_FEINT]);
   assert.equal(oath.steps.find(step => step.move?.name === YULAEL_WARD)!.state.heroes[0]!.guard, 10);
-  const near = execute(inLane(oath.next, 'front'), [YULAEL_VERDICT, YULAEL_FORM]);
+  const near = execute(inLane(oath.next, 'front'), [YULAEL_VERDICT, YULAEL_PARRY]);
   assert.ok(near.steps.find(step => step.move?.name === YULAEL_VERDICT)!.state.player.hp < oath.next.player.hp);
-  const far = execute(inLane(oath.next, 'back'), [YULAEL_VERDICT, YULAEL_FORM]);
+  const far = execute(inLane(oath.next, 'back'), [YULAEL_VERDICT, YULAEL_PARRY]);
   assert.equal(far.steps.find(step => step.move?.name === YULAEL_VERDICT)!.state.player.hp, oath.next.player.hp);
   assert.ok(plannedHeroMove(far.next.heroes[0]!, far.next.heroes)?.move.name !== YULAEL_VERDICT);
   assert.equal(near.next.heroes[0]!.hp, injured.heroes[0]!.hp, 'no boss healing');
@@ -116,6 +119,7 @@ void test('Pinned and occupied landing tiles do not prepare a nonexistent flank'
   const held = execute({ ...state, heroes: [pinned] }, [YULAEL_CUT, YULAEL_BACKSTEP]);
   assert.equal(held.next.heroes[0]!.row, 'front');
   assert.equal(held.next.heroes[0]!.yulaelBackstepSide, undefined);
+  assert.equal(dodgeChanceAgainst(held.next.heroes[0]!), 0, 'a blocked Starstep grants no Dodge');
 
   const other = startCombat({ deck: ['retreat'], heroIds: ['squire'], hp: 30, maxHp: 30, might: 1, seed: 3 }).heroes[0]!;
   const blocker = { ...other, uid: 9, row: 'back' as const, col: 2 };
@@ -126,4 +130,78 @@ void test('Pinned and occupied landing tiles do not prepare a nonexistent flank'
   const recovered = execute(occupied, [YULAEL_CUT, YULAEL_BACKSTEP]).next.heroes.find(foe => foe.uid === unit.uid)!;
   assert.equal(recovered.col, unit.col);
   assert.equal(recovered.yulaelBackstepSide, undefined);
+});
+
+const dodgeSeed = (min: number, max: number): number => {
+  const seed = Array.from({ length: 1200 }, (_, i) => i + 1).find(i => {
+    const [roll] = nextFloat(i);
+    return roll >= min && roll < max;
+  });
+  assert.ok(seed);
+  return seed;
+};
+
+void test('Angel Parry is telegraphed, grants three complete player windows, and cannot refresh', () => {
+  const fight = inLane(fresh(), 'front');
+  const unit = { ...fight.heroes[0]!, yulaelCombo: { recent: 'oath', followUp: 'verdict' } as const };
+  const state = { ...fight, heroes: [unit] };
+  assert.ok(describeHeroIntent(unit, state.heroes).intents.some(chip => chip.label.includes('100% of fully dodged hit damage')));
+  const equipped = execute(state, [YULAEL_VERDICT, YULAEL_PARRY]);
+  let turn = equipped.next;
+  for (const turns of [3, 2, 1]) {
+    assert.equal(turn.heroes[0]!.yulaelParryTurns, turns);
+    assert.ok(dodgeChanceAgainst(turn.heroes[0]!) >= .20);
+    turn = endTurnSteps(turn).at(-1)!.state;
+  }
+  assert.equal(turn.heroes[0]!.yulaelParryTurns, undefined);
+  const after = inLane(turn, 'front');
+  const once = { ...after.heroes[0]!, yulaelCombo: { recent: 'oath', followUp: 'verdict' } as const };
+  assert.equal(once.yulaelParryUsed, true);
+  execute({ ...after, heroes: [once] }, [YULAEL_VERDICT, YULAEL_FORM]);
+});
+
+void test('Angel Parry reflects the full scaled hit only after a complete dodge', () => {
+  const fight = startCombat({ deck: ['backhand'], heroIds: [YULAEL_BOSS_ID], hp: 100, maxHp: 100, might: 1, seed: 3 });
+  const unit = { ...fight.heroes[0]!, row: 'front' as const, yulaelParryTurns: 3 };
+  const card = fight.hand.indexOf('backhand');
+  const cast = (seed: number, boss = unit, player = fight.player) =>
+    playCard({ ...fight, rng: seed, heroes: [boss], player }, card, unit.uid);
+  const dodging = dodgeSeed(0, .1);
+  const scaledPlayer = { ...fight.player, statuses: { ...fight.player.statuses, momentum: 1 } };
+  const scaled = cast(dodging, unit, scaledPlayer);
+  assert.equal(scaled.heroes[0]!.dodgedHits, 1);
+  assert.equal(scaled.heroes[0]!.hp, unit.hp);
+  assert.equal(fight.player.hp - scaled.player.hp, 12, 'Bash with Momentum is reflected before Yulael Armor');
+
+  const grazing = cast(dodgeSeed(.16, .19));
+  assert.equal(grazing.heroes[0]!.grazesTaken, 1);
+  assert.equal(grazing.player.hp, fight.player.hp);
+  const guarded = cast(dodgeSeed(.4, .7), { ...unit, guard: 30 });
+  assert.equal(guarded.player.hp, fight.player.hp);
+  assert.ok(guarded.heroes[0]!.guard < 30);
+  const invincible = cast(dodgeSeed(.4, .7), { ...unit, statuses: { ...unit.statuses, invincible: 1 } });
+  assert.equal(invincible.player.hp, fight.player.hp);
+  assert.equal(invincible.heroes[0]!.hp, unit.hp);
+
+  const stepOnly = cast(dodging, { ...unit, yulaelParryTurns: 0, yulaelStepDodgeTurns: 1 });
+  assert.equal(stepOnly.heroes[0]!.dodgedHits, 1);
+  assert.equal(stepOnly.player.hp, fight.player.hp);
+  const guardOnSource = cast(dodging, unit, { ...fight.player, guard: 9 });
+  assert.equal(guardOnSource.player.hp, fight.player.hp);
+  assert.equal(guardOnSource.player.guard, 3, 'returned damage respects the attacker’s Guard');
+});
+
+void test('Angel Parry distinguishes a true flight dodge from an ordinary range miss', () => {
+  const fight = startCombat({ deck: ['arrowShot'], heroIds: [YULAEL_BOSS_ID], hp: 100, maxHp: 100, might: 1, seed: 3 });
+  const unit = { ...fight.heroes[0]!, row: 'horizon' as const, yulaelParryTurns: 3 };
+  const card = fight.hand.indexOf('arrowShot');
+  const airborne = { ...unit, statuses: { ...unit.statuses, aloft: 3 } };
+  const flight = playCard({ ...fight, rng: dodgeSeed(.85, .96), heroes: [airborne] }, card, unit.uid);
+  assert.ok(flight.heroes[0]!.dodgedHits);
+  assert.ok(flight.player.hp < fight.player.hp);
+  const legacy = { ...fight.player, legacyRangeRules: true as const };
+  const range = playCard({ ...fight, rng: dodgeSeed(.94, .99), player: legacy, heroes: [unit] }, card, unit.uid);
+  assert.ok(range.heroes[0]!.missedShots);
+  assert.equal(range.heroes[0]!.dodgedHits, undefined);
+  assert.equal(range.player.hp, fight.player.hp);
 });

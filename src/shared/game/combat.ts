@@ -1,7 +1,7 @@
 import { isSiegeHero } from './siegePullRules.ts';
 import { approvedSignatureMove, cannonBacklashDamage, isNextToCannon } from './existingSignatureCombos.ts';
 import { aldricDamageFactor, AZHAR_MIRAGE_CHANCE, BOMBARD_ROOTED_HEAL, isGlared, rosterAllyAlive, rosterVillainLine, tickRosterBurn, totalityBonus, TREBUCHET_SHATTER_FACTOR, TREBUCHET_SHATTER_THRESHOLD } from './newRosterComboEffects.ts';
-import { YULAEL_BOSS_ID, YULAEL_ASCENT, YULAEL_BACKSTEP, YULAEL_CHARGE, YULAEL_DIVE, YULAEL_WARD, yulaelNextBeat, type YulaelComboState, type YulaelSide } from './angelknightYulael.ts';
+import { YULAEL_BOSS_ID, YULAEL_ASCENT, YULAEL_BACKSTEP, YULAEL_CHARGE, YULAEL_DIVE, YULAEL_PARRY_DODGE, YULAEL_PARRY_TURNS, YULAEL_STARSTEP_DODGE, YULAEL_WARD, yulaelNextBeat, type YulaelComboState, type YulaelSide } from './angelknightYulael.ts';
 import { ironMightPercent, legacyStagWindup, stagIronAvalancheMove, stagLockMove, STAG_ANTLER_CHARGE, STAG_CLAMP, stagClampMove, STAG_IRON_AVALANCHE_HP, STAG_LOCK, STAG_SLAM, STAG_SWEEP, STAG_WINDUP, WINTERFALL_BOSS_ID } from './winterfallStag.ts';
 import { advanceStoryCurioMovementWindow, storyCurioModifierPercent, storyCurioOpeningRushAmount, type StoryCurioMovementWindow } from './storyCurioTimedModifiers.ts';
 import type { LegendaryGiftToll } from './hellArtifacts.ts';
@@ -579,7 +579,7 @@ const plannedHeroMoveInFormation = (
     }
     const field = [...heroes.filter(hero => hero.uid !== unit.uid), unit, ...fieldUnitAnchors({ fieldObjects: [...objects] })];
     const canCharge = unit.row !== 'front' && advanceHeroBy(field, unit, 2).some(hero => hero.uid === unit.uid && hero.row !== unit.row);
-    const beat = yulaelNextBeat(unit.yulaelCombo, unit.row === 'front', isAloft(unit), isPinned(unit), canCharge, unit.yulaelBackstepSide);
+    const beat = yulaelNextBeat(unit.yulaelCombo, unit.row === 'front', isAloft(unit), isPinned(unit), canCharge, unit.yulaelBackstepSide, unit.yulaelParryUsed);
     const index = liveMoves.findIndex(move => move.name === beat.name);
     const move = liveMoves[index]!;
     const banks = move.name === YULAEL_BACKSTEP ? repositionYulael(field, unit, 'backstep')
@@ -1474,7 +1474,8 @@ const shootHeroes = (
   land: (unit: HeroUnit, multiplier: number) => HeroUnit,
   cardDef: CardDef,
   hasAccuracyBonus: boolean,
-  reflected?: Map<number, number>
+  reflected?: Map<number, number>,
+  dodgeDamage?: (unit: HeroUnit) => number,
 ): CombatState => {
   let current = state;
   for (const uid of uids) {
@@ -1511,6 +1512,11 @@ const shootHeroes = (
       current = landShot(unit, markGraze(land(unit, GRAZE_DAMAGE_FACTOR)));
       return true;
     };
+    const reflectDodge = (target: HeroUnit) => {
+      if (!target.yulaelParryTurns || !dodgeDamage) return;
+      const damage = Math.round(dodgeDamage(target));
+      if (damage > 0) current = { ...current, player: takeHit(current.player, damage, 'utility', false, undefined, target) };
+    };
     const bonusAccuracy = accuracyBonusOf(current.player, cardDef.type) + (cardDef.equipmentAccuracyBonus ?? 0) + longRangeAccuracyOn(hasAccuracyBonus, unit);
     const chance = shotAccuracy(cardDef.type, unit, false, bonusAccuracy, 1, current.player.legacyRangeRules);
     let grazed = false;
@@ -1523,14 +1529,21 @@ const shootHeroes = (
         : chance;
       grazed = roll >= chance && roll < chance + (withoutFlight - chance) * GRAZE_SHARE_OF_EVASIONS;
       if (roll >= chance && !grazed) {
-        if (!convertCenserMiss()) current = landShot(unit, missShot(unit));
+        if (!convertCenserMiss()) {
+          const flightDodge = roll < withoutFlight;
+          current = landShot(unit, flightDodge && unit.yulaelParryTurns ? dodge(unit) : missShot(unit));
+          if (flightDodge) reflectDodge(unit);
+        }
         continue;
       }
     }
     const [evasion, rolled] = rollAttackEvasion(current, dodgeChanceAgainst(unit, bonusAccuracy));
     current = rolled;
     if (evasion === 'miss') {
-      if (!convertCenserMiss()) current = landShot(unit, dodge(unit));
+      if (!convertCenserMiss()) {
+        current = landShot(unit, dodge(unit));
+        reflectDodge(unit);
+      }
       continue;
     }
     grazed ||= evasion === 'graze';
@@ -1736,15 +1749,19 @@ const villainAttack = (
       : aims;
     const pierceBase = effect.fromAfflictions ? damageFor(rolled.heroes.find(unit => unit.uid === aim.uid)) : perHit;
     let equipmentBonusUsed = false;
+    const opening = () => !rolled.equipmentResolution?.damage && !equipmentBonusUsed ? equipmentOpeningDamageBonus(rolled, cardDef) : 0;
+    const scaledHit = (unit: HeroUnit, extra: number) => cardHitOn(unit, extra || effect.fromAfflictions ? damageFor(unit, extra) : perHit,
+      cardDef, state.player.skillPicks, state.player.legacyCombatSkills, state.player.legacyRangeRules);
     const struckBase = shootHeroes(rolled, hitsInReach,
       (unit, factor) => {
-        const extra = !rolled.equipmentResolution?.damage && !equipmentBonusUsed ? equipmentOpeningDamageBonus(rolled, cardDef) : 0;
+        const extra = opening();
         if (extra) equipmentBonusUsed = true;
-        return taxiarchAwareHit(unit, cardHitOn(unit, extra || effect.fromAfflictions ? damageFor(unit, extra) : perHit, cardDef, state.player.skillPicks, state.player.legacyCombatSkills, state.player.legacyRangeRules) * factor, cardDef, bypass, state.player);
+        return taxiarchAwareHit(unit, scaledHit(unit, extra) * factor, cardDef, bypass, state.player);
       },
       cardDef,
       play.hasAccuracyBonus,
-      play.reflected
+      play.reflected,
+      unit => scaledHit(unit, opening()),
     );
     let struck = equipmentBonusUsed ? { ...struckBase, equipmentResolution: { ...struckBase.equipmentResolution, damage: true } } : struckBase;
     if (equipmentBonusUsed && cardDef.effects.some(effect => effect.kind === 'charge')) struck = spendEquipmentRule(struck, 'chargeDamage');
@@ -1828,7 +1845,8 @@ const pierceBehind = (
       taxiarchAwareHit(unit, cardHitOn(unit, amount, cardDef, state.player.skillPicks, state.player.legacyCombatSkills, state.player.legacyRangeRules) * factor, cardDef, true, state.player),
     cardDef,
     hasAccuracyBonus,
-    reflected
+    reflected,
+    unit => cardHitOn(unit, amount, cardDef, state.player.skillPicks, state.player.legacyCombatSkills, state.player.legacyRangeRules),
   );
 };
 
@@ -1871,20 +1889,25 @@ const reapStacks = (
   damagePercent = 0
 ): CombatState => {
   const bonus = 1 + damagePercent / 100;
+  const scaledHit = (unit: HeroUnit) => {
+    if (!effect.consumeBleed) return reapDamage(unit.statuses.hex, effect.multiplier, state.player) * bonus;
+    if (!unit.statuses.bleed) return 0;
+    const damage = attackDamage(unit.statuses.bleed * effect.multiplier, state.player, cardDef.type, false, 1, cardDef.edge, cardDef.element, 0, cardDef.projectile);
+    return cardHitOn(unit, damage, cardDef, state.player.skillPicks, state.player.legacyCombatSkills, state.player.legacyRangeRules) * bonus;
+  };
   return shootHeroes(
     state,
     resolveTargets(state, effect.target ?? 'one', targetUid, cardDef.type, !cardDef.reach),
     (unit, factor) => {
-      if (!effect.consumeBleed) return takeHit(unit, Math.round(reapDamage(unit.statuses.hex, effect.multiplier, state.player) * factor * bonus), cardDef.type);
-      const stacks = unit.statuses.bleed;
-      if (!stacks) return unit;
-      const damage = attackDamage(stacks * effect.multiplier, state.player, cardDef.type, false, 1, cardDef.edge, cardDef.element, 0, cardDef.projectile);
-      const struck = taxiarchAwareHit(unit, cardHitOn(unit, damage, cardDef, state.player.skillPicks, state.player.legacyCombatSkills, state.player.legacyRangeRules) * factor * bonus, cardDef, false, state.player);
+      if (!effect.consumeBleed) return takeHit(unit, Math.round(scaledHit(unit) * factor), cardDef.type);
+      if (!unit.statuses.bleed) return unit;
+      const struck = taxiarchAwareHit(unit, scaledHit(unit) * factor, cardDef, false, state.player);
       return { ...struck, statuses: { ...struck.statuses, bleed: 0 } };
     },
     cardDef,
     hasAccuracyBonus,
-    reflected
+    reflected,
+    scaledHit,
   );
 };
 
@@ -4212,6 +4235,8 @@ const applyHeroEffect = (
       };
     case 'cloak':
       return updateHeroes(state, [actor.uid], (unit) => addStatus(unit, 'cloak', power));
+    case 'angelParry':
+      return updateHeroes(state, [actor.uid], unit => unit.yulaelParryUsed ? unit : { ...unit, yulaelParryUsed: true, yulaelParryTurns: YULAEL_PARRY_TURNS });
     case 'soar':
       return updateHeroes(state, [actor.uid], (unit) => withAloft(
         unit.heroId === YULAEL_BOSS_ID ? repositionYulael(fieldWithObjects(state), unit, 'takeoff') : unit, ALOFT_HORIZON_LEVEL));
@@ -4238,7 +4263,10 @@ const applyHeroEffect = (
     }
     case 'retreatSelf': {
       if (actor.heroId === YULAEL_BOSS_ID) return triggerEnteredTraps(state, updateHeroes(state, [actor.uid],
-        unit => repositionYulael(fieldWithObjects(state), unit, 'backstep')));
+        unit => {
+          const moved = repositionYulael(fieldWithObjects(state), unit, 'backstep');
+          return moved.row === unit.row ? moved : { ...moved, yulaelStepDodgeTurns: 1 };
+        }));
       if (effect.fullDistance && (isAnchored(actor) || isPinned(actor) || isAloft(actor))) return state;
       const heroes = moveAroundFieldObjects(state, field => effect.fullDistance
         ? pushHero(field, actor.uid, effect.lines, false, true)
@@ -4317,7 +4345,8 @@ const markDispel = <T extends Combatant>(target: T): T => ({
 
 /** Bonus Accuracy subtracts percentage points before bounding the probability. */
 export const dodgeChanceAgainst = (target: Combatant, bonusAccuracy = 0): number => {
-  const dodge = dodgeChanceOf(target.statuses.instinct) + (equipmentValue(target.equipment, 'dodgePercent') + storyCurioModifierPercent(target.storyCurioFight, 'dodge')) / 100 + (target.statuses.reflex > 0 ? reflexDodgeOf(target) : 0);
+  const dodge = dodgeChanceOf(target.statuses.instinct) + (equipmentValue(target.equipment, 'dodgePercent') + storyCurioModifierPercent(target.storyCurioFight, 'dodge')) / 100 + (target.statuses.reflex > 0 ? reflexDodgeOf(target) : 0) +
+    (target.yulaelParryTurns ? YULAEL_PARRY_DODGE : 0) + (target.yulaelStepDodgeTurns ? YULAEL_STARSTEP_DODGE : 0);
   return Math.min(1, Math.max(0, dodge - Math.max(0, bonusAccuracy)));
 };
 
@@ -5148,7 +5177,12 @@ const prepareSummonTurn = (state: CombatState) => {
     heroes: state.heroes.map((unit) => {
       const rooted = unit.heroId === 'thornpodBombard' && unit.hp > 0 && !unit.inReserve ? heal(unit, BOMBARD_ROOTED_HEAL) : unit;
       const uncloaked = tickCloak(rooted.heroId === 'sloth' ? { ...rooted, inertiaDamageLocked: inertiaTurnLoss(rooted) } : rooted);
-      const refreshed = uncloaked.shockHits ? { ...uncloaked, shockHits: 0 } : uncloaked;
+      const { yulaelParryTurns, yulaelStepDodgeTurns, ...other } = uncloaked;
+      const parryTicked = yulaelParryTurns || yulaelStepDodgeTurns ? { ...other,
+        ...((yulaelParryTurns ?? 0) > 1 && { yulaelParryTurns: yulaelParryTurns! - 1 }),
+        ...((yulaelStepDodgeTurns ?? 0) > 1 && { yulaelStepDodgeTurns: yulaelStepDodgeTurns! - 1 }),
+      } : uncloaked;
+      const refreshed = parryTicked.shockHits ? { ...parryTicked, shockHits: 0 } : parryTicked;
       const guardReady = settleTemporaryGuard(refreshed);
       const guarded = keepsComboGuard(unit) ? guardReady : expireGuard(guardReady);
       if (state.waveArrival) return guarded;

@@ -2,7 +2,7 @@ import { newRosterTraitNote } from './newRosterComboEffects.ts';
 import { approvedRosterWindup, isApprovedRosterReload } from './approvedRoster.ts';
 import { documentedSignatureMoves } from './existingSignatureCombos.ts';
 import { IRON_MIGHT_NAME, IRON_MIGHT_PER_ARMOR } from './winterfallStag.ts';
-import { YULAEL_ASCENT, YULAEL_BACKSTEP, YULAEL_BOSS_ID, YULAEL_CHARGE, YULAEL_DIVE, YULAEL_WARD, YULAEL_VERDICT } from './angelknightYulael.ts';
+import { YULAEL_ASCENT, YULAEL_BACKSTEP, YULAEL_BOSS_ID, YULAEL_CHARGE, YULAEL_DIVE, YULAEL_PARRY, YULAEL_PARRY_DODGE, YULAEL_PARRY_TURNS, YULAEL_STARSTEP_DODGE, YULAEL_WARD, YULAEL_VERDICT } from './angelknightYulael.ts';
 import { stagIronAvalancheMove, stagLockMove, STAG_CLAMP, stagClampMove, STAG_IRON_AVALANCHE, STAG_LOCK, STAG_SLAM, STAG_SWEEP, STAG_WINDUP, WINTERFALL_BOSS_ID } from './winterfallStag.ts';
 import { HELLS_DOMAIN, HELLS_DOMAIN_START_BURN, RUTHLESS_SUN, ruthlessSunBurn } from './kemor.ts';
 import { tunedMoves, tunedRegionFor } from './regionalEncounterBalance.ts';
@@ -2015,6 +2015,9 @@ const describeHeroEffect = (
       return { kind: 'disrupt', text: String(effect.amount), label: `Unravel ${effect.amount}: lowers one random buff or affliction by ${effect.amount}.` };
     case 'revive':
       return { kind: 'revive', text: '', label: 'Revives every fallen ally' };
+    case 'angelParry':
+      return { kind: 'buff', text: String(YULAEL_PARRY_TURNS), showValue: true, label: YULAEL_PARRY + ': +' +
+        Math.round(100 * YULAEL_PARRY_DODGE) + '% Dodge for 3 player turns; reflects 100% of fully dodged hit damage. Once per fight.' };
     case 'soar':
       return {
         kind: 'soar',
@@ -2152,7 +2155,9 @@ const describeMove = (
       ...(heroMove.name === YULAEL_BACKSTEP && heroMove.effects.length
         ? [{ kind: 'hold' as const, text: '', label: heroMove.yulaelBank
           ? 'Backsteps ' + heroMove.yulaelBank + '. A charge from this flank follows with ' + (heroMove.yulaelBank === 'left' ? 'Oathblade Feint' : 'Wingfall Sweep') + ' if it closes the gap.'
-          : 'Backsteps straight back; no flank attack is prepared.' }] : []),
+          : 'Backsteps straight back; no flank attack is prepared.' },
+          { kind: 'buff' as const, text: '+' + Math.round(100 * YULAEL_STARSTEP_DODGE) + '%', showValue: true as const,
+            label: 'Starstep: +' + Math.round(100 * YULAEL_STARSTEP_DODGE) + '% Dodge for the next player turn if the Backstep succeeds.' }] : []),
       ...(heroMove.name === YULAEL_DIVE && heroMove.yulaelBank
         ? [{ kind: 'hold' as const, text: '', label: 'Silver Needle banks ' + heroMove.yulaelBank + ' as he lands.' }] : []),
       ...(heroMove.name === YULAEL_CHARGE && heroMove.effects.length
