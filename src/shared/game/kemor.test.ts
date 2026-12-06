@@ -9,7 +9,7 @@ const battle = () => {
   const state = createSandboxWith(19, ['kemor'], true, ['backhand']);
   return { ...state, player: { ...state.player, hp: 200, maxHp: 200 } };
 };
-test('Kemor is a named solo Illusion Training boss and does not require admin access', () => {
+void test('Kemor is a named solo Illusion Training boss and does not require admin access', () => {
   const scenario = SANDBOX_SCENARIOS.find(entry => entry.id === 'kemor');
   assert.equal(scenario?.name, KEMOR_NAME + ' · ' + KEMOR_TITLE);
   assert.deepEqual(scenario?.heroIds, ['kemor']);
@@ -20,7 +20,7 @@ test('Kemor is a named solo Illusion Training boss and does not require admin ac
   assert.equal(state.heroes[0]?.maxHp, 180);
 });
 
-test('Kemor punches, kicks, takes flight, lands, and casts without a passive flight loop', () => {
+void test('Kemor punches, kicks, takes flight, lands, and casts without a passive flight loop', () => {
   let state = battle();
   for (const name of Object.values(KEMOR_MOVES)) {
     const actor = state.heroes[0]!;
@@ -33,7 +33,7 @@ test('Kemor punches, kicks, takes flight, lands, and casts without a passive fli
   assert.equal(state.heroes[0]!.moveIndex, KEMOR_SUN_REVEAL_INDEX);
 });
 
-test('grounding Kemor before his dive makes him skip it', () => {
+void test('grounding Kemor before his dive makes him skip it', () => {
   const state = battle();
   const grounded = { ...state.heroes[0]!, moveIndex: 3 };
   assert.equal(plannedHeroMoves(grounded, [grounded])[0]?.move.name, KEMOR_MOVES.palm);
