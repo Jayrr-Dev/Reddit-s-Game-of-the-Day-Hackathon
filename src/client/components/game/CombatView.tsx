@@ -124,6 +124,7 @@ import { FanHand } from './combat/FanHand';
 import { KillBanner } from './combat/KillBanner';
 import { deckWithout } from '../../../shared/game/uses';
 import { CardAsh, type CardAshCue } from './combat/CardAsh';
+import { CardFlip } from './combat/CardFlip';
 import { HitNumbers } from './combat/HitNumbers';
 import { SkyLightningLayer } from './combat/SkyLightningLayer';
 import { LightPillarLayer } from './combat/LightPillarLayer';
@@ -449,7 +450,7 @@ export const CombatView = ({
   const ashSequence = useRef(0);
   const [ashCues, setAshCues] = useState<readonly CardAshCue[]>([]);
   const clearAsh = useCallback((id: number) => setAshCues(cues => cues.filter(cue => cue.id !== id)), []);
-  // A destroyed card's burn, waiting for its play to resolve (playedFrom = the combat it was played in).
+  // A destroyed card's burn (or a removed card's flip), waiting for its play to resolve (playedFrom = the combat it was played in).
   const pendingAsh = useRef<{ cue: CardAshCue; playedFrom: CombatState } | undefined>(undefined);
   // BURN ON RESOLVE: the combat moving on means the play landed and the card left the hand.
   useEffect(() => {
@@ -457,7 +458,9 @@ export const CombatView = ({
     if (!pending || pending.playedFrom === realCombat) return;
     pendingAsh.current = undefined;
     setAshCues(cues => [...cues, pending.cue]);
-    playSound('burnTickA', .86, .52);
+    // A quick card flick for a Removed card; the slow burn crackle for a Destroyed one.
+    if (pending.cue.kind === 'flip') playSound('draw', 1.2, .8);
+    else playSound('burnTickA', .86, .52);
   }, [realCombat]);
   useEffect(() => () => window.clearTimeout(waitTimer.current), []);
   const autoWaitFlight = useMemo(() => heroTurn.waitCast && {
@@ -1102,8 +1105,10 @@ export const CombatView = ({
           const imbues = cardImbuesAt(realCombat, action.handIndex);
           if (card.keywords.includes('exhaust') || cardHasKeyword(cardId, imbues, 'remove') || imbueEffectOf(cardId)) {
             const resolved = playCard(realCombat, action.handIndex, action.targetUid, action.targetUids, action.imbueIndex);
-            if (resolved.removedPile.slice(realCombat.removedPile.length).includes(cardId) ||
-              resolved.exhausted.slice(realCombat.exhausted.length).includes(cardId)) {
+            // Destroyed (gone for the run) burns; Removed (back next fight) only flips face-down (Sam, 2026-12-06).
+            const isDestroyed = resolved.exhausted.slice(realCombat.exhausted.length).includes(cardId) ||
+              (resolved.copies?.destroyed.length ?? 0) > (realCombat.copies?.destroyed.length ?? 0);
+            if (isDestroyed || resolved.removedPile.slice(realCombat.removedPile.length).includes(cardId)) {
               const slot = viewRef.current?.querySelector(`[${HAND_SLOT_ATTR}="${action.handIndex}"]`);
               const rect = (slot?.querySelector('[data-card-size="fan"]') ?? slot)?.getBoundingClientRect();
               const box = rect && rect.width && rect.height
@@ -1116,7 +1121,7 @@ export const CombatView = ({
                 // Burn only once the play has resolved and the card has left
                 // the hand (see the effect below): burning it during its shots
                 // left the real card standing beside its own ashes.
-                pendingAsh.current = { cue: { id, cardId, imbues, box: { ...box, center: { ...box.center, y } } }, playedFrom: realCombat };
+                pendingAsh.current = { cue: { id, cardId, imbues, box: { ...box, center: { ...box.center, y } }, kind: isDestroyed ? 'burn' : 'flip' }, playedFrom: realCombat };
               }
             }
           }
@@ -1432,7 +1437,7 @@ export const CombatView = ({
         </div>
       </div>
       <KillBanner combat={combat} />
-      {ashCues.map(cue => <CardAsh key={cue.id} cue={cue} onEnd={clearAsh} />)}
+      {ashCues.map(cue => cue.kind === 'flip' ? <CardFlip key={cue.id} cue={cue} onEnd={clearAsh} /> : <CardAsh key={cue.id} cue={cue} onEnd={clearAsh} />)}
       {/* BOTTOM BAND: rises over the field's foreground */}
       <div inert={!!bossEntrance.entering} className="table-console relative z-30 flex shrink-0 flex-col">
         <PlayerBar

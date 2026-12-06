@@ -1,6 +1,6 @@
 // ===================================================================
 // CARD ASH
-// A destroyed (Exhausted or Removed) card burns away like paper: a hole
+// A Destroyed card (gone for the run) burns away like paper: a hole
 // eats out from the middle while the rim chars and catches, behind a thin
 // glowing ember line, with a scorched brown band ahead of it, flames
 // licking up from the front and grey ash curling off (see lib/paperBurn
@@ -20,7 +20,8 @@ import { CardView } from '../CardView';
 import './card-ash.css';
 
 // --- TYPES ---
-export type CardAshCue = { id: number; cardId: CardId; imbues: readonly Imbue[]; box: CardBox };
+/** kind: 'burn' for a copy Destroyed for the run, 'flip' for a card only Removed for the fight (CardFlip). */
+export type CardAshCue = { id: number; cardId: CardId; imbues: readonly Imbue[]; box: CardBox; kind: 'burn' | 'flip' };
 type Spark = { x: number; y: number; vx: number; vy: number; life: number; age: number; kind: 'flame' | 'ember' | 'ash'; size: number; spin: number };
 
 // --- CONSTANTS ---
