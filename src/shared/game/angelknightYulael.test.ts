@@ -76,17 +76,23 @@ void test('Yulael alternates two grounded pairings and preserves his telegraphed
   assert.equal(left.next.heroes[0]!.yulaelBackstepSide, 'left');
   assert.ok(left.next.heroes[0]!.col < near.next.heroes[0]!.col);
   execute(left.next, [YULAEL_CHARGE, YULAEL_FEINT]);
+  execute(inLane(far.next, 'back'), [YULAEL_FORM, YULAEL_ASCENT]);
 });
 
-void test('Yulael responds to distance and Aloft, with a ranged turn between consecutive pursuits', () => {
+void test('Yulael banks through two magic attacks, stays Aloft between them, then lands', () => {
   const ascent = execute(inLane(fresh(), 'back'), [YULAEL_FORM, YULAEL_ASCENT]);
   assert.ok(ascent.next.heroes[0]!.statuses.aloft > 0);
   assert.ok(ascent.next.heroes[0]!.col > fresh().heroes[0]!.col, 'takeoff banks right if left is blocked by the field edge');
-  const distant = execute(inLane(ascent.next, 'back'), [YULAEL_DIVE, YULAEL_RAY]);
+  const distant = execute(inLane(ascent.next, 'back'), [YULAEL_RAY, YULAEL_DIVE]);
+  const midPass = distant.steps.find(step => step.move?.name === YULAEL_RAY)!.state;
+  assert.ok(midPass.heroes[0]!.statuses.aloft > 0);
+  assert.ok(midPass.heroes[0]!.col < ascent.next.heroes[0]!.col, 'first spell banks into the open opposite column');
   assert.equal(distant.next.heroes[0]!.statuses.aloft, 0);
-  assert.ok(distant.next.heroes[0]!.col < ascent.next.heroes[0]!.col, 'landing banks to the other free column');
+  assert.ok(distant.next.heroes[0]!.col > midPass.heroes[0]!.col, 'landing banks away from the first spell');
   assert.ok(distant.steps.find(step => step.move?.name === YULAEL_RAY)!.state.player.hp < ascent.next.player.hp);
-  const close = execute(inLane(ascent.next, 'front'), [YULAEL_DIVE, YULAEL_SWEEP]);
+  const close = execute(inLane(ascent.next, 'front'), [YULAEL_RAY, YULAEL_DIVE]);
+  const alternate = { ...ascent.next, heroes: [{ ...ascent.next.heroes[0]!, yulaelFlank: 'left' as const }] };
+  execute(alternate, [YULAEL_DIVE, YULAEL_RAY]);
   assert.equal(close.next.heroes[0]!.statuses.aloft, 0);
   const pursuit = execute(inLane(distant.next, 'back'), [YULAEL_CHARGE, YULAEL_FEINT]);
   assert.equal(pursuit.next.heroes[0]!.row, 'front');

@@ -23,13 +23,16 @@ export const YULAEL_STARSTEP_DODGE = .15;
 export type YulaelSide = 'left' | 'right';
 
 type Combo = 'starsteel' | 'oath' | 'sky' | 'range' | 'charge';
-type FollowUp = 'parry' | 'form' | 'feint' | 'verdict' | 'ascent' | 'sweep' | 'ray' | 'backstep' | 'chargeStrike';
+type FollowUp = 'parry' | 'form' | 'feint' | 'verdict' | 'ascent' | 'airNeedle' | 'airRay' | 'backstep' | 'chargeStrike';
 export type YulaelComboState = { recent: Combo; followUp?: FollowUp };
+
+export const isYulaelFlyby = (combo: YulaelComboState | undefined) =>
+  combo?.followUp === 'airNeedle' || combo?.followUp === 'airRay';
 
 type PlannedBeat = { name: string; combo: YulaelComboState };
 
 /** Retain a telegraphed beat even if the player makes it miss. Choose only at combo boundaries. */
-export const yulaelNextBeat = (prior: YulaelComboState | undefined, close: boolean, flying: boolean, pinned: boolean, canCharge: boolean, flank?: YulaelSide, parryUsed = false): PlannedBeat => {
+export const yulaelNextBeat = (prior: YulaelComboState | undefined, close: boolean, flying: boolean, pinned: boolean, canCharge: boolean, flank?: YulaelSide, parryUsed = false, flightSide?: YulaelSide): PlannedBeat => {
   const recent = prior?.recent;
   switch (prior?.followUp) {
     case 'backstep': return { name: YULAEL_BACKSTEP, combo: { recent: prior.recent } };
@@ -39,11 +42,14 @@ export const yulaelNextBeat = (prior: YulaelComboState | undefined, close: boole
     case 'feint': return { name: YULAEL_FEINT, combo: { recent: 'oath', followUp: 'verdict' } };
     case 'verdict': return { name: YULAEL_VERDICT, combo: { recent: 'oath', followUp: 'parry' } };
     case 'ascent': return { name: YULAEL_ASCENT, combo: { recent: 'sky' } };
-    case 'sweep': return { name: YULAEL_SWEEP, combo: { recent: 'sky' } };
-    case 'ray': return { name: YULAEL_RAY, combo: { recent: 'sky' } };
+    case 'airNeedle': return { name: YULAEL_DIVE, combo: { recent: 'sky' } };
+    case 'airRay': return { name: YULAEL_RAY, combo: { recent: 'sky' } };
   }
-  if (flying) return { name: YULAEL_DIVE, combo: { recent: 'sky', followUp: close ? 'sweep' : 'ray' } };
+  if (flying) return flightSide === 'right'
+    ? { name: YULAEL_RAY, combo: { recent: 'sky', followUp: 'airNeedle' } }
+    : { name: YULAEL_DIVE, combo: { recent: 'sky', followUp: 'airRay' } };
   if (!close) {
+    if (recent === 'oath' && !pinned) return { name: YULAEL_FORM, combo: { recent: 'sky', followUp: 'ascent' } };
     if (canCharge && (flank !== undefined || recent === 'sky'))
       return { name: YULAEL_CHARGE, combo: { recent: 'charge', followUp: 'chargeStrike' } };
     if (recent !== 'sky' && !pinned) return { name: YULAEL_FORM, combo: { recent: 'sky', followUp: 'ascent' } };

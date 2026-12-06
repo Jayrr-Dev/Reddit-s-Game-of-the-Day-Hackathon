@@ -2,7 +2,7 @@ import { newRosterTraitNote } from './newRosterComboEffects.ts';
 import { approvedRosterWindup, isApprovedRosterReload } from './approvedRoster.ts';
 import { documentedSignatureMoves } from './existingSignatureCombos.ts';
 import { IRON_MIGHT_NAME, IRON_MIGHT_PER_ARMOR } from './winterfallStag.ts';
-import { YULAEL_ASCENT, YULAEL_BACKSTEP, YULAEL_BOSS_ID, YULAEL_CHARGE, YULAEL_DIVE, YULAEL_PARRY, YULAEL_PARRY_DODGE, YULAEL_PARRY_TURNS, YULAEL_STARSTEP_DODGE, YULAEL_WARD, YULAEL_VERDICT } from './angelknightYulael.ts';
+import { YULAEL_ASCENT, YULAEL_BACKSTEP, YULAEL_BOSS_ID, YULAEL_CHARGE, YULAEL_DIVE, YULAEL_PARRY, YULAEL_PARRY_DODGE, YULAEL_PARRY_TURNS, YULAEL_RAY, YULAEL_STARSTEP_DODGE, YULAEL_WARD, YULAEL_VERDICT } from './angelknightYulael.ts';
 import { stagIronAvalancheMove, stagLockMove, STAG_CLAMP, stagClampMove, STAG_IRON_AVALANCHE, STAG_LOCK, STAG_SLAM, STAG_SWEEP, STAG_WINDUP, WINTERFALL_BOSS_ID } from './winterfallStag.ts';
 import { HELLS_DOMAIN, HELLS_DOMAIN_START_BURN, RUTHLESS_SUN, ruthlessSunBurn } from './kemor.ts';
 import { tunedMoves, tunedRegionFor } from './regionalEncounterBalance.ts';
@@ -2150,7 +2150,7 @@ const describeMove = (
         ? (heroMove.name === YULAEL_WARD
             ? [{ kind: 'hold' as const, text: '', label: 'Starvault Oath: pairs with Oathblade Feint. Starfall Verdict is next turn; Backstep out of melee range to avoid it.' }]
             : heroMove.name === YULAEL_ASCENT
-              ? [{ kind: 'hold' as const, text: '', label: 'Sky Pursuit: takes to the air' + (heroMove.yulaelBank ? ' and banks ' + heroMove.yulaelBank : '') + '. If still Aloft next turn, dives with Silver Needle, then uses Wingfall Sweep up close or Starlight Ray at range.' }]
+              ? [{ kind: 'hold' as const, text: '', label: 'Sky Pursuit: takes to the air' + (heroMove.yulaelBank ? ' and banks ' + heroMove.yulaelBank : '') + '. If still Aloft next turn, makes a two-spell flyby before landing.' }]
               : []) : []),
       ...(heroMove.name === YULAEL_BACKSTEP && heroMove.effects.length
         ? [{ kind: 'hold' as const, text: '', label: heroMove.yulaelBank
@@ -2158,8 +2158,8 @@ const describeMove = (
           : 'Backsteps straight back; no flank attack is prepared.' },
           { kind: 'buff' as const, text: '+' + Math.round(100 * YULAEL_STARSTEP_DODGE) + '%', showValue: true as const,
             label: 'Starstep: +' + Math.round(100 * YULAEL_STARSTEP_DODGE) + '% Dodge for the next player turn if the Backstep succeeds.' }] : []),
-      ...(heroMove.name === YULAEL_DIVE && heroMove.yulaelBank
-        ? [{ kind: 'hold' as const, text: '', label: 'Silver Needle banks ' + heroMove.yulaelBank + ' as he lands.' }] : []),
+      ...((heroMove.name === YULAEL_DIVE || heroMove.name === YULAEL_RAY) && heroMove.yulaelBank
+        ? [{ kind: 'hold' as const, text: '', label: heroMove.name + ': banks ' + heroMove.yulaelBank + ' during Sky Pursuit.' }] : []),
       ...(heroMove.name === YULAEL_CHARGE && heroMove.effects.length
         ? [{ kind: 'hold' as const, text: '', label: 'Yulael advances up to two open lanes. If he cannot reach melee range, his follow-up is Starlight Ray.' }] : []),
       ...(unit.heroId === YULAEL_BOSS_ID && !heroMove.effects.length
