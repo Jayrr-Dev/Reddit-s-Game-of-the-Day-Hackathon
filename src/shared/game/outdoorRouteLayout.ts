@@ -4,6 +4,7 @@ import type { AreaMapNode, AreaPoint } from './areaMap.ts';
 import { CENTER_OUTDOOR_CURIO, OUTDOOR_AREA_EXIT } from './roadsideCurios.ts';
 import { VAULT_CACHE_ID } from './vaultCaches.ts';
 import { CAMPFIRE_ROOM } from './restSites.ts';
+import { PIN_CLEARANCE } from './pinSpacing.ts';
 
 export type OutdoorEdge = { id: string; path: string; from?: AreaPoint; target?: AreaPoint; arrow?: string | undefined; room?: AreaMapNode | undefined };
 export type OutdoorLayout = { nodes: AreaMapNode[]; edges: OutdoorEdge[] };
@@ -54,19 +55,30 @@ export function outdoorRouteLayout(originals: readonly AreaMapNode[], bridge: bo
     const bridgeLeftCount = Math.ceil(sideChoices.length / 2);
     const span = start.y - next.y;
     if (hasBridgeDeck) add('crossing-'+i,battle,start);
+    const guardOf = (node: AreaMapNode) => originals.find(n => n.kind === 'skirmish' && n.battle === node.battle && n.room === node.room);
+    // The straight middle lane may guard its shared stop (v88); that guard then owns the centre of the map.
+    const corridorShared = rest ?? cache;
+    const directGuard = !center && corridorShared ? guardOf(corridorShared) : undefined;
+    // --- ROW STACK ---
+    // Top to bottom between the next stop and this encounter: shared Curio, Rest Site, lane stops, lane guards.
+    // Each row gets an equal share of the span, so no pin or label lands on another (Sam, 2026-12-06).
+    const hasGuards = !!directGuard || choices.some(node => guardOf(node));
+    const fullRows = [cache && 'cache', rest && 'rest', choices.length && 'rooms', hasGuards && 'guards'].filter(Boolean);
+    // A short segment (the far bank of a bridge) puts the shared Curio and Rest Site side by side on one row.
+    const sideBySide = !!cache && !!rest && span / (fullRows.length + 1) < PIN_CLEARANCE.y;
+    const rowNames = sideBySide ? ['cache', 'rooms', 'guards'].filter(name => fullRows.includes(name)) : fullRows;
+    const step = span / (rowNames.length + 1);
+    const rowY = (name: string) => next.y + step * (rowNames.indexOf(sideBySide && name === 'rest' ? 'cache' : name) + 1);
     // Shared stops are on the exit corridor, never alternate destinations.
-    const cacheNode = cache && { ...cache, x:cacheX, y:next.y + span*(rest ? .12 : .2) };
-    const restNode = rest && { ...rest, x:50, y:next.y + span*(cache ? .4 : .25) };
+    const cacheNode = cache && { ...cache, x:sideBySide && cacheX === 50 ? 40 : cacheX, y:rowY('cache') };
+    const restNode = rest && { ...rest, x:sideBySide ? 60 : 50, y:rowY('rest') };
     const rejoin = restNode ?? cacheNode ?? next;
     if (restNode) placed.set(restNode.id, restNode);
     if (cacheNode) placed.set(cacheNode.id, cacheNode);
-    // Guards share one flat row (Sam, 2026-12-06), so every lane reads as stop-per-row.
-    const guardRow = Math.min(start.y - 3, next.y + span * (rest ? .82 : .73));
-    // The straight middle lane may guard its shared stop (v88); its Skirmish sits on that row too.
     const corridorStop = restNode ?? cacheNode;
-    const directGuard = !center && corridorStop && originals.find(n => n.kind === 'skirmish' && n.battle === battle.battle && n.room === corridorStop.room);
-    if (directGuard) {
-      const guardStop = { ...directGuard, x: start.x, y: guardRow };
+    if (directGuard && corridorStop) {
+      // Too little height to stack it under the Rest Site: the guard steps beside the straight path instead.
+      const guardStop = { ...directGuard, x: start.x + (step < PIN_CLEARANCE.y ? 12 : 0), y: rowY('guards') };
       placed.set(guardStop.id, guardStop);
       add('direct-'+i,start,guardStop,corridorStop);
       add('direct-reward-'+i,guardStop,rejoin,corridorStop);
@@ -74,25 +86,34 @@ export function outdoorRouteLayout(originals: readonly AreaMapNode[], bridge: bo
     if (restNode) add('shared-rest-'+i,restNode,cacheNode ?? next);
     if (shop) {
       const stall = { ...shop, x: hasBridgeDeck && sideChoices.length % 2 === 0 ? 23 : 77,
-        y: next.y + span * .16 };
+        // Half a row under the next stop, and always a full pin's height above the highest (staggered) lane stop.
+        y: choices.length ? Math.min(next.y + step * .5, rowY('rooms') - (choices.length > 3 ? step * .3 : 0) - PIN_CLEARANCE.y) : next.y + step * .5 };
       placed.set(shop.id, stall);
       add('visit-shop-' + i, rejoin === next ? start : rejoin, stall, stall);
       add('shop-exit-' + i, stall, next, stall);
     }
     if (cacheNode) add('onward-'+i,cacheNode,next);
+    // A centre Curio or a guarded middle lane keeps x=50 free: side lanes split evenly to its left and right.
+    const splitSides = !!center || !!directGuard;
+    const leftCount = center ? choices.indexOf(center) : Math.ceil(choices.length / 2);
+    const sideX = (index: number) => {
+      const near = index < leftCount;
+      const count = near ? leftCount : choices.length - leftCount - (center ? 1 : 0);
+      const rank = near ? index : choices.length - 1 - index;
+      const gap = count > 1 ? Math.min(17, 24 / (count - 1)) : 0;
+      return near ? 14 + rank * gap : 86 - rank * gap;
+    };
     for (const [index, node] of choices.entries()) {
-      const near = center && index < choices.indexOf(center);
-      const sideRank = center ? near ? index : choices.length - 1 - index : 0;
       const sideIndex = sideChoices.indexOf(node);
       const bridgeX = sideIndex < bridgeLeftCount ? 14 + 17 * sideIndex : 86 - 17 * (sideChoices.length - 1 - sideIndex);
-      const x = node === center ? 50 : hasBridgeDeck ? bridgeX : center ? (near ? 14 + sideRank * 17 : 86 - sideRank * 17)
+      const x = node === center ? 50 : hasBridgeDeck ? bridgeX : splitSides ? sideX(index)
         : choices.length === 1 ? (start.x < 50 ? 72 : 28) : 14 + 72 * index / (choices.length - 1);
-      const guard = originals.find(n => n.kind === 'skirmish' && n.battle === node.battle && n.room === node.room);
-      const margin = choices.length > 3 && index % 2 === 0 ? .08 : 0;
-      const room = {...node,x,y:next.y + span * (node === center ? rest ? .7 : .52 : (rest ? .55 : cache ? .42 : .35) + margin)};
+      const guard = guardOf(node);
+      // Five lanes stagger every other stop upward so neighbouring labels never touch; the centre stays on its row.
+      const stagger = choices.length > 3 && index % 2 === 0 && Math.abs(x - 50) > 10 ? step * .3 : 0;
+      const room = {...node,x,y:rowY('rooms') - stagger};
       const laneOffset = Math.sign(start.x - x) * Math.min(5, Math.abs(start.x - x) * .22);
-      const guardY = guardRow;
-      const encounter = guard ? {...guard,x:x + laneOffset,y:guardY} : undefined;
+      const encounter = guard ? {...guard,x:x + laneOffset,y:rowY('guards')} : undefined;
       placed.set(room.id, room);
       if (encounter) placed.set(encounter.id, encounter);
       add('choose-'+node.id,start,encounter ?? room,node);

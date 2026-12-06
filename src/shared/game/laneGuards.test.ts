@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { areaMapNodes } from './areaMap.ts';
+import { areaMapNodes, type AreaMapNode } from './areaMap.ts';
+import { outdoorRouteLayout } from './outdoorRouteLayout.ts';
+import { pinsClash } from './pinSpacing.ts';
 import { buildAreaBattles, DIRECT_LANE_CONQUEST_VERSION, EVEN_LANES_CONQUEST_VERSION, FIRST_WAVE_HOME_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION, type AreaSite, type ConquestVersion } from './conquestAreas.ts';
 import { laneGuard, withLaneGuards } from './laneGuards.ts';
 import { createHeroUnit } from './combat.ts';
@@ -82,4 +84,14 @@ void test('from v88 the straight lane into the Rest Site has its own guard, unti
   const base = camp(DIRECT_LANE_CONQUEST_VERSION);
   const afterSide: RunState = { ...base, phase: { kind: 'area-camp', explored: 1, visited: [PILGRIM_CAIRN] } };
   assert.equal(runReducer(afterSide, rest).phase.kind, 'rest-site', 'a side lane rejoins at an open Rest Site');
+});
+
+void test('a guarded middle lane never sits on a lane stop or its guard', () => {
+  const battles = buildAreaBattles(ROAD, KEY, 1, 0, DIRECT_LANE_CONQUEST_VERSION);
+  const seed = { dailyKey: KEY, stop: 1, attempt: 0, version: STORY_POLISH_CONQUEST_VERSION, rulesVersion: DIRECT_LANE_CONQUEST_VERSION };
+  const rest: AreaMapNode = { id: 'trail-campfire', label: 'Rest Site', battle: 0, kind: 'curio', room: CAMPFIRE_ROOM, x: 50, y: 29 };
+  const guarded = withLaneGuards([...areaMapNodes(ROAD, battles), ...roadsideCurios(ROAD, battles, DIRECT_LANE_CONQUEST_VERSION), rest], ROAD, battles, seed);
+  const { nodes } = outdoorRouteLayout(guarded, false);
+  assert.ok(nodes.some(node => node.kind === 'skirmish' && node.room === CAMPFIRE_ROOM), 'the middle lane is guarded');
+  for (const [i, a] of nodes.entries()) for (const b of nodes.slice(i + 1)) assert.ok(!pinsClash(a, b), a.id + ' / ' + b.id);
 });

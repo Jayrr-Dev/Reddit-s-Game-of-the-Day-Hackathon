@@ -11,6 +11,7 @@ import { Fragment, useId, useLayoutEffect, useRef, useState, type ReactNode } fr
 import { areaMapNodes, areaTerrain, type AreaMapNode, type AreaTerrain } from '../../../shared/game/areaMap';
 import { branchMapNodes, type AreaBranchSeed } from '../../../shared/game/areaBranches';
 import { withLaneGuards } from '../../../shared/game/laneGuards';
+import { spacePins } from '../../../shared/game/pinSpacing';
 import { battleTierName, STORY_POLISH_CONQUEST_VERSION, type AreaApproach, type AreaBattle, type AreaSite, type RoomEvent } from '../../../shared/game/conquestAreas';
 import { Button } from '../ui/Button';
 import { Glyph } from '../ui/Glyph';
@@ -377,9 +378,11 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
       : node.id === 'battle-1' ? { ...node, y: 41 }
         : node.kind === 'curio' && node.battle === 0 ? { ...node, y: 59 }
           : node) : positions);
-  const visibleNodes: AreaMapNode[] = specialCurio && interaction ? [...baseNodes, {
+  // Free-placed maps nudge clashing pins apart; laid-out routes already keep their rows clear.
+  const spacedNodes = graph || outdoorLayout ? baseNodes : spacePins(baseNodes, [OUTDOOR_AREA_EXIT]);
+  const visibleNodes: AreaMapNode[] = specialCurio && interaction ? [...spacedNodes, {
     ...specialCurio, kind: 'curio', battle: interaction.battle, x: 82, y: 44,
-  }] : [...baseNodes];
+  }] : [...spacedNodes];
   const nodes = !classified ? visibleNodes : [...visibleNodes, ...visibleNodes.flatMap((node): AreaMapNode[] =>
     visitKind(node, battles) !== 'boss' ? [] : [{ id: 'boss-rest-' + node.battle, label: 'Rest Site', kind: 'building',
       battle: node.battle, x: node.x, y: Math.min(93, node.y + (approachCity ? 18 : 15)) }])];
