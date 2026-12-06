@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { describeBurnRule, describeMightRule, describePiercingRule, describeReinforceRule, describeDispelRule, describeStrainedRule, describeFatigueRule, describePinRule, describeGuardRule, describeHitRule, describeKnockbackRule, describePullRule } from './describe.ts';
+import { describeBurnRule, describeMightRule, describePiercingRule, describeReinforceRule, describeDispelRule, describeStrainedRule, describeFatigueRule, describePinRule, describeGuardRule, describeHitRule, describeKnockbackRule, describePullRule, isCurseKeyword } from './describe.ts';
 
 void test('Knockback tooltips print the card distance and only the two core rules', () => {
   assert.equal(describeKnockbackRule('Knockback 2')?.description,
@@ -53,9 +53,15 @@ void test('Dispel tooltips print the card count', () => {
 });
 
 void test('Strained tooltips print the card amount', () => {
-  assert.equal(describeStrainedRule('Strained 2')?.description, 'Reduce **2** **Energy** next turn');
+  assert.equal(describeStrainedRule('Strained 2')?.description, 'Lose **2** **Energy** next turn');
 });
 
 void test('Fatigue tooltips print the card amount', () => {
   assert.equal(describeFatigueRule('Fatigue 3')?.description, 'Draw **3** fewer cards next turn');
+});
+
+void test('Strained is a self-drawback, not a Curse', () => {
+  assert.equal(isCurseKeyword('Strained'), false);
+  assert.equal(isCurseKeyword('Strained 2'), false);
+  assert.equal(isCurseKeyword('Hex 2'), true);
 });

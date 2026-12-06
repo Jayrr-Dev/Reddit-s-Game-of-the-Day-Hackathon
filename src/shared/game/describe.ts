@@ -280,7 +280,7 @@ export function describeReinforceRule(line: string): StatusInfo | undefined {
 
 /** Strained copy for an amount; the glossary passes the placeholder N. */
 function strainedDescription(amount: string): string {
-  return 'Reduce **' + amount + '** **Energy** next turn';
+  return 'Lose **' + amount + '** **Energy** next turn';
 }
 
 /** Use the Strained amount printed on the card ("Strained 2") rather than N. */
@@ -511,8 +511,11 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
  * statuses): every curse status's name, plus Disrupt, a curse effect
  * with no status of its own. Tooltips tag these "Curse" (Sam, 2026-12-05).
  */
+/** A drawback you put on yourself (Strained), not a Curse an enemy lays on you (Sam, 2026-12-06). */
+const SELF_DRAWBACK_STATUSES: ReadonlySet<StatusId> = new Set(['strained']);
 const CURSE_KEYWORDS: ReadonlySet<string> = new Set([
-  ...(Object.keys(STATUS_IS_AFFLICTION) as StatusId[]).filter(isCurseStatus).map((id) => STATUS_INFO[id].label),
+  ...(Object.keys(STATUS_IS_AFFLICTION) as StatusId[])
+    .filter((id) => isCurseStatus(id) && !SELF_DRAWBACK_STATUSES.has(id)).map((id) => STATUS_INFO[id].label),
   'Disrupt',
 ]);
 
