@@ -306,7 +306,7 @@ export const canImbueOnto = (
     if ((autoAimKeys.includes(gift.keyword) && cardHasKeyword(cardId, imbues, 'piercing')) ||
         (gift.keyword === 'piercing' && autoAimKeys.some(key => cardHasKeyword(cardId, imbues, key))) ||
         (autoAimKeys.includes(gift.keyword) && autoAimKeys.some(key => cardHasKeyword(cardId, imbues, key)))) return false;
-    // Piercing already bypasses the same defenses as Penetrate.
+    // Piercing and Penetrate are mutually exclusive defense-bypass keywords.
     if ((gift.keyword === 'penetrate' && cardHasKeyword(cardId, imbues, 'piercing')) ||
         (gift.keyword === 'piercing' && cardHasKeyword(cardId, imbues, 'penetrate'))) return false;
     return (

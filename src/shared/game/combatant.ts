@@ -588,7 +588,7 @@ export const spendInvincible = <T extends Combatant>(target: T): T => ({
  * Takes a hit of a type (a card's, or a hero attack's).
  * A Piercing hit skips the
  * target's damage reductions and Guard (Protection, Armor, Guard).
- * Penetrate has the same defense bypass, without hitting another target.
+ * Penetrate also skips Invincible and does not hit another target.
  */
 export const takeHit = <T extends Combatant>(
   target: T,
@@ -600,15 +600,15 @@ export const takeHit = <T extends Combatant>(
 ): T => {
   const landed = (hit: T): T => target.hp > 0 && (hit.damageTaken > target.damageTaken || hit.guard < target.guard)
     ? countShockEvent(hit, source) : hit;
-  // INVINCIBLE: a stack turns this hit to 0, then goes (even past Piercing).
-  if (amount > 0 && target.statuses.invincible > 0)
+  // Invincible blocks Piercing, but Penetrate goes through without spending a stack.
+  if (bypass !== 'penetrate' && amount > 0 && target.statuses.invincible > 0)
     return spendInvincible(target);
   // A landed hit wears Armor after using the pre-hit value for mitigation.
   const worn = !source?.legacyPerHitBleed && !target.legacyPerHitBleed && amount > 0 && target.hp > 0 && armorOf(target) > 0
     ? { ...target, armorWear: (target.armorWear ?? 0) + 1 }
     : target;
   // PIERCING: past Protection, Armor and Guard, straight to HP.
-  if (bypass) return landed(loseHp(worn, frostDamageReceivedPercent(target) ? protectedAmount(target, amount, true) : amount));
+  if (bypass) return landed(loseHp(worn, frostDamageReceivedPercent(target) ? protectedAmount(target, amount, true) : amount, false, bypass === 'penetrate'));
   const afterProtection = protectedAmount(target, amount);
   const reduced = armoredAmount(target, afterProtection, type);
   // ARMOR SOAK: counted so the view can show the armor icon on the hit.
@@ -1050,9 +1050,10 @@ export const dispelBuffs = <T extends Combatant>(
   return [unit, next, removed];
 };
 
-/** Direct damage skips Guard, but only an explicit HP payment skips Invincible. */
-export const loseHp = <T extends Combatant>(target: T, amount: number, payment = false): T => {
-  if (!payment && target.hp > 0 && amount > 0 && target.statuses.invincible > 0) return spendInvincible(target);
+/** Direct damage skips Guard, but only HP payments and Penetrate skip Invincible. */
+export const loseHp = <T extends Combatant>(target: T, amount: number, payment = false, penetrates = false): T => {
+  if (!payment && !penetrates && target.hp > 0 && amount > 0 && target.statuses.invincible > 0)
+    return spendInvincible(target);
   return settleHpDamage(target, {
     ...target,
     hp: target.trainingImmortal ? target.hp : Math.max(0, target.hp - amount),

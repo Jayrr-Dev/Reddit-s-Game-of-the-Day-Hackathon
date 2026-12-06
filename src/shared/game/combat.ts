@@ -2384,7 +2384,7 @@ function tallyKnockbackHits(hits: Map<number, number>, before: CombatState, afte
 }
 
 /** Impact follows the move; it uses damage already reduced by Armor and Protection. */
-function knockbackImpact(before: CombatState, moved: CombatState, hits: ReadonlyMap<number, number>, piercing: boolean): CombatState {
+function knockbackImpact(before: CombatState, moved: CombatState, hits: ReadonlyMap<number, number>, bypass: boolean | 'penetrate'): CombatState {
   let changed = false;
   let kills = 0;
   const heroes = moved.heroes.map(unit => {
@@ -2394,7 +2394,7 @@ function knockbackImpact(before: CombatState, moved: CombatState, hits: Readonly
     const distance = rowDepth(unit.row) - rowDepth(origin.row);
     if (distance <= 0) return unit;
     const bonus = Math.ceil(landed * distance * KNOCKBACK_DAMAGE_PER_ROW);
-    const hurt = piercing ? loseHp(unit, bonus) : takeDamage(unit, bonus);
+    const hurt = bypass ? loseHp(unit, bonus, false, bypass === 'penetrate') : takeDamage(unit, bonus);
     changed = true;
     if (hurt.hp <= 0) kills++;
     return hurt;
@@ -2660,7 +2660,7 @@ const cardBeats = (
       if ((effect.kind === 'displacement' || effect.kind === 'shuffle' || (pursuit && effect.kind === 'push')) && current.heroes !== before.heroes) onDisplacementStep?.(states.length);
       states.push(current);
       if (knockbackHits?.size && effect.kind === 'push' && !effect.noImpactDamage) {
-        const impact = knockbackImpact(before, current, knockbackHits, plan.pierceCount > 0 || !!plan.penetrates);
+        const impact = knockbackImpact(before, current, knockbackHits, plan.pierceCount > 0 ? true : plan.penetrates ? 'penetrate' : false);
         if (impact !== current) {
           if (onKnockbackImpact) {
             const targets = impact.heroes.filter((unit, i) => {

@@ -639,12 +639,13 @@ void test('Grappling Hook has 4 base damage and charges up to two rows without a
   assert.equal(blocked.travelRows, ready.travelRows);
 });
 
-void test('Horizon Puncture keeps its knockback and penetrates all three defenses', () => {
+void test('Horizon Puncture keeps its knockback and bypasses Invincible', () => {
   const id = 'horizonPuncture';
   const ready = loadHand([id]);
   const target = ready.heroes[0]!;
-  const after = playCard({ ...ready, heroes: [{ ...target, guard: 20, statuses: { ...target.statuses, armor: 8, protection: 1 } }] }, 0, target.uid);
+  const after = playCard({ ...ready, heroes: [{ ...target, guard: 20, statuses: { ...target.statuses, armor: 8, protection: 1, invincible: 3 } }] }, 0, target.uid);
   assert.ok(describeCard(id).includes('Penetrate'));
+  assert.equal(after.heroes[0]?.statuses.invincible, 3);
   assert.equal(after.heroes[0]?.row, 'back');
   assert.equal(after.heroes[0]?.guard, 20);
   assert.equal(after.heroes[0]?.hp, 92);

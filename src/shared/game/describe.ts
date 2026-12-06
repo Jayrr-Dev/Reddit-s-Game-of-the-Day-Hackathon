@@ -434,7 +434,7 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   invincible: {
     label: 'Invincible',
     description:
-      'Blocks all damage, including Piercing and afflictions. Uses 1 stack per attack or status pulse and loses 1 stack each turn.',
+      'Blocks damage except Penetrate. Uses 1 stack per blocked attack or affliction pulse. Your Invincible loses 1 stack each turn.',
   },
   reflex: {
     label: 'Reflex',
@@ -766,7 +766,7 @@ export const KEYWORD_INFO: Record<CardKeyword, StatusInfo> = {
   },
   penetrate: {
     label: 'Penetrate',
-    description: 'Ignores **Armor**, **Guard** and **Protection**.'
+    description: 'Ignores **Armor**, **Guard**, **Protection** and **Invincible** without spending an Invincible stack.'
   },
   line: { label: 'Line', description: 'Applies to every grounded enemy in the chosen row.' },
   extraHit: {
