@@ -20,13 +20,13 @@ const fight = (rings: string[] = [], amulet: string | null = null, hand: CardId[
 };
 
 void test('all approved IDs and art names are unique, additive and save-restorable', () => {
-  assert.equal(EQUIPMENT_CATALOG.length, 116);
+  assert.equal(EQUIPMENT_CATALOG.length, 128);
   assert.equal(EQUIPMENT_CATALOG.filter(item => item.slot === 'ring').length, 78);
-  assert.equal(new Set(EQUIPMENT_CATALOG.map(item => item.id)).size, 116);
+  assert.equal(new Set(EQUIPMENT_CATALOG.map(item => item.id)).size, 128);
   // Numbered catalog items each have their own art; a few story items borrow it for now.
   const numbered = EQUIPMENT_CATALOG.filter(item => item.id.startsWith('vr-'));
   assert.equal(new Set(numbered.map(item => item.art)).size, numbered.length);
-  assert.equal(shopRingIds(EQUIPMENT_CATALOG.map(item => item.id)).length, 116);
+  assert.equal(shopRingIds(EQUIPMENT_CATALOG.map(item => item.id)).length, 128);
   const character = { ...createCharacter({ bossWins: 5, rareSlots: [] }), inventory: [...createCharacter().inventory, ...ringInventory(['vr-r006'])] };
   const equipped = equipItem(character, 'ring', 'vr-r006', 0);
   assert.equal(restoreCharacter(JSON.parse(JSON.stringify(equipped))).equipment.rings[0], 'vr-r006');
@@ -115,6 +115,16 @@ void test('extra stacks only modify matching printed effects and Piercing remain
   const state=fight(['vr-r007']);
   const card=getCard('backhand');
   assert.deepEqual(equipmentEffect(state,{kind:'frost',amount:3,target:'one'},card),{kind:'frost',amount:3,target:'one'});
+});
+
+void test('status amulets add stacks only to a status the card already prints', () => {
+  const card = getCard('backhand');
+  const state = fight([], 'vr-a036');
+  assert.deepEqual(equipmentEffect(state, { kind: 'burn', amount: 2, target: 'one' }, { ...card, effects: [...card.effects, { kind: 'burn', amount: 2, target: 'one' }] }), { kind: 'burn', amount: 5, target: 'one' });
+  assert.deepEqual(equipmentEffect(state, { kind: 'burn', amount: 2, target: 'one' }, card), { kind: 'burn', amount: 2, target: 'one' });
+  const mirror = fight([], 'vr-a045');
+  const reflect = { kind: 'buff', buff: 'reflect', amount: 1 } as const;
+  assert.equal((equipmentEffect(mirror, reflect, { ...card, effects: [...card.effects, reflect] }) as typeof reflect).amount, 3);
 });
 
 void test('weighted jewelry keeps the slot split and never awards an unfinished production rule', () => {

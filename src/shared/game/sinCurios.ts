@@ -1,8 +1,8 @@
 import { getItem, HEX_BOX, REALM_APPLE, RESPEC_ITEM, SHOP_APPLE, TOME_STOCK_CHANCE, TOME_STOCK_PRICE } from './items.ts';
 import { ALL_CARD_IDS, getCard, isCardInPlay, type CardId } from './cards.ts';
-import { FATEWEAVER, implementedEquipment, type ProductionEquipmentId } from './equipmentCatalog.ts';
+import { FATEWEAVER, implementedEquipment, equipmentItem, STATUS_AMULET_IDS, type ProductionEquipmentId } from './equipmentCatalog.ts';
 import { cardShopPrice, shopCardRarity, type RingRarity } from './ringShop.ts';
-import { nextInt, pickOne, pickWeighted, type RngState } from './rng.ts';
+import { nextInt, pickDistinct, pickOne, pickWeighted, type RngState } from './rng.ts';
 import { ROAMING_SLOTH_PERCENT } from './curioOdds.ts';
 
 export const SIN_CURIO_SCENES = ['greed', 'sloth', 'envy', 'lust', 'pride', 'gluttony', 'wrath'] as const;
@@ -16,6 +16,7 @@ const CURIO_CHANCE = 18;
 export const ENVY_SHOP_SLOTS = 10;
 export const SLOTH_ROADSIDE_SLOTS = 5;
 export const PRIDE_MOVEMENT_SLOTS = 5;
+export const LUST_AMULET_SLOTS = 5;
 const SLOTH_TRAP_STOCK = ['spikeTrap', 'snareTrap', 'emberTrap', 'lanternMine'] as const satisfies readonly CardId[];
 
 /** A seeded Curio chance, separate from guaranteed map merchants. */
@@ -149,7 +150,7 @@ function stockFor(merchant: Merchant, revisedAmulets: boolean): Candidate[] {
   ];
 }
 
-export function rollSinCurioStock(merchant: SinCurioScene, gold: number, seed: RngState, envyShop = true, revisedAmulets = true, deck: readonly CardId[] = [], worldStock?: { hexBoxFound?: boolean | undefined; tomes?: boolean }, excludedCards: readonly CardId[] = []): SinCurioOffer[] {
+export function rollSinCurioStock(merchant: SinCurioScene, gold: number, seed: RngState, envyShop = true, revisedAmulets = true, deck: readonly CardId[] = [], worldStock?: { hexBoxFound?: boolean | undefined; tomes?: boolean; statusAmulets?: boolean }, excludedCards: readonly CardId[] = []): SinCurioOffer[] {
   const stockSeed = seed;
   const special = worldStock && !(worldStock.tomes && merchant === 'envy') && isWorldStockMerchant(merchant) &&
     nextInt(seed + 7331, 100)[0] < WORLD_STOCK_CHANCE ? WORLD_STOCK[merchant] : undefined;
@@ -191,7 +192,17 @@ export function rollSinCurioStock(merchant: SinCurioScene, gold: number, seed: R
     result[result.length - 1] = { ...special, kind: 'world', name: getItem(special.id).name, rarity: 'Rare' };
   if (worldStock?.tomes) stockTome(result, stockSeed, merchant === 'envy');
   if (merchant === 'pride') result.push(...rollPrideMovementStock(seed, excludedCards));
+  if (merchant === 'lust' && worldStock?.statusAmulets) result.push(...rollLustAmuletStock(stockSeed));
   return result;
+}
+
+/** Lust's second shelf: status amulets, seeded apart so her first row stays as it was. */
+export function rollLustAmuletStock(seed: RngState): SinCurioOffer[] {
+  const [picked] = pickDistinct(seed + 4241, STATUS_AMULET_IDS, LUST_AMULET_SLOTS);
+  return STATUS_AMULET_IDS.filter(id => picked.includes(id)).map(id => {
+    const item = equipmentItem(id)!;
+    return { kind: 'item', id, name: item.name, rarity: item.rarity, slot: 'amulet', description: item.description, price: SLOT_PRICE[item.rarity] };
+  });
 }
 
 /** A separate shelf leaves the original Pride offers, prices, and indices intact. */

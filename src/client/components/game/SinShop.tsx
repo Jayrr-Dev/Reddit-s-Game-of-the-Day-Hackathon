@@ -168,7 +168,7 @@ export function SinShop({ merchant, title, art, offers, gold, smith, smithName, 
       </> : <p className="text-xs text-ink">{title}</p>}
       {smith && !runHeader && gold !== undefined && <div className="sin-smith-gold" aria-live="polite"><GoldAmount amount={gold}/></div>}
       {!smith && (merchant === 'envy' || merchant === 'lust') && <p className="text-[10px] text-ink/80">
-        {merchant === 'envy' ? 'Poison and mixed goods' : 'Bleed, Magic and magical gear'}
+        {merchant === 'envy' ? 'Poison and mixed goods' : 'Bleed, Magic and status amulets'}
       </p>}
     </header>}
     {skin && !runHeader && gold !== undefined && <ShopBalance gold={gold} />}

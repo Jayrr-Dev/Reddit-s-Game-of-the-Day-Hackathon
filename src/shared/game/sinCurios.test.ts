@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { getCard } from './cards.ts';
-import { equipmentItem } from './equipmentCatalog.ts';
+import { equipmentItem, STATUS_AMULET_IDS } from './equipmentCatalog.ts';
 import { conquestStops, LOCAL_CURIO_CONQUEST_VERSION } from './conquestAreas.ts';
 import { createRun, isRunAction, runReducer, sinCurioGold, type RunState } from './run.ts';
 import { currentStoryStockPrices, type SinCurioOffer, rollSinCurio, rollSinCurioStock, SIN_CURIO_SCENES } from './sinCurios.ts';
@@ -196,6 +196,41 @@ void test('Pride adds five distinct Movement cards after the unchanged gear and 
     assert.deepEqual(rerolled.slice(0, 5), offers.slice(0, 5));
     assert.ok(rerolled.slice(5).every(offer => !movement.some(previous => previous.id === offer.id)));
   }
+});
+
+void test('Lust adds five distinct status amulets after her unchanged first shelf', () => {
+  for (let index = 0; index < 40; index++) {
+    const seed = hashSeed('lust-amulets:' + index);
+    const before = rollSinCurioStock('lust', 500, seed, true, true, [], { tomes: true });
+    const offers = rollSinCurioStock('lust', 500, seed, true, true, [], { tomes: true, statusAmulets: true });
+    assert.equal(before.length, 5);
+    assert.equal(offers.length, 10);
+    assert.deepEqual(offers.slice(0, 5), before);
+    const shelf = offers.slice(5);
+    assert.equal(new Set(shelf.map(offer => offer.id)).size, 5);
+    for (const offer of shelf) {
+      assert.ok(offer.kind === 'item' && offer.slot === 'amulet' && STATUS_AMULET_IDS.some(id => id === offer.id), offer.name);
+      assert.equal(offer.rarity, equipmentItem(offer.id)!.rarity);
+    }
+  }
+  // Other Sins never get the shelf.
+  assert.equal(rollSinCurioStock('envy', 500, 9, true, true, [], { tomes: true, statusAmulets: true }).length, 10);
+  assert.equal(rollSinCurioStock('pride', 500, 9, true, true, [], { tomes: true, statusAmulets: true }).length, 10);
+});
+
+void test('buying a status amulet from Lust adds it to the run inventory once', () => {
+  const start = createRun('lust-amulet-buy', undefined, 0, 0, [], undefined, 1, undefined, false, LOCAL_CURIO_CONQUEST_VERSION);
+  const offers = rollSinCurioStock('lust', 0, 17, true, true, [], { tomes: true, statusAmulets: true });
+  const picked = offers[7]!;
+  assert.equal(picked.kind, 'item');
+  const state: RunState = { ...start, goldVictories: Array.from({ length: 15 }, (_, i) => ({ stop: i + 1, encounter: 'champion' as const })),
+    phase: { kind: 'sin-curio', sin: 'lust', offers, explored: 1, visited: [0] } };
+  const action = { type: 'sinCurioBuy', index: 7 } as const;
+  assert.ok(isRunAction(action));
+  const bought = runReducer(state, action);
+  assert.ok(bought.character.inventory.some(item => item.id === picked.id));
+  assert.equal(sinCurioGold(bought), sinCurioGold(state) - picked.price);
+  assert.equal(runReducer(bought, action), bought);
 });
 
 void test('buying from Pride’s Movement shelf leaves existing stock untouched', () => {

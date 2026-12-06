@@ -69,7 +69,7 @@ const sinDetails = {
   greed: 'Offers amulets and Utility cards. Premium stock is available above 1,000 Gold.',
   sloth: 'Offers defensive items and cards.',
   envy: 'Offers ten mixed slots and favors Poison cards. Rare and higher are less frequent than in standard shops.',
-  lust: 'Offers Magic cards, Bleed cards, and magical gear.', pride: 'A chance meeting with Pride.',
+  lust: 'Offers Magic cards, Bleed cards, magical gear and a shelf of status amulets.', pride: 'A chance meeting with Pride.',
   gluttony: 'A chance meeting with Gluttony.', wrath: 'A chance meeting with Wrath.',
 } as const;
 

@@ -1870,7 +1870,108 @@ export const EQUIPMENT_CATALOG = [
     art: 'vr-a035-fateweaver.svg', implemented: true,
     modifier: { kind: 'cardOfferBonus', value: 1 },
   },
+  // --- STATUS AMULETS ---
+  // Lust's second shelf (Sam, 2026-12-06). Each adds stacks to one status a card already prints,
+  // like the matching ring but stronger, since only one amulet can be worn. Kept out of other loot pools.
+  {
+    id: 'vr-a036', name: 'Cinder Locket', slot: 'amulet', rarity: 'Rare', family: 'Burn',
+    description: 'Existing Burn +3 stacks per card resolution; never creates Burn on a card without it.',
+    bullets: ['Burn +3'],
+    art: 'vr-a036-cinder-locket.svg', implemented: true, lootEligible: false,
+    flavor: 'The ash inside is still warm. It always will be.',
+    modifier: { kind: 'burn', value: 3 },
+  },
+  {
+    id: 'vr-a037', name: 'Rime Pendant', slot: 'amulet', rarity: 'Rare', family: 'Frost',
+    description: 'Existing Frost +3 stacks per card resolution; never creates Frost on a card without it.',
+    bullets: ['Frost +3'],
+    art: 'vr-a037-rime-pendant.svg', implemented: true, lootEligible: false,
+    flavor: 'Breathe on it and the frost grows back.',
+    modifier: { kind: 'frost', value: 3 },
+  },
+  {
+    id: 'vr-a038', name: 'Storm Pendant', slot: 'amulet', rarity: 'Rare', family: 'Shock',
+    description: 'Existing Shock +3 stacks per card resolution; never creates Shock on a card without it.',
+    bullets: ['Shock +3'],
+    art: 'vr-a038-storm-pendant.svg', implemented: true, lootEligible: false,
+    flavor: 'It hums before every storm, and during every argument.',
+    modifier: { kind: 'shock', value: 3 },
+  },
+  {
+    id: 'vr-a039', name: 'Crimson Locket', slot: 'amulet', rarity: 'Rare', family: 'Bleed',
+    description: 'Existing Bleed +3 stacks per card resolution; never creates Bleed on a card without it.',
+    bullets: ['Bleed +3'],
+    art: 'vr-a039-crimson-locket.svg', implemented: true, lootEligible: false,
+    flavor: 'Open it and a single drop is always waiting.',
+    modifier: { kind: 'bleed', value: 3 },
+  },
+  {
+    id: 'vr-a040', name: 'Venom Vial', slot: 'amulet', rarity: 'Rare', family: 'Poison',
+    description: 'Existing Poison +3 stacks per card resolution; never creates Poison on a card without it.',
+    bullets: ['Poison +3'],
+    art: 'vr-a040-venom-vial.svg', implemented: true, lootEligible: false,
+    flavor: 'Stoppered with wax. The wax is losing.',
+    modifier: { kind: 'poison', value: 3 },
+  },
+  {
+    id: 'vr-a041', name: 'Evil Eye', slot: 'amulet', rarity: 'Uncommon', family: 'Hex',
+    description: 'Existing Hex +1 stack per card resolution; never creates Hex on a card without it.',
+    bullets: ['Hex +1'],
+    art: 'vr-a041-evil-eye.svg', implemented: true, lootEligible: false,
+    flavor: 'It looks where you look, a moment sooner.',
+    modifier: { kind: 'hex', value: 1 },
+  },
+  {
+    id: 'vr-a042', name: 'Bracing Charm', slot: 'amulet', rarity: 'Rare', family: 'Brace',
+    description: 'Existing Brace +2 stacks per card resolution; never creates Brace on a card without it.',
+    bullets: ['Brace +2'],
+    art: 'vr-a042-bracing-charm.svg', implemented: true, lootEligible: false,
+    flavor: 'Iron bands around nothing at all. They hold anyway.',
+    modifier: { kind: 'brace', value: 2 },
+  },
+  {
+    id: 'vr-a043', name: 'Iron Reliquary', slot: 'amulet', rarity: 'Rare', family: 'Armour',
+    description: 'Existing Armour +2 stacks per card resolution; never creates Armour on a card without it.',
+    bullets: ['Armour +2'],
+    art: 'vr-a043-iron-reliquary.svg', implemented: true, lootEligible: false,
+    flavor: 'A saint’s knuckle, riveted into plate.',
+    modifier: { kind: 'armor', value: 2 },
+  },
+  {
+    id: 'vr-a044', name: 'Pinion Nail', slot: 'amulet', rarity: 'Rare', family: 'Pin',
+    description: 'Existing Pin +2 stacks per card resolution; never creates Pin on a card without it.',
+    bullets: ['Pin +2'],
+    art: 'vr-a044-pinion-nail.svg', implemented: true, lootEligible: false,
+    flavor: 'Pulled from a door that was never opened again.',
+    modifier: { kind: 'pin', value: 2 },
+  },
+  {
+    id: 'vr-a045', name: 'Mirror Locket', slot: 'amulet', rarity: 'Rare', family: 'Reflect',
+    description: 'Existing Reflect +2 stacks per card resolution; never creates Reflect on a card without it.',
+    bullets: ['Reflect +2'],
+    art: 'vr-a045-mirror-locket.svg', implemented: true, lootEligible: false,
+    flavor: 'The face inside is yours. It does not blink.',
+    modifier: { kind: 'reflect', value: 2 },
+  },
+  {
+    id: 'vr-a046', name: 'Briar Pendant', slot: 'amulet', rarity: 'Rare', family: 'Thorns',
+    description: 'Existing Thorns +2 stacks per card resolution; never creates Thorns on a card without it.',
+    bullets: ['Thorns +2'],
+    art: 'vr-a046-briar-pendant.svg', implemented: true, lootEligible: false,
+    flavor: 'Whoever strung it bled for the privilege.',
+    modifier: { kind: 'thorns', value: 2 },
+  },
+  {
+    id: 'vr-a047', name: 'Votive Pendant', slot: 'amulet', rarity: 'Rare', family: 'Might',
+    description: 'Existing Might +2 stacks per card resolution; never creates Might on a card without it.',
+    bullets: ['Might +2'],
+    art: 'vr-a047-votive-pendant.svg', implemented: true, lootEligible: false,
+    flavor: 'A prayer for strength, worn smooth by a fist.',
+    modifier: { kind: 'might', value: 2 },
+  },
 ] as const;
+/** Lust's status-amulet shelf, in catalog order. */
+export const STATUS_AMULET_IDS = ['vr-a036', 'vr-a037', 'vr-a038', 'vr-a039', 'vr-a040', 'vr-a041', 'vr-a042', 'vr-a043', 'vr-a044', 'vr-a045', 'vr-a046', 'vr-a047'] as const satisfies readonly (typeof EQUIPMENT_CATALOG)[number]['id'][];
 export type ProductionEquipmentId = (typeof EQUIPMENT_CATALOG)[number]['id'] | BossEquipmentId;
 export const ALL_EQUIPMENT = [...EQUIPMENT_CATALOG, ...BOSS_EQUIPMENT] as const;
 /** Separates a jewelry copy's number from its original id, as in `vr-r001#2`. */
