@@ -128,6 +128,11 @@ function explorationTrackOf(mapId: string): string | undefined {
   return generatedExplorationTracks['../assets/audio/eleven-ambience/map-' + slug + '.ogg'];
 }
 
+function namedExplorationTrack(mapId: string, name: string) {
+  const url = explorationTrackOf(mapId);
+  return url ? [{ name, url }] : [];
+}
+
 // --- SOUND LIBRARY: MUSIC AND AMBIENCE ---
 /** One named loop the Sounds tab can preview. */
 export type AudioTrack = { name: string; url: string };
@@ -139,6 +144,7 @@ export const MUSIC_TRACKS: readonly AudioTrack[] = [
     const url = explorationTrackOf(name);
     return url ? [{ name: name + ' (exploration)', url }] : [];
   }),
+  ...namedExplorationTrack('Fiery Corruption', 'The Ember Beneath (Corruption)'),
   { name: 'Wandering', url: wander },
   { name: 'Battle (orchestral)', url: battleOrchestral },
   { name: 'Boss: Army of Minotaur', url: boss },
@@ -288,10 +294,10 @@ export function useAtlasAmbience(mapId: string, active = true, sceneGain = 1) {
 }
 
 /** Newly scored areas use a quiet music bed; old maps retain their existing ambience. */
-export function useLocalAreaAudio(mapId: string, active = true) {
+export function useLocalAreaAudio(mapId: string, active = true, scoreMapId = mapId) {
   const musicVolume = useSyncExternalStore(subscribeVolume, () => getVolume('music'));
   const sfxVolume = useSyncExternalStore(subscribeVolume, () => getVolume('sfx'));
-  const musicOverride = explorationTrackOf(mapId);
+  const musicOverride = explorationTrackOf(scoreMapId) ?? explorationTrackOf(mapId);
   useMapAudio({ mapId, active, bossActive: false, musicOverride, musicVolume: musicOverride ? musicVolume * .8 / 100 : 0, sfxVolume: sfxVolume / 100 });
 }
 
