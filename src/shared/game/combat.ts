@@ -1,4 +1,4 @@
-import { approvedSignatureMove, cannonBacklashDamage } from './existingSignatureCombos.ts';
+import { approvedSignatureMove, cannonBacklashDamage, isNextToCannon } from './existingSignatureCombos.ts';
 import { aldricDamageFactor, AZHAR_MIRAGE_CHANCE, BOMBARD_ROOTED_HEAL, isGlared, rosterAllyAlive, rosterVillainLine, tickRosterBurn, totalityBonus, TREBUCHET_SHATTER_FACTOR, TREBUCHET_SHATTER_THRESHOLD } from './newRosterComboEffects.ts';
 import { advanceStoryCurioMovementWindow, storyCurioModifierPercent, storyCurioOpeningRushAmount, type StoryCurioMovementWindow } from './storyCurioTimedModifiers.ts';
 import type { LegendaryGiftToll } from './hellArtifacts.ts';
@@ -1199,6 +1199,34 @@ export const removeFallen = (state: CombatState): CombatState => {
     }
     if (phased !== unit) phases[index] = definition.secondPhase?.row ? takePhaseSeat(fieldWithObjects({ ...state, heroes: phases }), phased) : phased;
   });
+  // Put each defeated cannon in a bounded queue at most once. Nearby
+  // cannons destroyed by the burst may be added without recursive removal.
+  if (phases.some(unit => isDefeated(unit) && cannonBacklashDamage(unit))) {
+    const spent = new Set<number>();
+    for (;;) {
+      const unit = phases.find(unit => isDefeated(unit) && !spent.has(unit.uid) && cannonBacklashDamage(unit));
+      if (!unit) break;
+      spent.add(unit.uid);
+      const damage = cannonBacklashDamage(unit);
+      if (unit.row === 'front' && state.player.hp > 0 && !isAloft(state.player)) {
+        const before = state.player;
+        const player = takeHit(before, damage, 'melee', false, 'blunt', unit);
+        state = { ...state, player, playHistory: appendCombatHistory(state.playHistory, {
+          heroId: unit.heroId, turn: state.turn, attackName: 'Powder Backlash', attackType: 'melee',
+          hpLost: before.hp - player.hp, guardLost: Math.max(0, before.guard - player.guard),
+          ...simulatedDamage(before, player),
+        }) };
+      }
+      for (const summon of fieldUnitAnchors(state).filter(anchor => anchor.guard !== undefined && isNextToCannon(unit, anchor))) {
+        state = hitFieldObject(state, summon.uid, { kind: 'enemy', type: 'melee', edge: 'blunt' }, damage);
+      }
+      phases.forEach((target, index) => {
+        if (!isDefeated(target) && isNextToCannon(unit, target)) {
+          phases[index] = enterHeroSecondPhase(takeHit(target, damage, 'melee', false, 'blunt', unit), getHero(target.heroId));
+        }
+      });
+    }
+  }
   const survivors = withoutOrphans(phases.filter(unit => !isDefeated(unit) && (!unit.taxiarchStar ||
     phases.some(owner => owner.uid === unit.taxiarchStar?.ownerUid && owner.hp > 0))));
   // ABANDONED OBSTACLES: with no defender left behind them, Walls, Gates and
@@ -1209,19 +1237,6 @@ export const removeFallen = (state: CombatState): CombatState => {
   const fallen = departed.filter(unit => !unit.taxiarchStar && !getHero(unit.heroId).survivesDefeat);
   // A broken obstacle drops rubble, not a body: it never counts as a kill.
   const slainNow = fallen.filter(unit => !isObstacle(unit)).length;
-  // An adjacent Dwarf Cannon drops a last pulse of fantasy debris on defeat.
-  // This is not another enemy action and has no targeting, movement, or status riders.
-  for (const unit of fallen) {
-    const damage = cannonBacklashDamage(unit);
-    if (damage <= 0 || state.player.hp <= 0) continue;
-    const before = state.player;
-    const player = takeHit(before, damage, 'melee', false, 'blunt', unit);
-    state = { ...state, player, playHistory: appendCombatHistory(state.playHistory, {
-      heroId: unit.heroId, turn: state.turn, attackName: 'Powder Backlash', attackType: 'melee',
-      hpLost: before.hp - player.hp, guardLost: Math.max(0, before.guard - player.guard),
-      ...simulatedDamage(before, player),
-    }) };
-  }
   // Final Toll: use only surviving units as targets and do not fire a damaging bell.
   for (const vesper of fallen.filter(unit => unit.heroId === 'vesperThreeBells')) {
     const toll = movesForHeroPhase(vesper, getHero(vesper.heroId)).flatMap(move => move.effects).filter(effect => effect.kind !== 'attack');

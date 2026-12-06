@@ -1,3 +1,4 @@
+import { rowDepth } from './battlefield.ts';
 import type { HeroMove, HeroUnit } from './types.ts';
 
 type Combo = { setup: HeroMove; payoff: HeroMove; lane?: true; melee?: true };
@@ -38,7 +39,11 @@ const COMBOS: Readonly<Record<string, Combo>> = {
 
 /** Single scripted opener: neither step consumes or replaces a normal rotation slot. */
 export const cannonBacklashDamage = (actor: HeroUnit) =>
-  actor.approvedSignatureCombos && actor.heroId === 'dwarfCannon' && actor.row === 'front' ? 6 : 0;
+  actor.approvedSignatureCombos && actor.heroId === 'dwarfCannon' && !actor.inReserve ? 8 : 0;
+
+export const isNextToCannon = (actor: HeroUnit, target: HeroUnit) =>
+  actor.uid !== target.uid && !target.inReserve &&
+  Math.abs(rowDepth(actor.row) - rowDepth(target.row)) + Math.abs(actor.col - target.col) === 1;
 
 export function approvedSignatureMove(actor: HeroUnit, heroes: readonly HeroUnit[], context?: { travelRows?: number; turn: number }) {
   if (!actor.approvedSignatureCombos || actor.signatureCombo?.spent) return;

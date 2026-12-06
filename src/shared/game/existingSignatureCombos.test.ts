@@ -107,7 +107,7 @@ void test('Dwarf Cannon Powder Backlash warns in intent, is adjacent only, trigg
   assert.match(intent(adjacent).intents.find(intent => intent.kind === 'hold')!.label, /powder backlash/i);
   const destroyed = (state: CombatState) => removeFallen({ ...state, heroes: state.heroes.map(unit => ({ ...unit, hp: 0 })) });
   const after = destroyed(adjacent);
-  assert.equal(after.player.hp, adjacent.player.hp - 6);
+  assert.equal(after.player.hp, adjacent.player.hp - 8);
   assert.ok(after.playHistory?.some(entry => 'attackName' in entry && entry.attackName === 'Powder Backlash'));
   assert.equal(removeFallen(after).player.hp, after.player.hp);
   const guarded = destroyed({ ...adjacent, player: { ...adjacent.player, guard: 20 } });
@@ -120,4 +120,19 @@ void test('Dwarf Cannon Powder Backlash warns in intent, is adjacent only, trigg
   assert.equal(destroyed(ranged).player.hp, ranged.player.hp);
   const older = fight(['dwarfCannon'], ['front'], false);
   assert.equal(destroyed(older).player.hp, older.player.hp);
+});
+
+void test('Powder Backlash hurts adjacent enemy units, excludes diagonals, and chains each Cannon only once', () => {
+  const ready = fight(['dwarfCannon', 'dwarfCannon', 'squire'], ['front', 'front', 'back']);
+  const [one, two, distant] = ready.heroes;
+  assert.ok(one && two && distant);
+  const after = removeFallen({ ...ready, heroes: [{ ...one, hp: 0 }, { ...two, hp: 4 }, distant] });
+  assert.equal(after.player.hp, ready.player.hp - 16);
+  assert.deepEqual(after.fallen.map(unit => unit.uid), [one.uid, two.uid]);
+  assert.equal(after.heroes[0]?.hp, distant.hp);
+  assert.equal(after.playHistory?.filter(entry => 'attackName' in entry && entry.attackName === 'Powder Backlash').length, 2);
+  const far = { ...ready, heroes: [{ ...one, row: 'back' as const, hp: 0 }, { ...two, row: 'back' as const }, distant] };
+  const friendly = removeFallen(far);
+  assert.equal(friendly.player.hp, far.player.hp);
+  assert.ok(friendly.heroes.find(unit => unit.uid === two.uid)!.hp < two.hp);
 });

@@ -2129,7 +2129,7 @@ const describeMove = (
       ...(heroMove.signatureCombo === 'payoff' && heroMove.name === 'Sixfold Verdict'
         ? [{ kind: 'hold' as const, text: '', label: 'Hits the marked lane, even through Cloak or Aloft. Change lanes to escape.' }] : []),
       ...(unit.approvedSignatureCombos && unit.heroId === 'dwarfCannon'
-        ? [{ kind: 'hold' as const, text: '', label: 'Powder Backlash: when defeated in the Frontline, loose debris deals 6 Blunt damage. Defeat it from farther back to avoid the blast.' }] : []),
+        ? [{ kind: 'hold' as const, text: '', label: 'Powder Backlash: on defeat, loose debris deals 8 Blunt damage to adjacent units on either side. Stay back to avoid it yourself.' }] : []),
     ],
   };
 };
