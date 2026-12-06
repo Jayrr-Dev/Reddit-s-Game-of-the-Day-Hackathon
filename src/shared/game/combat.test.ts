@@ -3581,6 +3581,28 @@ void test('Knockback counts magic damage and rounds up after the target moves', 
   assert.equal(impact?.heroes[0]?.hp, 493, 'ceil(5 x 25%)');
 });
 
+void test('Repulse can hit the far-edge Archer instead of the movable Shield Maiden', () => {
+  const fresh = startCombat({
+    hp: 60, maxHp: 60, deck: ['repulse'], heroIds: ['archer', 'shieldmaiden'], might: 1, seed: 7,
+  });
+  const battle: CombatState = { ...fresh, hand: ['repulse'], heroes: fresh.heroes.map(unit => unit.heroId === 'archer'
+    ? { ...unit, row: 'horizon', col: 0, hp: 12, maxHp: 12 }
+    : { ...unit, row: 'front', col: 2, hp: 20, maxHp: 20 }) };
+  const archer = battle.heroes.find(unit => unit.heroId === 'archer')!;
+  const maiden = battle.heroes.find(unit => unit.heroId === 'shieldmaiden')!;
+  assert.deepEqual(targetsFor(battle, 'repulse', 0).map(unit => unit.uid), [archer.uid, maiden.uid]);
+  assert.deepEqual(targetsFor(battle, 'forcePush').map(unit => unit.uid), [maiden.uid], 'pure movement still requires room');
+  assert.deepEqual(targetsFor(battle, 'ruin').map(unit => unit.uid), [maiden.uid], 'melee still requires the front row');
+  const after = playCard(battle, 0, archer.uid);
+  const hit = after.heroes.find(unit => unit.uid === archer.uid)!;
+  assert.equal(hit.hp, archer.hp - 5, 'blocked Knockback does not cancel the spell or add impact damage');
+  assert.equal(hit.row, archer.row);
+  assert.equal(after.heroes.find(unit => unit.uid === maiden.uid)?.hp, maiden.hp);
+  const lethal = playCard({ ...battle, heroes: [{ ...archer, hp: 1 }, maiden] }, 0, archer.uid);
+  assert.ok(!lethal.heroes.some(unit => unit.uid === archer.uid && unit.hp > 0));
+  assert.equal(lethal.heroes.find(unit => unit.uid === maiden.uid)?.hp, maiden.hp);
+});
+
 void test('a blocked or non-damaging push adds no Knockback damage', () => {
   const battle = knockbackFight('repulse');
   const unit = battle.heroes[0]!;
