@@ -1,0 +1,42 @@
+/* The rim light follows the actual alpha of idle, wingbeats, and attack cels. */
+[data-angel-parry] > :is(img, [data-yulael-flight], [data-yulael-attack]) {
+  filter: brightness(1.12) drop-shadow(0 0 4px #bce4ffb8);
+  animation-name: angel-parry-sheen;
+  animation-duration: 2.5s;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+[data-angel-parry] > [data-yulael-flight] {
+  animation-name: yulael-wingbeats, angel-parry-sheen;
+  animation-duration: 870ms, 2.5s;
+  animation-timing-function: steps(1, end), ease-in-out;
+}
+.angel-parry-glints {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.angel-parry-glints i {
+  position: absolute;
+  width: clamp(5px, 6%, 12px);
+  aspect-ratio: 1;
+  background: #f4faff;
+  clip-path: polygon(50% 0, 58% 40%, 100% 50%, 58% 60%, 50% 100%, 42% 60%, 0 50%, 42% 40%);
+  opacity: 0;
+  animation: angel-parry-glint 2.5s ease-in-out infinite;
+}
+.angel-parry-glints i:nth-child(1) { left: 29%; top: 37%; }
+.angel-parry-glints i:nth-child(2) { left: 61%; top: 29%; animation-delay: .66s; }
+.angel-parry-glints i:nth-child(3) { left: 49%; top: 67%; animation-delay: 1.28s; }
+@keyframes angel-parry-sheen {
+  0%, 100% { filter: brightness(1.07) drop-shadow(0 0 3px #bce4ff8f); }
+  45% { filter: brightness(1.22) drop-shadow(0 0 7px #d8efffdb); }
+}
+@keyframes angel-parry-glint {
+  0%, 52%, 100% { opacity: 0; transform: scale(.55); }
+  17% { opacity: .96; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-angel-parry] > :is(img, [data-yulael-flight], [data-yulael-attack]) { animation: none; }
+  .angel-parry-glints { display: none; }
+}

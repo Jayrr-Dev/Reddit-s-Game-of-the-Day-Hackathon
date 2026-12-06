@@ -12,6 +12,7 @@ const visit = { name: 'Angelknight Yulael', map: 'Ancient Ruins', heroes: ['ange
 function StarvaultReview() {
   const [fight, setFight] = useState(false);
   const [aloft, setAloft] = useState(false);
+  const [parry, setParry] = useState(false);
   const [pose, setPose] = useState<{ move: (typeof YULAEL_ANIMATED_ATTACKS)[number] }>();
   useEffect(() => {
     if (!pose) return;
@@ -24,9 +25,12 @@ function StarvaultReview() {
       <h1 className="text-3xl text-accent">Angelknight Yulael</h1>
       <p>Starvault’s city boss. Test his wingbeats or fight him without changing your Conquest save.</p>
       <section aria-label="Animation stage" className="relative mx-auto aspect-square w-full max-w-[min(25rem,55vh)] overflow-hidden rounded border border-accent/50 bg-black/30">
-        <div className="absolute inset-[8%]"><HeroFigure heroId="angelknightYulael" size={3} aloft={aloft} action={pose ? { moveName: pose.move, style: pose.move === YULAEL_DIVE || pose.move === YULAEL_RAY ? 'magic' : 'melee', swing: 'slash', isSignature: false, isTwoHanded: true } : null} /></div>
+        <div className="absolute inset-[8%]"><HeroFigure heroId="angelknightYulael" size={3} aloft={aloft} angelParryActive={parry} action={pose ? { moveName: pose.move, style: pose.move === YULAEL_DIVE || pose.move === YULAEL_RAY ? 'magic' : 'melee', swing: 'slash', isSignature: false, isTwoHanded: true } : null} /></div>
       </section>
-      <Button variant="menu" onClick={() => setAloft(!aloft)}>{aloft ? 'Grounded' : 'Aloft'}</Button>
+      <div className="grid grid-cols-2 gap-2">
+        <Button variant="menu" onClick={() => setAloft(!aloft)}>{aloft ? 'Grounded' : 'Aloft'}</Button>
+        <Button variant="menu" aria-pressed={parry} onClick={() => setParry(!parry)}>Angel Parry</Button>
+      </div>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {YULAEL_ANIMATED_ATTACKS.map(move => <Button variant="menu" key={move} onClick={() => setPose({ move })}>{move}</Button>)}
       </div>
