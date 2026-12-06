@@ -2,6 +2,7 @@
 // Encounter IDs are stable across scenario names, and unlisted encounters
 // keep the regional map. Every boss plays the shared boss theme (mapAudio).
 import { PURGATORY_ARENA_TITLE } from '../../shared/game/conquestAreas';
+import { isAmbushFight, type RunState } from '../../shared/game/run';
 import kemorArena from '../assets/terrain/boss/kemor-eclipse.webp';
 import scene0 from '../assets/terrain/boss/zeruel-twin-eclipse-citadel.webp';
 import scene1 from '../assets/terrain/boss/fulgur-thunderbreak-roost.webp';
@@ -100,3 +101,19 @@ export const bossArenaOf = (active: readonly string[], fallen: readonly string[]
   const arenaId = [...active, ...fallen].find(id => Object.hasOwn(BOSS_ARENAS, id));
   return arenaId === undefined ? undefined : BOSS_ARENAS[arenaId];
 };
+
+// --- FIGHT ARENA ---
+/** The boss stage a fight plays on, or undefined when it uses its area's own map art. */
+export function fightArenaOf(run: RunState, endless?: boolean) {
+  const area = run.area;
+  const battle = area?.battles[area.battle];
+  if (area?.curioAmbush?.duel === 'kemor') return bossArenaOf(['kemor']);
+  if (isAmbushFight(area)) return undefined;
+  if (endless && battle) return bossArenaOf(battle.waves.at(-1)?.heroIds ?? []);
+  if (area?.site.dragon) return bossArenaOf([area.site.dragon]);
+  const isNewCampaign = (run.conquestVersion ?? 0) >= 4;
+  const guardian = battle?.finish === 'region-boss' || battle?.finish === 'location-boss' || battle?.finish === 'secret-boss';
+  const guardianArena = isNewCampaign && battle?.finish === 'secret-boss' && area?.site.secretBoss
+    ? secretBossArenaOf(area.site.secretBoss) : isNewCampaign && guardian ? bossArenaOf(battle?.waves.at(-1)?.heroIds ?? []) : undefined;
+  return guardianArena ?? (battle?.waves.some(part => part.heroIds.includes('archangelMikhael')) ? bossArenaOf(['archangelMikhael']) : undefined);
+}

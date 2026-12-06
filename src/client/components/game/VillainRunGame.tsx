@@ -9,7 +9,7 @@ import { runTomesLeft } from '../../../shared/game/runTomes';
 import { BATTLE_TRIAL_NAMES } from '../../../shared/constants/battleTrials';
 import { isAmbushFight, rewardRerollsLeft, runReducer, sinCurioGold } from '../../../shared/game/run';
 import { HELL_RELICS_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
-import { bossArenaOf, secretBossArenaOf } from '../../content/bossArenas';
+import { fightArenaOf } from '../../content/bossArenas';
 import { playBattleStart, playSound } from '../../lib/gameAudio';
 import { createBattleMusicContinuity } from '../../lib/mapAudio';
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -89,22 +89,6 @@ const LEVEL_UP_AFTER_VICTORY_MS = 3350;
 
 // --- SUBCOMPONENTS ---
 /** The body for the current phase. */
-// --- FIGHT ARENA ---
-/** The boss stage a fight plays on, or undefined when it uses its area's own map art. */
-function fightArenaOf(run: RunState, endless: boolean | undefined) {
-  const area = run.area;
-  const battle = area?.battles[area.battle];
-  if (area?.curioAmbush?.duel === 'kemor') return bossArenaOf(['kemor']);
-  if (isAmbushFight(area)) return undefined;
-  if (endless && battle) return bossArenaOf(battle.waves.at(-1)?.heroIds ?? []);
-  if (area?.site.dragon) return bossArenaOf([area.site.dragon]);
-  const isNewCampaign = (run.conquestVersion ?? 0) >= 4;
-  const guardian = battle?.finish === 'region-boss' || battle?.finish === 'location-boss' || battle?.finish === 'secret-boss';
-  const guardianArena = isNewCampaign && battle?.finish === 'secret-boss' && area?.site.secretBoss
-    ? secretBossArenaOf(area.site.secretBoss) : isNewCampaign && guardian ? bossArenaOf(battle?.waves.at(-1)?.heroIds ?? []) : undefined;
-  return guardianArena ?? (battle?.waves.some(part => part.heroIds.includes('archangelMikhael')) ? bossArenaOf(['archangelMikhael']) : undefined);
-}
-
 const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, respiteActive }: VillainRunGameProps & { mapToolbar?: HTMLElement | null; respiteActive?: boolean }) => {
   const { phase } = run;
   const [envyReveal, setEnvyReveal] = useState(false);

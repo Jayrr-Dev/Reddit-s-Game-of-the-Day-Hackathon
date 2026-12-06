@@ -4,9 +4,12 @@ import { useEffect, useState } from 'react';
 import { playSound } from '../../lib/gameAudio';
 import { INN_DRINK_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
 import { BOSS_REST_LABEL } from '../../../shared/game/mapVisits';
+import { regionIndexOf } from '../../../shared/game/kingdom';
 import { campfireStashEndsVisit, type RunAction, type RunState } from '../../../shared/game/run';
 import { CAMPFIRE_EXPLORE_FLAVOR, CAMPFIRE_FLAVOR, INN_ARRIVAL_FLAVOR, INN_RESTED_FLAVOR, INN_OPTION_DETAILS, restHealPercent, restStashDeckFloor, restStashCapacity } from '../../../shared/game/restSites';
 import { CampfireIllustration } from './CampfireIllustration';
+import { BossRespiteIllustration } from './BossRespiteIllustration';
+import { upcomingRespiteBoss } from './upcomingRespiteBoss';
 import { EncounterChoice, EncounterDialogue, EncounterScene } from './EncounterScene';
 import { useCampfireAudio, useWaysideInnAudio } from '../../lib/mapAudio';
 import { InnIllustration } from './VillageInterior';
@@ -40,7 +43,9 @@ export function RestSite({ run, onAction }: RestSiteProps) {
   const heal = Math.floor(restHealPercent(run, style) * (100 - equipmentValue(run.character.equipment, 'healingReductionPercent')) / 100);
   // The pause before a boss opens with the boss wave split off; it is a Respite, not a roadside campfire.
   const campTitle = area.separateBossWave ? BOSS_REST_LABEL : 'Campfire';
-  const art = inn ? <InnIllustration /> : <CampfireIllustration />;
+  const boss = upcomingRespiteBoss(run);
+  const art = inn ? <InnIllustration /> : boss ? <BossRespiteIllustration run={run} boss={boss} />
+    : <CampfireIllustration regionIndex={regionIndexOf(run.stop)} />;
   const healed = outcome?.title === 'Rested' && restStartHp !== undefined ? Math.max(0, run.hp - restStartHp) : 0;
   return <><EncounterScene title={innRested ? 'Wayside Inn' : outcome?.title ?? (inn ? 'Wayside Inn' : campTitle)} kicker="" plainHeading={!inn} art={art} offerCard={outcome?.cardOffer} reward={outcome?.found && <FoundReward found={outcome.found} />} {...(!outcome && { choiceLayout: 'stack' as const })}
     description={acceptedStashQuest ? <EncounterDialogue text="I’ll keep the chest empty till you come back."/> : innRested ? INN_RESTED_FLAVOR : (outcome?.title === 'Rested' ? 'The fire has done its work.' : outcome?.detail) ?? (inn ? INN_ARRIVAL_FLAVOR : CAMPFIRE_FLAVOR)}
