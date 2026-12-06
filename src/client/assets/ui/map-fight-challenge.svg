@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs><linearGradient id="iron" x1="0" x2="1" y1="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#a76047"/><stop offset="1" stop-color="#66392d"/></linearGradient></defs>
+  <g stroke="#382721" stroke-width="2.8" stroke-linejoin="round">
+    <path d="M32 6Q43 12 53 13L52 34Q49 49 32 58Q15 49 12 34L11 13Q21 12 32 6Z" fill="#d9ab6b"/>
+    <path d="M32 12Q42 17 47 18L46 33Q43 45 32 51Q21 45 18 33L17 18Q22 17 32 12Z" fill="url(#iron)" stroke-width="1.5"/>
+    <path d="M32 13v36Q43 43 46 32l1-14Q40 17 32 13Z" fill="#65372b" stroke="none"/>
+    <path d="M32 20l8 10-8 11-8-11Z" fill="#ead09b" stroke="#4f3526" stroke-width="1.6"/>
+    <path d="M32 22v16l6-8Z" fill="#b78c5a" stroke="none"/>
+    <path d="M14 16q11-2 17-6" fill="none" stroke="#f7d8a5" stroke-width="1.5" stroke-linecap="round"/>
+  </g>
+</svg>

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs><linearGradient id="hood" x1="0" x2="1" y1="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#758071"/><stop offset="1" stop-color="#414a43"/></linearGradient></defs>
+  <g stroke="#382721" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M6 39Q11 22 32 9Q51 20 58 40L48 51l-9-5-7 8-8-8-9 5Z" fill="url(#hood)"/>
+    <path d="M13 37q9-13 19-16 11 4 19 16l-9 8-10 3-10-3Z" fill="#3c362e"/>
+    <path d="M17 35q15-13 30 0-15 15-30 0Z" fill="#ead2a0" stroke-width="1.8"/>
+    <circle cx="32" cy="35" r="5.6" fill="#785946" stroke-width="1.5"/>
+    <path d="M32 31v8" fill="none" stroke="#352921" stroke-width="2.7"/>
+    <path d="M10 37Q18 21 31 13" fill="none" stroke="#aab090" stroke-width="1.45"/>
+    <path d="M48 47l7-8Q47 23 35 16" fill="none" stroke="#3b453e" stroke-width="1.7"/>
+  </g>
+</svg>

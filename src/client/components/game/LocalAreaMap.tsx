@@ -40,6 +40,12 @@ import lockedDoorArt from '../../assets/ui/map-door-locked.svg';
 import skirmishArt from '../../assets/ui/map-skirmish.svg';
 import battleArt from '../../assets/ui/map-battle.svg';
 import grandBattleArt from '../../assets/ui/map-grand-battle.svg';
+import siegeArt from '../../assets/ui/map-fight-siege.svg';
+import gauntletArt from '../../assets/ui/map-fight-gauntlet.svg';
+import challengeArt from '../../assets/ui/map-fight-challenge.svg';
+import ambushArt from '../../assets/ui/map-fight-ambush.svg';
+import patrolArt from '../../assets/ui/map-fight-patrol.svg';
+import { mapBattleIcon, type MapBattleIcon } from './mapBattleIcon';
 import mainCacheArt from '../../assets/terrain/event-card-cache.webp';
 import type { MapHandoff } from '../../lib/mapExpansion';
 import './localAreaMap.css';
@@ -276,15 +282,20 @@ function cityBossSprite(battle: AreaBattle | undefined) {
   </span>;
 }
 
-/** Use the map's existing encounter tiers to pick a distinct silhouette. */
+const BATTLE_PIN_ART: Record<MapBattleIcon, string> = {
+  skirmish: skirmishArt,
+  regimental: battleArt,
+  grand: grandBattleArt,
+  siege: siegeArt,
+  gauntlet: gauntletArt,
+  challenge: challengeArt,
+  ambush: ambushArt,
+  patrol: patrolArt,
+};
+
 function encounterArt(node: AreaMapNode, battle: AreaBattle | undefined) {
-  if (node.kind === 'skirmish') return skirmishArt;
-  if (node.kind !== 'battle') return undefined;
-  if (node.approach !== undefined || battle?.villageStage === 'approach') return skirmishArt;
-  if (battleNeedsRest(battle) || battle?.finish === 'endless-boss') return grandBattleArt;
-  if (battle?.villageStage === 'patrol') return battleArt;
-  const tier = storyFightTier(battle?.waves.length ?? 1);
-  return tier === 'Grand Battle' ? grandBattleArt : tier === 'Regimental' ? battleArt : skirmishArt;
+  const icon = mapBattleIcon(node, battle);
+  return icon === undefined ? undefined : BATTLE_PIN_ART[icon];
 }
 
 /** A map pin shows either the present action or a future point to inspect. */
