@@ -12,7 +12,7 @@ import { decksetBattleDeck } from './decksetProfiles.ts';
 export { decksetBattleDeck } from './decksetProfiles.ts';
 export { isFeaturedDeckset } from './decksetCatalog.ts';
 import { previewCardIds } from './cardReleases.ts';
-import { EVENT_COMMON_UTILITY_CARD_IDS } from './eventCommonUtilityCards.ts';
+import { EVENT_DECKSET_CARD_IDS } from './eventDeckset.ts';
 import { ALL_CARD_IDS, getCard, isCardId, isCardInPlay, type CardId } from './cards.ts';
 import type { CardDef, CardEffect, MagicElement } from './types.ts';
 import { isUniqueCard, keepsUniqueLimit, withoutExtraUniques } from './unique.ts';
@@ -67,10 +67,7 @@ export type SandboxDeck = {
 /** Copies of each fitting card in a themed deck (the full deck has 1). */
 const DECK_COPIES = 2;
 
-const EVENT_DECKSET_CARDS: ReadonlySet<CardId> = new Set([
-  ...EVENT_COMMON_UTILITY_CARD_IDS, 'kilnWitness', 'sedgeSaint', 'shadeclutch', 'brambleFamiliar', 'lanternWhelp', 'colossus', 'chapelSentinel', 'cinderHound', 'cinderSutures',
-  'blackNote', 'finalMatch', 'iceBenny', 'iceGolem',
-]);
+const EVENT_DECKSET_CARDS: ReadonlySet<CardId> = new Set(EVENT_DECKSET_CARD_IDS);
 const EVENT_DECKSET: SandboxDeck = {
   id: 'eventDeckset', name: 'Event Deckset', blurb: 'Cards earned through Story events.', copies: 1,
   fits: (_card, id) => EVENT_DECKSET_CARDS.has(id),

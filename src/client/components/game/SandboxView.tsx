@@ -9,7 +9,7 @@ import { IconButton } from '../ui/IconButton';
 import { DeathScreen } from './DeathScreen';
 import { CombatView } from './CombatView';
 import { BattleCharacterSheet } from './BattleCharacterSheet';
-import { MAP_IMAGES, MAP_NAMES, PRACTICE_TERRAIN_START } from './combat/Backdrop';
+import { MAP_IMAGES, MAP_NAMES, mapIndexOf, PRACTICE_TERRAIN_START } from './combat/Backdrop';
 import { SettingsDialog } from './menu/SettingsDialog';
 import { bossArenaOf, type BossArena } from '../../content/bossArenas';
 import type { HeroId } from '../../../shared/game/heroes';
@@ -60,7 +60,7 @@ export const SandboxView = ({ onExit, atlasVisit, onVisitCleared }: { onExit: ()
     infiniteEnergy: { checked: infiniteEnergy, onChange: setInfiniteEnergy },
   } : undefined;
   const [selectedMap, setSelectedMap] = useState<number | null>(() => {
-    const index = visit ? MAP_NAMES.findIndex(name => name === visit.map) : -1;
+    const index = visit ? mapIndexOf(visit.map) : -1;
     return index >= 0 ? index : null;
   });
   const [arenaOverride, setArenaOverride] = useState<BossArena | null | undefined>(

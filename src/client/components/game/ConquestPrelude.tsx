@@ -12,7 +12,7 @@ import { routeLocation } from './routeLocation';
 import { STOP_COPY } from '../../content/lore';
 import { useAtlasAmbience } from '../../lib/mapAudio';
 import { useSinOpeningAmbience } from '../../lib/sinOpeningAmbience';
-import { MAP_IMAGES, MAP_NAMES } from './combat/Backdrop';
+import { MAP_IMAGES, mapIndexOf } from './combat/Backdrop';
 import kingsRoadArt from '../../assets/terrain/kings-road.webp';
 import waysideRoadArt from '../../assets/terrain/wayside-road.webp';
 import { ProgressiveImg } from '../ui/ProgressiveImage';
@@ -40,7 +40,6 @@ import { activeRunQuestlines } from '../../../shared/game/activeRunQuestlines';
 import { BattleCharacterSheet } from './BattleCharacterSheet';
 import { mapBackStep } from './mapBack';
 import { playSound } from '../../lib/gameAudio';
-import { areaArrivalCue } from '../../../shared/game/areaArrivalCue';
 
 // Existing sound-library terrain beds for each atlas chapter.
 const ATLAS_AMBIENCE_SCENES: readonly string[] = [
@@ -241,7 +240,7 @@ export function ConquestMap({
   const arena = active?.node.site?.secretBoss ? secretBossArenaOf(active.node.site.secretBoss)
     : active?.node.site?.kind === 'capital' ? bossArenaOf(active.node.heroIds) : undefined;
   const terrainName = active?.node.site?.map ?? active?.location.name;
-  const locationArt = arena?.image ?? MAP_IMAGES[MAP_NAMES.findIndex(name => name === terrainName)];
+  const locationArt = arena?.image ?? MAP_IMAGES[mapIndexOf(terrainName)];
   const site = active?.node.site;
   useAtlasAmbience(showWorld ? 'River Bridge' : ATLAS_AMBIENCE_SCENES[regionIndex] ?? 'Village Green',
     !practice && !vaultArrival && !(canBrowseAreas && localOpen && site && selected));
@@ -442,9 +441,9 @@ export function ConquestMap({
         <strong>{isSummit && active.node.site?.kind === 'capital' ? PURGATORY_ARENA_TITLE : active.location.name}</strong>
         <p>{isSummit && active.node.site?.kind === 'capital' ? PURGATORY_ARENA_LORE : active.location.flavour}</p>
         {localBattles && <small>{localBattles.length} {localBattles.length === 1 ? 'battle' : 'battles'} · {visits} {visits === 1 ? 'stop' : 'stops'}</small>}
-        {lockedSecret && !canPractice ? null : site && !canBrowseAreas ? <span className="atlas-location-state">Area maps are only available in your current region.</span> : site ? <Button variant="menuPrimary" onClick={() => {
-          const cue = areaArrivalCue(site);
-          playSound(cue, 1, cue === 'forestArrival' ? .82 : cue === 'cityGateArrival' ? .9 : 1);
+        {lockedSecret && !canPractice ? null : site && !canBrowseAreas ? <span className="atlas-location-state">Area maps are only available in your current region.</span> : site ? <Button variant="menuPrimary" data-own-sound onClick={() => {
+          // Entering an area plays the same cue as starting a new run.
+          playSound('conquestStart', 1, .7);
           returnScroll.current = map.current?.scrollTop;
           onPreviewArea?.({ name: isSummit && site.kind === 'capital' ? PURGATORY_ARENA_TITLE : site.name, back: goToRegion });
           setLocalOpen(true);
@@ -475,7 +474,7 @@ export function RegionCrossroads({ stop, conquered, campaign, onChoose }: {
           const choice = i === 0 ? 0 : 1;
           const road = (name: string) => name.toLowerCase().replace(/[\u2019']/g, '').trim() === 'kings road';
           const isKingsRoad = road(option.name) || road(option.map);
-          const image = isKingsRoad ? kingsRoadArt : MAP_IMAGES[MAP_NAMES.findIndex(name => name === option.map)] ?? waysideRoadArt;
+          const image = isKingsRoad ? kingsRoadArt : MAP_IMAGES[mapIndexOf(option.map)] ?? waysideRoadArt;
           return <button type="button" className="region-choice" key={option.name} aria-pressed={selected === choice} onClick={() => setSelected(choice)}>
             <ProgressiveImg src={image} alt="" onError={event => {
               if (!event.currentTarget.src.endsWith(waysideRoadArt)) event.currentTarget.src = waysideRoadArt;

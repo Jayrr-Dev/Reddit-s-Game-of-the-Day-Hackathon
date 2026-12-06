@@ -4,7 +4,7 @@ import { healingAmount } from '../../../shared/game/character';
 import type { RunAction, RunState } from '../../../shared/game/run';
 import { Button } from '../ui/Button';
 import { ProgressiveImg } from '../ui/ProgressiveImage';
-import { MAP_IMAGES, MAP_NAMES } from './combat/Backdrop';
+import { MAP_IMAGES, mapIndexOf } from './combat/Backdrop';
 import respiteRest from '../../assets/terrain/respite-choice-rest.webp';
 import respiteExplore from '../../assets/terrain/respite-choice-explore.webp';
 import respiteFight from '../../assets/terrain/respite-choice-fight.webp';
@@ -32,7 +32,7 @@ export function BattleRespite({ run, endless, onAction, onExit }: {
     <OfferView title="Marching spoils" subtitle="Pick a card to add to your discard pile, or skip." offers={offers} onAction={onAction} />
     {onExit && <Button variant="menu" className="min-w-44" onClick={onExit}>Daily Run menu</Button>}
   </main>;
-  const backdrop = MAP_IMAGES[MAP_NAMES.findIndex(name => name === area.site.map)] ?? MAP_IMAGES[0];
+  const backdrop = MAP_IMAGES[mapIndexOf(area.site.map)] ?? MAP_IMAGES[0];
   return <main className="run-results results-layout battle-respite" aria-labelledby="respite-title">
     <div className="battle-respite__scene" aria-hidden="true">
       <ProgressiveImg className="battle-respite__backdrop" src={backdrop} alt="" />

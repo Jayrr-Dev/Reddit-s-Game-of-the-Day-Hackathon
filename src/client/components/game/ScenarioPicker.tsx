@@ -8,7 +8,7 @@
 // ===================================================================
 
 import { CustomDeckEditor } from './CustomDeckEditor';
-import { MAP_IMAGES, MAP_NAMES } from './combat/Backdrop';
+import { MAP_IMAGES, MAP_NAMES, mapIndexOf } from './combat/Backdrop';
 import { BOSS_ARENAS, bossArenaOf, secretBossArenaOf, TRAINING_BOSS_ARENAS, type BossArena } from '../../content/bossArenas';
 import {
   isArenaUnlocked,
@@ -126,7 +126,7 @@ function unitPreviewBackdrop(heroId: HeroId, preview: UnitCampaignPreview | unde
   if (arena) return arena.image;
   const region = preview?.region ?? trainingUnitRegion(heroId);
   const name = preview?.map ?? (region === undefined ? undefined : campaignRegionBackdropName(region));
-  const index = name === undefined ? -1 : MAP_NAMES.findIndex(map => map === name);
+  const index = mapIndexOf(name);
   return MAP_IMAGES[index] ?? fallback;
 }
 

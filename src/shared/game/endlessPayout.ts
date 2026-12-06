@@ -64,7 +64,7 @@ export function isEndlessDraftMove(input: unknown): input is EndlessDraftMove {
   if (!input || typeof input !== 'object' || !('type' in input)) return false;
   switch (input.type) {
     case 'refresh': return true;
-    case 'pick': return 'index' in input && counter(input.index, 3) && 'at' in input && counter(input.at, 20) &&
+    case 'pick': return 'index' in input && counter(input.index, 4) && 'at' in input && counter(input.at, 20) &&
       (!('size' in input) || (input.at === 0 && isDraftSize(input.size)));
     case 'draftPower': return 'stage' in input && (input.stage === 10 || input.stage === 20) && 'index' in input && counter(input.index, 2);
     case 'draftPandora': return 'choice' in input && (input.choice === 'reveal' || input.choice === 'defer' || input.choice === 'continue');

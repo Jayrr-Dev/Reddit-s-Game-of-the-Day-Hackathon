@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { getCard, type CardId } from '../../../shared/game/cards';
 import { playSound } from '../../lib/gameAudio';
 import { playCardStash } from '../../lib/acquisitionAudio';
-import { DRAFT_SIZES, ENDLESS_CLASS_TYPES, ENDLESS_DRAFT_REFRESHES, endlessDraftOffers, endlessDraftSize, refreshEndlessDraft, type DraftOffer, type DraftSize, type EndlessDraft } from '../../../shared/game/endlessDraft';
+import { DRAFT_SIZES, ENDLESS_CLASS_TYPES, endlessDraftOffers, endlessDraftRefreshes, endlessDraftSize, refreshEndlessDraft, type DraftOffer, type DraftSize, type EndlessDraft } from '../../../shared/game/endlessDraft';
 import { createCombatant } from '../../../shared/game/combatant';
 import { PileDialog } from './combat/PileDialog';
 import type { StarterName } from '../../../shared/game/starters';
@@ -90,7 +90,7 @@ export function EndlessDraftView({ day, draft, onPick, onBegin, loading, loadErr
   const size = endlessDraftSize(draft);
   const complete = count === size;
   const offers = endlessDraftOffers(day, draft);
-  const refreshes = ENDLESS_DRAFT_REFRESHES - (draft.refreshesUsed ?? 0);
+  const refreshes = endlessDraftRefreshes(draft) - (draft.refreshesUsed ?? 0);
   useEpicOfferReveal(count ? offers.flatMap(offer => offer.cards.slice(0, 1)) : []);
   const pick = (index: number | null) => {
     if (index === null || loading || !offers[index]) return;

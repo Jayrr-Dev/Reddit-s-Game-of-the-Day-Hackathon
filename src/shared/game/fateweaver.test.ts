@@ -42,12 +42,12 @@ void test('an equipped Fateweaver increases individual draft choices, including 
   const expanded: EndlessDraft = { ...base, cardChoiceBonus: bonus };
   assert.ok(isSavedEndlessDraft(expanded));
   assert.ok(!isSavedEndlessDraft({ ...expanded, cardChoiceBonus: 2 }));
-  const boosted = endlessDraftOffers(day, expanded).flatMap(offer => offer.cards);
+  const boosted = endlessDraftOffers(day, expanded).filter(offer => !offer.general).flatMap(offer => offer.cards);
   assert.equal(new Set(boosted).size, 4);
-  assert.deepEqual(boosted.slice(0, 3), endlessDraftOffers(day, base).flatMap(offer => offer.cards));
+  assert.deepEqual(boosted.slice(0, 3), endlessDraftOffers(day, base).filter(offer => !offer.general).flatMap(offer => offer.cards));
   const refreshed = refreshEndlessDraft(day, expanded);
   assert.notEqual(refreshed, expanded);
-  assert.equal(new Set(endlessDraftOffers(day, refreshed).flatMap(offer => offer.cards)).size, 4);
+  assert.equal(new Set(endlessDraftOffers(day, refreshed).filter(offer => !offer.general).flatMap(offer => offer.cards)).size, 4);
 });
 
 void test('legacy altar and wave-spoils pools add a unique fourth option only with a bonus', () => {
