@@ -882,7 +882,8 @@ export const positionForCard = (
 
 function positionAfterCharges(state: CombatState, cardId: CardId, hasCharge: boolean): CombatState {
   const keywordPosition = hasCharge ? moveFree(state, 'charge') : state;
-  const opening = getCard(cardId).effects[0];
+  // A leading Dispel does not move anyone, so a Charge right after it still sets where the card can reach.
+  const opening = getCard(cardId).effects.find(effect => effect.kind !== 'dispel');
   return opening?.kind === 'charge' ? moveFromCard(keywordPosition, 'charge', opening.rows) : keywordPosition;
 }
 
@@ -2622,12 +2623,15 @@ const cardBeats = (
     aims = [uid];
   } else if (plan.imbueAim === 'random') aims = [];
   const pursuit = isPursuitCard(cardDef);
+  const leadsWithCharge = cardDef.effects.find(effect => effect.kind !== 'dispel')?.kind === 'charge';
   const shuffles = hasShuffle(cardDef);
   const resolveAim = (requested: number, pick: number, stages: readonly CardEffect[] = beats) => {
     if (plan.imbueAim && !targetsInPosition(current, cardId).some(unit => unit.uid === requested)) return;
     if (pursuit && targetRuleOf(cardId) !== 'none' && !targetsInPosition(current, cardId).some(unit => unit.uid === requested)) return;
     const allied = !placement && paid.fieldObjects?.some(unit => unit.uid === requested);
-    const aimed = requested === SELF_TARGET_UID || allied || placement || pursuit || namesLowerHpEnemy(cardDef) ? requested : aimCard(current, cardId, requested);
+    // A card that opens with a Charge aims from where that Charge will put it (Wraith's Advance).
+    const aimFrom = leadsWithCharge && pick === 0 ? positionForCard(current, cardId) : current;
+    const aimed = requested === SELF_TARGET_UID || allied || placement || pursuit || namesLowerHpEnemy(cardDef) ? requested : aimCard(aimFrom, cardId, requested);
     // A HIT FOR 0 PROCS NOTHING: until one of this pick's hits lands
     // (HP or Guard lost), its effects on heroes (Burn, Knockback ...)
     // are skipped; effects on the villain (Guard, Draw) still apply.
