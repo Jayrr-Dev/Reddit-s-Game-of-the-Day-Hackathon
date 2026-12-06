@@ -30,7 +30,7 @@ import { useSpellAtmosphere } from '../../hooks/useSpellAtmosphere';
 import { useMapAudio, type createBattleMusicContinuity } from '../../lib/mapAudio';
 import { enemyGainCues } from '../../lib/enemyGainCues';
 import { bossArenaOf, type BossArena } from '../../content/bossArenas';
-import { isBoss } from "../../content/heroLooks";
+import { isBoss, type HeroAction } from "../../content/heroLooks";
 import { fallenWithDeathVoice } from '../../../shared/game/deathVoices';
 import { DENSE_FIRE_TARGETS, fireballPowerOf } from '../../lib/effectScale';
 import { isAreaFireSpell, isBarrelFireball } from '../../lib/combatFx';
@@ -162,6 +162,8 @@ import { useGameSettings, type TrainingSettings } from '../../hooks/useGameSetti
 // --- TYPES ---
 // BOLT SHOOTERS: ballistas and crossbows fire bolts, which share Sam's bolt release
 // (the ballista pitched down for its heavier string).
+/** Hedge Wizard moves that are spells (Mana Shield is only a Guard). */
+const HEDGE_WIZARD_SPELLS: ReadonlySet<string> = new Set(['Arcane Bolts', 'Curse of Light']);
 const BOLT_SHOOTERS: ReadonlySet<string> = new Set(['ballista', 'townCrossbowman', 'dwarfCrossbow']);
 /** Pitch for enemy Guard and magic blocks, a deeper ring than the player's. */
 const ENEMY_BLOCK_PITCH = .8;
@@ -539,6 +541,8 @@ export const CombatView = ({
   });
   const hasBoss = combat.heroes.some(unit => unit.hp > 0 && isBoss(unit));
   const previousCombat = useRef(combat);
+  // Last Hedge Wizard action that sounded, so one cast plays once across its beats.
+  const soundedWizardCast = useRef<HeroAction | undefined>(undefined);
   const burstSoundSeen = useRef({ player: -1, heroes: -1 });
   const incomingAttackTimers = useRef(new Set<number>());
   const knockbackLens = useRef<HTMLDivElement>(null);
@@ -616,6 +620,17 @@ export const CombatView = ({
     if (heroTurn.isPlaying && combat.heroes.some(unit => !unit.boltReloadPending &&
       before.heroes.some(old => old.uid === unit.uid && old.boltReloadPending))) {
       playSound('crossbowReload', 1, .85);
+    }
+    // HEDGE WIZARD CAST CUE: its spells (everything but Mana Shield) flash like an old camera.
+    const wizardCast = heroTurn.isPlaying ? combat.heroes.map(unit => unit.heroId === 'hedgeWizard' ? heroTurn.acting.get(unit.uid) : undefined)
+      .find(action => HEDGE_WIZARD_SPELLS.has(action?.moveName ?? '')) : undefined;
+    if (wizardCast && wizardCast !== soundedWizardCast.current) playSound('hedgeWizardCast', 1, .85);
+    soundedWizardCast.current = wizardCast;
+    // PIN CUE: any unit, either side, newly gains or adds Pin.
+    const gainedPin = (now: { uid?: number; statuses: { pin: number } }, old?: { statuses: { pin: number } }) => !!old && now.statuses.pin > old.statuses.pin;
+    if (gainedPin(combat.player, before.player) ||
+      combat.heroes.some(unit => gainedPin(unit, before.heroes.find(old => old.uid === unit.uid)))) {
+      after(incomingImpactDelay, () => playSound('pinTrap', 1, .85));
     }
     // Sound the moment a visible unit vanishes, not while Cloak ticks down.
     if ((!isCloaked(before.player) && isCloaked(combat.player)) ||
