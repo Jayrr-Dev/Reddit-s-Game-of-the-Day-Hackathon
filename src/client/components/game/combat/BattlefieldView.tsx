@@ -49,6 +49,7 @@ export type BattlefieldViewProps = {
   /** The light pillar the current spell drops: its kills fall as their lasers land. */
   pillarDrop?: PillarDrop | undefined;
   spellAtmosphere?: readonly SpellAtmosphereLayer[] | undefined;
+  cataclysmHeat?: number;
   bossEntrance: ReturnType<typeof useBossEntrance>;
   denseFirePlayback: boolean;
   arrivalDelays: ReadonlyMap<number, number>;
@@ -184,7 +185,7 @@ export const BattlefieldView = memo(function BattlefieldView({
   hexHitIds,
   onTapHero,
   pillarDrop,
-  spellAtmosphere,
+  spellAtmosphere, cataclysmHeat = 0,
   fieldObjects, fieldWindupUids, fieldCastUid, interceptIntentUid, tauntIntentUid, fieldTauntUid, cryobombsPriming, fieldExplosions, fieldHits, whiteoutCast, corruptedSunActive, kemorSunRumble, stormBeat, placementKind, placementSlots, pickedPlacementSlots, activePlacementSlot, onPlace, onDisarmTrap,
 }: BattlefieldViewProps) {
   const fieldRef = useRef<HTMLDivElement>(null);
@@ -262,6 +263,9 @@ export const BattlefieldView = memo(function BattlefieldView({
       <div ref={waveCamera} data-kemor-sun-rumble={shakeClass ? undefined : kemorSunRumble} className={`absolute isolate inset-0 ${shakeClass}`}>
         <div className="field-camera pointer-events-none absolute inset-0" style={{ transformOrigin: bossArena?.motion === 'kemor' ? '50% 50%' : '50% var(--horizon)' }}>
           {corruptedSunActive ? <CorruptedSunBackdrop>{backdrop}</CorruptedSunBackdrop> : backdrop}
+          <div className="cataclysm-sky-glow" aria-hidden="true" style={{ opacity: cataclysmHeat }}>
+            {cataclysmHeat > 0 && <><span /><span /><span /></>}
+          </div>
           {kemorStorm && <div className="kemor-storm" aria-hidden="true">
             <i className="kemor-storm__cloud" /><i className="kemor-storm__cloud" />
             <svg viewBox="0 0 1000 280" preserveAspectRatio="none">

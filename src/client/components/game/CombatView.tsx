@@ -552,7 +552,7 @@ export const CombatView = ({
   const raptureBeat = heroTurn.judgmentBeat ?? (combat.heroes.some(unit => unit.raptureReady) ? -1 : undefined);
   const cataclysmSeal = realCombat.pendingWaitPlays?.find(spell => spell.cardId === CATACLYSM_CARD);
   const cataclysmLasting = combat.lastingPlays?.some(spell => spell.cardId === CATACLYSM_CARD);
-  const cataclysmRed = cataclysm || cataclysmLasting ? .95 : cataclysmSeal
+  const cataclysmHeat = cataclysm || cataclysmLasting ? .85 : cataclysmSeal
     ? .24 + .64 * Math.min(1, sealedTurnsOf(cataclysmSeal, realCombat.turn) / (getCard(CATACLYSM_CARD).waitTurns ?? 2))
     : 0;
   const corruptedSunActive = !!combat.lastingPlays?.some(active => active.cardId === 'corruptedSun');
@@ -1354,6 +1354,7 @@ export const CombatView = ({
           <ScrambleNotice combat={combat} />
           <BattlefieldView
             spellAtmosphere={spellAtmosphere}
+            cataclysmHeat={cataclysmHeat}
             kemorSunRumble={sunAmbienceLevel >= 3 ? 3 : sunAmbienceLevel === 2 ? 2 : undefined}
             pillarDrop={lastCard?.lightPillar && { mode: lastCard.lightPillar, heat: lastCard.channelHeat }}
             arrivalDelays={arrivalDelays}
@@ -1518,7 +1519,6 @@ export const CombatView = ({
       <FuneralStarChannelGlow pending={realCombat.pendingWaitPlays} turn={realCombat.turn}
         releasedLevel={funeralStar && !funeralCraters.some(crater => crater.id === funeralStar.id) ? funeralStar.channelLevel : undefined} />
       {funeralStar && <FuneralStarImpact key={funeralStar.id} {...funeralStar} onLand={addFuneralCrater} onDone={clearFuneralStar} />}
-      <span className="cataclysm-sky-glow" aria-hidden="true" style={{ opacity: cataclysmRed }} />
       {cataclysm && <CataclysmImpact key={cataclysm.id} {...cataclysm} onLand={addCataclysmCrater} onDone={clearCataclysm} />}
       {funeralCraters.map(crater => <FuneralCrater key={crater.id} id={crater.id} size={crater.size} point={crater.point} burning={crater.burning} viewRef={viewRef} onExpire={removeFuneralCrater} />)}
       {dragonfire && dragonfire.cast === waitFlight && <DragonfireLayer flames={dragonfire.flames} />}

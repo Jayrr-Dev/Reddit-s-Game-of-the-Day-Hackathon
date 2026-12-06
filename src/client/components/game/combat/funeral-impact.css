@@ -139,18 +139,21 @@
   .funeral-channel-glow { transition: none; }
 }
 
-/* Cataclysm concentrates its rising red heat across the top of the sky. */
+/* Separated pockets of heat in the sky, behind the battlefield and HUD. */
 .cataclysm-sky-glow {
-  position: fixed;
-  inset: 0 0 auto;
-  height: 31vh;
-  z-index: 41;
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse 115% 106% at 16% -16%, #ff5a39b8, #f12226a0 44%, transparent 91%),
-    radial-gradient(ellipse 119% 98% at 84% -9%, #ff4133ad, #a60d1b85 48%, transparent 90%);
-  transition: opacity 420ms ease-out;
+  position:absolute; inset:0 0 auto; height:24%;
+  overflow:hidden; pointer-events:none; transition:opacity 420ms ease-out;
 }
+.cataclysm-sky-glow span {
+  position:absolute; top:-34%; left:-4%; width:42%; height:124%;
+  background:radial-gradient(ellipse at 48% 36%, #ffde897d, #ff9f3c59 30%, #ca542638 52%, transparent 71%);
+  mask: url('../../../assets/table/storm-mist.webp') center / 100% 100% no-repeat;
+  animation:cataclysm-sky-drift 10s ease-in-out infinite alternate;
+}
+.cataclysm-sky-glow span:nth-child(2) { left:30%; width:39%; top:-48%; opacity:.8; animation-delay:-5s; }
+.cataclysm-sky-glow span:nth-child(3) { left:65%; width:43%; top:-29%; animation-delay:-2s; }
+@keyframes cataclysm-sky-drift { from { transform:translateX(-6%); } to { transform:translateX(7%); } }
 @media (prefers-reduced-motion: reduce) {
-  .cataclysm-sky-glow { transition: none; }
+  .cataclysm-sky-glow { transition:none; }
+  .cataclysm-sky-glow span { animation:none; }
 }
