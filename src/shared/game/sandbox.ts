@@ -687,7 +687,8 @@ export const createSandboxWith = (
   regionalMoveRegion?: number,
 ): CombatState => {
   const tuning = tunedRegionFor(regionalMoveRegion);
-  const fresh = startCombat({ ...sandboxSetup(heroIds, seed, deckId, traits, equipment, traitNodes, skillPicks),
+  // FIRST WAVE (Sam, 2026-12-06): training heroes start in their best lines, not marching in.
+  const fresh = startCombat({ ...sandboxSetup(heroIds, seed, deckId, traits, equipment, traitNodes, skillPicks), formation: 'home',
     ...(storyMight !== undefined && { might: storyMight, campaignRules: true }),
     ...(regionalMoveRegion !== undefined && { regionalMoveRegion }),
     ...(tuning !== undefined && { tunedRegion: tuning }),
