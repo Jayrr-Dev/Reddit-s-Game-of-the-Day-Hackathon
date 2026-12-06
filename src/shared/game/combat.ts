@@ -3939,7 +3939,7 @@ const applyHeroEffect = (
     case 'revive':
       return reviveFallen(state);
     case 'demonBarrier':
-      return updateHeroes(state, [actor.uid], unit => ({ ...addStatus(unit, 'invincible', effect.amount), demonBarrierCast: true }));
+      return updateHeroes(state, [actor.uid], unit => ({ ...addStatus(withAloft(unit, Math.max(2, unit.statuses.aloft)), 'invincible', effect.amount), demonBarrierCast: true }));
     case 'ruthlessSun': {
       const charging = updateHeroes(state, [actor.uid], unit => ({ ...withAloft(unit, 0), ruthlessSun: effect.stage, ruthlessSunPower: effect.power,
         ...(effect.stage < 3 && { ruthlessSunTurns: effect.holdTurn ?? effect.stage, ruthlessSunWardSize: effect.ward ?? ruthlessSunWard(undefined, 0) }),

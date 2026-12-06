@@ -43,7 +43,16 @@ const DEFAULT_ENTRANCE: BossEntrance = {
 };
 
 const BOSS_ENTRANCES: Partial<Record<HeroId, BossEntrance>> = {
-  kemor: { epithet: KEMOR_TITLE, line: 'Look up. Even Hell has a sky.' },
+  kemor: {
+    epithet: KEMOR_TITLE,
+    line: 'Your wrath is admirable. However.... I cannot have Heaven if you choose to destroy it. HEAVEN IS MINE TO CONQUER!',
+    durationMs: 11300,
+    captions: [
+      { text: 'Your wrath is admirable.', startMs: 1720, endMs: 3650 },
+      { text: 'However.... I cannot have Heaven if you choose to destroy it.', startMs: 3950, endMs: 7700 },
+      { text: 'HEAVEN IS MINE TO CONQUER!', startMs: 8200, endMs: 10500 },
+    ],
+  },
   colossus: { epithet: 'The Walking Shrine', line: 'You broke the seal. The stone remembers your hand.' },
   holyKing: {
     epithet: 'The Hallowed Crown',

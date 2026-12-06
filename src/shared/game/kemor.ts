@@ -29,7 +29,8 @@ export const RUTHLESS_SUN = 'Ruthless Sun';
 export const RUTHLESS_SUN_HP = .5;
 export const RUTHLESS_SUN_EARLY_HP = .2;
 export type RuthlessSunPower = 1 | 2 | 3;
-export const ruthlessSunDamage = (power: RuthlessSunPower): number => 36 * 2 ** (power - 1);
+export const ruthlessSunDamage = (power: RuthlessSunPower): number => 18 * 2 ** (power - 1);
+export const ruthlessSunBurn = (power: RuthlessSunPower): number => 6 * 2 ** (power - 1);
 export const RUTHLESS_SUN_DAMAGE = ruthlessSunDamage(3);
 export const RUTHLESS_SUN_HOLD_TURNS = 4;
 export const RUTHLESS_SUN_WARD_START = 4;
@@ -38,9 +39,13 @@ export const ruthlessSunWard = (lastSize: number | undefined, remaining: number)
 export const ruthlessSunPower = (holdTurn: number): RuthlessSunPower =>
   holdTurn >= 3 ? 3 : holdTurn === 2 ? 2 : 1;
 export const RUTHLESS_SUN_HOVER_EVASION = .25;
-export const RUTHLESS_SUN_WINDUP_MS = 1050;
 // Let the red orb reach full size and settle before starting the throw.
 export const RUTHLESS_SUN_REVEAL_MS = 1050;
+export const RUTHLESS_SUN_THROW_POSE_MS = 630;
+export const RUTHLESS_SUN_FLIGHT_MS = 820;
+export const RUTHLESS_SUN_WINDUP_MS = RUTHLESS_SUN_THROW_POSE_MS + RUTHLESS_SUN_FLIGHT_MS;
+export const ruthlessSunThrowMs = (power: RuthlessSunPower): number =>
+  RUTHLESS_SUN_THROW_POSE_MS + (power === 3 ? RUTHLESS_SUN_REVEAL_MS : 0);
 
 /** 1/2: hovering (actual turn in ruthlessSunTurns); 3: released; 4: spent. */
 export type RuthlessSunPhase = 1 | 2 | 3 | 4;
@@ -51,6 +56,6 @@ export const isKemorHovering = (unit: { ruthlessSun?: RuthlessSunPhase }): boole
 
 export const ruthlessSunMove = (stage: RuthlessSunPower, power: RuthlessSunPower = stage, holdTurn?: number, ward?: number): HeroMove => {
   const effects: HeroEffect[] = [{ kind: 'ruthlessSun', stage, power, ...(holdTurn !== undefined && { holdTurn }), ...(ward !== undefined && { ward }) }];
-  if (stage === 3) effects.push({ kind: 'attack', type: 'magic', amount: ruthlessSunDamage(power), hits: 1 });
+  if (stage === 3) effects.push({ kind: 'attack', type: 'magic', amount: ruthlessSunDamage(power), hits: 1 }, { kind: 'burn', amount: ruthlessSunBurn(power) });
   return { name: RUTHLESS_SUN, element: 'fire', effects, ...(stage === 3 && { isSignature: true }) };
 };

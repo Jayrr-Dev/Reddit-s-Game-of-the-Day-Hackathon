@@ -40,8 +40,8 @@ import { isAloft, rowDepth } from '../../../shared/game/battlefield';
 import { channelPercentOf, liveCardX, sealedTurnsOf, endTurn, handCapacity, forcedMoveResistersOf, pendingPlayerBurnDamage, forecastEnemyDamage, plannedSummonSkills, SELF_TARGET_UID, hasStaggeredSpellHits, skipWait, waitLandingTargets, waitSkipCost, playCard } from '../../../shared/game/combat';
 import { cardHasKeyword, cardImbuesAt, imbueEffectOf } from '../../../shared/game/imbue';
 import type { PendingWaitPlay } from '../../../shared/game/combat';
-import type { RunAction, RunStats } from '../../../shared/game/run';
 import type { LegendaryTollOf } from '../../../shared/game/hellArtifacts';
+import type { RunAction, RunStats } from '../../../shared/game/run';
 import type { CharacterState } from '../../../shared/game/character';
 import type { QuestProgressRow } from '../../../shared/game/activeRunQuestlines';
 import { BattleCharacterSheet } from './BattleCharacterSheet';
@@ -63,7 +63,7 @@ import { useCombatControls } from '../../hooks/useCombatControls';
 import { useCardFlights } from '../../hooks/useCardFlights';
 import { useCardHits } from '../../hooks/useCardHits';
 import { DWARF_CANNON_GRAPESHOT } from '../../../shared/game/regionUnits';
-import { KEMOR_ASHFALL_LAND_MS, KEMOR_MOVES } from '../../../shared/game/kemor';
+import { KEMOR_MOVES, ruthlessSunThrowMs } from '../../../shared/game/kemor';
 import { beatCueOf, GRIFFON_DIVE_LAND_MS, HERO_SHOT_FLIGHT_MS, HERO_SHOT_RELEASE_MS, useHeroTurn } from '../../hooks/useHeroTurn';
 import { useEnemyDustTrail } from '../../hooks/useEnemyDustTrail';
 import { useMoveFailPops } from '../../hooks/useMoveFailPops';
@@ -166,7 +166,6 @@ import { useGameSettings, type TrainingSettings } from '../../hooks/useGameSetti
 const BOLT_SHOOTERS: ReadonlySet<string> = new Set(['ballista', 'townCrossbowman', 'dwarfCrossbow']);
 /** Pitch for enemy Guard and magic blocks, a deeper ring than the player's. */
 const ENEMY_BLOCK_PITCH = .8;
-/** Hits on an enemy's Guard play quieter than the player's own blocks (Sam, 2026-12-06). */
 const ENEMY_BLOCK_GAIN = .55;
 
 export type CombatViewProps = {
@@ -223,12 +222,14 @@ const SEAL_CAST_RATE = 1.06;
 const COUNTDOWN_PITCH_DROP = .12;
 const COUNTDOWN_MAX_LEVEL = 4;
 
-// --- HELPERS ---
 /** In a fight the gift is already chosen, so its drawback is the one the run paid (fights saved before v80: Draw). */
 const combatLegendaryToll = (combat: CombatState): LegendaryTollOf | undefined => {
   const toll = combat.legendaryGiftToll ?? (combat.legendaryGiftDrawPenalty ? 'draw' : undefined);
   return toll && (() => toll);
 };
+
+
+// --- HELPERS ---
 /** Random volleys fly toward the units selected by the seeded resolve, not a guessed target. */
 function presentationTargets(before: CombatState, resolved: CombatState, spell: PendingWaitPlay, override?: number): number[] {
   const normal = waitLandingTargets(before, spell, override).filter(uid => uid >= 0 || uid === SELF_TARGET_UID);
@@ -430,8 +431,7 @@ export const CombatView = ({
   const cardHits = useCardHits(realCombat, onAction, hasFollowingWave);
   const incomingImpactDelay = heroTurn.arrowStep || heroTurn.lightningStep || heroTurn.regionalMagicStep ? HERO_SHOT_RELEASE_MS + HERO_SHOT_FLIGHT_MS
     : heroTurn.angelMageCasting ? HERO_SHOT_RELEASE_MS
-    : heroTurn.bossImpact?.playedAtMove ? KEMOR_ASHFALL_LAND_MS
-    : heroTurn.bossImpact?.sound === 'griffonDive' ? GRIFFON_DIVE_LAND_MS : 0;
+    : heroTurn.bossImpact?.impactDelayMs ?? (heroTurn.bossImpact?.sound === 'griffonDive' ? GRIFFON_DIVE_LAND_MS : 0);
   const { endTurn: playHeroTurn } = heroTurn;
   const { playCard: playCardHits } = cardHits;
   const [manualWaitFlight, setManualWaitFlight] = useState<WaitFlight>();
@@ -539,6 +539,7 @@ export const CombatView = ({
   const previousCombat = useRef(combat);
   const burstSoundSeen = useRef({ player: -1, heroes: -1 });
   const incomingAttackTimers = useRef(new Set<number>());
+  const knockbackLens = useRef<HTMLDivElement>(null);
   const blockSound = useRef({ index: 0, nextAt: 0, lastHitAt: -Infinity });
   const impactCard = useRef<CardId | undefined>(undefined);
   const musicVolume = useSyncExternalStore(subscribeVolume, () => getVolume('music'));
@@ -648,12 +649,18 @@ export const CombatView = ({
     const targetPushed = !heroTurn.isPlaying && push &&
       combat.heroes.some(unit => before.heroes.some(old =>
         old.uid === unit.uid && (rowDepth(unit.row) > rowDepth(old.row) || unit.col !== old.col)));
-    // A blunt blow already sounds at contact; don't layer the same sample again for its shove.
-    const hasBluntPlayerContact = heroTurn.attackType === 'melee' && !heroTurn.bladeStep &&
-      !heroTurn.arrowStep && !heroTurn.bossImpact && combat.player.hp < before.player.hp;
-    if (playerKnockedBack && !hasBluntPlayerContact) {
-      const cue = () => playKnockbackImpact(.85);
-      if (incomingImpactDelay) after(incomingImpactDelay + 45, cue);
+    if (playerKnockedBack) {
+      const cue = () => {
+        playSound('playerKnockbackSwoosh', 1, .85);
+        const lens = knockbackLens.current;
+        if (!lens || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        lens.getAnimations().forEach(animation => animation.cancel());
+        lens.animate(
+          [{ opacity: 0 }, { opacity: 1, offset: .23 }, { opacity: 0 }],
+          { duration: pushedPlayer.distance > 1 ? 310 : 235, easing: 'ease-out' },
+        );
+      };
+      if (incomingImpactDelay) after(incomingImpactDelay, cue);
       else cue();
     }
     if (cardHits.knockbackImpact?.length) playKnockbackImpact();
@@ -719,14 +726,16 @@ export const CombatView = ({
       return;
     }
     const cue = beatCueOf(heroTurn.cueBeat);
-    if (cue && heroTurn.cueBeat?.move?.name === KEMOR_MOVES.land) {
-      // Touchdown sounds even if the player dodges the attack.
-      const timer = window.setTimeout(() => playSound(cue.sound, cue.rate ?? 1, cue.gain), KEMOR_ASHFALL_LAND_MS);
+    if (cue) playSound(cue.sound, cue.rate ?? 1, cue.gain);
+    const sun = heroTurn.cueBeat?.move?.effects.find(effect => effect.kind === 'ruthlessSun');
+    if (heroTurn.cueBeat?.isCharge && sun?.stage === 3) {
+      const launch = () => playSound('kemorSunLaunch', 1, .95);
+      const timer = window.setTimeout(launch, ruthlessSunThrowMs(sun.power));
       return () => window.clearTimeout(timer);
     }
-    if (cue) playSound(cue.sound, cue.rate ?? 1, cue.gain);
   }, [heroTurn.cueBeat, heroTurn.isMikhaelDescent, heroTurn.skyChargeBeat, heroTurn.judgmentBeat, heroTurn.judgmentClosing]);
   const previousInvincibleFrame = useRef(combat);
+  const invincibleHitIndex = useRef(0);
   useEffect(() => {
     const before = previousInvincibleFrame.current;
     previousInvincibleFrame.current = combat;
@@ -736,7 +745,11 @@ export const CombatView = ({
       const old = before.heroes.find(prior => prior.uid === unit.uid);
       return old && (unit.invincibleBlocks ?? 0) > (old.invincibleBlocks ?? 0);
     });
-    if (selfBlocked || enemyBlocked) playSound("magicBlock", selfBlocked ? 1 : ENEMY_BLOCK_PITCH, .88);
+    if (selfBlocked || enemyBlocked) {
+      const hit = invincibleHitIndex.current++;
+      playSound(hit % 2 === 0 ? 'invincibleHitA' : 'invincibleHitB',
+        [.97, 1.04, .92, 1.08][hit % 4]! * (selfBlocked ? 1 : ENEMY_BLOCK_PITCH), .88);
+    }
   }, [combat]);
   const bossEntrance = useBossEntrance(combat.heroes, bossIntros);
   const isAnimating = heroTurn.isPlaying || cardHits.isPlaying;
@@ -1104,12 +1117,11 @@ export const CombatView = ({
         });
         // A blocked forced move shows feedback without stopping the card.
         const { targetUid } = action;
-        // Aimed or caught by an every-enemy Push/Pull: each enemy that won't budge says so.
-        if (cardId) forcedMoveResistersOf(realCombat, cardId, targetUid === SELF_TARGET_UID ? undefined : targetUid).forEach(showMoveFail);
         if (targetUid === SELF_TARGET_UID) {
           if (cardId) playCardSound(cardId);
           return playCardHits(action);
         }
+        if (cardId) forcedMoveResistersOf(realCombat, cardId, targetUid === SELF_TARGET_UID ? undefined : targetUid).forEach(showMoveFail);
         // Range and Magic cards fire first; the hits land on arrival.
         const plan = shotPlanOf(realCombat, action);
         const destinations = plan && fireShots(plan);
@@ -1267,7 +1279,7 @@ export const CombatView = ({
         if (hasBlock(pop)) playBlock(pop.amount > 0, pop.isCritical, isMagicalHit(pop));
         if (isArmorBlock(pop)) playArmorCling();
         if (pop.bossImpact) {
-          if (!pop.bossImpact.playedAtMove) playSound(pop.bossImpact.sound, pop.bossImpact.rate ?? 1, impactGain(pop.bossImpact.gain, pop.isCritical));
+          playSound(pop.bossImpact.sound, pop.bossImpact.rate ?? 1, impactGain(pop.bossImpact.gain, pop.isCritical));
         } else if (pop.amount > 0) {
           playCombatImpact(pop.source, pop.element, pop.edge, impactGain(pop.raptureBeat !== undefined ? .58 : .98, pop.isCritical),
             pop.edge !== 'sharp' && pop.amount >= 12, pop.amount <= 4);
@@ -1335,11 +1347,12 @@ export const CombatView = ({
           runBuff={combat.borrowedPowers?.length ? <BorrowedPowerBuff powers={combat.borrowedPowers} /> : undefined} />
         {/* BATTLEFIELD (fills the space between the plate and the band) */}
         <div className="relative flex min-h-0 flex-1 flex-col">
+          <div ref={knockbackLens} className="player-knockback-lens" aria-hidden="true" />
           <AtlasArtifacts artifacts={artifacts} standalone={standaloneArtifacts} legendaryTollOf={combatLegendaryToll(combat)} />
           <ScrambleNotice combat={combat} />
           <BattlefieldView
             spellAtmosphere={spellAtmosphere}
-            kemorSunUnstable={sunAmbienceLevel === 3}
+            kemorSunRumble={sunAmbienceLevel >= 3 ? 3 : sunAmbienceLevel === 2 ? 2 : undefined}
             pillarDrop={lastCard?.lightPillar && { mode: lastCard.lightPillar, heat: lastCard.channelHeat }}
             arrivalDelays={arrivalDelays}
             formationPending={formationPending}

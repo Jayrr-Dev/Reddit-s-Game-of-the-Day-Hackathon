@@ -105,11 +105,21 @@
   transform: translateX(-50%); pointer-events: none;
 }
 .kemor-sun-pose { position: absolute; inset: 0; width: 100%; height: 100%; }
+.kemor-sun-pose--charge { overflow: visible; }
+.kemor-sun-pose--charge .kemor-figure__wing { animation-name: kemor-sun-wingbeat; animation-duration: 2.15s; }
+@keyframes kemor-sun-wingbeat {
+  0%, 100% { rotate: calc(var(--wing-sense) * -5deg); scale: .98 1; }
+  24% { rotate: calc(var(--wing-sense) * 8deg); scale: 1.02 .97; animation-timing-function: cubic-bezier(.2,.7,.3,1); }
+  63% { rotate: calc(var(--wing-sense) * -2deg); scale: .96 1.01; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kemor-sun-pose--charge .kemor-figure__wing { animation: none; }
+}
 .kemor-sun-pose--throw { opacity: 0; }
 .kemor-sun-pose--throw[data-released] { opacity: 1; }
 .kemor-sun-pose--charge:has(+ [data-released]) { opacity: 0; }
-.kemor-sun-rig[data-launch] .kemor-sun-pose--charge { animation: kemor-cel-off 630ms steps(1, end) var(--kemor-sun-reveal, 0ms) both; }
-.kemor-sun-rig[data-launch] .kemor-sun-pose--throw { animation: kemor-cel-on 630ms steps(1, end) var(--kemor-sun-reveal, 0ms) both; }
+.kemor-sun-rig[data-launch] .kemor-sun-pose--charge { animation: kemor-cel-off var(--kemor-sun-throw-pose, 630ms) steps(1, end) var(--kemor-sun-reveal, 0ms) both; }
+.kemor-sun-rig[data-launch] .kemor-sun-pose--throw { animation: kemor-cel-on var(--kemor-sun-throw-pose, 630ms) steps(1, end) var(--kemor-sun-reveal, 0ms) both; }
 @keyframes kemor-cel-on { from { opacity: 0; } to { opacity: 1; } }
 @keyframes kemor-cel-off { from { opacity: 1; } to { opacity: 0; } }
 .kemor-sun-orb {
@@ -118,19 +128,35 @@
   transition: scale .52s cubic-bezier(.2,.7,.3,1);
 }
 .kemor-sun-orb[data-size="2"] { scale: .98; }
-.kemor-sun-orb[data-size="3"] { scale: 1.72; }
+.kemor-sun-orb[data-size="3"] { scale: 3.44; transform-origin: 50% 63%; }
 .kemor-sun-art {
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
   opacity: 0; transition: opacity .38s ease-in-out;
 }
 .kemor-sun-art[data-visible] { opacity: 1; }
-.kemor-sun-rig[data-launch] .kemor-sun-orb { --launch-start:1.72; --launch-peak:1.72; --launch-end:3.25; animation:kemor-sun-launch 1050ms var(--kemor-sun-reveal, 0ms) forwards; }
-.kemor-sun-rig[data-launch] .kemor-sun-orb[data-size="1"] { --launch-start:.4; --launch-peak:.46; --launch-end:1.06; }
-.kemor-sun-rig[data-launch] .kemor-sun-orb[data-size="2"] { --launch-start:.98; --launch-peak:1.07; --launch-end:2.12; }
-@keyframes kemor-sun-launch {
-  0% { scale:var(--launch-start); }
-  56% { scale:var(--launch-peak); transform: translate(0, 0); opacity: 1; }
-  100% { scale:var(--launch-end); transform: translate(-18%, 120%); opacity: .94; }
+.kemor-sun-orb[data-in-flight] { visibility: hidden; }
+.kemor-sun-screen {
+  position: fixed; inset: 0; z-index: 120; pointer-events: none; overflow: hidden;
+}
+.kemor-sun-projectile {
+  position: absolute; left: var(--sun-x); top: var(--sun-y);
+  width: var(--sun-diameter); aspect-ratio: 1;
+  translate: -50% -50%;
+  animation: kemor-sun-projectile var(--sun-flight) cubic-bezier(.35,.03,.82,1) both;
+}
+@keyframes kemor-sun-projectile {
+  from { transform: translate(0, 0) scale(1); opacity: 1; }
+  78% { opacity: 1; }
+  to { transform: translate(var(--sun-dx), var(--sun-dy)) scale(var(--sun-growth)); opacity: 0; }
+}
+.kemor-sun-whiteout {
+  position: absolute; inset: 0; background: white;
+  animation: kemor-sun-whiteout var(--sun-flight) ease-in-out both;
+}
+@keyframes kemor-sun-whiteout {
+  0%, 18%, 100% { opacity: 0; }
+  55% { opacity: calc(var(--sun-white) * .35); }
+  80% { opacity: var(--sun-white); }
 }
 .kemor-sun-impact {
   position: absolute; z-index: 2; width: min(80vw, 570px); height: min(34vh, 230px);
@@ -154,31 +180,37 @@
 /* One uninterrupted spin through the colour changes; the orb keeps its hand anchor. */
 .kemor-sun-rotor { position:absolute; inset:0; animation:kemor-sun-spin 22s linear infinite; }
 @keyframes kemor-sun-spin { to { rotate:360deg; } }
+.kemor-sun-orb[data-size="3"] .kemor-sun-rotor { animation-duration:10s; }
 .kemor-sun-orb {
   --sun-electric:#fffbef; --sun-electric-edge:#a7bdff; --sun-energy:#f8e8cf55;
-  --sun-flare-ms:2.1s; --sun-flare-size:.76;
+  --sun-flare-ms:2.1s; --sun-flare-size:.58;
 }
 .kemor-sun-orb[data-size="2"] {
   --sun-electric:#ffe0a1; --sun-electric-edge:#ff6f15; --sun-energy:#ff781f96;
-  --sun-flare-ms:1.45s; --sun-flare-size:1.06;
+  --sun-flare-ms:1.45s; --sun-flare-size:.74;
 }
 .kemor-sun-orb[data-size="3"] {
   --sun-electric:#ff8b59; --sun-electric-edge:#1c0208; --sun-energy:#ff260ec9;
-  --sun-flare-ms:1.05s; --sun-flare-size:1.28;
+  --sun-flare-ms:1.05s; --sun-flare-size:.88;
 }
 .kemor-sun-bloom {
-  position:absolute; inset:-19%; border-radius:50%;
-  background:radial-gradient(circle, transparent 27%, var(--sun-energy) 46%, transparent 67%);
+  position:absolute; inset:-42%; border-radius:50%; pointer-events:none;
+  background:radial-gradient(circle closest-side, transparent 30%, var(--sun-energy) 44%, transparent 93%);
   animation:kemor-sun-breathe 2.65s ease-in-out infinite;
 }
-.kemor-sun-plasma { position:absolute; inset:0; width:100%; height:100%; overflow:visible; z-index:2; filter:drop-shadow(0 0 1.65px var(--sun-electric)); }
+.kemor-sun-orb[data-size="2"] .kemor-sun-bloom { inset:-59%; }
+.kemor-sun-orb[data-size="3"] .kemor-sun-bloom {
+  inset:-90%;
+  background:radial-gradient(circle closest-side, transparent 22%, #ff9b45ab 36%, #ed442a65 52%, #cf231825 68%, transparent 94%);
+}
+.kemor-sun-plasma { position:absolute; inset:0; width:100%; height:100%; overflow:visible; z-index:2; filter:drop-shadow(0 0 .9px var(--sun-electric)); }
 .kemor-sun-flare {
   fill:none; stroke-linecap:round; stroke-linejoin:round;
   transform-origin:center; transform-box:fill-box;
   animation:kemor-sun-flare var(--sun-flare-ms) ease-in-out infinite;
 }
-.kemor-sun-filament { stroke:var(--sun-electric); stroke-width:.57; }
-.kemor-sun-orb[data-size="3"] .kemor-sun-filament { stroke:#ffe5b7; stroke-width:.67; }
+.kemor-sun-filament { stroke:var(--sun-electric); stroke-width:.46; }
+.kemor-sun-orb[data-size="3"] .kemor-sun-filament { stroke:#ffe5b7; stroke-width:.52; }
 .kemor-sun-pressure {
   position:absolute; inset:11%; border:1.5px solid #ff7e58; border-radius:50%;
   box-shadow:0 0 9px #f82a20; animation:kemor-sun-pressure .92s ease-out both;
@@ -196,30 +228,14 @@
   .kemor-sun-pressure { display:none; }
 }
 
-/* Brief blends between authored cels, with no movement applied to the idle art. */
-.kemor-point-cel { opacity: 0; transition: opacity 82ms cubic-bezier(.25,.6,.4,1); }
-.kemor-point-cel[data-active] { opacity: 1; }
 
 
 
-.kemor-sun-stars { position:absolute; z-index:3; inset:0; width:100%; height:100%; overflow:visible; }
-.kemor-sun-twinkle {
-  fill:#fff7d8; transform-box:fill-box; transform-origin:center;
-  filter:drop-shadow(0 0 2px #fff0ac) drop-shadow(0 0 4px var(--sun-electric));
-  animation:kemor-sun-twinkle 2.65s ease-in-out infinite;
-}
-@keyframes kemor-sun-twinkle {
-  0%, 100% { opacity:.12; scale:.48; }
-  38% { opacity:.73; scale:.82; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .kemor-sun-twinkle { animation:none; opacity:.48; scale:.72; }
-}
-
-.kemor-sun-surface { position:absolute; inset:0; }
+.kemor-sun-surface { position:absolute; inset:0; overflow:visible; }
 .kemor-sun-art[data-tone="2"], .kemor-sun-art[data-tone="3"] { mask-image:radial-gradient(circle closest-side, #000 74%, #000a 81%, transparent 90%); }
 .kemor-sun-orb[data-size="3"] .kemor-sun-surface { animation:kemor-unstable-orb 2.65s linear infinite; }
-[data-kemor-sun-rumble] { animation:kemor-sun-field-rumble 2.65s linear infinite; }
+[data-kemor-sun-rumble] { --sun-rumble-strength: 1; animation:kemor-sun-field-rumble .78s linear infinite; }
+[data-kemor-sun-rumble="2"] { --sun-rumble-strength: .68; animation-duration:.96s; }
 @keyframes kemor-unstable-orb {
   0%, 22%, 63%, 100% { transform:translate(0,0) scale(1); }
   29% { transform:translate(-1.5%,.5%) scale(1.028); }
@@ -229,10 +245,13 @@
   50% { transform:translate(-.65%,-.4%) scale(1.027); }
 }
 @keyframes kemor-sun-field-rumble {
-  0%, 24%, 56%, 100% { translate:0 0; }
-  29%, 39% { translate:-1.2px .6px; }
-  34%, 44% { translate:1.3px -.5px; }
-  49% { translate:-.6px -.2px; }
+  0%, 100% { translate: 0 0; }
+  12% { translate: calc(-3px * var(--sun-rumble-strength)) calc(1.5px * var(--sun-rumble-strength)); }
+  27% { translate: calc(4px * var(--sun-rumble-strength)) calc(-1px * var(--sun-rumble-strength)); }
+  41% { translate: calc(-4px * var(--sun-rumble-strength)) calc(-2px * var(--sun-rumble-strength)); }
+  56% { translate: calc(2px * var(--sun-rumble-strength)) calc(2px * var(--sun-rumble-strength)); }
+  72% { translate: calc(-2.5px * var(--sun-rumble-strength)) calc(.5px * var(--sun-rumble-strength)); }
+  88% { translate: calc(3.5px * var(--sun-rumble-strength)) calc(-1.5px * var(--sun-rumble-strength)); }
 }
 .kemor-defeat { position:absolute; inset:0; pointer-events:none; }
 .kemor-defeat__drop { position:absolute; inset:0; }
@@ -252,14 +271,16 @@
   .kemor-defeat__cel { animation:kemor-defeat-exit 200ms both; }
 }
 
-.kemor-sun-caster-glow {
-  position:absolute; z-index:3; inset:-14% -88% 1% -70%; pointer-events:none;
-  background:radial-gradient(ellipse at 53% 38%, #ffb45342 2%, #f95c2942 29%, #eb372610 53%, transparent 72%);
-  mix-blend-mode:screen; animation:kemor-sun-caster-light 2.65s ease-in-out infinite;
-}
-@keyframes kemor-sun-caster-light { 0%,100% { opacity:.33; scale:.94; } 38% { opacity:.82; scale:1.09; } }
-@media (prefers-reduced-motion:reduce) { .kemor-sun-caster-glow { animation:none; opacity:.48; } }
-
 .kemor-ashfall-pressure { position:absolute; left:50%; bottom:0%; translate:-50% 35%; width:150%; height:20%; border-radius:50%; opacity:0;
   border:2px solid #ffdaa5; box-shadow:0 0 9px #ff914f, inset 0 0 6px #ee661b; animation:kemor-ashfall-pressure 470ms ease-out both; }
 @keyframes kemor-ashfall-pressure { 0% { opacity:.9; scale:.23; } 100% { opacity:0; scale:1.58; } }
+
+[data-kemor-hover] .hero-flight { animation:kemor-hover-breathe 3.6s ease-in-out infinite; }
+@keyframes kemor-hover-breathe {
+  0%,100% { transform:translateY(0) scale(1); }
+  48% { transform:translateY(-2.5%) scale(1.007, 1.012); }
+}
+@media (prefers-reduced-motion:reduce) { [data-kemor-hover] .hero-flight { animation:none; } }
+
+/* Palm cels start lower in the atlas. Register the crown and soles to idle. */
+.kemor-figure__part[data-kemor-palm] { aspect-ratio:512 / 499; }

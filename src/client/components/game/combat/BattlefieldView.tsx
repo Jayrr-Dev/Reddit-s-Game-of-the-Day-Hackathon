@@ -92,7 +92,7 @@ export type BattlefieldViewProps = {
   fieldExplosions?: readonly FieldExplosion[] | undefined;
   whiteoutCast?: number | undefined;
   corruptedSunActive?: boolean;
-  kemorSunUnstable?: boolean;
+  kemorSunRumble?: 2 | 3 | undefined;
   stormBeat?: number | undefined;
   fieldHits?: readonly FieldHit[] | undefined;
   placementKind?: FieldObject['kind'] | undefined;
@@ -185,7 +185,7 @@ export const BattlefieldView = memo(function BattlefieldView({
   onTapHero,
   pillarDrop,
   spellAtmosphere,
-  fieldObjects, fieldWindupUids, fieldCastUid, interceptIntentUid, tauntIntentUid, fieldTauntUid, cryobombsPriming, fieldExplosions, fieldHits, whiteoutCast, corruptedSunActive, kemorSunUnstable, stormBeat, placementKind, placementSlots, pickedPlacementSlots, activePlacementSlot, onPlace, onDisarmTrap,
+  fieldObjects, fieldWindupUids, fieldCastUid, interceptIntentUid, tauntIntentUid, fieldTauntUid, cryobombsPriming, fieldExplosions, fieldHits, whiteoutCast, corruptedSunActive, kemorSunRumble, stormBeat, placementKind, placementSlots, pickedPlacementSlots, activePlacementSlot, onPlace, onDisarmTrap,
 }: BattlefieldViewProps) {
   const fieldRef = useRef<HTMLDivElement>(null);
   const waveCamera = useRef<HTMLDivElement>(null);
@@ -256,7 +256,7 @@ export const BattlefieldView = memo(function BattlefieldView({
       {...{ [FIELD_ATTR]: true }}
       style={cssVars({ '--cam': cameraFor(focused, formation), '--travel-rows': travelRows, '--arena-half-ground': Number(bossArena?.groundPlane === 'half'), '--intro-ms': entrance?.durationMs ?? BOSS_ENTRANCE_MS, '--landing-ms': entrance?.landingMs ?? BOSS_LANDING_MS })}
     >
-      <div ref={waveCamera} data-kemor-sun-rumble={kemorSunUnstable && !shakeClass || undefined} className={`absolute isolate inset-0 ${shakeClass}`}>
+      <div ref={waveCamera} data-kemor-sun-rumble={shakeClass ? undefined : kemorSunRumble} className={`absolute isolate inset-0 ${shakeClass}`}>
         <div className="field-camera pointer-events-none absolute inset-0" style={{ transformOrigin: bossArena?.motion === 'kemor' ? '50% 50%' : '50% var(--horizon)' }}>
           {corruptedSunActive ? <CorruptedSunBackdrop>{backdrop}</CorruptedSunBackdrop> : backdrop}
           {taxiarch?.taxiarch && <TaxiarchTactics unit={taxiarch} playerLine={taxiarchLine ?? Math.max(0, Math.min(2, -travelRows))} />}

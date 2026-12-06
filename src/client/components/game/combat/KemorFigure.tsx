@@ -1,6 +1,6 @@
-import { useEffect, useId, useState, useSyncExternalStore, type CSSProperties } from 'react';
-import { preload } from 'react-dom';
-import { KEMOR_ASHFALL_LAND_MS, KEMOR_DEMON_BARRIER, KEMOR_INTRO_POSE, KEMOR_MOVES, RUTHLESS_SUN, RUTHLESS_SUN_REVEAL_MS, type KemorIdleStance, type RuthlessSunPhase, type RuthlessSunPower } from '../../../../shared/game/kemor';
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { createPortal, preload } from 'react-dom';
+import { KEMOR_ASHFALL_LAND_MS, KEMOR_DEMON_BARRIER, KEMOR_INTRO_POSE, KEMOR_MOVES, RUTHLESS_SUN, RUTHLESS_SUN_FLIGHT_MS, RUTHLESS_SUN_REVEAL_MS, RUTHLESS_SUN_THROW_POSE_MS, ruthlessSunThrowMs, type KemorIdleStance, type RuthlessSunPhase, type RuthlessSunPower } from '../../../../shared/game/kemor';
 import idle from '../../../assets/heroes/kemor/idle.webp';
 import defeat from '../../../assets/heroes/kemor/kemor-defeat.webp';
 import battleReady from '../../../assets/heroes/kemor/battle-stance.webp';
@@ -9,7 +9,7 @@ import hover from '../../../assets/heroes/kemor/hover-idle.webp';
 import left from '../../../assets/heroes/kemor/wing-left.webp';
 import right from '../../../assets/heroes/kemor/wing-right.webp';
 import claw from '../../../assets/heroes/kemor/claw-swipe.webp';
-import point from '../../../assets/heroes/kemor/kemor-point-up.webp';
+import point from '../../../assets/heroes/kemor/kemor-point-up-inbetweens.webp';
 import kick from '../../../assets/heroes/kemor/kick.webp';
 import landing from '../../../assets/heroes/kemor/ashfall-charge.webp';
 import palm from '../../../assets/heroes/kemor/palm.webp';
@@ -54,9 +54,13 @@ export function RuthlessSunWard({ stacks, phase, blocks }: { stacks: number; pha
 
 const PALM_CAST_TRACK = { image: palm, beats: [0, 65, 130, 215, 355, 450] };
 
+// In-between cels follow the painted poses; the long gap is the deliberate point-up hold.
+const POINT_UP_BEATS = [0, 19, 37, 56, 74, 101, 128, 155, 182, 210, 237, 265, 292,
+  945, 975, 1005, 1035, 1068, 1100, 1133, 1165];
+
 const TRACKS = new Map<string, { image: string; beats: readonly number[]; cells?: number }>([
   [KEMOR_MOVES.swipe, { image: claw, beats: [0, 76, 146, 241], cells: 4 }],
-  [KEMOR_INTRO_POSE, { image: point, beats: [0, 115, 255, 960, 1165], cells: 4 }],
+  [KEMOR_INTRO_POSE, { image: point, beats: POINT_UP_BEATS }],
   [KEMOR_MOVES.kick, { image: kick, beats: [0, 75, 150, 220, 350, 455] }],
   [KEMOR_MOVES.land, { image: landing, beats: [0, 71, 156, KEMOR_ASHFALL_LAND_MS], cells: 4 }],
   [KEMOR_MOVES.palm, PALM_CAST_TRACK],
@@ -72,7 +76,10 @@ const subscribe = (notify: () => void) => {
 const read = () => media()?.matches ?? false;
 
 const fullSunReveal = (launching: boolean, power: RuthlessSunPower): CSSProperties | undefined =>
-  launching && power === 3 ? { '--kemor-sun-reveal': RUTHLESS_SUN_REVEAL_MS + 'ms' } as CSSProperties : undefined;
+  launching ? {
+    '--kemor-sun-reveal': (power === 3 ? RUTHLESS_SUN_REVEAL_MS : 0) + 'ms',
+    '--kemor-sun-throw-pose': RUTHLESS_SUN_THROW_POSE_MS + 'ms',
+  } as CSSProperties : undefined;
 
 /** Frame-by-frame attacks are separate from the continuously flapping wing rig. */
 export function KemorFigure({ move, stance, sun, launching = false }: {
@@ -87,7 +94,7 @@ export function KemorFigure({ move, stance, sun, launching = false }: {
 
   const fireId = 'kemor-fire-' + useId();
   const airFireId = fireId + '-air';
-  const pointGradeId = fireId + '-point-grade';
+  const sunBodyClip = fireId + '-sun-body';
   const idleArt = stance === 'battleReady' ? battleReady : stance === 'armsCrossed' ? armsCrossed : idle;
   const reduced = useSyncExternalStore(subscribe, read, () => false);
   const track = move ? TRACKS.get(move) : undefined;
@@ -102,6 +109,7 @@ export function KemorFigure({ move, stance, sun, launching = false }: {
   const showPose = !reduced && !!track && failed !== track.image;
   const i = pose?.move === move ? pose?.i ?? 0 : 0;
   const intro = move === KEMOR_INTRO_POSE;
+  const pointCel = (i % 5) * 512 + ' ' + Math.floor(i / 5) * 548 + ' 512 548';
   if (!reduced) preload(point, { as: "image" });
   preload(defeat, { as: "image" });
   for (const src of SUN_ART) preload(src, { as: "image" });
@@ -123,15 +131,6 @@ export function KemorFigure({ move, stance, sun, launching = false }: {
         </feOffset>
         <feDisplacementMap in="flame" in2="flow" scale="32" xChannelSelector="R" yChannelSelector="G" />
       </filter>
-      {/* Sampled from the approved idle art: charcoal facets, crimson trim, and gold fire.
-          Grade only the four point-up cels; their poses, alpha, and timing stay intact. */}
-      {intro && <filter id={pointGradeId} colorInterpolationFilters="sRGB">
-        <feComponentTransfer>
-          <feFuncR type="table" tableValues="0 0.027 0.055 0.072 0.090 0.111 0.133 0.156 0.180 0.207 0.234 0.273 0.312 0.355 0.398 0.442 0.487 0.529 0.570 0.606 0.642 0.678 0.715 0.746 0.777 0.809 0.840 0.869 0.899 0.928 0.957 0.979 1.000" />
-          <feFuncG type="table" tableValues="0 0.031 0.063 0.088 0.113 0.141 0.168 0.195 0.223 0.256 0.289 0.322 0.355 0.406 0.458 0.510 0.561 0.601 0.640 0.679 0.719 0.749 0.780 0.810 0.840 0.865 0.890 0.914 0.938 0.955 0.970 0.985 1.000" />
-          <feFuncB type="table" tableValues="0 0.029 0.059 0.088 0.117 0.141 0.164 0.193 0.223 0.256 0.289 0.322 0.355 0.391 0.427 0.464 0.500 0.531 0.563 0.594 0.625 0.656 0.688 0.719 0.750 0.781 0.813 0.844 0.875 0.906 0.938 0.969 1.000" />
-        </feComponentTransfer>
-      </filter>}
       {/* Keep the airborne flame mask static so the browser needn't repaint a noise filter each frame. */}
       <filter id={airFireId} x="0%" y="0%" width="33.3334%" height="100%" colorInterpolationFilters="sRGB">
         <feColorMatrix in="SourceGraphic" result="yellow" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  1.3 2.8 -.35 0 -2.05" />
@@ -149,23 +148,34 @@ export function KemorFigure({ move, stance, sun, launching = false }: {
     {showPose
       ? intro
         ? <svg className="kemor-figure__part kemor-figure__ground" data-kemor-pose={i} data-kemor-move={move} viewBox="0 0 512 548">
-            {[0, 1, 2, 3].map(cel => <svg key={cel} className="kemor-point-cel" data-active={i === cel || undefined}
-              viewBox={cel * 512 + ' 0 512 548'} width="512" height="548" overflow="hidden">
-              <g filter={'url(#' + pointGradeId + ')'}>{sprite(point, 2048, 548, () => setFailed(point))}</g>
-            </svg>)}
-            <svg className="kemor-point-cel" data-active={i === 4 || undefined}
-              x="68" width="376" height="548" viewBox="0 0 1024 1495" overflow="hidden">
-              {sprite(idleArt, 1024, 1536)}
-            </svg>
+            {i === 0 || i === POINT_UP_BEATS.length - 1
+              ? <svg x="68" width="376" height="548" viewBox="0 0 1024 1495" overflow="hidden">
+                  {sprite(idleArt, 1024, 1536)}
+                </svg>
+              : <svg viewBox={pointCel} width="512" height="548" overflow="hidden">
+                  <image href={point} width="2560" height="2740" onError={() => setFailed(point)} />
+                </svg>}
           </svg>
-        : <svg className="kemor-figure__part kemor-figure__ground" data-kemor-pose={i} data-kemor-move={move} viewBox={(i * 512) + ' 0 512 548'}>
+        : <svg className="kemor-figure__part kemor-figure__ground" data-kemor-pose={i} data-kemor-move={move}
+          data-kemor-palm={track === PALM_CAST_TRACK || undefined}
+          viewBox={(i * 512) + (track === PALM_CAST_TRACK ? ' 53 512 499' : ' 0 512 548')}>
             {sprite(track.image, (track.cells ?? 6) * 512, 576, () => setFailed(track.image))}
           </svg>
       : <svg className="kemor-figure__part kemor-figure__ground" data-kemor-stance={stance} viewBox="0 0 1024 1495">
           {sprite(idleArt, 1024, 1536)}
         </svg>}
     {sunPose && <div className="kemor-sun-rig" data-launch={launching || undefined} style={fullSunReveal(launching, sun?.power ?? 3)}>
-      <img className="kemor-sun-pose kemor-sun-pose--charge" src={sunCharge} alt="" />
+      <svg className="kemor-sun-pose kemor-sun-pose--charge" viewBox="0 0 768 1152" preserveAspectRatio="none" aria-hidden="true">
+        <defs><clipPath id={sunBodyClip}>
+          <path d="M230 307 Q236 235 330 207 Q398 183 468 224 Q510 246 541 285 L546 168 H597 L622 223 L618 349 Q604 396 571 438 L535 485 L515 536 Q525 552 530 579 Q501 620 481 646 L544 1120 H75 V700 L105 681 L154 632 L184 568 L219 531 L217 467 Q244 447 282 435 Q240 411 230 355Z" />
+        </clipPath></defs>
+        {/* Keep the painted hand-up pose and animate its wings independently. */}
+        <g transform="translate(34 175) scale(.9)">
+          <image className="kemor-figure__wing kemor-figure__wing--left" href={left} width="768" height="1152" />
+          <image className="kemor-figure__wing kemor-figure__wing--right" href={right} width="768" height="1152" />
+        </g>
+        <image href={sunCharge} width="768" height="1152" clipPath={'url(#' + sunBodyClip + ')'} />
+      </svg>
       <img className="kemor-sun-pose kemor-sun-pose--throw" src={sunThrow} alt="" data-released={sunImpact || undefined} />
     </div>}
   </div>;
@@ -193,7 +203,7 @@ function RuthlessSunPlasma({ stage }: { stage: 1 | 2 | 3 }) {
     <span className="kemor-sun-bloom" />
     <svg className="kemor-sun-plasma" viewBox="0 0 100 100">
       {SUN_FLARES.slice(0, stage === 1 ? 2 : stage === 2 ? 7 : 12).map((angle, i) => (
-        <g key={angle} transform={'translate(50 50) rotate(' + angle + ') translate(0 -42)'}>
+        <g key={angle} transform={'translate(50 50) rotate(' + angle + ') translate(0 -38)'}>
           <g className="kemor-sun-flare" style={{ animationDelay: (-i * .23) + 's' }}>
             <path className="kemor-sun-filament" d={SUN_FILAMENTS[i % SUN_FILAMENTS.length]} />
           </g>
@@ -204,33 +214,63 @@ function RuthlessSunPlasma({ stage }: { stage: 1 | 2 | 3 }) {
   </>;
 }
 
+function RuthlessSunArtwork({ size }: { size: RuthlessSunPower }) {
+  return (
+  <div className="kemor-sun-surface">
+  <RuthlessSunPlasma stage={size} />
+  <div className="kemor-sun-rotor">
+  {SUN_ART.map((src, i) => (
+    <img key={src} className="kemor-sun-art" src={src} alt="" data-tone={i + 1} data-visible={size === i + 1 || undefined}/>
+  ))}
+  </div>
+
+  </div>
+  );
+}
+
 /** Separately rendered so Burn hugs the painted silhouette, not the orb or ward. */
 export function KemorSunEffect({ phase, ward, blocks = 0, move, launching, releasePower }: {
   phase: RuthlessSunPhase; ward: number; blocks?: number; move?: string | undefined; launching: boolean; releasePower?: RuthlessSunPower;
 }) {
+  const orb = useRef<HTMLDivElement>(null);
+  const [flight, setFlight] = useState<CSSProperties>();
+  const reducedMotion = useSyncExternalStore(subscribe, read, () => false);
+  const power = releasePower ?? 3;
+  useEffect(() => {
+    if (!launching || reducedMotion) return;
+    const release = window.setTimeout(() => {
+      const bounds = orb.current?.getBoundingClientRect();
+      if (!bounds || !bounds.width) return;
+      const x = bounds.x + bounds.width / 2;
+      const y = bounds.y + bounds.height / 2;
+      setFlight({
+        '--sun-x': x + 'px',
+        '--sun-y': y + 'px',
+        '--sun-dx': (window.innerWidth / 2 - x) + 'px',
+        '--sun-dy': (window.innerHeight / 2 - y) + 'px',
+        '--sun-diameter': bounds.width + 'px',
+        '--sun-growth': Math.max(1.8, window.innerWidth * [0, .65, .95, 1.35][power]! / bounds.width),
+        '--sun-white': [.0, .72, .85, .96][power],
+        '--sun-flight': RUTHLESS_SUN_FLIGHT_MS + 'ms',
+      } as CSSProperties);
+    }, ruthlessSunThrowMs(power));
+    return () => window.clearTimeout(release);
+  }, [launching, power, reducedMotion]);
   if (phase === 4) return null;
   const size = launching ? releasePower ?? 3 : phase < 3 ? releasePower ?? phase : undefined;
   const impact = phase === 3 && move === RUTHLESS_SUN;
   return <div className="kemor-sun-rig" data-launch={launching || undefined} style={fullSunReveal(launching, releasePower ?? 3)} aria-hidden="true">
-    {size && <div className="kemor-sun-orb" data-size={size}>
-      <div className="kemor-sun-surface">
-      <RuthlessSunPlasma stage={size} />
-      <div className="kemor-sun-rotor">
-      {SUN_ART.map((src, i) => (
-        <img key={src} className="kemor-sun-art" src={src} alt="" data-tone={i + 1} data-visible={size === i + 1 || undefined}/>
-      ))}
-      </div>
-      {size >= 2 && <svg className="kemor-sun-stars" viewBox="0 0 100 100">
-        {[[44, 36, 0], [74, 52, -.85], [23, 65, -1.5], [62, 21, -1.95], [60, 71, -.45]].slice(0, size === 2 ? 3 : 5).map(([x, y], i) => (
-          <g key={i} transform={'translate(' + x + ' ' + y + ')'}>
-            <path className="kemor-sun-twinkle" d="M0 -11Q1 -1 11 0Q1 1 0 11Q-1 1 -11 0Q-1 -1 0 -11Z"/>
-          </g>
-        ))}
-      </svg>}
-      </div>
+    {size && <div ref={orb} className="kemor-sun-orb" data-size={size} data-in-flight={launching && !!flight || undefined}>
+      <RuthlessSunArtwork size={size} />
     </div>}
+    {launching && flight && !reducedMotion && createPortal(
+      <div className="kemor-sun-screen" style={flight} aria-hidden="true">
+        <div className="kemor-sun-projectile"><RuthlessSunArtwork size={power} /></div>
+        <div className="kemor-sun-whiteout" />
+      </div>,
+      document.body,
+    )}
     <RuthlessSunWard stacks={ward} phase={phase} blocks={blocks} />
-    {size === 3 && <span className="kemor-sun-caster-glow" />}
     {impact && <div className="kemor-sun-impact" />}
   </div>;
 }

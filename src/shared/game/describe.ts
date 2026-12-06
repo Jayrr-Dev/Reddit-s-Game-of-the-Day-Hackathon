@@ -1,4 +1,4 @@
-import { ruthlessSunMove, RUTHLESS_SUN_WARD_START, RUTHLESS_SUN_HOLD_TURNS, RUTHLESS_SUN_HOVER_EVASION } from './kemor.ts';
+import { ruthlessSunBurn, ruthlessSunDamage, ruthlessSunMove, RUTHLESS_SUN_WARD_START, RUTHLESS_SUN_HOLD_TURNS, RUTHLESS_SUN_HOVER_EVASION } from './kemor.ts';
 import { tunedMoves, tunedRegionFor } from './regionalEncounterBalance.ts';
 import { assignRangedHome, canHoldBackline } from './battlefield.ts';
 import { movesForHeroPhase, spendsBolt } from './heroPhases.ts';
@@ -1992,11 +1992,11 @@ const describeHeroEffect = (
         label: `Knocks you back ${effect.lines} line${effect.lines > 1 ? 's' : ''}`,
       };
     case 'demonBarrier':
-      return { kind: 'protect', text: String(effect.amount), label: 'Invincible ' + effect.amount + '. Blocks the next ' + effect.amount + ' hits.' };
+      return { kind: 'protect', text: String(effect.amount), label: 'Takes flight and gains Invincible ' + effect.amount + '. Blocks the next ' + effect.amount + ' hits.' };
     case 'ruthlessSun':
-      return { kind: 'soar', text: effect.power + '/3', label: effect.stage === 3
+      return { kind: 'soar', text: effect.stage === 3 ? effect.power + '/3' : effect.power + '/3 · ' + ruthlessSunDamage(effect.power), label: effect.stage === 3
         ? 'Starts at 50% HP and holds for ' + RUTHLESS_SUN_HOLD_TURNS + ' turns. Invincible starts at 4. Breaking all stacks lowers the next ward by 1. At 20% HP or less, releases at current power.'
-        : 'Hover: Charge to reach him in melee. ' + Math.round(RUTHLESS_SUN_HOVER_EVASION * 100) + '% ranged and magic evasion. Invincible ' + (effect.ward ?? RUTHLESS_SUN_WARD_START) + '.' };
+        : 'If released now: ' + ruthlessSunDamage(effect.power) + ' Fire damage and Burn ' + ruthlessSunBurn(effect.power) + '. Hover: Charge to reach him in melee. ' + Math.round(RUTHLESS_SUN_HOVER_EVASION * 100) + '% ranged and magic evasion. Invincible ' + (effect.ward ?? RUTHLESS_SUN_WARD_START) + '.' };
     case 'raptureWindup':
       return { kind: 'summon', text: '1', label: 'The seal fires next enemy turn.' };
     case 'apostlesGate':

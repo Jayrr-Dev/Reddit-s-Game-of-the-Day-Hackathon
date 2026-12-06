@@ -6,7 +6,7 @@ import { getHero, unitTypeOf } from './heroes.ts';
 import { canReach, legalTargets } from './battlefield.ts';
 import { moveFree } from './movement.ts';
 import { dispelBuffs, takeHit } from './combatant.ts';
-import { hasKemorReleasedSun, kemorIdleStance, KEMOR_DEMON_BARRIER, KEMOR_MOVES, KEMOR_NAME, KEMOR_ROTATION_LENGTH, KEMOR_TITLE, RUTHLESS_SUN, RUTHLESS_SUN_DAMAGE, RUTHLESS_SUN_HOVER_EVASION } from './kemor.ts';
+import { hasKemorReleasedSun, kemorIdleStance, KEMOR_DEMON_BARRIER, KEMOR_MOVES, KEMOR_NAME, KEMOR_ROTATION_LENGTH, KEMOR_TITLE, RUTHLESS_SUN, ruthlessSunBurn, RUTHLESS_SUN_DAMAGE, RUTHLESS_SUN_HOVER_EVASION } from './kemor.ts';
 import { createSandboxWith, SANDBOX_SCENARIOS } from './sandbox.ts';
 
 const battle = (afterOpening = true) => {
@@ -34,6 +34,7 @@ void test('Demon Barrier opens the fight once and grants three Invincible stacks
   const kemor = next.heroes[0]!;
   assert.equal(kemor.statuses.invincible, 3);
   assert.equal(kemor.demonBarrierCast, true);
+  assert.ok(kemor.statuses.aloft > 0);
   assert.equal(plannedHeroMoves(kemor, next.heroes)[0]?.move.name, KEMOR_MOVES.swipe);
   assert.equal(state.player.hp, next.player.hp);
 });
@@ -121,7 +122,7 @@ void test('Ruthless Sun starts at half HP, trades Aloft for Hover at range, and 
     assert.equal(actor.statuses.aloft, 0);
     assert.equal(actor.statuses.invincible, stage === 5 ? 0 : 5 - stage);
     assert.equal(actor.moveIndex, original.moveIndex);
-    assert.equal(hp - state.player.hp, stage === 5 ? RUTHLESS_SUN_DAMAGE : 0);
+    assert.equal(hp - state.player.hp, stage === 5 ? RUTHLESS_SUN_DAMAGE + 2 * ruthlessSunBurn(3) : 0);
     if (stage <= 4) {
       if (stage === 1) {
         assert.notEqual(actor.row, 'front');
@@ -163,13 +164,14 @@ void test('Ruthless Sun does not weaken its ward when only one stack is broken',
 void test('Ruthless Sun releases at its current power at or below 20% HP', () => {
   const setup = battle();
   const original = setup.heroes[0]!;
-  for (const [held, hp, damage] of [[0, 36, 36], [1, 36, 36], [2, 35, 72], [3, 36, 144], [4, 37, 144]] as const) {
+  for (const [held, hp, damage, burn] of [[0, 36, 18, 6], [1, 36, 18, 6], [2, 35, 36, 12], [3, 36, 72, 24], [4, 37, 72, 24]] as const) {
     const unit = { ...original, hp, ...(held === 0 ? {} : { ruthlessSun: held === 1 ? 1 as const : 2 as const, ruthlessSunTurns: held }) };
     const steps = endTurnSteps({ ...setup, heroes: [unit] });
     const casts = steps.filter(step => step.move?.name === RUTHLESS_SUN);
     assert.equal(casts.length, 1);
     assert.equal(casts[0]!.attackType, 'magic');
-    assert.equal(setup.player.hp - steps.at(-1)!.state.player.hp, damage);
+    assert.equal(setup.player.hp - steps.at(-1)!.state.player.hp, damage + 2 * burn);
+    assert.equal(casts[0]!.state.player.statuses.burn, burn);
     assert.equal(steps.at(-1)!.state.heroes[0]!.ruthlessSun, 3);
   }
 });

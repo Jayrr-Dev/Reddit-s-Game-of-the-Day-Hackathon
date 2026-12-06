@@ -1029,12 +1029,20 @@ void test('removed cards stay out of the reshuffle', () => {
 });
 
 void test('killing the last hero wins the fight and counts it as slain', () => {
-  const dealt = withHand(fightWith(['undyingHatred']), ['undyingHatred']);
+  const dealt = withHand(fightWith(['backhand']), ['backhand']);
   // A wounded Squire, so one card is lethal whatever the catalog HP.
   const state = { ...dealt, heroes: dealt.heroes.map((hero) => ({ ...hero, hp: 1 })) };
   const after = playCard(state, 0, 1);
   assert.equal(combatOutcome(after), 'won');
   assert.equal(after.slain, 1);
+});
+
+void test('Undying Hatred grants Might and Momentum without attacking', () => {
+  const state = withHand(fightWith(['undyingHatred']), ['undyingHatred']);
+  const after = playCard(state, 0, -1);
+  assert.equal(after.player.statuses.might, state.player.statuses.might + 3);
+  assert.equal(after.player.statuses.momentum, 1);
+  assert.deepEqual(after.heroes.map(hero => hero.hp), state.heroes.map(hero => hero.hp));
 });
 
 void test('a stale target falls back to a living hero', () => {

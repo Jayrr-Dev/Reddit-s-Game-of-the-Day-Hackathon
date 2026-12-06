@@ -710,10 +710,7 @@ export const CARDS = {
     [buff('berserker', 1, 'battle')],
     { keywords: ['enchant', 'remove'] }
   ),
-  undyingHatred: card('Undying Hatred', 'melee', 2, 'rare', [hit(15)], {
-    ...RAMPAGES,
-    ...BLUNT,
-  }),
+  undyingHatred: card('Undying Hatred', 'buff', 2, 'rare', [buff('might', 3), { kind: 'momentum' }]),
   ascendance: card(
     'Ascendance',
     'utility',
