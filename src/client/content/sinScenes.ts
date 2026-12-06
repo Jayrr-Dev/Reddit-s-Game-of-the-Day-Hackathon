@@ -30,7 +30,7 @@ export function sinFromRoomArt(art: string): SinCurioScene | undefined {
 
 /** Keep live and developer opening hosts in the same order for seeded encounters. */
 export const HELL_HOSTS = [
-  { id: 'pride', name: 'Pride', lair: 'The Pinnacle of All Domains.', line: 'The last Lord of Sin asked for an army. Thou hast not even asked for a sword.', backdrop: prideLair, focus: '33%', side: 'left' },
+  { id: 'pride', name: 'Pride', lair: 'The Pinnacle of All that is Strong.', line: 'The last Lord of Sin asked for an army. Thou hast not even asked for a sword.', backdrop: prideLair, focus: '33%', side: 'left' },
   { id: 'greed', name: 'Greed', lair: 'The Gilded Vault', line: 'The old lord paid to come back. I wonder what thou wouldst pay to stay.', backdrop: greedLair, focus: '22%', side: 'left' },
   { id: 'lust', name: 'Lust', lair: 'Pavilion of Red Vows', line: 'There is one name I could speak to make thee turn. I think I shall keep it.', backdrop: lustLair, focus: '66%', side: 'right' },
   { id: 'envy', name: 'Envy', lair: 'Gallery of Borrowed Crowns', line: 'They took everything from thee. And yet thou hast something I cannot touch.', backdrop: envyLair, focus: '31%', side: 'left' },
