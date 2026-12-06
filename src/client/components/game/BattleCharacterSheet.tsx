@@ -13,6 +13,9 @@ import { InventoryPanel } from './inventory/InventoryPanel';
 import { AlbumPanel } from './inventory/AlbumPanel';
 import { ProfileDeck, ProfileQuestlines, ProfileStrip, ProfileStats } from './profileParts';
 import { RunCharacterSheet } from './RunCharacterSheet';
+import type { RespecItem } from './RespecDialog';
+import { getItem, RESPEC_ITEM } from '../../../shared/game/items';
+import type { RespecTarget, RunAction } from '../../../shared/game/run';
 import type { QuestProgressRow } from '../../../shared/game/activeRunQuestlines';
 import type { RunStats } from '../../../shared/game/run';
 
@@ -25,10 +28,25 @@ type Props = Omit<ComponentProps<typeof RunCharacterSheet>, 'profile' | 'deck' |
   runStats?: RunStats | undefined;
   artifacts?: readonly RunArtifactId[] | undefined;
   standaloneArtifacts?: boolean;
+  /** Story runs only: Tomes of Regret left for an in-run respec. */
+  runTomes?: number | undefined;
+};
+
+// --- IN-RUN RESPEC ---
+/** Trait and skill Respec controls that spend one of the run's Tomes through the run log. */
+const runRespecProps = (owned: number, onAction: (action: RunAction) => void) => {
+  const { name, pluralName, icon } = getItem(RESPEC_ITEM);
+  const item: RespecItem = { name, pluralName, icon, owned, isFree: false };
+  const respec = (target: RespecTarget) => onAction({ type: 'respec', target });
+  return {
+    respecItem: item,
+    onRespec: () => respec('traits'),
+    skillRespec: { item, pending: false, onConfirm: () => respec('skills') },
+  };
 };
 
 /** Run character sheet plus the Profile and Inventory tabs. */
-export const BattleCharacterSheet = ({ deck, usesSpent, artifacts, standaloneArtifacts = false, training = false, runStats, runQuests, ...sheet }: Props) => {
+export const BattleCharacterSheet = ({ deck, usesSpent, artifacts, standaloneArtifacts = false, training = false, runStats, runQuests, runTomes, ...sheet }: Props) => {
   const username = useContext(PlayerName);
   const { items, discard, layout, setLayout, carryCards, wins, gold, lifetimeStats, activeQuestlines } = useSavedBag();
   const { character, onAction } = sheet;
@@ -42,6 +60,7 @@ export const BattleCharacterSheet = ({ deck, usesSpent, artifacts, standaloneArt
   return (
     <RunCharacterSheet
       {...sheet}
+      {...(!training && runTomes !== undefined && runRespecProps(runTomes, onAction))}
       allowFreeSkillRefund={training}
       profile={
         <>

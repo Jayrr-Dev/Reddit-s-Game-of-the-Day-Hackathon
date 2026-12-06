@@ -30,6 +30,7 @@ import { closeHexBoxRun, hexBoxActionDigest, payHexBox } from '../core/playerHex
 import { hexBoxLogAllowed, isHexBoxApproval, pendingHexSeal } from '../../shared/game/hexBox';
 import { shinigamiAppleReceipt } from '../../shared/game/shinigami';
 import { storyCurioWorldItemReceipts } from '../../shared/game/storyCurioWorldItems';
+import { runRespecReceipts } from '../../shared/game/runTomes';
 import { getItem, HEX_BOX, isItemId, PANDORA_BOX_ITEM, isShopApple, isWorldKey, itemQuantity, RESPEC_ITEM, SHOP_APPLE } from '../../shared/game/items';
 import { Hono, type Context } from 'hono';
 import { context, reddit, redis } from '@devvit/web/server';
@@ -411,6 +412,7 @@ async function verifyProgress(day: string, body: FinishRunRequest, userId: strin
     ...(!testVisit ? storyCurioWorldItemReceipts(runId, run) : []),
     ...(run.worldShopPurchases ?? []).map((item, index) => ({ id: runId + ':world-shop:' + index, item })),
     ...(run.foundHexBox ? [{ id: runId + ':hex-box-event', item: HEX_BOX } as const] : []),
+    ...runRespecReceipts(runId, run),
   ]);
   if (risingBattleDrops) await creditBattleJewelryDrops(userId, victoryJewelryDrops(runId, run.goldVictories), testVisit);
   if (testVisit) return { run, testVisit };

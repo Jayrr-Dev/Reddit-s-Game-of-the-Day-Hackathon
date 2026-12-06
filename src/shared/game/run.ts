@@ -28,6 +28,7 @@ import { CAMPAIGN_REGION_NAMES } from './regionBalance.ts';
 import { implementedEquipment } from './equipmentCatalog.ts';
 import { isWellOffering, rollWishingWell, type WellOffering, type WellFortune } from './wishingWell.ts';
 import { HEX_BOX, RESPEC_ITEM, type ItemId } from './items.ts';
+import { runTomesLeft } from './runTomes.ts';
 import { curioBagCanFitNewStack, canGrantCurioWorldItem, type CurioWorldItemFind, type CurioWorldItemGrant } from './storyCurioWorldItems.ts';
 import { bonusShop, GUARANTEED_SHOP_ROOM, isSharedServiceRoom, mapSinMerchant, regionalService, REGIONAL_INN_ROOM, REGIONAL_SMITH_ROOM } from './mapShops.ts';
 import { isStarterName, starterDeck, starterNames, starterPool, validStarter, type StarterName } from './starters.ts';
@@ -36,7 +37,7 @@ import { bossPassiveTrade, rollBossEquipment, type BossEquipmentId } from './bos
 import { AZRAELS_REMEMBRANCE } from './equipmentCatalog.ts';
 import { isMindStoneChoice, resolveMindStone, transformIronRing, type MindStoneChoice } from './mindStone.ts';
 import { equipmentItem, equipmentValue } from './equipmentCatalog.ts';
-import { effectiveRunScornRank, scaleRunMaxHp, unscaleRunMaxHp, playerHpCap, progressionFromWins, syncProfileLevel, type ProfileLevelTotals, healingAmount, type RingProgress, allocateTrait, awardCharacterVictory, characterBonuses, createCharacter, discardItem, equipItem, isRingIndex, saveTraits, isTrait, isTraitRank, isTraitNode, isTraitPath, traitPathCap, type TraitPath, setTraitNode, setTraitPathRank, setTraitRank, traitHealth, syncCharacterCombat, type CharacterState, type TraitId, type EquipmentSlot } from './character.ts';
+import { effectiveRunScornRank, scaleRunMaxHp, unscaleRunMaxHp, playerHpCap, progressionFromWins, syncProfileLevel, type ProfileLevelTotals, healingAmount, type RingProgress, allocateTrait, awardCharacterVictory, respecSkills, respecTraits, TRAITS, characterBonuses, createCharacter, discardItem, equipItem, isRingIndex, saveTraits, isTrait, isTraitRank, isTraitNode, isTraitPath, traitPathCap, type TraitPath, setTraitNode, setTraitPathRank, setTraitRank, traitHealth, syncCharacterCombat, type CharacterState, type TraitId, type EquipmentSlot } from './character.ts';
 // ===================================================================
 // RUN (THE CONQUEST)
 // A whole day's run as one pure reducer: runReducer(state, action).
@@ -288,6 +289,8 @@ export type RunState = {
   townWellGold?: number;
   storyCurioGold?: number;
   worldShopPurchases?: readonly SinWorldItemId[];
+  /** In-run respecs, in order; each spent one Tome of Regret (see runTomes.ts). */
+  respecs?: readonly RespecTarget[];
   storyCurioWorldItems?: readonly CurioWorldItemFind[];
   bonusShopRegion?: number;
   phase: RunPhase;
@@ -328,6 +331,8 @@ const moveIdOf = (action: MoveAction | LegacyMoveAction): MovementId =>
 
 /** Every input a player can give. Logged and replayed by the server. */
 export type SealHexBoxAction = { type: 'sealHexBox'; index: number };
+/** What an in-run respec refunds. */
+export type RespecTarget = 'traits' | 'skills';
 export type RunAction =
   | CurioAlbumTransferAction
   | SealHexBoxAction
@@ -343,6 +348,8 @@ export type RunAction =
   | { type: 'discardItem'; itemId: string }
   /** Locks the spent trait nodes in (Save traits); only a respec undoes it. */
   | { type: 'saveTraits' }
+  /** Spends one run Tome of Regret to refund every trait or skill point. */
+  | { type: 'respec'; target: RespecTarget }
   /** Older runs adopt the v84 first-wave rule from this point on. */
   | { type: 'firstWaveHome' }
   /** Lifts the run to the profile level (XP earned in other modes counts too). The server checks the totals. */
@@ -2626,6 +2633,19 @@ export const applyCharacterAction = (
   }
 };
 
+/**
+ * Swaps in a character whose traits or equipment changed, then keeps HP
+ * and any live fight in step with the new max HP.
+ */
+function withTraitCharacter(state: RunState, character: CharacterState): RunState {
+  const { phase } = state;
+  const credited = state.character.highestVigor ?? state.character.traits.vigor;
+  const baseHp = state.baseMaxHp ?? Math.round(unscaleRunMaxHp(state.maxHp, state.storyCurioMaxHp?.percent) * 100 / (100 - bossPassiveTrade(state.character.equipment, 'maxHpPercent'))) - (state.borrowedHp ?? 0) - characterBonuses(state.character.traits, state.character.equipment, state.character.traitNodes, state.character.legacyVigor, state.character.legacyTraitLayout, false, 0, false, false, false, state.character.balancedTraitBoard).maxHp + PLAYER_MAX_HP;
+  const health = traitHealth(state.hp, state.maxHp, state.character.traits, character, credited, baseHp, state.character.traitNodes, state.character.highestVigorHp, state.borrowedHp, state.character.highestEquipmentHpBonus ?? 0, equipmentValue(state.character.equipment, 'maxHp'), bossPassiveTrade(state.character.equipment, 'maxHpPercent'), state.storyCurioMaxHp?.percent);
+  return { ...state, character, baseMaxHp: baseHp, ...health,
+    phase: phase.kind === 'combat' ? { ...phase, combat: syncCharacterCombat(phase.combat, character, credited, baseHp, state.character.highestVigorHp, state.borrowedHp, state.storyCurioMaxHp?.percent) } : phase };
+}
+
 /** Apply the standalone rule without adding equipment or consuming a slot. */
 function bindHellRelic(state: RunState, rule: NonNullable<ReturnType<typeof hellRelicRule>>): RunState {
   const { kind, value } = rule;
@@ -2724,6 +2744,15 @@ const reduceRunAction = (state: RunState, action: RunAction): RunState => {
       const character = applyCharacterAction(state.character, action);
       return character === state.character ? state : { ...state, character };
     }
+    case 'respec': {
+      // Paid from the run's own Tome count, so the replayed log proves every respec.
+      if (phase.kind === 'fallen' || runTomesLeft(state) < 1) return state;
+      const isTraits = action.target === 'traits';
+      const hasPoints = isTraits ? TRAITS.some(id => state.character.traits[id] > 0) : !!state.character.skillPicks?.length;
+      if (!hasPoints) return state;
+      const paid = { ...state, respecs: [...(state.respecs ?? []), action.target] };
+      return isTraits ? withTraitCharacter(paid, respecTraits(state.character)) : { ...paid, character: respecSkills(state.character) };
+    }
     case 'setTraitNode':
     case 'setTraitPathRank':
     case 'setTraitRank':
@@ -2733,11 +2762,7 @@ const reduceRunAction = (state: RunState, action: RunAction): RunState => {
       if (phase.kind === 'fallen') return state;
       const character = applyCharacterAction(state.character, action);
       if (character === state.character) return state;
-      const credited = state.character.highestVigor ?? state.character.traits.vigor;
-      const baseHp = state.baseMaxHp ?? Math.round(unscaleRunMaxHp(state.maxHp, state.storyCurioMaxHp?.percent) * 100 / (100 - bossPassiveTrade(state.character.equipment, 'maxHpPercent'))) - (state.borrowedHp ?? 0) - characterBonuses(state.character.traits, state.character.equipment, state.character.traitNodes, state.character.legacyVigor, state.character.legacyTraitLayout, false, 0, false, false, false, state.character.balancedTraitBoard).maxHp + PLAYER_MAX_HP;
-      const health = traitHealth(state.hp, state.maxHp, state.character.traits, character, credited, baseHp, state.character.traitNodes, state.character.highestVigorHp, state.borrowedHp, state.character.highestEquipmentHpBonus ?? 0, equipmentValue(state.character.equipment, 'maxHp'), bossPassiveTrade(state.character.equipment, 'maxHpPercent'), state.storyCurioMaxHp?.percent);
-      return { ...state, character, baseMaxHp: baseHp, ...health,
-        phase: phase.kind === 'combat' ? { ...phase, combat: syncCharacterCombat(phase.combat, character, credited, baseHp, state.character.highestVigorHp, state.borrowedHp, state.storyCurioMaxHp?.percent) } : phase };
+      return withTraitCharacter(state, character);
     }
     case 'chooseRegion': {
       if (!isRegionChoice(action.option) || !canChooseRegion(state)) return state;
@@ -2993,6 +3018,7 @@ export const isRunAction = (value: unknown): value is RunAction => {
     case 'equipItem': return 'slot' in value && (value.slot === 'ring' || value.slot === 'amulet') && (!('ringIndex' in value) || (value.slot === 'ring' && isRingIndex(value.ringIndex))) && 'itemId' in value && (typeof value.itemId === 'string' || value.itemId === null);
     case 'discardItem': return 'itemId' in value && typeof value.itemId === 'string';
     case 'saveTraits': return true;
+    case 'respec': return 'target' in value && (value.target === 'traits' || value.target === 'skills');
     case 'firstWaveHome': return Object.keys(value).length === 1;
     case 'syncLevel': return 'wins' in value && isIndex(value.wins) && 'xpStartWins' in value && isIndex(value.xpStartWins) &&
       'bonusXp' in value && Number.isSafeInteger(value.bonusXp);

@@ -75,7 +75,8 @@ export async function recordAppleFinds(userId: string, drops: readonly { id: str
       const items = await getItems(userId);
       await tx.multi(); active = true;
       const next = { ...items };
-      for (const { item, quantity } of missing) next[item] = itemQuantity(next, item) + (quantity ?? 1);
+      // A negative quantity is a debit (an in-run respec); the bag never goes below zero.
+      for (const { item, quantity } of missing) next[item] = Math.max(0, itemQuantity(next, item) + (quantity ?? 1));
       await tx.set(bag, JSON.stringify(next));
       await tx.zAdd(ledger, ...missing.map(({ id }) => ({ member: id, score: 0 })));
       const result = await tx.exec(); active = false;

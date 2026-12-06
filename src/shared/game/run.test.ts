@@ -238,3 +238,19 @@ void test('Hell artifacts affect only the chosen conquest and replay the same wa
   const later = { ...fresh, stop: 2 };
   assert.deepEqual(runReducer(later, ward), runReducer(later, { type: 'chooseStop', option: 0 }));
 });
+
+void test('a run respec spends one run Tome and refunds every trait point', () => {
+  const fresh = createRun(DAY);
+  const run = { ...fresh, startingTomes: 1, character: { ...fresh.character, level: 4 } };
+  const spent = runReducer(runReducer(run, { type: 'setTraitNode', trait: 'vigor', node: 1, owned: true }), { type: 'saveTraits' });
+  assert.equal(spent.character.traits.vigor, 1);
+  const refunded = runReducer(spent, { type: 'respec', target: 'traits' });
+  assert.equal(refunded.character.traits.vigor, 0);
+  assert.equal(refunded.character.savedTraitNodes, undefined);
+  assert.deepEqual(refunded.respecs, ['traits']);
+  // The only Tome is gone, so a second respec does nothing.
+  const again = runReducer(refunded, { type: 'setTraitNode', trait: 'vigor', node: 1, owned: true });
+  assert.equal(runReducer(again, { type: 'respec', target: 'traits' }), again);
+  assert.ok(isRunAction({ type: 'respec', target: 'skills' }));
+  assert.ok(!isRunAction({ type: 'respec', target: 'gear' }));
+});

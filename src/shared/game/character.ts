@@ -279,6 +279,20 @@ export function saveTraits(character: CharacterState): CharacterState {
   return { ...character, savedTraitNodes };
 }
 
+// --- RESPEC ---
+/**
+ * Refunds every trait point and lifts the Save traits lock. Vigor HP
+ * already credited stays credited (highestVigor), so re-spending Vigor
+ * cannot raise max HP twice.
+ */
+export function respecTraits(character: CharacterState): CharacterState {
+  const { savedTraitNodes: _lock, traitNodes: _nodes, traitPaths: _paths, ...rest } = character;
+  return { ...rest, highestVigor: character.highestVigor ?? character.traits.vigor, traits: createCharacter().traits };
+}
+
+/** Refunds every skill point (the tree is bought again from scratch). */
+export const respecSkills = (character: CharacterState): CharacterState => ({ ...character, skillPicks: [] });
+
 /** Keeps only saved (locked) nodes the restored character still owns. */
 function restoreSavedTraitNodes(saved: unknown, traits: Traits, owned: TraitNodes): TraitNodes | undefined {
   if (!saved || typeof saved !== 'object') return undefined;

@@ -6,7 +6,7 @@
 import { stockTrainingInventory } from '../../shared/game/trainingJewelry';
 import { useCallback, useEffect, useReducer } from 'react';
 import {
-  LEVEL_CAP, createCharacter,
+  LEVEL_CAP, respecTraits,
   restoreCharacter, syncCharacterCombat, type CharacterState,
 } from '../../shared/game/character';
 import { applyCharacterAction, type RunAction } from '../../shared/game/run';
@@ -149,8 +149,7 @@ const reduce = (state: SandboxState, event: SandboxEvent): SandboxState => {
   }
   const credited = character.highestVigor ?? character.traits.vigor;
   if (event.type === 'respec') {
-    const { savedTraitNodes: _lifted, ...unlocked } = character; // A respec also lifts the Save traits lock.
-    const next = { ...unlocked, highestVigor: credited, traits: createCharacter().traits, traitNodes: {} };
+    const next = respecTraits(character); // A respec also lifts the Save traits lock.
     return { ...state, character: next, combat: state.combat && syncCharacterCombat(state.combat, next, credited, undefined, character.highestVigorHp) };
   }
   const { action } = event;

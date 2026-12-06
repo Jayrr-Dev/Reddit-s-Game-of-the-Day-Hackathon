@@ -1,6 +1,6 @@
 import { getCard, type CardId } from './cards.ts';
 import { TOME_SHOPS_CONQUEST_VERSION } from './conquestAreas.ts';
-import { RESPEC_ITEM } from './items.ts';
+import { runTomesGained } from './runTomes.ts';
 import type { RunState } from './run.ts';
 import { ENVY_TOME_REQUIREMENT, SIN_QUEST_DRAFTS } from './sinQuests.ts';
 
@@ -33,9 +33,7 @@ export function envyQuestVisit(run: RunState): EnvyVisit | undefined {
     if (envyQuestCount(run) >= 2) return { kind: 'turnIn', visit };
     return;
   }
-  const tomes = (run.startingTomes ?? 0) + (run.worldShopPurchases ?? []).filter(id => id === RESPEC_ITEM).length +
-    (run.storyCurioWorldItems ?? []).reduce((sum, find) => sum + (find.item === RESPEC_ITEM ? find.quantity : 0), 0);
-  if (tomes >= ENVY_TOME_REQUIREMENT) return { kind: 'offer', visit };
+  if (runTomesGained(run) >= ENVY_TOME_REQUIREMENT) return { kind: 'offer', visit };
 }
 
 /** Replay-validated acceptance, dismissal, or one-time card grant. */
