@@ -634,6 +634,8 @@ export type HeroEffect =
        * own affliction effects join these (see foldPerHitAfflictions).
        */
       perHit?: readonly HeroHitProc[];
+      /** Recover up to this much HP per hit, limited to the target's actual HP loss. */
+      drain?: number;
     }
   | { kind: 'hex'; amount: number }
   | { kind: 'poison'; amount: number }
@@ -652,6 +654,8 @@ export type HeroEffect =
   | { kind: 'stagSpendArmor' }
   | { kind: 'absorbPain' }
   | { kind: 'stoneSleep'; currentHpFraction: number; pulses: number }
+  /** Heals this hero at the start of each of its next enemy phases, not on cast. */
+  | { kind: 'regenerate'; amount: number; turns: number }
   | { kind: 'brace'; amount: number }
   | { kind: 'inertiaGather' }
   | { kind: 'inertiaShatter'; burnPercent: number; knockback: number }
@@ -817,6 +821,7 @@ export type HeroUnit = Combatant & {
   /** Hell’s Domain applications in this fight. */
   hellsDomainBurn?: number;
   ruthlessSunWardSize?: number;
+  regeneration?: { amount: number; remaining: number };
   stoneSleep?: { remaining: number } & (
     { currentHpFraction: number; maxHpFraction?: never } |
     { currentHpFraction?: never; maxHpFraction: number }); // Legacy active effects in saved battles.

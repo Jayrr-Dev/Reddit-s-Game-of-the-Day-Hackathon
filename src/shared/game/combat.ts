@@ -1,6 +1,7 @@
 import { isSiegeHero } from './siegePullRules.ts';
 import { approvedSignatureMove, cannonBacklashDamage, isNextToCannon } from './existingSignatureCombos.ts';
 import { aldricDamageFactor, AZHAR_MIRAGE_CHANCE, BOMBARD_ROOTED_HEAL, isGlared, rosterAllyAlive, rosterVillainLine, tickRosterBurn, totalityBonus, TREBUCHET_SHATTER_FACTOR, TREBUCHET_SHATTER_THRESHOLD } from './newRosterComboEffects.ts';
+import { YULAEL_BOSS_ID } from './angelknightYulael.ts';
 import { ironMightPercent, legacyStagWindup, stagIronAvalancheMove, stagLockMove, STAG_ANTLER_CHARGE, STAG_CLAMP, stagClampMove, STAG_IRON_AVALANCHE_HP, STAG_LOCK, STAG_SLAM, STAG_SWEEP, STAG_WINDUP, WINTERFALL_BOSS_ID } from './winterfallStag.ts';
 import { advanceStoryCurioMovementWindow, storyCurioModifierPercent, storyCurioOpeningRushAmount, type StoryCurioMovementWindow } from './storyCurioTimedModifiers.ts';
 import type { LegendaryGiftToll } from './hellArtifacts.ts';
@@ -545,6 +546,11 @@ const plannedHeroMoveInFormation = (
   const definition = getHero(unit.heroId);
   const liveMoves = movesForHeroPhase(unit, definition);
   if (liveMoves.length === 0) return null;
+  if (unit.heroId === YULAEL_BOSS_ID) {
+    const index = unit.moveIndex;
+    const move = liveMoves[index % liveMoves.length]!;
+    return { index, move: canMakeMove(move, unit, heroes) ? move : { ...move, effects: [] } };
+  }
   if (unit.heroId === WINTERFALL_BOSS_ID) {
     // This boss always keeps its beats. Backing away can make the swing
     // miss, but it never turns a missed finisher into another charge.
@@ -735,7 +741,7 @@ export const isSoaring = (heroMove: HeroMove): boolean =>
 
 /** A one-turn windup or flight leaves the rest of the enemy's actions for later. */
 const endsHeroActions = (move: HeroMove, actor: HeroUnit): boolean =>
-  !!move.signatureCombo || !!move.bowlingCombo || !!move.colossusCombo || isSoaring(move) || (actor.boltReloadPending && move.name === 'Reload') ||
+  !!move.signatureCombo || !!move.bowlingCombo || !!move.colossusCombo || (actor.heroId !== YULAEL_BOSS_ID && isSoaring(move)) || (actor.boltReloadPending && move.name === 'Reload') ||
   move.effects.some(effect => effect.kind === 'raptureWindup' || effect.kind === 'demonBarrier' || effect.kind === 'ruthlessSun' || effect.kind === 'inertiaGather' || effect.kind === 'inertiaShatter' || effect.kind === 'absorbPain' || spendsBolt(actor, effect));
 
 /** Moves a hero with Vigor makes each heroes' turn. */
@@ -750,9 +756,9 @@ export const passivesOf = (
   return isLongRangeOn() && usesSniperTactics(unit, hero) && !traits.includes('longRange') ? [...traits, 'longRange'] : traits;
 };
 
-/** How many moves a hero makes each heroes' turn: 2 with Vigor, else 1. */
+/** How many moves a hero makes each enemy turn, including Yulael's fast three-beat sets. */
 export const actionsOf = (unit: Pick<HeroUnit, 'heroId'>): number =>
-  passivesOf(unit).includes('vigor') ? VIGOR_ACTIONS : 1;
+  unit.heroId === YULAEL_BOSS_ID ? 3 : passivesOf(unit).includes('vigor') ? VIGOR_ACTIONS : 1;
 
 /**
  * Every move a hero will make this turn, in order: its next
@@ -773,6 +779,7 @@ export const plannedHeroMoves = (
     if (!next) break;
     planned.push(next);
     if (endsHeroActions(next.move, cursor)) break;
+    if (cursor.heroId === YULAEL_BOSS_ID) cursor = withAloft(cursor, isSoaring(next.move) ? ALOFT_HORIZON_LEVEL : 0);
     cursor = { ...cursor, moveIndex: next.index + 1 };
   }
   return planned;
@@ -3970,7 +3977,7 @@ export function heroSupportOutput(unit: HeroUnit, effect: HeroEffect) {
     case 'guard':
       return heroOutput(unit, effect.maxHpFraction === undefined
         ? scaleByMight(effect.amount, unit.might) : Math.round(unit.maxHp * effect.maxHpFraction));
-    case 'heal':
+    case 'heal': case 'regenerate':
       return heroOutput(unit, scaleByMight(effect.amount, unit.might));
     case 'weaken': case 'malaise': case 'pin': case 'scramble': case 'fatigue': case 'wrath': case 'might': case 'cloak': case 'brace': case 'armor':
       return heroOutput(unit, effect.amount);
@@ -4087,6 +4094,10 @@ const applyHeroEffect = (
         state.heroes.filter(unit => unit.hp > 0 && !unit.isFieldObject).map(unit => unit.uid),
         (unit) => unit.statuses.might < power ? addStatus(unit, 'might', power - unit.statuses.might) : unit
       );
+    case 'regenerate':
+      return power > 0 && effect.turns > 0
+        ? updateHeroes(state, [actor.uid], unit => ({ ...unit, regeneration: { amount: power, remaining: effect.turns } }))
+        : state;
     case 'heal':
       return updateHeroes(
         state,
@@ -4439,6 +4450,12 @@ const heroShoots = (
           struck
         )
       : struck;
+    if (hasLanded && effect.drain) {
+      const hpLost = Math.max(0, ready.player.hp - struck.player.hp);
+      const { amount } = heroOutput(actor, scaleByMight(effect.drain, actor.might));
+      if (hpLost > 0 && amount > 0) current = updateHeroes(current, [actor.uid], unit =>
+        unit.hp > 0 ? heal(unit, Math.min(hpLost, amount)) : unit);
+    }
     if (!ready.player.legacyCombatSkills && hasLanded && effect.weapon === 'sharp' && struck.player.damageTaken > ready.player.damageTaken) {
       const { amount } = heroOutput(actor, 1);
       if (amount > 0) current = { ...current, player: addStatus(current.player, 'bleed', amount) };
@@ -5093,8 +5110,13 @@ const prepareSummonTurn = (state: CombatState) => {
         ...addFixedGuard(rest, Math.round(rest.hp * (stoneSleep.currentHpFraction ?? stoneSleep.maxHpFraction))),
         ...(stoneSleep.remaining > 1 && { stoneSleep: { ...stoneSleep, remaining: stoneSleep.remaining - 1 } }),
       } : rest;
-      return unit.statuses.protection === TIERED_MAX_TIER && !active.statuses.protection
-        ? applyMalaise(active) : active;
+      const { regeneration, ...withoutRegeneration } = active;
+      const restored = regeneration && active.hp > 0 && !active.inReserve ? {
+        ...heal(withoutRegeneration, regeneration.amount),
+        ...(regeneration.remaining > 1 && { regeneration: { ...regeneration, remaining: regeneration.remaining - 1 } }),
+      } : active;
+      return unit.statuses.protection === TIERED_MAX_TIER && !restored.statuses.protection
+        ? applyMalaise(restored) : restored;
     }),
   };
   const canAct = !isDefeated(closed.player);

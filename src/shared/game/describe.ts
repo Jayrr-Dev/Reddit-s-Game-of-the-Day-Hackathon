@@ -2,6 +2,7 @@ import { newRosterTraitNote } from './newRosterComboEffects.ts';
 import { approvedRosterWindup, isApprovedRosterReload } from './approvedRoster.ts';
 import { documentedSignatureMoves } from './existingSignatureCombos.ts';
 import { IRON_MIGHT_NAME, IRON_MIGHT_PER_ARMOR } from './winterfallStag.ts';
+import { YULAEL_BOSS_ID, YULAEL_WARD, YULAEL_VERDICT } from './angelknightYulael.ts';
 import { stagIronAvalancheMove, stagLockMove, STAG_CLAMP, stagClampMove, STAG_IRON_AVALANCHE, STAG_LOCK, STAG_SLAM, STAG_SWEEP, STAG_WINDUP, WINTERFALL_BOSS_ID } from './winterfallStag.ts';
 import { HELLS_DOMAIN, HELLS_DOMAIN_START_BURN, RUTHLESS_SUN, ruthlessSunBurn } from './kemor.ts';
 import { tunedMoves, tunedRegionFor } from './regionalEncounterBalance.ts';
@@ -1970,6 +1971,9 @@ const describeHeroEffect = (
         text: `${allTag(effect.who)}+${power}`,
         label: `Wrath +${power}${toWhom(effect.who)}`,
       };
+    case 'regenerate':
+      return { kind: 'heal', text: String(power), showValue: true,
+        label: 'Regeneration: heals ' + power + ' HP at the start of his next ' + effect.turns + ' turns. No heal on cast.' };
     case 'heal': {
       const amount = power;
       return {
@@ -2142,7 +2146,11 @@ const describeMove = (
         ? [{ kind: 'hold' as const, text: '', label: 'Guard equals 8 + twice current effective Armor before repairs. Readies Antler Clamp next turn.' + (unit.legacyStagArmorBreak || unit.legacyArmorBreak ? ' Break his Armor to stun him and cancel it.' : '') }] : []),
       ...(unit.heroId === WINTERFALL_BOSS_ID && heroMove.name === STAG_CLAMP && heroMove.effects.length > 0
         ? [{ kind: 'hold' as const, text: '', label: unit.legacyArmorBreak ? 'Follow-up from Lock the Plates. Pins on hit; move out of melee range to avoid it.' : 'Follow-up from Lock the Plates. Pins and applies Frost equal to current effective Armor on hit; move out of melee range to avoid it.' }] : []),
-      ...(unit.heroId === WINTERFALL_BOSS_ID && heroMove.name === STAG_WINDUP
+      ...(unit.heroId === YULAEL_BOSS_ID && heroMove.name === YULAEL_WARD
+      ? [{ kind: 'hold' as const, text: '', label: 'Starfall Verdict next turn. Backstep out of melee range to avoid it.' }] : []),
+      ...(unit.heroId === YULAEL_BOSS_ID && !heroMove.effects.length
+        ? [{ kind: 'hold' as const, text: '', label: heroMove.name === YULAEL_VERDICT ? 'You moved out of range of the verdict.' : 'Out of reach.' }] : []),
+    ...(unit.heroId === WINTERFALL_BOSS_ID && heroMove.name === STAG_WINDUP
         ? [{ kind: 'hold' as const, text: '', label: 'Avalanche Slam next turn. Move out of melee range to avoid it.' }] : []),
       ...(unit.heroId === WINTERFALL_BOSS_ID && heroMove.effects.length === 0
         ? [{ kind: 'hold' as const, text: '', label: (heroMove.name === STAG_SLAM || heroMove.name === STAG_IRON_AVALANCHE) ? 'You escaped the slam.' : 'Out of reach.' }] : []),
@@ -2152,6 +2160,11 @@ const describeMove = (
       .flatMap((effect) => heroMove.name === RUTHLESS_SUN && effect.kind === 'burn' ? [] : [
         markDisruptedIntent(describeHeroEffect(unit, effect.kind === 'attack' && heroMove.element ? { ...effect, element: heroMove.element } : effect, debuffBonus, player), heroSupportOutput(unit, effect)),
         ...perHitIntents(unit, effect),
+        ...(effect.kind === 'attack' && effect.drain ? [((): Intent => {
+          const limit = heroSupportOutput(unit, { kind: 'heal', who: 'self', amount: effect.drain })?.amount ?? 0;
+          return { kind: 'heal', text: String(limit), showValue: true,
+            label: 'Drain: heals up to ' + limit + ' HP per hit, limited by actual HP damage. Guard and misses cannot heal him.' };
+        })()] : []),
       ])
       .map((intent) => ({
         ...intent,

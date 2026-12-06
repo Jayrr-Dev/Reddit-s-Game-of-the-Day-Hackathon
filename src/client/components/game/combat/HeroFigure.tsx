@@ -68,6 +68,7 @@ import { DwarfCannonMuzzle } from './DwarfCannonMuzzle';
 import { PaintedRegionalPose } from './PaintedRegionalPose';
 import { glacierClipOf } from './glacierClips';
 import { HeroOfTheNorthPose } from './HeroOfTheNorthPose';
+import yulaelFlightAtlas from '../../../assets/heroes/regions/angelknight-yulael-flight.webp';
 import wyvernFlightAtlas from '../../../assets/heroes/regions/wyvern-flight-atlas.webp';
 
 // --- TYPES ---
@@ -1632,6 +1633,15 @@ const LegacyFigure = (props: HeroFigureProps & { heroId: LegacyHeroId }) => {
 const RegionalSprite = ({ src, props }: { src: string; props: HeroFigureProps }) => {
   const [failed, setFailed] = useState(false);
   if (failed) return <LegacyFigure {...props} heroId={heroVisualTemplateOf(props.heroId)} />;
+  if (props.heroId === 'angelknightYulael') return (
+    <div className="regional-figure" data-regional-sprite={props.heroId}>
+      {/* Keep the atlas resident so the first Ascent never flashes the fallback. */}
+      <div data-yulael-flight="" hidden={!props.aloft} aria-hidden="true" style={{ backgroundImage: 'url("' + yulaelFlightAtlas + '")' }} />
+      <img hidden={props.aloft} aria-hidden="true" alt="" className="pointer-events-none size-full select-none object-contain object-bottom"
+        draggable={false} src={src} onError={() => setFailed(true)} />
+      {props.action && <RegionalAttack key={props.action.moveName} action={props.action} weapon={heroWeaponOf(props.heroId)} />}
+    </div>
+  );
   const rosterClip = rosterPosesOf(props.heroId);
   if (rosterClip) return (
     <div className="regional-figure" data-regional-sprite={props.heroId}>
