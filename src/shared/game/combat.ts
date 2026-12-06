@@ -60,6 +60,7 @@ import {
   isAloft,
   isAnchored,
   isCellOpen,
+  isObstacle,
   isPinned,
   heroesPiercedPast,
   isSelfEffect,
@@ -67,6 +68,7 @@ import {
   summonSeats,
 } from './battlefield.ts';
 import { bossBoonNeedsTarget, bossHpPayment } from './bossEquipment.ts';
+import { withRegionObstacleHp } from './obstacles.ts';
 import { bossCardProcs } from './bossEquipmentRules.ts';
 import { equipmentValue, breakEquipment } from './equipmentCatalog.ts';
 import { equipmentReady, spendEquipmentRule, equipmentDamageBonus, equipmentOpeningDamageBonus, equipmentEffect, equipmentEffects, recordEquipmentPlay, equipmentSignatureKinds, equipmentDirectPercent } from './equipmentRules.ts';
@@ -398,7 +400,7 @@ export const startCombat = (setup: CombatSetup): CombatState => {
     player: { ...createCombatant(setup.hp, setup.maxHp), ...(equipmentValue(setup.equipment, 'combatHealingReductionPercent') && { combatHealingScope: true as const }), ...(setup.worldCursePreviousWave?.player.eclipseShellSpent && { eclipseShellSpent: true as const }), ...(setup.worldCursePreviousWave?.player.crucibleMittSpent && { crucibleMittSpent: true as const }), ...((setup.storyCurioRevive || setup.storyCurioGuardReviveSource) && { storyCurioRevive: 'armed' as const }), ...(setup.storyCurioGuardReviveSource && { storyCurioGuardReviveSource: setup.storyCurioGuardReviveSource }), ...(setup.storyCurioScornRanks && { storyCurioScornRanks: setup.storyCurioScornRanks }), ...(setup.storyCurioFight && { storyCurioFight: setup.storyCurioFight }), ...(equipmentUsesCard && { equipmentUsesCard, equipmentUsesCopy }), ...(stats && { borrowedStats: stats }), ...(rules && { worldCurse: rules }), ...(setup.storyCurioRelics?.length && { storyCurioRelics: setup.storyCurioRelics }), ...(setup.worldCursePreviousWave?.player.unnamedRingSpent && { unnamedRingSpent: true as const }), ...(penumbraSpent && { penumbraSpent: true as const }), ...(setup.worldCursePreviousWave?.player.censerOfPassageSpent && { censerOfPassageSpent: true as const }), ...(setup.worldCursePreviousWave?.player.coalOathSpent && { coalOathSpent: true as const }), ...(setup.worldCursePreviousWave?.player.faultlineCrownSpent && { faultlineCrownSpent: true as const }), ...(setup.worldCursePreviousWave?.player.sunclayGuardSpent && { sunclayGuardSpent: true as const }), ...(previous?.player.worldCurseSavedLife && { worldCurseSavedLife: true as const }), highestEquipmentHpBonus: equipmentValue(setup.equipment, 'maxHp'), ...(setup.legacyCombatSkills && { legacyCombatSkills: true }), ...(setup.legacyArcaneFocus && { legacyArcaneFocus: true }), ...(setup.legacyElementalScaling && { legacyElementalScaling: true }), ...(setup.legacyTraitLayout && { legacyTraitLayout: true }), ...(setup.legacyChargeMomentum && { legacyChargeMomentum: true }), ...(setup.legacyEnergyAccuracy && { legacyEnergyAccuracy: true }), ...(setup.legacyStoryPolish && { legacyStoryPolish: true }), ...(setup.runWideUses && { runWideUses: true }), ...(setup.legacyRangeRules && { legacyRangeRules: true }), ...(setup.legacyBaseDraw && { legacyBaseDraw: true }), ...(setup.legacyRetainNodes && { legacyRetainNodes: true }), ...(setup.legacyEnduranceDraw && { legacyEnduranceDraw: true }), ...(setup.balancedTraitBoard && { balancedTraitBoard: true }), ...(setup.arcaneCharge && { arcaneCharge: true }), ...(setup.edgeArms && { edgeArms: true }), ...(setup.specificArms && { specificArms: true }), ...(setup.legacyPerHitBleed && { legacyPerHitBleed: true }), ...(setup.legacyFrostPenalty && { legacyFrostPenalty: true }), ...(setup.legacyFrostSummons && { legacyFrostSummons: true }), ...(setup.legacyIceSummonScaling && { legacyIceSummonScaling: true }), ...(setup.legacyIceSummonDurability && { legacyIceSummonDurability: true }), equipment: setup.equipment ?? starterEquipment(), ...(setup.traits && { traits: setup.traits }), ...(setup.traitNodes && { traitNodes: setup.traitNodes }), ...(setup.skillPicks && { skillPicks: setup.skillPicks }) },
     heroes: formUp(
       setup.heroIds.map((id, index) =>
-        assignRangedHome({ ...(setup.legacyFrostPenalty && { legacyFrostPenalty: true as const }), ...createHeroUnit(id, index + 1, setup.might, false, setup.legacyInquisitor, setup.legacyFormation, setup.legacyUnitStats, setup.tunedRegion), ...(setup.regionalMoveRegion !== undefined && { regionalMoveRegion: setup.regionalMoveRegion }),
+        assignRangedHome({ ...(setup.legacyFrostPenalty && { legacyFrostPenalty: true as const }), ...withRegionObstacleHp(createHeroUnit(id, index + 1, setup.might, false, setup.legacyInquisitor, setup.legacyFormation, setup.legacyUnitStats, setup.tunedRegion), setup.regionalMoveRegion), ...(setup.regionalMoveRegion !== undefined && { regionalMoveRegion: setup.regionalMoveRegion }),
           ...(setup.mountedTactics && { mountedTactics: true as const }), ...(setup.boltReloads && { boltReloads: true as const }), ...(setup.trainingSniper && getHero(id).archetype === 'sniper' && { trainingSniper: true as const }) }, setup.seed)
       ),
       setup.formation,
@@ -1181,12 +1183,18 @@ export const removeFallen = (state: CombatState): CombatState => {
     }
     if (phased !== unit) phases[index] = definition.secondPhase?.row ? takePhaseSeat(fieldWithObjects({ ...state, heroes: phases }), phased) : phased;
   });
-  const standing = withoutOrphans(phases.filter(unit => !isDefeated(unit) && (!unit.taxiarchStar ||
+  const survivors = withoutOrphans(phases.filter(unit => !isDefeated(unit) && (!unit.taxiarchStar ||
     phases.some(owner => owner.uid === unit.taxiarchStar?.ownerUid && owner.hp > 0))));
-  const departed = phases.filter(unit => !standing.includes(unit));
+  // ABANDONED OBSTACLES: with no defender left behind them, Walls, Gates and
+  // Blockages crumble, so the fight ends instead of waiting on rubble.
+  const abandoned = survivors.length > 0 && survivors.every(isObstacle);
+  const standing = abandoned ? [] : survivors;
+  const departed = phases.filter(unit => !standing.includes(unit)).map(unit => abandoned && isObstacle(unit) ? { ...unit, hp: 0 } : unit);
   const fallen = departed.filter(unit => !unit.taxiarchStar && !getHero(unit.heroId).survivesDefeat);
+  // A broken obstacle drops rubble, not a body: it never counts as a kill.
+  const slainNow = fallen.filter(unit => !isObstacle(unit)).length;
   const killEnergy = state.player.worldCurse?.killEnergy;
-  if (fallen.length > 0 && killEnergy && !state.worldCurseFlags?.kill && state.player.hp > 0) {
+  if (slainNow > 0 && killEnergy && !state.worldCurseFlags?.kill && state.player.hp > 0) {
     state = gainEnergy({ ...state, worldCurseFlags: { ...state.worldCurseFlags, kill: true } }, killEnergy, combatantBonuses(state.player).maxEnergy);
   }
   const { heavenGates, apostlesGate, ...withoutGates } = state;
@@ -1197,8 +1205,8 @@ export const removeFallen = (state: CombatState): CombatState => {
         ...(heavenGates && standing.some(unit => unit.uid === heavenGates.actorUid) && { heavenGates }),
         ...(apostlesGate && standing.some(unit => unit.uid === apostlesGate.actorUid) && { apostlesGate }),
         heroes: standing,
-        slain: state.slain + fallen.length,
-        killsThisTurn: (state.killsThisTurn ?? 0) + fallen.length,
+        slain: state.slain + slainNow,
+        killsThisTurn: (state.killsThisTurn ?? 0) + slainNow,
         fallen: [...state.fallen, ...fallen],
       };
 };
@@ -5008,7 +5016,7 @@ const resolveTurnSteps = (raw: CombatState, forecast = false): TurnStep[] => {
     if (combatOutcome(current) !== 'ongoing') return steps;
   }
   const holdFormation = new Set<number>();
-  for (const { uid, heroId } of heroTurnOrder(discarded.heroes.filter(hero => !hero.taxiarchStar))) {
+  for (const { uid, heroId } of heroTurnOrder(discarded.heroes.filter(hero => !hero.taxiarchStar && !isObstacle(hero)))) {
     if (heroId === 'kemor' && current.heroes.some(unit => unit.uid === uid && unit.ruthlessSun === 3)) {
       const over = current.heroes.find(unit => unit.uid === uid);
       // Resume his normal footprint in the Midline if the player never closed the gap.

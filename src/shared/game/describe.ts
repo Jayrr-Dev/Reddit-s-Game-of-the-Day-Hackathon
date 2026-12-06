@@ -35,7 +35,7 @@ import {
   totalAfflictionStacks,
   cardDamageWithGuard,
 } from './combatant.ts';
-import { foldPerHitAfflictions, getHero, heroWeaponOf, rangedProjectileOf, type HeroId } from './heroes.ts';
+import { foldPerHitAfflictions, getHero, OBSTACLE_IDLE_NAME, heroWeaponOf, rangedProjectileOf, type HeroId } from './heroes.ts';
 import { APOSTLES_GATE_COUNT, APOSTLES_GATE_VOLLEYS, APOSTLES_SPEARS_PER_VOLLEY, APOSTLES_SPEAR_DAMAGE, HEAVEN_GATES_BURN_PER_HIT, HEAVEN_GATES_SIGIL_COUNT, HEAVEN_GATES_PROJECTILE_COUNT, HEAVEN_GATES_DELAY, HEAVEN_GATES_MAX_DAMAGE, HEAVEN_GATES_MIN_DAMAGE } from './heavenGates.ts';
 import { cardHasKeyword, foldImbuedDamage, guardApplications, imbuedEffects, imbueDamageTrade, imbuedDirectDamage, piercingCountOf } from './imbue.ts';
 import {
@@ -543,6 +543,10 @@ export const PASSIVE_INFO: Record<PassiveId, StatusInfo> = {
   anchored: {
     label: 'Anchored',
     description: 'Cannot be Moved',
+  },
+  obstacle: {
+    label: 'Obstacle',
+    description: 'Never acts. **Melee** and **Range** cannot target the units behind it.',
   },
 };
 
@@ -1794,6 +1798,7 @@ export type IntentKind =
   | 'knockBack'
   | 'retreatSelf'
   | 'reload'
+  | 'hold'
   | 'advance';
 
 /** The intent chip for each way a hero attack can land. */
@@ -2089,6 +2094,8 @@ const describeMove = (
   intents: [
     ...(heroMove.name === 'Reload' && !heroMove.effects.some(effect => effect.kind === 'attack')
       ? [{ kind: 'reload' as const, text: '', label: 'Reloading. No attack this turn.' }] : []),
+    ...(heroMove.name === OBSTACLE_IDLE_NAME && heroMove.effects.length === 0
+      ? [{ kind: 'hold' as const, text: '', label: 'An obstacle. It never acts, it only shelters the units behind it.' }] : []),
     ...foldPerHitAfflictions(heroMove.effects)
     .flatMap((effect) => heroMove.name === RUTHLESS_SUN && effect.kind === 'burn' ? [] : [
       markDisruptedIntent(describeHeroEffect(unit, effect.kind === 'attack' && heroMove.element ? { ...effect, element: heroMove.element } : effect, debuffBonus, player), heroSupportOutput(unit, effect)),

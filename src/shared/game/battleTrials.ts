@@ -10,6 +10,8 @@ import {
   CHALLENGE_OFFICER_SUPPORT_WEIGHTS, CITY_TRIAL_PERCENT, CITY_TRIALS_CONQUEST_VERSION, SIEGE_COMMAND_CONQUEST_VERSION, SIEGE_ELITE_WAVE, SIEGE_ENGINE_CONQUEST_VERSION, SIEGE_SECOND_OFFICER_PERCENT, TRIAL_COMMANDER_SUPPORT, type BattleTrial,
 } from '../constants/battleTrials.ts';
 import { REGIONAL_LINEUPS, regionalWave, type AreaBattle, type Wave } from './conquestAreas.ts';
+import { CITY_OBSTACLES_CONQUEST_VERSION } from '../constants/cityObstacles.ts';
+import { withCityObstacles } from './obstacles.ts';
 import { getHero, REGIONAL_UNIT_IDS, type HeroId } from './heroes.ts';
 import { regionIndexOf, stopSeed } from './kingdom.ts';
 import { pickRegionalScenario, type RegionalScenarioTier } from './regionalScenarios.ts';
@@ -153,6 +155,8 @@ export function buildTrialBattle(trial: BattleTrial, stop: number, rng: RngState
 // --- LANE ROLL ---
 /** Offset so the type roll never reuses the draws that built the Skirmish. */
 const TRIAL_ROLL_OFFSET = 7_368_787;
+/** Offset so the obstacle roll never reuses the trial's draws. */
+const OBSTACLE_ROLL_OFFSET = 4_211_903;
 
 /** A city fight's trial: always one, weighted toward the bigger ones. */
 function cityTrialOf(rng: RngState): BattleTrial {
@@ -165,7 +169,11 @@ const isCityTrialRun = (city: boolean, version: number) => city && version >= CI
 
 /** A side fight after the first area: a seeded Challenge, Gauntlet or Siege, else the given Skirmish. Cities from v96 always roll a stronger trial. */
 export function sideFight(stop: number, version: number, rng: RngState, skirmish: () => AreaBattle, city = false): AreaBattle {
-  if (isCityTrialRun(city, version)) return buildTrialBattle(cityTrialOf(rng + TRIAL_ROLL_OFFSET), stop, rng, version, true);
+  if (isCityTrialRun(city, version)) {
+    const fight = buildTrialBattle(cityTrialOf(rng + TRIAL_ROLL_OFFSET), stop, rng, version, true);
+    // CITY OBSTACLES (v97): Walls, Gates and Blockages guard city fights.
+    return version >= CITY_OBSTACLES_CONQUEST_VERSION ? withCityObstacles(fight, rng + OBSTACLE_ROLL_OFFSET, regionIndexOf(stop)) : fight;
+  }
   const trial = laneTrialOf(stop, version, rng + TRIAL_ROLL_OFFSET);
   return trial ? buildTrialBattle(trial, stop, rng, version) : skirmish();
 }

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { isCityObstacleId } from '../game/obstacles.ts';
 import test from 'node:test';
 import { campaignPreviewsOf } from '../game/campaignUnitPreview.ts';
 import { getHero, HEROES, type HeroId } from '../game/heroes.ts';
@@ -29,7 +30,8 @@ void test('Armor and standing out of Melee reach both add toughness', () => {
 void test('Every unit gets a finite, positive power and overrides change it', () => {
   const powers = allUnitPowers(CONFIG);
   assert.equal(powers.length, Object.keys(HEROES).length);
-  for (const unit of powers) assert.ok(Number.isFinite(unit.power) && unit.power > 0, unit.id);
+  // Obstacles never act, so they have no threat: they only add toughness to a wave.
+  for (const unit of powers) assert.ok(Number.isFinite(unit.power) && (unit.power > 0 || isCityObstacleId(unit.id)), unit.id);
   const tougherVillain = withOverride(CONFIG, 'curve.energyValue', 16);
   assert.ok(unitPower(tougherVillain, 'squire').power < unitPower(CONFIG, 'squire').power);
 });

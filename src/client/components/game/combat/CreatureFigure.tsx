@@ -58,6 +58,9 @@ import alphaPlasmaArt from '../../../assets/heroes/archangels/alpha-plasma.webp'
 import omegaPlasmaArt from '../../../assets/heroes/archangels/omega-plasma.webp';
 import { AngelAssassinRigFigure } from './AngelAssassinRigFigure';
 import ballistaArt from '../../../assets/heroes/ballista.webp';
+import cityGateArt from '../../../assets/heroes/city-gate.webp';
+import cityBlockageArt from '../../../assets/heroes/city-blockage.webp';
+import cityWallArt from '../../../assets/heroes/city-wall.webp';
 import type {
   CreatureId,
   HeroAction,
@@ -678,6 +681,24 @@ const Ballista = () => {
   );
 };
 
+// --- CITY OBSTACLES ---
+/** How many cells wide an obstacle is drawn: a touch wider than its cell, so rows of them read as a barrier. */
+const OBSTACLE_DRAW_SPAN = 1.4;
+/** Each obstacle's art and its width / height, to stand it on the ground. */
+const OBSTACLE_ART = {
+  gate: { href: cityGateArt, aspect: 420 / 390 },
+  blockage: { href: cityBlockageArt, aspect: 430 / 358 },
+  wall: { href: cityWallArt, aspect: 430 / 334 },
+} as const;
+
+/** A Wall, Gate or Blockage: its painted art, base on the ground, centred on its cell. */
+const CityObstacle = ({ kind }: { kind: keyof typeof OBSTACLE_ART }) => {
+  const { href, aspect } = OBSTACLE_ART[kind];
+  const width = BODY_WIDTH[1] * OBSTACLE_DRAW_SPAN;
+  const height = width / aspect;
+  return <ProgressiveSvgImage href={href} x={(BODY_WIDTH[1] - width) / 2} y={BODY_HEIGHT - height} width={width} height={height} />;
+};
+
 /** The original Penitent concept art, positioned to show its halo and keep the robe above the shadow. */
 const LightLordMori = () => (
   <g className="angel-hover" data-light-lord-mori="">
@@ -735,6 +756,9 @@ const CREATURE_DRAWINGS: Record<
   angelArcher: AngelArcher,
   grandGriffon: GrandGriffon,
   ballista: Ballista,
+  gate: () => <CityObstacle kind="gate" />,
+  blockage: () => <CityObstacle kind="blockage" />,
+  wall: () => <CityObstacle kind="wall" />,
   ivoryWerewolf: IvoryWerewolf,
   wolfCentaur: WolfCentaur,
   angelMage: AngelMage,

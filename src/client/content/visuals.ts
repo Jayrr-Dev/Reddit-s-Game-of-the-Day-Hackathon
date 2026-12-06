@@ -128,6 +128,7 @@ export const PASSIVE_LOOK: Record<PassiveId, Look & { text: string }> = {
   vigor: { glyph: 'crown', toneClass: 'text-accent', text: '×2' },
   longRange: { glyph: 'longrangeArrow', toneClass: 'text-range', text: '' },
   anchored: { glyph: 'anchor', toneClass: 'text-ink', text: '' },
+  obstacle: { glyph: 'shield', toneClass: 'text-ink', text: '' },
 };
 
 // --- HERO INTENTS ---
@@ -137,6 +138,7 @@ export const INTENT_LOOK: Record<IntentKind, Look> = {
   range: { glyph: 'bow', toneClass: 'text-range' },
   magic: { glyph: 'swirl', toneClass: 'text-magic' },
   reload: { glyph: 'march', toneClass: 'text-ink' },
+  hold: { glyph: 'shield', toneClass: 'text-ink' },
   advance: { glyph: 'march', toneClass: 'text-ink' },
   curse: { glyph: 'vomit', toneClass: 'text-hex' },
   poison: STATUS_LOOK.poison,
