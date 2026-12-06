@@ -10,6 +10,7 @@ import { endlessRewardRequest, endlessXpCapForProfile, verifiedEndlessPayout, to
 import { createHash } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { getRequestListener } from '@hono/node-server';
+import { getConnInfo } from '@hono/node-server/conninfo';
 import { Hono, type Context } from 'hono';
 import type { Plugin } from 'vite';
 import { canAccessStoryMode, DEFAULT_CONQUEST_ENABLED, isConquestFlag, isPlayerViewRequest, PLAYER_VIEW_HEADER } from '../src/shared/game/features';
@@ -32,6 +33,7 @@ import { victoryItemReceipts } from '../src/shared/game/gold';
 import { addStoryRunToLifetimeStats, countsForLifetimeStats } from '../src/shared/game/lifetimeStats';
 import { EMPTY_UNLOCKS } from '../src/shared/game/unlocks';
 import type { BuyRingResponse, RunProfile, FinishRunResponse, InitResponse, LeaderboardResponse, ProfileResponse, RingShopResponse, StartRunResponse } from '../src/shared/types/api';
+import { restoredPreviewRecovery } from '../src/shared/game/previewRunRecovery';
 import { getDailyKey } from '../src/shared/utils/dailyKey';
 
 // --- LOCAL FIXTURES ---
@@ -47,6 +49,14 @@ const SAMPLE_DAILY_RUN_BOARD = sampleBoard([31, 24, 19, 12, 9, 4]);
 const SAMPLE_STORY_BOARD = sampleBoard([4820, 3610, 2250]);
 const BRANCH_RUN_PREFIX = 'local-tactics-v52:';
 const PRE_REGIONAL_MOVES_RUN_PREFIX = 'local-tactics-v21:';
+const isLoopback = (host: string | undefined) => host === 'localhost' || host === '127.0.0.1' ||
+  host === '::1' || host === '[::1]' || host === '::ffff:127.0.0.1';
+const localhostRequest = (c: Context) => {
+  const url = new URL(c.req.url);
+  const origin = c.req.header('origin');
+  return isLoopback(url.hostname) && isLoopback(getConnInfo(c).remote.address) &&
+    (!origin || origin === url.origin);
+};
 const actionDigest = (actions: readonly RunAction[]) => createHash('sha256').update(JSON.stringify(actions)).digest('hex');
 
 /** Serve an isolated test profile while keeping production Devvit routes out of the preview. */
@@ -80,6 +90,7 @@ export function localPreview(): Plugin {
   const hexBoxApprovals = new Map<string, HexBoxApproval>();
   const worldPrizes = new Set<string>();
   const finishedRuns = new Set<string>();
+  const restoredRecoveryReceipts = new Set<string>();
   const countedLifetimeRuns = new Set<string>();
   let localGold = 1000 + fixtureSpend;
   const endlessRuns = new Map<string, EndlessRewardStart>();
@@ -351,8 +362,23 @@ export function localPreview(): Plugin {
     const actions = log?.actions ?? [];
     if (!hexBoxLogAllowed(actions, hexBoxApprovals.get(runId), actionDigest, true))
       return c.json({ status: 'error', message: 'Invalid sealed-card play log.' }, 400);
-    const run = localRun(runId, actions);
     const baseline = localBaselines.get(runId);
+    if (!baseline && log && data && typeof data === 'object' && 'localRecovery' in data && localhostRequest(c)) {
+      const restored = restoredPreviewRecovery(day, runId, data.localRecovery, actions);
+      if (restored) {
+        const { run, receipt, deck } = restored;
+        const result = prepareBossRecovery(wallet, receipt, deck, crypto.randomUUID(), true);
+        wallet = result.next ?? wallet;
+        if (result.offer) restoredRecoveryReceipts.add(receipt);
+        return c.json<FinishRunResponse>({
+          type: 'runFinish',
+          ...(result.offer && { bossRecovery: result.offer }),
+          score: computeScore(run.stats), stats: run.stats, isRanked: false,
+          bestScoreToday: null, rank: null, streak: STREAK,
+        });
+      }
+    }
+    const run = localRun(runId, actions);
     creditWorldItems(runId, run);
     const { stats } = run;
     const receipt = runId.slice(runId.indexOf(':') + 1);
@@ -388,7 +414,8 @@ export function localPreview(): Plugin {
   });
   api.post('/run/recovery', async c => {
     const selection = bossRecoveryRequest(await c.req.json().catch(() => null));
-    if (!selection) return c.json({ status: 'error', message: 'Invalid Album selection.' }, 400);
+    if (!selection || (restoredRecoveryReceipts.has(selection.runId) && !localhostRequest(c)))
+      return c.json({ status: 'error', message: 'Invalid Album selection.' }, 400);
     const result = selectBossRecovery(wallet, selection.runId, selection.cardId);
     if (!result) return c.json({ status: 'error', message: 'That card is no longer available to recover.' }, 409);
     wallet = result.next ?? wallet;

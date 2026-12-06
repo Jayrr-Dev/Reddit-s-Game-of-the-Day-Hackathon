@@ -103,6 +103,8 @@ export const useRun = (dailyKey: string, accountId?: string, localMaps = false) 
     run: state.run,
     actions: state.actions,
     profile: state.profile,
+    attempt: state.attempt,
+    initialRings: state.initialRings,
     hasProgress: state.actions.length > 0,
     act,
     restart,

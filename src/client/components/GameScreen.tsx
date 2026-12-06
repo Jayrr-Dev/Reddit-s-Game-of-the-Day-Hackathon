@@ -10,6 +10,7 @@ import { useCallback, useEffect, useState, useRef, type ReactNode } from 'react'
 import { showToast } from '@devvit/web/client';
 import { HELL_RETURN_CONQUEST_VERSION } from '../../shared/game/conquestAreas';
 import { bossRecoveryDeck } from '../../shared/game/bossRecovery';
+import type { LocalRecoveryBaseline } from '../../shared/game/runSave';
 import { canAccessStoryMode, DEFAULT_CONQUEST_ENABLED } from '../../shared/game/features';
 import { canChooseRegion, regionOfRun } from '../../shared/game/regionRoutes';
 import { canOpenHexBox, isRunOver, type RunAction } from '../../shared/game/run';
@@ -54,13 +55,13 @@ type SessionProps = {
   onEnterPlayerView?: () => void;
   onExitPlayerView?: () => void;
   startRun: (testVisit?: string, bringCards?: string[], starter?: import('../../shared/game/starters').StarterName) => Promise<StartRunResponse>;
-  finishRun: (actions: RunAction[], runId?: string) => Promise<FinishRunResponse>;
+  finishRun: (actions: RunAction[], runId?: string, localRecovery?: LocalRecoveryBaseline) => Promise<FinishRunResponse>;
 };
 
 // --- SESSION ---
 /** One visit to the post: title screen, any number of runs, results. */
 const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlayerView }: SessionProps) => {
-  const { run, actions, hasProgress, act, restart, profile } = useRun(data.dailyKey, data.accountId, data.localPreview === true);
+  const { run, actions, hasProgress, act, restart, profile, attempt, initialRings } = useRun(data.dailyKey, data.accountId, data.localPreview === true);
   const { entries, dailyRunEntries, refresh } = useLeaderboard();
   // Daily Run banks waves while the session stays open, so the home badge follows the server's streak.
   const [streak, setStreak] = useState(data.streak);
@@ -140,7 +141,10 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
     void save();
     return () => { active = false; clearTimeout(timer); };
   }, [id, run.goldVictories.length, run.worldShopPurchases?.length, run.storyCurioWorldItems?.length, run.shinigamiTradedApple, run.foundHexBox, run.consumedAlbumUtilitySlots?.length, run.capacityQuestClaims?.length, run.respecs?.length]);
-  const submit = useCallback((log: RunAction[]) => finishRun(log, id), [finishRun, id]);
+  const sendLocalRecovery = data.localPreview === true && mayRecover && run.wonRecoveryBoss === true;
+  const submit = useCallback((log: RunAction[]) => finishRun(log, id, sendLocalRecovery
+    ? { ...(profile && { profile }), attempt, initialRings } : undefined),
+    [attempt, finishRun, id, initialRings, profile, sendLocalRecovery]);
   const onSaved = useCallback(() => void refresh(), [refresh]);
   const { submission, reset, retry } = useRunSubmission({
     run,

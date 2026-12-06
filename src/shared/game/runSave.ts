@@ -40,6 +40,9 @@ export type LoggedRun = {
   initialRings: RingProgress;
 };
 
+/** Original browser save baseline for isolated local-preview recovery only. */
+export type LocalRecoveryBaseline = Pick<LoggedRun, 'profile' | 'attempt' | 'initialRings'>;
+
 const logKey = (dailyKey: string) => `villain-arc:run:${dailyKey}`;
 const awardPrefix = 'villain-arc:ring-awards:';
 const awardKey = (state: LoggedRun) =>

@@ -92,7 +92,7 @@ export const apiClient = {
   startEndlessRewards: (number: number) => postJson<import('../../shared/game/endlessPayout').EndlessRewardStart>('/api/endless/start', { number }),
   saveEndlessRewards: (payload: { runId: string; actions: FinishRunRequest['actions']; draftMoves: import('../../shared/game/endlessPayout').EndlessDraftMove[] }) =>
     postJson<EndlessProgressResponse>('/api/endless/progress', payload),
-  finishRun: (payload: FinishRunRequest) =>
+  finishRun: (payload: FinishRunRequest & { localRecovery?: import('../../shared/game/runSave').LocalRecoveryBaseline }) =>
     postJson<FinishRunResponse>('/api/run/finish', payload),
   transferCurioAlbum: (payload: FinishRunRequest & { transfer: import('../../shared/game/storyCurioAlbumTransfer').CurioAlbumTransferAction }) =>
     postJson<{ action: import('../../shared/game/storyCurioAlbumTransfer').CurioAlbumTransferAction }>('/api/run/curio-album', payload),
