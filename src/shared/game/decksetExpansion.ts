@@ -104,7 +104,7 @@ export function createDecksetExpansion(define: Define) {
     viperFlick: define('Viper Flick', 'melee', 1, 'common', [{ kind: 'damage', amount: 3, hits: 1, target: 'all' }, { kind: 'poison', amount: 2, target: 'all' }], { edge: 'sharp' }),
     pocketSandVenom: define('Pocket Sand Venom', 'melee', 1, 'common', [{ kind: 'damage', amount: 4, hits: 1, target: 'one' }, { kind: 'poison', amount: 5, target: 'one' }], { edge: 'sharp' }),
     sewerNeedles: define('Sewer Needles', 'melee', 1, 'common', [{ kind: 'damage', amount: 5, hits: 1, target: 'random' }, { kind: 'poison', amount: 1, target: 'one' }], { targets: 2, edge: 'sharp' }),
-    ratline: define('Ratline', 'melee', 1, 'common', [{ kind: 'poison', amount: 3, target: 'all' }, { kind: 'guard', amount: 3 }], { edge: 'sharp' }),
+    ratline: define('Ratline', 'melee', 1, 'common', [{ kind: 'damage', amount: 3, hits: 1, target: 'all' }, { kind: 'poison', amount: 3, target: 'all' }, { kind: 'guard', amount: 3 }], { edge: 'sharp' }),
     sourMist: define('Sour Mist', 'melee', 1, 'common', [{ kind: 'damage', amount: 5, hits: 1, target: 'all' }, { kind: 'poison', amount: 2, target: 'all' }], { edge: 'sharp' }),
     ghostMarket: define('Ghost Market', 'melee', 1, 'uncommon', [{ kind: 'damage', amount: 2, hits: 1, target: 'all' }, { kind: 'energy', amount: 3 }], { keywords: ['remove'], edge: 'sharp' }),
     ratsBanquet: define('Rats\' Banquet', 'melee', 2, 'uncommon', [{ kind: 'damage', amount: 7, hits: 1, target: 'one' }, { kind: 'poison', amount: 4, target: 'one' }], { edge: 'sharp', costReductionPerKill: 1 }),
