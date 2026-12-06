@@ -12,7 +12,8 @@
 import { newCryobombs, type FieldExplosion } from '../../shared/game/fieldObjects';
 import { CRYOBOMB_WINDUP_MS } from '../lib/cryobombMotion';
 import { useCallback, useEffect, useState } from 'react';
-import { playCardSteps } from '../../shared/game/combat';
+import { getCard } from '../../shared/game/cards';
+import { playCardSteps, repeatsRemaining } from '../../shared/game/combat';
 import { rowDepth } from '../../shared/game/battlefield';
 import { meteorDelayOf, meteorImpactBeats } from '../lib/meteorShower';
 import { prefersReducedMotion } from '../lib/motion';
@@ -34,6 +35,7 @@ type Playback = {
   isPriming: boolean;
   meteorCount: number;
   firstImpactAt: number;
+  keepRepeatInHand: boolean;
 };
 
 // --- CONSTANTS ---
@@ -138,6 +140,12 @@ export const useCardHits = (
       );
       const raw = steps.slice(0, -1);
       const final = steps.at(-1);
+      const slot = action.handIndex;
+      const card = combat.hand[slot];
+      const copy = combat.copies?.hand[slot];
+      const keepRepeatInHand = !!final && card !== undefined && getCard(card).repeatAfterPlay?.name === 'Repeat'
+        && final.hand[slot] === card && final.copies?.hand[slot] === copy
+        && repeatsRemaining(final, card, copy) === repeatsRemaining(combat, card, copy) - 1;
       if (final && newCryobombs((raw.at(-1) ?? combat).fieldExplosions, final.fieldExplosions).length) raw.push(final);
       const meteorBeats = meteorOrder && raw[0] ? meteorImpactBeats(combat, raw[0], meteorOrder) : [];
       const extra = Math.max(0, meteorBeats.length - 1);
@@ -155,7 +163,7 @@ export const useCardHits = (
         return;
       }
       setPlayback({
-        action, before: combat, beats, index: 0, cryobombsPriming, isPriming: cryobombsPriming.has(0), meteorCount: meteorBeats.length, firstImpactAt,
+        action, before: combat, beats, index: 0, cryobombsPriming, isPriming: cryobombsPriming.has(0), meteorCount: meteorBeats.length, firstImpactAt, keepRepeatInHand,
         knockbackImpacts: extra ? new Map([...knockbackImpacts].map(([beat, targets]) => [beat + extra, targets])) : knockbackImpacts,
         displacements: extra ? new Set([...displacements].map(beat => beat + extra)) : displacements,
       });
@@ -164,7 +172,13 @@ export const useCardHits = (
   );
 
   return {
-    shown: beat ?? combat,
+    shown: beat && playback?.keepRepeatInHand ? {
+      ...beat,
+      hand: playback.before.hand,
+      handImbues: playback.before.handImbues,
+      ...(playback.before.handFatigue && { handFatigue: playback.before.handFatigue }),
+      ...(playback.before.copies && { copies: playback.before.copies }),
+    } : beat ?? combat,
     cryobombsPriming: playback?.isPriming ? playback.cryobombsPriming.get(playback.index) : undefined,
     strikeIndex: playback?.index ?? 0,
     knockbackImpact: playback?.isPriming ? undefined : playback?.knockbackImpacts.get(playback.index),

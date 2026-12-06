@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ENERGY_PER_TURN, CARDS_PER_TURN, ROW_LABEL, OUT_OF_RANGE_HIT_CHANCE, REFLEX_DODGE } from '../../../shared/game/rules';
+import { ENERGY_PER_TURN, CARDS_PER_TURN, ROW_LABEL, OUT_OF_RANGE_DAMAGE_FACTOR, CLOSE_QUARTERS_RANGE_DAMAGE_FACTOR } from '../../../shared/game/rules';
 import { KEYWORD_INFO } from '../../../shared/game/describe';
 import { COMBAT_STATUS_SECTIONS, type ReferenceEntry } from '../../../shared/game/combatStatusReference';
 import { STATUS_LOOK } from '../../content/visuals';
@@ -53,9 +53,9 @@ const SLIDES: readonly Lesson[] = [
   {
     title: 'Targeting', headline: 'Reach depends on your card type', art: forestArt,
     labels: [
-      [ROW_LABEL.front, 'Melee normally hits only this nearest row. An empty Frontline does not make Midline enemies legal for ordinary Melee.'],
+      [ROW_LABEL.front, `Melee normally hits only this nearest row. Range attacks to or from it deal ${Math.round((1 - CLOSE_QUARTERS_RANGE_DAMAGE_FACTOR) * 100)}% less damage.`],
       [ROW_LABEL.back, 'Range, Magic, and Curse can target enemies on the middle row.'],
-      [ROW_LABEL.horizon, `Range and Magic shots into or out of the farthest row have a base ${Math.round(OUT_OF_RANGE_HIT_CHANCE*100)}% Out of Range hit chance. Accuracy bonuses can offset that penalty.`],
+      [ROW_LABEL.horizon, `Your Range attacks take no distance penalty. Enemy Range attacks from the farthest row deal ${Math.round((1 - OUT_OF_RANGE_DAMAGE_FACTOR) * 100)}% less damage. Magic has no distance penalty.`],
       ['Special cases', 'Aloft starts at Horizon 3. Pull lowers the number; at 0 the unit lands. Melee attacks cannot hit it in the air. Untargetable blocks direct targeting. Individual card effects can override normal reach.'],
     ],
     example: `If ${getCard('backhand').name} cannot reach, use a spell or Charge when the Frontline is clear.`,
@@ -65,11 +65,11 @@ const SLIDES: readonly Lesson[] = [
     title: 'Movement', headline: 'Charge in or make space', art: movementArt,
     labels: [
       ['Charge', 'If the Frontline is empty and the field can shift, close one row. Gain Momentum for your next Melee card this turn.'],
-      ['Back Step', `Fall back one row if there is room. Gain Reflex: +${Math.round(REFLEX_DODGE*100)}% dodge for one enemy turn.`],
-      ['Movement streak', 'Charge and Back Step start free, then share a rising cost. Card moves do not count. A full turn without either button resets it.'],
+      ['Backstep', 'Fall back one row if there is room.'],
+      ['Movement streak', 'Charge and Backstep start free, then share a rising cost. Card moves do not count. A full turn without either button resets it.'],
       ['Rush and Momentum', 'Rush makes paid movements free and carries over until used. Momentum boosts the next Melee card by 50%; it is not an extra move.'],
     ],
-    example: 'A boss that occupies both lines can block Back Step.',
+    example: 'A boss that occupies both lines can block Backstep.',
   },
   {
     title: 'Card piles', headline: 'Know which cards come back', art: pileArt,
@@ -77,7 +77,7 @@ const SLIDES: readonly Lesson[] = [
       ['Draw pile', 'Where your next cards come from. Tap the stack by End Turn to inspect it.'],
       ['Discard', 'Most played cards and leftover hand cards go here. When Draw runs out, Discard is shuffled back in.'],
       ['Hold', 'A card with Hold stays in hand when you end your turn.'],
-      ['Uses, Remove and Destroy', 'Uses reset each fight. The last use Removes the card until the next fight. Destroy permanently takes it out of the run.'],
+      ['Uses, Remove and Destroy', 'Uses reset each fight. The last use Destroys the card until the next fight. Destroy permanently takes it out of the run.'],
       [KEYWORD_INFO.unique.label, `${KEYWORD_INFO.unique.description}. Card rewards skip a Unique card you already own, and the deck builder won't add a second copy.`],
     ],
     example: `Blood Pact goes to Remove; an ordinary ${getCard('backhand').name} can return after reshuffling.`,

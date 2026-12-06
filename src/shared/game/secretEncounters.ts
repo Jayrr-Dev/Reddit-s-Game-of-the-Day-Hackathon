@@ -1,5 +1,7 @@
 import type { AreaBattle, AreaSite } from './conquestAreas.ts';
 import type { HeroId } from './heroes.ts';
+import { WRATH_DIALOGUE } from './wrathDialogue.ts';
+import { GILDED_BOSS_MIGHT } from './gildedBossMight.ts';
 
 export const SIN_IDS = ['greed', 'sloth', 'envy', 'pride', 'gluttony', 'lust'] as const;
 export type SinId = (typeof SIN_IDS)[number];
@@ -17,14 +19,14 @@ export const SHRINE_WAVE_FROST = 2;
 type TrialWave = AreaBattle['waves'][number];
 type Secret = {
   boss: HeroId; title: string; map: string; unlock: string; trial: string; lore: string; aftermath: string;
-  might: number; trialMight: number; groups: readonly (readonly HeroId[])[];
+  might: number; /** Might in runs issued before a balance change. */ legacyMight?: number; trialMight: number; groups: readonly (readonly HeroId[])[];
 };
 
 // --- OPTIONAL ENCOUNTERS ---
 const SECRETS: readonly Secret[] = [
-  { boss: 'greed', title: 'Gilded Vault', map: 'Royal Court', unlock: 'Find the Door into Gold.',
-    trial: 'Gilded Toll', lore: '“Coin will not tell me what thy wrath is worth. Draw.”',
-    aftermath: 'Greed returns to Hell, laughing at the first debt he cannot collect.', might: .82, trialMight: .46,
+  { boss: 'greed', title: 'Gilded Vault', map: 'Royal Court', unlock: 'Find the door into Gold. Be curious.',
+    trial: 'Gilded Toll', lore: 'Gold glints through a door left ajar.',
+    aftermath: 'Greed returns to Hell, laughing at the first debt he cannot collect.', might: GILDED_BOSS_MIGHT.greed.banded, legacyMight: GILDED_BOSS_MIGHT.greed.issued, trialMight: .46,
     groups: [['squire', 'archer'], ['shieldmaiden', 'squire'], ['archer', 'rogue'], ['squire', 'priest'], ['shieldmaiden', 'archer']] },
   { boss: 'sloth', title: 'Frozen Hall', map: 'Ice Cave', unlock: 'Clear three Glacier March route stops.',
     trial: 'Thaw the Shrine', lore: '“Seven centuries, I slept. Thou hast made enough noise for seven more.”',
@@ -56,33 +58,39 @@ const SECRETS: readonly Secret[] = [
     aftermath: 'The storm moves on, leaving broken stone alive with sparks.', might: 4.80, trialMight: 3.10,
     groups: [['wyvernRider'], ['wyvernRider', 'drakeArcher'], ['wyvernRider', 'wyvernRider']] },
   { boss: 'previousLordOfWrath', title: 'The Seventh Seal', map: 'Fallen City', unlock: 'Defeat the other six Sins across runs.',
-    trial: 'Seven Seals', lore: '“Seven hundred years. Thou hast my throne. Let us see if thou hast learned to hold it.”',
-    aftermath: 'The former Lord of Wrath returns to Hell. The title remains yours.', might: 8.60, trialMight: 3.60,
+    trial: 'Seven Seals', lore: '“' + WRATH_DIALOGUE.challenge + '”',
+    aftermath: 'The former Lord goes to one knee. “' + WRATH_DIALOGUE.victory + '” He returns to Hell.', might: 8.60, trialMight: 3.60,
     groups: SIN_IDS.map(id => [id]) },
 ];
 
-export function makeSecretSite(index: number, unlocked = false): AreaSite | undefined {
-  const encounter = SECRETS[index];
-  return encounter && { name: encounter.title, map: encounter.map, kind: 'secret', secretBoss: encounter.boss,
-    secretLocked: !unlocked, flavour: unlocked ? encounter.lore : encounter.unlock };
+function secretAt(index: number, swapped: boolean) {
+  return SECRETS[swapped ? index === 3 ? 6 : index === 6 ? 3 : index : index];
 }
 
-export function buildSecretBattles(index: number): AreaBattle[] {
-  const encounter = SECRETS[index];
+export function makeSecretSite(index: number, unlocked = false, swapped = false): AreaSite | undefined {
+  const encounter = secretAt(index, swapped);
+  const requirement = swapped && (index === 3 || index === 6) ? SECRETS[index]?.unlock : encounter?.unlock;
+  return encounter && { name: encounter.title, map: encounter.map, kind: 'secret', secretBoss: encounter.boss,
+    secretLocked: !unlocked, flavour: unlocked ? encounter.lore : requirement ?? encounter.unlock };
+}
+
+export function buildSecretBattles(index: number, swapped = false, legacyMight = false): AreaBattle[] {
+  const encounter = secretAt(index, swapped);
   if (!encounter) return [];
   const waves: TrialWave[] = encounter.groups.map(heroIds => ({ name: encounter.trial, heroIds, might: encounter.trialMight }));
   return [{ waves, finish: 'elite', rooms: 0, secrets: 0 },
-    { waves: [{ name: encounter.title, heroIds: [encounter.boss], might: encounter.might }], finish: 'secret-boss', rooms: 0, secrets: 0 }];
+    { waves: [{ name: encounter.title, heroIds: [encounter.boss], might: legacyMight ? encounter.legacyMight ?? encounter.might : encounter.might }], finish: 'secret-boss', rooms: 0, secrets: 0 }];
 }
 
-export function secretAftermath(index: number): string | undefined {
-  return SECRETS[index]?.aftermath;
+export function secretAftermath(index: number, swapped = false): string | undefined {
+  return secretAt(index, swapped)?.aftermath;
 }
 
 export type SecretProgress = {
   completed?: readonly number[];
   defeatedSins?: readonly SinId[];
   door?: true;
+  vaultCacheStops?: readonly number[];
   glacierStops?: number;
   seed?: true;
   abbess?: true;
@@ -92,10 +100,10 @@ export type SecretProgress = {
   riders?: number;
 };
 
-export function secretUnlocked(index: number, progress: SecretProgress = {}): boolean {
+export function secretUnlocked(index: number, progress: SecretProgress = {}, usesVaultKey = false): boolean {
   if (progress.completed?.includes(index)) return false;
   switch (index) {
-    case 0: return !!progress.door;
+    case 0: return usesVaultKey ? [1, 2, 3].every(stop => progress.vaultCacheStops?.includes(stop)) : !!progress.door;
     case 1: return (progress.glacierStops ?? 0) >= 3;
     case 2: return !!progress.seed;
     case 3: return !!progress.abbess;

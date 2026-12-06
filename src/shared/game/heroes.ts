@@ -22,6 +22,7 @@ import type {
   UnitType,
 } from './types.ts';
 
+import { KEMOR_MOVES, KEMOR_NAME, RUTHLESS_SUN_WARD_START, ruthlessSunMove } from './kemor.ts';
 import { APOSTLES_GATE_NAME, HEAVEN_GATES_NAME } from './heavenGates.ts';
 import { cervielSecondPhase, cervielSummonMoves } from './heroPhases.ts';
 import type { RegionalVariantId } from './regionUnits.ts';
@@ -59,7 +60,7 @@ const bleed = (amount: number): HeroEffect => ({ kind: 'bleed', amount });
 const shock = (amount: number): HeroEffect => ({ kind: 'shock', amount });
 /** Pin N: the villain can't move for N turns. */
 const pin = (amount: number): HeroEffect => ({ kind: 'pin', amount });
-/** Fatigue N: N random cards in the villain's next hand cost 1 more. */
+/** Fatigue N: the villain draws N fewer cards at the start of its next turn. */
 const fatigue = (amount: number): HeroEffect => ({ kind: 'fatigue', amount });
 const guard = (
   amount: number,
@@ -136,6 +137,7 @@ type Placement = {
 
 // --- PLACEMENTS ---
 // Fighters hold the front; support and ranged heroes keep to the back.
+const COLOSSUS_KNUCKLE_DAMAGE = 12;
 const FRONT: Placement = { row: 'front', size: 1 };
 const BACK: Placement = { row: 'back', size: 1 };
 const WIDE_FRONT: Placement = { row: 'front', size: 1.5 };
@@ -192,7 +194,7 @@ const DIVINE_SHIELD = move('Divine Shield',
   { kind: 'cleanse', who: 'self', amount: 2 });
 const BASE_HEROES = {
   // GRUNTS (THE HORDE)
-  squire: hero('Squire', 'grunt', 14, 210, 4, FRONT, [
+  squire: hero('Squire', 'grunt', 24, 210, 4, FRONT, [
     move('Swing', strike(5)),
     move('Raise Shield', guard(4), strike(3)),
   ]),
@@ -200,7 +202,7 @@ const BASE_HEROES = {
     move('Rousing Ballad', wrath(1, 'allies')),
     move('Mocking Verse', weaken(1), spell(2)),
   ]),
-  archer: hero('Archer', 'grunt', 10, 110, 7, BACK, [
+  archer: hero('Archer', 'grunt', 14, 110, 7, BACK, [
     move('Volley', shoot(2, 3)),
     move('Aimed Shot', shoot(7)),
   ]),
@@ -208,9 +210,9 @@ const BASE_HEROES = {
     move('Smite', spell(4), fatigue(1)),
     move('Mend', heal(5), cleanse()),
   ]),
-  shieldmaiden: hero('Shieldmaiden', 'grunt', 18, 190, 3, FRONT, [
+  shieldmaiden: hero('Shieldmaiden', 'grunt', 20, 190, 3, FRONT, [
     move('Brace', guard(7)),
-    move('Shield Bash', strike(6)),
+    move('Hammer Swing', strike(6)),
   ]),
   rogue: hero('Rogue', 'grunt', 12, 140, 9, BACK, [
     move('Poisoned Dart', poison(2), shoot(3)),
@@ -244,7 +246,7 @@ const BASE_HEROES = {
   ]),
 
   // A one-cell siege engine resists forced movement. Its bolts never fall short
-  // (Longrange: it hits from Backline too).
+  // (Longrange: it hits from Backline too). Every attack is one bolt: no volleys.
   ballista: hero(
     'Ballista',
     'elite',
@@ -254,7 +256,7 @@ const BASE_HEROES = {
     { row: 'horizon', size: 1 },
     [
       move('Heavy Bolt', shoot(9), knockBack(1)),
-      move('Arrow Volley', shoot(4, 3)),
+      move('Pinning Bolt', shoot(5), pin(2)),
       move('Fire Bolt', shoot(7), burn(4)),
       move('Winch Back', guard(6), { kind: 'pullPlayer', lines: 1 }),
       move('Barbed Bolt', shoot(7), bleed(4)),
@@ -264,12 +266,12 @@ const BASE_HEROES = {
   ),
 
   // NAMED OFFICERS (ALSO THE GUARDIANS OF LEGACY RUNS)
-  holt: hero('Sergeant Holt', 'officer', 50, 20, 5, CHAMPION, [
+  holt: hero('Sergeant Holt', 'officer', 78, 20, 5, CHAMPION, [
     move('Rally', wrath(1, 'allies'), guard(6)),
     move('Halberd Sweep', strike(10)),
     move('Twin Thrust', strike(6, 2)),
   ]),
-  lysa: hero('Ranger Lysa', 'officer', 46, 120, 8, WIDE_BACK, [
+  lysa: hero('Ranger Lysa', 'officer', 54, 120, 8, WIDE_BACK, [
     move('Hail of Arrows', shoot(3, 4)),
     move('Snare', weaken(2), guard(6)),
     move('Piercing Shot', shoot(12)),
@@ -303,7 +305,7 @@ const BASE_HEROES = {
   // IVORY HOST (PRACTICE ROSTER; NOT PART OF THE RANKED ROUTE POOLS)
   /** An archer of the Angel Host (same order as the Angel Mage). */
   wingedArcher: hero('Angel Archer', 'grunt', 14, 290, 8, BACK, [
-    move('Piercing Light', shoot(5), { kind: 'frost', amount: 2 }),
+    move('Piercing Light', shoot(5), { kind: 'frost', amount: 4 }),
     move('Heaven\'s Tether', { kind: 'pullPlayer', lines: 1 }),
     move('Barbed Halo', shoot(4), bleed(2)),
   ]),
@@ -316,7 +318,7 @@ const BASE_HEROES = {
     hero('Horned Sentinel', 'elite', 44, 268, 3, WIDE_FRONT, [
       move('Plant the Hammer', guard(10)),
       move('Gate Slam', strike(11), knockBack(1)),
-      move('Groundbreaker', strike(8), { kind: 'frost', amount: 2 }),
+      move('Groundbreaker', strike(8), { kind: 'frost', amount: 4 }),
     ]),
     2
   ),
@@ -330,7 +332,7 @@ const BASE_HEROES = {
     move('Foreseen Wound', homing(spell(7)), hex(2)),
     move('Edict of Silence', { kind: 'malaise', amount: 1 }),
   ]),
-  holyKing: hero('Holy King', 'boss', 150, 48, 5, BOSS_COLUMN, [
+  holyKing: hero('Holy King Arturus', 'boss', 150, 48, 5, BOSS_COLUMN, [
     move('Royal Aegis', guard(14), protect('self')),
     move('Crownfall', strike(18), knockBack(1)),
     move('King\'s Decree', { kind: 'malaise', amount: 1 }, guard(6)),
@@ -351,7 +353,7 @@ const BASE_HEROES = {
 
   angelMage: hero('Angel Mage', 'grunt', 22, 55, 6, WIDE_BACK, [
     move('Borrowed Time', protect(), guard(5, 'allies')),
-    { ...move('Stasis Pulse', spell(6), { kind: 'frost', amount: 3 }), element: 'ice' },
+    { ...move('Stasis Pulse', spell(6), { kind: 'frost', amount: 6 }), element: 'ice' },
     move('Reverse Time', heal(10, 'self'), cleanse('self')),
     move('Clockhand Barrage', spell(4, 3)),
   ]),
@@ -442,6 +444,15 @@ const BASE_HEROES = {
     signature(move('Judgment of the Halo', homing(spell(14)), detonate())),
   ]),
 
+  colossus: armored(hero('Kuromori Colossus', 'boss', 150, 14, 3, FRONT, [
+    move('Stone Knuckle', { ...strike(COLOSSUS_KNUCKLE_DAMAGE), weapon: 'blunt' }),
+    move('Brace the Ruins', guard(12)),
+    signature(move('Kuromori Slam', { ...strike(20), weapon: 'blunt' }, { kind: 'knockBack', lines: 1 })),
+    { ...move('Sealbreaker', { ...strike(6), weapon: 'blunt' }, knockBack(2), { kind: 'pin', amount: 1 }), colossusCombo: 'setup' },
+    { ...move('Shrine Charge', { kind: 'advanceSelf', lines: 2, backlineOnly: true },
+      { ...strike(COLOSSUS_KNUCKLE_DAMAGE * 2), weapon: 'blunt' }), colossusCombo: 'followUp' },
+  ], ['heavy2']), 3),
+
   // THE SEVEN SINS
   greed: hero('Greed', 'boss', 220, 40, 5, BACK, [
     move('Hoard', guard(14)),
@@ -452,17 +463,24 @@ const BASE_HEROES = {
 
   envy: hero('Envy', 'boss', 195, 125, 4, FRONT, [
     move('Venom Spit', spell(6), poison(3)),
-    move('Goo Lash', strike(13), weaken(2)),
+    move('Toxic Lash', strike(10), poison(2), weaken(1)),
     move('Reform', heal(12, 'self')),
-    signature(move('Viridian Flood', spell(14), poison(5))),
+    signature(move('Viridian Flood', spell(5, 2), poison(6))),
   ]),
 
   sloth: armored(hero('Sloth', 'boss', 245, 25, 2, FRONT, [
-    move('Basalt Layer', guard(20)),
-    move('Heavy Drag', strike(12), weaken(1)),
-    move('Stone Sleep', guard(12), protect('self')),
-    signature(move('Mountain Breaker', strike(20), knockBack(1))),
-  ]), 1),
+    move('Basalt Layer', { kind: 'basaltLayer' }, { kind: 'brace', amount: 3 }),
+    move('Basalt Cage', { kind: 'pin', amount: 3, basaltCage: true }),
+    move('Heavy Drag', { kind: 'pullPlayer', lines: 1 }, { ...strike(12), weapon: 'blunt' }),
+    move('Stone Sleep', { kind: 'stoneSleep', currentHpFraction: 0.1, pulses: 3 }),
+    { ...move('Pin Set', { kind: 'pin', amount: 1, basaltCage: true }, { kind: 'retreatSelf', lines: 2, fullDistance: true }), bowlingCombo: 'setup' },
+    { ...move('Bowling Strike', { kind: 'advanceSelf', lines: 2, backlineOnly: true },
+      { ...strike(0), weapon: 'blunt', guardMultiplier: 2, currentHpDamageFraction: 0.15 }), bowlingCombo: 'followUp' },
+    signature(move('Adamantium Inertia', { kind: 'inertiaGather' })),
+    // The Shatter knocks you back 2, then sets up the Bowling Strike: he charges the 2 lines next turn.
+    { ...move('Adamantium Inertia: Shatter', { kind: 'inertiaShatter', burnPercent: 10, knockback: 2 }), element: 'fire', bowlingCombo: 'setup' },
+    move('Absorb Pain', { kind: 'absorbPain' }, { kind: 'brace', amount: 2 }),
+  ], ['adaptiveStoneskin']), 5),
 
   pride: hero('Pride', 'boss', 225, 310, 8, FRONT, [
     move('Royal Challenge', wrath(3)),
@@ -472,10 +490,10 @@ const BASE_HEROES = {
   ]),
 
   lust: hero('Lust', 'boss', 190, 350, 6, BACK, [
-    move('Beckon', spell(7), hex(3)),
+    move('Silken Beckon', spell(6), bleed(3)),
     move('Veiled Favor', guard(11), protect('self')),
-    move('Unwanted Gift', spell(10), dispel()),
-    signature(move('Velvet Thrall', spell(13), { kind: 'malaise', amount: 1 })),
+    move('Crimson Thread', spell(4, 2), bleed(3)),
+    signature(move('Velvet Thrall', spell(10), bleed(6))),
   ]),
 
   gluttony: hero('Gluttony', 'boss', 245, 16, 4, FRONT, [
@@ -520,6 +538,19 @@ const BASE_HEROES = {
     move('Veil', { kind: 'cloak', amount: 2 }),
     move('Silent Strike', strike(4, 2), bleed(1)),
     move('Dagger Cast', shoot(8), bleed(1)),
+  ]),
+
+  grandangelApollyon: hero('Grandangel Apollyon', 'boss', 390, 54, 6, FRONT, [
+    move('Seal of the Host', guard(22), protect('self')),
+    move('Radiant Gaze', spell(12, 3)),
+    signature(move('The Last Trumpet', homing(spell(26)), { kind: 'malaise', amount: 2 })),
+    move('Scour the Unworthy', spell(19), dispel()),
+  ]),
+  grandangelSariel: hero('Grandangel Sariel', 'boss', 310, 70, 8, FRONT, [
+    move('Veil of Judgment', { kind: 'cloak', amount: 1 }, wrath(2)),
+    signature(move('Mercy Denied', strike(15, 2), bleed(3))),
+    move('Written Sentence', shoot(19), weaken(1), bleed(2)),
+    move('Last Appeal', guard(18), protect('self')),
   ]),
 
   twinAxeKnight: armored(hero('General Khan', 'boss', 190, 42, 5, FRONT, [
@@ -633,6 +664,20 @@ const BASE_HEROES = {
     ],
     ['vigor']
   ),
+  kemor: {
+    ...hero(KEMOR_NAME, 'boss', 180, 349, 5, BOSS_COLUMN, [
+      move(KEMOR_MOVES.swipe, { ...strike(9), weapon: 'blunt' }),
+      move(KEMOR_MOVES.kick, { ...strike(12), weapon: 'blunt' }, knockBack(1)),
+      move(KEMOR_MOVES.soar, soar()),
+      { ...move(KEMOR_MOVES.barrier, { kind: 'demonBarrier', amount: 3 }), requiresAloft: true },
+      { ...move(KEMOR_MOVES.land, { kind: 'advanceSelf', lines: 2 }, { ...strike(17), weapon: 'blunt' }), requiresAloft: true },
+      { ...move(KEMOR_MOVES.palm, spell(8), burn(3)), element: 'fire' },
+      ruthlessSunMove(3, 3, undefined, RUTHLESS_SUN_WARD_START),
+    ]),
+    passives: ['hellsDomain'], trainingOnly: true, weapon: 'blunt',
+  },
+  // TRAINING (NOT IN THE HORDE)
+  punchingDummy: { ...hero('Punching Dummy', 'grunt', 1000, 34, 0, FRONT, [move('Tap', strike(1))]), trainingOnly: true, weapon: 'none' },
 } as const satisfies Record<string, HeroDef>;
 
 // --- DERIVED DATA ---
@@ -640,12 +685,13 @@ export type LegacyHeroId = keyof typeof BASE_HEROES;
 export type HeroId = LegacyHeroId | RegionalVariantId;
 
 export const heroVisualTemplateOf = (id: HeroId): LegacyHeroId =>
-  Object.hasOwn(BASE_HEROES, id) ? id as LegacyHeroId : regionalVisualTemplate(id as Exclude<HeroId, LegacyHeroId>);
+  id === 'grandangelApollyon' ? 'apollyonSeraph' : id === 'grandangelSariel' ? 'angelAssassin'
+    : Object.hasOwn(BASE_HEROES, id) ? id as LegacyHeroId : regionalVisualTemplate(id as Exclude<HeroId, LegacyHeroId>);
 
-export const REGIONAL_UNIT_IDS = regionalUnitIds satisfies readonly Readonly<Record<HeroArchetype, readonly HeroId[]>>[];
+export const REGIONAL_UNIT_IDS = regionalUnitIds satisfies readonly Readonly<Record<Exclude<HeroArchetype, 'sniper'>, readonly HeroId[]>>[];
 
 const LEGACY_ARCHETYPES: Record<LegacyHeroId, HeroArchetype> = {
-  squire: 'fighter', bard: 'support', archer: 'ranged', priest: 'support', shieldmaiden: 'tank', rogue: 'assassin',
+  kemor: 'fighter', colossus: 'tank', punchingDummy: 'tank', squire: 'fighter', bard: 'support', archer: 'ranged', priest: 'support', shieldmaiden: 'tank', rogue: 'assassin',
   angelArcher: 'support', paladin: 'tank', archmage: 'mage', ballista: 'ranged', holt: 'fighter', lysa: 'ranged',
   maren: 'support', brannoc: 'tank', seris: 'assassin', valen: 'mage', wingedArcher: 'ranged', swordPrelate: 'mage',
   hornedSentinel: 'tank', stormLancer: 'fighter', sevenEyedOracle: 'mage', holyKing: 'tank', ivoryWerewolf: 'assassin',
@@ -654,12 +700,13 @@ const LEGACY_ARCHETYPES: Record<LegacyHeroId, HeroArchetype> = {
   grandangelRaziel: 'support', grandangelGeonosis: 'tank', zadkielOfDominations: 'support', fulgurDragonknight: 'fighter',
   grandangelCherubiel: 'mage', greed: 'mage', sloth: 'tank', pride: 'fighter', lust: 'mage', gluttony: 'fighter',
   envy: 'assassin', lightLordMori: 'support', mageBorneAzula: 'mage', twinAxeKnight: 'fighter', apollyonSeraph: 'mage',
+  grandangelApollyon: 'mage', grandangelSariel: 'assassin',
   angelAssassin: 'assassin', archangelUriel: 'mage', archangelMikhael: 'fighter', holyDragon: 'mage',
   grandGriffon: 'assassin', tempestWyrm: 'fighter',
 };
 
 const WEAPON_BY_ROLE: Readonly<Record<HeroArchetype, HeroWeapon>> = {
-  fighter: 'sharp', tank: 'blunt', ranged: 'bow', mage: 'spell', support: 'none', assassin: 'sharp',
+  fighter: 'sharp', tank: 'blunt', ranged: 'bow', sniper: 'longbow', mage: 'spell', support: 'none', assassin: 'sharp',
 };
 const LEGACY_WEAPON_OVERRIDES: Partial<Record<LegacyHeroId, HeroWeapon>> = {
   rogue: 'thrown', ballista: 'crossbow', lysa: 'longbow', wolfCentaur: 'blunt',
@@ -672,6 +719,12 @@ export const heroWeaponOf = (id: HeroId): HeroWeapon =>
   getCatalogHero(id).weapon ?? WEAPON_BY_ROLE[heroArchetypeOf(id)];
 
 
+/** Classify physical ranged damage without changing accuracy, range, or the projectile art. */
+export const rangedProjectileOf = (weapon: HeroWeapon | undefined): 'arrow' | 'bolt' | undefined =>
+  weapon === 'bow' || weapon === 'longbow' ? 'arrow'
+    : weapon === 'crossbow' || weapon === 'gun' ? 'bolt'
+      : undefined;
+
 const legacyWithRoles = Object.fromEntries(
   (Object.keys(BASE_HEROES) as LegacyHeroId[]).map(id => {
     const archetype = LEGACY_ARCHETYPES[id];
@@ -682,9 +735,13 @@ const legacyWithRoles = Object.fromEntries(
 
 export const HEROES = { ...legacyWithRoles, ...buildRegionalUnits(BASE_HEROES) };
 
+const HEAVY_KNIGHTS = new Set<HeroId>(['paladin', 'templar', 'hornedSentinel', 'moonKnight', 'sunKnight', 'royalGuard', 'constellationGuard', 'glacierWarden', 'dwarfShieldbearer']);
+
 /** A hero exactly as the catalog defines it, ignoring admin overrides. */
 export const getCatalogHero = (id: HeroId): HeroDef => {
-  const hero: HeroDef = HEROES[id];
+  const base: HeroDef = HEROES[id];
+  const weight = id === 'sloth' || id === 'mammothRider' ? 'heavy2' : HEAVY_KNIGHTS.has(id) ? 'heavy' : undefined;
+  const hero: HeroDef = weight ? { ...base, passives: [...(base.passives ?? []), weight] } : base;
   return hero.archetype !== undefined ? hero : { ...hero, archetype: heroArchetypeOf(id), weapon: heroWeaponOf(id) };
 };
 
@@ -694,7 +751,7 @@ export const getHero = (id: HeroId): HeroDef =>
 
 // --- UNIT TYPES ---
 /** The order unit type sections appear in. */
-export const UNIT_TYPES: readonly UnitType[] = ['angel', 'dragon', 'beast', 'human', 'demiHuman', 'sin'];
+export const UNIT_TYPES: readonly UnitType[] = ['angel', 'dragon', 'beast', 'human', 'demiHuman', 'demon', 'sin'];
 
 /** Section headings for grouping heroes by unit type. */
 export const UNIT_TYPE_LABELS: Readonly<Record<UnitType, string>> = {
@@ -703,6 +760,7 @@ export const UNIT_TYPE_LABELS: Readonly<Record<UnitType, string>> = {
   beast: 'Beasts',
   human: 'Humans',
   demiHuman: 'Demi-humans',
+  demon: 'Demons',
   sin: 'Seven Sins',
 };
 
@@ -713,6 +771,7 @@ export const UNIT_TYPE_LABELS: Readonly<Record<UnitType, string>> = {
  */
 const HERO_UNIT_TYPES = {
   // Humans: the kingdom's soldiers, champions, knights and mages.
+  colossus: 'demiHuman', punchingDummy: 'human',
   squire: 'human',
   bard: 'human',
   archer: 'human',
@@ -762,6 +821,8 @@ const HERO_UNIT_TYPES = {
   lightLordMori: 'angel',
   apollyonSeraph: 'angel',
   angelAssassin: 'angel',
+  grandangelApollyon: 'angel',
+  grandangelSariel: 'angel',
   archangelUriel: 'angel',
 
   archangelMikhael: 'angel',
@@ -773,6 +834,7 @@ const HERO_UNIT_TYPES = {
   ivoryWerewolf: 'beast',
   wolfCentaur: 'beast',
   grandGriffon: 'beast',
+  kemor: 'demon',
 } as const satisfies Record<LegacyHeroId, UnitType>;
 
 /** Looks up what kind of being a hero is. */

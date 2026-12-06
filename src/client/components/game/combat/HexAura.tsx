@@ -1,20 +1,13 @@
-// ===================================================================
-// HEX AURA
-// The Hex sigil stays visible while a unit is cursed. Status icons show stacks.
-// It stays armed until Hex, Disrupt, or forced movement triggers it.
-// ===================================================================
-
 import { HexSigil } from './HexSigil';
 import { StatusAura } from './StatusAura';
 
-// --- COMPONENT ---
-/** Shows the Hex mark and flashes it for each hit that deals Hex damage. */
-export const HexAura = ({ hex, hitId }: { hex: number; hitId: number | null }) => {
-  if (hex <= 0 && hitId === null) return null;
-  const burst = hitId === null ? null : (
-    <g key={hitId} className="hex-aura-burst"><HexSigil /></g>
-  );
-  return <StatusAura toneClass="text-hex" state="primed" burst={burst}>
-    {hex > 0 && <HexSigil />}
-  </StatusAura>;
-};
+/**
+ * A faint sigil while a unit carries Hex. Each Hex detonation (`hitId`) bursts a red copy
+ * of the seal that expands and fades, even when the burst used up the last stack.
+ */
+export const HexAura = ({ hex, hitId = null, compact }: { hex: number; hitId?: number | null; compact?: boolean }) => (
+  <>
+    {hex > 0 && <StatusAura toneClass="text-hex" state="primed" compact={compact === true}><HexSigil /></StatusAura>}
+    {hitId !== null && <svg key={hitId} className="hex-seal-burst" data-compact-hex-brand={compact || undefined} viewBox="0 0 10 10" aria-hidden="true"><HexSigil /></svg>}
+  </>
+);

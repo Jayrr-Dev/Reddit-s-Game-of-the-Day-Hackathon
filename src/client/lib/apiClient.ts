@@ -1,3 +1,4 @@
+import { isPlayerViewEnabled, playerViewRequest } from './playerView';
 // ===================================================================
 // API CLIENT
 // Typed wrappers around fetch for every /api route. Components and hooks
@@ -5,6 +6,7 @@
 // ===================================================================
 
 import type { ConquestFlag } from '../../shared/game/features';
+import type { AppleQuestStage } from '../../shared/game/ringShop';
 import type { ShopApple } from '../../shared/game/items';
 import type {
   BuyRingRequest,
@@ -18,7 +20,11 @@ import type {
   UseItemRequest,
   UseItemResponse,
   DiscardItemResponse,
+  OpenBoxResponse,
   LeaderboardResponse,
+  EndlessProgressResponse,
+  ShareScoreRequest,
+  ShareScoreResponse,
   SaveUnitStatsRequest,
   SaveUnitStatsResponse,
   StartRunResponse,
@@ -38,7 +44,7 @@ const request = async <TResponse>(
   path: string,
   init?: RequestInit
 ): Promise<TResponse> => {
-  const response = await fetch(path, init);
+  const response = await fetch(path, playerViewRequest(init));
   const body: unknown = await response.json();
   if (!response.ok || isApiError(body)) {
     throw new Error(
@@ -59,6 +65,7 @@ const postJson = <TResponse>(path: string, payload?: unknown) =>
 
 /** Include the current test shop visit when opening the normal Album. */
 function albumProfilePath(accountId: string): string {
+  if (isPlayerViewEnabled()) return '/api/profile';
   let visit: string | null = null;
   try { visit = sessionStorage.getItem('villain-arc:test-shop:' + accountId); } catch { /* Storage is optional. */ }
   return '/api/profile?album=1' + (visit ? '&testVisit=' + encodeURIComponent(visit) : '');
@@ -67,19 +74,32 @@ function albumProfilePath(accountId: string): string {
 // --- ROUTES ---
 export const apiClient = {
   ringShop: (testVisit?: string) => request<RingShopResponse>('/api/shop/rings' + (testVisit ? '?testVisit=' + encodeURIComponent(testVisit) : ''), { cache: 'no-store' }),
+  completeAppleQuest: (stage: AppleQuestStage) => postJson<Pick<ProfileResponse, 'items'> & { cardId: 'goldenApple' | 'enchantedGoldenApple' }>('/api/shop/apple-quest/complete', { stage }),
   offerApple: (itemId: ShopApple, testVisit?: string) => postJson<Pick<ProfileResponse, 'items'> & { shop?: RingShopResponse }>('/api/shop/apple', { itemId, ...(testVisit && { testVisit }) }),
   buyRing: (payload: BuyRingRequest) => postJson<BuyRingResponse>('/api/shop/rings/buy', payload),
-  updateAlbum: (action: import('../../shared/game/carryCards').AlbumAction) => postJson<{ carryCards: import('../../shared/game/carryCards').CarryCard[] }>('/api/profile/album', action),
   profile: (albumAccountId?: string) => request<ProfileResponse>(albumAccountId ? albumProfilePath(albumAccountId) : '/api/profile', { cache: 'no-store' }),
   saveProfile: (build: import('../../shared/game/playerBuild').PlayerBuild) => postJson<{saved:boolean}>('/api/profile',build),
+  respecSkills: (build: import('../../shared/game/playerBuild').PlayerBuild) =>
+    postJson<{ build: import('../../shared/game/playerBuild').PlayerBuild; items: import('../../shared/game/items').ItemBag }>('/api/profile/respec-skills', build),
   useItem: (payload: UseItemRequest) => postJson<UseItemResponse>('/api/profile/use-item', payload),
   discardItem: (payload: UseItemRequest) => postJson<DiscardItemResponse>('/api/profile/discard-item', payload),
+  openPandoraBox: () => postJson<OpenBoxResponse>('/api/profile/open-box', {}),
   init: () => request<InitResponse>('/api/init'),
   leaderboard: () => request<LeaderboardResponse>('/api/leaderboard'),
+  shareScore: (payload: ShareScoreRequest) => postJson<ShareScoreResponse>('/api/share/score', payload),
   startRun: (testVisit?: string, bringCards?: string[], starter?: import('../../shared/game/starters').StarterName) => postJson<StartRunResponse>('/api/run/start', { testVisit, bringCards, starter }),
-  progress: (payload: FinishRunRequest) => postJson<{saved: boolean}>('/api/run/progress', payload),
+  progress: (payload: FinishRunRequest) => postJson<{ saved: boolean; sealAction?: import('../../shared/game/run').SealHexBoxAction; albumAction?: import('../../shared/game/storyCurioAlbumTransfer').CurioAlbumTransferAction }>('/api/run/progress', payload),
+  startEndlessRewards: (number: number) => postJson<import('../../shared/game/endlessPayout').EndlessRewardStart>('/api/endless/start', { number }),
+  saveEndlessRewards: (payload: { runId: string; actions: FinishRunRequest['actions']; draftMoves: import('../../shared/game/endlessPayout').EndlessDraftMove[] }) =>
+    postJson<EndlessProgressResponse>('/api/endless/progress', payload),
   finishRun: (payload: FinishRunRequest) =>
     postJson<FinishRunResponse>('/api/run/finish', payload),
+  transferCurioAlbum: (payload: FinishRunRequest & { transfer: import('../../shared/game/storyCurioAlbumTransfer').CurioAlbumTransferAction }) =>
+    postJson<{ action: import('../../shared/game/storyCurioAlbumTransfer').CurioAlbumTransferAction }>('/api/run/curio-album', payload),
+  openHexBox: (payload: import('../../shared/game/hexBox').HexBoxRequest) =>
+    postJson<import('../../shared/game/hexBox').HexBoxResponse>('/api/run/hex-box', payload),
+  claimBossRecovery: (payload: { runId: string; cardId: import('../../shared/game/cards').CardId | null }) =>
+    postJson<{ cardId: import('../../shared/game/cards').CardId | null }>('/api/run/recovery', payload),
   saveFeatureFlags: (flags: ConquestFlag) => postJson<ConquestFlag>('/api/admin/feature-flags', flags),
   saveUnitStats: (payload: SaveUnitStatsRequest) =>
     postJson<SaveUnitStatsResponse>('/api/admin/unit-stats', payload),

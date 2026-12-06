@@ -1,0 +1,138 @@
+.intro-wordmark {
+  position: relative;
+  width: min(89cqw, 40rem);
+  max-width: 100%;
+  text-align: center;
+}
+.intro-wordmark h1 img {
+  display: block;
+  width: 100%;
+  height: auto;
+  clip-path: inset(0 0 41.5%);
+  filter: drop-shadow(0 1px 0 #160b0b) drop-shadow(0 -1px 0 #160b0b)
+    drop-shadow(1px 0 0 #160b0b) drop-shadow(-1px 0 0 #160b0b)
+    drop-shadow(0 0 5px #ffe9d95e) drop-shadow(0 0 12px #ffcc9a38);
+}
+.intro-wordmark-subtitle {
+  position: absolute;
+  top: 45.5%;
+  inset-inline: 28%;
+  margin: 0;
+  filter: brightness(.97) contrast(1.13) drop-shadow(0 0 3px #ff792665) drop-shadow(0 0 10px #fc4c2730);
+  animation: intro-ember-glow 4.4s ease-in-out infinite;
+}
+.intro-wordmark-subtitle img {
+  display: block;
+  width: 100%;
+  height: auto;
+  clip-path: inset(37.5% 0 0);
+}
+/* FIERY SHIMMER: bright heat bands scroll across "Lord of Sin" without
+   stopping. The span covers the subtitle image and uses that same image as
+   its mask, so only the letters light up; screen blending brightens them.
+   Each band is one tile of a repeating background (tile = 2x the text
+   width), and the scroll moves exactly one tile per loop, so the loop is
+   seamless. The two bands use different speeds so the glow never repeats
+   in lockstep. */
+.intro-wordmark-shimmer {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(37.5% 0 0);
+  -webkit-mask: var(--wordmark) center / 100% 100% no-repeat;
+  mask: var(--wordmark) center / 100% 100% no-repeat;
+  background:
+    linear-gradient(105deg, transparent 38%, #ff9a3c40 45%, #ffd77a8c 50%, #ff9a3c40 55%, transparent 62%),
+    linear-gradient(105deg, transparent 42%, #ff6a2050 50%, transparent 58%);
+  background-size: 200% 100%, 200% 100%;
+  background-repeat: repeat-x;
+  mix-blend-mode: screen;
+  pointer-events: none;
+  animation:
+    intro-wordmark-shimmer 8s linear infinite;
+}
+@keyframes intro-wordmark-shimmer {
+  from { background-position: 0 0, 60% 0; }
+  to { background-position: -200% 0, -140% 0; }
+}
+.intro-wordmark-embers {
+  position: absolute; inset: 49% 8% auto; height: 1.25rem;
+  pointer-events: none;
+}
+.intro-wordmark-embers i {
+  position:absolute; left:var(--x); top:var(--y, 50%);
+  width:var(--size, 2px); aspect-ratio:1; border-radius:50%;
+  background:#fff0a2; box-shadow:0 0 3px #ffbe4b, 0 0 8px #f74213;
+  opacity:0; animation:intro-ember-drift var(--speed, 4.5s) var(--phase, -1.2s) ease-out infinite;
+}
+.intro-wordmark-embers i:nth-child(1) { --x:13%; --y:49%; --phase:-2.8s; }
+.intro-wordmark-embers i:nth-child(2) { --x:22%; --y:100%; --size:3px; --speed:5.1s; --phase:-.7s; }
+.intro-wordmark-embers i:nth-child(3) { --x:33%; --y:32%; --phase:-3.6s; --drift:-7px; }
+.intro-wordmark-embers i:nth-child(4) { --x:56%; --y:76%; --phase:-.1s; --drift:8px; }
+.intro-wordmark-embers i:nth-child(5) { --x:67%; --y:47%; --phase:-1.5s; --speed:4s; }
+.intro-wordmark-embers i:nth-child(6) { --x:82%; --y:90%; --phase:-2.2s; --drift:-9px; }
+.intro-wordmark-embers i:nth-child(7) { --x:92%; --y:8%; --size:1.5px; --phase:-.5s; }
+@keyframes intro-ember-drift {
+  0%, 100% { opacity:0; transform:translate(0, 4px) scale(.7); }
+  22% { opacity:.78; }
+  76% { opacity:0; transform:translate(var(--drift, 5px), -18px) scale(.45); }
+}
+@keyframes intro-ember-glow {
+  0%, 100% { filter: brightness(.97) contrast(1.13) drop-shadow(0 0 3px #ff792665) drop-shadow(0 0 10px #fc4c2730); }
+  20%, 69% { filter: brightness(1.05) contrast(1.13) drop-shadow(0 0 4.5px #ff8c3680) drop-shadow(0 0 11px #fc4c273d); }
+  38%, 83% { filter: brightness(.94) contrast(1.13) drop-shadow(0 0 2.5px #ff792650) drop-shadow(0 0 8px #fc4c2728); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .intro-wordmark-subtitle { animation: none; }
+  .intro-wordmark-embers { display:none; }
+  .intro-wordmark-shimmer { animation: none; display: none; }
+}
+
+/* TITLE STAGE: the castle and cast framed as one block of fixed shape
+   that scales as a unit, with the logo sitting on the villain's hood.
+   Shapes come from TitleCast as shares of the block's width:
+   --cast-aspect (block height), --hood-share (hood below the block top),
+   --logo-share / --logo-max-share (smallest / widest logo).
+   The block's width is the smaller of the frame's width and what its
+   height allows. The logo's bottom sits on the hood line; its width grows
+   from the smallest share to fill the sky above (its letters are 0.3 of
+   its width tall), but never past the castle or 40rem. */
+.title-frame {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+}
+.title-frame-space {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  margin-top: 1rem;
+  container-type: size;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+.title-stage {
+  width: min(100cqw, calc(100cqh / var(--cast-aspect)));
+}
+.title-frame-space > .intro-wordmark {
+  --stage-w: min(100cqw, calc(100cqh / var(--cast-aspect)));
+  --hood-from-bottom: calc(var(--stage-w) * (var(--cast-aspect) - var(--hood-share)));
+  --sky: calc(100cqh - var(--hood-from-bottom));
+  position: absolute;
+  left: 50%;
+  bottom: var(--hood-from-bottom);
+  width: max(
+    calc(var(--stage-w) * var(--logo-share)),
+    min(calc(var(--stage-w) * var(--logo-max-share)), 40rem, calc(var(--sky) / 0.3))
+  );
+  transform: translateX(-50%);
+  z-index: 1;
+}
+.title-stage .title-cast {
+  display: block;
+  width: 100%;
+  height: auto;
+}

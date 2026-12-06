@@ -20,58 +20,31 @@
   50% { transform: translateY(-2.8px) scaleX(1.009); }
 }
 
-/* Keep the painting, idle masks and dialogue on one contained scene. */
+/* Keep the painted room, idle rig and candles on the same cover-sized plane. */
 .metatron-scene-layer {
   position: absolute;
   inset: 0;
   z-index: -10;
   container-type: size;
+  overflow: hidden;
   pointer-events: none;
-  --cave-shadow: #211826;
-  background: radial-gradient(ellipse at 50% 45%, #372842, var(--cave-shadow) 76%);
+  background: #17121e;
 }
 .metatron-scene-frame {
-  --scene-gutter: clamp(.5rem, min(1.8cqh, 2cqw), 1.25rem);
   position: absolute;
   top: 50%;
   left: 50%;
-  width: min(calc(100cqw - 2 * var(--scene-gutter)),
-    calc((100cqh - 2 * var(--scene-gutter)) * 16 / 9));
+  width: max(100cqw, calc(100cqh * 16 / 9));
   aspect-ratio: 16 / 9;
   transform: translate(-50%, -50%);
 }
-.metatron-scene-art {
-  position: absolute;
-  inset: 0;
-  isolation: isolate;
-  border-radius: clamp(1rem, 3.5cqw, 3rem);
-  overflow: clip;
-  /* Hide the source painting's rectangular seam without cutting off the scene. */
-  --scene-feather: clamp(4px, 1.2cqw, 20px);
-  mask-image:
-    linear-gradient(to right, transparent, #000 var(--scene-feather), #000 calc(100% - var(--scene-feather)), transparent),
-    linear-gradient(to bottom, transparent, #000 var(--scene-feather), #000 calc(100% - var(--scene-feather)), transparent);
-  mask-composite: intersect;
-}
-/* A rounded, cave-purple vignette, not a separate black rim. */
-.metatron-scene-art::after {
+.metatron-scene-art { position: absolute; inset: 0; isolation: isolate; }
+.metatron-shop .metatron-scene-layer::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse closest-side at center,
-    transparent 70%,
-    color-mix(in srgb, var(--cave-shadow) 34%, transparent) 91%,
-    color-mix(in srgb, var(--cave-shadow) 82%, transparent) 119%,
-    var(--cave-shadow) 148%);
-}
-/* Fill landscape layouts close to the artwork's ratio. Only the outer
-   ceiling/floor margins can leave the frame; the cave sides stay intact. */
-@container (min-aspect-ratio: 16/9) and (max-aspect-ratio: 43/20) {
-  .metatron-scene-frame {
-    width: 100cqw;
-    top: calc(50% + min(1cqh, (100cqw * 9 / 16 - 100cqh) / 2));
-  }
-  .metatron-scene-art { mask-image: none; }
+  box-shadow: inset 0 0 clamp(24px, 8cqw, 100px) #160d20a8;
+  pointer-events: none;
 }
 .metatron-candlelight {
   position: absolute;
@@ -93,7 +66,10 @@
 .metatron-greeting {
   position: absolute;
   top: 37.5%;
-  left: 53%;
+  right: 57%;
+  left: auto;
+  width: max-content;
+  max-width: min(40%, 17rem);
   animation: metatron-greeting-in 380ms 170ms ease-out both;
 }
 .metatron-greeting[data-purchase] { width: max-content; max-width: min(39%, 13rem); }
@@ -115,16 +91,21 @@
 
 /* On narrow placements keep Metatron's line above the stock, not behind it. */
 @container (width < 490px) {
-  .metatron-greeting { top: 34%; left: 54%; max-width: 43%; }
-  .metatron-greeting[data-purchase] { top: 19%; max-width: 43%; }
+  .metatron-greeting { top: 34%; right: 58%; max-width: 39%; }
+  .metatron-greeting[data-purchase] { top: 24%; max-width: 39%; }
 }
 
-.metatron-word { display: inline-block; white-space: nowrap; }
-.metatron-letter { animation: metatron-letter-in 220ms ease-out both; }
-.metatron-greeting[data-leaving] { animation: metatron-greeting-out 360ms ease-in both; }
-@keyframes metatron-letter-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes metatron-greeting-out { from { opacity: 1; } to { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) {
-  .metatron-letter, .metatron-greeting[data-leaving] { animation: none; }
-  .metatron-greeting[data-leaving] { opacity: 0; }
+
+@container (max-aspect-ratio: 4/5) {
+  .metatron-shop .metatron-greeting {
+    right: 59%;
+    top: 37%;
+    max-width: 38cqw;
+  }
+  .metatron-shop .ring-counter-frame {
+    inset: 0; width: auto; aspect-ratio: auto; transform: none;
+  }
+  .metatron-shop .ring-counter-shelf { bottom: max(.75rem, 8cqh); }
 }
+
+.metatron-quest-continue { display: flex; margin: .45rem auto 0; pointer-events: auto; }

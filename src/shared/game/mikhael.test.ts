@@ -6,17 +6,18 @@ import { describeCard, describeHeroIntent } from './describe.ts';
 import { canMove, move, moveFree, offeredMovement } from './movement.ts';
 import { heal, loseHp, protectedAmount, takeHit, tickProtection } from './combatant.ts';
 import { combatRowOf, preferredRow } from './battlefield.ts';
-import { APOSTLES_GATE_NAME, APOSTLES_SPEAR_DAMAGE, HEAVEN_GATE_FLIGHT_MS, HEAVEN_GATES_COUNT, HEAVEN_GATES_NAME, heavenGateAccented, heavenGateImpactMs, heavenGateLaunchMs } from './heavenGates.ts';
+import { APOSTLES_GATE_NAME, APOSTLES_SPEAR_DAMAGE, HEAVEN_GATE_FLIGHT_MS, HEAVEN_GATES_PROJECTILE_COUNT, HEAVEN_GATES_NAME, heavenGateAccented, heavenGateImpactMs, heavenGateLaunchMs } from './heavenGates.ts';
 import { ALOFT_HORIZON_LEVEL } from './rules.ts';
 import type { HeroUnit } from './types.ts';
 
-void test('Gates of Heaven keeps all 50 launches and impacts on the same burst cadence', () => {
-  const launches = Array.from({ length: HEAVEN_GATES_COUNT }, (_, i) => heavenGateLaunchMs(i));
+void test('Gates of Heaven limits the 50-shot volley to three simultaneous flights', () => {
+  const launches = Array.from({ length: HEAVEN_GATES_PROJECTILE_COUNT }, (_, i) => heavenGateLaunchMs(i));
   assert.equal(launches[0], 0);
   assert.equal(new Set(launches).size, 50);
   launches.forEach((launch, index) => {
     assert.equal(heavenGateImpactMs(index) - launch, HEAVEN_GATE_FLIGHT_MS);
-    if (index > 0) assert.equal(launch - launches[index - 1]!, heavenGateAccented(index) ? 94 : 58);
+    if (index > 0) assert.equal(launch - launches[index - 1]!, heavenGateAccented(index) ? 160 : 120);
+    assert.ok(launches.filter(time => time <= launch && time + HEAVEN_GATE_FLIGHT_MS > launch).length <= 3);
   });
 });
 
@@ -180,7 +181,7 @@ void test("Heaven's Rapture warns, hits eighteen times as one move at low HP, an
   const horizon = { ...charged.heroes[0]!, row: 'horizon' as const };
   const horizonState = { ...charged, heroes: [horizon] };
   const intent = describeHeroIntent(horizon, [horizon]);
-  assert.ok(intent.intents.some(part => part.kind === 'burn' && part.label.includes('Longshot')));
+  assert.ok(intent.intents.some(part => part.kind === 'burn' && part.label.includes('Longrange')));
   assert.equal(endTurn(horizonState).player.burnDamageTaken, 288);
   assert.equal(result.heroes[0]?.statuses.aloft, 0);
   assert.equal(result.heroes[0]?.statuses.protection, 0);
@@ -190,7 +191,9 @@ void test("Heaven's Rapture warns, hits eighteen times as one move at low HP, an
   const regrouped = endTurn(result);
   assert.equal(plannedHeroMove(regrouped.heroes[0]!, regrouped.heroes)?.move.name, MIKHAEL_SKY_CHARGE);
   const pinned = { ...charged, player: { ...charged.player, statuses: { ...charged.player.statuses, pin: 2 } } };
-  assert.equal(endTurn(pinned).forcedMovement, undefined);
+  // Pin only stops the villain moving itself: enemies still knock it around.
+  assert.ok(endTurn(charged).forcedMovement);
+  assert.deepEqual(endTurn(pinned).forcedMovement, endTurn(charged).forcedMovement);
   const active = charged.heroes[0]!;
   const limited = { ...active, hp: 550, statuses: { ...active.statuses, hitLimit: 1 } };
   const limitedPulses = endTurnSteps({ ...charged, heroes: [limited] }).filter(step => step.judgmentBeat !== undefined);
@@ -255,12 +258,19 @@ void test('Gates of Heaven lingers three full turns and fires 50 seeded fire hit
     heroIds: ['archangelMikhael'], might: 1, seed: 9 });
   const castIndex = getHero('archangelMikhael').moves.findIndex(move => move.name === HEAVEN_GATES_NAME);
   const caster = { ...start.heroes[0]!, moveIndex: castIndex };
-  for (const row of ['front', 'back'] as const) {
+  for (const row of ['front', 'back', 'horizon'] as const) {
     const enemy = { ...caster, row };
     assert.notEqual(plannedHeroMove(enemy, [enemy])?.move.name, HEAVEN_GATES_NAME);
     assert.equal(endTurnSteps({ ...start, heroes: [enemy] }).some(step => step.state.heavenGates), false);
   }
-  const ready = { ...start, heroes: [{ ...caster, row: 'horizon' as const }] };
+  const aloft = { ...caster, row: 'horizon' as const, statuses: { ...caster.statuses, aloft: 1 } };
+  const ready = { ...start, heroes: [aloft] };
+  assert.match(describeHeroIntent(aloft, [aloft]).intents.find(intent => intent.kind === 'summon')?.label ?? '', /^Aloft only\. Opens 50 gold sigils\. After 3 turns, 50 firebolts/);
+  const grounded = playCard({ ...ready, hand: ['beckon'], energy: 5 }, 0, aloft.uid);
+  assert.equal(grounded.heroes[0]?.statuses.aloft, 0);
+  assert.equal(grounded.heroes[0]?.row, 'horizon', 'pulling him down leaves him in the far lane');
+  assert.notEqual(describeHeroIntent(grounded.heroes[0]!, grounded.heroes).name, HEAVEN_GATES_NAME);
+  assert.ok(endTurnSteps(grounded).every(step => step.move?.name !== HEAVEN_GATES_NAME && !step.state.heavenGates));
   const cast = endTurnSteps(ready);
   assert.ok(cast.some(step => step.move?.name === HEAVEN_GATES_NAME));
   assert.equal(cast.some(step => step.heavenVolley), false);
@@ -268,7 +278,7 @@ void test('Gates of Heaven lingers three full turns and fires 50 seeded fire hit
   let round = cast.at(-1)!.state;
   assert.equal(round.heavenGates?.firesOnTurn, ready.turn + 3);
   // The gates are already created: pulling Mikhael in does not stop them.
-  round = { ...round, heroes: [{ ...round.heroes[0]!, row: 'front' }] };
+  round = { ...round, heroes: [{ ...round.heroes[0]!, row: 'front', statuses: { ...round.heroes[0]!.statuses, aloft: 0 } }] };
   for (let i = 0; i < 2; i++) {
     const holding = endTurnSteps(round);
     assert.equal(holding.some(step => step.heavenVolley), false);
@@ -276,9 +286,10 @@ void test('Gates of Heaven lingers three full turns and fires 50 seeded fire hit
   }
   const launch = endTurnSteps(round).filter(step => step.heavenVolley);
   assert.deepEqual(launch, endTurnSteps(round).filter(step => step.heavenVolley));
-  assert.equal(launch.length, 51);
+  assert.equal(launch.length, 1 + HEAVEN_GATES_PROJECTILE_COUNT);
   assert.equal(launch[0]?.heavenVolley?.index, -1);
   assert.equal(launch[0]?.state.heavenGates, undefined);
+  assert.equal(launch.at(-1)!.state.player.statuses.burn - launch[0]!.state.player.statuses.burn, 50);
   const rolls = launch.slice(1).map((step, i) => {
     assert.equal(step.heavenVolley?.index, i);
     assert.equal(step.attackType, 'magic');
@@ -301,7 +312,7 @@ void test('Gates of Heaven lingers three full turns and fires 50 seeded fire hit
   const immune = { ...round, heroes: [{ ...round.heroes[0]!, row: 'front' as const, moveIndex: 0 }],
     player: { ...round.player, statuses: { ...round.player.statuses, invincible: 1 } } };
   const blocked = endTurnSteps(immune).filter(step => step.heavenVolley);
-  assert.equal(blocked.length, 51);
+  assert.equal(blocked.length, 1 + HEAVEN_GATES_PROJECTILE_COUNT);
   assert.equal(blocked.at(-1)?.state.player.statuses.burn, blocked[0]?.state.player.statuses.burn);
 });
 
@@ -365,17 +376,15 @@ void test('Mikhael often prepares Gates in response to real Knockback, but not w
     const reacted = reactions[0]!;
     assert.deepEqual(trials[0], shove(0, rows));
     const firstMove = plannedHeroMove(reacted.heroes[0]!, reacted.heroes)?.move;
-    if (rows === 1) {
-      assert.ok(firstMove?.name.includes('Ascension'));
-      const airborne = endTurn(reacted);
-      assert.equal(plannedHeroMove(airborne.heroes[0]!, airborne.heroes)?.move.name, HEAVEN_GATES_NAME);
-    } else {
-      assert.equal(firstMove?.name, HEAVEN_GATES_NAME);
-    }
+    assert.ok(firstMove?.name.includes('Ascension'));
+    const airborne = endTurn(reacted);
+    assert.equal(airborne.heavenGates, undefined);
+    assert.equal(plannedHeroMove(airborne.heroes[0]!, airborne.heroes)?.move.name, HEAVEN_GATES_NAME);
   }
   assert.equal(shove(9, 2, true).heroes[0]?.moveIndex, watching);
   assert.equal(shove(9, 2, true).heavenGates?.seed, 42);
-  assert.equal(shove(9, 2, false, true).heroes[0]?.moveIndex, watching);
+  // Pin no longer stops the shove, so a pinned Mikhael reacts just like an unpinned one.
+  assert.equal(shove(9, 2, false, true).heroes[0]?.moveIndex, shove(9, 2).heroes[0]?.moveIndex);
 });
 
 void test('Neither Mikhael phase can summon Alpha or Omega', () => {
@@ -458,7 +467,7 @@ void test('Charge stays available under Aloft Mikhael until a grounded unit occu
     assert.equal(approached.row, aloft.row);
     assert.equal(approached.statuses.aloft, 3);
     assert.equal(combatRowOf(approached), 'back');
-    assert.equal(aimHitChance(charged, 0, approached), 2 * aimHitChance(ready, 0, aloft));
+    assert.equal(aimHitChance(charged, 0, approached), aimHitChance(ready, 0, aloft), "Aloft evasion does not change with distance");
     assert.equal(canPlayCard({ ...charged, hand: ['backhand'] }, 0), false);
     assert.equal(offeredMovement(charged), 'charge');
     assert.equal(canMove(charged, 'charge'), true);
@@ -469,7 +478,7 @@ void test('Charge stays available under Aloft Mikhael until a grounded unit occu
     assert.equal(beneath.travelRows, (ready.travelRows ?? 0) + 2);
     assert.equal(canPlayCard({ ...beneath, hand: ['backhand'] }, 0), false);
     assert.equal(offeredMovement(beneath), 'charge');
-    assert.equal(beneath.player.statuses.momentum, 1);
+    assert.equal(beneath.player.statuses.momentum, 2);
     const landed = playCard({ ...beneath, energy: 4, hand: ['beckon'] }, 0, approached.uid);
     assert.equal(landed.heroes[0]?.statuses.aloft, 0, 'Pull 1 grounds him at Horizon 1');
     assert.equal(landed.heroes[0]?.row, 'front');
@@ -479,8 +488,8 @@ void test('Charge stays available under Aloft Mikhael until a grounded unit occu
     assert.equal(farther.travelRows, (ready.travelRows ?? 0) + 3);
     assert.equal(farther.heroes[0]?.statuses.aloft, 3);
     assert.equal(offeredMovement(farther), 'charge');
-    assert.equal(farther.player.statuses.momentum, 1);
-    assert.equal(move(farther, 'charge').player.statuses.momentum, 1);
+    assert.equal(farther.player.statuses.momentum, 2);
+    assert.equal(move(farther, 'charge').player.statuses.momentum, 2);
     const grounded = { ...createHeroUnit('squire', approached.uid + 1, 1), row: 'front' as const, col: 0 };
     assert.equal(offeredMovement({ ...farther, heroes: [...farther.heroes, grounded] }), 'backStep');
     const pulled = playCard({ ...charged, heroes: [{ ...approached, statuses: { ...approached.statuses, aloft: 1 } }],

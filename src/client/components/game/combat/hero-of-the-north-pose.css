@@ -1,0 +1,26 @@
+/* Ground the authored cels on the same line as the unchanged idle drawing. */
+.north-pose-stage, .north-pose-idle { position: absolute; inset: 0; }
+.north-pose-stage { container-type: size; pointer-events: none; }
+.north-pose-atlas {
+  --north-height: min(100cqh, calc(100cqw * 584 / 646));
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: calc(var(--north-height) * 500 / 410);
+  height: var(--north-height);
+  transform: translateX(-50%);
+  background-repeat: no-repeat;
+  background-size: 400% 200%;
+  animation: north-cels var(--north-duration) steps(1, end) both;
+}
+.north-pose-atlas + .north-pose-idle { animation: north-hide-idle var(--north-duration) steps(1, end) both; }
+@keyframes north-cels {
+  0% { opacity: 1; background-position: var(--north-windup) var(--north-row); }
+  49% { opacity: 1; background-position: var(--north-peak) var(--north-row); }
+  91%, 100% { opacity: 0; background-position: var(--north-peak) var(--north-row); }
+}
+@keyframes north-hide-idle { 0% { opacity: 0; } 91%, 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .north-pose-atlas { display: none; }
+  .north-pose-atlas + .north-pose-idle { animation: none; }
+}

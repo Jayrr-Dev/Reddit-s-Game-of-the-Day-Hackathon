@@ -1,0 +1,8 @@
+.exploration-fade {
+  position: absolute; inset: 0; z-index: 150; background: #08060a;
+  pointer-events: auto; animation-fill-mode: both; animation-timing-function: ease-in-out;
+}
+.exploration-fade[data-fade='out'] { animation-name: exploration-cover; }
+.exploration-fade[data-fade='in'] { animation-name: exploration-reveal; }
+@keyframes exploration-cover { from { opacity: 0; } to { opacity: 1; } }
+@keyframes exploration-reveal { from { opacity: 1; } to { opacity: 0; } }

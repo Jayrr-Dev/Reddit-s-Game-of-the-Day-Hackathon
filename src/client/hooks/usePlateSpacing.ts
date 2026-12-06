@@ -299,10 +299,12 @@ export const usePlateSpacing = (fieldRef: RefObject<HTMLElement | null>, heroes:
     let frameId = 0;
     // Let pointer and wide spell animations stay smooth without measuring
     // every nameplate on every frame. Combat state changes still reposition immediately.
-    const denseReadIntervalMs = 40;
+    // Avoid forced synchronous geometry reads at full refresh rate. Immediate
+    // React commits and newly portaled labels still position above.
+    const layoutIntervalMs = throttleReads ? 40 : 30;
     let lastReadAt = 0;
     const follow = (time: number) => {
-      if (!throttleReads || time - lastReadAt >= denseReadIntervalMs) {
+      if (time - lastReadAt >= layoutIntervalMs) {
         lastReadAt = time;
         position(time);
       }

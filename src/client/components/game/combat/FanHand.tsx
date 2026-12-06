@@ -7,7 +7,8 @@
 // card let go without being played glides back from where it was dropped.
 // ===================================================================
 
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import { equipmentHandOwner, equipmentHandUsesSpent } from '../../../../shared/game/combat';
+import { memo, useLayoutEffect, useMemo, useRef } from 'react';
 import type { PointerEvent, ReactNode } from 'react';
 import {
   CARD_FLIGHT_MS,
@@ -18,24 +19,24 @@ import {
 import { useDrawOrder } from '../../../hooks/useDrawOrder';
 import { prefersReducedMotion } from '../../../lib/motion';
 import { hasPlacementRoom, minimumPlacementCount, placeEffectOf } from '../../../../shared/game/fieldObjects';
-import { buffLockedByMalaise, canPlayCard, canReleaseWaitPlay, fatigueAt, canPlayCardOnSelf, positionForCard, soleTargetFor, waitSkipCost } from '../../../../shared/game/combat';
+import { buffLockedByMalaise, canPlayCard, canReleaseWaitPlay, handCardCost, canPlayCardOnSelf, positionForCard, soleTargetFor, waitSkipCost, channelPercentOf, liveCardX } from '../../../../shared/game/combat';
 import { cardImbuesAt } from '../../../../shared/game/imbue';
-import { canMove, movementBlockReason, movementCost, movementUsesRush, offeredMovement } from '../../../../shared/game/movement';
+import { canMove, movementBlockReason, movementCost, movementUsesRush, offeredMovements } from '../../../../shared/game/movement';
 import { getCard } from '../../../../shared/game/cards';
 import type { CombatState } from '../../../../shared/game/types';
-import { repeatsRemaining } from '../../../../shared/game/combat';
+import { lastingPulsesLeft, repeatsRemaining } from '../../../../shared/game/combat';
 import {
-  MOVEMENT_SLOT,
+  movementDragSlot,
   waitDragSlot,
   HAND_SLOT_ATTR,
   HELD_CARD_ATTR,
   type CardBox,
 } from '../../../hooks/useCardDrag';
 import { useHandIds } from '../../../hooks/useHandIds';
-import { usesSpentOn } from '../../../../shared/game/uses';
 import { CardView, MovementCard } from '../CardView';
 import { LIFT_SCALE } from './DraggedCard';
 import { WaitSeal } from './WaitSeal';
+import { channelSealAmountsOf, channelStatOf } from '../../../lib/channelDamage';
 
 // --- TYPES ---
 export type FanHandProps = {
@@ -48,6 +49,8 @@ export type FanHandProps = {
   onTapCard: (handIndex: number) => void;
   onSkipWait: (waitId: string) => void;
   waitSkipDisabled: boolean;
+  lastingGlow?: boolean;
+  demonVolleyPlaying: boolean;
   releasingWaitId?: string | undefined;
   /** Pointer down on a card: may become a drag (see useCardDrag). */
   onPressCard: (handIndex: number, event: PointerEvent<HTMLElement>) => void;
@@ -231,7 +234,7 @@ const drawDelayOf = (order: number | undefined): number | null =>
 
 // --- COMPONENT ---
 /** Renders the fanned hand. */
-export const FanHand = ({
+export const FanHand = memo(function FanHand({
   combat,
   heldIndex,
   imbueSlots,
@@ -239,18 +242,23 @@ export const FanHand = ({
   onTapCard,
   onSkipWait,
   waitSkipDisabled,
+  lastingGlow,
+  demonVolleyPlaying,
   releasingWaitId,
   onPressCard,
   draggedIndex,
   getLastDraggedBox,
-}: FanHandProps) => {
+}: FanHandProps) {
   const handlers = useRef({ onTapCard, onPressCard });
   useLayoutEffect(() => { handlers.current = { onTapCard, onPressCard }; }, [onTapCard, onPressCard]);
   const keys = useHandIds(combat.hand, combat.turn);
   const drawOrder = useDrawOrder(keys);
-  const move = offeredMovement(combat);
-  const waitingCount = combat.pendingWaitPlays?.length ?? 0;
-  const count = waitingCount + combat.hand.length + (move ? 1 : 0);
+  const moves = useMemo(() => offeredMovements(combat), [combat]);
+  const waitCount = combat.pendingWaitPlays?.length ?? 0;
+  // Never show a stack that will not go off: a Lasting card leaves once its last pulse has landed.
+  const visibleLasting = combat.lastingPlays?.filter(spell => lastingPulsesLeft(spell, combat.turn, demonVolleyPlaying) > 0);
+  const waitingCount = waitCount + (visibleLasting?.length ?? 0);
+  const count = waitingCount + combat.hand.length + moves.length;
   const middle = (count - 1) / 2;
   // --slot: the gap between card centres, tighter when the hand is big.
   const slotWidth = `clamp(0px, calc((100% - var(--table-card-width, 68px) * 1.4 - 8px) / ${Math.max(count - 1, 1)}), ${SLOT_WIDTH})`;
@@ -273,9 +281,21 @@ export const FanHand = ({
             isHeld={false} isLifted={draggedIndex === slot} isReleasing={releasingWaitId === spell.id}
             getLastDraggedBox={getLastDraggedBox} drawDelayMs={null}
             onPress={event => { if (!disabled) handlers.current.onPressCard(slot, event); }}>
-            <CardView cardId={spell.cardId} size="fan" imbues={spell.imbues} isDisabled={!canRelease} hideEnergy />
-            <WaitSeal element={getCard(spell.cardId).element} turns={turns} cost={cost} blockedByPlacement={blockedByPlacement} canRelease={canRelease} interactionDisabled={disabled} bloom
+            <CardView cardId={spell.cardId} size="fan" imbues={spell.imbues} isDisabled={!canRelease} liveX={liveCardX(spell.cardId, combat)} hideEnergy />
+            <WaitSeal element={getCard(spell.cardId).element} channel={getCard(spell.cardId).keywords.includes('channel')} spiritBomb={spell.cardId === 'spiritBomb'} channelStat={channelStatOf(spell.cardId)} channelBonusPercent={channelPercentOf(spell, combat.turn)} channelDamage={channelSealAmountsOf(spell, combat).now} channelNextDamage={channelSealAmountsOf(spell, combat).next} turns={turns} cost={cost} blockedByPlacement={blockedByPlacement} canRelease={canRelease} interactionDisabled={disabled} bloom
               onSkip={() => onSkipWait(spell.id)} />
+          </HandSlot>
+        );
+      })}
+      {visibleLasting?.map((spell, index) => {
+        const turns = lastingPulsesLeft(spell, combat.turn, demonVolleyPlaying);
+        return (
+          <HandSlot key={'lasting:' + spell.cardId} handIndex={-1} offset={waitCount + index - middle}
+            isHeld={false} isLifted={false} getLastDraggedBox={getLastDraggedBox} drawDelayMs={null} onPress={() => {}}>
+            <div data-lasting-card={spell.cardId} aria-label={getCard(spell.cardId).name + ', ' + turns + ' turns remaining'}>
+              <CardView cardId={spell.cardId} size="fan" isDisabled hideEnergy imbues={spell.imbues} />
+              <WaitSeal element={getCard(spell.cardId).element} channel={getCard(spell.cardId).keywords.includes('channel')} turns={turns} cost={0} canRelease bloom lasting lastingGlow={!!lastingGlow} />
+            </div>
           </HandSlot>
         );
       })}
@@ -298,14 +318,15 @@ export const FanHand = ({
           >
             <CardView
               cardId={cardId}
-              fatigue={fatigueAt(combat, index)}
+              paidCost={handCardCost(combat, index)}
               killsThisTurn={combat.killsThisTurn ?? 0} followUpReady={combat.followUpReady}
-              attacker={positionForCard(combat, cardId, index).player}
+              attacker={equipmentHandOwner(combat, index, positionForCard(combat, cardId, index).player)}
               target={soleTargetFor(combat, cardId, index)}
+              liveX={liveCardX(cardId, combat)}
               size="fan"
               isSelected={index === heldIndex}
               imbues={cardImbuesAt(combat, index)}
-              usesSpent={usesSpentOn(combat.usesSpent, cardId)}
+              usesSpent={equipmentHandUsesSpent(combat, index)}
               repeatRemaining={repeatsRemaining(combat, cardId, combat.copies?.hand[index])}
               isImbueTarget={imbueSlots.includes(index)}
               isImbueAimed={index === imbueAimedSlot}
@@ -325,15 +346,16 @@ export const FanHand = ({
           </HandSlot>
         );
       })}
-      {move && (
-        <HandSlot handIndex={MOVEMENT_SLOT} offset={middle} isHeld={false}
-          isLifted={draggedIndex === MOVEMENT_SLOT} getLastDraggedBox={getLastDraggedBox}
-          drawDelayMs={null} onPress={event => { if (canMove(combat, move) && !imbueSlots.length) handlers.current.onPressCard(MOVEMENT_SLOT, event); }}>
+      {moves.map((move, index) => {
+        const slot = movementDragSlot(move);
+        return <HandSlot key={move} handIndex={slot} offset={waitingCount + combat.hand.length + index - middle} isHeld={false}
+          isLifted={draggedIndex === slot} getLastDraggedBox={getLastDraggedBox}
+          drawDelayMs={null} onPress={event => { if (canMove(combat, move) && !imbueSlots.length) handlers.current.onPressCard(slot, event); }}>
           <MovementCard move={move} cost={movementCost(combat, move)} usesRush={movementUsesRush(combat, move)}
             disabled={!canMove(combat, move) || imbueSlots.length > 0}
-            blockReason={movementBlockReason(combat, move)} onPlay={() => handlers.current.onTapCard(MOVEMENT_SLOT)} />
-        </HandSlot>
-      )}
+            blockReason={movementBlockReason(combat, move)} onPlay={() => handlers.current.onTapCard(slot)} />
+        </HandSlot>;
+      })}
     </div>
-  ), [combat, count, draggedIndex, drawOrder, getLastDraggedBox, heldIndex, imbueAimedSlot, imbueSlots, keys, middle, move, onSkipWait, releasingWaitId, slotWidth, waitingCount, waitSkipDisabled]);
-};
+  ), [combat, count, draggedIndex, drawOrder, getLastDraggedBox, heldIndex, imbueAimedSlot, imbueSlots, keys, middle, moves, onSkipWait, releasingWaitId, slotWidth, waitCount, waitingCount, lastingGlow, waitSkipDisabled, visibleLasting, demonVolleyPlaying]);
+});

@@ -1,0 +1,20 @@
+/* The neutral still is a 298 x 436 crop of the reels' 544 x 544 canvas. */
+.mammoth-rider-figure .mammoth-rider-reel {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  bottom: calc(-17 / 436 * 100%);
+  height: calc(544 / 436 * 100%);
+  aspect-ratio: 1;
+  transform: translateX(-50%);
+  background: var(--mammoth-poses) 0 0 / 600% 100% no-repeat;
+  pointer-events: none;
+  animation: mammoth-rider-poses 560ms steps(6, jump-none) both;
+}
+.mammoth-rider-reel[data-mammoth-motion='charge'] { animation-duration: 440ms; }
+.mammoth-rider-figure:has(.mammoth-rider-reel) .mammoth-rider-idle { visibility: hidden; }
+@keyframes mammoth-rider-poses { to { background-position-x: 100%; } }
+@media (prefers-reduced-motion: reduce) {
+  .mammoth-rider-reel { display: none; }
+  .mammoth-rider-figure:has(.mammoth-rider-reel) .mammoth-rider-idle { visibility: visible; }
+}

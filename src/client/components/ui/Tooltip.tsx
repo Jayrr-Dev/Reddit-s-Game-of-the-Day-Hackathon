@@ -13,18 +13,24 @@
 // ===================================================================
 
 import {
+  createContext,
+  useContext,
   useEffect,
   useRef,
   useState,
+  type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent,
   type PointerEvent,
   type ReactNode,
   type RefObject,
 } from 'react';
+import './fantasyFrame.css';
+import { FantasyOrnament } from './FantasyOrnament';
 import { createPortal } from 'react-dom';
 import { Glyph } from './Glyph';
-import { RichText } from './RichText';
+import { RichText, type BoostedNumber } from './RichText';
 import { lookOfTerm } from '../../content/glossaryLooks';
+import { isCurseKeyword } from '../../../shared/game/describe';
 import type { Look } from '../../content/visuals';
 import {
   placeFloating,
@@ -32,11 +38,15 @@ import {
   type FloatingPlacement,
 } from '../../lib/floatingPlacement';
 
+/** Opts inspection cards into keyboard access for inline rule definitions. */
+export const TooltipKeyboardAccess = createContext(false);
+
 // --- TYPES ---
 export type TooltipContent = {
   title: string;
   /** Glossary markup: a line per bullet, **bold** words (RichText). */
   description?: string;
+  boostedNumber?: BoostedNumber | undefined;
   /** The title's icon and colour; a glossary word finds its own. */
   look?: Look;
   /**
@@ -113,10 +123,11 @@ const TooltipLabel = ({
     ref={popoverRef}
     role={content.action ? 'dialog' : 'tooltip'}
     aria-label={content.action ? content.title : undefined}
-    className={`${content.action ? 'pointer-events-auto' : 'pointer-events-none'} fixed z-[100] flex justify-center animate-tooltip-in ${placement.isAbove ? '-translate-y-full' : ''}`}
+    className={`${content.action ? 'pointer-events-auto' : 'pointer-events-none'} fantasy-tooltip-host fixed z-[100] flex justify-center animate-tooltip-in ${placement.isAbove ? '-translate-y-full' : ''}`}
     style={{ left: placement.left, top: placement.top, width: placement.width }}
   >
-    <div className="relative rounded-md border border-edge bg-surface-raised px-2.5 py-1.5 text-left shadow-[0_6px_18px_rgb(0_0_0/0.5)]">
+    <div className="fantasy-float fantasy-tooltip-panel relative px-2.5 py-1.5 text-left">
+      <FantasyOrnament />
       <TooltipTitle
         title={content.title}
         look={content.look ?? lookOfTerm(content.title)}
@@ -132,15 +143,17 @@ const TooltipLabel = ({
           : content.title === 'Hex'
           ? 'mt-1 text-[13px] leading-snug text-ink [&_ul]:gap-1.5'
           : 'mt-0.5 text-[11px] leading-snug text-ink-muted'}>
-          <RichText text={content.description} />
+          <RichText text={content.description} boostedNumber={content.boostedNumber} />
         </div>
       )}
+      {/* CURSE TAG: a curse keyword is marked Curse, in red, at the bottom right */}
+      {isCurseKeyword(content.title) && <p className="mt-0.5 text-right text-[10px] font-bold uppercase tracking-wide text-blood">Curse</p>}
       {content.action && <button type="button" className="mt-2 min-h-8 w-full rounded border border-edge bg-surface px-2 text-xs font-bold text-ink hover:text-accent focus-visible:outline focus-visible:outline-accent"
         onClick={content.action.onSelect}>{content.action.label}</button>}
     </div>
     {/* ARROW: a rotated square sharing the label's border */}
     <span
-      className={`absolute size-2 rotate-45 border-edge bg-surface-raised ${placement.isAbove ? '-bottom-[3px] border-b border-r' : '-top-[3px] border-l border-t'}`}
+      className={`fantasy-float-arrow absolute size-2 rotate-45 ${placement.isAbove ? '-bottom-[3px] border-b border-r' : '-top-[3px] border-l border-t'}`}
       style={{ left: placement.arrowLeft - 4 }}
     />
   </div>
@@ -191,6 +204,7 @@ export const Tooltip = ({
   isInline = false,
   opensOn = 'hover',
   gap = TRIGGER_GAP,
+  triggerClassName = '',
 }: {
   content: TooltipContent;
   children: ReactNode;
@@ -203,7 +217,10 @@ export const Tooltip = ({
   opensOn?: 'hover' | 'click';
   /** Space between the label and the trigger (px). */
   gap?: number;
+  /** Extra classes for the trigger box (e.g. to cover a whole card). */
+  triggerClassName?: string;
 }) => {
+  const keyboardAccess = useContext(TooltipKeyboardAccess);
   const [placement, setPlacement] = useState<Placement | null>(null);
   const [labelHost, setLabelHost] = useState<Element | null>(null);
   const triggerRef = useRef<HTMLSpanElement>(null);
@@ -302,8 +319,14 @@ export const Tooltip = ({
             : content.title
         }
         {...(isPopover ? popoverHandlers : hoverHandlers)}
+        {...(keyboardAccess && !isPopover ? {
+          tabIndex: 0,
+          onFocus: () => showAfter(0),
+          onBlur: hide,
+          onKeyDown: (event: ReactKeyboardEvent) => { if (event.key === 'Escape') { event.stopPropagation(); hide(); } },
+        } : {})}
         onContextMenu={(event) => event.preventDefault()}
-        className={`pointer-events-auto ${isInline ? 'inline' : 'inline-flex'}`}
+        className={`pointer-events-auto ${isInline ? 'inline' : 'inline-flex'} ${triggerClassName}`}
       >
         {children}
       </span>

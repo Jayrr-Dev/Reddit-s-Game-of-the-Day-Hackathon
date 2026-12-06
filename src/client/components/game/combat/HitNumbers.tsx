@@ -3,14 +3,16 @@
 // Damage labels hold at their individual impact points until they fade.
 // ===================================================================
 
+import { STATUS_IS_AFFLICTION } from '../../../../shared/game/rules';
 import { tierNumeral } from '../../../../shared/game/describe';
 import type { CSSProperties } from 'react';
-import type { CardType, MagicElement } from '../../../../shared/game/types';
+import type { CardType, MagicElement, StatusId } from '../../../../shared/game/types';
 import { KnockbackDebris } from './KnockbackDebris';
-import { CARD_LOOK, ELEMENT_LOOK, POP_LOOK, toneVarOf } from '../../../content/visuals';
+import { CARD_LOOK, ELEMENT_LOOK, POP_LOOK, STATUS_LOOK, toneVarOf } from '../../../content/visuals';
 import { healthOutcomeOf, POP_LABEL_STEP_MS, POP_LABEL_MAX_DELAY_MS, type HitPop, type PlayerHitPop, type PopKind } from '../../../hooks/useHitPops';
-import { specialToneOf } from '../../../lib/popTone';
+import { afflictionDamageKind, specialToneOf, type AfflictionDamageKind } from '../../../lib/popTone';
 import { ImpactOverlay } from './ImpactOverlay';
+import { useRevealedPops } from '../../../hooks/useRevealedPops';
 import { FireCrash, GroundFire } from './FireCrash';
 import { FireImpact } from './FireImpact';
 import { isBurnKill, METEOR_DAMAGE_REVEAL_MS } from '../../../lib/combatFx';
@@ -121,7 +123,7 @@ export const HitLine = ({
   tone: toneOverride,
   armored = 0,
   isKill = false,
-  isHexDamage = false,
+  affliction,
   isCritical = false,
   sizeBoost = 1,
 }: {
@@ -140,7 +142,7 @@ export const HitLine = ({
   armored?: number | undefined;
   /** True when the hit felled its target: a black skull follows it. */
   isKill?: boolean | undefined;
-  isHexDamage?: boolean | undefined;
+  affliction?: AfflictionDamageKind | undefined;
   isCritical?: boolean | undefined;
   /** A signature attack can show its true damage at a larger scale. */
   sizeBoost?: number;
@@ -169,8 +171,8 @@ export const HitLine = ({
   const damageFontSize = fontSize * DAMAGE_NUMBER_SCALE * (isCritical ? CRITICAL_NUMBER_SCALE : 1) * sizeBoost;
   return (
     <div className="flex items-center gap-1 animate-hit-pop">
-      {isHexDamage && <span className="text-hex drop-shadow-[0_0_2px_black]" style={{ fontSize }}>
-        <Glyph name="vomit" className="size-[.85em]" />
+      {affliction && <span data-affliction-damage-icon={affliction} className={`${STATUS_LOOK[affliction].toneClass} shrink-0 drop-shadow-[0_1px_2px_black]`} style={{ fontSize: damageFontSize }}>
+        <Glyph name={STATUS_LOOK[affliction].glyph} className="size-[.75em]" />
       </span>}
       <span
         data-impact-element={element}
@@ -208,22 +210,28 @@ export const GainLine = ({
   amount,
   typical,
   sizeMultiplier = 1,
+  unit,
 }: {
   kind: PopKind;
   amount: number;
   typical: number;
   sizeMultiplier?: number;
+  unit?: 'HP';
 }) => {
   if (kind === 'hit') return null;
   const look = POP_LOOK[kind];
   if (kind === 'miss' || kind === 'dodge') return null;
+  const isAffliction = STATUS_IS_AFFLICTION[kind as StatusId] === true;
+  const icon = <Glyph name={look.glyph} className="size-[0.8em] shrink-0" />;
   return (
     <div
       className={`flex items-center gap-0.5 font-display font-black whitespace-nowrap animate-hit-pop drop-shadow-[0_1px_2px_black] ${look.toneClass}`}
       style={{ fontSize: popFontPx(amount, typical, GAIN_SCALE) * sizeMultiplier }}
     >
+      {isAffliction && icon}
       {kind === 'momentum' ? 'Momentum' : kind === 'protection' || kind === 'enfeeble' ? tierNumeral(amount) : `+${amount}`}
-      <Glyph name={look.glyph} className="size-[0.8em]" />
+      {unit && <span>{unit}</span>}
+      {!unit && !isAffliction && icon}
     </div>
   );
 };
@@ -242,7 +250,7 @@ const PopLine = ({ hit }: { hit: PlayerHitPop }) =>
       tone={'isBarrelBlast' in hit && hit.isBarrelBlast ? 'var(--color-hp)' : specialToneOf(hit)}
       armored={hit.armored}
       isKill={hit.isKill}
-      isHexDamage={hit.tick === 'hex'}
+      affliction={afflictionDamageKind(hit)}
       isCritical={hit.isCritical}
     />
   ) : (
@@ -337,7 +345,10 @@ export const HealthOutcomeLabel = ({ word, style, slot = 0 }: {
 );
 
 /** Each number retains the viewport position captured when its own hit landed. */
-export const HitNumbers = ({ pops }: { pops: HitPop[] }) => (
+export const HitNumbers = ({ pops: arrived }: { pops: HitPop[] }) => {
+  // A light pillar's hits wait for their laser to land before they show.
+  const pops = useRevealedPops(arrived);
+  return (
   <div className="pointer-events-none fixed inset-0 z-40">
     {pops.map(pop => {
       const word = healthOutcomeOf(pop);
@@ -348,7 +359,7 @@ export const HitNumbers = ({ pops }: { pops: HitPop[] }) => (
       <div key={pop.id} className="absolute" style={{ left: pop.point.x, top: pop.point.y }}>
         {pop.firePoint ? (
           <div className="absolute size-36 -translate-1/2" style={{ left: pop.firePoint.x - pop.point.x, top: pop.firePoint.y - pop.point.y }}>
-            {pop.fireStyle === 'meteor' ? <FireCrash stacks={pop.fireStacks ?? 1} damage={pop.amount} compact={!!pop.compactFire} />
+            {pop.fireStyle === 'meteor' ? <FireCrash stacks={pop.fireStacks ?? 1} damage={pop.amount} compact={!!pop.compactFire} barrel={!!pop.barrelBlast} />
               : pop.fireStyle === 'ground' ? <GroundFire stacks={pop.fireStacks ?? 1} compact={!!pop.compactFire} />
               : <FireImpact damage={pop.amount} id={pop.id} />}
           </div>
@@ -373,3 +384,4 @@ export const HitNumbers = ({ pops }: { pops: HitPop[] }) => (
     ))}
   </div>
 );
+};

@@ -1,0 +1,24 @@
+.match-girl-encounter { display: flex; flex: 1; min-width: 0; min-height: 0; overflow: auto; }
+.match-girl-encounter .encounter-scene[data-full-bleed] { grid-template-rows: minmax(100%, auto); }
+.match-girl-encounter .encounter-scene[data-full-bleed] .encounter-side {
+  grid-row: 1; gap: .65rem; padding: .75rem;
+}
+.match-girl-encounter[data-finale] .encounter-side {
+  place-self: center end; width: min(44%, 35rem); margin-inline: auto 4%;
+}
+.match-girl-encounter .encounter-scene[data-full-bleed] .encounter-copy h1 {
+  font-size: clamp(1.45rem, 4vw, 2.75rem);
+}
+.match-girl-encounter[data-finale] .encounter-illustration::after {
+  background: linear-gradient(to left, #0a0813be 0%, #0a081377 46%, #0a081311 78%);
+}
+.match-girl-encounter .encounter-result { margin-top: .4rem; }
+.match-girl-reveal { display: grid; justify-items: center; gap: .35rem; }
+.match-girl-reveal .world-curse-seal { width: min(25vw, 5rem); }
+@media (max-width: 600px) {
+  .match-girl-encounter[data-finale] .encounter-image { object-position: 12% center; }
+  .match-girl-encounter[data-finale] .encounter-side { width: 58%; margin-inline: auto .35rem; }
+  .match-girl-encounter[data-finale] .encounter-side .encounter-choice { min-height: 2.75rem; }
+  .match-girl-encounter[data-finale] .encounter-side .encounter-choice-icon { width: 1.45rem; }
+  .match-girl-encounter[data-finale] .encounter-description { font-size: .85rem; }
+}

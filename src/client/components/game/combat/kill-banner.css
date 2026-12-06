@@ -4,7 +4,7 @@
   inset: clamp(0.55rem, 2cqh, 1.5rem) 0 auto;
   display: grid;
   justify-items: center;
-  z-index: 27;
+  z-index: 40;
   pointer-events: none;
 }
 .battle-kill-mark {

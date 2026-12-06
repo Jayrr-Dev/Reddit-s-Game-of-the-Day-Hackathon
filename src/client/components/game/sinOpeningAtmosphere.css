@@ -1,0 +1,241 @@
+/* Track the rendered host rather than a corner of the screen. */
+.sin-opening-voice.game-speech-bubble {
+  position: absolute; z-index: 3;
+  left: calc(var(--sin-layout-x, var(--sin-x)) + var(--sin-host-height) * var(--voice-x, .13) + .65rem);
+  bottom: clamp(2.35rem, calc(var(--sin-foot) + var(--sin-host-height) * var(--voice-y, .71)), calc(100% - 2.35rem));
+  transform: translateY(50%);
+  width: fit-content; max-width: min(17rem, 21cqw);
+  padding: .45rem .65rem; font-size: clamp(.77rem, 1.8cqw, .94rem); line-height: 1.32;
+}
+[data-sin-room='sloth'][data-sin-backdrop='opening'] { --voice-x: .15; --voice-y: .50; }
+[data-sin-room='greed'][data-sin-backdrop='opening'] { --voice-x: .15; --voice-y: .73; }
+[data-sin-room='lust'][data-sin-backdrop='opening'] { --voice-x: .09; --voice-y: .76; }
+[data-sin-room='envy'][data-sin-backdrop='opening'] { --voice-x: .19; --voice-y: .25; }
+[data-sin-room='gluttony'][data-sin-backdrop='opening'] { --voice-x: .28; --voice-right: .60; --voice-left: .51; --voice-y: .63; }
+
+.sin-opening-dust {
+  position: absolute; z-index: 2; inset: 0; overflow: hidden; pointer-events: none;
+}
+.sin-opening-dust::before, .sin-opening-dust::after, .sin-opening-dust > span {
+  content: ''; position: absolute; inset: -5%;
+  animation: sin-opening-drift var(--dust-duration) ease-in-out var(--dust-delay) infinite alternate;
+}
+.sin-opening-dust::before {
+  --dust-duration: 43s; --dust-delay: -21s;
+  opacity: .27;
+  background:
+    radial-gradient(circle at 7% 35%, #fce3b9 0 .7px, transparent 1.7px),
+    radial-gradient(circle at 13% 63%, #f0d1a8 0 .7px, transparent 1.8px),
+    radial-gradient(circle at 18% 41%, #fce3b9 0 1px, transparent 1.9px),
+    radial-gradient(circle at 29% 26%, #e7d8bb 0 .8px, transparent 1.7px),
+    radial-gradient(circle at 40% 76%, #fce3b9 0 .8px, transparent 1.8px),
+    radial-gradient(circle at 47% 58%, #fce3b9 0 1px, transparent 1.8px),
+    radial-gradient(circle at 69% 27%, #f0d1a8 0 .9px, transparent 1.8px),
+    radial-gradient(circle at 77% 71%, #e6cdb1 0 .9px, transparent 1.7px),
+    radial-gradient(circle at 87% 51%, #f0d1a8 0 .7px, transparent 1.5px),
+    radial-gradient(circle at 94% 83%, #fce3b9 0 .8px, transparent 1.9px);
+}
+.sin-opening-dust::after {
+  --dust-duration: 25s; --dust-delay: -8s;
+  opacity: .34; animation-direction: alternate-reverse;
+  background:
+    radial-gradient(circle at 10% 77%, #f9e0b8 0 .8px, transparent 2.2px),
+    radial-gradient(circle at 22% 56%, #f9e0b8 0 1px, transparent 2.3px),
+    radial-gradient(circle at 34% 88%, #f1cf9e 0 .7px, transparent 1.9px),
+    radial-gradient(circle at 37% 37%, #f9e0b8 0 .8px, transparent 2.2px),
+    radial-gradient(circle at 56% 69%, #f9e0b8 0 1px, transparent 2.2px),
+    radial-gradient(circle at 61% 43%, #efd7bb 0 .8px, transparent 2.2px),
+    radial-gradient(circle at 73% 85%, #f9e0b8 0 .9px, transparent 2.3px),
+    radial-gradient(circle at 90% 33%, #f1cf9e 0 .8px, transparent 2px);
+}
+.sin-opening-dust > span {
+  --dust-duration: 13s; --dust-delay: -4s;
+  opacity: .32; animation-name: sin-opening-near-drift;
+  background:
+    radial-gradient(circle at 15% 88%, #ffe5b7 0 1.2px, transparent 3.2px),
+    radial-gradient(circle at 24% 32%, #ffe5b7 0 .9px, transparent 2.8px),
+    radial-gradient(circle at 43% 69%, #ffe5b7 0 1.2px, transparent 3px),
+    radial-gradient(circle at 53% 88%, #ffe5b7 0 .9px, transparent 2.6px),
+    radial-gradient(circle at 66% 55%, #ffe5b7 0 1.2px, transparent 2.9px),
+    radial-gradient(circle at 82% 64%, #ffe5b7 0 .9px, transparent 2.8px);
+}
+@keyframes sin-opening-drift {
+  0% { transform: translate(-1%, 1%); }
+  50% { transform: translate(1%, -1.5%); }
+  100% { transform: translate(2.5%, -4%); }
+}
+@keyframes sin-opening-near-drift {
+  from { transform: translate(3%, 2%); }
+  to { transform: translate(-5%, -8%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sin-opening-dust::before, .sin-opening-dust::after, .sin-opening-dust > span { animation: none; }
+}
+.sin-opening-fallback { display: none; }
+@container (width <= 680px) or (height <= 350px) {
+  .sin-prelude .sin-opening-voice.game-speech-bubble { display: none; }
+  .sin-prelude .sin-opening-fallback {
+    display: block;
+    align-self: center;
+    width: min(27rem, calc(100% - 1.5rem));
+    margin: .3rem 0 .4rem;
+    padding: .42rem .65rem;
+    font-size: .83rem;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Keep the platform at its authored vertical line even when the lair plate is cover-cropped. */
+.sin-room-art[data-sin-backdrop='opening'] {
+  --sin-floor: calc(var(--sin-floor-depth) * 100cqh);
+}
+.sin-room-art[data-sin-backdrop='opening'] > .sin-room-plate {
+  object-position: center calc((1 - var(--sin-floor-depth)) * 100%);
+}
+
+
+/* Align the host and chooser to the first and second third lines. */
+.sin-prelude-content:has(> .sin-opening-layer) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  min-height: 100%;
+  padding: 0;
+}
+.sin-prelude-content:has(> .sin-opening-layer) > .sin-opening-layer {
+  inset: 0;
+  height: auto;
+  aspect-ratio: auto;
+  --sin-layout-width: 65cqw;
+}
+.sin-prelude-content:has(> .sin-opening-layer)::after { display: none; }
+.sin-prelude .sin-opening-layer .sin-room-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent 45%, #100b1760 66%, #100b17bd);
+}
+.sin-prelude .sin-room-art[data-sin-backdrop='opening'] { --sin-layout-x: 33.3333cqw; }
+.sin-prelude .sin-room-art[data-sin-backdrop='opening'][data-sin-room='sloth'] {
+  --sin-host-height: min(66cqh, 43cqw);
+  --sin-foot: calc(var(--sin-floor) - 1.2cqh);
+}
+.sin-prelude-content:has(> .sin-opening-layer) > .sin-artifacts {
+  grid-column: 2 / -1;
+  justify-self: center;
+  align-self: center;
+  width: min(28rem, 31cqw);
+  margin: 1rem 0;
+  padding: 0;
+}
+.sin-prelude .sin-opening-voice.game-speech-bubble {
+  --sin-speech-width: min(18rem, 25cqw);
+  --voice-anchor-x: calc(var(--sin-layout-x, var(--sin-x)) + var(--sin-host-height) * var(--voice-right, .44));
+  --voice-anchor-y: calc(var(--sin-foot) + var(--sin-host-height) * var(--voice-y, .71));
+  left: clamp(.65rem, calc(var(--voice-anchor-x) + .65rem), calc(100% - var(--sin-speech-width) - .65rem));
+  bottom: clamp(2.35rem, var(--voice-anchor-y), calc(100% - 2.35rem));
+  width: var(--sin-speech-width);
+  max-width: none;
+}
+
+@container (width <= 820px) or (height <= 470px) {
+  .sin-prelude-content:has(> .sin-opening-layer) {
+    display: flex;
+    align-items: center;
+    --opening-stage: clamp(9rem, 47cqh, 24rem);
+  }
+  .sin-prelude-content:has(> .sin-opening-layer) > .sin-opening-layer {
+    --sin-layout-width: 72cqw;
+    height: var(--opening-stage);
+    bottom: auto;
+  }
+  .sin-prelude .sin-room-art[data-sin-backdrop='opening'] {
+    --sin-layout-x: 63cqw;
+  }
+  .sin-prelude .sin-room-art[data-sin-backdrop='opening'][data-sin-room='sloth'] {
+    --sin-host-height: min(73cqw, 22rem, calc(100cqh - var(--sin-foot)));
+  }
+  .sin-prelude-content:has(> .sin-opening-layer) > .sin-lair-art {
+    display: block;
+    flex: none;
+    width: 100%;
+    height: var(--opening-stage);
+    aspect-ratio: auto;
+  }
+  .sin-prelude .sin-opening-layer .sin-room-art::after {
+    background: linear-gradient(180deg, #110a1860, transparent 22%, #110a1890 54%, #110a18e0);
+  }
+  .sin-prelude .sin-opening-voice.game-speech-bubble {
+    --sin-speech-width: min(17rem, 36cqw);
+    --voice-anchor-x: calc(var(--sin-layout-x, var(--sin-x)) - var(--sin-host-height) * var(--voice-left, .34));
+    left: clamp(.55rem, calc(var(--voice-anchor-x) - var(--sin-speech-width) - .55rem), calc(100% - var(--sin-speech-width) - .55rem));
+    font-size: clamp(.77rem, 1.9cqw, .9rem);
+    overflow-wrap: anywhere;
+  }
+  .sin-prelude-content:has(> .sin-opening-layer) > .sin-artifacts {
+    width: min(27rem, calc(100% - 1.5rem));
+    margin: .25rem 0 .75rem;
+  }
+}
+/* Wide play uses the open space on the right; compact panes keep the bubble left of the host. */
+@container (width > 820px) and (height > 470px) {
+  .sin-prelude .sin-opening-voice.game-speech-bubble[data-tail='right']::before {
+    left: 0;
+    right: auto;
+    transform: translate(-60%, -50%) rotate(45deg);
+  }
+}
+
+@container (width <= 820px) or (height <= 470px) {
+  .sin-prelude .sin-opening-layer::after {
+    content: '';
+    position: absolute;
+    z-index: 2;
+    inset: auto 0 0;
+    height: min(6rem, 34%);
+    pointer-events: none;
+    backdrop-filter: blur(5px);
+    background: linear-gradient(to top, #160f1e 0%, #160f1e85 38%, transparent 100%);
+    mask-image: linear-gradient(to top, #000 20%, transparent 100%);
+  }
+}
+/* Keep both speakers on the left in the compact Reddit stage. */
+@container (width <= 820px) or (height <= 470px) {
+  .sin-prelude[data-opening-host='greed'] .sin-room-art[data-sin-backdrop='opening'],
+  .sin-prelude[data-opening-host='envy'] .sin-room-art[data-sin-backdrop='opening'] {
+    --sin-layout-x: 31cqw;
+  }
+  .sin-prelude:is([data-opening-host='greed'], [data-opening-host='envy']) .sin-opening-voice.game-speech-bubble {
+    --sin-speech-width: min(18rem, 43cqw);
+    --voice-anchor-x: calc(var(--sin-layout-x) + var(--sin-host-height) * .40);
+    left: clamp(51cqw, calc(var(--voice-anchor-x) + .55rem), calc(100% - var(--sin-speech-width) - .55rem));
+  }
+  .sin-prelude:is([data-opening-host='greed'], [data-opening-host='envy']) .sin-opening-voice.game-speech-bubble[data-tail='right']::before {
+    left: 0;
+    right: auto;
+    transform: translate(-60%, -50%) rotate(45deg);
+  }
+  .sin-prelude:is([data-opening-host='greed'], [data-opening-host='envy'])[data-label-side='right'] .sin-host-voice {
+    inset-inline-start: clamp(.65rem, 3cqw, 1.4rem);
+    inset-inline-end: auto;
+    justify-items: start;
+  }
+  .sin-prelude:is([data-opening-host='greed'], [data-opening-host='envy'])[data-label-side='right'] .sin-host-name {
+    text-align: start;
+  }
+}
+
+/* Tuck the exposed highlight on Sloth's ledge into the shadow beneath his paws. */
+.sin-room-art[data-sin-room='sloth'][data-sin-backdrop='opening'] .sin-room-shadow::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50% + 2.05cqh);
+  height: 2.5cqh;
+  transform: translateY(-50%);
+  background: radial-gradient(ellipse 47% 50% at center, #1d131ce0 0%, #1d131cc0 58%, #1d131c70 80%, transparent);
+}

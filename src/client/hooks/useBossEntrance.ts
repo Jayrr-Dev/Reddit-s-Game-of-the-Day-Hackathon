@@ -6,10 +6,11 @@
 // boss's arrival jumps to its end.
 // ===================================================================
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { HeroUnit } from '../../shared/game/types';
-import { BOSS_ENTRANCE_MS, bossEntranceOf } from '../content/bossEntrances';
-import { isBoss } from '../content/heroLooks';
+import { BOSS_ENTRANCE_MS, BOSS_LANDING_MS, bossEntranceOf } from '../content/bossEntrances';
+import { bossEntranceActionOf } from '../content/bossIntros';
+import { isBoss, type HeroAction } from '../content/heroLooks';
 
 // --- HOOK ---
 /** The boss making its entrance now (or null), whether it was skipped, and skip(). */
@@ -17,6 +18,7 @@ export const useBossEntrance = (heroes: readonly HeroUnit[], enabled: boolean) =
   const seenRef = useRef(new Set<number>());
   const [entering, setEntering] = useState<HeroUnit | null>(null);
   const [isSkipped, setIsSkipped] = useState(false);
+  const [entranceAction, setEntranceAction] = useState<{ uid: number; action: HeroAction } | null>(null);
 
   // A BOSS UID NEVER SEEN BEFORE -> ITS ENTRANCE STARTS
   useEffect(() => {
@@ -37,11 +39,25 @@ export const useBossEntrance = (heroes: readonly HeroUnit[], enabled: boolean) =
     return () => window.clearTimeout(timer);
   }, [entering]);
 
+  useEffect(() => {
+    if (!entering || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const action = bossEntranceActionOf(entering.heroId);
+    if (!action) return;
+    const landing = bossEntranceOf(entering.heroId).landingMs ?? BOSS_LANDING_MS;
+    const pose = window.setTimeout(() => setEntranceAction({ uid: entering.uid, action }), landing + 130);
+    const rest = window.setTimeout(() => setEntranceAction(current => current?.uid === entering.uid ? null : current), landing + 1480);
+    return () => { window.clearTimeout(pose); window.clearTimeout(rest); };
+  }, [entering]);
+
   /** Ends the entrance now (a tap on it). */
   const skip = useCallback(() => {
     setEntering(null);
     setIsSkipped(true);
   }, []);
 
-  return { entering: enabled ? entering : null, isSkipped: !enabled || isSkipped, skip } as const;
+  return useMemo(() => ({
+    entering: enabled ? entering : null,
+    action: enabled && entering && entranceAction?.uid === entering.uid ? entranceAction.action : null,
+    isSkipped: !enabled || isSkipped, skip,
+  }), [enabled, entering, entranceAction, isSkipped, skip]);
 };

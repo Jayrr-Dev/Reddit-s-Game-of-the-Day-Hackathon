@@ -1,0 +1,98 @@
+.equipment-library { --item-rarity: #e9ddca; }
+.equipment-library[data-rarity="world"] { --item-rarity: #e1be80; --float-edge: #b58d59; }
+.equipment-world-item > .fantasy-ornament { opacity: .72; }
+.equipment-library[data-rarity="starter"] { --item-rarity: #f2cc87; }
+.equipment-library:is([data-rarity="training-only"], [data-rarity="training"]) { --item-rarity: #c0b4a8; }
+.equipment-library-heading, .equipment-library-name { color: var(--item-rarity); }
+.equipment-library-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 226px), 1fr));
+  gap: .5rem;
+  margin: 0;
+  padding: 0;
+}
+.equipment-library-entry { list-style: none; min-width: 0; display: grid; }
+.equipment-library-item {
+  list-style: none;
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  gap: 0;
+  min-height: 7.75rem;
+  border: 1px solid color-mix(in srgb, var(--item-rarity) 37%, transparent);
+  border-inline-start: 2px solid var(--item-rarity);
+  border-radius: .25rem;
+  background: linear-gradient(160deg, #211917, #140f13 70%);
+  color: #f3eee5;
+  overflow: hidden;
+}
+.equipment-library-art { color: var(--item-rarity); }
+.equipment-library .equipment-library-art .cs-jewelry {
+  width: 3.55rem;
+  height: 3.55rem;
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
+}
+.equipment-library-main { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .55rem; }
+.equipment-library-main, .equipment-library-copy { padding: .38rem .6rem; min-width: 0; overflow-wrap: anywhere; }
+.equipment-library-copy { margin: 0 .55rem .15rem; padding-inline: .06rem; border-top: 1px solid #ffffff28; }
+.equipment-library-name { padding: .48rem .55rem .38rem; font-family: var(--font-display); text-align: center; font-size: .86rem; font-weight: 750; line-height: 1.16; background: color-mix(in srgb, var(--item-rarity) 11%, #161014); border-bottom: 1px solid color-mix(in srgb, var(--item-rarity) 34%, transparent); }
+.equipment-library-source { display: block; margin-top: .14rem; font-size: .63rem; color: var(--item-rarity); }
+.equipment-rule-sections { display: grid; gap: .45rem; }
+.equipment-rule-heading { display: block; margin-bottom: .12rem; font-size: .63rem; color: #ded0bd; letter-spacing: .06em; text-transform: uppercase; }
+.equipment-rule-heading[data-cost] { color: #ffaeaa; }
+.equipment-library-type { font-size: .65rem; color: #dac9b6; margin-top: .15rem; text-transform: capitalize; }
+.equipment-library-summary, .equipment-library-starter-bonus { font-size: .73rem; margin-top: .18rem; }
+.equipment-library-summary { color: #dac9b6; }
+.equipment-library-starter-bonus { color: #a9e899; }
+.equipment-library .equipment-rule { font-size: .73rem; }
+.equipment-library .equipment-rule--condition { padding-left: .2rem; }
+
+/* Item-specific frame: unobtrusive clasp corners at low rarity, inlaid metal at high rarity. */
+.equipment-library-item { position: relative; isolation: isolate; padding-bottom: .45rem; border: 0; border-radius: .25rem; }
+.equipment-library-item > :not(.equipment-frame) { position: relative; z-index: 1; }
+.equipment-frame {
+  position: absolute;
+  inset: 2px;
+  z-index: 2;
+  pointer-events: none;
+  border: 1px solid color-mix(in srgb, var(--item-rarity) 40%, #291b1b);
+  border-radius: .25rem;
+  box-shadow: inset 0 0 0 2px #100c10a0;
+  color: var(--item-rarity);
+  opacity: .72;
+}
+.equipment-frame-corner { position: absolute; width: 1.05rem; height: 1.05rem; }
+.equipment-frame-corner[data-corner="tl"] { top: -1px; left: -1px; }
+.equipment-frame-corner[data-corner="tr"] { top: -1px; right: -1px; transform: scaleX(-1); }
+.equipment-frame-corner[data-corner="bl"] { bottom: -1px; left: -1px; transform: scaleY(-1); }
+.equipment-frame-corner[data-corner="br"] { bottom: -1px; right: -1px; transform: scale(-1); }
+.equipment-frame-scroll, .equipment-frame-flare { display: none; }
+.equipment-frame-crest { position: absolute; bottom: -.32rem; left: 50%; transform: translateX(-50%); width: 2.45rem; height: .68rem; background: #160f13; }
+:is(.equipment-library-item[data-rarity="rare"], .equipment-library-item[data-rarity="epic"], .equipment-library-item[data-rarity="legendary"]) .equipment-frame-corner { width: 1.36rem; height: 1.36rem; }
+:is(.equipment-library-item[data-rarity="epic"], .equipment-library-item[data-rarity="legendary"]) .equipment-frame { box-shadow: inset 0 0 0 2px #100c10, 0 0 5px color-mix(in srgb, var(--item-rarity) 26%, transparent); opacity: .94; }
+:is(.equipment-library-item[data-rarity="epic"], .equipment-library-item[data-rarity="legendary"]) .equipment-frame-scroll,
+.equipment-library-item[data-rarity="legendary"] .equipment-frame-flare { display: block; }
+.equipment-library-name { margin: .12rem .18rem 0; }
+.equipment-library-copy > .jewelry-info-flavor { margin-top: .45rem; }
+
+@media (max-width: 420px) {
+  .equipment-library .equipment-library-art .cs-jewelry { width: 3.15rem; height: 3.15rem; }
+}
+.equipment-power-curve {
+  padding: .65rem .8rem;
+  background: #211919;
+  border: 1px solid #96784a;
+  border-radius: .35rem;
+  color: #ebd8b8;
+}
+.equipment-power-curve h3 { font: 750 .97rem/1.2 var(--font-display); color: #edc880; }
+.equipment-power-curve p { margin: .22rem 0 .48rem; font-size: .74rem; }
+.equipment-power-curve dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.2rem, 1fr)); gap: .35rem .55rem; margin: 0; }
+.equipment-power-curve dl > div { padding: .27rem .35rem; border-top: 1px solid #97755160; }
+.equipment-power-curve dt { font-size: .72rem; font-weight: 750; }
+.equipment-power-curve dd { display: flex; justify-content: space-between; gap: .2rem; margin: 0; font-size: .68rem; }
+.equipment-power-item { display: flex; align-items: baseline; gap: .34rem; color: #dac59d; font: 650 .68rem/1.2 var(--font-display); }
+.equipment-power-item strong { color: #ffe4a3; font-size: .83rem; }
+.equipment-power-item[data-power="negative"] strong { color: #ffa9a1; }
+.equipment-power-item[data-power="high"] strong { color: #bde69b; }

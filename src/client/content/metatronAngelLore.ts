@@ -22,4 +22,6 @@ export const METATRON_ANGEL_LORE = {
   angelAssassin: "Heaven swears it sends no assassins. A tidy oath, when the witness never sees one.",
   archangelMikhael: "I saw Mikhael seal a gate from the wrong side once. Ask who was still standing when it shut.",
   archangelUriel: "Uriel held the Crimson Gate open until the last pilgrim crossed. I remember things like that.",
+  grandangelApollyon: "Apollyon kept the High Vigil long after the host stopped coming. Someone had to be awake when the trumpet was wanted.",
+  grandangelSariel: "Sariel wrote every sentence before the trial began. He only came down to see it carried out.",
 } as const satisfies Partial<Record<HeroId, string>>;

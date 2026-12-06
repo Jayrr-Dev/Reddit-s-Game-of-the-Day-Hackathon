@@ -1,3 +1,4 @@
+import { describeDamageLine } from '../../../shared/game/describe';
 import type { CardDef } from '../../../shared/game/types';
 import { Glyph, type GlyphName } from './Glyph';
 import { INTENT_LOOK } from '../../content/visuals';
@@ -15,7 +16,7 @@ const DAMAGE_LOOK = {
 } satisfies Record<string, { label: string; glyph: GlyphName; tone: string }>;
 
 type DamageKind = keyof typeof DAMAGE_LOOK;
-type DamageCard = Pick<CardDef, 'type' | 'edge' | 'element'>;
+type DamageCard = Pick<CardDef, 'type' | 'edge' | 'element'> & Partial<Pick<CardDef, 'effects'>>;
 const TYPED_DAMAGE = Object.keys(DAMAGE_LOOK).filter((kind): kind is Exclude<DamageKind, 'generic'> =>
   kind !== 'generic' && Object.hasOwn(DAMAGE_LOOK, kind)
 );
@@ -37,20 +38,25 @@ export const damageRuleOf = (line: string, card?: DamageCard) => {
   const explicitKind = TYPED_DAMAGE.find(kind => line.startsWith(`${DAMAGE_LOOK[kind].label} Damage `));
   if (explicitKind) {
     const { label } = DAMAGE_LOOK[explicitKind];
-    return { kind: explicitKind, title: label + ' Damage', text: line.slice(label.length + 1) };
+    const text = line.slice(label.length + 1);
+    const description = card?.effects?.some(effect => effect.kind === 'place' && effect.object === 'colossus')
+      ? 'Kuromori hits all adjacent enemies for **' + text.slice('Damage '.length) + ' Blunt Damage**.'
+      : describeDamageLine(text, label);
+    return { kind: explicitKind, title: label + ' Damage', text, description };
   }
   if (!card || !line.startsWith('Damage ')) return undefined;
   const kind = damageKindOf(card);
   const { label } = DAMAGE_LOOK[kind];
-  return { kind, title: label ? label + ' Damage' : 'Damage', text: line };
+  return { kind, title: label ? label + ' Damage' : 'Damage', text: line, description: describeDamageLine(line, label) };
 };
 
 /** Icon-only visually, with the damage type retained for screen readers. */
 export const DamageIcon = ({ kind, isBuff = false, onParchment = false }: { kind: DamageKind; isBuff?: boolean; onParchment?: boolean }) => {
   const { glyph, label, tone } = DAMAGE_LOOK[kind];
+  const showBuffArrow = isBuff && kind !== 'projectile';
   const isSpell = kind === 'magic' || kind === 'fire' || kind === 'ice' || kind === 'lightning';
   return <>
-    <Glyph name={isBuff ? 'buffUp' : glyph} className={`mr-0.5 inline size-[1em] align-[-0.1em] ${isBuff ? (onParchment ? 'text-boosted' : 'text-heal') : tone} ${!isBuff && isSpell ? 'card-magic-icon' : !isBuff && tone ? 'drop-shadow-[0_0_0.7px_#1a100a]' : ''}`} />
+    <Glyph name={showBuffArrow ? 'buffUp' : glyph} className={`mr-0.5 inline size-[1em] align-[-0.1em] ${showBuffArrow ? (onParchment ? 'text-boosted' : 'text-heal') : tone} ${!isBuff && isSpell ? 'card-magic-icon' : !isBuff && tone ? 'drop-shadow-[0_0_0.7px_#1a100a]' : ''}`} />
     {label && <span className="sr-only">{label}{' '}</span>}
   </>;
 };

@@ -1,8 +1,10 @@
 .gluttony-rig .gluttony-still { display: none; }
 .gluttony-rig [data-gluttony-tentacle] {
   transform-box: view-box;
+  --gl-idle-travel: calc(var(--gl-idle) * var(--gl-idle-amplitude, 1));
   animation: gluttony-curl var(--gl-period) var(--gl-phase) ease-in-out infinite;
 }
+.sin-room-host .gluttony-rig { --gl-idle-amplitude: .27; }
 .gluttony-rig[data-gluttony-pose="lash"] [data-gluttony-tentacle] {
   animation: gluttony-lash .62s var(--gl-response) ease-in-out both;
 }
@@ -18,10 +20,10 @@
   animation: gluttony-blink 6.8s ease-in-out infinite;
 }
 @keyframes gluttony-curl {
-  0%, 100% { transform: rotate(calc(var(--gl-idle) * -.55)); }
-  25% { transform: rotate(calc(var(--gl-idle) * .28)); }
-  53% { transform: rotate(var(--gl-idle)); }
-  77% { transform: rotate(calc(var(--gl-idle) * -.16)); }
+  0%, 100% { transform: rotate(calc(var(--gl-idle-travel) * -.55)); }
+  25% { transform: rotate(calc(var(--gl-idle-travel) * .28)); }
+  53% { transform: rotate(var(--gl-idle-travel)); }
+  77% { transform: rotate(calc(var(--gl-idle-travel) * -.16)); }
 }
 @keyframes gluttony-lash {
   0%, 100% { transform: rotate(0); }

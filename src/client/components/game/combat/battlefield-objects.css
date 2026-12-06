@@ -1,4 +1,29 @@
 /* Placement markers and units share a ground anchor at the feet of each row. */
+@keyframes field-matchbox-light {
+  0% { opacity: 0; scale: .64; }
+  18% { opacity: 1; scale: 1; }
+  70% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes field-matchbox-flicker { from { scale: .9 .83; } to { scale: 1.04 1.04; } }
+.field-matchbox-ignition {
+  position: absolute;
+  width: clamp(65px, 11cqw, 120px);
+  aspect-ratio: 1;
+  bottom: .3rem;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 5;
+  pointer-events: none;
+  filter: drop-shadow(0 0 5px #f06520);
+  animation: field-matchbox-light 1050ms ease-out both;
+}
+.field-matchbox-ignition svg { display: block; width: 100%; }
+.field-matchbox-flame { transform-origin: 57px 47px; animation: field-matchbox-flicker 140ms ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) {
+  .field-matchbox-ignition { animation: none; }
+  .field-matchbox-flame { animation: none; }
+}
 .field-object-lanes { position:absolute; inset-inline:8px; z-index:14; pointer-events:none; }
 .field-object-lane { --field-barrel-base:clamp(80px,15.5vh,136px); --field-barrel-size:calc(var(--field-barrel-base) * var(--field-object-scale)); position:absolute; width:0; height:0; }
 .field-place-spot { position:absolute; left:0; bottom:21px; translate:-50% 50%; display:grid; place-items:center; pointer-events:auto; inline-size:46px; block-size:46px; border:1.5px solid #efd8ab; border-radius:50%; color:#fff3d4; background:#241b17b8; box-shadow:0 0 0 1px #241b17a8; font:800 17px/1 var(--font-display, Georgia, serif); font-variant-numeric:tabular-nums; text-shadow:0 1px 2px #170f0b; }
@@ -6,6 +31,7 @@
 .field-barrel { position:absolute; display:grid; left:0; bottom:0; translate:calc(-50% + var(--field-relief-x, 0px)) 10.4%; justify-items:center; width:var(--field-barrel-size); filter:drop-shadow(0 3px 3px #120d0b); animation:barrel-place 230ms ease-out both; }
 .field-barrel img { width:100%; user-select:none; }
 .field-barrel-intent { position:absolute; z-index:1; bottom:96%; left:50%; translate:-50% 0; pointer-events:auto; }
+.field-barrel-intent[data-split-durability] { display:flex; align-items:center; gap:3px; }
 .field-barrel-health { position:absolute; top:calc(89.6% + 4px); left:50%; translate:-50% 0; --enemy-hud-scale:1.25; }
 @keyframes barrel-place { from { transform:translateY(-10px) scale(.78); opacity:0; } }
 .barrel-blast { position:absolute; bottom:-8px; left:0; width:86px; height:74px; translate:-50% 0; pointer-events:none; }
@@ -42,7 +68,8 @@
 .field-barrel-target:focus-visible { outline:2px solid #f2c96a; border-radius:7px; }
 .field-barrel-target[data-barrel-aim='legal'] { filter:drop-shadow(0 0 6px #e8b151); }
 .field-barrel-target[data-barrel-aim='locked'] { filter:drop-shadow(0 0 10px #ffde8a) brightness(1.2); }
-.field-hit-pop { position:absolute; z-index:2; inset:auto auto calc(var(--field-barrel-size) * .56) calc(var(--field-barrel-size) * .27); display:inline-flex; gap:.2em; align-items:center; white-space:nowrap; pointer-events:none; color:#ffda89; font:900 20px/1 var(--font-display, Georgia, serif); text-shadow:0 2px 3px #291610; paint-order:stroke fill; -webkit-text-stroke:2px #2b1714; animation:field-hit-rise .65s ease-out both; }
+.field-hit-pop { position:absolute; z-index:2; inset:auto auto calc(var(--field-barrel-size) * .56) calc(var(--field-barrel-size) * .27); display:inline-flex; gap:.2em; align-items:center; white-space:nowrap; pointer-events:none; color:#ffda89; font:900 20px/1 var(--font-display, Georgia, serif); text-shadow:0 2px 3px #291610; paint-order:stroke fill; -webkit-text-stroke:2px #2b1714; animation:field-hit-rise 1.1s ease-out both; }
+.field-hit-pop[data-field-hp-hit] { color:#f08080; }
 @keyframes field-hit-rise { 0% { transform:translateY(3px) scale(.78); opacity:0; } 16% { transform:translateY(-4px) scale(1.14); opacity:1; } 70% { opacity:1; } 100% { transform:translateY(-32px); opacity:0; } }
 @media (prefers-reduced-motion:reduce) { .field-hit-pop { animation:barrel-soft-flash .65s ease-out both; } }
 .field-place-spot:not(.field-place-picked) { bottom:0; border:0; background:none; box-shadow:none; }
@@ -110,6 +137,13 @@
 
 /* A frost seal forms on the tile before the golem rises into view. */
 .field-barrel[data-field-object-kind='iceGolem'] { animation:none; }
+/* Kuromori is larger than other summons, without changing its tile or foot anchor. */
+.field-barrel[data-field-object-kind='colossus'] {
+  width: min(calc(var(--field-barrel-size) * 1.85), 32vw);
+}
+.field-barrel[data-field-object-kind='colossus'] > .field-barrel-target { width: 100%; }
+.field-barrel[data-field-object-kind='colossus'] > .field-barrel-intent { bottom: calc(68% + 5px); }
+.field-barrel[data-field-object-kind='colossus']:has([data-kuromori-phase='windup']) > .field-barrel-intent { bottom: 83%; }
 .field-golem-enter { display:block; transform-origin:50% 89%; animation:golem-emerge 590ms ease-out both; }
 .field-golem-summon { position:absolute; left:0; bottom:0; width:calc(var(--field-barrel-size) * 1.65); height:58px; translate:-50% 50%; pointer-events:none; }
 .field-golem-summon > i,.field-golem-summon > b { position:absolute; inset:9% 0; border-radius:50%; }
@@ -163,6 +197,15 @@
 .field-object-camera.field-object-ground-camera { z-index:0; }
 .field-cryo-ground-lanes { position:absolute; inset-inline:8px; pointer-events:none; }
 .field-cryo-ground { position:absolute; pointer-events:none; overflow:visible; animation:cryo-ground-ice 4300ms ease-out both; }
+.field-cryo-ground.field-whiteout-ground { animation: field-whiteout-freeze 1900ms 620ms ease-out both; }
+@keyframes field-whiteout-freeze {
+  from { opacity: 0; clip-path: ellipse(1% 3% at 50% 58%); }
+  28% { opacity: .5; }
+  to { opacity: .72; clip-path: ellipse(90% 103% at 50% 58%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .field-cryo-ground.field-whiteout-ground { animation: none; opacity: .72; }
+}
 @keyframes cryo-shockwave { from { transform:scale(.13,.2); opacity:1; } 36% { opacity:.92; } to { transform:scale(1.1,1); opacity:0; } }
 @keyframes cryo-flash { from { transform:scale(.13); opacity:.96; } 26% { opacity:1; } to { transform:translateY(-24%) scale(1.2); opacity:0; } }
 @keyframes cryo-vapor { from { transform:scale(.34); opacity:0; } 22% { opacity:.72; } to { transform:translateY(-37%) scale(1.3); opacity:0; } }
@@ -182,7 +225,8 @@
 
 @keyframes cryo-ground-still { 0%,72% { opacity:1; } 100% { opacity:0; } }
 
-.field-barrel[data-field-object-kind='iceBenny'] { width:calc(var(--field-barrel-size) * .92); animation:none; }
+.field-barrel:is([data-field-object-kind='iceBenny'],[data-field-object-kind='rimeFamiliar']) { width:calc(var(--field-barrel-size) * .92); animation:none; }
+.field-barrel[data-field-object-kind='rimeFamiliar'] .field-golem-enter { filter: hue-rotate(23deg) saturate(1.25); }
 .ice-benny-figure .ice-golem-arm { transform-origin:20px 46px; }
 .field-golem-death[data-mini-golem='true'] { width:calc(var(--field-barrel-size) * .92); }
 .field-ice-slam[data-mini-golem='true'] { width:calc(var(--field-barrel-size) * 1.3); height:38px; }
@@ -244,3 +288,34 @@
 }
 
 .field-trap-marker[data-trap-aim] button { pointer-events:auto; filter:drop-shadow(0 0 5px var(--trap-light)); }
+
+.field-barrel-health { z-index:1; }
+.field-barrel-health > .field-summon-status {
+  position:absolute; top:0; display:flex; align-items:start; gap:4px;
+  zoom:calc(.586667 * var(--enemy-hud-scale)); pointer-events:auto;
+}
+.field-summon-status[data-effect-side="buffs"] { right:calc(100% + 4px); }
+.field-summon-status[data-effect-side="debuffs"] { left:calc(100% + 4px); }
+.field-summon-status [data-status="intercept"] .enemy-status-icon > svg {
+  filter:drop-shadow(1px 0 #000) drop-shadow(-1px 0 #000) drop-shadow(0 1px #000) drop-shadow(0 -1px #000);
+}
+.field-intercept-bubble { position:absolute; z-index:0; left:50%; top:29%; width:148%; height:148%; translate:-50% -50%;
+  border:2px solid #fffe; border-radius:50%; box-shadow:inset 0 0 14px #fff9,0 0 11px #fffa;
+  background:radial-gradient(ellipse at 50% 55%,transparent 47%,#fff2 75%,#fff7 100%);
+  pointer-events:none; animation:field-intercept-arrive 220ms ease-out both;
+}
+.field-barrel:not([data-field-object-kind='iceGolem']) .field-intercept-bubble { top:50%; width:113%; height:113%; }
+.field-intercept-cast {
+  position:absolute; z-index:3; bottom:108%; left:50%; translate:-50% 0; color:white;
+  font:850 clamp(13px,2.4vmin,19px)/1 var(--font-display, Georgia, serif); white-space:nowrap;
+  -webkit-text-stroke:3px black; paint-order:stroke fill; pointer-events:none;
+  animation:field-intercept-cast 620ms ease-out both;
+}
+@keyframes field-intercept-cast {
+  0% { opacity:0; transform:translateY(6px); }
+  20%,80% { opacity:1; }
+  100% { opacity:0; transform:translateY(-8px); }
+}
+@media (prefers-reduced-motion:reduce) { .field-intercept-cast { animation:none; } }
+@keyframes field-intercept-arrive { from { opacity:0; scale:.9; } }
+@media (prefers-reduced-motion:reduce) { .field-intercept-bubble { animation:none; } }

@@ -19,7 +19,7 @@
 // itself is removed.
 // ===================================================================
 
-import type { CSSProperties } from 'react';
+import { useContext, type CSSProperties } from 'react';
 import { popScale } from '../../../lib/popSize';
 import { seeded, spread } from '../../../lib/seeded';
 import { BurnEffect } from './BurnEffect';
@@ -28,15 +28,18 @@ import { DispelCircle } from './DispelCircle';
 import { DisruptCircle } from './DisruptCircle';
 import { BleedBurst } from './BleedBurst';
 import { MagicBurst } from './MagicBurst';
+import { ChannelHeatContext } from './channelTone';
+import { channelColorOf, channelSigilScaleOf } from '../../../lib/channelHeat';
 import { Puncture } from './Puncture';
 import { Slice } from './Slice';
 import { ShockApplication } from './ShockAura';
 import { ShockStrike, StatusFx } from './StatusFx';
+import { HexSigil } from './HexSigil';
 import { Thud } from './Thud';
 import type { PlayerHitPop } from '../../../hooks/useHitPops';
 import { CombatFx } from './CombatFx';
 import { BluntImpact } from './BluntImpact';
-import { isDirectFireHit, physicalImpactOf } from '../../../lib/combatFx';
+import { isDirectFireHit, PHYSICAL_DAMAGE_MARK_SCALE, physicalImpactOf } from '../../../lib/combatFx';
 import { FireImpact } from './FireImpact';
 
 // --- CONSTANTS ---
@@ -91,7 +94,7 @@ const Slash = ({ pop }: { pop: PlayerHitPop }) => {
   return (
     <span
       className="absolute"
-      style={{ ...placeAt(id, angle, SLASH_WOBBLE_DEG), width: `${length}%` }}
+      style={{ ...placeAt(id, angle, SLASH_WOBBLE_DEG), width: `${length * PHYSICAL_DAMAGE_MARK_SCALE}%` }}
     >
       <Slice
         halfThickness={
@@ -105,20 +108,24 @@ const Slash = ({ pop }: { pop: PlayerHitPop }) => {
 
 /** A Range shot: an arrow hole, turned any which way. */
 const Hole = ({ id }: { id: number }) => (
-  <span className="absolute aspect-square w-[36%]" style={placeAt(id, 0, 180)}>
+  <span className="absolute aspect-square" style={{ ...placeAt(id, 0, 180), width: `${36 * PHYSICAL_DAMAGE_MARK_SCALE}%` }}>
     <Puncture id={id} className="animate-impact-puncture" />
   </span>
 );
 
 /** A Magic hit: a burst in its element's colours, turned any which way. */
-const Burst = ({ pop }: { pop: PlayerHitPop }) => (
-  <span
-    className="absolute aspect-square w-[64%] min-w-[44px] max-w-[100px]"
-    style={placeAt(pop.id, 0, 180)}
-  >
-    <MagicBurst id={pop.id} element={pop.element} damage={pop.amount} />
-  </span>
-);
+const Burst = ({ pop }: { pop: PlayerHitPop }) => {
+  const channelHeat = useContext(ChannelHeatContext);
+  const isChannel = channelHeat !== undefined;
+  return (
+    <span
+      className="absolute aspect-square w-[64%] min-w-[44px] max-w-[100px]"
+      style={placeAt(pop.id, 0, 180)}
+    >
+      <MagicBurst id={pop.id} element={pop.element} damage={pop.amount} tone={isChannel ? channelColorOf(channelHeat) : undefined} sealScale={isChannel ? channelSigilScaleOf(channelHeat) : 1} />
+    </span>
+  );
+};
 
 /** A Blunt Melee blow: a crushing thud, not a cut. */
 const Crush = ({ id }: { id: number }) => (
@@ -137,8 +144,28 @@ const Glow = ({ tone }: { tone: string }) => (
   />
 );
 
+// --- HEX SPIRITS ---
+/** How many purple wisps gather on a freshly hexed unit, and how far out they start (in unit widths). */
+const HEX_SPIRIT_COUNT = 12;
+const HEX_SPIRIT_REACH = 1.3;
+
+/** Purple spirit wisps drift in from random directions and sink into the hexed unit. */
+const HexSpirits = ({ id }: { id: number }) => Array.from({ length: HEX_SPIRIT_COUNT }, (_, i) => {
+  // Seeded by the pop id, so each wisp keeps its path across re-renders.
+  const angle = seeded(id, i * 3) * Math.PI * 2;
+  const reach = HEX_SPIRIT_REACH * (.6 + seeded(id, i * 3 + 1) * .4);
+  const style = {
+    '--spirit-x': (Math.cos(angle) * reach * 100).toFixed(1) + '%',
+    '--spirit-y': (Math.sin(angle) * reach * 100).toFixed(1) + '%',
+    '--spirit-delay': Math.round(seeded(id, i * 3 + 2) * 420) + 'ms',
+    '--spirit-size': (5 + seeded(id, i + 40) * 6).toFixed(1) + 'px',
+  } as CSSProperties;
+  return <span key={i} className="hex-spirit" style={style} aria-hidden="true" />;
+});
+
 /** The effect for one hit: the ticking status's, else by the card's type. */
 const HitMark = ({ pop }: { pop: PlayerHitPop }) => {
+  if (pop.tick === 'hex') return null;
   if (pop.tick) return <StatusFx kind={pop.tick} id={pop.id} />;
   if (pop.source === 'range') return <Hole id={pop.id} />;
   if (isDirectFireHit(pop)) return <FireImpact damage={pop.amount} id={pop.id} />;
@@ -160,7 +187,7 @@ const HitMark = ({ pop }: { pop: PlayerHitPop }) => {
   }
   if (physical === 'weapon-impact') return (
     <>
-      <span className="absolute w-[116%]" style={placeAt(pop.id, 0, 22)}>
+      <span className="absolute" style={{ ...placeAt(pop.id, 0, 22), width: `${116 * PHYSICAL_DAMAGE_MARK_SCALE}%` }}>
         <CombatFx kind={physical} />
       </span>
       <span className="combat-fx-fallback"><Slash pop={pop} /></span>
@@ -172,6 +199,13 @@ const HitMark = ({ pop }: { pop: PlayerHitPop }) => {
 
 /** The effect for one pop: a hit's mark, or the status's own effect. */
 const Impact = ({ pop }: { pop: PlayerHitPop }) => {
+  // Hex application pops are emitted only when the target had no Hex.
+  // HEX LANDS: a purple light rises from the ground under the unit while the seal flashes, then both fade.
+  if (pop.kind === 'hex') return <>
+    <span className="hex-ground-light" aria-hidden="true" />
+    <HexSpirits id={pop.id} />
+    <svg className="hex-application-flash" viewBox="0 0 10 10" aria-hidden="true"><HexSigil /></svg>
+  </>;
   if (pop.tick === 'burn' && pop.amount > 0) return <BurnEffect />;
   if (pop.kind === 'burn' || pop.kind === 'cleanse' || pop.kind === 'frostShatter') return null;
   if (pop.kind === 'shockBurst') return <ShockStrike id={pop.id} stacks={pop.shockStacks ?? pop.amount} />;
@@ -185,6 +219,8 @@ const Impact = ({ pop }: { pop: PlayerHitPop }) => {
   if (pop.kind === 'hit') return <HitMark pop={pop} />;
   if (pop.kind === 'dispel') return <DispelCircle />;
   if (pop.kind === 'disrupt') return <DisruptCircle />;
+  // CURSE MARKS: Enfeeble and Vex set off Hex, so each lays its own black curse seal.
+  if (pop.kind === 'enfeeble' || pop.kind === 'vex') return <DisruptCircle mark={pop.kind} variation={pop.kind === 'vex' ? 2 : 1} />;
   if (pop.kind === 'bleedBite') return <BleedBurst />;
   return <StatusFx kind={pop.kind} id={pop.id} />;
 };

@@ -1,0 +1,218 @@
+.encounter-scene {
+  animation: encounter-initial-fade 460ms ease-out backwards;
+  --encounter-choice-min: 12rem;
+  --encounter-choice-track: 24rem;
+  flex: 1; min-height: 0; width: 100%; display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  align-items: stretch; overflow: auto; background: #191319; color: #f3e2c7;
+}
+.encounter-illustration { isolation: isolate; position: relative; min-height: 18rem; overflow: hidden; background: #251923; }
+.encounter-image,.encounter-illustration .village-inn-interior { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.encounter-illustration::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg,transparent 69%,#191319 100%);
+}
+.encounter-side { display: flex; flex-flow: column; justify-content: center; gap: clamp(1.1rem,4vh,2.8rem); align-self: stretch;
+  padding: clamp(1rem,4.5vw,4.6rem); min-width: 0; }
+.encounter-copy { text-align: center; width: min(100%,31rem); align-self: center; }
+.encounter-copy > small { color: #c5a076; font: 750 .68rem var(--font-body); text-transform: uppercase; letter-spacing: .14em; }
+.encounter-copy h1 { margin: .28rem 0 .45rem; color: #ffda92; font: 750 clamp(1.55rem,3.1vw,2.6rem)/1.12 var(--font-display); }
+.encounter-scene[data-plain-heading] .encounter-copy h1 {
+  color: #fff; text-shadow: 0 1px 2px #000, 0 2px 5px #000;
+}
+.encounter-description { color: #efdec3; font: 450 clamp(.92rem,1.25vw,1.1rem)/1.52 var(--font-body); }
+.encounter-description p { margin: .28rem auto; max-width: 45ch; }
+.encounter-description .encounter-dialogue { box-sizing: border-box; width: min(100%, var(--encounter-choice-track)); min-inline-size: min(100%, var(--encounter-choice-min)); max-width: 100%; padding: .5rem .75rem; margin: .5rem auto 0; }
+.encounter-result { width: fit-content; max-width: 100%; margin: 0 auto; padding: .32rem .72rem; color: #f2c36e;
+  border: 1px solid #b08d57; border-radius: .25rem; background: #3a2b24; font: 750 .86rem var(--font-body); }
+.encounter-options { display: grid; gap: .55rem; min-width: 0; width: min(100%,31rem); align-self: center; }
+.encounter-narration {
+  justify-self: center; grid-column: 1 / -1; max-width: 46ch; margin: 0 auto .28rem; padding: 0 .35rem;
+  text-align: center; color: #fff1d7; font: 650 clamp(.98rem, 2.4vmin, 1.18rem)/1.46 var(--font-display);
+  text-shadow: 0 1px 2px #000, 0 0 .65rem #09060b; text-wrap: pretty;
+}
+.encounter-options > .encounter-result { grid-column: 1 / -1; }
+.event-action-copy { display: inline-grid; gap: .12rem; text-align: left; white-space: normal; }
+.event-action-copy > small { color: #f3e2c7; font-size: .76rem; line-height: 1.15; }
+.encounter-options > .encounter-cache-dialogue {
+  box-sizing: border-box; width: 100%; min-height: 2.8rem; display: grid;
+  align-items: center; padding: .5rem .75rem; text-align: center;
+  color: #f3e2c7; font-size: .9rem;
+}
+.encounter-options > .encounter-cache-dialogue::before { content: none; }
+.encounter-readout-heal { color: #8defa0; }
+.encounter-readout-guard { color: #8fc7ff; }
+.encounter-gain-overlay[data-gain='guard'] {
+  --event-gain-seal: #acd4ff;
+  --event-gain-label: #6aaceb;
+}
+.encounter-readout-damage { color: #ff8076; }
+.encounter-choice {
+  display: grid; gap: .27rem; width: 100%; min-inline-size: min(100%, var(--encounter-choice-min));
+  max-inline-size: 100%; min-height: 48px; padding: .58rem .88rem;
+  text-align: left; border: 1px solid #a47c4b; border-radius: .4rem; color: #f2dfbc; cursor: pointer;
+  background: linear-gradient(120deg,#40312e,#2c232d); box-shadow: inset 0 0 0 2px #170f16;
+}
+.encounter-reward-card { display: flex; justify-content: center; padding: .35rem .25rem .65rem; }
+.encounter-scene[data-card-offer] .encounter-reward-card { padding-block: .55rem .65rem; }
+.encounter-scene[data-card-offer][data-full-bleed] .encounter-side {
+  grid-row: 1 / -1; align-self: safe center; gap: .8rem;
+}
+@media (max-width: 680px) {
+  .encounter-scene[data-card-offer] { --encounter-panel-top: 3.25rem; }
+}
+.encounter-choice:not(:has(>.encounter-choice-detail)) {
+  justify-self: center; place-content: center; text-align: center; width: auto; min-height: 44px;
+  padding: .44rem .75rem; background: #33262a; box-shadow: none;
+}
+.encounter-choice:not(:has(>.encounter-choice-detail)):hover { background: #543d32; }
+.encounter-card-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: .55rem; }
+.encounter-result:has(.encounter-found) { padding: .12rem 0 0; border: 0; background: none; color: #fff; }
+.encounter-found { font: 850 clamp(1.45rem,3vw,2rem)/1.15 var(--font-display); color: #fff; letter-spacing: .07em; }
+.encounter-choice[data-choice-icon]:not(:has(>.encounter-choice-detail)) { gap:.42rem; }
+.encounter-choice strong { font: 750 1rem/1.12 var(--font-display); color: #f5c982; }
+.encounter-choice span { font: .85rem/1.3 var(--font-body); }
+.encounter-choice[data-choice-icon] { grid-template-columns: auto minmax(0, 1fr); column-gap: .72rem; align-items: center; }
+.encounter-choice[data-choice-icon] > :is(strong, span:not(.encounter-choice-icon)) { grid-column: 2; }
+.encounter-choice > .encounter-choice-icon {
+  display: grid; place-items: center; grid-row: 1 / span 2;
+  width: 2.45rem; height: 2.45rem; color: #edbc78;
+  background: none; border: 0; box-shadow: none;
+}
+.encounter-choice-icon svg { width: 1.8rem; height: 1.8rem; filter: drop-shadow(0 1px 1px #180e13); }
+.encounter-choice:hover { background: #554035; }
+.encounter-choice:focus-visible { outline: 2px solid #ecd09c; outline-offset: 2px; }
+.encounter-choice:disabled { opacity: .58; cursor: not-allowed; }
+.encounter-options:is([data-choice-layout='stack'], :has(> .encounter-choice ~ .encounter-choice)) { width: min(100%, var(--encounter-choice-track)); grid-auto-rows: auto; }
+.encounter-options:is([data-choice-layout='stack'], :has(> .encounter-choice ~ .encounter-choice)) > .encounter-choice[data-choice-icon] {
+  width: 100%; min-height: 3.65rem; padding: .44rem .72rem;
+  grid-template-columns: 2rem minmax(0, 1fr); align-content: center;
+  column-gap: .6rem; row-gap: .14rem; text-align: left; justify-self: stretch;
+}
+.encounter-options:is([data-choice-layout='stack'], :has(> .encounter-choice ~ .encounter-choice)) .encounter-choice-icon { width: 2rem; height: 2rem; }
+
+.event-curse-seal { position: relative; display: grid; place-items: center; isolation: isolate; flex: none; }
+.event-curse-seal-circle { position: absolute; inset: -16%; opacity: .57; z-index: -1; pointer-events: none; }
+.encounter-gain-overlay {
+  --event-gain-seal: #a2fbb5;
+  --event-gain-label: #66db89;
+  position: fixed; z-index: 8; inset: 0 0 min(36dvh, 22rem); display: grid; place-items: center;
+  isolation: isolate; pointer-events: none;
+  animation: encounter-gain-hold var(--event-gain-duration) ease-out both;
+}
+.encounter-gain-overlay:is([data-gain='damage'], [data-gain='hurt']) {
+  --event-gain-seal: #ff9b9f;
+  --event-gain-label: #f05f59;
+}
+.encounter-gain-overlay > * { grid-area: 1 / 1; }
+.encounter-gain-seal {
+  width: clamp(8rem, 34vmin, 15rem); color: var(--event-gain-seal); opacity: .78;
+  animation: encounter-gain-open 340ms ease-out both;
+}
+.encounter-gain-label {
+  z-index: 1; color: var(--event-gain-label);
+  font: 900 clamp(1.65rem, 5vmin, 2.8rem) var(--font-display);
+  text-align: center; white-space: nowrap;
+  -webkit-text-stroke: clamp(2px, .5vmin, 5px) #080506;
+  paint-order: stroke fill;
+  text-shadow: 0 2px 2px #000, 0 0 .45rem #000;
+}
+@keyframes encounter-gain-hold {
+  0% { opacity: 0; }
+  9%, 77% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes encounter-gain-open {
+  from { transform: scale(.84); }
+  to { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .encounter-gain-overlay, .encounter-gain-seal { animation: none; }
+}
+
+.encounter-prop { position: absolute; left: 50%; top: 54%; transform: translate(-50%,-50%); width: min(55%,23rem); height: auto;
+  color: #e7ae68; filter: drop-shadow(0 1rem 1.5rem #100812); }
+@media (max-width: 680px) {
+  .encounter-scene { grid-template-columns: 1fr; grid-template-rows: minmax(11rem, 38dvh) auto; }
+  .encounter-illustration { min-height: 11rem; }
+  .encounter-illustration::after { background: linear-gradient(transparent 63%,#191319 100%); }
+  .encounter-side { gap: .88rem; padding: .75rem max(.8rem,4vw) 1.1rem; justify-content: start; }
+}
+
+/* Standard events put a compact, readable overlay on one full-screen painting. */
+.encounter-scene:not([data-full-bleed], :has(.sin-room-art)) {
+  position: relative; isolation: isolate; display: grid;
+  grid-template: minmax(100%, auto) / minmax(0, 1fr);
+  overflow-x: hidden;
+  background: #080608;
+}
+.encounter-scene:not([data-full-bleed], :has(.sin-room-art)) .encounter-illustration {
+  position: absolute; inset: 0; min-height: 0; z-index: -1;
+}
+.encounter-scene:not([data-full-bleed], :has(.sin-room-art)) .encounter-illustration::after {
+  background: linear-gradient(to left, rgb(0 0 0 / 40%), rgb(0 0 0 / 32%) 28%, transparent 62%);
+}
+.encounter-scene:not([data-full-bleed], :has(.sin-room-art)) .encounter-side {
+  grid-area: 1 / 1; place-self: center end;
+  width: clamp(19rem, 34%, 37rem); max-width: calc(100% - 2rem);
+  min-height: 0;
+  margin: var(--encounter-panel-top, 1rem) clamp(1rem, 3vw, 3.5rem) 1rem 0;
+  padding: clamp(.9rem, 2vw, 2rem);
+  gap: clamp(.75rem, 2vh, 1.3rem);
+  position: relative; isolation: isolate;
+}
+.encounter-prop {
+  left: 32%;
+}
+@media (max-width: 680px) {
+  .encounter-scene:not([data-full-bleed], :has(.sin-room-art)) .encounter-side {
+    place-self: end center; width: min(32rem, calc(100% - 1.5rem)); max-width: none;
+    margin: clamp(5rem, 29dvh, 15rem) 0 .75rem;
+  }
+  .encounter-scene:not([data-full-bleed], :has(.sin-room-art)) .encounter-image {
+    object-position: 27% center;
+  }
+.encounter-prop {
+    left: 50%; top: 18%;
+  }
+}
+
+/* Events without a speaker center their complete interaction over the artwork. */
+.encounter-scene:not([data-full-bleed], :has(.sin-room-art, .encounter-dialogue)) .encounter-side {
+  place-self: center; width: min(100%, 34rem); max-width: calc(100% - 1.5rem);
+  margin: auto; min-height: 0;
+  padding-block: var(--encounter-centered-clearance, 1rem);
+}
+.dev-event-preview .encounter-scene { --encounter-centered-clearance: 3.5rem; }
+.encounter-scene:not([data-full-bleed], :has(.sin-room-art, .encounter-dialogue)) .encounter-illustration::after {
+  background: radial-gradient(ellipse at center, rgb(10 7 13 / 70%) 0%, rgb(10 7 13 / 46%) 52%, rgb(10 7 13 / 18%) 100%);
+}
+
+/* Area arrival uses the whole scene rather than a split illustration panel. */
+.encounter-scene[data-full-bleed] {
+  position: relative; isolation: isolate; display: grid;
+  grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(3, minmax(0, 1fr));
+}
+.encounter-scene[data-full-bleed] .encounter-illustration { position: absolute; inset: 0; z-index: -1; }
+.encounter-scene[data-full-bleed] .encounter-illustration::after {
+  background: linear-gradient(0deg, #191319 0%, #191319dd 20%, #19131980 52%, transparent 78%);
+}
+.encounter-scene[data-full-bleed] .encounter-side {
+  grid-row: 2 / -1; place-self: center; width: 100%; padding: 1rem; gap: 1rem;
+}
+.encounter-scene[data-full-bleed] .encounter-copy h1 { font-size: clamp(1.9rem, 5vw, 4rem); }
+.area-arrival-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: .65rem; }
+
+@media (max-height: 425px) {
+  .encounter-scene[data-full-bleed] { grid-template-rows: minmax(0, 1fr); }
+  .encounter-scene[data-full-bleed] .encounter-side { grid-row: 1; }
+}
+
+@keyframes encounter-initial-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .encounter-scene, .encounter-gain-seal .magic-circle-spin { animation: none; }
+}
+
+/* FOUND WORLD ITEM: a found World Item (Hex Box) shows its art, name and use above the title. */
+.found-world-item { display: grid; justify-items: center; gap: .25rem; max-width: 18rem; text-align: center; }
+.found-world-item-name { font-family: var(--font-display, serif); font-size: 1.05rem; color: #f6dfa5; }
+.found-world-item-detail { margin: 0; font-size: .8rem; line-height: 1.3; color: #e8dcc4; }

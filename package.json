@@ -17,10 +17,14 @@
     "type-check": "tsc --build",
     "test": "npm run test:unit",
     "images:placeholders": "node scripts/generate-image-placeholders.mjs",
+    "backdrop:replace": "node scripts/replace-backdrop.mjs",
     "balance": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/card-balance.ts",
     "power": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/unit-power.ts",
+    "power:curve": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/power-curve.ts",
     "player": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/player-power.ts",
-    "dev:local": "vite --config vite.local.config.ts --configLoader bundle"
+    "dev:local": "vite --config vite.local.config.ts --configLoader bundle",
+    "build:local": "vite build --config vite.local.config.ts --configLoader bundle",
+    "preview:local": "vite preview --config vite.local.config.ts --configLoader bundle"
   },
   "engines": {
     "node": ">=24.0.0"
@@ -43,7 +47,7 @@
     "@types/node": "^24.13.3",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
-    "@vitejs/plugin-react": "6.3.0",
+    "@vitejs/plugin-react": "6.3.1",
     "eslint": "10.14.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "eslint-plugin-react-refresh": "0.5.7",
@@ -53,6 +57,6 @@
     "tailwindcss": "4.3.5",
     "typescript": "6.0.3",
     "typescript-eslint": "8.72.2",
-    "vite": "8.3.7"
+    "vite": "8.4.1"
   }
 }

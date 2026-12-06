@@ -4,7 +4,18 @@ import { DECKSET_EXPANSION_CARD_IDS, getCard, type CardId } from './cards.ts';
 import { decksetOwnerOf } from './decksetCatalog.ts';
 import { canPlayCard, playCard, startCombat, targetsFor } from './combat.ts';
 import { describeCard } from './describe.ts';
+import { imbueSlotsFor } from './imbue.ts';
 import type { CombatState } from './types.ts';
+import { isCardDisabled } from './cardAvailability.ts';
+
+void test('Green Choir hits twice and no longer generates Energy', () => {
+  const card = getCard('greenChoir');
+  assert.deepEqual(card.effects, [
+    { kind: 'damage', amount: 6, hits: 2, target: 'all' },
+    { kind: 'poison', amount: 1, target: 'one' },
+  ]);
+  assert.equal(card.cost, 2);
+});
 
 const board = startCombat({ hp: 52, maxHp: 70, deck: [], heroIds: ['squire', 'squire', 'squire'], might: 1, seed: 6 });
 
@@ -12,7 +23,7 @@ const board = startCombat({ hp: 52, maxHp: 70, deck: [], heroIds: ['squire', 'sq
 function demoBoard(id: CardId, row: 'front' | 'horizon' | 'back'): CombatState {
   return {
     ...board,
-    hand: [id, 'backhand'],
+    hand: [id, 'backhand', 'flurry', 'duststep', 'lesserHex', 'darkCloak', 'groundedBolt'],
     drawPile: ['cruelSlash', 'arcaneBolt', 'darkCloak'],
     energy: 10,
     player: { ...board.player, statuses: { ...board.player.statuses, momentum: 1 } },
@@ -29,24 +40,31 @@ void test('all new set cards have distinct names, rules text, and a playable com
     const card = getCard(id);
     assert.ok(!names.has(card.name), card.name);
     names.add(card.name);
+    if (card.retired) {
+      assert.equal(decksetOwnerOf(id), undefined, id + ' is retired');
+      continue;
+    }
     assert.ok(decksetOwnerOf(id), id + ' needs an owning set');
     assert.ok(describeCard(id).length, id + ' needs displayed rules');
+    // Paused cards (the traps) are unplayable outside old runs.
+    if (isCardDisabled(id)) continue;
 
     const attempts = (['front', 'horizon', 'back'] as const).map(row => {
       const state = demoBoard(id, row);
       const picks = targetsFor(state, id, 0).slice(0, card.targets).map(unit => unit.uid);
       const aim = picks.length ? picks : [0];
-      return canPlayCard(state, 0) && playCard(state, 0, aim[0] ?? 0, aim, 1) !== state;
+      return canPlayCard(state, 0) && playCard(state, 0, aim[0] ?? 0, aim, imbueSlotsFor(state, 0)[0]) !== state;
     });
     assert.ok(attempts.some(Boolean), id + ' could not resolve in a stocked training battle');
   }
 });
 
-void test('Black Hour has to be prepaid and gives no immediate damage', () => {
+void test('Black Hour has to be prepaid, costs no HP and gives no immediate damage', () => {
   const id = 'blackHour';
   const state = demoBoard(id, 'front');
   const played = playCard(state, 0, 0);
-  assert.equal(played.player.hp, state.player.hp - getCard(id).hpCost!);
+  assert.equal(getCard(id).hpCost, undefined);
+  assert.equal(played.player.hp, state.player.hp);
   assert.equal(played.energy, state.energy - getCard(id).cost);
   assert.equal(played.pendingWaitPlays?.length, 1);
   assert.deepEqual(played.heroes.map(unit => unit.hp), state.heroes.map(unit => unit.hp));
@@ -63,7 +81,9 @@ void test('special shop cards do not enter the current campaign reward pool', ()
 });
 void test('Shieldlash uses current Guard without spending it and caps bonus damage', () => {
   const id = 'shieldlash';
-  const base = demoBoard(id, 'front');
+  const board = demoBoard(id, 'front');
+  // Frost raises damage taken, so clear it to read Shieldlash's own numbers.
+  const base = { ...board, heroes: board.heroes.map(unit => ({ ...unit, statuses: { ...unit.statuses, frost: 0 } })) };
   const target = base.heroes[0]!;
   const unguarded = { ...base, player: { ...base.player, guard: 0, statuses: { ...base.player.statuses, momentum: 0 } } };
   const guarded = { ...unguarded, player: { ...unguarded.player, guard: 99 } };

@@ -9,7 +9,7 @@ import type { HeroId } from '../../shared/game/heroes';
 import type { HeroUnit } from '../../shared/game/types';
 
 // --- TYPES ---
-export type Weather = 'mist';
+export type Weather = 'mist' | 'snow' | 'storm';
 
 // --- TABLE ---
 const HERO_WEATHER: Partial<Record<HeroId, Weather>> = {

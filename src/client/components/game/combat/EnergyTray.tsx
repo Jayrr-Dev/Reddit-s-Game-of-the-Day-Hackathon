@@ -1,6 +1,9 @@
 // --- ENERGY TRAY ---
+import { equipmentValue } from '../../../../shared/game/equipmentCatalog';
 import { characterBonuses, withBorrowedStats, type Equipment, type TraitNodes, type Traits } from '../../../../shared/game/character';
 import type { BorrowedStats } from '../../../../shared/game/borrowedPowers';
+import { useGainPops } from '../../../hooks/useGainPops';
+import { Glyph } from '../../ui/Glyph';
 
 // --- CONSTANTS ---
 const MAX_VISIBLE_PIPS = 6;
@@ -34,6 +37,8 @@ const trayFill = (energy: number, reserve: number, startingEnergy: number, retai
 export const EnergyTray = ({
   inspectable = false,
   energy,
+  manualPlays = 0,
+  bonusEnergyGained,
   infinite = false,
   reserve,
   traits,
@@ -43,6 +48,8 @@ export const EnergyTray = ({
 }: {
   inspectable?: boolean;
   energy: number;
+  manualPlays?: number | undefined;
+  bonusEnergyGained: number;
   infinite?: boolean;
   reserve: number;
   traits?: Partial<Traits> | undefined;
@@ -52,12 +59,13 @@ export const EnergyTray = ({
 }) => {
   const { startingEnergy, retainEnergy, maxEnergy } = withBorrowedStats(characterBonuses(traits, equipment, traitNodes), borrowedStats);
   const { pipCount, litPips, litReserve } = trayFill(energy, reserve, startingEnergy, retainEnergy);
+  const gains = useGainPops(bonusEnergyGained);
   const showCount = pipCount + retainEnergy > MAX_VISIBLE_PIPS;
   const Tray = inspectable ? 'button' : 'div';
   return (
     <Tray
       role={inspectable ? undefined : 'img'}
-      className="table-pips flex items-center"
+      className="table-pips relative flex items-center"
       data-inspectable={inspectable || undefined}
       aria-label={infinite ? 'Infinite energy' : `${energy} of ${maxEnergy} energy, ${reserve} stored, retains up to ${retainEnergy}`}
     >
@@ -79,6 +87,13 @@ export const EnergyTray = ({
         />
       ))}
       </>}
+      {(equipmentValue(equipment, 'thirdDraw') || equipmentValue(equipment, 'bloodToll')) > 0 && <span className="ml-1 text-xs tabular-nums text-ink" title="Manual card plays this turn; the reward triggers once at three." aria-label={Math.min(3, manualPlays) + ' of 3 manual plays'}>{Math.min(3, manualPlays)}/3</span>}
+      {!infinite && gains.map((gain, index) => (
+        <strong key={gain.id} aria-hidden="true" className="pointer-events-none absolute bottom-full right-0 z-10 flex items-center gap-0.5 whitespace-nowrap text-sm font-black leading-none text-energy tabular-nums drop-shadow-[0_1px_2px_black] motion-safe:animate-gain-float" style={{ marginBottom: index * 14 }}>
+          <Glyph name="bolt" className="size-[0.9em]" />
+          {`+${gain.amount}`}
+        </strong>
+      ))}
     </Tray>
   );
 };

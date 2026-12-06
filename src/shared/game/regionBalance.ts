@@ -1,4 +1,5 @@
 import { battleRewardMultiplier } from './battleTiers.ts';
+import { GILDED_BOSS_MIGHT } from './gildedBossMight.ts';
 
 export const CAMPAIGN_REGION_NAMES = [
   'Gilded Lowlands', 'Glacier March', 'Veiled Wilds', 'Threefold Reach', 'Dominion Escarpment',
@@ -7,7 +8,7 @@ export const CAMPAIGN_REGION_NAMES = [
 
 export const REGION_BALANCE = [
   // Starter-deck checks at actual arrival levels rule out the original full-deck estimates.
-  { challenge: 6, arrival: 3, scale: 1.00, bossMight: 0.73, skirmishXp: 85 },
+  { challenge: 6, arrival: 3, scale: 1.00, bossMight: GILDED_BOSS_MIGHT.grandangelCambiel.banded, skirmishXp: 85 },
   { challenge: 14, arrival: 12, scale: 1.75, bossMight: 2.25, skirmishXp: 280 },
   { challenge: 23, arrival: 21, scale: 2.61, bossMight: 2.65, skirmishXp: 400 },
   { challenge: 32, arrival: 29, scale: 3.21, bossMight: 2.85, skirmishXp: 545 },

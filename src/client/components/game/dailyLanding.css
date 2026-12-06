@@ -1,0 +1,70 @@
+.daily-landing {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  min-height: 100%;
+  padding: clamp(3.25rem, 7vh, 4.75rem) clamp(.75rem, 4vw, 3rem) clamp(.9rem, 5vh, 2.75rem);
+  background: radial-gradient(ellipse at 50% 45%, #553217a0, #100a0acb 78%);
+  overflow-y: auto;
+}
+.daily-landing-frame {
+  position: relative;
+  width: min(100%, 62rem);
+  padding: clamp(.45rem, 1vw, .85rem);
+  background: linear-gradient(135deg, #4b301c, #281b17 30%, #58371f 80%, #1e1410);
+  border: 1px solid #c29655;
+  box-shadow: inset 0 0 0 3px #180d0b, inset 0 0 0 4px #7e5634, 0 1.3rem 3rem #080506cf;
+  --float-edge: #d6ad6c;
+}
+.daily-landing-mat {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  min-height: clamp(19rem, 50vh, 30rem);
+  padding: .3rem;
+  gap: .3rem;
+  border: 1px solid #c29051;
+  background: #170d10;
+}
+.daily-landing-art {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  margin: 0;
+  border: solid 1px #775333;
+  box-shadow: inset 0 0 0 2px #1f1511;
+}
+.daily-landing-art > img { position: absolute; width: 100%; height: 100%; object-fit: cover; object-position: 48% 48%; }
+.daily-landing-art::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(0deg, #170e0e 0, #1c101024 42%, transparent 64%), radial-gradient(ellipse at 56% 52%, transparent 37%, #170c0b9c 100%);
+  box-shadow: inset 0 0 2rem #110907e0;
+}
+.daily-landing-art figcaption {
+  position: absolute; z-index: 1; bottom: .85rem; left: 1rem; right: 1rem;
+  color: #f1c77c; font: 700 .68rem var(--font-display); text-transform: uppercase; letter-spacing: .15em;
+  text-align: center; text-shadow: 0 2px 5px black;
+}
+.daily-landing-plaque {
+  display: grid; align-content: center; justify-items: center; gap: .9rem;
+  padding: clamp(1rem, 2.65vw, 2.15rem);
+  text-align: center; color: #f1d8b1;
+  background: radial-gradient(ellipse at top, #6337258a, transparent 72%), linear-gradient(140deg, #2f1d17, #150f14);
+  border: 1px solid #8e6845;
+  box-shadow: inset 0 0 0 3px #1b1116, inset 0 0 0 4px #90613b51;
+}
+.daily-landing-plaque .daily-landing-kicker { display: block; margin-bottom: .45rem; color: #d5a56c; letter-spacing: .2em; text-transform: uppercase; font: 750 .67rem var(--font-body); }
+.daily-landing-plaque h1 { margin: 0; font: 800 clamp(1.95rem, 4vw, 3.55rem)/1.02 var(--font-display); color: #ffd68f; }
+.daily-landing-plaque p { margin: .52rem auto 0; max-width: 24ch; color: #e9d5b9; font-size: .88rem; text-align: center; }
+.daily-landing-plaque .results-stats { width: min(100%, 18rem); }
+.daily-landing-plaque .results-actions { width: min(100%, 13rem); }
+@media (max-width: 630px) {
+  .daily-landing { place-items: start center; }
+  .daily-landing-mat { grid-template-columns: 1fr; min-height: 0; }
+  .daily-landing-art { min-height: clamp(9rem, 27vh, 15rem); }
+  .daily-landing-plaque { gap: .62rem; min-height: 0; padding: .9rem 1rem; }
+  .daily-landing-plaque .daily-landing-kicker { margin-bottom: .25rem; }
+}

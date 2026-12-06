@@ -19,6 +19,11 @@ uses a separate test profile with all Illusion Training content unlocked. Local
 runs are unranked and do not read or update Reddit data. Shop transactions,
 leaderboard verification, and other Devvit features still need the Reddit playtest.
 
+For a playtest that stays put while you edit, run `npm run build:local` and then
+`npm run preview:local`. Open [the stable build on port 5174](http://127.0.0.1:5174/).
+Both ports can run at the same time. Rebuild and restart the stable preview to
+pick up changes to the client and its local test fixtures.
+
 ## How to play
 
 - **Goal:** push as deep into the kingdom as you can. The heroes never stop coming, so every run ends. Your score is how far you got.

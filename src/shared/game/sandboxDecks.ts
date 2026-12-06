@@ -7,14 +7,17 @@
 // Add a deck by adding an entry to SANDBOX_DECKS.
 // ===================================================================
 
-import { CORE_DECKSET_IDS, decksetOwnerOf, decksetPoolOf, isFeaturedDeckset } from './decksetCatalog.ts';
+import { CORE_DECKSET_IDS, GENERALIZED_DECKSET_IDS, decksetOwnerOf, decksetPoolOf, isFeaturedDeckset } from './decksetCatalog.ts';
 import { decksetBattleDeck } from './decksetProfiles.ts';
 export { decksetBattleDeck } from './decksetProfiles.ts';
 export { isFeaturedDeckset } from './decksetCatalog.ts';
-import { newestCardIds } from './cardReleases.ts';
+import { previewCardIds } from './cardReleases.ts';
+import { EVENT_DECKSET_CARD_IDS } from './eventDeckset.ts';
 import { ALL_CARD_IDS, getCard, isCardId, isCardInPlay, type CardId } from './cards.ts';
 import type { CardDef, CardEffect, MagicElement } from './types.ts';
 import { isUniqueCard, keepsUniqueLimit, withoutExtraUniques } from './unique.ts';
+import { TRAPS_ENABLED } from './trapAvailability.ts';
+import { isActiveCard } from './cardAvailability.ts';
 
 // --- TYPES ---
 export type DecksetId = typeof CORE_DECKSET_IDS[number];
@@ -28,6 +31,11 @@ export type SandboxDeckId =
   | 'all'
   | 'starterSet'
   | 'newCards'
+  | 'metatronAppleTest'
+  | 'questRewardsPlaytest'
+  | 'eventDeckset'
+  | 'legendaryPlaytest'
+  | 'epicPlaytest'
   | 'barrelKnockback'
   | 'iceWallTest'
   | 'iceSupportTest'
@@ -59,18 +67,24 @@ export type SandboxDeck = {
 /** Copies of each fitting card in a themed deck (the full deck has 1). */
 const DECK_COPIES = 2;
 
-/** How many of the newest cards the "New cards" deck holds. */
+const EVENT_DECKSET_CARDS: ReadonlySet<CardId> = new Set(EVENT_DECKSET_CARD_IDS);
+const EVENT_DECKSET: SandboxDeck = {
+  id: 'eventDeckset', name: 'Event Deckset', blurb: 'Cards earned through Story events.', copies: 1,
+  fits: (_card, id) => EVENT_DECKSET_CARDS.has(id),
+};
+
+/** Keep this many new releases alongside the recent reworks. */
 export const NEW_CARDS_COUNT = 20;
 
-/** The newest cards, read once: the catalog is static at runtime. */
-const NEWEST_CARD_IDS = newestCardIds(NEW_CARDS_COUNT);
+/** The release and rework catalog is static at runtime. */
+const NEW_PREVIEW_CARD_IDS = previewCardIds(NEW_CARDS_COUNT);
 
 export const NEW_PREVIEW_DECK: SandboxDeck = {
   id: 'newCards',
   name: 'New',
-  blurb: 'Latest additions, newest first.',
+  blurb: 'Recent reworks first, plus the latest 20 new cards.',
   copies: 1,
-  fits: (_card, id) => NEWEST_CARD_IDS.includes(id),
+  fits: (_card, id) => NEW_PREVIEW_CARD_IDS.includes(id),
 };
 
 export const BARREL_KNOCKBACK_DECK: SandboxDeck = {
@@ -89,9 +103,9 @@ export const ICE_WALL_TEST_DECK: SandboxDeck = {
 };
 
 export const ICE_SUPPORT_TEST_DECK: SandboxDeck = {
-  id: 'iceSupportTest', name: 'Ice Support Test', blurb: 'Test Ice Beacon’s Wrath aura and Ice Ward’s Guard trigger.',
+  id: 'iceSupportTest', name: 'Ice Support Test', blurb: 'Try Whiteout, Ice Beacon and Ice Ward.',
   copies: 1,
-  fits: (_card, id) => id === 'iceBeacon' || id === 'iceWard' || id === 'bloodPact' || id === 'ruin',
+  fits: (_card, id) => id === 'whiteout' || id === 'iceBeacon' || id === 'iceWard' || id === 'bloodPact' || id === 'ruin',
 };
 
 export const CRYOBOMB_TEST_DECK: SandboxDeck = {
@@ -105,6 +119,17 @@ export const TRAP_TEST_DECK: SandboxDeck = {
   copies: 1,
   fits: (_card, id) => id === 'spikeTrap' || id === 'emberTrap' || id === 'snareTrap' || id === 'forcePull' || id === 'ruin' || id === 'bloodPact',
 };
+
+export const PLAYTEST_DECKS: readonly SandboxDeck[] = [
+  NEW_PREVIEW_DECK,
+  { id: 'metatronAppleTest', name: 'Metatron’s Apples', blurb: 'Try both Legendary Apples without unlocking either quest.', copies: 1,
+    fits: (_card, id) => id === 'goldenApple' || id === 'enchantedGoldenApple' || id === 'backhand' || id === 'bulwark' },
+  { id: 'questRewardsPlaytest', name: 'Quest Rewards', blurb: 'Try every quest reward card without unlocking its quest.', copies: 1,
+    fits: card => card.questOnly === true },
+  { id: 'legendaryPlaytest', name: 'Legendary Deck', blurb: 'Every playable Legendary.', copies: 1, fits: card => card.rarity === 'legendary' },
+  { id: 'epicPlaytest', name: 'Epic Deck', blurb: 'Every playable Epic.', copies: 1, fits: card => card.rarity === 'epic' },
+  ICE_WALL_TEST_DECK, ICE_SUPPORT_TEST_DECK, CRYOBOMB_TEST_DECK, ...(TRAPS_ENABLED ? [TRAP_TEST_DECK] : []), BARREL_KNOCKBACK_DECK,
+];
 
 // --- HELPERS ---
 /** The effect itself, or the effect an Imbue card grants. */
@@ -160,11 +185,11 @@ const DECKSET_LABELS = {
   bluntSet: ['Blunt Deckset', 'Set up Momentum cheaply, then use heavy impacts, area Knockback, and Rampage.'],
   rogueSet: ['Rogue Deckset', 'Cheap melee strikes spread Poison to multiple targets. Refill Energy to keep attacking.'],
   assassinSet: ['Assassin Deckset', 'Use Return and draw to chain cheap Bleed setups, then cash in on one target.'],
-  magicSet: ['Magic Deckset', 'Play powerful spells now and unleash them when their Wait expires.'],
-  cursedSet: ['Cursed Deckset', 'Use Bane to strengthen afflictions. Apply Hex, then move enemies or use Disrupt to trigger it.'],
+  magicSet: ['Magic Deckset', 'Powerful Channelling Spells.'],
+  cursedSet: ['Cursed Deckset', 'Use Bane to strengthen afflictions. Apply Hex, then use Vex, Enfeeble, Disrupt, or movement to trigger it.'],
   guardSet: ['Guard Deckset', 'Shared defense for any class. Build stronger Guard and carry it between turns with Brace.'],
   movementSet: ['Movement Deckset', 'Shared across classes: reposition with Charge, Backstep and Rush, or dodge with Instinct.'],
-  imbueSet: ['Imbue Deckset', 'Upgrade existing cards with effects that work together. Legendary Imbues grant two upgrades at once.'],
+  imbueSet: ['Imbue Deckset', 'Upgrade a card for the run. Legendary Imbues grant up to three effects and may carry a downside.'],
   otherSet: ['Utility Deckset', 'Healing, cleanse, draw, energy and shared buffs.'],
 } satisfies Record<DecksetId, readonly [string, string]>;
 
@@ -185,7 +210,7 @@ export const SANDBOX_DECKSETS: readonly SandboxDeck[] = [
 /** Elemental cards are owned by one set, regardless of attack type. */
 const ELEMENTAL_SET_RULES = {
   fire: { name: 'Fire Deckset', blurb: 'Big area spells spread heavy Burn. Wait for the largest casts to land.' },
-  ice: { name: 'Frostguard Deckset', blurb: 'Hold the line with Guard, support, and ice summons. Control lanes with light multi-hits, Piercing, and Knockback.' },
+  ice: { name: 'Frostguard Deckset', blurb: 'Apply Frost, summon ice allies, then Shatter with Knockback spells.' },
   lightning: { name: 'Lightning Deckset', blurb: 'Prime several enemies with Shock, amplify it, then hit one to chain lightning.' },
   healing: { name: 'Healing Deckset', blurb: 'Flexible recovery for any class: healing, lifesteal, and protection.' },
 } satisfies Record<MagicElement, Pick<SandboxDeck, 'name' | 'blurb'>>;
@@ -200,13 +225,17 @@ export const SANDBOX_ELEMENTAL_DECKSETS: readonly SandboxDeck[] = ELEMENTS.map(e
 });
 
 /** Group decksets by how players are meant to use them, without changing ownership or rewards. */
-const GENERALIZED_SETS: ReadonlySet<SandboxDeckId> = new Set(['starterSet', 'guardSet', 'movementSet', 'healingSet']);
+const GENERALIZED_SETS: ReadonlySet<SandboxDeckId> = new Set(['starterSet', ...GENERALIZED_DECKSET_IDS]);
 const SPECIAL_POOLS: ReadonlySet<SandboxDeckId> = new Set(['imbueSet', 'otherSet']);
 const NAMED_SETS = [...SANDBOX_DECKSETS, ...SANDBOX_ELEMENTAL_DECKSETS];
+
+/** Short display name of a deck pack, e.g. 'Fire' for fireSet ('Fire Deckset'). */
+export const decksetShortName = (id: SandboxDeckId): string =>
+  (NAMED_SETS.find(deck => deck.id === id)?.name ?? id).replace(/ Deckset$/, '');
 export const SANDBOX_DECKSET_GROUPS = [
   { label: 'Generalized Decksets', decks: NAMED_SETS.filter(deck => GENERALIZED_SETS.has(deck.id)) },
   { label: 'Specialized Decksets', decks: NAMED_SETS.filter(deck => !GENERALIZED_SETS.has(deck.id) && !SPECIAL_POOLS.has(deck.id)) },
-  { label: 'Special Card Pools', decks: NAMED_SETS.filter(deck => SPECIAL_POOLS.has(deck.id)) },
+  { label: 'Special Card Pools', decks: [...NAMED_SETS.filter(deck => SPECIAL_POOLS.has(deck.id)), EVENT_DECKSET] },
 ] as const;
 
 export const SANDBOX_DECKS: readonly SandboxDeck[] = [
@@ -218,12 +247,7 @@ export const SANDBOX_DECKS: readonly SandboxDeck[] = [
   },
   ...SANDBOX_DECKSETS,
   ...SANDBOX_ELEMENTAL_DECKSETS,
-  NEW_PREVIEW_DECK,
-  BARREL_KNOCKBACK_DECK,
-  ICE_WALL_TEST_DECK,
-  ICE_SUPPORT_TEST_DECK,
-  CRYOBOMB_TEST_DECK,
-  TRAP_TEST_DECK,
+  ...PLAYTEST_DECKS,
   {
     id: 'stackedBuffs',
     name: 'Stacked Buffs',
@@ -307,7 +331,7 @@ export const SANDBOX_DECKS: readonly SandboxDeck[] = [
   {
     id: 'movement',
     name: 'Movement',
-    blurb: 'Pull, Knockback, Rush, Rampage, Distance and Instinct.',
+    blurb: 'Pull, Knockback, Rush, Rampage, Backstep and Instinct.',
     fits: anyOf(
       hasEffect('pull', 'push', 'rush', 'move'),
       hasKeyword('rampage', 'distance'),
@@ -332,17 +356,24 @@ const deckOf = (id: SandboxDeckId): SandboxDeck =>
 
 /** The cards of a test deck: every fitting card in play, DECK_COPIES each. */
 export const sandboxDeckCards = (id: SandboxDeckId): CardId[] => {
-  if (id === 'newCards') return [...NEWEST_CARD_IDS];
-  if (isFeaturedDeckset(id)) return decksetPoolOf(id);
+  if (id === 'trapTest' && !TRAPS_ENABLED) return [];
+  if (id === 'eventDeckset') return [...EVENT_DECKSET_CARDS].filter(isActiveCard);
+  if (id === 'newCards') return NEW_PREVIEW_CARD_IDS.filter(isActiveCard);
+  if (isFeaturedDeckset(id)) return decksetPoolOf(id).filter(isActiveCard);
   const deck = deckOf(id);
   const copies = deck.copies ?? (deck.id === 'all' ? 1 : DECK_COPIES);
   // A Unique card gets one copy whatever the deck's copy count.
-  const eligible = ALL_CARD_IDS.filter(isCardInPlay).filter(cardId => deck.fits(getCard(cardId), cardId));
+  const eligible = ALL_CARD_IDS.filter(cardId => {
+    const card = getCard(cardId);
+    const allowsQuestReward = id === 'questRewardsPlaytest' ? card.questOnly === true
+      : id === 'metatronAppleTest' && (cardId === 'goldenApple' || cardId === 'enchantedGoldenApple');
+    return isActiveCard(cardId) && (isCardInPlay(cardId) || allowsQuestReward) && deck.fits(card, cardId);
+  });
   return eligible.flatMap(cardId => Array<CardId>(isUniqueCard(cardId) ? 1 : copies).fill(cardId));
 };
 
 export const trainingDeckCards = (id: SandboxDeckId): CardId[] =>
-  isFeaturedDeckset(id) ? decksetBattleDeck(id) : sandboxDeckCards(id);
+  isFeaturedDeckset(id) ? decksetBattleDeck(id).filter(isActiveCard) : sandboxDeckCards(id);
 
 export const CUSTOM_DECK_LIMIT = 100;
 export type CustomTrainingDeck = { id: string; name: string; cards: CardId[] };
@@ -357,9 +388,10 @@ export const isCustomDeckList = (cards: unknown): cards is CardId[] =>
   Array.isArray(cards) && cards.length > 0 && cards.length <= CUSTOM_DECK_LIMIT &&
   Array.from(cards).every(isCardId) && keepsUniqueLimit(cards);
 
-export const activeTrainingCards = (selection: TrainingDeckSelection): CardId[] =>
-  selection.customDecks.find(deck => deck.id === selection.activeCustomId)?.cards ??
-  trainingDeckCards(selection.deckId);
+export const activeTrainingCards = (selection: TrainingDeckSelection): CardId[] => {
+  const usable = selection.customDecks.find(deck => deck.id === selection.activeCustomId)?.cards.filter(isActiveCard);
+  return usable?.length ? usable : trainingDeckCards(selection.deckId);
+};
 
 export const restoreTrainingDecks = (saved: unknown): TrainingDeckSelection => {
   const initial: TrainingDeckSelection = { deckId: 'all', activeCustomId: null, customDecks: [] };

@@ -40,8 +40,9 @@ export const STATUS_LOOK: Record<StatusId | 'guard', Look> = {
   shock: { glyph: 'bolt', toneClass: 'text-shock' },
   bleed: { glyph: 'drop', toneClass: 'text-bleed' },
   weaken: { glyph: 'weaken', toneClass: 'text-weaken' },
-  vex: { glyph: 'crackedShield', toneClass: 'text-vex' },
-  enfeeble: { glyph: 'shatter', toneClass: 'text-enfeeble' },
+  // Vex and Enfeeble set off Hex, so they wear the Curse purple too (Sam, 2026-12-05).
+  vex: { glyph: 'crackedShield', toneClass: 'text-hex' },
+  enfeeble: { glyph: 'shatter', toneClass: 'text-hex' },
   hitLimit: { glyph: 'padlock', toneClass: 'text-hex' },
   malaise: { glyph: 'padlock', toneClass: 'text-hex' },
   // Each buff wears the colour of what it boosts: Melee red, Range
@@ -56,15 +57,16 @@ export const STATUS_LOOK: Record<StatusId | 'guard', Look> = {
   berserker: { glyph: 'battleAxe', toneClass: 'text-hp' },
   // Bane boosts afflictions, so it wears the Curse colour (Hex purple).
   bane: { glyph: 'flask', toneClass: 'text-hex' },
+  empower: { glyph: 'buffUp', toneClass: 'text-hex' },
   // Instinct is defence (it turns hits aside): Guard blue.
   instinct: { glyph: 'dodging', toneClass: 'text-guard' },
   reflex: { glyph: 'dodging', toneClass: 'text-accent' },
   invincible: { glyph: 'aegis', toneClass: 'text-accent' },
   reflect: { glyph: 'reflect', toneClass: 'text-magic' },
   thorns: { glyph: 'thorns', toneClass: 'text-hp' },
-  sear: { glyph: 'flame', toneClass: 'text-burn' },
+  retaliate: { glyph: 'reflect', toneClass: 'text-hp' },
   reinforce: { glyph: 'shield', toneClass: 'text-guard' },
-  brace: { glyph: 'anchor', toneClass: 'text-guard' },
+  brace: { glyph: 'braceShield', toneClass: 'text-guard' },
   momentum: { glyph: 'momentum', toneClass: 'text-hp' },
   protection: { glyph: 'aegis', toneClass: 'text-guard' },
   aloft: { glyph: 'wing', toneClass: 'text-accent' },
@@ -75,22 +77,32 @@ export const STATUS_LOOK: Record<StatusId | 'guard', Look> = {
   armor: { glyph: 'breastplate', toneClass: 'text-guard' },
   pin: { glyph: 'anchor', toneClass: 'text-vex' },
   fatigue: { glyph: 'fatigueOrb', toneClass: 'text-energy' },
+  strained: { glyph: 'strainedOrb', toneClass: 'text-energy' },
   fatigueAll: { glyph: 'fatigueOrb', toneClass: 'text-energy' },
   scramble: { glyph: 'swirl', toneClass: 'text-hex' },
+  manaWell: { glyph: 'flask', toneClass: 'text-energy' },
 };
 
 // --- KEYWORDS ---
 /** Each keyword's icon (its words come from KEYWORD_INFO). */
 export const KEYWORD_LOOK: Record<CardKeyword, Look> = {
+  opening: { glyph: 'book', toneClass: 'text-accent' },
   hold: { glyph: 'padlock', toneClass: 'text-accent' },
+  lasting: { glyph: 'hourglass', toneClass: 'text-magic' },
   wait: { glyph: 'hourglass', toneClass: 'text-magic' },
-  enchant: { glyph: 'swirl', toneClass: 'text-magic' },
+  channel: { glyph: 'enchantRune', toneClass: 'text-magic' },
+  enchant: { glyph: 'enchantRune', toneClass: 'text-magic' },
+  penetrate: { glyph: 'targeting', toneClass: 'text-accent' },
   piercing: { glyph: 'arrowhead', toneClass: 'text-accent' },
+  extraHit: { glyph: 'sword', toneClass: 'text-hp' },
+  line: { glyph: 'targeting', toneClass: 'text-ink' },
+  randomAim: { glyph: 'sword', toneClass: 'text-hp' },
+  allEnemyAim: { glyph: 'sword', toneClass: 'text-hp' },
   remove: { glyph: 'ruleX', toneClass: 'text-hp' },
   exhaust: { glyph: 'ghost', toneClass: 'text-ink-muted' },
   charge: { glyph: 'sword', toneClass: 'text-movement' },
   rampage: { glyph: 'battleAxe', toneClass: 'text-hp' },
-  distance: { glyph: 'sprint', toneClass: 'text-range' },
+  distance: { glyph: 'backstepDown', toneClass: 'text-range' },
   longRange: { glyph: 'buffUp', toneClass: 'text-heal' },
   unique: { glyph: 'crown', toneClass: 'text-accent' },
 };
@@ -108,6 +120,10 @@ export const OUT_OF_RANGE_LOOK: Look = {
 // --- BOSS PASSIVES ---
 /** Boss passives are gold tiles (see StatusRow), so they read as innate. */
 export const PASSIVE_LOOK: Record<PassiveId, Look & { text: string }> = {
+  hellsDomain: { glyph: 'flame', toneClass: 'text-accent', text: '' },
+  adaptiveStoneskin: { glyph: 'shield', toneClass: 'text-accent', text: '' },
+  heavy: { glyph: 'heavyWeight', toneClass: 'text-accent', text: '1' },
+  heavy2: { glyph: 'heavyWeight', toneClass: 'text-accent', text: '2' },
   divineIntervention: { glyph: 'shield', toneClass: 'text-accent', text: '' },
   vigor: { glyph: 'crown', toneClass: 'text-accent', text: '×2' },
   longRange: { glyph: 'longrangeArrow', toneClass: 'text-range', text: '' },
@@ -133,6 +149,7 @@ export const INTENT_LOOK: Record<IntentKind, Look> = {
   pin: STATUS_LOOK.pin,
   fatigue: STATUS_LOOK.fatigue,
   scramble: STATUS_LOOK.scramble,
+  stun: { glyph: 'stun', toneClass: 'text-hp' },
   cloak: STATUS_LOOK.cloak,
   guard: { glyph: 'shield', toneClass: 'text-guard' },
   buff: STATUS_LOOK.wrath,
@@ -146,6 +163,7 @@ export const INTENT_LOOK: Record<IntentKind, Look> = {
   soar: STATUS_LOOK.aloft,
   pullPlayer: { glyph: 'march', toneClass: 'text-accent' },
   knockBack: { glyph: 'march', toneClass: 'text-guard' },
+  retreatSelf: { glyph: 'backstepDown', toneClass: 'text-range' },
 };
 
 // --- CARDS ---
@@ -336,12 +354,13 @@ export const POP_LOOK: Record<Exclude<PopKind, 'hit'>, Look> = {
   sharpshooter: STATUS_LOOK.sharpshooter,
   berserker: STATUS_LOOK.berserker,
   bane: STATUS_LOOK.bane,
+  empower: STATUS_LOOK.empower,
   instinct: STATUS_LOOK.instinct,
   reflex: STATUS_LOOK.reflex,
   invincible: STATUS_LOOK.invincible,
   reflect: STATUS_LOOK.reflect,
   thorns: STATUS_LOOK.thorns,
-  sear: STATUS_LOOK.sear,
+  retaliate: STATUS_LOOK.retaliate,
   reinforce: STATUS_LOOK.reinforce,
   brace: STATUS_LOOK.brace,
   armor: STATUS_LOOK.armor,
@@ -359,6 +378,7 @@ export const POP_LOOK: Record<Exclude<PopKind, 'hit'>, Look> = {
   dispel: INTENT_LOOK.dispel,
   disrupt: INTENT_LOOK.disrupt,
   bleedBite: STATUS_LOOK.bleed,
+  hpPayment: STATUS_LOOK.bleed,
   miss: { glyph: 'eye', toneClass: 'text-ink-muted' },
   dodge: { glyph: 'dodging', toneClass: 'text-guard' },
   weaken: STATUS_LOOK.weaken,
@@ -388,13 +408,13 @@ export const MOVEMENT_LOOK: Record<MovementId, MovementLook> = {
     toneClass: 'bg-blood shadow-[0_0_14px_var(--color-blood)]',
   },
   backStep: {
-    label: 'Back Step',
-    glyph: 'march',
+    label: 'Backstep',
+    glyph: 'backstepDown',
     description:
       `You move back **1** line\nEvery hero ends up 1 line farther, up to the **${ROW_LABEL.horizon}**\nOut of **Melee** reach`,
     speedLines: 'out',
     toneClass:
-      'bg-surface-raised shadow-[0_0_14px_var(--color-guard)] [&_svg]:rotate-180',
+      'bg-surface-raised shadow-[0_0_14px_var(--color-guard)]',
   },
 };
 

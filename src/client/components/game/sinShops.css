@@ -1,0 +1,220 @@
+/* Match Metatron: artwork behind a bottom counter, nothing beside the merchant. */
+.sin-shop {
+  position: relative; isolation: isolate; flex: 1; width: 100%; min-height: 0;
+  display: flex; flex-direction: column; overflow: clip;
+  background: var(--shop-floor); color: var(--color-ink);
+}
+.sin-shop-header { z-index: 1; margin: .75rem; pointer-events: none; }
+.sin-shop[data-merchant='forge'] .sin-smith-gold {
+  display: flex;
+  justify-content: flex-end;
+  margin-block-start: .25rem;
+  color: #ffdc95;
+  font: 750 .95rem/1.2 var(--font-body);
+}
+.sin-shop[data-merchant='forge'] .sin-smith-gold .profile-gold-icon { width: 1.1em; height: 1.1em; }
+@container (width < 480px) {
+  .dev-event-preview > .sin-shop[data-merchant='forge'] > .sin-shop-header { margin-block-start: 3.25rem; }
+}
+.sin-shop .sin-room-art { --sin-layout-width: 60cqw; }
+.sin-shop .sin-room-art[data-sin-region] { --sin-layout-x: var(--sin-x); }
+.sin-shop .sin-room-art::before { display: none; }
+.sin-shop .sin-shop-portrait { mask: none; }
+.sin-shop-portrait::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(to top, #0b080c9e, transparent 36%);
+}
+.sin-shop .ring-counter-shelf { inset: auto var(--shelf-end) var(--shelf-bottom) var(--shelf-start); }
+.sin-shop .ring-counter-stock { row-gap: .55rem; }
+.sin-shop .sin-shop-leave { display: flex; position: relative; z-index: 3; pointer-events: auto; width: fit-content; min-width: 8.5rem; min-height: 44px; margin: .75rem auto 0; padding-inline: 1.4rem; gap: .55rem; cursor: pointer; }
+.sin-shop .sin-shop-leave > svg { width: 1.1rem; height: 1.1rem; flex: none; }
+.sin-shop [data-shelf-exit] .ring-counter-readout { position: static; margin-top: .3rem; }
+.sin-shop .ring-counter-name {
+  white-space: normal; overflow: visible; overflow-wrap: anywhere; text-overflow: clip;
+}
+.sin-shop span.ring-counter-price { pointer-events: none; }
+.sin-shop .ring-counter-item:has([aria-expanded='true']) { z-index: 5; }
+/* Envy gets a second row with the same edge alignment as the first. */
+.sin-shop .ring-counter-item :is(.ring-counter-popover, .shop-full-card) {
+  left: 50%; right: auto; transform: translateX(-50%);
+}
+.sin-shop .ring-counter-item:is(:nth-child(5n + 1), :nth-child(5n + 2)) :is(.ring-counter-popover, .shop-full-card) {
+  left: 0; right: auto; transform: none;
+}
+.sin-shop .ring-counter-item:is(:nth-child(5n + 4), :nth-child(5n + 5)) :is(.ring-counter-popover, .shop-full-card) {
+  left: auto; right: 0; transform: none;
+}
+.sin-shop .shop-full-card { max-width: 76vw; }
+.sin-shop-imbue {
+  position: absolute; z-index: 5; pointer-events: auto; overflow: auto; margin-inline: auto;
+  inset: auto 0 .85rem; width: min(34rem, calc(100% - 1.6rem)); max-height: calc(100% - 5.65rem);
+  display: grid; gap: .55rem; padding: .85rem;
+}
+@container (aspect-ratio >= 16/9) or (aspect-ratio <= 4/3) {
+  .sin-shop .ring-counter-frame { inset: 0; width: auto; aspect-ratio: auto; transform: none; }
+
+}
+@media (max-height: 540px) and (min-aspect-ratio: 4/3) {
+  .sin-shop .ring-counter-disc { width: min(100%, clamp(2.4rem, 13cqh, 5.3rem)); }
+}
+
+/* Put the same shelf on the clear side of each painting. Palette colors are
+   sampled from the room's floor/shadows so the image can fade into the UI. */
+.sin-shop[data-merchant='greed'] { --shop-floor:#221914; --shop-edge:#503323; --shelf-start:5%; --shelf-end:56%; --shelf-bottom:10%; }
+.sin-shop[data-merchant='sloth'] { --shop-floor:#25282e; --shop-edge:#3c424c; --shelf-start:5%; --shelf-end:55%; --shelf-bottom:9%; }
+.sin-shop[data-merchant='envy'] { --shop-floor:#222720; --shop-edge:#414638; --shelf-start:5%; --shelf-end:56%; --shelf-bottom:8%; }
+.sin-shop[data-merchant='pride'] { --shop-floor:#2b2427; --shop-edge:#504147; --shelf-start:6%; --shelf-end:52%; --shelf-bottom:9%; }
+.sin-shop[data-merchant='lust'] { --shop-floor:#201d30; --shop-edge:#413759; --shelf-start:6%; --shelf-end:50%; --shelf-bottom:9%; }
+.sin-shop[data-merchant='gluttony'] { --shop-floor:#241713; --shop-edge:#4f2c21; --shelf-start:5%; --shelf-end:60%; --shelf-bottom:9%; }
+.sin-shop[data-merchant='caskwright'] { --shop-floor:#261b17; --shop-edge:#4f3426; }
+.sin-shop[data-merchant='caskwright'] .sin-shop-source { width:100%; height:100%; object-fit:cover; object-position:calc(var(--cask-art-crop) * 100%) center; }
+/* A right-pointing bubble ends beside the speaker, not in the shop header. */
+.sin-shop {
+  --shop-voice-end: 63%;
+  --shop-voice-y: 22%;
+  --shop-voice-clearance: .7rem;
+}
+.sin-shop[data-merchant='sloth'] { --shop-voice-end: 62%; --shop-voice-y: 53%; }
+.sin-shop[data-merchant='envy'] { --shop-voice-end: 59%; --shop-voice-y: 40%; }
+.sin-shop[data-merchant='pride'] { --shop-voice-end: 66%; --shop-voice-y: 30%; }
+.sin-shop[data-merchant='lust'] { --shop-voice-end: 63%; --shop-voice-y: 19%; }
+.sin-shop[data-merchant='gluttony'] { --shop-voice-end: 58%; --shop-voice-y: 50%; }
+.sin-shop[data-merchant='forge'] { --shop-voice-end: 38%; --shop-voice-y: 37%; }
+.sin-shop[data-merchant='caskwright'] {
+  --cask-art-crop: .37;
+  --cask-art-width: max(100cqw, calc(100cqh * 16 / 9));
+  --cask-art-height: max(100cqh, calc(100cqw * 9 / 16));
+  /* Tie the tail to the mouth in the source illustration, including cover cropping. */
+  --shop-voice-start: clamp(.75rem, calc(var(--cask-art-width) * .37 - (var(--cask-art-width) - 100cqw) * var(--cask-art-crop) + .75rem), 55cqw);
+  --cask-mouth-y: calc(var(--cask-art-height) * .322 - (var(--cask-art-height) - 100cqh) / 2);
+}
+.sin-shop > .sin-shop-greeting,
+.sin-shop .sin-shop-shelf-greeting {
+  position: absolute; z-index: 2;
+  width: max-content; margin: 0;
+  padding: .42rem .68rem; text-wrap: pretty;
+  pointer-events: none; line-height: 1.35;
+}
+.sin-shop > .sin-shop-greeting {
+  inset: var(--shop-voice-y) calc(100% - var(--shop-voice-end)) auto auto;
+  max-width: min(19rem, calc(var(--shop-voice-end) - var(--shop-voice-clearance)));
+  transform: translateY(-50%);
+}
+.sin-shop[data-merchant='caskwright'] > .sin-shop-greeting {
+  inset: var(--cask-mouth-y) auto auto var(--shop-voice-start);
+  max-width: min(20rem, calc(100% - var(--shop-voice-start) - .75rem));
+}
+.sin-shop .sin-shop-shelf-greeting {
+  inset: auto -13% calc(100% + .65rem) auto;
+  max-width: min(19rem, 94%);
+}
+.sin-shop[data-merchant='sloth'] .sin-shop-shelf-greeting {
+  inset: auto -36% calc(100% + .45rem) auto;
+  max-width: min(21rem, 100%);
+}
+@container (width <= 600px) or (aspect-ratio <= 1/1) {
+  .sin-shop[data-merchant] { --shop-voice-end: 39%; --shop-voice-y: 48%; }
+  .sin-shop[data-merchant='sloth'] { --shop-voice-end: 42%; --shop-voice-y: 63%; }
+  .sin-shop[data-merchant='pride'] { --shop-voice-end: 43%; --shop-voice-y: 41%; }
+  .sin-shop[data-merchant='pride'] .sin-room-art[data-sin-region] {
+    --sin-floor: max(39cqh, calc(var(--sin-floor-depth) * max(100cqh, var(--sin-cover-depth))));
+  }
+  .sin-shop[data-merchant='lust'] { --shop-voice-end: 43%; --shop-voice-y: 53%; }
+  .sin-shop[data-merchant='gluttony'] { --shop-voice-end: 42%; --shop-voice-y: 60%; }
+  /* Keep Envy's eyes clear of the extra stock row on compact embeds. */
+  .sin-shop[data-merchant='envy'] .sin-room-art[data-sin-region] {
+    --sin-floor: max(40cqh, calc(var(--sin-floor-depth) * max(100cqh, var(--sin-cover-depth))));
+  }
+  .sin-shop[data-merchant='caskwright'] { --cask-art-crop: .44; }
+  .dev-event-preview:has(> .sin-shop[data-merchant='caskwright']) .dev-event-review-bar > span { display: none; }
+  .sin-shop[data-merchant='forge'] { --shop-voice-end: 41%; --shop-voice-y: 33%; }
+  .sin-shop .sin-shop-shelf-greeting {
+    right: calc(100% - var(--shop-voice-end));
+    max-width: calc(var(--shop-voice-end) - .4rem);
+  }
+}
+.sin-shop[data-readable-stock] .ring-counter-frame { inset:0; width:auto; aspect-ratio:auto; transform:none; }
+.sin-shop[data-readable-stock] .ring-counter-shelf { inset:auto clamp(.6rem,6%,4rem) 6% auto; width:min(31rem,calc(100% - 1.2rem)); }
+.sin-shop[data-readable-stock] .ring-counter-stock { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.45rem; }
+.sin-shop[data-readable-stock] .ring-counter-item { width:auto; min-width:0; display:grid; justify-items:center; gap:.45rem; }
+.sin-shop[data-readable-stock] .ring-counter-item > .card-face { zoom:1.14; pointer-events:auto; }
+.sin-shop[data-readable-stock]:not([data-merchant="forge"]) .ring-counter-item > .ring-counter-price { width:min(90%,6.5rem); min-height:44px; }
+@media (max-width:480px) {
+  .sin-shop[data-readable-stock] .ring-counter-shelf { inset:auto .55rem 6%; width:auto; }
+  .sin-shop[data-readable-stock] .ring-counter-item > .card-face { zoom:.84; }
+}
+@media (max-width:330px) {
+  .sin-shop[data-readable-stock] .ring-counter-item > .card-face { zoom:.72; }
+}
+/* FACE-UP CARD OFFERS: the regular five-column shelf shows real card faces,
+   shrunk with zoom so two rows still fit under the shop painting. */
+.sin-shop:not([data-readable-stock]) .ring-counter-item > .card-face { zoom:.85; pointer-events:auto; }
+@container (width <= 760px) or (aspect-ratio <= 1/1) {
+  .sin-shop:not([data-readable-stock]) .ring-counter-item > .card-face { zoom:.66; }
+}
+@container (width <= 420px) {
+  .sin-shop:not([data-readable-stock]) .ring-counter-item > .card-face { zoom:.56; }
+}
+@media (max-height: 540px) and (min-aspect-ratio: 4/3) {
+  .sin-shop:not([data-readable-stock]) .ring-counter-item > .card-face { zoom:.62; }
+}
+.sin-shop[data-merchant='forge'] { --shop-floor:#251b17; --shop-edge:#49342a; --shelf-start:5%; --shelf-end:50%; --shelf-bottom:9%; }
+.sin-shop .metatron-scene-layer {
+  --cave-shadow: var(--shop-floor);
+  background: radial-gradient(ellipse at 50% 45%, var(--shop-edge), var(--shop-floor) 76%);
+}
+.sin-shop:not([data-roaming]) .sin-shop-header, .sin-shop .ring-counter-name,
+.sin-shop .ring-counter-readout p {
+  background: color-mix(in srgb, var(--shop-floor) 87%, #060606);
+}
+.sin-shop[data-roaming] .sin-shop-header {
+  background: none; padding: .15rem .35rem; border: 0; border-radius: 0;
+  text-shadow: 0 1px 2px #000, 0 2px 5px #000;
+}
+.sin-shop-roaming-label { color: #ecd4a8; font: 700 .66rem/1.15 var(--font-body); text-transform: uppercase; letter-spacing: .12em; }
+.sin-shop-roaming-title { margin: .18rem 0 0; color: #fff; font: 800 clamp(1.05rem,2.8cqw,1.55rem)/1.15 var(--font-display); }
+.sin-shop .ring-counter-disc:not([data-card]) {
+  background: radial-gradient(circle at 43% 34%, var(--shop-edge), var(--shop-floor) 69%);
+}
+.sin-shop > .ring-counter-gold:not(.shop-chrome-gold) { top: 4.35rem; }
+.sin-shop > .ring-counter-gold:not(.shop-chrome-gold) .profile-gold-icon { width: 1.1em; height: 1.1em; }
+
+/* Shop art and the developer toolbar share the same full-bleed stage. */
+.sin-shop .metatron-scene-frame {
+  inset: 0; width: 100%; height: 100%;
+  aspect-ratio: auto; transform: none;
+}
+.dev-event-preview:has(> .sin-shop) > .dev-event-review-bar {
+  position: absolute; inset: 0 0 auto; z-index: 3;
+  background: transparent; border: 0;
+}
+.dev-event-preview:has(> .sin-shop) { container-type: size; }
+
+@container (width <= 760px) or (aspect-ratio <= 1/1) {
+  .sin-shop .ring-counter-frame { inset: 0; width: auto; aspect-ratio: auto; transform: none; }
+  .sin-shop .ring-counter-shelf { inset: auto 4% max(.75rem, 5cqh); }
+  .sin-shop[data-merchant='sloth'] .sin-shop-shelf-greeting { right: 1%; max-width: min(19rem, 88%); }
+  .sin-shop[data-merchant='sloth'][data-roaming] .sin-room-art[data-sin-region] {
+    --sin-floor: calc(var(--sloth-stock-depth, 53cqh) + 1rem);
+    --sin-layout-x: 33cqw;
+    --sin-layout-width: 56cqw;
+  }
+  .sin-shop .sin-room-art[data-sin-region] {
+    --sin-floor: max(21cqh, calc(var(--sin-floor-depth) * max(100cqh, var(--sin-cover-depth))));
+  }
+  .sin-shop .ring-counter-disc { width: min(100%, clamp(2.2rem, 11cqw, 4.5rem), 12cqh); }
+  .sin-shop .ring-counter-name { font-size: clamp(.58rem, 1.55cqw, .75rem); }
+  .sin-shop .ring-counter-price { min-height: 1.75rem; }
+  .sin-shop > .ring-counter-gold:not(.shop-chrome-gold) { top: 3.65rem; font-size: .85rem; }
+  .sin-shop .shop-full-card { max-height: min(43cqh, 15rem); overflow: auto; }
+}
+
+@container (width < 480px) {
+  .sin-shop[data-preview] .sin-shop-header { margin-top: 5.1rem; }
+  .sin-shop:not([data-merchant='sloth'][data-roaming]) .sin-room-art[data-sin-region] {
+    --sin-layout-x: 50cqw;
+    --sin-layout-width: 79cqw;
+    --sin-stage-width: 100cqw;
+  }
+}

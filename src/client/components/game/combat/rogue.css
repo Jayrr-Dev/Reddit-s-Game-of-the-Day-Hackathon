@@ -1,0 +1,28 @@
+.rogue-sprite {
+  position: absolute;
+  left: 50%;
+  bottom: 2%;
+  height: 94%;
+  aspect-ratio: 300 / 380;
+  transform: translateX(-50%);
+  background-size: 400% 100%;
+  background-position: 0% 0%;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+
+.rogue-sprite[data-throwing] {
+  animation: rogue-throw-poses var(--rogue-throw-time) steps(1, end) both;
+}
+
+@keyframes rogue-throw-poses {
+  0% { background-position-x: 0%; }
+  16% { background-position-x: calc(100% / 3); }
+  57% { background-position-x: calc(200% / 3); }
+  77% { background-position-x: 100%; }
+  96%, 100% { background-position-x: 0%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rogue-sprite[data-throwing] { animation: none; }
+}

@@ -21,7 +21,7 @@
 // ===================================================================
 
 import { memo, useEffect, useLayoutEffect, useRef, type CSSProperties, type RefObject } from 'react';
-import { APOSTLES_SPEARS_PER_VOLLEY, HEAVEN_GATES_COUNT, gateLaunchMs } from '../../../../shared/game/heavenGates';
+import { APOSTLES_SPEARS_PER_VOLLEY, HEAVEN_GATES_PROJECTILE_COUNT, gateLaunchMs } from '../../../../shared/game/heavenGates';
 import type { PlayerHitPop } from '../../../hooks/useHitPops';
 import { popScale } from '../../../lib/popSize';
 import { prefersReducedMotion } from '../../../lib/motion';
@@ -34,7 +34,7 @@ import { effectTierOf } from '../../../lib/effectScale';
 import { CurseSigil } from './CurseSigil';
 import { StatusFx } from './StatusFx';
 import { HitLine, popLabelStyle } from './HitNumbers';
-import { specialToneOf } from '../../../lib/popTone';
+import { afflictionDamageKind, specialToneOf } from '../../../lib/popTone';
 import { PovDamageOverlay } from './PovDamageOverlay';
 import { MagicBurst } from './MagicBurst';
 import { FireImpact } from './FireImpact';
@@ -44,7 +44,8 @@ import { PovBuffStreaks } from './PovBuffStreaks';
 import { Puncture } from './Puncture';
 import { Slice } from './Slice';
 import { CombatFx } from './CombatFx';
-import { physicalImpactOf } from '../../../lib/combatFx';
+import { PHYSICAL_DAMAGE_MARK_SCALE, physicalImpactOf } from '../../../lib/combatFx';
+import { shakeElement } from '../../../lib/screenShake';
 
 // --- CONSTANTS ---
 /** Marks the layer: hero shots aim at its centre. */
@@ -54,9 +55,6 @@ const SCATTER_X = 20;
 const SCATTER_Y = 16;
 /** Slash angles, taken in turn so a flurry crosses itself. */
 const SLASH_ANGLES = [-28, 24, -52, 8, 44, -12] as const;
-/** The shake: pixels per unit of hit size, and how long it lasts. */
-const SHAKE_PX_PER_SCALE = 6;
-const SHAKE_MS = 360;
 const GATE_RECOIL_MS = 95;
 /** Gap between gain circles opening together (a heal and a buff from one card). */
 const GAIN_STAGGER_MS = 220;
@@ -98,25 +96,11 @@ const hitPlace = (pop: PlayerHitPop): CSSProperties => {
   return { left: x + '%', top: y + '%' };
 };
 
-/** Shakes an element once, harder for a bigger hit (Web Animations). */
-const shake = (element: HTMLElement | null, scale: number) => {
-  const px = Math.round(SHAKE_PX_PER_SCALE * Math.min(2, scale));
-  element?.animate(
-    [
-      { transform: 'translate(0, 0)' },
-      { transform: `translate(${-px}px, ${px / 2}px)` },
-      { transform: `translate(${px}px, ${-px / 2}px)` },
-      { transform: `translate(${-px / 2}px, ${-px / 3}px)` },
-      { transform: `translate(${px / 3}px, ${px / 4}px)` },
-      { transform: 'translate(0, 0)' },
-    ],
-    { duration: SHAKE_MS, easing: 'ease-out' }
-  );
-};
 
 // --- SUBCOMPONENTS ---
 /** One blow's mark, by the kind of attack that struck it. */
 const Mark = ({ pop }: { pop: PlayerHitPop }) => {
+  if (pop.tick === 'hex') return null;
   const seed = seedOf(pop);
   const style = hitPlace(pop);
   if (pop.heavenGate || pop.skyChargeBeat !== undefined) return (
@@ -128,8 +112,8 @@ const Mark = ({ pop }: { pop: PlayerHitPop }) => {
   if (pop.source === 'range')
     return (
       <span
-        className="absolute aspect-square w-[48%] -translate-1/2"
-        style={{ ...style, rotate: `${seeded(seed, 3) * 360}deg` }}
+        className="absolute aspect-square -translate-1/2"
+        style={{ ...style, width: (48 * PHYSICAL_DAMAGE_MARK_SCALE) + '%', rotate: `${seeded(seed, 3) * 360}deg` }}
       >
         <Puncture id={seed} className="animate-impact-puncture" />
       </span>
@@ -171,8 +155,8 @@ const Mark = ({ pop }: { pop: PlayerHitPop }) => {
   const angle = SLASH_ANGLES[seed % SLASH_ANGLES.length] ?? 0;
   return (
     <span
-      className="absolute w-[78%] -translate-1/2 drop-shadow-[0_0_6px_rgb(120_0_20)]"
-      style={{ ...style, rotate: `${angle}deg` }}
+      className="absolute -translate-1/2 drop-shadow-[0_0_6px_rgb(120_0_20)]"
+      style={{ ...style, width: (78 * PHYSICAL_DAMAGE_MARK_SCALE) + '%', rotate: `${angle}deg` }}
     >
       <Slice
         halfThickness={3.5 + seeded(seed, 6) * 2}
@@ -193,6 +177,7 @@ const HitNumber = ({ pop }: { pop: PlayerHitPop }) => (
   >
     <HitLine
       amount={pop.amount}
+      affliction={afflictionDamageKind(pop)}
       blocked={pop.blocked}
       typical={pop.typical}
       source={pop.source}
@@ -290,7 +275,7 @@ export const PovImpact = ({
 
   useEffect(() => {
     if (!raptureFiring && newest && !newest.heavenGate && newest.raptureBeat === undefined && !isBlockedOnly(newest) && newest.tick !== 'burn')
-      shake(shakeRef.current, sizeOf(newest));
+      shakeElement(shakeRef.current, sizeOf(newest));
   }, [newest, raptureFiring, shakeRef]);
 
   return (
@@ -301,7 +286,7 @@ export const PovImpact = ({
     >
       {raptureFiring && <div className="rapture-screen-light" data-rapture-screen-light data-closing={raptureClosing || undefined} />}
       {gateVolley && <div key={`${gateVolley.seed}:${gateVolley.sealOffset ?? 0}`} className="heaven-volley-pressure" data-heaven-volley-pressure
-        style={{ animationDuration: gateLaunchMs((apostles ? APOSTLES_SPEARS_PER_VOLLEY : HEAVEN_GATES_COUNT) - 1, apostles) + 810 + 'ms' }} />}
+        style={{ animationDuration: gateLaunchMs((apostles ? APOSTLES_SPEARS_PER_VOLLEY : HEAVEN_GATES_PROJECTILE_COUNT) - 1, apostles) + 810 + 'ms' }} />}
       {damage.map(pop => <PovDamageOverlay key={pop.id} pop={pop} />)}
       <PovBurning stage={burnStacks > 0 ? effectTierOf(burnStacks) : undefined} />
       {burnFlare && <PovBurn key={burnFlare.id} id={burnFlare.id} strength={Math.min(2.2, Math.max(burnStacks > 0 ? .3 + effectTierOf(burnStacks) * .32 : .3, (burnFlare.hpLossFraction ?? 0) * 7))} />}

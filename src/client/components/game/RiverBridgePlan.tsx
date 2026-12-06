@@ -1,0 +1,56 @@
+// --- RIVER CROSSING ---
+import { useId } from 'react';
+import type { AreaMapNode } from '../../../shared/game/areaMap';
+import { MapTrail } from './MapTrail';
+import type { OutdoorEdge } from '../../../shared/game/outdoorRouteLayout';
+import { OUTDOOR_AREA_EXIT } from '../../../shared/game/roadsideCurios';
+
+const BANK = 'M-30 225C126 191 256 235 395 220S661 172 830 213L830 342C692 307 565 363 402 337S141 313-30 353Z';
+
+/** Draw a stone crossing, with each branch running through its actual map pins. */
+export function RiverBridgePlan({ nodes, edges, active, travelled }: {
+  travelled?: ReadonlySet<string> | undefined; nodes: readonly AreaMapNode[]; edges?: readonly OutdoorEdge[] | undefined; active?: AreaMapNode | undefined;
+}) {
+  const id = useId();
+  const rooms = nodes.filter(node => node.kind === 'curio' || node.kind === 'building');
+  /** Follow the far bank through the skirmish to its reward. */
+  const route = (node: AreaMapNode) => {
+    const spot = nodes.find(n => n.kind === 'skirmish' && n.room === node.room && n.battle === node.battle);
+    const x = node.x * 8, y = node.y * 4.2;
+    if (!spot) return 'M400 188Q400 132 ' + x + ' ' + y;
+    const sx = spot.x * 8, sy = spot.y * 4.2, sign = sx < 400 ? -1 : 1;
+    return 'M400 188C' + (400 + 45 * sign) + ' 188 ' + (sx - 56 * sign) + ' ' + (sy + 16) + ' ' + sx + ' ' + sy
+      + 'S' + (x + 28 * sign) + ' ' + (y + 36) + ' ' + x + ' ' + y;
+  };
+  return <svg className="local-area-ink river-bridge-plan" viewBox="0 0 800 420" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <radialGradient id={id+'grass'}><stop stopColor="#9e9a6b"/><stop offset="1" stopColor="#525c45"/></radialGradient>
+      <linearGradient id={id+'water'} x2="0" y2="1"><stop stopColor="#65817b"/><stop offset=".47" stopColor="#3f6364"/><stop offset="1" stopColor="#294a50"/></linearGradient>
+      <linearGradient id={id+'stone'}><stop stopColor="#8f8270"/><stop offset=".22" stopColor="#b7a889"/><stop offset=".7" stopColor="#c5b798"/><stop offset="1" stopColor="#827364"/></linearGradient>
+      <pattern id={id+'masonry'} width="36" height="18" patternUnits="userSpaceOnUse"><path d="M0 0h36m0 9H0M10 0v9m17 0v9" className="bridge-paver"/></pattern>
+      <clipPath id={id+'bank'}><path d={BANK}/></clipPath>
+    </defs>
+    <path d="M0 0h800v420H0Z" fill={'url(#'+id+'grass)'}/>
+    <path d={BANK} fill="none" stroke="#343f33" strokeWidth="21" opacity=".5" transform="translate(0 7)"/>
+    <path d={BANK} fill="none" stroke="#ad9d72" strokeWidth="12"/>
+    <path d={BANK} fill={'url(#'+id+'water)'}/>
+    <g clipPath={'url(#'+id+'bank)'} className="river-current">
+      <path d="M-20 229C108 200 257 245 384 232S635 184 822 218M-20 251Q142 220 270 252T541 242Q668 208 816 234M-20 275Q85 243 195 273t246 2q195-49 392-14M-20 308q133-42 255-8t258 9q163-53 320-10M-20 340q130-43 240-19t220 29q179-56 390-22"/>
+    </g>
+    <g className="village-forward-network bridge-forward-network">
+      {edges ? edges.filter(edge => !travelled?.has(edge.id)).map(edge => <MapTrail key={edge.id} id={edge.id} path={edge.path}
+        closed={edge.room && nodes.find(node => node.id === edge.room?.id)?.closed}
+        active={!travelled && active !== undefined && edge.target?.x === active.x && edge.target?.y === active.y} />)
+        : <><MapTrail id="bridge-approach" path={'M400 430V'+OUTDOOR_AREA_EXIT.y*4.2}/>
+          {rooms.map(node => <MapTrail key={node.id} id={'bridge-'+node.id} path={route(node)} closed={node.closed} />)}</>}
+    </g>
+    <path d="M371 201h64v170h-64z" fill="#233636" opacity=".48" transform="translate(7 5)"/>
+    <path d="M364 233l10-13h52l10 13-9 10h-54Zm0 50 10-13h52l10 13-9 10h-54Zm0 49 10-13h52l10 13-9 10h-54Z" fill="#716555" stroke="#4c4034" strokeWidth="1.5"/>
+    <path d="M367 360l8-17V216l-8-13h66l-8 13v127l8 17Z" fill={'url(#'+id+'stone)'} stroke="#4d4135" strokeWidth="2"/>
+    <path d="M376 209h48v146h-48z" fill={'url(#'+id+'masonry)'}/>
+    <path d="M369 204l7 13v126l-7 15m62-154-7 13v126l7 15" fill="none" stroke="#e0ceaa" strokeWidth="3"/>
+    {!travelled?.size && <path className="bridge-deck-route" d="M400 359V203"/>}
+    {travelled && <g className="village-forward-network bridge-forward-network">{edges?.filter(edge => travelled.has(edge.id)).map(edge => <MapTrail key={edge.id} id={edge.id} path={edge.path} active />)}</g>}
+    {[212,248,282,316,351].map(y => <g key={y} fill="#b8a88a" stroke="#625443" strokeWidth="1"><rect x="370" y={y} width="8" height="6" rx="1"/><rect x="422" y={y} width="8" height="6" rx="1"/></g>)}
+  </svg>;
+}

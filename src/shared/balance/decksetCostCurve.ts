@@ -1,10 +1,11 @@
 import { cardValueParts, verdictFor, waitPayoffFactor, type ValuePart } from './costCurve.ts';
 import { COST_CURVE_CONFIG, type CostCurveConfig } from './costCurveConfig.ts';
-import { getCard, hitsPerPlay, type CardId } from '../game/cards.ts';
-import { MOMENTUM_DAMAGE_FACTOR } from '../game/rules.ts';
+import { cardHpPayment, getCard, hitsPerPlay, type CardId } from '../game/cards.ts';
+import { channelPercentForTurns, MOMENTUM_DAMAGE_FACTOR, PLAYER_MAX_HP } from '../game/rules.ts';
 import type { CardDef, Combatant } from '../game/types.ts';
 import { afflictionAmount, afflictionDamage, buffedAttackDamage, createCombatant, guardAmount } from '../game/combatant.ts';
-import { healingAmount } from '../game/character.ts';
+import { healEffectBase, healingAmount } from '../game/character.ts';
+import { channelBoostedCard } from '../game/combat.ts';
 
 // --- ANALYSIS BASELINE ---
 // Ian Schreiber's cost-curve method: start with simple comparables, express
@@ -48,21 +49,27 @@ function withOwnerScaling(card: CardDef, owner: Combatant): CardDef {
   const guardRepeats = card.effects.filter(effect => effect.kind === 'guard').length;
   return { ...card, effects: card.effects.map(effect => {
     switch (effect.kind) {
-      case 'damage': return { ...effect, amount: buffedAttackDamage(effect.amount, owner, card.type, false, hitsPerPlay(card), card.edge) };
+      case 'damage': return { ...effect, amount: buffedAttackDamage(effect.amount, owner, card.type, false, hitsPerPlay(card), card.edge, card.element) };
       case 'guard': return { ...effect, amount: guardAmount(effect.amount, owner, guardRepeats) };
-      case 'heal': return { ...effect, amount: healingAmount(effect.amount, owner) };
-      case 'burn': case 'hex': case 'poison': case 'shock': case 'bleed': case 'frost':
+      case 'heal': return effect.percentMaxHp ? effect : { ...effect, amount: healingAmount(effect.amount, owner) };
+      case 'frost':
+        if (effect.fieldWide) return effect;
+        return { ...effect, amount: afflictionAmount(effect.amount, owner, effect.kind) };
+      case 'burn': return effect.self ? effect : { ...effect, amount: afflictionAmount(effect.amount, owner, 'burn') };
+      case 'hex': case 'poison': case 'shock': case 'bleed':
         return { ...effect, amount: afflictionAmount(effect.amount, owner, effect.kind) };
       default: return effect;
     }
   }) };
 }
 
-const damageStatuses = new Set(['burn', 'hex', 'poison', 'shock', 'bleed', 'sear']);
+const damageStatuses = new Set(['burn', 'hex', 'poison', 'shock', 'bleed']);
 
 /** Count only support a baseline player can use in this snapshot. */
 function contextualParts(config: CostCurveConfig, card: CardDef, scenario: SupportScenario, owner?: Combatant): ValuePart[] {
-  let hpRoom: number = scenario.missingHp;
+  const channelTurns = card.keywords.includes('channel') ? card.waitTurns ?? 0 : 0;
+  const released = channelBoostedCard(card, channelPercentForTurns(channelTurns));
+  let hpRoom: number = scenario.missingHp + (card.effects.some(effect => effect.kind === 'heal') ? channelTurns * scenario.incoming : 0);
   let guardRoom: number = scenario.incoming;
   // Guard kept by Brace may still pay off on a later turn.
   const grantsBrace = card.effects.some(effect => effect.kind === 'brace');
@@ -70,19 +77,34 @@ function contextualParts(config: CostCurveConfig, card: CardDef, scenario: Suppo
   const parts = cardValueParts(config, card, owner).map((part, index) => {
     // The shared scorer puts direct effects first, in card order, then elements and keywords.
     const effect = card.effects[index];
-    if (effect?.kind === 'heal') {
-      const restored = Math.min(effect.amount, hpRoom);
-      hpRoom -= restored;
-      return { label: 'usable healing', points: restored * config.prices.heal };
+    if (effect?.kind === 'burn' && effect.self) {
+      hpRoom += effect.amount; // The immediate self-burn happens before healing.
+      return part;
     }
-    if (effect?.kind === 'guard' && !grantsBrace) {
-      const used = Math.min(effect.amount, guardRoom);
+    const releasedEffect = released.effects[index];
+    if (releasedEffect?.kind === 'heal') {
+      const amount = releasedEffect.percentMaxHp ? healingAmount(healEffectBase(releasedEffect, owner?.maxHp), owner) : releasedEffect.amount;
+      let value = 0;
+      for (let turn = 0; turn < (card.lastingTurns ?? 1); turn++) {
+        if (turn > 0) hpRoom += scenario.incoming;
+        const restored = Math.min(amount, hpRoom);
+        hpRoom -= restored;
+        value += restored * config.battle.prepaidWaitKeptPerTurn ** turn;
+      }
+      return { label: 'usable healing', points: value * config.prices.heal };
+    }
+    const releasedGuard = released.effects[index];
+    if (effect?.kind === 'guard' && releasedGuard?.kind === 'guard' && !grantsBrace) {
+      const used = Math.min(releasedGuard.amount, guardRoom);
       guardRoom -= used;
       return { label: 'usable guard', points: used * config.prices.guard };
     }
     if (effect?.kind === 'cleanse')
       return { label: 'expected cleanse', points: part.points * scenario.cleanseChance };
-    return damageStatuses.has(part.label) ? { ...part, points: part.points * afflictionMultiplier } : part;
+    if (effect?.kind === 'buff' && effect.buff === 'retaliate' && effect.retaliateWith)
+      return { ...part, points: part.points * afflictionMultiplier };
+    const effectLabel = part.label.includes(': ') ? part.label.split(': ')[1] ?? part.label : part.label;
+    return damageStatuses.has(effectLabel) ? { ...part, points: part.points * afflictionMultiplier } : part;
   });
   // A Charge movement effect grants Momentum for a follow-up. A printed
   // Charge keyword on an attack is already priced by cardValueParts.
@@ -92,7 +114,7 @@ function contextualParts(config: CostCurveConfig, card: CardDef, scenario: Suppo
       points: (MOMENTUM_DAMAGE_FACTOR - 1) * config.movement.meleeCardDamage * scenario.meleeFollowChance,
     });
   }
-  const payoff = waitPayoffFactor(config, card);
+  const payoff = waitPayoffFactor(config, card) * (card.backlineOnly ? config.battle.backlineTargetChance : 1);
   return payoff === 1 ? parts : parts.map(part => part.points <= 0 ? part : { ...part, points: part.points * payoff });
 }
 
@@ -107,7 +129,8 @@ function scoreCardFor(id: CardId, owner?: Combatant) {
   };
   const benefitParts: ValuePart[] = [];
   const costParts: ValuePart[] = [{ label: 'card slot', points: cardSlot }];
-  if (card.hpCost) costParts.push({ label: `HP paid (${card.hpCost})`, points: card.hpCost * config.prices.heal });
+  const hpPayment = cardHpPayment(card, owner?.maxHp ?? PLAYER_MAX_HP);
+  if (hpPayment) costParts.push({ label: card.hpCostPercent ? `HP paid (${card.hpCostPercent}% max HP = ${hpPayment})` : `HP paid (${hpPayment})`, points: hpPayment * config.prices.heal });
   if (card.cost > 0) costParts.push({ label: `energy (${card.cost})`, points: card.cost * energyValue });
   for (const part of contextualParts(config, card, SUPPORT_SCENARIOS.typical, owner)) {
     if (part.points < 0) costParts.push({ ...part, points: -part.points });
@@ -130,6 +153,7 @@ function scoreCardFor(id: CardId, owner?: Combatant) {
     verdict: verdictFor(config, ratio),
     supportRange: quiet === pressured ? null : { quiet, pressured },
     wait: card.waitTurns ? { turns: card.waitTurns, payoffPercent: Math.round(waitPayoffFactor(config, card) * 100) } : null,
+    backlineChance: card.backlineOnly ? Math.round(config.battle.backlineTargetChance * 100) : null,
     benefitParts: benefitParts.map(part => ({ ...part, points: roundPoints(part.points) })),
     costParts: costParts.map(part => ({ ...part, points: roundPoints(part.points) })),
   };

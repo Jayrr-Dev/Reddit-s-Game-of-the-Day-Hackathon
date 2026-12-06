@@ -1,0 +1,9 @@
+/* Center the Benny choice group without overriding the shared button design. */
+.encounter-scene .encounter-options[data-center-choices] {
+  width: min(100%, var(--encounter-choice-track));
+  margin-inline: auto;
+}
+.encounter-scene .encounter-options[data-center-choices] > .encounter-choice {
+  margin-inline: auto;
+  justify-self: center;
+}

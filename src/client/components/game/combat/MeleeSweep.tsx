@@ -72,6 +72,11 @@ const Thrust = () => (
   </svg>
 );
 
+// WIDE CUTS: a sweep wider than this flattens so its arc stays on the targets.
+const WIDE_SWEEP_PX = 260;
+/** Vertical squash for a wide cut: 1 for a single target, down to a flat band. */
+const wideSquash = (width: number) => Math.max(.4, Math.min(1, WIDE_SWEEP_PX / width));
+
 /** One stroke: turned and maybe flipped, then swept out from its tail. */
 const Stroke = ({
   sweep,
@@ -93,8 +98,13 @@ const Stroke = ({
       {shape === 'crescent' && (
         <span className="absolute block" style={{
           ...pose,
-          width: sweep.width * 1.18,
-          transform: pose.transform.replace('-50%, -50%', '-50%, -38%'),
+          // The arc's visible stroke covers about two thirds of the sprite, so stretch wide cuts further.
+          width: sweep.width * (wideSquash(sweep.width) < 1 ? 1.5 : 1.18),
+          // The sprite keeps its 6:5 shape, so a row-wide cut would arc far above the targets
+          // as a thin line. Flatten wide cuts back to a single-target height and brighten them.
+          transform: pose.transform.replace('-50%, -50%', '-50%, ' + (wideSquash(sweep.width) < 1 ? '-46%' : '-38%'))
+            + ` scaleY(${wideSquash(sweep.width)})`,
+          ...(wideSquash(sweep.width) < 1 && { filter: 'brightness(1.35) drop-shadow(0 0 8px rgb(255 240 210 / .85))' }),
         }}>
           <CombatFx kind="silver-slash" delayMs={delayMs} />
         </span>

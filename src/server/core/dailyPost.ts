@@ -9,10 +9,14 @@ import { context, reddit, redis } from '@devvit/web/server';
 import { GAME_TITLE } from '../../shared/constants/game';
 import {
   formatDailyKey,
+  shiftDailyKey,
   getDailyKey,
   isDailyKey,
 } from '../../shared/utils/dailyKey';
 import { redisKeys } from './redisKeys';
+import { getTopScores } from './leaderboard';
+import { pinScorePrompt } from './scoreComments';
+import { buildPodiumText } from '../../shared/utils/scoreComment';
 
 // --- TYPES ---
 export type DailyPostResult = {
@@ -22,6 +26,20 @@ export type DailyPostResult = {
 };
 
 // --- FUNCTIONS ---
+
+/**
+ * Pins the post's score-thread comment, headed by yesterday's top three
+ * on each board. A comment failure must never undo the post, so it only logs.
+ */
+const pinYesterdaysPodium = async (postId: `t3_${string}`, dailyKey: string): Promise<void> => {
+  try {
+    const yesterday = shiftDailyKey(dailyKey, -1);
+    const [dailyRun, story] = await Promise.all([getTopScores(yesterday, 'dailyRun'), getTopScores(yesterday)]);
+    await pinScorePrompt(postId, buildPodiumText(yesterday, { dailyRun, story }));
+  } catch (error) {
+    console.warn('daily podium comment skipped', error);
+  }
+};
 
 /** Builds the post title for a day, e.g. "Villain Run · Fri, Nov 20". */
 const buildPostTitle = (dailyKey: string): string =>
@@ -45,6 +63,7 @@ export const ensureDailyPost = async (
     postData: { dailyKey },
   });
   await redis.set(redisKeys.dailyPostId(dailyKey), post.id);
+  await pinYesterdaysPodium(post.id, dailyKey);
 
   return { postId: post.id, dailyKey, wasCreated: true };
 };

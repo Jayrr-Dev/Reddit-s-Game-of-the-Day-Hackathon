@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { RunProfile } from '../types/api.ts';
+import { combatantBonuses } from './combatant.ts';
 import { getCard } from './cards.ts';
 import { cardHitOn, startCombat, targetsFor } from './combat.ts';
 import { ENDLESS_BATTLE_VERSION, createEndless } from './endless.ts';
@@ -41,12 +42,16 @@ for (const { day, record, expected } of legacyReplayFixtures) {
   });
 }
 
-void test('a new V4 Story encounter keeps modern skills', () => {
+void test('a V4 Story encounter keeps its issued skill rules', () => {
   const initial = createRun('legacy-rules-check', undefined, 0, 0, [], undefined, 1, undefined, false, 4);
   const next = runReducer(initial, { type: 'chooseStop', option: 0 });
   assert.equal(next.phase.kind, 'combat');
   assert.equal(next.phase.combat.campaignRules, true);
   assert.equal(next.phase.combat.player.legacyCombatSkills, undefined);
+  assert.equal(next.phase.combat.player.legacyArcaneFocus, true);
+  const current = runReducer({ ...initial, spoilsFive: true }, { type: 'chooseStop', option: 0 });
+  assert.equal(current.phase.kind, 'combat');
+  assert.equal(current.phase.combat.player.legacyArcaneFocus, undefined);
 });
 
 
@@ -58,6 +63,12 @@ void test('older ranked and current Daily modes select their own combat rules', 
   const daily = createEndless('new-daily-rules', undefined, ENDLESS_BATTLE_VERSION);
   assert.equal(daily.phase.kind, 'combat');
   assert.equal(daily.phase.combat.player.legacyCombatSkills, undefined);
+  assert.equal(daily.phase.combat.player.legacyEnergyAccuracy, undefined);
+  assert.equal(combatantBonuses(daily.phase.combat.player).maxEnergy, 5);
+  const earlierDaily = createEndless('new-daily-rules', undefined, 3);
+  assert.equal(earlierDaily.phase.kind, 'combat');
+  assert.equal(earlierDaily.phase.combat.player.legacyEnergyAccuracy, true);
+  assert.equal(combatantBonuses(earlierDaily.phase.combat.player).maxEnergy, 10);
 });
 
 void test('legacy Shield Rush and Lunge keep the original guard, reach and damage', () => {

@@ -1,0 +1,47 @@
+.arturus-sprite-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Idle and action cels share their registration and foot baseline. */
+.arturus-sprite {
+  position: absolute;
+  left: 50%;
+  bottom: -5.7%;
+  height: 130%;
+  aspect-ratio: 480 / 640;
+  transform: translateX(-50%);
+  background: var(--arturus-idle) center / 100% 100% no-repeat;
+}
+
+.arturus-sprite-frames {
+  display: none;
+  position: absolute;
+  inset: 0;
+  background: var(--arturus-atlas) 0% 0% / 400% 100% no-repeat;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .arturus-sprite[data-arturus-pose] { background-image: none; }
+  .arturus-sprite[data-arturus-pose] .arturus-sprite-frames {
+    display: block;
+    animation: arturus-attack var(--arturus-pose-time) steps(1, end) both;
+  }
+  .arturus-sprite[data-arturus-pose="raise"] .arturus-sprite-frames { animation-name: arturus-raise; }
+}
+
+@keyframes arturus-attack {
+  0% { background-position-x: 0%; }
+  43% { background-position-x: calc(100% / 3); }
+  60% { background-position-x: calc(200% / 3); }
+  79%, 100% { background-position-x: 100%; }
+}
+
+@keyframes arturus-raise {
+  0% { background-position-x: 0%; }
+  18% { background-position-x: calc(100% / 3); }
+  48% { background-position-x: calc(200% / 3); }
+  82%, 100% { background-position-x: 100%; }
+}

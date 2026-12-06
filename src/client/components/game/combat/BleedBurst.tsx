@@ -12,7 +12,7 @@
 // BURST"); reduced motion shows the ring alone, fading.
 // ===================================================================
 
-import type { CSSProperties } from 'react';
+import { useId, type CSSProperties } from 'react';
 
 // --- TYPES ---
 /**
@@ -94,21 +94,22 @@ const vars = (entries: Record<string, string>): CSSProperties =>
 
 // --- COMPONENT ---
 /** Renders one Bleed burst over its parent's box; it plays once. */
-export const BleedBurst = () => (
-  <svg
+export const BleedBurst = () => {
+  const glow = useId();
+  return <svg
     viewBox="0 0 100 100"
     className="bleed-burst pointer-events-none absolute inset-0 size-full overflow-visible"
     aria-hidden="true"
   >
     <defs>
-      <radialGradient id="bleed-burst-glow">
+      <radialGradient id={glow}>
         <stop offset="0%" stopColor="var(--color-bleed)" stopOpacity="0.75" />
         <stop offset="100%" stopColor="var(--color-bleed)" stopOpacity="0" />
       </radialGradient>
     </defs>
     {/* GLOW AND STAR FLARE */}
     <g className="bleed-burst-flare">
-      <circle cx="50" cy="50" r="24" fill="url(#bleed-burst-glow)" />
+      <circle cx="50" cy="50" r="24" fill={`url(#${glow})`} />
       <path d={STAR_PATH} fill="var(--color-bleed)" />
       <circle cx="50" cy="50" r="2.2" fill="white" />
     </g>
@@ -152,5 +153,5 @@ export const BleedBurst = () => (
         })}
       />
     ))}
-  </svg>
-);
+  </svg>;
+};

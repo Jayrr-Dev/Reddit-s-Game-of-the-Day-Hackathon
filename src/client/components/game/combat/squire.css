@@ -1,0 +1,30 @@
+.squire-sprite {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  height: 106%;
+  aspect-ratio: 320 / 316;
+  transform: translateX(-50%);
+  background-position: 0 0;
+  background-repeat: no-repeat;
+  background-size: 400% 100%;
+  pointer-events: none;
+}
+
+.squire-sprite[data-sword-swing="true"] {
+  animation: squire-sword-swing var(--squire-swing-duration) steps(1, end) both;
+}
+
+@keyframes squire-sword-swing {
+  0% { background-position-x: 0%; }
+  12% { background-position-x: 33.333333%; }
+  45% { background-position-x: 66.666667%; }
+  67% { background-position-x: 100%; }
+  100% { background-position-x: 0%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .squire-sprite[data-sword-swing="true"] {
+    animation: none;
+  }
+}

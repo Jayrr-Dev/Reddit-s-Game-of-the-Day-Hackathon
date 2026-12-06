@@ -161,7 +161,7 @@ function LessonFight({
   const outcome = combatOutcome(combat);
   const levelUp = index === 0 && outcome === 'won';
   useEffect(() => {
-    if (levelUp) playSound('levelUp');
+    if (levelUp) playSound('heroLevelUp');
   }, [levelUp]);
   const [budgetAtLevel, setBudgetAtLevel] = useState(0);
   const spent = traitPointsAvailable(character) < budgetAtLevel;
@@ -255,7 +255,7 @@ function LessonFight({
       (lesson.id === 'piles'
         ? `You played ${getCard('backhand').name} twice. The reshuffle returned it to your hand, Hold kept Ruin in hand, and Blood Pact stayed removed.`
         : lesson.id === 'rows'
-          ? `You opened the ${ROW_LABEL.front} with Back Step, closed the gap with Charge, and spent Momentum on a melee hit.`
+          ? `You opened the ${ROW_LABEL.front} with Backstep, closed the gap with Charge, and spent Momentum on a melee hit.`
           : 'You applied Poison and watched it trigger before the enemy acted.'));
   const stepCount =
     step && !levelUp

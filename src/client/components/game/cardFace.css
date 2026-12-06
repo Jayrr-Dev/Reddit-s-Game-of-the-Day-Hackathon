@@ -80,6 +80,41 @@
   filter: drop-shadow(0 0 0.5px var(--color-card-trim-dark));
 }
 
+
+/* Keep the type frame and glyphs intact; only the outside halo changes. */
+.card-face {
+  box-shadow: var(--card-highlight-shadow, var(--card-base-shadow, none));
+}
+.card-face:focus-visible {
+  --card-highlight-shadow: 0 0 0 1px #9ddfff, 0 0 12px 2px rgb(49 143 255 / 76%);
+}
+@media (hover: hover) {
+  .card-face:hover {
+    --card-highlight-shadow: 0 0 0 1px #9ddfff, 0 0 12px 2px rgb(49 143 255 / 76%);
+  }
+  [data-hand-slot]:not([data-held-card]):hover { z-index: 1; }
+}
+
+/* --- LEGENDARY SHEEN ---
+   A subtle gold light sweeps across a Legendary card while it is hovered. */
+.card-legendary-sheen {
+  position: absolute; inset: 0; z-index: 3; border-radius: inherit; pointer-events: none; overflow: hidden; opacity: 0;
+  background: linear-gradient(115deg, transparent 30%, rgb(255 236 180 / 0%) 38%, rgb(255 236 180 / 22%) 47%, rgb(255 248 220 / 34%) 50%, rgb(255 236 180 / 22%) 53%, transparent 62%);
+  background-size: 250% 100%;
+  background-position: 120% 0;
+  transition: opacity .2s ease;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .card-face:hover .card-legendary-sheen { opacity: 1; animation: card-legendary-sheen 1.8s ease-in-out infinite; }
+}
+@keyframes card-legendary-sheen {
+  from { background-position: 120% 0; }
+  to { background-position: -40% 0; }
+}
+.card-face[data-card-highlighted], .card-face[aria-pressed='true'] {
+  --card-highlight-shadow: 0 0 0 2px #a1dbff, 0 0 18px 3px rgb(46 134 255 / 82%);
+}
+
 /* --- ART WINDOW --- */
 /* A gilt bezel (dark line, gold line) around the art. */
 .card-face .card-window {
@@ -104,6 +139,7 @@
 
 /* Match the lit tray orb, with a soft halo instead of the old black ring. */
 .card-face [data-card-energy],
+.card-inspection [data-card-energy],
 [data-card-energy][data-wait-countdown] {
   color: #fff;
   paint-order: stroke fill;
@@ -113,6 +149,14 @@
   background: var(--energy-pip-fill);
   box-shadow: 0 0 .4em .15em rgb(255 188 78 / 50%);
 }
+
+/* Active Lasting is silver; pending Wait still has the original gold orb. */
+[data-card-energy][data-wait-countdown][data-lasting-countdown] {
+  border-color: #e2e8f0;
+  background: radial-gradient(circle at 35% 26%, #fff 2%, #e5eaf0 28%, #a6afbb 61%, #5b6573 100%);
+  box-shadow: 0 0 .4em .15em rgb(220 230 245 / 50%);
+}
+[data-lasting-countdown] .wait-orb-hourglass { filter: drop-shadow(0 1px 0 #f4f7fb); }
 
 /* A sealed card keeps the familiar Energy orb, but shows a turn count. */
 [data-card-energy][data-wait-countdown] .num-center { font-size: .82em; }
@@ -173,6 +217,27 @@
     filter: drop-shadow(0 1px 0 black) drop-shadow(0 -1px 0 black);
   }
 }
+/* --- LEGENDARY TITLE SHIMMER ---
+   A pale gold light band runs through the letters of a Legendary card's
+   name. It is a second background layer over the rarity gradient, so it is
+   clipped to the text and the name keeps its colour between sweeps. */
+@supports (background-clip: text) {
+  .card-face .card-banner-label[data-name-shimmer] {
+    background-image:
+      linear-gradient(100deg, transparent 40%, rgb(255 246 214 / 0.95) 50%, transparent 60%),
+      linear-gradient(180deg, color-mix(in srgb, currentColor 68%, white), currentColor 70%, color-mix(in srgb, currentColor 88%, black));
+    background-size: 300% 100%, 100% 100%;
+    background-position: 100% 0, 0 0;
+    background-repeat: no-repeat;
+    animation: card-name-shimmer 2.6s ease-in-out infinite;
+  }
+}
+@keyframes card-name-shimmer {
+  to { background-position: 0% 0, 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card-face .card-banner-label[data-name-shimmer] { animation: none; }
+}
 @media (forced-colors: active) {
   .card-face .card-banner-label[data-name-gradient] {
     background: none;
@@ -205,6 +270,29 @@
     inset 0 1px 3px rgb(0 0 0 / 0.35);
 }
 
+/* Hex Chains has six short rules; keep all of them clear of the title and type ribbon. */
+.card-face[data-card-id='chainOfMisfortune'] .card-rules { line-height: .98; }
+.card-face[data-card-id='chainOfMisfortune'] .card-rules > :is(.card-rule-line, .card-rule-fit) { margin-block: 0; }
+
+/* The two-line Kuromori title still leaves room for all five summon rules. */
+.card-face[data-card-id='colossus'] .card-rules { line-height: 1; }
+.card-face[data-card-id='colossus'][data-card-size='fan'] .card-window { height: 24px; }
+.card-face[data-card-id='colossus'][data-card-size='offer'] .card-window { height: 42px; }
+/* Two modifier blocks need six short rows without spilling onto the type ribbon. */
+.card-face[data-compact-modifiers] .card-rules { font-size: 8px; line-height: 1; }
+.card-face[data-compact-modifiers][data-card-size='fan'] .card-rules { font-size: 6px; line-height: 1; }
+/* Leave the usual type size on protection cards; reclaim room from the small hand thumbnail. */
+.card-face[data-timed-protection][data-card-size='fan'] .card-rules { line-height: 1; }
+.card-face[data-timed-protection][data-card-size='fan'] .card-window { height: 24px; }
+.card-face[data-timed-dense] .card-rules { line-height: 1.05; }
+.card-face[data-charge-combo] .card-rules { line-height: 1; }
+.card-face[data-charge-combo='tight'][data-card-size='fan'] .card-rules { font-size: 7px; }
+.card-face[data-charge-combo='tight'][data-card-size='fan'] .card-window { height: 23px; }
+.card-face[data-dense-target-rules] .card-rules { line-height: 1; }
+.card-face[data-dense-target-rules][data-card-size='fan'] .card-rules { font-size: 7px; }
+.card-face[data-dense-target-rules][data-card-size='fan'] .card-window { height: 23px; }
+.card-face[data-dense-target-rules='extra'][data-card-size='fan'] .card-window { height: 18px; }
+
 /* The fixed icon slot keeps every glyph on the same left edge. */
 .card-rule-line {
   display: flex;
@@ -216,11 +304,16 @@
   inline-size: 1em;
 }
 .card-rule-icon:empty { display: none; }
+.card-rule-line[data-protection-duration] { padding-inline-start: 1.16em; }
 .card-rule-icon > svg {
   display: block;
   margin: .06em 0 0;
 }
-/* Darken Hex purple so it stays legible on the parchment. */
+/* A curse named inside another rule ("Consume: Hex"): only that word and its icon go purple. */
+.card-inline-curse, .card-inline-curse .card-hex-icon {
+  color: color-mix(in srgb, var(--color-hex) 62%, black);
+}
+/* Curse rules (every keyword isCurseKeyword lists): darkened Hex purple so it stays legible on the parchment. */
 .card-rule-line[data-card-hex] :is(.card-rule-text, .card-hex-icon) {
   color: color-mix(in srgb, var(--color-hex) 62%, black);
 }
@@ -235,6 +328,15 @@
   paint-order: stroke fill;
 }
 .card-rule-text { min-inline-size: 0; }
+.card-rule-line[data-card-target-detail] {
+  align-items: baseline;
+  padding-inline-start: 1.16em;
+  gap: .22em;
+  line-height: 1.05;
+  color: color-mix(in srgb, var(--color-on-parchment) 86%, #856243);
+}
+.card-rule-branch { flex: none; font-style: normal; }
+.card-rule-if { width: 1.12em; height: 1em; flex: none; }
 .card-rule-line:is([data-card-modifier], [data-card-condition]) {
   justify-content: center;
   text-align: center;
@@ -261,6 +363,19 @@
   background: var(--card-picture) center / cover;
   pointer-events: none;
 }
+.card-window[data-art-framing]::before {
+  /* Fit the whole apple in the shallow opening, blending the sides into the scene. */
+  --apple-position: 52%;
+  --apple-size: 135%;
+  background:
+    linear-gradient(90deg, #21182b 0%, transparent 36%, transparent 64%, #21182b 100%),
+    var(--card-picture) center var(--apple-position) / auto var(--apple-size) no-repeat,
+    #21182b;
+}
+.card-window[data-art-framing='enchanted']::before {
+  --apple-position: 44%;
+  --apple-size: 153%;
+}
 .card-window[data-art-tone='blue']::before {
   filter: grayscale(1) sepia(1) hue-rotate(168deg) saturate(1.45);
 }
@@ -271,4 +386,29 @@
   margin: 2px;
   width: 13px;
   height: 13px;
+}
+
+/* Temporary card holds use a clear glyph without adding a badge frame. */
+.card-disabled-icon {
+  position: absolute;
+  top: 5%;
+  right: 6%;
+  z-index: 12;
+  width: 17%;
+  max-width: 1.5rem;
+  height: auto;
+  pointer-events: none;
+  color: #ff8b85;
+  filter: drop-shadow(0 1px 1px #18070b) drop-shadow(0 0 2px #18070b);
+}
+
+/* The legendary sun expands inside the art window, not over the rules. */
+@media (prefers-reduced-motion: no-preference) {
+  .card-face[data-card-id='corruptedSun'] .card-window[data-card-illustrated]::before {
+    animation: corrupted-sun-art-grow 3.8s ease-in-out infinite alternate;
+  }
+}
+@keyframes corrupted-sun-art-grow {
+  from { transform: scale(1); }
+  to { transform: scale(1.22); filter: saturate(1.12); }
 }

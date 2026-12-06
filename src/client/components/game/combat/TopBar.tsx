@@ -1,12 +1,14 @@
 // ===================================================================
 // TOP BAR
-// A thin strip (20px) across the top of a fight: where the run is and the
-// score on the left, the pause gear on the right. Each hero carries its
+// A thin strip (20px) across the top of a fight: the arena name on the left,
+// the stop in the centre; run gold opens the right-hand panel and the
+// tools, score and pause gear sit at the far right. Each hero carries its
 // own HP plate on the field, so nothing per-hero is repeated up here.
 // ===================================================================
 
 import type { ReactNode } from 'react';
 import { Glyph } from '../../ui/Glyph';
+import { GoldAmount } from '../GoldAmount';
 import { SettingsDialog } from '../menu/SettingsDialog';
 
 // --- TYPES ---
@@ -15,10 +17,13 @@ export type TopBarProps = {
   where: string;
   score: number;
   scoreUnit?: string;
+  runGold?: number | undefined;
   onOpenDeck: () => void;
   deckLabel?: string;
   deckDisabled?: boolean;
   onOpenCharacter: () => void;
+  onOpenTestCards?: (() => void) | undefined;
+  testCardsDisabled?: boolean;
   onOpenMenu: () => void;
   directSettings?: { controls: ReactNode; onOpenChange: (open: boolean) => void } | undefined;
   /** When set, an Exit Battle button sits in the top-left corner. */
@@ -40,12 +45,15 @@ export const TopBar = ({
   where,
   score,
   scoreUnit = 'pts',
+  runGold,
   onOpenMenu,
   directSettings,
   onOpenDeck,
   deckLabel = 'View deck',
   deckDisabled = false,
   onOpenCharacter,
+  onOpenTestCards,
+  testCardsDisabled = false,
   onExitBattle,
 }: TopBarProps) => (
   <header className="table-header relative z-30 shrink-0">
@@ -59,10 +67,12 @@ export const TopBar = ({
     <div className="table-brand">
       <strong title={location}>{location}</strong>
     </div>
-    <span className="table-location">{where}</span>
+    <span className="table-location" data-training-location={where === 'Illusion Training' ? '' : undefined}>{where}</span>
     <div className="table-tools">
+      {/* First in the row: on wide screens it opens the empty right-hand panel. */}
+      {runGold !== undefined && <span className="table-gold font-display font-bold text-accent [&_svg]:size-3" title="Run gold"><GoldAmount amount={runGold}/></span>}
       <button type="button" title="Character sheet" aria-label="Character sheet" onClick={onOpenCharacter}>
-        <Glyph name="breastplate" className="size-3.5" />
+        <Glyph name="bag" className="size-3.5" />
       </button>
       <button
         type="button"
@@ -77,6 +87,8 @@ export const TopBar = ({
           <path d="M2 2q5-2 9 1v14q-5-3-9-1zm20 0q-5-2-9 1v14q5-3 9-1z" />
         </svg>
       </button>
+      {onOpenTestCards && <button type="button" title="Add a test card" aria-label="Add a test card" aria-haspopup="dialog"
+        disabled={testCardsDisabled} onClick={onOpenTestCards}><Glyph name="cards" className="size-3.5" /></button>}
       <span className="font-display font-bold text-accent">{score} {scoreUnit}</span>
       {directSettings ? <SettingsDialog onOpenChange={directSettings.onOpenChange}
         renderTrigger={open => <BattleGear label="Settings" onClick={open} />}>

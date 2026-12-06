@@ -1,6 +1,6 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { APOSTLES_GATE_COUNT, APOSTLES_GATE_NAME, APOSTLES_SPEARS_PER_VOLLEY, HEAVEN_GATES_COUNT, HEAVEN_GATES_NAME, gateFlightMs, gateImpactMs, gateLaunchMs } from '../../../../shared/game/heavenGates';
+import { APOSTLES_GATE_COUNT, APOSTLES_GATE_NAME, APOSTLES_SPEARS_PER_VOLLEY, HEAVEN_GATES_SIGIL_COUNT, HEAVEN_GATES_PROJECTILE_COUNT, HEAVEN_GATES_NAME, gateFlightMs, gateImpactMs, gateLaunchMs } from '../../../../shared/game/heavenGates';
 import { nextFloat, shuffle } from '../../../../shared/game/rng';
 import { playHeavenGateCue, playSound, prepareHeavenGateAudio } from '../../../lib/gameAudio';
 import { heavenGateAim } from '../../../lib/heavenGateAim';
@@ -15,7 +15,7 @@ const GATE_REVEAL_STAGGER_MS = 40;
 const GATE_AFTERGLOW_MS = 1000;
 const GATE_CLOSE_STAGGER_MS = 18;
 const GATE_CLOSE_MS = 300;
-const GATE_CLOSE_END_MS = GATE_AFTERGLOW_MS + (HEAVEN_GATES_COUNT - 1) * GATE_CLOSE_STAGGER_MS + GATE_CLOSE_MS;
+const GATE_CLOSE_END_MS = GATE_AFTERGLOW_MS + (HEAVEN_GATES_SIGIL_COUNT - 1) * GATE_CLOSE_STAGGER_MS + GATE_CLOSE_MS;
 
 /** Keep the last volley visible without holding up the combat turn. */
 export function useGateAfterglow(finishedSeed: number | undefined) {
@@ -31,7 +31,7 @@ export function useGateAfterglow(finishedSeed: number | undefined) {
 
 /** Scatter one gate into each pocket, then reveal the shuffled pockets one at a time. */
 function gateLayout(seed: number, apostles: boolean) {
-  const count = apostles ? APOSTLES_GATE_COUNT : HEAVEN_GATES_COUNT;
+  const count = apostles ? APOSTLES_GATE_COUNT : HEAVEN_GATES_SIGIL_COUNT;
   const columns = apostles ? APOSTLES_COLUMNS : GATE_COLUMNS;
   const rows = Math.ceil(count / columns);
   let rng = seed;
@@ -55,7 +55,7 @@ function gateLayout(seed: number, apostles: boolean) {
       size: apostles ? size * 2.5 : size,
       maxWidth: (apostles ? 12 : 5.6 * 1.2) * (.82 + sizeMix * .36),
       opacity: Math.min(.96, .29 + size * .022),
-      spinSeconds: 19 + ((index * 23) % HEAVEN_GATES_COUNT) * 0.44,
+      spinSeconds: 19 + ((index * 23) % HEAVEN_GATES_SIGIL_COUNT) * 0.44,
       spinDelay: -Math.abs(c % 21),
       revealDelay: index * GATE_REVEAL_STAGGER_MS,
       closeDelay: GATE_AFTERGLOW_MS + index * GATE_CLOSE_STAGGER_MS,
@@ -69,7 +69,7 @@ export const HeavenGatesLayer = memo(function HeavenGatesLayer({ seed, remaining
 }) {
   const apostles = sealOffset !== undefined;
   const offset = sealOffset ?? 0;
-  const volleySize = apostles ? APOSTLES_SPEARS_PER_VOLLEY : HEAVEN_GATES_COUNT;
+  const volleySize = apostles ? APOSTLES_SPEARS_PER_VOLLEY : HEAVEN_GATES_PROJECTILE_COUNT;
   const flight = gateFlightMs(apostles);
   const layer = useRef<HTMLDivElement>(null);
   const seals = useRef<HTMLDivElement>(null);

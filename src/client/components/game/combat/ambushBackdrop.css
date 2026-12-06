@@ -1,0 +1,19 @@
+/* Keep the moonlight inside Backdrop. Units, hit effects and the HUD are siblings. */
+.ambush-moonlight {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 42% 49% at var(--moon-x) 21%, rgb(var(--moonlight) / .32), transparent 95%),
+    linear-gradient(to bottom, rgb(var(--night-ink) / .62), rgb(var(--night-ink) / .10) 40%, rgb(var(--night-ink) / .29)),
+    radial-gradient(ellipse at 50% 53%, transparent 49%, rgb(var(--night-ink) / .28) 100%);
+}
+[data-ambush-region='lowlands'] { --moonlight: 180 204 234; --night-ink: 17 27 53; --night-exposure: 0.81; --moon-x: 39%; }
+[data-ambush-region='glacier'] { --moonlight: 186 229 255; --night-ink: 21 48 84; --night-exposure: 0.77; --moon-x: 56%; }
+[data-ambush-region='wilds'] { --moonlight: 128 212 189; --night-ink: 8 40 43; --night-exposure: 0.81; --night-saturation: .64; --moon-x: 47%; }
+[data-ambush-region='threefold'] { --moonlight: 204 192 221; --night-ink: 27 24 53; --night-exposure: 0.84; --moon-x: 57%; }
+[data-ambush-region='escarpment'] { --moonlight: 157 192 218; --night-ink: 20 32 49; --night-exposure: 0.86; --moon-x: 37%; }
+[data-ambush-region='astral'] { --moonlight: 192 162 255; --night-ink: 30 17 56; --night-exposure: 0.84; --moon-x: 63%; }
+[data-ambush-region='dawnfire'] { --moonlight: 208 184 192; --night-ink: 33 27 62; --night-exposure: 0.73; --night-saturation: .64; --moon-x: 54%; }
+[data-ambush-region='eclipse'] { --moonlight: 160 210 235; --night-ink: 16 22 52; --night-exposure: 0.85; --moon-x: 64%; }
+[data-ambush-region='summit'] { --moonlight: 220 208 239; --night-ink: 36 26 47; --night-exposure: 0.82; --moon-x: 50%; }

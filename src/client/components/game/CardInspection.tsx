@@ -1,15 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CARD_POOL_LABELS, getCard, isKeywordOn, type CardId } from '../../../shared/game/cards';
-import { cardConditionOf, describeCardRules, describeCardUse, describeCardWait, isCardModifier, GLOSSARY, KEYWORD_INFO } from '../../../shared/game/describe';
-import { CARD_LOOK, RARITY_LABEL, rarityNameColor } from '../../content/visuals';
+import { cardConditionOf, describeCardRules, describeCardChannel, describeCardUse, describeCardWait, COUNTED_RULE_DESCRIBERS, isCardModifier, GLOSSARY, KEYWORD_INFO } from '../../../shared/game/describe';
+import { cardTargetDetailLabel, cardTargetRows, isCardTargetDetail } from '../../../shared/game/cardTargetCopy';
+import { CARD_LOOK, ELEMENT_LOOK, RARITY_LABEL, rarityNameColor } from '../../content/visuals';
 import { RichText } from '../ui/RichText';
 import { Glyph } from '../ui/Glyph';
+import { FantasyOrnament } from '../ui/FantasyOrnament';
+import '../ui/fantasyFrame.css';
 import { DamageIcon, damageRuleOf } from '../ui/DamageIcon';
 import { CardRuleIcon } from '../ui/CardRuleIcon';
-import { CardView } from './CardView';
+import { CardView, EnergyCost } from './CardView';
 import './cardInspection.css';
 import '../../semanticStats.css';
+import { LegendaryText } from '../ui/LegendaryText';
 
 const cardTerms = (id: CardId, lines: readonly string[]) => {
   const printed = ' ' + lines.join(' ').toLowerCase().replace(/[^a-z]+/g, ' ') + ' ';
@@ -18,8 +22,13 @@ const cardTerms = (id: CardId, lines: readonly string[]) => {
     key === 'exhaust'
       ? (describeCardUse(id) ?? KEYWORD_INFO.exhaust)
       : key === 'wait' && card.waitTurns ? describeCardWait(card.waitTurns)
+      : key === 'channel' && card.waitTurns ? describeCardChannel(card.waitTurns)
         : KEYWORD_INFO[key]);
-  const effects = Object.values(GLOSSARY).filter(info => printed.includes(' ' + info.label.toLowerCase() + ' '));
+  const effects = Object.values(GLOSSARY).filter(info => printed.includes(' ' + info.label.toLowerCase() + ' '))
+    .map(info => {
+      const describe = COUNTED_RULE_DESCRIBERS[info.label];
+      return describe ? lines.map(describe).find(Boolean) ?? info : info;
+    });
   return [...new Map([...effects, ...keywords].map(info => [info.label, info])).values()];
 };
 
@@ -33,36 +42,61 @@ const effectTone = (line: string) => {
   return 'status';
 };
 
-export const CardInspection = ({ id, onClose }: { id: CardId; onClose: () => void }) => {
+export const CardInspection = ({ id, onClose, closeLabel = 'Back to deck' }: {
+  id: CardId; onClose: () => void; closeLabel?: string;
+}) => {
   const ref = useRef<HTMLDialogElement>(null);
   const card = getCard(id);
-  const lines = describeCardRules(id);
-  const terms = cardTerms(id, lines);
+  const printed = describeCardRules(id);
+  const lines = cardTargetRows(printed, card);
+  const terms = cardTerms(id, printed);
+  const kind = CARD_LOOK[card.type];
+  const element = card.element ? ELEMENT_LOOK[card.element] : undefined;
+  const dismiss = () => { ref.current?.close(); onClose(); };
   useEffect(() => {
     const dialog = ref.current;
     dialog?.showModal();
     return () => dialog?.close();
   }, []);
   return (
-    <dialog ref={ref} className="card-inspection" aria-label={card.name + ' details'}
-      onCancel={event => { event.preventDefault(); event.stopPropagation(); onClose(); }}>
-      <header><h2 style={{ color: rarityNameColor(card.rarity) }}>{card.name}</h2><button type="button" onClick={onClose} autoFocus>Back to deck</button></header>
+    <dialog ref={ref} className="card-inspection fantasy-float fantasy-modal" aria-label={card.name + ' details'}
+      onCancel={event => { event.preventDefault(); event.stopPropagation(); dismiss(); }}>
+      <FantasyOrnament />
+      <header>
+        <div className="card-inspection-title">
+          <span>Card details</span>
+          <h2 style={{ color: rarityNameColor(card.rarity) }}>{card.name}</h2>
+        </div>
+        <button type="button" onClick={dismiss} autoFocus>{closeLabel}</button>
+      </header>
       <div className="card-inspection-body">
         <div className="card-inspection-summary">
           <div className="card-inspection-preview" aria-hidden="true" inert><CardView cardId={id} /></div>
-          <div>
-            <p className="card-inspection-meta">{[RARITY_LABEL[card.rarity], CARD_LOOK[card.type].typeName, card.element ?? card.edge].filter(Boolean).join(' · ')}</p>
-            <p className="card-inspection-energy stat-ink" data-stat="energy"><Glyph name="bolt" /> {card.cost} energy</p>
+          <div className="card-inspection-rules">
+            <div className="card-inspection-badges" aria-label="Card classification">
+              <span className="card-inspection-badge" style={{ color: rarityNameColor(card.rarity) }}><LegendaryText text={RARITY_LABEL[card.rarity]} /></span>
+              <span className="card-inspection-badge" data-type={card.type}><Glyph name={kind.glyph} />{kind.typeName}</span>
+              {(card.element || card.edge) && <span className="card-inspection-badge" data-element={card.element ?? card.edge}>
+                <Glyph name={element?.glyph ?? (card.edge === 'blunt' ? 'hammer' : 'sword')} />{card.element ?? card.edge}
+              </span>}
+            </div>
+            <p className="card-inspection-energy stat-ink" data-stat="energy">
+              <EnergyCost cost={card.cost} base={card.cost} orbClass="size-6 text-xs" inline /> <span aria-hidden="true">Energy</span>
+            </p>
             <p className="card-inspection-meta">Card Pool: {CARD_POOL_LABELS[card.pool]}</p>
             <h3>Effects</h3>
             {lines.map((line, i) => {
+              if (isCardTargetDetail(line) || /^If\s+/i.test(line)) return <p key={i} className="card-inspection-effect" data-card-target-detail>
+                <span aria-hidden="true">↳</span><i>{isCardTargetDetail(line) ? cardTargetDetailLabel(line) : line}</i>
+              </p>;
               const damage = damageRuleOf(line, card);
               const condition = cardConditionOf(line);
               return <p key={i} className="card-inspection-effect stat-ink" data-stat={effectTone(line)}
                 data-card-condition={condition?.label}>
                 {damage && <DamageIcon kind={damage.kind} isBuff={damage.text.startsWith('Damage +')} />}
+                {condition && <Glyph name="ruleIf" className="card-rule-if" />}
                 {!isCardModifier(line) && !condition && <CardRuleIcon line={line} />}
-                {isCardModifier(line) ? <i>{line}</i> : condition ? <u>{line}</u> : damage?.text ?? line}
+                {isCardModifier(line) ? <i>{line}</i> : condition ? <u>{line}</u> : damage?.text ?? (line.startsWith('& ') ? line.slice(2) : line)}
               </p>;
             })}
           </div>
@@ -87,7 +121,7 @@ export const InspectCardButton = ({ id }: { id: CardId }) => {
     </button>
     {open && createPortal(<CardInspection id={id} onClose={() => {
       setOpen(false);
-      requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }));
+      trigger.current?.focus({ preventScroll: true });
     }} />,
       trigger.current?.closest('.dueling-table') ?? document.body)}
   </>;

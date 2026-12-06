@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { playSound } from '../../lib/gameAudio';
+import { BossDropNotice } from './JewelryInfo';
 import { Button } from '../ui/Button';
 import { ProgressiveImg } from '../ui/ProgressiveImage';
 import { bossArenaOf } from '../../content/bossArenas';
+import { AZRAEL_LAST_SEAL } from '../../content/lore';
 import { MikhaelArenaMotion, MikhaelStormSky } from './combat/MikhaelArenaMotion';
 import { HeroFigure } from './combat/HeroFigure';
 import './mikhaelEnding.css';
@@ -10,7 +12,7 @@ import './mikhaelEnding.css';
 const SEAL_HOLD_MS = 3200;
 
 /** Mikhael survives the duel and seals Wraith; no combat death overlay appears. */
-export function MikhaelEnding({ gold, onContinue }: { gold?: number | undefined; onContinue: () => void }) {
+export function MikhaelEnding({ gold, bossLoot, onContinue, hasMindStone = false }: { gold?: number | undefined; bossLoot?: string | undefined; onContinue: () => void; hasMindStone?: boolean }) {
   const [sealed, setSealed] = useState(false);
   const image = bossArenaOf(['archangelMikhael'])?.image;
   useEffect(() => {
@@ -35,9 +37,11 @@ export function MikhaelEnding({ gold, onContinue }: { gold?: number | undefined;
       <blockquote>“My sword cannot end thee. I will not send thee back to rise again.”</blockquote>
       {sealed && <div className="mikhael-ending-result">
         <h1>Wraith is sealed</h1>
+        <p className="mikhael-ending-reveal">{AZRAEL_LAST_SEAL}</p>
         <p>To be continued.</p>
         {gold !== undefined && <small>Victory: +{gold} Gold</small>}
-        <Button variant="menuPrimary" onClick={onContinue}>View story results</Button>
+        <BossDropNotice id={bossLoot} />
+        <Button variant="menuPrimary" onClick={onContinue}>{hasMindStone ? 'Approach the Stone' : 'View story results'}</Button>
       </div>}
     </div>
   </section>;

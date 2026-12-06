@@ -1,3 +1,6 @@
+import { RUTHLESS_SUN, type KemorIdleStance, type RuthlessSunPhase, type RuthlessSunPower } from '../../../../shared/game/kemor';
+import { ColossusFigure } from './ColossusFigure';
+import { MammothRiderFigure } from './MammothRiderFigure';
 // ===================================================================
 // HERO FIGURE
 // A hero standing on the battlefield, drawn flat and hard-edged: a few
@@ -41,21 +44,43 @@ import {
 } from '../../../lib/heroFigure';
 import { CreatureFigure } from './CreatureFigure';
 import { HeroFace } from './HeroFace';
-import { HolyKingFigure } from './HolyKingFigure';
+import { BardSprite } from './BardSprite';
+import { SquireSprite } from './SquireSprite';
+import { HolyKingSprite } from './HolyKingSprite';
 import { ArcherSprite } from './ArcherSprite';
+import { ShieldmaidenSprite } from './ShieldmaidenSprite';
+import { TownCrossbowmanSprite } from './TownCrossbowmanSprite';
+import { RogueSprite } from './RogueSprite';
+import { PriestSprite } from './PriestSprite';
 import { regionalSpriteOf } from '../../../content/regionalSprites';
 import { RegionalAttack } from './RegionalAttack';
+import { SerisBattleFigure } from './SerisBattleFigure';
+import { HoltBattleFigure } from './HoltBattleFigure';
+import { KemorFigure } from './KemorFigure';
+import { BrannocBattleFigure } from './BrannocBattleFigure';
 import { RegionalWeaponRig } from './RegionalWeaponRig';
+import { RegionalMouth } from './RegionalMouth';
+import { GlacierFrameArt } from './GlacierFrameArt';
+import { DwarfCannonMuzzle } from './DwarfCannonMuzzle';
+import { PaintedRegionalPose } from './PaintedRegionalPose';
+import { glacierClipOf } from './glacierClips';
+import { HeroOfTheNorthPose } from './HeroOfTheNorthPose';
+import wyvernFlightAtlas from '../../../assets/heroes/regions/wyvern-flight-atlas.webp';
 
 // --- TYPES ---
 export type HeroFigureProps = {
+  kemorStance?: KemorIdleStance | undefined;
+  kemorSun?: { phase: RuthlessSunPhase; ward: number; power?: RuthlessSunPower | undefined } | undefined;
   heroId: HeroId;
   size: HeroSize;
   phase?: 2 | undefined;
+  aloft?: boolean;
   /** The attack playing right now, if any. */
   action?: HeroAction | null;
   /** How the hero feels right now (shown on a bare face). */
   mood?: HeroMood;
+  /** Unique confirmed direct hit; preserves the normal idle for initial render and misses. */
+  directHitId?: number | null;
 };
 
 type Point = readonly [number, number];
@@ -1557,6 +1582,29 @@ const HumanoidFigure = ({
   );
 };
 
+// --- TRAINING TARGET ---
+/** A faceted wooden stand with a padded, painted bullseye. */
+const PunchingDummyFigure = () => (
+  <svg className="size-full overflow-visible" viewBox="0 0 90 120" aria-hidden="true" data-punching-dummy="">
+    <path d="M35 107H56l16 8-8 5H26l-9-5Z" fill="#432b20" />
+    <path d="m36 105 19 0 13 8-42 2Z" fill="#8b5b37" />
+    <path d="M39 61h11v53H39Z" fill="#5c3a2a" />
+    <path d="M39 61h4v53h-4Z" fill="#ad7548" />
+    <path d="M9 46 80 45l1 9-17 6H26L8 54Z" fill="#63432c" />
+    <path d="m10 45 69-1 1 4-70 3Z" fill="#b38553" />
+    <path d="M33 14 45 8l14 6 4 12-8 14H35l-8-14Z" fill="#5a3a2a" stroke="#32251d" strokeWidth="2" />
+    <path d="M33 14 45 8l1 22-11 10-8-14Z" fill="#bd945b" />
+    <path d="m46 17 13-3 4 12-17 4Z" fill="#9b7040" />
+    <path d="M28 39 44 34l18 6 9 17-6 28-21 12-19-10-6-30Z" fill="#8c5c3c" stroke="#3a271e" strokeWidth="2.5" />
+    <path d="M28 39 44 34l1 62-20-9-6-30Z" fill="#d0a774" />
+    <path d="m44 34 18 6 9 17-27 7Z" fill="#ad8155" />
+    <path d="m44 45 13 5 7 12-6 15-14 8-14-8-6-15 7-12Z" fill="none" stroke="#f5dfaa" strokeWidth="4" />
+    <path d="m44 54 9 5 2 8-5 8H39l-6-8 2-8Z" fill="#9d3e33" stroke="#70352c" strokeWidth="1" />
+    <path d="m44 60 5 6-5 5-5-5Z" fill="#f3bf83" />
+    <path d="m19 53 6 4m-5 2 6 4m40-10 5-4m-6 10 6-4M39 101h11m-11 4h11" fill="none" stroke="#ddba82" strokeWidth="2" />
+  </svg>
+);
+
 // --- COMPONENT ---
 /**
  * Draws any hero: creatures (see CREATURE_IDS) have drawings of their
@@ -1564,10 +1612,13 @@ const HumanoidFigure = ({
  */
 const LegacyFigure = (props: HeroFigureProps & { heroId: LegacyHeroId }) => {
   const { heroId } = props;
+  if (heroId === 'kemor') return <KemorFigure move={props.action?.moveName} stance={props.kemorStance} sun={props.kemorSun} launching={props.action?.moveName === RUTHLESS_SUN && props.action.isCharging === true} />;
+  if (heroId === 'colossus') return <ColossusFigure attacking={props.action?.style === 'melee'} charging={props.action?.colossusCharging === true} />;
+  if (heroId === 'punchingDummy') return <PunchingDummyFigure />;
   if (heroId === 'archer' || heroId === 'lysa' || heroId === 'wingedArcher') {
     return <div className="relative size-full"><ArcherSprite heroId={heroId} action={props.action ?? null} /></div>;
   }
-  if (heroId === 'holyKing') return <HolyKingFigure {...props} />;
+  if (heroId === 'holyKing') return <HolyKingSprite action={props.action} />;
   return isCreature(heroId) ? (
     <CreatureFigure {...props} heroId={heroId} />
   ) : (
@@ -1578,17 +1629,49 @@ const LegacyFigure = (props: HeroFigureProps & { heroId: LegacyHeroId }) => {
 const RegionalSprite = ({ src, props }: { src: string; props: HeroFigureProps }) => {
   const [failed, setFailed] = useState(false);
   if (failed) return <LegacyFigure {...props} heroId={heroVisualTemplateOf(props.heroId)} />;
+  if (props.heroId === 'mammothRider') return <MammothRiderFigure src={src} action={props.action} onIdleError={() => setFailed(true)} />;
+  if (props.heroId === 'seris') return <SerisBattleFigure action={props.action} onIdleError={() => setFailed(true)} />;
+  if (props.heroId === 'holt') return <HoltBattleFigure action={props.action} onIdleError={() => setFailed(true)} />;
+  if (props.heroId === 'brannoc') return <BrannocBattleFigure action={props.action} onIdleError={() => setFailed(true)} />;
+  if (props.heroId === 'heroOfTheNorth') return (
+    <div className="regional-figure" data-regional-sprite={props.heroId} data-regional-weapon={heroWeaponOf(props.heroId)}>
+      <HeroOfTheNorthPose action={props.action} hitId={props.directHitId}>
+        <img aria-hidden="true" alt="" className="pointer-events-none size-full select-none object-contain object-bottom"
+          draggable={false} src={src} onError={() => setFailed(true)} />
+      </HeroOfTheNorthPose>
+      {props.action && props.action.moveName !== 'Frostwatch Laugh' && (
+        <RegionalAttack action={props.action} weapon={heroWeaponOf(props.heroId)} />
+      )}
+    </div>
+  );
   return (
     <div className="regional-figure" data-regional-sprite={props.heroId} data-regional-weapon={heroWeaponOf(props.heroId)}>
-      <img aria-hidden="true" alt="" className="pointer-events-none size-full select-none object-contain object-bottom"
-        draggable={false} src={src} onError={() => setFailed(true)} />
-      <RegionalWeaponRig id={props.heroId} src={src} action={props.action} />
-      {props.action && <RegionalAttack action={props.action} weapon={heroWeaponOf(props.heroId)} />}
+      {props.heroId === 'wyvernRider' && props.aloft && props.action?.style !== 'melee' ? (
+        <div data-wyvern-flight="" aria-hidden="true" style={{ backgroundImage: 'url("' + wyvernFlightAtlas + '")' }} />
+      ) : <PaintedRegionalPose id={props.heroId} action={props.action}>
+        <GlacierFrameArt id={props.heroId} action={props.action}>
+          <img aria-hidden="true" alt="" className="pointer-events-none size-full select-none object-contain object-bottom"
+            draggable={false} src={src} onError={() => setFailed(true)} />
+          {!glacierClipOf(props.heroId) && <RegionalWeaponRig id={props.heroId} src={src} action={props.action} />}
+          <RegionalMouth id={props.heroId} />
+        </GlacierFrameArt>
+      </PaintedRegionalPose>}
+      {props.heroId === 'dwarfCannon' && <DwarfCannonMuzzle action={props.action} />}
+      {props.action && props.heroId !== 'dwarfCannon' && (
+        <RegionalAttack action={props.action} weapon={heroWeaponOf(props.heroId)} thrust={props.heroId === 'frostbornSpearman'} />
+      )}
     </div>
   );
 };
 
 export const HeroFigure = (props: HeroFigureProps) => {
+  if (props.heroId === 'colossus') return <ColossusFigure attacking={props.action?.style === 'melee'} charging={props.action?.colossusCharging === true} />;
+  if (props.heroId === 'bard') return <div className="relative size-full"><BardSprite action={props.action} /></div>;
+  if (props.heroId === 'squire') return <div className="relative size-full"><SquireSprite action={props.action} /></div>;
+  if (props.heroId === 'shieldmaiden') return <div className="relative size-full"><ShieldmaidenSprite action={props.action} /></div>;
+  if (props.heroId === 'rogue') return <div className="relative size-full"><RogueSprite action={props.action} /></div>;
+  if (props.heroId === 'priest') return <div className="relative size-full"><PriestSprite action={props.action} /></div>;
+  if (props.heroId === 'townCrossbowman') return <TownCrossbowmanSprite action={props.action} />;
   const src = regionalSpriteOf(props.heroId);
   return src
     ? <RegionalSprite key={src} src={src} props={props} />

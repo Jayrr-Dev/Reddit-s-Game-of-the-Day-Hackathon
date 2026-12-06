@@ -7,7 +7,7 @@
   height: 100%;
   min-height: 0;
   overflow: auto;
-  container-type: inline-size;
+  container-type: size;
   color: #fff0d2;
   background: #181022;
 }
@@ -27,6 +27,12 @@
   inset: 0;
   background: var(--sin-lair) var(--sin-focus) center / cover no-repeat;
 }
+.sin-prelude[data-source-side="right"] .sin-lair-motion,
+.sin-prelude[data-source-side="right"] .sin-prelude-content::before { transform: scaleX(-1); }
+.sin-prelude[data-source-side="center"] .sin-lair-motion,
+.sin-prelude[data-source-side="center"] .sin-prelude-content::before { transform: translateX(-14%); }
+.sin-opening-layer { position:absolute; inset:0; z-index:-2; overflow:hidden; --sin-layout-width:57cqw; }
+.sin-prelude-content:has(> .sin-opening-layer)::before { display:none; }
 .sin-prelude-content::after {
   content: '';
   z-index: -1;
@@ -65,18 +71,14 @@
 }
 .sin-host-name p { margin: .3rem 0 0; color: #f1cd99; font-size: clamp(.72rem, 2cqw, .9rem); }
 .sin-host-voice .sin-line { padding: .48rem .7rem; font-size: clamp(.78rem, 1.95cqw, .97rem); line-height: 1.35; }
-/* CENTRED HOST: stretch the voice column down the right edge so the line sits on the dais, clear of the boss. */
-@container (min-width: 521px) {
-  .sin-prelude[data-host-side="center"] .sin-host-voice {
-    inset-block-end: clamp(.85rem, 4cqw, 2rem);
-    grid-template-rows: auto 1fr;
-    pointer-events: none;
-  }
-  .sin-prelude[data-host-side="center"] .sin-line { align-self: end; }
-}
 .sin-lair-art { display: none; }
 .sin-speech-mobile { display: none; }
-.sin-artifacts { width: min(45%, 23rem); margin-top: auto; }
+.sin-artifacts {
+  align-self: center;
+  width: min(calc(100% - 2rem), 24rem);
+  margin: auto 0;
+}
+.sin-artifacts > header { text-align: center; }
 .sin-artifacts header { margin-bottom: .45rem; }
 .sin-artifacts h2 { margin: 0; font: 750 1.04rem/1.2 var(--font-display, Georgia, serif); color: #f8d9a5; }
 .sin-artifacts header p { margin: .12rem 0 0; font-size: .7rem; color: #e8cfbb; }
@@ -100,18 +102,26 @@
 .sin-artifact:focus-visible { outline: 2px solid #f6d6a0; outline-offset: 1px; }
 .sin-artifact-icon {
   display: grid; place-items: center; width: 2.1rem; height: 2.1rem;
-  border-radius: .26rem; background: #110b1c99;
 }
 .sin-artifact-icon svg { width: 1.28rem; height: 1.28rem; }
 .sin-artifact strong, .sin-artifact small { display: block; }
 .sin-artifact strong { color: #f7d59b; font-size: .8rem; line-height: 1.2; }
+.sin-artifact-kind {
+  display: inline-block;
+  margin-inline-start: .55rem;
+  font-size: .6rem;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: #d7bf9e;
+}
 .sin-artifact small { color: #fff0d2; font-size: .7rem; line-height: 1.24; }
 .sin-artifact-action { width: 100%; }
-@container (max-width: 520px) {
+@container (max-width: 680px) {
   .sin-prelude-content { padding: 0; }
   .sin-prelude-content::before { background-size: 100% auto; background-position: center top; }
   .sin-prelude-content::after { background: linear-gradient(180deg, #110a186b, transparent 20%, #181022 51%); }
   .sin-lair-art { display: block; width: 100%; aspect-ratio: 1.85; }
+  .sin-opening-layer { bottom:auto; aspect-ratio: 1.85; --sin-layout-width:58cqw; }
   .sin-host-voice { width: min(45%, 11rem); }
   .sin-host-name p { line-height: 1.18; }
   .sin-speech-desktop { display: none; }
@@ -144,11 +154,16 @@
   background: #a7ad94;
 }
 .conquest-map-ink { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; clip-path: inset(0 -200%); }
-.atlas-branch { stroke: #825a3b; stroke-width: 2; stroke-dasharray: 2.5 5.5; stroke-linecap: round; fill: none; }
-.atlas-branch[data-state="future"] { opacity: .59; }
-.atlas-branch[data-state="past"] { opacity: .41; }
-.atlas-branch[data-state="open"] { stroke: #a24c36; stroke-width: 3.4; stroke-dasharray: 4.2 5.6; }
-.atlas-branch[data-selected] { stroke: #682c20; stroke-width: 4.5; }
+.atlas-branch, .atlas-route-casing { fill: none; stroke-linecap: round; }
+.atlas-route-casing { stroke-width: 5; opacity: .63; }
+.atlas-route[data-state="past"] .atlas-route-casing { opacity: .3; }
+.atlas-route[data-state="open"] .atlas-route-casing { opacity: .4; }
+.atlas-branch { stroke: currentColor; stroke-width: 2.35; }
+.atlas-branch[data-state="future"] { opacity: .82; }
+.atlas-branch[data-state="past"] { opacity: .5; }
+.atlas-branch[data-state="open"] { opacity: .72; }
+.atlas-branch[data-detour]:not([data-travelled]) { opacity: .46; stroke-dasharray: 3 5; }
+.atlas-branch[data-travelled] { stroke: #28558f; stroke-width: 4; opacity: 1; }
 .atlas-destination, .atlas-city, .atlas-origin {
   position: absolute; transform: translate(-50%, -65%); display: grid; justify-items: center;
   gap: .08rem; width: 30%; max-width: 13rem; padding: 0; border: 0; background: none;
@@ -174,7 +189,16 @@
   font-size: clamp(.62rem, 1.6cqw, .75rem); font-weight: 750; color: #f8d69a;
   -webkit-text-stroke: 2px #130d0b; paint-order: stroke fill;
 }
-@media (prefers-reduced-motion: reduce) { .atlas-destination .atlas-landmark { transition: none; } }
+/* NEXT DESTINATION: the stops the villain can travel to now pulse in the route's blue. */
+.atlas-destination[data-state="open"]:not([aria-pressed="true"], :hover) .atlas-landmark { animation: atlas-next-glow 1.8s ease-in-out infinite; }
+@keyframes atlas-next-glow {
+  0%, 100% { filter: drop-shadow(0 0 3px #4f8fe0) drop-shadow(0 0 7px #4f8fe099); }
+  50% { filter: drop-shadow(0 0 6px #6ba8ff) drop-shadow(0 0 14px #4f8fe0cc); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .atlas-destination .atlas-landmark { transition: none; }
+  .atlas-destination[data-state="open"]:not([aria-pressed="true"], :hover) .atlas-landmark { animation: none; filter: drop-shadow(0 0 5px #4f8fe0) drop-shadow(0 0 10px #4f8fe0aa); }
+}
 
 [data-route-board] { display: grid; grid-template-rows: minmax(0, 1fr); padding: 0; align-items: stretch; justify-content: stretch; overflow: hidden; }
 .conquest-map > footer > span small { display: block; margin-top: .15rem; font-size: .67rem; }
@@ -209,11 +233,7 @@
   position: absolute;
   z-index: 5;
   width: min(252px, calc(100% - 16px));
-  border: 1px solid #9e8059;
   border-radius: .55rem;
-  background: #281c2b;
-  color: #f9e9d1;
-  box-shadow: 0 6px 20px #160f17aa;
   font-size: .8rem;
 }
 .atlas-destination-popover::after {
@@ -222,22 +242,22 @@
   width: .55rem;
   height: .55rem;
   left: var(--atlas-caret);
-  background: inherit;
+  background: var(--float-fill);
   transform: translateX(-50%) rotate(45deg);
   pointer-events: none;
 }
-.atlas-destination-popover[data-side="above"]::after { bottom: -.32rem; border-right: 1px solid #9e8059; border-bottom: 1px solid #9e8059; }
-.atlas-destination-popover[data-side="below"]::after { top: -.32rem; border-left: 1px solid #9e8059; border-top: 1px solid #9e8059; }
+.atlas-destination-popover[data-side="above"]::after { bottom: -.32rem; border-right: 1px solid var(--float-edge); border-bottom: 1px solid var(--float-edge); }
+.atlas-destination-popover[data-side="below"]::after { top: -.32rem; border-left: 1px solid var(--float-edge); border-top: 1px solid var(--float-edge); }
 .atlas-destination-popover[data-side="right"]::after,
 .atlas-destination-popover[data-side="left"]::after {
   top: var(--atlas-caret);
   transform: translateY(-50%) rotate(45deg);
 }
 .atlas-destination-popover[data-side="right"]::after {
-  left: -.32rem; border-left: 1px solid #9e8059; border-bottom: 1px solid #9e8059;
+  left: -.32rem; border-left: 1px solid var(--float-edge); border-bottom: 1px solid var(--float-edge);
 }
 .atlas-destination-popover[data-side="left"]::after {
-  left: auto; right: -.32rem; border-right: 1px solid #9e8059; border-top: 1px solid #9e8059;
+  left: auto; right: -.32rem; border-right: 1px solid var(--float-edge); border-top: 1px solid var(--float-edge);
 }
 .atlas-popover-content { position: relative; max-height: 251px; overflow: auto; box-sizing: border-box; padding: .55rem .66rem .62rem; }
 .atlas-inspectable { cursor: pointer; touch-action: manipulation; border-radius: .3rem; }

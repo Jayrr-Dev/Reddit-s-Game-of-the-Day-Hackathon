@@ -1,0 +1,255 @@
+/* CRIMSON EXPLOSION: a funnel of flat fire rings over the field, a white-gold column,
+   a red lens-flare frame and a closing whiteout (after Sam's reference gif). */
+.crimson-sky {
+  position: fixed;
+  z-index: 42;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+/* RINGS: round discs tilted into the ground plane, so each reads as a flat halo in the sky. */
+.crimson-ring {
+  position: absolute;
+  left: 0;
+  top: calc(var(--sky-drop) * var(--ring-drop));
+  width: calc(var(--field-width) * var(--ring-scale));
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  transform: perspective(900px) rotateX(78deg);
+  animation:
+    crimson-ring-open 700ms cubic-bezier(.2, .9, .3, 1.2) both,
+    crimson-ring-pulse 1.4s ease-in-out infinite alternate 700ms;
+}
+.crimson-ring-disc {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  /* Inset light keeps the original diameter and gives the fire a bright, defined edge. */
+  --rim: clamp(2px, calc(var(--field-width) * var(--ring-scale) * .027), 13px);
+  box-sizing: border-box;
+  border: var(--rim) solid #c75d23;
+  /* Keep the light on the edges rather than washing out the battlefield. */
+  background: radial-gradient(closest-side, transparent 81%, #d839101a 94%, #ff782b38 100%);
+  box-shadow: 0 0 3px 1px #ff8912, 0 0 9px 2px #ff8912bd, 0 0 22px 4px #ab170b90,
+    inset 0 0 5px 1px #ffae61b0, inset 0 0 14px 3px #e23c0d65;
+}
+/* BANDS: dashed rune bands inside the rim that turn, alternating direction. */
+.crimson-ring-band {
+  position: absolute;
+  inset: 11%;
+  border-radius: 50%;
+  border: 3px dashed #ffb04a;
+  box-shadow: 0 0 8px #ff6a1a;
+  animation: crimson-band-turn var(--ring-spin) linear infinite;
+}
+.crimson-ring-band[data-band='1'] { inset: 23%; border-style: dotted; border-width: 4px; animation-direction: reverse; }
+@keyframes crimson-band-turn { to { rotate: 1turn; } }
+@keyframes crimson-ring-open {
+  from { opacity: 0; scale: .15; filter: brightness(3); }
+  to { opacity: 1; scale: 1; }
+}
+@keyframes crimson-ring-pulse { to { filter: brightness(1.35); } }
+
+/* THREAD: the thin hot line through the ring centres, and the white spot where it meets the ground. */
+.crimson-thread {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 3px;
+  height: var(--sky-drop);
+  translate: -50% 0;
+  background: linear-gradient(#ffd27a00, #ffe2a0 25%, #ffffff);
+  box-shadow: 0 0 8px 2px #ff8a2a;
+  opacity: var(--thread-strength);
+  animation: crimson-thread-flicker 120ms steps(2) infinite;
+}
+@keyframes crimson-thread-flicker { to { opacity: calc(var(--thread-strength) * .7); } }
+.crimson-hotspot {
+  position: absolute;
+  left: 0;
+  top: var(--sky-drop);
+  width: calc(var(--top-ring) * .4);
+  aspect-ratio: 3;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #ffffff, #ffe2a0 30%, #ff6a1a88 60%, transparent);
+  mix-blend-mode: screen;
+  opacity: var(--thread-strength);
+}
+
+/* STRIKE: the rings flare as the column fires, then burn out while the dome swells. */
+.crimson-strike .crimson-ring {
+  animation:
+    crimson-ring-flare var(--strike-ms) ease-in both,
+    crimson-burn-out 600ms ease-in both calc(var(--strike-ms) + 450ms);
+}
+.crimson-strike :is(.crimson-thread, .crimson-hotspot) { animation: crimson-burn-out 200ms ease-in both var(--strike-ms); }
+@keyframes crimson-ring-flare { to { filter: brightness(2); } }
+@keyframes crimson-burn-out { to { opacity: 0; scale: 1.2; } }
+
+/* The strike enters from offscreen; width blooms only once the thin ray lands. */
+.crimson-beam {
+  position: absolute;
+  left: 0;
+  top: calc(-1 * var(--beam-rise));
+  width: var(--beam-width);
+  height: calc(var(--beam-length) + var(--beam-rise));
+  translate: -50% 0;
+  transform-origin: 50% 0;
+  background: linear-gradient(to right, transparent, #ff6a1aaa 14%, #ffd27a 34%, #ffffff 50%, #ffd27a 66%, #ff6a1aaa 86%, transparent);
+  filter: drop-shadow(0 0 14px #ffb04a) drop-shadow(0 0 36px #ff4a0088);
+  transform: scaleX(.035);
+  animation:
+    crimson-beam-drop 160ms ease-in both calc(var(--strike-ms) - 160ms),
+    crimson-beam-bloom 200ms cubic-bezier(.2, .7, .22, 1) both var(--strike-ms),
+    crimson-beam-collapse 700ms cubic-bezier(.5, 0, .9, .6) forwards calc(var(--strike-ms) + 340ms),
+    crimson-beam-fade 300ms ease-in forwards calc(var(--strike-ms) + 1100ms);
+}
+.crimson-beam-core { position: absolute; inset: 0 38%; background: #ffffff; box-shadow: 0 0 10px #ffffff; }
+@keyframes crimson-beam-drop { from { clip-path: inset(0 0 100%); } to { clip-path: inset(0 -48px 0); } }
+@keyframes crimson-beam-bloom { from { transform: scaleX(.035); } to { transform: scaleX(1); } }
+@keyframes crimson-beam-collapse { from { transform: scaleX(1); } to { transform: scaleX(.035); } }
+@keyframes crimson-beam-fade { to { opacity: 0; } }
+
+/* FLARE: the red lens-flare frame just before impact, with a white horizontal streak. */
+.crimson-flare {
+  position: fixed;
+  inset: 0;
+  z-index: 61;
+  pointer-events: none;
+  background: radial-gradient(ellipse 60% 45% at 50% 50%, #ff3a1aee, #b0100acc 40%, #2a0604f2 80%);
+  animation: crimson-flare 300ms ease-out both calc(var(--strike-ms) - 200ms);
+}
+.crimson-flare > span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 4px;
+  translate: 0 -50%;
+  background: linear-gradient(to right, transparent, #ffd27a 30%, #ffffff 50%, #ffd27a 70%, transparent);
+  box-shadow: 0 0 12px 3px #ffffffcc;
+}
+.crimson-flare > span::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 120px;
+  translate: -50% -50%;
+  background: linear-gradient(transparent, #ffffff, transparent);
+  box-shadow: 0 0 10px 3px #ffffffaa;
+}
+@keyframes crimson-flare { from { opacity: 0; } 20%, 65% { opacity: 1; } to { opacity: 0; } }
+
+/* WHITEOUT: the blast fills the screen with light, then clears. A full Channel burns brighter. */
+.crimson-whiteout {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 45%, #ffffff, #fff6e0 55%, #ffe2b0);
+  animation: crimson-whiteout 900ms ease-out both calc(var(--strike-ms) + 1100ms);
+}
+.crimson-whiteout[data-maxed] { animation-duration: 1200ms; }
+@keyframes crimson-whiteout { from { opacity: 0; } 22% { opacity: .92; } 40% { opacity: .92; } to { opacity: 0; } }
+
+/* REDUCED MOTION: rings and column simply fade; no flare or whiteout. */
+.crimson-sky[data-reduced] .crimson-ring { animation: crimson-burn-out 400ms ease-in both; }
+.crimson-sky[data-reduced] .crimson-beam {
+  opacity: 0; transform: scaleX(.22);
+  animation: crimson-beam-reduced 300ms ease-out both var(--strike-ms);
+}
+@keyframes crimson-beam-reduced { 0% { opacity: .6; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .crimson-ring { animation-name: crimson-ring-open, none; }
+  .crimson-ring-band, .crimson-thread { animation: none; }
+}
+
+/* Glowing letters are distinct from the concentric track lines. */
+.crimson-ring-runes {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #fffd89;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 1px #8c2708) drop-shadow(0 0 3px #ff6e2388);
+  animation: crimson-band-turn var(--ring-spin) linear infinite;
+  animation-direction: var(--rune-direction);
+}
+.crimson-ring-band { opacity: .45; border-width: 2px; animation-direction: var(--rune-direction); }
+.crimson-ring-band[data-band='0'] { inset: 8%; }
+.crimson-ring-band[data-band='1'] { inset: 18%; border-style: solid; border-width: 1px; }
+@media (prefers-reduced-motion: reduce) {
+  .crimson-ring-runes { animation: none; }
+}
+
+/* Molten centre track and two animated rows of flame tongues. */
+.crimson-ring-core {
+  position: absolute;
+  inset: 31%;
+  border-radius: 50%;
+  border: clamp(1px, calc(var(--field-width) * var(--ring-scale) * .024), 11px) solid #f9b12c;
+  box-shadow: 0 0 3px 1px #fce84e, 0 0 11px 2px #ff8912d6, inset 0 0 6px #f9b12caa;
+}
+.crimson-ring-fire {
+  position: absolute;
+  inset: calc(-1 * var(--rim));
+  width: calc(100% + 2 * var(--rim));
+  height: calc(100% + 2 * var(--rim));
+  overflow: visible;
+}
+.crimson-ring-flames {
+  filter: drop-shadow(0 0 2px #ff8912) drop-shadow(0 0 5px #ab170ba0);
+  transform-origin: 100px 100px;
+  animation: crimson-flame-drift var(--ring-spin) linear infinite, crimson-flame-glow 1.1s ease-in-out infinite alternate;
+}
+.crimson-ring-flames[data-track='1'] {
+  filter: drop-shadow(0 0 2px #f8db40) drop-shadow(0 0 4px #ff891288);
+  animation-direction: reverse, alternate-reverse;
+  animation-delay: 0s, -.55s;
+}
+@keyframes crimson-flame-drift { to { rotate: 1turn; } }
+@keyframes crimson-flame-glow { from { opacity: .55; } to { opacity: .94; } }
+.crimson-sky[data-reduced] .crimson-ring-flames { animation: none; opacity: .7; }
+@media (prefers-reduced-motion: reduce) {
+  .crimson-ring-flames { animation: none; opacity: .7; }
+}
+
+/* Sampled from the supplied reference: ember-red rim, orange mids, and hot gold traces. */
+.crimson-flame-ribbon { fill: #f9b12c; }
+.crimson-flame-thread { fill: none; stroke: #fffc6f; stroke-width: 1.45; stroke-linecap: round; }
+.crimson-ring-flames[data-track="1"] .crimson-flame-ribbon { fill: #f8db40; }
+
+/* The last seal radiates broad red light before release; the cast owns its fade-out. */
+.crimson-final-glow {
+  position: fixed;
+  inset: 0;
+  z-index: 41;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 700ms ease-out;
+}
+.crimson-final-glow[data-active] { opacity: 1; }
+.crimson-final-glow::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 41% 68% at 50% 27%, #ff3a28a6, #e31e174f 51%, transparent 100%),
+    radial-gradient(ellipse 76% 95% at 50% 31%, #a30d192e, transparent 100%);
+  opacity: .39;
+  animation: crimson-final-breathe 2.1s ease-in-out infinite alternate paused;
+}
+.crimson-final-glow[data-active]::before { animation-play-state: running; }
+@keyframes crimson-final-breathe { to { opacity: .86; } }
+@media (prefers-reduced-motion: reduce) {
+  .crimson-final-glow { transition: none; }
+  .crimson-final-glow::before { animation: none; opacity: .45; }
+}

@@ -1,0 +1,20 @@
+.event-keyword { color:var(--event-keyword-color, var(--color-accent)); font-weight:800; }
+.event-keyword[data-tone='hp'], .event-keyword[data-tone='bleed'] { --event-keyword-color:color-mix(in srgb,var(--color-hp) 64%,white); }
+.event-keyword[data-tone='neutral'] { color:inherit; }
+.event-keyword[data-tone='heal'] { --event-keyword-color:var(--color-heal); }
+.event-keyword[data-tone='guard'] { --event-keyword-color:color-mix(in srgb,var(--color-guard) 70%,white); }
+.event-keyword[data-tone='energy'] { --event-keyword-color:var(--color-energy); }
+.event-keyword[data-tone='burn'] { --event-keyword-color:var(--color-burn); }
+.event-keyword[data-tone='frost'] { --event-keyword-color:var(--color-frost); }
+.event-keyword[data-tone='shock'] { --event-keyword-color:var(--color-shock); }
+.event-keyword[data-tone='poison'] { --event-keyword-color:var(--color-poison); }
+.event-keyword[data-tone='hex'] { --event-keyword-color:color-mix(in srgb,var(--color-hex) 72%,white); }
+.event-keyword[data-tone='magic'] { --event-keyword-color:var(--color-magic); }
+.event-keyword[data-tone='buff'] { --event-keyword-color:var(--color-buff); }
+.event-keyword[data-tone='imbue'] { --event-keyword-color:var(--color-imbue); }
+.event-keyword[data-tone='movement'] { --event-keyword-color:color-mix(in srgb,var(--color-movement) 70%,white); }
+.event-keyword[data-tone='legendary'] { --event-keyword-color:#efc77c; }
+.event-keyword[data-tone='epic'] { --event-keyword-color:#dcb0ff; }
+.event-keyword[data-tone='rare'] { --event-keyword-color:#adcfff; }
+.event-keyword[data-tone='uncommon'] { --event-keyword-color:#aed7aa; }
+.event-keyword[data-tone='curse'] { --event-keyword-color:color-mix(in srgb,var(--color-hex) 72%,white); }

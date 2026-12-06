@@ -59,22 +59,23 @@ export async function spendPlayerItem(userId: string, id: ItemId, isAdmin: boole
   return { items: next, spent: true };
 }
 
-/** Credited by trusted combat replay, once per run stop. */
-export async function recordAppleFinds(userId: string, drops: readonly { id: string; item: ShopApple }[]) {
+/** Credit replay-verified world finds against a single-use reward ledger. */
+export async function recordAppleFinds(userId: string, drops: readonly { id: string; item: ItemId; quantity?: number }[]) {
   if (!drops.length) return;
+  const unique = [...new Map(drops.map(drop => [drop.id, drop])).values()];
   const bag = redisKeys.playerItems(userId);
   const ledger = redisKeys.appleFinds(userId);
   for (let attempt = 0; attempt < 6; attempt++) {
     const tx = await redis.watch(bag, ledger);
     let active = false;
     try {
-      const existing = await Promise.all(drops.map(({ id }) => redis.zScore(ledger, id)));
-      const missing = drops.filter((_, index) => existing[index] == null);
+      const existing = await Promise.all(unique.map(({ id }) => redis.zScore(ledger, id)));
+      const missing = unique.filter((_, index) => existing[index] == null);
       if (!missing.length) return;
       const items = await getItems(userId);
       await tx.multi(); active = true;
       const next = { ...items };
-      for (const { item } of missing) next[item] = itemQuantity(next, item) + 1;
+      for (const { item, quantity } of missing) next[item] = itemQuantity(next, item) + (quantity ?? 1);
       await tx.set(bag, JSON.stringify(next));
       await tx.zAdd(ledger, ...missing.map(({ id }) => ({ member: id, score: 0 })));
       const result = await tx.exec(); active = false;
@@ -84,7 +85,7 @@ export async function recordAppleFinds(userId: string, drops: readonly { id: str
       else await tx.unwatch().catch(() => {});
     }
   }
-  throw new Error('Could not record the Apple drop.');
+  throw new Error('Could not record the World Item reward.');
 }
 
 /** Consume the fruit and reroll the market together. */

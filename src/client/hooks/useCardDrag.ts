@@ -76,7 +76,13 @@ type Press = {
 /** How far (px) a press must move before it turns into a drag. */
 const DRAG_START_PX = 4;
 /** Downward motion before a return to the hand can cancel the aim. */
-const PULL_BACK_PX = 8;
+const PULL_BACK_PX = 5;
+/**
+ * CANCEL ZONE: how close to the grab point a pull-back cancels, as a share
+ * of the card's height. Wider = easier to cancel by moving the card back.
+ */
+const CANCEL_ZONE_ABOVE_GRAB = .5;
+const CANCEL_ZONE_RADIUS = .45;
 /** Pulling down this far (px) below the peak fully retracts the arrow. */
 const PULL_FADE_PX = 60;
 /** Moving up this far (px) after a pull-back re-aims. */
@@ -94,10 +100,11 @@ const TIP_INSET_PX = 6;
 /** Transforms can move anchors without resizing them. Refresh during a drag, and always on release. */
 const TARGET_REFRESH_MS = 80;
 /** Data attributes that mark drop targets in the DOM. */
-export const waitDragSlot = (index: number): number => -2 - index;
+export const waitDragSlot = (index: number): number => -3 - index;
 
 export const HERO_UID_ATTR = 'data-hero-uid';
-export const MOVEMENT_SLOT = -1;
+export const movementDragSlot = (move: 'charge' | 'backStep'): number => move === 'charge' ? -1 : -2;
+export const movementAtSlot = (slot?: number) => slot === -1 ? 'charge' : slot === -2 ? 'backStep' : undefined;
 export const FIELD_ATTR = 'data-battlefield';
 /** Marks the box around a hero's drawing (the arrow lands at its middle). */
 export const HERO_ANCHOR_ATTR = 'data-hero-anchor';
@@ -276,9 +283,9 @@ const dragAt = (
   const isMovingUp = shift.y < 0;
   const { field, portrait } = geometry;
   // Moving down to another enemy is aiming, not cancelling. Cancel only back by the hand.
-  const nearHand = pointer.y >= press.grab.y - Math.max(12, press.card.height * .16);
+  const nearHand = pointer.y >= press.grab.y - Math.max(24, press.card.height * CANCEL_ZONE_ABOVE_GRAB);
   // Returning to where the card was grabbed cancels, even on layouts where the field extends behind the hand.
-  const backAtGrab = retraction > 0 && !isPastThreshold(press.grab, pointer);
+  const backAtGrab = retraction > 0 && Math.hypot(pointer.x - press.grab.x, pointer.y - press.grab.y) < press.card.height * CANCEL_ZONE_RADIUS;
   const pullBack = backAtGrab ? 1 : nearHand && !isInside(pointer, field) ? retraction : 0;
   const tip = clampTip(
     liftTip(

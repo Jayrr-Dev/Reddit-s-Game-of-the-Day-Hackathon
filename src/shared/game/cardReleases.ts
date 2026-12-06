@@ -8,6 +8,7 @@
 // a test fails until every card is listed exactly once.
 // ===================================================================
 
+import { EVENT_COMMON_UTILITY_CARD_IDS } from './eventCommonUtilityCards.ts';
 import { ALL_CARD_IDS, DECKSET_EXPANSION_CARD_IDS, isCardInPlay, type CardId } from './cards.ts';
 
 // --- DATA ---
@@ -52,6 +53,10 @@ export const CARD_RELEASE_ORDER = [
   'wardingBolt',
   'bloodlust',
   'darkSurge',
+  'hexagonalMatrix',
+  'protectionBarrier',
+  'crimsonExplosion',
+  'fallenDown',
   'deadeye',
   'ironHide',
   'shadowBarrage',
@@ -130,7 +135,7 @@ export const CARD_RELEASE_ORDER = [
   'emberArrow',
   'rimeArrow',
   'rimeSlash',
-  'whiteout',
+  'iceFlurry',
   'stormArrow',
   'siphonArrow',
   'thawingSalve',
@@ -207,6 +212,38 @@ export const CARD_RELEASE_ORDER = [
   'emberTrap',
   'snareTrap',
   ...DECKSET_EXPANSION_CARD_IDS,
+  // Unreleased quest drafts are catalogued here but do not enter the New deck.
+  'sinGreedEpic', 'sinGreedLegendary', 'sinSlothEpic', 'sinSlothLegendary',
+  'sinEnvyEpic', 'sinEnvyLegendary', 'sinPrideEpic', 'sinPrideLegendary',
+  'sinLustEpic', 'sinLustLegendary', 'sinGluttonyEpic', 'sinGluttonyLegendary',
+  'sinWrathEpic', 'sinWrathLegendary', 'goldenApple', 'enchantedGoldenApple',
+  'whiteout',
+  'chaosBarrage',
+  'firstLightSigil',
+  'emberCask', 'rimeGlobe', 'stormLantern', 'sootcapCenser', 'cinderPip', 'frostBead', 'duskAmpoule',
+  'bloodmossTonic', 'galeTonic', 'bastionDraught', 'starheartElixir', 'blackNote',
+  'kilnWitness', 'sedgeSaint', 'shadeclutch', 'brambleFamiliar', 'lanternWhelp', 'colossus', 'chapelSentinel', 'cinderHound', 'cinderSutures', 'hoarfrostFlask', 'starhook', 'penumbra',
+  'manaDart', 'seerLance', 'arcaneTorrent', 'boltShot', 'mourningHex', 'chargingBash', 'strike',
+  ...EVENT_COMMON_UTILITY_CARD_IDS,
+  'curaga',
+  'spiritBomb',
+  'forceReap',
+  'cinderDecree', 'corruptedSun',
+] as const satisfies readonly CardId[];
+
+// --- RECENT REWORKS ---
+/** Keep the New playtest deck current: move a materially reworked card to the front here. */
+export const CARD_REWORK_ORDER = [
+  'forceReap', 'consumeCurses', 'rimeRam', 'rimeFamiliar', 'wintersGrasp', 'avalancheBell', 'finalMatch', 'hollowEdge', 'thinEdge', 'furnaceGust', 'cinderWard', 'looseSpark', 'wraithFlamelance', 'furnacePsalm', 'funeralStar', 'hearthThief', 'kickTheBrazier', 'emberParry', 'rainOfCoals',
+  'overdrawHeart', 'legionStamp', 'eclipseReliquary', 'scourgeFiligree', 'wardweave', 'crookedSight', 'malaiseSpore', 'ashwakeCompass',
+  'echoEdge', 'breachRune', 'lungeSigil', 'crownOfCinders', 'returnToTheWound', 'hammerGrip', 'regenerateFlesh', 'mendingWax', 'witherTheRoots', 'thunderheadArrow', 'sunspike', 'cycloneCleave', 'sap', 'wraithLure', 'convergence', 'divergence', 'sourOath', 'vexingWord', 'bane', 'instinct', 'ironAdvance', 'bloodTithe', 'hemorrhage', 'sunderSigil', 'scramble', 'winterTithe', 'sneer', 'redRefrain', 'steadyHand', 'paperWound', 'crimsonSever', 'chaosBarrage', 'blackHour', 'saintWard', 'stormBrand', 'winterbindArrow', 'processionOfKnives', 'stormPiercer',
+  'pilgrimStep', 'mend', 'crosswindStep', 'shortRetreat',
+  'quickNock', 'rimeArrow', 'thornwind', 'rollingQuiver', 'watchtowerVolley',
+  'graveyardFletching', 'horizonPuncture', 'gravewindBallista', 'emberlessShaft',
+  'nightshadeDance', 'oathOfStone', 'thunderBulwark',
+  'whiteout', 'iceFlurry', 'lastBastion',
+  // Arcane Charge Magic set (blackHour is listed above).
+  'darkSurge', 'hexagonalMatrix', 'soulLance', 'starLance', 'unweave', 'protectionBarrier', 'crimsonExplosion', 'fallenDown', 'arcaneCascade', 'sigilShard', 'veilCinder', 'ashSigil', 'candleDebt', 'hourglassBolt', 'threefoldEdict', 'starlessAperture',
 ] as const satisfies readonly CardId[];
 
 // --- PUBLIC API ---
@@ -218,3 +255,7 @@ export const isReleaseOrderComplete = (): boolean =>
 /** The `count` newest cards in play, newest first. */
 export const newestCardIds = (count: number): CardId[] =>
   CARD_RELEASE_ORDER.filter(isCardInPlay).slice(-count).reverse();
+
+/** Put recent reworks first, then add the newest releases without duplicate or retired cards. */
+export const previewCardIds = (newCount: number): CardId[] =>
+  [...new Set<CardId>([...CARD_REWORK_ORDER, ...newestCardIds(newCount)])].filter(isCardInPlay);

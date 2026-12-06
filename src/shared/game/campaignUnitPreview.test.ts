@@ -4,6 +4,7 @@ import { powerLevelOf } from '../balance/unitPower.ts';
 import { heroAttackOf } from './combat.ts';
 import { campaignPreviewsOf } from './campaignUnitPreview.ts';
 import { ARCHANGEL_BOSSES, GRANDANGEL_BOSSES } from './conquestAreas.ts';
+import { tunedBossMight, tunedRegionFor } from './regionalEncounterBalance.ts';
 import { describeHeroMoveList } from './describe.ts';
 import { getHero, REGIONAL_UNIT_IDS, type HeroId } from './heroes.ts';
 import { regionBalanceOf } from './regionBalance.ts';
@@ -21,13 +22,13 @@ void test('capital bosses use their exact campaign might; the solo fight matches
   for (const [region, id] of [...GRANDANGEL_BOSSES, ...ARCHANGEL_BOSSES].entries()) {
     const preview = campaignPreviewsOf(id)[0]!;
     assert.equal(preview.region, region);
-    assert.equal(preview.might, regionBalanceOf(region).bossMight);
+    assert.equal(preview.might, tunedBossMight(tunedRegionFor(region), id) ?? regionBalanceOf(region).bossMight);
     const fight = createSandboxWith(32, [id], true, undefined, undefined, undefined, undefined, undefined, preview.might);
     assert.equal(fight.campaignRules, true);
     const hp = describeUnitStats(id, preview.might).find(stat => stat.label === 'HP');
     assert.equal(Number(hp?.value), fight.heroes[0]!.maxHp);
   }
-  assert.ok(describeHeroMoveList('archangelMikhael', 1.146).some(move => move.name.includes('The Sky Ignites')));
+  assert.ok(describeHeroMoveList('archangelMikhael', 1.146).some(move => move.name.includes('Light Through the Rift')));
   assert.equal(powerLevelOf('archangelMikhael', 1.146), 13991);
 });
 
@@ -53,7 +54,15 @@ void test('unit backdrops come from regional terrain or the specific campaign en
   assert.equal(campaignPreviewsOf('greed')[0]?.kind, 'secret');
   assert.equal(campaignPreviewsOf('lust')[0]?.region, 5);
   assert.equal(campaignPreviewsOf('lust')[0]?.map, 'Ancient Ruins');
-  assert.equal(campaignPreviewsOf('pride')[0]?.region, 3);
-  assert.equal(campaignPreviewsOf('pride')[0]?.map, 'Monastery');
+  // New runs swap Pride (Dawnfire) and the Holy Dragon (Threefold Reach).
+  assert.equal(campaignPreviewsOf('pride')[0]?.region, 6);
+  assert.equal(campaignPreviewsOf('holyDragon').find(preview => preview.kind === 'secret')?.region, 3);
   assert.equal(campaignPreviewsOf('archangelMikhael')[0]?.kind, 'capital');
+});
+
+void test('previews use the might new runs give, not a legacy wave might stacked on tuned stats', () => {
+  // Version 4 layout showed the Horned Sentinel at might 3.95 on Act 9 stats: 516,285 power.
+  for (const preview of campaignPreviewsOf('hornedSentinel')) assert.equal(preview.might, 1, preview.label);
+  const summit = campaignPreviewsOf('hornedSentinel').find(preview => preview.region === 8)!;
+  assert.equal(powerLevelOf('hornedSentinel', summit.might, summit.region), 33090);
 });

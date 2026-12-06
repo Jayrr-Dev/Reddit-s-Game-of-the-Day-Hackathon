@@ -1,4 +1,4 @@
-import { useRef, useState, type PointerEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import { getCard, type CardId } from '../../../shared/game/cards';
 import { CardInspection } from './CardInspection';
 import { CardView } from './CardView';
@@ -8,9 +8,29 @@ const DRAG_THRESHOLD_PX = 5;
 
 /** A single row of real card faces. Touch uses native scrolling. */
 export function DraftedCardRow({ cards }: { cards: readonly CardId[] }) {
+  const scrollRef = useRef<HTMLDivElement>(null);
   const grab = useRef<Grab | null>(null);
   const suppressClick = useRef(false);
   const [inspected, setInspected] = useState<CardId | null>(null);
+
+  // Mark only directions with content beyond the edge, including after a resize or a new pick.
+  useLayoutEffect(() => {
+    const strip = scrollRef.current;
+    if (!strip) return;
+    const updateEdges = () => {
+      strip.toggleAttribute('data-more-left', strip.scrollLeft > 1);
+      strip.toggleAttribute('data-more-right', strip.scrollWidth - strip.clientWidth - strip.scrollLeft > 1);
+    };
+    const observer = new ResizeObserver(updateEdges);
+    observer.observe(strip);
+    if (strip.firstElementChild) observer.observe(strip.firstElementChild);
+    strip.addEventListener('scroll', updateEdges, { passive: true });
+    updateEdges();
+    return () => {
+      strip.removeEventListener('scroll', updateEdges);
+      observer.disconnect();
+    };
+  }, []);
 
   /** Start a mouse grab only when there are more cards offscreen. */
   function startGrab(event: PointerEvent<HTMLDivElement>) {
@@ -47,7 +67,7 @@ export function DraftedCardRow({ cards }: { cards: readonly CardId[] }) {
   }
 
   return <>
-    <div role="region" aria-label="Drafted cards" tabIndex={0} className="drafted-card-scroll"
+    <div ref={scrollRef} role="region" aria-label="Drafted cards" tabIndex={0} className="drafted-card-scroll"
       onPointerDown={startGrab} onPointerMove={drag} onPointerUp={endGrab} onPointerCancel={endGrab}
       onPointerLeave={event => { if (!grab.current?.dragging) endGrab(event); }}
       onLostPointerCapture={endGrab} onDragStart={event => event.preventDefault()}

@@ -15,7 +15,7 @@ export const STORY_LINES = [
 ] as const;
 
 /** The short line under the logo on the title screen. */
-export const LOGO_SUBTITLE = 'A daily deckbuilder of revenge';
+export const LOGO_SUBTITLE = 'Lord of Sin';
 
 export const TAGLINE =
   'An endless march of vengeance. Same horde for everyone, every day.';
@@ -38,6 +38,9 @@ export const STOP_COPY: Record<StopKind, { title: string; blurb: string }> = {
 };
 
 // --- ENDINGS ---
+/** Shown only after the seal closes in the story ending. */
+export const AZRAEL_LAST_SEAL = 'Before you were reborn as Wraith, Grand Angel Azrael loved you as a mortal. Heaven forbade it. Mikhael condemned her to damnation, and all of Heaven knew why.';
+
 /** The line shown when the run ends, based on how far the villain got. */
 export const fallenLine = (regionsConquered: number): string => {
   if (regionsConquered >= 6) return 'You sat upon the throne. Still they came.';

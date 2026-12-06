@@ -8,6 +8,19 @@
 import type { PlayerHitPop, TickKind } from '../hooks/useHitPops';
 
 // --- CONSTANTS ---
+export type AfflictionDamageKind = TickKind | 'shock' | 'bleed' | 'frost';
+
+/** Identify damage actually caused by an Affliction, not by a card's element. */
+export function afflictionDamageKind(hit: Pick<PlayerHitPop, 'kind' | 'tick'>): AfflictionDamageKind | undefined {
+  switch (hit.kind) {
+    case 'shockBurst': return 'shock';
+    case 'bleedBite': return 'bleed';
+    case 'frostShatter': return 'frost';
+    case 'hit': return hit.tick;
+    default: return undefined;
+  }
+}
+
 /** A Shock burst's number: lightning yellow. */
 const SHOCK_TONE = 'var(--color-shock)';
 /** A Bleed bite's number: blood red. */

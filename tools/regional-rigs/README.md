@@ -10,4 +10,4 @@ Run from the repository root: node tools/regional-rigs/extract.mjs. FFmpeg and F
 
 The approved originals under assets/heroes/regions are untouched and stay the neutral art. The extractor saves transparent WebPs on the exact original canvas. The torso goes behind the staff and the grip goes in front. The in-game move clock drives the action; reduced motion uses the untouched neutral art.
 
-Other regional units still use their whole-body motion and move effects. Riders, fliers and transformations that change perspective need dedicated full-body poses; do not use this small wrist motion as a substitute.
+Glacier March now uses separately illustrated attack poses in `src/client/assets/heroes/regions-attacks`. The attack atlas plays three painted frames (anticipation, contact, recovery) between holds on the original idle sprite. The global attack clock drives the clip; existing gameplay and projected effects are unchanged. The painted Frostborn and Witch weapon layers above are preserved in source but not used by those clips.

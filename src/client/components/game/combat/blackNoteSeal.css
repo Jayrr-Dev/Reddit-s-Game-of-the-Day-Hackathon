@@ -1,0 +1,22 @@
+/* BLACK NOTE LANDING — confined to the named enemy. */
+.black-note-landing {
+  position: fixed; z-index: 56; visibility: hidden; pointer-events: none;
+  width: clamp(4.25rem, 20vw, 7.1rem); aspect-ratio: 1; translate: -50% -50%;
+  animation: black-note-stamp var(--black-note-duration) ease-out var(--black-note-delay) both;
+}
+.black-note-landing > .curse-ink-seal {
+  display: block; position: relative; width: 100%; height: 100%;
+  filter: drop-shadow(0 0 .48rem var(--ink-seal-glow));
+}
+@keyframes black-note-stamp {
+  0% { opacity: 0; transform: scale(.82); }
+  18%, 68% { opacity: .98; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.07); }
+}
+@keyframes black-note-still {
+  0%, 100% { opacity: 0; }
+  18%, 68% { opacity: .98; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .black-note-landing { animation-name: black-note-still; }
+}

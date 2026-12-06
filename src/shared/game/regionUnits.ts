@@ -20,19 +20,28 @@ const bleed = (amount: number): HeroEffect => ({ kind: 'bleed', amount });
 const pin = (amount: number): HeroEffect => ({ kind: 'pin', amount });
 const soar: HeroEffect = { kind: 'soar' };
 
+/** Existing signed runs retain the old Sword Prelate combat rotation. */
+export const INQUISITOR_KIT_CONQUEST_VERSION = 19;
+
+export const DWARF_CANNON_FIRE = 'Cannon Fire';
+export const DWARF_CANNON_GRAPESHOT = 'Grapeshot';
+export const DWARF_CANNON_PELLETS = 4;
+const reloadCannon = move('Reload');
+const cannonFire = (lines: 1 | 2) => move(DWARF_CANNON_FIRE, attack('range', 10), { kind: 'knockBack', lines });
+
 export const REGIONAL_VARIANTS = {
-  townCrossbowman: ['Town Crossbowman', 'archer', 'ranged', 'crossbow', 'human'],
-  hedgeWizard: ['Hedge Wizard', 'archmage', 'mage', 'spell', 'human', { tier: 'grunt', size: 1, innateMight: 0.5 }],
+  townCrossbowman: ['Town Crossbowman', 'archer', 'sniper', 'crossbow', 'human', { maxHp: 10 }],
+  hedgeWizard: ['Hedge Wizard', 'archmage', 'mage', 'spell', 'human', { tier: 'grunt', size: 1, innateMight: 0.7 }],
   frostbornSpearman: ['Frostborn Spearman', 'squire', 'fighter', 'sharp', 'human'],
   glacierWarden: ['Glacier Warden', 'shieldmaiden', 'tank', 'blunt', 'human'],
   mammothRider: ['Mammoth Rider', 'paladin', 'tank', 'blunt', 'human'],
   frostTrapper: ['Frost Trapper', 'rogue', 'assassin', 'thrown', 'human', {
-    moves: [move('Rime Dart', attack('range', 3), frost(2)), move('Cold Steel', attack('range', 3, 2), frost(1))],
+    moves: [move('Rime Dart', attack('range', 3), frost(4)), move('Cold Steel', attack('range', 3, 2), frost(2))],
   }],
   snowRanger: ['Snow Ranger', 'archer', 'ranged', 'bow', 'human', {
-    moves: [move('Rime Volley', attack('range', 2, 3), frost(1)), move('Cold Shot', attack('range', 3, 2), frost(1))],
+    moves: [move('Rime Volley', attack('range', 2, 3), frost(2)), move('Cold Shot', attack('range', 3, 2), frost(2))],
   }],
-  harpoonWhaler: ['Harpoon Whaler', 'archer', 'ranged', 'crossbow', 'human'],
+  harpoonWhaler: ['Harpoon Whaler', 'archer', 'sniper', 'crossbow', 'human'],
   rimeWitch: ['Rime Witch', 'angelMage', 'mage', 'spell', 'human'],
   hearthPriest: ['Hearth Priest', 'priest', 'support', 'none', 'human'],
   entSapling: ['Ent Sapling', 'shieldmaiden', 'tank', 'blunt', 'beast', { maxHp: 28 }],
@@ -52,21 +61,31 @@ export const REGIONAL_VARIANTS = {
   penitentBlade: ['Penitent Blade', 'rogue', 'assassin', 'sharp', 'human', {
     row: 'front', moves: [move('Penance', attack('melee', 3, 2), bleed(1)), move('Vow', guard(4))],
   }],
-  reliquarySister: ['Reliquary Sister', 'archer', 'ranged', 'crossbow', 'human'],
-  inquisitor: ['Inquisitor', 'swordPrelate', 'mage', 'spell', 'human'],
+  reliquarySister: ['Reliquary Sister', 'archer', 'sniper', 'crossbow', 'human'],
+  inquisitor: ['Inquisitor', 'swordPrelate', 'support', 'sharp', 'human', {
+    tier: 'elite',
+    moves: [
+      move('Edict of Might', { kind: 'might', amount: 6, who: 'allies' }),
+      move('Oathbreaker', attack('magic', 6), { kind: 'dispel', amount: 1 }),
+      move('Absolution', cleanse, guard(4, 'allies')),
+      move('Judgment Blade', attack('melee', 12), { kind: 'weaken', amount: 1 }),
+      move('Penance', attack('magic', 8), { kind: 'hex', amount: 2 }),
+      move('Last Rites', heal(4)),
+    ],
+  }],
   choirNun: ['Choir Nun', 'bard', 'support', 'none', 'human'],
   dwarfShieldbearer: ['Dwarf Shieldbearer', 'shieldmaiden', 'tank', 'blunt', 'demiHuman', { armor: 3 }],
   dwarfMiner: ['Dwarf Miner', 'squire', 'fighter', 'sharp', 'demiHuman'],
   tunnelCutter: ['Tunnel Cutter', 'rogue', 'assassin', 'sharp', 'demiHuman', {
     row: 'front', moves: [move('Tunnel Ambush', attack('melee', 4, 2), bleed(1)), move('Take Cover', guard(4))],
   }],
-  dwarfCrossbow: ['Dwarf Crossbow', 'archer', 'ranged', 'crossbow', 'demiHuman'],
-  dwarfMusketeer: ['Dwarf Musketeer', 'archer', 'ranged', 'gun', 'demiHuman', {
+  dwarfCrossbow: ['Dwarf Crossbow', 'archer', 'sniper', 'crossbow', 'demiHuman'],
+  dwarfMusketeer: ['Dwarf Musketeer', 'archer', 'sniper', 'gun', 'demiHuman', {
     moves: [move('Musket Fire', attack('range', 5)), move('Reload')],
   }],
   dwarfCannon: ['Dwarf Cannon', 'ballista', 'ranged', 'gun', 'demiHuman', {
     passives: ['anchored', 'longRange'], moves: [
-      move('Cannon Fire', attack('range', 10), { kind: 'knockBack', lines: 1 }), move('Reload'),
+      cannonFire(2), reloadCannon, move(DWARF_CANNON_GRAPESHOT, attack('range', 3, DWARF_CANNON_PELLETS)), reloadCannon,
     ],
   }],
   runesmith: ['Runesmith', 'archmage', 'mage', 'spell', 'demiHuman', {
@@ -92,7 +111,7 @@ export const REGIONAL_VARIANTS = {
   sandArcher: ['Sand Archer', 'archer', 'ranged', 'bow', 'human', {
     moves: [move('Sundown Volley', attack('range', 2, 3), burn(1)), move('Ember Arrows', attack('range', 3, 2), burn(1))],
   }],
-  princesMarksman: ["Prince's Marksman", 'wingedArcher', 'ranged', 'longbow', 'human'],
+  princesMarksman: ["Prince's Marksman", 'wingedArcher', 'sniper', 'longbow', 'human'],
   sunMage: ['Sun Mage', 'angelMage', 'mage', 'spell', 'human', {
     moves: [move('Sunward', protect('allies'), guard(5, 'allies')), { ...move('Solar Pulse', attack('magic', 6), burn(3)), element: 'fire' }],
   }],
@@ -103,17 +122,17 @@ export const REGIONAL_VARIANTS = {
   wyvernRider: ['Wyvern Rider', 'stormLancer', 'assassin', 'sharp', 'human', {
     moves: [move('Take Wing', soar), move('Thunder Dive', attack('melee', 14), { kind: 'shock', amount: 3 })],
   }],
-  drakeArcher: ['Drake Archer', 'archer', 'ranged', 'crossbow', 'human'],
+  drakeArcher: ['Drake Archer', 'archer', 'sniper', 'crossbow', 'human'],
   eclipseMage: ['Eclipse Mage', 'archmage', 'mage', 'spell', 'human'],
   dragonTamer: ['Dragon Tamer', 'bard', 'support', 'none', 'human'],
   wingedLancer: ['Winged Lancer', 'stormLancer', 'fighter', 'sharp', 'angel'],
   heroOfTheNorth: ['Hero of the North', 'valen', 'tank', 'sharp', 'human', {
     tier: 'boss', row: 'front', moves: [
-      move('Saga Shield', guard(12), protect()), move('Frost Axe', attack('melee', 9, 2), frost(2)),
+      move('Saga Shield', guard(12), protect()), move('Frost Axe', attack('melee', 9, 2), frost(4)),
       move('Final Verdict', attack('melee', 25)),
     ],
   }],
-  elfQueen: ['The Elf Queen', 'lysa', 'ranged', 'longbow', 'demiHuman', {
+  elfQueen: ['Elf Queen Lisan', 'lysa', 'ranged', 'longbow', 'demiHuman', {
     tier: 'boss', size: 1, moves: [
       move('Call the Grove', { kind: 'summon', heroId: 'entSapling', count: 2 }),
       move('Hail of Arrows', attack('range', 4, 3), bleed(1)), move('Snare', pin(1), guard(6)),
@@ -228,21 +247,30 @@ export const REGIONAL_UNIT_IDS = [
   { tank: ['royalGuard'], fighter: ['duneSpearman'], assassin: ['desertBlade', 'sandStriderRider'], ranged: ['sandArcher', 'princesMarksman'], mage: ['sunMage'], support: ['sunPriest'] },
   { tank: ['moonKnight', 'sunKnight'], fighter: ['drakeSquire'], assassin: ['wyvernRider'], ranged: ['drakeArcher'], mage: ['eclipseMage'], support: ['dragonTamer'] },
   { tank: ['hornedSentinel'], fighter: ['wingedLancer'], assassin: ['angelAssassin'], ranged: ['wingedArcher'], mage: ['angelMage', 'apollyonSeraph'], support: ['angelArcher'] },
-] as const satisfies readonly Readonly<Record<HeroArchetype, readonly string[]>>[];
+] as const satisfies readonly Readonly<Record<Exclude<HeroArchetype, 'sniper'>, readonly string[]>>[];
 
 type Attack = Extract<HeroEffect, { kind: 'attack' }>;
 
-const weaponize = (effect: Attack, weapon: HeroWeapon): Attack => {
+const weaponize = (effect: Attack, weapon: HeroWeapon, pellets = false): Attack => {
   if (effect.type === 'melee' && (weapon === 'sharp' || weapon === 'blunt')) return { ...effect, weapon };
   if (effect.type !== 'range') return effect;
   switch (weapon) {
     case 'thrown': return { ...effect, maxRange: 2 };
     case 'crossbow': return { ...effect, amount: Math.round(effect.amount * 1.5), hits: 1, maxRange: 2 };
     case 'longbow': return { ...effect, amount: Math.round(effect.amount * 0.75), hits: Math.min(3, Math.max(2, effect.hits)), longshot: true };
-    case 'gun': return { ...effect, amount: effect.amount * 2, hits: 1, maxRange: 3, weapon, longshot: true };
+    case 'gun': return { ...effect, amount: effect.amount * (pellets ? 1 : 2), hits: pellets ? effect.hits : 1, maxRange: 3, weapon, longshot: true };
     default: return effect;
   }
 };
+
+const withWeapon = (item: HeroMove, weapon: HeroWeapon): HeroMove => ({
+  ...item, effects: item.effects.map(effect => effect.kind === 'attack'
+    ? weaponize(effect, weapon, item.name === DWARF_CANNON_GRAPESHOT)
+    : effect),
+});
+
+/** Maintain the same gun damage, traits, and two-beat rotation on old Story replays. */
+export const LEGACY_DWARF_CANNON_MOVES = [cannonFire(1), reloadCannon].map(item => withWeapon(item, 'gun'));
 
 export function buildRegionalUnits(
   base: Readonly<Record<(typeof REGIONAL_VARIANTS)[RegionalVariantId][1], HeroDef>>,
@@ -255,9 +283,7 @@ export function buildRegionalUnits(
     const sourceMoves = id === 'previousLordOfWrath'
       ? [...def.moves, move('Wrath Unbound', wrath(3), attack('melee', 14), bleed(2))]
       : def.moves;
-    definitions[id] = { ...def, moves: sourceMoves.map(item => ({
-      ...item, effects: item.effects.map(effect => effect.kind === 'attack' ? weaponize(effect, weapon) : effect),
-    })) };
+    definitions[id] = { ...def, moves: sourceMoves.map(item => withWeapon(item, weapon)) };
   }
   return definitions;
 }

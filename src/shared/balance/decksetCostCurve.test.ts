@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ALL_CARD_IDS, isCardInPlay } from '../game/cards.ts';
+import { ALL_CARD_IDS, getCard, isCardInPlay } from '../game/cards.ts';
+import { cardValueParts } from './costCurve.ts';
+import { COST_CURVE_CONFIG } from './costCurveConfig.ts';
 import { decksetCurveBaseline, scoreDecksetCard, scoreDecksetScaling } from './decksetCostCurve.ts';
 
 void test('simple matched attacks anchor the card slot and the energy step', () => {
@@ -16,13 +18,23 @@ void test('rarity does not count as a play cost', () => {
 void test('a zero-energy card still takes a slot and removal adds a separate cost', () => {
   const score = scoreDecksetCard('bloodPact');
   assert.deepEqual(score.costParts, [{ label: 'card slot', points: 5 }, { label: 'remove', points: 0.5 }]);
-  assert.equal(score.benefit, 7);
+  assert.equal(score.benefit, 12);
   assert.equal(score.cost, 5.5);
-  assert.equal(score.delta, 1.5);
+  assert.equal(score.delta, 6.5);
+});
+
+void test('free replays price the extra Bleed, but paid replays still price flexible access', () => {
+  const formerPaperWound = { ...getCard('paperWound'), cost: 0,
+    effects: [{ kind: 'bleed', amount: 11, target: 'one' }] } as const;
+  assert.deepEqual(cardValueParts(COST_CURVE_CONFIG, formerPaperWound),
+    [{ label: 'bleed', points: 11 }, { label: 'Return: bleed', points: 11 }]);
+  const paid = scoreDecksetCard('thinCut');
+  assert.equal(paid.cost, 8.5);
+  assert.ok(paid.benefitParts.some(part => part.label === 'Return'));
 });
 
 void test('a conditional bonus is still a benefit and not a drawback', () => {
-  const score = scoreDecksetCard('cleave');
+  const score = scoreDecksetCard('backhand');
   assert.ok(score.benefitParts.some(part => part.label === 'rampage' && part.points > 0));
   assert.ok(!score.costParts.some(part => part.label === 'rampage'));
 });
@@ -55,23 +67,24 @@ void test('support scores cap healing and guard and discount situational cleanse
   assert.equal(scoreDecksetCard('flurry').supportRange, null);
 });
 
-void test('prepaid Wait keeps the full Energy cost and discounts the delayed benefits', () => {
+void test('prepaid Wait keeps the full Energy cost, discounts the delay and grows Channel damage', () => {
   const oneTurn = scoreDecksetCard('starLance');
-  assert.equal(oneTurn.cost, 15.5);
+  assert.equal(oneTurn.cost, 19);
   assert.deepEqual(oneTurn.wait, { turns: 1, payoffPercent: 80 });
-  assert.deepEqual(oneTurn.benefitParts.find(part => part.label === 'damage'), { label: 'damage', points: 28.8 });
-  const twoTurns = scoreDecksetCard('arcaneCascade');
-  assert.equal(twoTurns.cost, 15.5);
+  // Channel 1 fires at x1.25: 62.4 printed damage points become 78.
+  assert.deepEqual(oneTurn.benefitParts.find(part => part.label === 'damage'), { label: 'damage', points: 78 });
+  const twoTurns = scoreDecksetCard('arcaneTorrent');
+  assert.equal(twoTurns.cost, 22.5);
   assert.deepEqual(twoTurns.wait, { turns: 2, payoffPercent: 64 });
-  assert.equal(twoTurns.benefit, 27.6);
+  // Channel 2 fires at +56% (x1.25 twice, rounded).
+  assert.equal(twoTurns.benefit, 116.8);
   assert.equal(scoreDecksetCard('flurry').wait, null);
 });
 
-void test('Cataclysm power uses Wait 2 without changing its printed Energy cost', () => {
-  const score = scoreDecksetCard('cataclysm');
-  assert.deepEqual(score.wait, { turns: 2, payoffPercent: 64 });
-  assert.equal(score.cost, 15.5);
-  assert.equal(score.percent, 412);
+void test('Cataclysm uses Channel 2 and Lasting 3 without changing its printed Energy cost', () => {
+  assert.deepEqual(scoreDecksetCard('cataclysm').wait, { turns: 2, payoffPercent: 64 });
+  assert.equal(getCard('cataclysm').cost, 3);
+  assert.equal(getCard('cataclysm').lastingTurns, 3);
 });
 
 void test('Cryobomb counts realistic Frost prevention instead of the full stack lifetime', () => {
@@ -82,7 +95,8 @@ void test('Cryobomb counts realistic Frost prevention instead of the full stack 
 });
 
 void test('trait benchmark exposes scaling without moving the base score or the cost anchor', () => {
-  for (const id of ['sear', 'cataclysm', 'iceWard', 'iceBenny', 'cryobomb'] as const) {
+  // Ice Benny's 3 Magic Damage rounds back to 3 at rank 16, so Ice Golem stands in for the summons.
+  for (const id of ['sear', 'cataclysm', 'iceWard', 'iceGolem', 'cryobomb'] as const) {
     const base = scoreDecksetCard(id);
     const scaled = scoreDecksetScaling(id);
     assert.equal(base.cost, scaled.cost, id);

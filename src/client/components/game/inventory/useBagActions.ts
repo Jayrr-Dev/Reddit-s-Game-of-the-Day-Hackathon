@@ -12,6 +12,7 @@ import {
   type BagCell,
   type BagLayout,
 } from '../../../../shared/game/bagLayout';
+import { backpackSlotsForBag } from '../../../../shared/game/capacityUpgrades';
 import { backpackStacks, stackKey, type InventoryOwner, type InventorySlot } from '../../../../shared/game/inventory';
 
 // --- TYPES ---
@@ -46,7 +47,8 @@ export const targetOf = (zone: string | null): BagTarget | null => {
 export function useBagActions(owner: InventoryOwner, { layout, onLayout, onTrash }: BagHandlers) {
   const stacks = backpackStacks(owner);
   const keys = stacks.map(stackKey);
-  const bag = arrangeBag(layout, keys);
+  const capacity = backpackSlotsForBag(owner.bag);
+  const bag = arrangeBag(layout, keys, capacity);
   const [selectedKey, setSelectedKey] = useState<string | undefined>();
   const [notice, setNotice] = useState('');
   const stackOf = (key: string | null | undefined) => stacks.find((stack) => stackKey(stack) === key);
@@ -90,6 +92,7 @@ export function useBagActions(owner: InventoryOwner, { layout, onLayout, onTrash
 
   return {
     bag,
+    capacity,
     stacks,
     selected,
     notice,
@@ -100,6 +103,6 @@ export function useBagActions(owner: InventoryOwner, { layout, onLayout, onTrash
     /** Packs the backpack in list order: consumables, then jewelry. */
     sort: () => onLayout(sortBackpack(bag, keys)),
     /** Returns every stack from the belt and spreads the backpack back to its default order. */
-    clear: () => onLayout(arrangeBag(undefined, keys)),
+    clear: () => onLayout(arrangeBag(undefined, keys, capacity)),
   };
 }

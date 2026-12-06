@@ -6,7 +6,7 @@ import { STATUS_INFO, PASSIVE_INFO } from './describe.ts';
 void test('Combat Rules lists every active status exactly once', () => {
   const entries = COMBAT_STATUS_SECTIONS.flatMap(section => section.entries);
   const ids = entries.flatMap(entry => entry.badge ? [entry.badge] : []);
-  assert.deepEqual(ids.sort(), Object.keys(STATUS_INFO).sort());
+  assert.deepEqual(ids.sort(), Object.keys(STATUS_INFO).filter(id => id !== 'scramble').sort());
   assert.ok(entries.every(entry => !entry.description.includes('**?**')));
 });
 

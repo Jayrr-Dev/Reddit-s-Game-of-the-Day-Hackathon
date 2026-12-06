@@ -10,14 +10,18 @@
 
 import {
   CLEANSE_INFO,
+  ACCELERATE_INFO,
   DISPEL_INFO,
   DISPLACEMENT_INFO,
+  SHUFFLE_INFO,
+  SHUFFLE_ALL_INFO,
   DISRUPT_INFO,
   PULL_INFO,
   KNOCKBACK_INFO,
   PUSH_INFO,
   HOMING_INFO,
   HEAL_INFO,
+  DRAW_INFO,
   IMBUE_INFO,
   KEYWORD_INFO,
   OUT_OF_RANGE_INFO,
@@ -47,7 +51,7 @@ const byLabel = <K extends string>(
 
 // --- MOVEMENT TERMS ---
 /**
- * Charge and Back Step read white with the Movement card type's foot
+ * Charge and Backstep read white with the Movement card type's foot
  * icon, so they read as movements. Listed after the keywords so they
  * win over the Charge keyword's own look.
  */
@@ -71,19 +75,29 @@ const GLOSSARY_LOOK: ReadonlyMap<string, Look> = new Map([
   [IMBUE_INFO.label, { glyph: 'cards', toneClass: 'text-imbue' }],
   [CLEANSE_INFO.label, INTENT_LOOK.cleanse],
   [DISPEL_INFO.label, INTENT_LOOK.dispel],
+  [ACCELERATE_INFO.label, { glyph: 'hourglass', toneClass: 'text-magic' }],
   [DISRUPT_INFO.label, INTENT_LOOK.disrupt],
   [DISPLACEMENT_INFO.label, { glyph: 'march', toneClass: 'text-guard' }],
+  [SHUFFLE_ALL_INFO.label, { glyph: 'cardReturn', toneClass: 'text-hex' }],
+  [SHUFFLE_INFO.label, { glyph: 'cardReturn', toneClass: 'text-hex' }],
   [PULL_INFO.label, { glyph: 'march', toneClass: 'text-hex' }],
   [KNOCKBACK_INFO.label, { glyph: 'march', toneClass: 'text-guard' }],
   [PUSH_INFO.label, { glyph: 'march', toneClass: 'text-guard' }],
   [HOMING_INFO.label, { glyph: 'targeting', toneClass: 'text-magic' }],
   // Card types and movements tooltips mention.
+  ['Destroy', { glyph: 'rippedCard', toneClass: 'text-blood' }],
+  ['Stun', INTENT_LOOK.stun],
   ['Return', { glyph: 'cardReturn', toneClass: 'text-hex' }],
+  ['Repeat', { glyph: 'cardReturn', toneClass: 'text-hex' }],
+  ['Reload', { glyph: 'quiver', toneClass: 'text-range' }],
+  ['Consume', { glyph: 'heartbeat', toneClass: 'text-hex' }],
+  ['Repeat Cost', { glyph: 'cardReturn', toneClass: 'text-hex' }],
   ['Accuracy', { glyph: 'buffUp', toneClass: 'text-heal' }],
   ['Melee', INTENT_LOOK.attack],
   ['Range', INTENT_LOOK.range],
   ['Magic', INTENT_LOOK.magic],
   [HEAL_INFO.label, INTENT_LOOK.heal],
+  [DRAW_INFO.label, { glyph: 'cards', toneClass: 'text-ink' }],
   ['Healing', INTENT_LOOK.heal],
   ['healing', INTENT_LOOK.heal],
   // The rows: Frontline to Backline (Backline is Out of Range, faded).
@@ -94,7 +108,7 @@ const GLOSSARY_LOOK: ReadonlyMap<string, Look> = new Map([
   [IDEAL_RANGE_INFO.label, INTENT_LOOK.range],
   [OUT_OF_RANGE_INFO.label, OUT_OF_RANGE_LOOK],
   ['Charge', MOVEMENT_TERM_LOOK],
-  ['Back Step', MOVEMENT_TERM_LOOK],
+  ['Backstep', { glyph: 'backstepDown', toneClass: 'text-range' }],
   ['Affliction', AFFLICTION_TERM_LOOK],
   ['Afflictions', AFFLICTION_TERM_LOOK],
 ]);
@@ -116,6 +130,7 @@ export const leadingGlossaryLook = (line: string): Look | undefined =>
  */
 const VERB_TERMS: ReadonlySet<string> = new Set([
   'Use',
+  DRAW_INFO.label,
   'Move',
   'Hold',
   'Remove',

@@ -9,6 +9,7 @@
 import { memo, useEffect, useId, useRef, type CSSProperties } from 'react';
 import { playSound } from '../../../lib/gameAudio';
 import { effectTierOf, fireballScaleOf } from '../../../lib/effectScale';
+import { BarrelBlast } from './BattlefieldObjects';
 import { BurnEffect } from './BurnEffect';
 import { CombatFx } from './CombatFx';
 import './fire-crash.css';
@@ -55,11 +56,11 @@ const FireballArt = () => {
 };
 
 /** The vertically falling projectile, anchored to a target's feet. */
-export const FallingFireball = memo(function FallingFireball({ x, y, delay, duration, power, compact }: {
-  x: number; y: number; delay: number; duration: number; power: number; compact: boolean;
+export const FallingFireball = memo(function FallingFireball({ x, y, delay, duration, power, compact, scaleOverride }: {
+  x: number; y: number; delay: number; duration: number; power: number; compact: boolean; scaleOverride?: number;
 }) {
   return <span className="fire-crash-ball" data-compact-fire={compact || undefined} data-projectile-kind="fireball" data-fireball-tier={effectTierOf(power)} data-fireball-power={power} style={{
-    '--fireball-scale': fireballScaleOf(power),
+    '--fireball-scale': scaleOverride ?? fireballScaleOf(power),
     '--fireball-travel': Math.max(74, y - 90) + 'px',
     left: x, top: y, animationDuration: duration + 'ms', animationDelay: delay + 'ms',
   } as CSSProperties}><FireballArt /></span>;
@@ -71,14 +72,16 @@ export const GroundFire = memo(({ stacks = 5, compact = false }: { stacks?: numb
 ));
 
 /** The crater and flames begin at impact, after the projectile lands. */
-export const FireCrash = memo(function FireCrash({ stacks = 5, damage, compact = false }: { stacks?: number; damage: number; compact?: boolean }) {
+export const FireCrash = memo(function FireCrash({ stacks = 5, damage, compact = false, barrel = false }: { stacks?: number; damage: number; compact?: boolean; barrel?: boolean }) {
   const played = useRef(false);
   // Start on the actual impact even if CSS animation events are disabled.
   useEffect(() => {
     if (played.current) return;
     played.current = true;
     playSound('meteorExplosion', 1, compact ? .86 : 1);
-  }, [compact]);
+    // FIREBALL: the exploding barrel's boom on top of the meteor crash.
+    if (barrel) playSound('barrelExplosion', 1, .9);
+  }, [compact, barrel]);
   return <span className="fire-crash">
     {compact ? <span className="fire-crash-compact-ring" /> : <span className="absolute left-1/2 top-1/2 w-[142%] -translate-1/2">
       <CombatFx kind="ground-slam" />
@@ -86,5 +89,6 @@ export const FireCrash = memo(function FireCrash({ stacks = 5, damage, compact =
     <span className="fire-crash-burst" data-fire-crash-burst
       style={{ '--meteor-burst-scale': .72 + .18 * effectTierOf(Math.max(stacks, damage)) } as CSSProperties} />
     <GroundFire stacks={stacks} compact={compact} />
+    {barrel && <span className="fire-crash-barrel"><BarrelBlast uid={-1} /></span>}
   </span>;
 });

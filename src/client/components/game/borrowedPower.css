@@ -10,3 +10,70 @@
 .borrowed-option > small { color:#efb1a3; font-size:11px; }
 .borrowed-power-buff { display:inline-flex; flex:none; align-items:center; justify-content:center; gap:2px; min-width:25px; min-height:24px; margin-inline-end:3px; padding-inline:4px; color:#fce095; background:#31203e; border:1px solid #9269b6; border-radius:5px; font-size:10px; }
 .borrowed-power-buff:focus-visible { outline:2px solid #fce095; }
+
+/* THREE-CARD BORROWED POWER DRAFT */
+.borrowed-power-view.results-layout { gap:clamp(.55rem,2.1vh,1.1rem); padding-inline:clamp(.42rem,2.3vw,1.4rem); }
+.borrowed-power-view > header > p { margin:.28rem 0 0; }
+.borrowed-power-cards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
+  width:min(100%,40rem); gap:clamp(.32rem,1.7vw,.85rem); align-items:stretch; }
+.borrowed-power-card { --frame-color:#ac9570; --edge-style:solid; --tier:#e5c6a0;
+  position:relative; isolation:isolate; min-width:0; display:flex; flex-direction:column; align-items:stretch;
+  border:1px var(--edge-style) var(--frame-color); border-radius:.5rem .5rem .25rem .25rem;
+  padding:.24rem; text-align:center; color:#f5e4c8; background:linear-gradient(#201921,#2d201b);
+  box-shadow:inset 0 0 0 1px #211714,0 4px 12px #0c090b66; cursor:pointer; }
+.borrowed-power-card[data-frame=assault] { --frame-color:#bc7d58; border-radius:.18rem .18rem .48rem .48rem; }
+.borrowed-power-card[data-frame=vitality] { --frame-color:#caa076; border-radius:.8rem .8rem .4rem .4rem; }
+.borrowed-power-card[data-frame=arcana] { --frame-color:#ac96d5; border-radius:.65rem .18rem .65rem .18rem; }
+.borrowed-power-card[data-frame=defense] { --frame-color:#91b8c6; border-radius:.24rem .24rem .85rem .85rem; }
+.borrowed-power-card[data-frame=tactics] { --frame-color:#86b8a8; border-radius:.25rem; }
+.borrowed-power-card[data-frame=imbue] { --frame-color:#cead67; --edge-style:double; border-width:3px; padding:calc(.24rem - 2px); }
+.borrowed-power-card[data-frame=curse] { --frame-color:#d197a8; border-style:dashed; }
+.borrowed-power-card[data-power-rarity=uncommon] { --tier:#a9d59f; }
+.borrowed-power-card[data-power-rarity=rare] { --tier:#b7cfff; }
+.borrowed-power-card[data-power-rarity=legendary] { --tier:#ffdc91; }
+.borrowed-power-card:hover { background:#3b2b26; }
+.borrowed-power-card[aria-pressed=true] { outline:2px solid #ffd88a; outline-offset:2px; background:#483126; }
+.borrowed-power-card:focus-visible { outline:2px dashed #ffdf9b; outline-offset:2px; }
+.borrowed-power-card-top { padding:.29rem .1rem; color:var(--tier); text-transform:capitalize;
+  overflow-wrap:anywhere; font-size:clamp(.63rem,1.8vw,.77rem); font-weight:750; letter-spacing:.035em; }
+.borrowed-power-art { display:block; width:100%; height:clamp(3.8rem,26vh,9rem); overflow:hidden;
+  border:1px solid color-mix(in srgb,var(--frame-color),transparent 38%); border-radius:inherit; background:#1a151a; }
+.borrowed-power-copy { display:flex; flex-direction:column; align-items:center; flex:1; gap:.2rem; padding:.28rem .16rem .38rem; }
+.borrowed-power-copy > span { font-size:clamp(.55rem,1.65vw,.67rem); font-weight:730; color:var(--frame-color);
+  letter-spacing:.07em; text-transform:uppercase; }
+.borrowed-power-copy > strong { color:#fff0ca; font:750 clamp(.72rem,2.15vw,.99rem)/1.18 var(--font-display);
+  text-wrap:pretty; overflow-wrap:anywhere; }
+.borrowed-power-copy > small { margin-top:auto; padding-top:.25rem; color:#ffc5b7; font-size:clamp(.62rem,1.75vw,.77rem); line-height:1.2; }
+@media(max-width:400px) {
+  .borrowed-power-card { padding:.17rem; }
+  .borrowed-power-card[data-frame=imbue] { padding:calc(.17rem - 2px); }
+  .borrowed-power-art { height:clamp(3.4rem,22vw,5.5rem); }
+}
+
+/* RARITY SHIMMER: Uncommon and rarer cards carry a slow light sweep that
+   brightens with the tier; Common stays plain. Screen blending keeps it a
+   glint over the art instead of a wash. */
+.borrowed-power-card:is([data-power-rarity=uncommon],[data-power-rarity=rare],[data-power-rarity=legendary])::after {
+  content:''; position:absolute; inset:0; z-index:2; border-radius:inherit; pointer-events:none;
+  background:linear-gradient(110deg,transparent 38%,color-mix(in srgb,var(--tier) var(--shimmer-strength),transparent) 50%,transparent 62%);
+  background-size:300% 100%; background-position:100% 0; background-repeat:no-repeat; mix-blend-mode:screen;
+  animation:borrowed-power-shimmer var(--shimmer-speed) ease-in-out infinite;
+}
+.borrowed-power-card[data-power-rarity=uncommon] { --shimmer-strength:22%; --shimmer-speed:4.2s; }
+.borrowed-power-card[data-power-rarity=rare] { --shimmer-strength:38%; --shimmer-speed:3.2s;
+  box-shadow:inset 0 0 0 1px #211714,0 0 10px color-mix(in srgb,var(--tier) 30%,transparent),0 4px 12px #0c090b66; }
+.borrowed-power-card[data-power-rarity=legendary] { --shimmer-strength:58%; --shimmer-speed:2.4s;
+  box-shadow:inset 0 0 0 1px #211714,0 0 16px color-mix(in srgb,var(--tier) 45%,transparent),0 4px 12px #0c090b66; }
+@keyframes borrowed-power-shimmer { to { background-position:0% 0; } }
+@media (prefers-reduced-motion: reduce) { .borrowed-power-card::after { animation:none; opacity:0; } }
+
+/* TAKE BURST: the chosen card swells and flashes in its tier colour as the
+   villain absorbs it; the others dim. Lasts TAKE_BURST_MS. */
+.borrowed-power-card[data-taking] { animation:borrowed-power-take 650ms ease-out both; z-index:1; }
+.borrowed-power-card:disabled { opacity:.45; transition:opacity .3s ease; cursor:default; }
+@keyframes borrowed-power-take {
+  0% { transform:scale(1); filter:brightness(1); box-shadow:0 0 0 0 var(--tier); }
+  35% { transform:scale(1.07); filter:brightness(1.6); box-shadow:0 0 28px 8px var(--tier); }
+  100% { transform:scale(.92); filter:brightness(1.15); opacity:.2; box-shadow:0 0 40px 14px transparent; }
+}
+@media (prefers-reduced-motion: reduce) { .borrowed-power-card[data-taking] { animation:none; } }

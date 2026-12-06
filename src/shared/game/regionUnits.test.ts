@@ -1,3 +1,4 @@
+import { describeHeroMoveList } from './describe.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createHeroUnit, endTurn, plannedHeroMove, startCombat } from './combat.ts';
@@ -22,7 +23,7 @@ void test('all nine regional catalogs field six roles with usable hero definitio
     }
   }
   assert.equal(heroVisualTemplateOf('previousLordOfWrath'), 'pride');
-  assert.equal(createHeroUnit('hedgeWizard', 1, 1).maxHp, 16);
+  assert.equal(createHeroUnit('hedgeWizard', 1, 1).maxHp, 22);
 });
 
 void test('blunt spends extra Guard but does not multiply damage that overflows to HP', () => {
@@ -51,9 +52,29 @@ void test('guns bypass Guard and visibly alternate shots and reloads', () => {
   assert.equal(plannedHeroMove(reloaded.heroes[0]!, reloaded.heroes)?.move.name, 'Musket Fire');
 });
 
+void test('range intents distinguish arrows from bolts without changing shot ranges', () => {
+  for (const id of ['archer', 'lysa', 'cervielBow'] as const) {
+    const labels = describeHeroMoveList(id).flatMap(move => move.intents.filter(intent => intent.kind === 'range'));
+    assert.ok(labels.length > 0 && labels.every(intent => intent.label.startsWith('Arrow Damage ')), id);
+  }
+  for (const id of ['townCrossbowman', 'dwarfCrossbow', 'dwarfMusketeer', 'dwarfCannon', 'ballista'] as const) {
+    const labels = describeHeroMoveList(id, undefined, 4).flatMap(move => move.intents.filter(intent => intent.kind === 'range'));
+    assert.ok(labels.length > 0 && labels.every(intent => intent.label.startsWith('Bolt Damage ')), id);
+  }
+});
+
 void test('crossbows have one bolt and range 2, longbows fire volleys from horizon', () => {
   const crossbow = getCatalogHero('townCrossbowman').moves[0]!.effects[0]!;
   const longbow = getCatalogHero('elfArcher').moves[0]!.effects[0]!;
   assert.ok(crossbow.kind === 'attack' && crossbow.hits === 1 && crossbow.maxRange === 2);
   assert.ok(longbow.kind === 'attack' && longbow.hits === 3 && longbow.longshot);
+});
+
+void test('runs issued before the Gilded Lowlands band change keep the old unit stats', () => {
+  const hp = (id: HeroId, legacy: boolean) => createHeroUnit(id, 1, 1, false, false, false, legacy).maxHp;
+  assert.deepEqual(['squire', 'archer', 'shieldmaiden', 'holt', 'lysa', 'hedgeWizard'].map(id => hp(id as HeroId, true)), [14, 10, 18, 50, 46, 16]);
+  assert.deepEqual(['squire', 'archer', 'shieldmaiden', 'holt', 'lysa', 'hedgeWizard'].map(id => hp(id as HeroId, false)), [24, 14, 20, 78, 54, 22]);
+  // Variants built on the Squire inherit its HP, old and new; Town Crossbowman keeps 10 either way.
+  assert.deepEqual([hp('frostbornSpearman', true), hp('frostbornSpearman', false)], [14, 24]);
+  assert.deepEqual([hp('townCrossbowman', true), hp('townCrossbowman', false)], [10, 10]);
 });

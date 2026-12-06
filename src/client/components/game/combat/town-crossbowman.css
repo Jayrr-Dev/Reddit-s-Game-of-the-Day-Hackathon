@@ -1,0 +1,69 @@
+.town-crossbowman-sprite {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.town-crossbowman-idle {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+}
+
+.town-crossbowman-poses {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  height: 100%;
+  aspect-ratio: 296 / 392;
+  transform: translateX(-50%);
+  transform-origin: 50% 97%;
+  background: var(--crossbowman-atlas) 0% 0% / 400% 100% no-repeat;
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .town-crossbowman-sprite[data-firing] .town-crossbowman-idle {
+    visibility: hidden;
+  }
+
+  .town-crossbowman-sprite[data-firing] .town-crossbowman-poses {
+    visibility: visible;
+    animation:
+      town-crossbowman-frames var(--crossbowman-shot-time) steps(1, end) both,
+      town-crossbowman-recoil var(--crossbowman-shot-time) ease-out both;
+  }
+}
+
+/* The bolt is already spawned by combat at 57% of this timeline. */
+@keyframes town-crossbowman-frames {
+  0% { background-position-x: 0%; }
+  17% { background-position-x: calc(100% / 3); }
+  57% { background-position-x: calc(200% / 3); }
+  77% { background-position-x: 100%; }
+  97%, 100% { background-position-x: 0%; }
+}
+
+@keyframes town-crossbowman-recoil {
+  0%, 54%, 100% { transform: translateX(-50%); }
+  59% { transform: translateX(-50%) scaleY(.967); }
+  76% { transform: translateX(-50%); }
+}
+
+.town-crossbowman-face-box {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+}
+
+.town-crossbowman-face-box > div {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: min(100cqw, calc(100cqh * 337 / 469));
+  aspect-ratio: 337 / 469;
+  transform: translateX(-50%);
+}

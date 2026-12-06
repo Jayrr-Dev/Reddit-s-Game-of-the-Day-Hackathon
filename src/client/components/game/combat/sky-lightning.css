@@ -33,6 +33,7 @@
   opacity: .62;
 }
 .sky-lightning-strike[data-shock-tier="3"] { animation-duration: 800ms; }
+.sky-lightning-strike[data-lightning-application] { animation-duration: 220ms; }
 @keyframes sky-lightning-flash {
   0%, 10%, 28% { opacity: 1; }
   15% { opacity: .32; }

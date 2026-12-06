@@ -1,3 +1,4 @@
+import { armorOf, momentumMultiplierOf } from '../../../shared/game/combatant';
 // ===================================================================
 // STATUS ROW
 // A boss's passives (gold), then Guard and any active statuses on a
@@ -7,6 +8,7 @@
 // still collapse into +N if their corner HUD runs out of space.
 // ===================================================================
 
+import { useHexClimb } from '../../lib/hexClimb';
 import {
   useCallback,
   useEffect,
@@ -19,6 +21,8 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { empowerPercent } from '../../../shared/game/rules';
+import { equipmentValue } from '../../../shared/game/equipmentCatalog';
 import {
   tierNumeral,
   sharpshooterLines,
@@ -31,7 +35,9 @@ import {
 } from '../../../shared/game/describe';
 import {
   incomingAfflictionDamage,
-  bleedBiteOf,
+  bleedBonusDamage,
+  frostShatterDamage,
+  frostDamageReceivedPercent,
   hexBurstDamage,
   tierCut,
   protectionCut,
@@ -44,6 +50,7 @@ import {
   STATUS_IS_AFFLICTION,
 } from '../../../shared/game/rules';
 import { aloftDistance } from '../../../shared/game/battlefield';
+import { nextHellsDomainBurn } from '../../../shared/game/kemor';
 import type {
   Combatant,
   HeroUnit,
@@ -67,7 +74,7 @@ import { gainedStatusIds } from '../../lib/statusArrivals';
 import { useShockSplash } from '../../hooks/useShockSplash';
 import { Chip, type ChipProps } from '../ui/Chip';
 import { Glyph } from '../ui/Glyph';
-import { TintedText } from '../ui/RichText';
+import { TintedText, type BoostedNumber } from '../ui/RichText';
 import { Tooltip } from '../ui/Tooltip';
 import {
   SHOCK_SPLASH,
@@ -79,28 +86,29 @@ import { reflexDodgeOf } from '../../../shared/game/skills';
 
 // --- TYPES ---
 /** One status as a chip, with its tooltip text. */
-type TieredStatus = 'protection' | 'enfeeble' | 'instinct';
+type TieredStatus = 'protection' | 'enfeeble' | 'instinct' | 'empower';
 type StatusChip = Required<Pick<ChipProps, 'glyph' | 'text' | 'toneClass'>> &
   Pick<ChipProps, 'fill' | 'turnsLeft'> & {
     /** Shock's drop stage, drawn in place of its glyph. */
     shockCharge?: Charge;
     tier?: { kind: TieredStatus; rank: number };
     isDebuff?: boolean;
-    key: StatusId | PassiveId | 'guard' | 'disrupt';
+    key: StatusId | PassiveId | 'guard' | 'disrupt' | 'intercept' | 'summonTrigger' | 'taunt' | 'stun';
     title: string;
     description: string;
+    boostedNumber?: BoostedNumber | undefined;
   };
 
 // --- CONSTANTS ---
 const IMPORTANT_PLAYER_STATUSES: readonly StatusId[] = ['momentum', 'hex', 'poison', 'burn', 'bleed', 'shock'];
 /** These effects store duration as their value, rather than potency or stacks. */
 const TURN_VALUE_STATUSES: ReadonlySet<StatusId> = new Set([
-  'cloak', 'hitLimit', 'malaise', 'pin', 'scramble', 'sharpshooter', 'vex', 'weaken',
+  'cloak', 'hitLimit', 'malaise', 'pin', 'sharpshooter', 'vex', 'weaken',
 ]);
 const MAX_DRAWN_TURNS = 9;
-const EXTRA_PLAYER_STATUSES: readonly StatusId[] = ['pin', 'fatigue', 'fatigueAll', 'scramble'];
+const EXTRA_PLAYER_STATUSES: readonly StatusId[] = ['pin', 'fatigue', 'fatigueAll', 'strained'];
 const isTieredStatus = (id: StatusId): id is TieredStatus =>
-  id === 'protection' || id === 'enfeeble' || id === 'instinct';
+  id === 'protection' || id === 'enfeeble' || id === 'instinct' || id === 'empower';
 /**
  * Left to right, grouped by what they do (Guard itself is drawn first):
  * defence, then attack, then magic, then debuffs.
@@ -114,7 +122,7 @@ const STATUS_ORDER: readonly StatusId[] = [
   'protection',
   'reflect',
   'thorns',
-  'sear',
+  'retaliate',
   'reinforce',
   'brace',
   'cloak',
@@ -125,6 +133,7 @@ const STATUS_ORDER: readonly StatusId[] = [
   'sharpshooter',
   'berserker',
   'bane',
+  'empower',
   'momentum',
   'move',
   'rush',
@@ -154,33 +163,68 @@ const POPOVER_MIN_ROOM_ABOVE = 200;
  * What a chip says: its stacks, Horizon distance, or a status-specific value.
  */
 const chipText = (id: StatusId, value: number): string => {
-  if (id === 'momentum') return '';
   if (id === 'protection' && value === DIVINE_PROTECTION_TIER) return 'VI';
   if (isTieredStatus(id)) return tierNumeral(value);
   return String(value);
 };
 
 /** A boss's passives as gold chips (always on, so they come first). */
-const passiveChipsOf = (passives: readonly PassiveId[]): StatusChip[] =>
+const passiveChipsOf = (passives: readonly PassiveId[], combatant: HeroUnit): StatusChip[] =>
   passives.map((id) => ({
     key: id,
     ...PASSIVE_LOOK[id],
+    text: id === 'hellsDomain' ? String(nextHellsDomainBurn(combatant.hellsDomainBurn)) : PASSIVE_LOOK[id].text,
     fill: toneVarOf(PASSIVE_LOOK[id]),
     title: PASSIVE_INFO[id].label,
     description: PASSIVE_INFO[id].description,
   }));
 
 /** Preview the existing stacks, before another application adds to them. */
-const hexChipOf = (hex: number, target: Combatant, source?: Combatant): Partial<StatusChip> => ({
-  text: String(hex),
-  description: `${STATUS_INFO.hex.description}\nCurrent burst: **${hexBurstDamage(target, hex, source)} damage**.`,
-});
+const afflictionDamageLine = (source: Combatant | undefined, lineIndex: number, damageOf: (source?: Combatant) => number) => {
+  const damage = damageOf(source);
+  const boostedNumber = source && empowerPercent(source.statuses.empower) > 0 &&
+    damage > damageOf({ ...source, statuses: { ...source.statuses, empower: 0 } })
+    ? { lineIndex, value: damage } : undefined;
+  return { damage, boostedNumber };
+};
 
-/** Active Shock is always primed. Show the damage the next attack will trigger. */
-const shockChipOf = (combatant: Combatant, source?: Combatant): Partial<StatusChip> => ({
-  shockCharge: SHOCK_PRIMED,
-  description: `Next attack: ${incomingAfflictionDamage(combatant, combatant.statuses.shock * SHOCK_BURST_FACTOR, source)} Shock damage. Halves after bursting.`,
-});
+/** Live damage previews use the same damage functions as combat. */
+const afflictionChipOf = (id: StatusId, stacks: number, target: Combatant, source: Combatant | undefined, isPlayer: boolean): Partial<StatusChip> => {
+  const incoming = (amount: number, lineIndex = 0) =>
+    afflictionDamageLine(source, lineIndex, from => incomingAfflictionDamage(target, amount, from));
+  switch (id) {
+    case 'hex': {
+      const { damage, boostedNumber } = afflictionDamageLine(source, 2, from => hexBurstDamage(target, stacks, from));
+      return { text: String(stacks), description: `${STATUS_INFO.hex.description}\nCurrent burst: ${damage} damage.`, boostedNumber };
+    }
+    case 'shock': {
+      const { damage, boostedNumber } = incoming(stacks * SHOCK_BURST_FACTOR);
+      return { shockCharge: SHOCK_PRIMED, description: `Burst: ${damage} damage\n${target.shockHits ?? 0}/3 hits or Shock applied this turn\nOn burst, removes half its stacks\nOn burst, sets off all other Shocks`, boostedNumber };
+    }
+    case 'frost': {
+      const { damage, boostedNumber } = afflictionDamageLine(source, 3, from => frostShatterDamage(stacks, from));
+      const current = target.legacyFrostPenalty ? 'Deal ' + stacks + ' less damage per hit.'
+        : 'Take ' + frostDamageReceivedPercent(target) + '% more damage.';
+      return { description: current + '\n' + (isPlayer ? 'Lose **1** stack after each action you take.' : 'Lose **1** stack after your actions or its own.') + '\nKnockback shatters all stacks.\nShatter per Knockback: ' + damage + ' damage.', boostedNumber };
+    }
+    case 'burn': {
+      const { damage, boostedNumber } = incoming(stacks, 1);
+      return { description: burnDescription(damage, !isPlayer), boostedNumber };
+    }
+    case 'poison': {
+      const { damage, boostedNumber } = incoming(stacks);
+      return { description: `Deals ${damage} damage ${isPlayer ? 'at the start of your turn' : 'before each action'}, then loses 1 stack.`, boostedNumber };
+    }
+    case 'bleed': {
+      const { damage, boostedNumber } = afflictionDamageLine(source, 0, from => bleedBonusDamage(target, stacks, from));
+      const legacy = target.legacyPerHitBleed || source?.legacyPerHitBleed;
+      return { description: legacy
+        ? `Deal ${damage} bonus damage per landed Melee or Range hit after the attack, then lose 1 stack.`
+        : `Each Physical Attack that lands deals ${damage} bonus damage\nThen Bleed loses 1 stack`, boostedNumber };
+    }
+    default: return {};
+  }
+};
 
 /** Only the next-action share of a stacked attack buff belongs over the hand. */
 const oneUseAmount = (id: StatusId, total: number, buffs: readonly TimedBuff[]) => {
@@ -277,7 +321,8 @@ const statusChipsOf = (
     ? [...IMPORTANT_PLAYER_STATUSES, ...STATUS_ORDER.filter(id => !IMPORTANT_PLAYER_STATUSES.includes(id)), ...EXTRA_PLAYER_STATUSES]
     : STATUS_ORDER;
   const statuses = order.flatMap((id): StatusChip[] => {
-    const total = combatant.statuses[id] + (id === 'wrath' ? combatant.fieldWrath ?? 0 : 0);
+    const fatigueNow = id === 'fatigue' ? combatant.fatigueDrawLoss ?? 0 : 0;
+    const total = (id === 'armor' ? armorOf(combatant) : combatant.statuses[id]) + (id === 'wrath' ? (combatant.fieldWrath ?? 0) + equipmentValue(combatant.equipment, 'passiveWrath') : fatigueNow);
     if (!total) return [];
     const handModifier = id === 'momentum' || id === 'sharpshooter' ||
       id === 'weaken' || id === 'reflex' || isTieredStatus(id);
@@ -287,7 +332,8 @@ const statusChipsOf = (
     const horizon = id === 'aloft' ? aloftDistance(total, approach) : 0;
     const timedTurns = id === 'protection' ? combatant.cardProtectionTurns ?? 0
       : id === 'enfeeble' ? combatant.enfeebleTurns ?? 0
-      : id === 'instinct' ? combatant.instinctTurns ?? 0 : 0;
+      : id === 'instinct' ? combatant.instinctTurns ?? 0
+      : id === 'empower' ? combatant.empowerTurns ?? 0 : 0;
     // TURNS LEFT: timed tiers count down; untimed Protection and Reflex show one turn.
     const remainingThisTurn = owner === 'player'
       && timedBuffs.filter(buff => buff.buff === id && buff.duration === 'turn').reduce((sum, buff) => sum + buff.amount, 0) === total;
@@ -303,23 +349,32 @@ const statusChipsOf = (
       isDebuff: STATUS_IS_AFFLICTION[id],
       ...STATUS_LOOK[id],
       text: id === 'aloft' ? String(horizon) : id === 'reflex' ? `+${Math.round(reflexDodgeOf(combatant) * 100)}%`
+        : id === 'empower' ? `+${empowerPercent(amount)}%`
         : owner === 'player' && (id === 'weaken' || isTieredStatus(id))
         ? `${id === 'instinct' ? '+' : '-'}${Math.round(100 * (id === 'weaken' ? 1 - WEAKEN_DAMAGE_FACTOR : id === 'protection' ? protectionCut(amount) : tierCut(amount)))}%`
+        : id === 'momentum' ? 'x' + Math.round(momentumMultiplierOf(combatant) * 100) / 100
         : TURN_VALUE_STATUSES.has(id) && id !== 'vex' ? '' : chipText(id, amount),
       title: id === 'aloft' ? 'Horizon ' + horizon : id === 'sharpshooter' ? 'Attack Bonus'
-        : stacked?.label ?? STATUS_INFO[id].label,
+        : id === 'momentum' && combatant.stackedMomentum === 2 ? 'Momentum 2' : stacked?.label ?? STATUS_INFO[id].label,
       description: id === 'aloft' ? 'Aloft. Pull ' + horizon + ' to bring it down.\n' + STATUS_INFO.aloft.description.split('\n').slice(2).join('\n') : id === 'sharpshooter' ? sharpshooterLines(total).join('\n')
+        : id === 'retaliate' && combatant.retaliateModifiers?.length
+          ? [STATUS_INFO.retaliate.description, ...combatant.retaliateModifiers.map(mod => {
+            const duration = mod.turnsLeft ?? (mod.untilNextTurn ? 1 : undefined);
+            const count = duration ? ` (${duration} ${duration === 1 ? 'turn' : 'turns'} left)` : '';
+            return `${mod.amount} ${mod.affliction ? STATUS_INFO[mod.affliction].label + ' instead of damage' : 'damage'}${count}.`;
+          })].join('\n')
         : stacked ? stacked.description
+        : id === 'fatigue' && fatigueNow > 0
+          ? `Reduce card draw by ${fatigueNow} this turn.${total > fatigueNow ? ` Draw ${total - fatigueNow} fewer cards next turn.` : ''}`
+        : id === 'strained' && combatant.strainedTurns !== undefined
+          ? `Gain ${total} less Energy until ${combatant.strainedTurns === 0 ? 'the end of this turn' : `the end of the next ${combatant.strainedTurns} ${combatant.strainedTurns === 1 ? 'turn' : 'turns'}`}.`
         : id === 'malaise'
           ? `Cannot use Buff cards or buff moves for ${total} more ${total === 1 ? 'turn' : 'turns'}.`
           : id === 'cloak'
           ? untargetableDescription(total)
-          : [STATUS_INFO[id].description, !handModifier && owner === 'player' && once === total ? 'Expires after your next card.' : id === 'momentum' ? '' : durationText].filter(Boolean).join('\n'),
-      ...(id === 'hex' ? hexChipOf(total, combatant, source) : {}),
-      ...(id === 'shock' ? shockChipOf(combatant, source) : {}),
-      ...(id === 'poison' ? {description: `Deals ${incomingAfflictionDamage(combatant, total, source)} damage ${owner === 'player' ? 'at the start of your turn' : 'before each action'}, then loses 1 stack.`} : {}),
-      ...(id === 'burn' ? {description: burnDescription(incomingAfflictionDamage(combatant, total, source), owner !== 'player')} : {}),
-      ...(id === 'bleed' ? {description: `Each landed Melee or Range hit adds ${incomingAfflictionDamage(combatant, bleedBiteOf(total), source)} Bleed damage. The total lands after the attack, then Bleed loses 1 stack.`} : {}),
+          : [id === 'momentum' && total >= 2 ? (combatant.stackedMomentum === 2
+            ? 'Your next **Melee** card this turn deals **+75%**.' : 'Your next **Melee** card this turn deals at least double damage.') : STATUS_INFO[id].description, !handModifier && owner === 'player' && once === total ? 'Expires after your next card.' : id === 'momentum' ? '' : durationText].filter(Boolean).join('\n'),
+      ...afflictionChipOf(id, total, combatant, source, owner === 'player'),
     }];
   });
   const splash =
@@ -348,7 +403,7 @@ const PlayerStatusIcon = ({ chip, overflow }: {
     style={chip.fill ? { color: chip.fill } : undefined}>
     <span className="player-aura-art">
       {chipIconOf(chip) ?? <Glyph name={chip.glyph} className="size-full" />}
-      {(overflow !== undefined || /^\d+$/.test(chip.text ?? '')) &&
+      {(overflow !== undefined || /^(\d+|x[\d.]+)$/.test(chip.text ?? '')) &&
         <span className="player-aura-count" aria-hidden="true"><span className="num-center">{overflow === undefined ? chip.text : '+' + overflow}</span></span>}
     </span>
     {chip.turnsLeft !== undefined && <StatusTurnPips turns={chip.turnsLeft} />}
@@ -358,7 +413,8 @@ const PlayerStatusIcon = ({ chip, overflow }: {
 const StatusChipView = ({ chip, pending }: { chip: StatusChip; pending: boolean }) => (
   <Tooltip opensOn="click" content={{
     title: chip.title,
-    description: [chip.description, chip.key !== 'hex' && chip.text ? `Current: **${chip.text}**.` : '']
+    boostedNumber: chip.boostedNumber,
+    description: [chip.description, chip.key !== 'hex' && chip.key !== 'strained' && chip.text ? `Current: **${chip.text}**.` : '']
       .filter(Boolean).join('\n'),
   }}>
     <button type="button" className="player-aura-button" data-player-status={chip.key}
@@ -473,9 +529,9 @@ const ENEMY_STATUS_COLUMNS = 6;
 const ENEMY_TILE_POPOVER_GAP = 22;
 
 /** An enemy's small status tile retains its full detail on click. */
-const EnemyStatusTile = ({ chip }: { chip: StatusChip }) => (
+export const EnemyStatusTile = ({ chip }: { chip: StatusChip }) => (
   <Tooltip opensOn="click" gap={ENEMY_TILE_POPOVER_GAP}
-    content={{title: chip.title, description: chip.description}}>
+    content={{title: chip.title, description: chip.description, boostedNumber: chip.boostedNumber}}>
     <button type="button" aria-label={(chip.key === 'aloft' ? chip.title : [chip.title, chip.text].join(' ').trim()) + (chip.turnsLeft !== undefined ? ', ' + chip.turnsLeft + (chip.turnsLeft === 1 ? ' turn left' : ' turns left') : '')}
       data-status={chip.key}
       className={`relative grid size-6 cursor-pointer place-items-center rounded-[3px] bg-surface-sunken ring-1 ring-edge focus-visible:outline-2 focus-visible:outline-accent ${chip.fill ? 'text-black' : chip.toneClass}`}
@@ -509,7 +565,7 @@ const disruptChipOf = (unit: HeroUnit): StatusChip[] => {
     isDebuff: true,
     text: String(amount),
     title: DISRUPT_INFO.label,
-    description: DISRUPT_INFO.description.replace(/[-\u2212]N/, `**-${amount}**`),
+    description: DISRUPT_INFO.description.replace('**N**', `**${amount}**`),
   }];
 };
 
@@ -523,10 +579,18 @@ export const EnemyStatuses = ({
   children: ReactNode;
 }) => {
   const splashed = useShockSplash(combatant);
+  // Doom's swarm climbs the Hex chip banshee by banshee (lib/hexClimb).
+  const climb = useHexClimb(combatant.uid);
+  const shownUnit = climb === undefined ? combatant : { ...combatant, statuses: { ...combatant.statuses, hex: climb } };
   const chips = [
-    ...passiveChipsOf(passives),
+    ...passiveChipsOf(passives, combatant),
     ...disruptChipOf(combatant),
-    ...statusChipsOf(combatant, splashed, undefined, [], source),
+    ...((combatant.stunTurns ?? 0) > 0 ? [{ key: 'stun' as const, ...INTENT_LOOK.stun, isDebuff: true,
+      text: String(combatant.stunTurns), title: `Stun ${combatant.stunTurns}`, description: 'Skips its next turn.' }] : []),
+    ...(combatant.summonTaunt ? [{ key: 'taunt' as const, glyph: 'taunt' as const, toneClass: 'text-hp',
+      text: String(combatant.summonTaunt.turns), title: 'Taunt', isDebuff: true,
+      description: 'Melee attacks target the summon that cast **Taunt**.' }] : []),
+    ...statusChipsOf(shownUnit, splashed, undefined, [], source),
   ];
   return <>
     <EnemyEffectGroup side="buffs" chips={chips.filter(chip => !chip.isDebuff)} />
@@ -615,15 +679,18 @@ const PlayerAuraRow = ({ chips, side, runBuff, arriving }: {
   </div>;
 };
 
-export const StatusRow = ({ combatant, timedBuffs, runBuff }: {
+export const StatusRow = ({ combatant, timedBuffs, runBuff, whiteoutPulse }: {
   combatant: Combatant;
   timedBuffs?: readonly TimedBuff[];
   runBuff?: ReactNode;
+  whiteoutPulse?: string | undefined;
 }) => {
   const splashed = useShockSplash(combatant);
   const chips = statusChipsOf(combatant, splashed, 'player', timedBuffs);
   const rowRef = useRef<HTMLDivElement>(null);
   const previous = useRef(combatant.statuses);
+  const lastWhiteoutPulse = useRef<string | undefined>(undefined);
+  const lastProtectionCasts = useRef(combatant.cardProtectionCasts ?? 0);
   const nextId = useRef(0);
   const [arrivalLayer, setArrivalLayer] = useState<{
     row: HTMLDivElement;
@@ -632,7 +699,12 @@ export const StatusRow = ({ combatant, timedBuffs, runBuff }: {
   } | null>(null);
 
   useLayoutEffect(() => {
-    const gained = new Set<StatusChip['key']>(gainedStatusIds(previous.current, combatant.statuses));
+    const pulsed = whiteoutPulse !== undefined && whiteoutPulse !== lastWhiteoutPulse.current && combatant.statuses.frost > 0;
+    if (pulsed || whiteoutPulse === undefined) lastWhiteoutPulse.current = whiteoutPulse;
+    const casts = combatant.cardProtectionCasts ?? 0;
+    const protectionCast = casts > lastProtectionCasts.current;
+    lastProtectionCasts.current = casts;
+    const gained = new Set<StatusChip['key']>(gainedStatusIds(previous.current, combatant.statuses, pulsed, protectionCast));
     previous.current = combatant.statuses;
     if (!gained.size) return;
     const fresh = chips.filter(chip => gained.has(chip.key))
@@ -641,7 +713,7 @@ export const StatusRow = ({ combatant, timedBuffs, runBuff }: {
     const table = row?.closest('.dueling-table');
     if (!row || !table || !fresh.length) return;
     setArrivalLayer(current => ({ row, table, tiles: [...(current?.tiles ?? []), ...fresh] }));
-  }, [chips, combatant.statuses]);
+  }, [chips, combatant.statuses, combatant.cardProtectionCasts, whiteoutPulse]);
 
   const finish = useCallback((id: number) => setArrivalLayer(current => {
     if (!current) return null;

@@ -6,7 +6,7 @@
 // Run `npm run images:placeholders` after adding or changing art.
 // ===================================================================
 
-import { readdir, writeFile } from 'node:fs/promises';
+import { readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
 
@@ -52,11 +52,45 @@ const makePlaceholder = async (file) => {
 };
 
 // --- MAIN ---
-const entries = [];
-for (const [stem, file] of pickOnePerStem(await listRasterFiles(ASSETS_DIR))) {
-  const { src, width, height } = await makePlaceholder(file);
-  entries.push(`  '${stem}': { src: '${src}', width: ${width}, height: ${height} },`);
+const [flag, only, ...extra] = process.argv.slice(2);
+if (flag && (flag !== '--only' || !only || extra.length || !/^[a-z0-9-]+$/.test(only))) {
+  throw new Error('Usage: node scripts/generate-image-placeholders.mjs [--only <stem>]');
 }
+const assets = pickOnePerStem(await listRasterFiles(ASSETS_DIR));
+const renderEntry = async (stem, file) => {
+  const { src, width, height } = await makePlaceholder(file);
+  return `  '${stem}': { src: '${src}', width: ${width}, height: ${height} },`;
+};
+
+// The single-slot path decodes one image instead of rebuilding the entire registry.
+if (only) {
+  const asset = assets.find(([stem]) => stem === only);
+  if (!asset) throw new Error('No image with stem ' + only);
+  const previous = await readFile(OUTPUT_FILE, 'utf8');
+  const lines = previous.split('\n');
+  const prefix = "  '" + only + "': ";
+  const index = lines.findIndex(line => line.startsWith(prefix));
+  if (index < 0) throw new Error('Missing placeholder: run npm run images:placeholders once first.');
+  const line = await renderEntry(...asset);
+  if (lines[index].trimEnd() !== line) {
+    lines[index] = lines[index].endsWith('\r') ? line + '\r' : line;
+    const temporary = OUTPUT_FILE + '.' + process.pid + '.tmp';
+    try {
+      await writeFile(temporary, lines.join('\n'), { flag: 'wx' });
+      await rename(temporary, OUTPUT_FILE);
+    } finally {
+      await rm(temporary, { force: true });
+    }
+  }
+  console.log('Checked placeholder for ' + only);
+  process.exit(0);
+}
+
+const entries = [];
+for (const [stem, file] of assets) {
+  entries.push(await renderEntry(stem, file));
+}
+
 
 const source = `// ===================================================================
 // IMAGE PLACEHOLDERS (GENERATED, DO NOT EDIT)

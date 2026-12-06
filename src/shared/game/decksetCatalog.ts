@@ -1,5 +1,6 @@
 import { ALL_CARD_IDS, decksetExpansionOwner, getCard, isCardInPlay, type CardId } from './cards.ts';
 import type { CardDef } from './types.ts';
+import type { StarterName } from './starters.ts';
 
 // --- ONE OWNER PER CARD ---
 export const CORE_DECKSET_IDS = [
@@ -12,6 +13,18 @@ export type FeaturedDecksetId = typeof CORE_DECKSET_IDS[number] | typeof ELEMENT
 const FEATURED = new Set<string>([...CORE_DECKSET_IDS, ...ELEMENTAL_DECKSET_IDS]);
 const RARITIES = ['common', 'uncommon', 'rare', 'epic', 'legendary'] as const;
 
+// --- CLASS DECKSETS ---
+/** The deck packs each class draws from: rewards matching and arena starting cards. */
+export const CLASS_DECKSETS = {
+  Warrior: ['meleeSet', 'bluntSet', 'guardSet'],
+  Mage: ['magicSet', 'fireSet', 'frostSet', 'lightningSet', 'healingSet'],
+  Hexer: ['cursedSet'],
+  Archer: ['archerSet', 'rangerSet'],
+} as const satisfies Record<StarterName, readonly FeaturedDecksetId[]>;
+
+/** Shared packs any class can use (Training lists them as Generalized Decksets). */
+export const GENERALIZED_DECKSET_IDS = ['guardSet', 'movementSet', 'healingSet'] as const satisfies readonly FeaturedDecksetId[];
+
 /** True for a named collection rather than an overlapping practice filter. */
 export const isFeaturedDeckset = (id: string): id is FeaturedDecksetId => FEATURED.has(id);
 
@@ -23,41 +36,44 @@ export const DECKSET_RARITY_TARGETS = {
 } as const;
 
 const TWO_LEGENDARY_DECKSETS: ReadonlySet<FeaturedDecksetId> = new Set([
-  'archerSet', 'rangerSet', 'meleeSet', 'bluntSet', 'cursedSet', 'guardSet', 'movementSet', 'otherSet', 'healingSet',
+  'archerSet', 'rangerSet', 'meleeSet', 'bluntSet', 'cursedSet', 'guardSet', 'movementSet', 'otherSet', 'magicSet',
 ]);
 
 /** Starter and playtest shortcuts do not have rarity targets. */
 export function plannedLegendaries(id: string): 0 | keyof typeof DECKSET_RARITY_TARGETS {
   if (!isFeaturedDeckset(id)) return 0;
-  if (id === 'imbueSet') return 3;
+  if (id === 'imbueSet') return 0; // Loot upgrades have no ordinary deckset rarity quotas.
+  if (id === 'healingSet') return 3;
+  if (id === 'fireSet') return 2; // Crimson Explosion joins Wraith Flamelance.
   return TWO_LEGENDARY_DECKSETS.has(id) ? 2 : 1;
 }
 
 // Explicitly choose a home for cross-theme signature cards; no aliases or duplicated slots.
 const OWNERS: Readonly<Partial<Record<CardId, FeaturedDecksetId>>> = {
   sunspike: 'archerSet', stormPiercer: 'archerSet', thunderheadArrow: 'archerSet',
-  winterbindArrow: 'rangerSet', shiverVolley: 'rangerSet', rimeArrow: 'rangerSet',
+  winterbindArrow: 'rangerSet', chaosBarrage: 'rangerSet', rimeArrow: 'rangerSet',
   barbedVolley: 'rangerSet', wildVolley: 'rangerSet', scatterShot: 'rangerSet',
   venomDart: 'rangerSet', rainOfThorns: 'rangerSet', blackArrow: 'rangerSet',
   threadTheNeedle: 'rangerSet', retreatingShot: 'rangerSet', improvisedShot: 'rangerSet',
   berserker: 'meleeSet', battleFury: 'meleeSet', bloodlust: 'meleeSet',
-  cycloneCleave: 'bluntSet', decimate: 'bluntSet', hammerWindup: 'bluntSet', braceTheHammer: 'bluntSet',
+  cycloneCleave: 'bluntSet', decimate: 'bluntSet', undyingHatred: 'bluntSet', hammerWindup: 'bluntSet', braceTheHammer: 'bluntSet',
   ironAdvance: 'movementSet', rimePassage: 'movementSet', instinct: 'movementSet',
-  flurry: 'rogueSet', twinDaggers: 'rogueSet', cutpursesBreath: 'rogueSet', stormOfBlades: 'assassinSet', crimsonSever: 'assassinSet',
-  fieldRation: 'magicSet', arcaneCascade: 'magicSet', darkSurge: 'magicSet',
+  flurry: 'rogueSet', twinDaggers: 'rogueSet', cutpursesBreath: 'rogueSet', stormOfBlades: 'assassinSet', crimsonSever: 'assassinSet', redRefrain: 'assassinSet',
+  spiritBomb: 'magicSet', fieldRation: 'otherSet', arcaneCascade: 'magicSet', darkSurge: 'magicSet', hexagonalMatrix: 'magicSet', protectionBarrier: 'magicSet', fallenDown: 'magicSet',
   doom: 'cursedSet', winterTithe: 'cursedSet', bane: 'cursedSet',
   thunderBulwark: 'guardSet', oathOfStone: 'guardSet',
   lifeThread: 'imbueSet', wardScript: 'imbueSet',
-  keenEdge: 'imbueSet', wardRune: 'imbueSet', purifyingRune: 'imbueSet',
+  firstLightSigil: 'imbueSet', keenEdge: 'imbueSet', wardRune: 'imbueSet', purifyingRune: 'imbueSet',
   steadyHand: 'otherSet', crosswindStep: 'movementSet', antidote: 'otherSet',
   wardingBolt: 'guardSet', repulse: 'movementSet',
+  hexfire: 'cursedSet',
   cataclysm: 'fireSet', crownOfCinders: 'fireSet', cinderWard: 'fireSet', emberParry: 'fireSet',
-  glacierSeal: 'frostSet', rimePrism: 'frostSet', rimeSlash: 'frostSet',
+  glacierSeal: 'frostSet', whiteout: 'frostSet', rimeSlash: 'frostSet',
   coldResolve: 'frostSet', thawingSalve: 'frostSet',
   fulgurHarpoon: 'lightningSet', stormBrand: 'lightningSet',
   saintWard: 'healingSet', pilgrimStep: 'healingSet', darkRenewal: 'healingSet',
-  deadeye: 'archerSet', steadyAim: 'archerSet', sharpshooter: 'archerSet', eagleEye: 'archerSet',
-  rushPotion: 'movementSet', gravePact: 'healingSet', mendingWax: 'healingSet',
+  deadeye: 'archerSet', steadyAim: 'archerSet', sharpshooter: 'archerSet', eagleEye: 'imbueSet',
+  rushPotion: 'movementSet', gravePact: 'healingSet', mendingWax: 'imbueSet',
 };
 
 /** Resolve cards with clear primary jobs; deliberate cross-theme picks are handled above. */

@@ -20,8 +20,10 @@
 // high, but a unit that is weak at both can't.
 // ===================================================================
 
+import { regionalMovesOf } from '../game/regionalHeroMoves.ts';
+import { tunedBaseHp, tunedMoves, tunedRegionFor } from '../game/regionalEncounterBalance.ts';
 import { foldPerHitAfflictions, getHero, HEROES, type HeroId } from '../game/heroes.ts';
-import { APOSTLES_GATE_COUNT, APOSTLES_SPEAR_DAMAGE, HEAVEN_GATES_BURN_PER_HIT, HEAVEN_GATES_COUNT, HEAVEN_GATES_DELAY, HEAVEN_GATES_MAX_DAMAGE, HEAVEN_GATES_MIN_DAMAGE } from '../game/heavenGates.ts';
+import { APOSTLES_GATE_COUNT, APOSTLES_SPEAR_DAMAGE, HEAVEN_GATES_BURN_PER_HIT, HEAVEN_GATES_PROJECTILE_COUNT, HEAVEN_GATES_DELAY, HEAVEN_GATES_MAX_DAMAGE, HEAVEN_GATES_MIN_DAMAGE } from '../game/heavenGates.ts';
 import {
   ALOFT_EVASION,
   ELEMENT_ON_HIT,
@@ -119,12 +121,27 @@ const supportValue = (config: CostCurveConfig, def: HeroDef, effect: HeroEffect)
     case 'shock':
     case 'weaken':
       return afflictionValue(config, { status: effect.kind, amount: effect.amount });
+    case 'brace':
+      return .15 * villainTurn * effect.amount;
+    case 'absorbPain':
+      return villainTurn;
+    case 'stoneSleep':
+      return Math.min(def.maxHp * effect.currentHpFraction, villainTurn) * effect.pulses;
+    case 'basaltLayer':
+      return Math.min(def.maxHp * .25, villainTurn); // Estimate at half health.
+    case 'inertiaGather':
+      return villainTurn; // Approximate how much of the generated Guard can absorb the counter-turn.
+    case 'inertiaShatter':
+      return config.battle.heroHitDamage; // Variable and fully counterable; use one benchmark hit.
     case 'guard':
       return Math.min(effect.amount ?? def.maxHp * effect.maxHpFraction, villainTurn) * helpedCount(config, effect.who);
     case 'heal':
       return effect.amount * unit.healUsed * helpedCount(config, effect.who);
     case 'wrath':
       return effect.amount * unit.allyHitsPerMove * unit.turnsLeft * helpedCount(config, effect.who);
+    case 'might':
+      // Only allied melee hits benefit, unlike Wrath on every hit.
+      return effect.amount * unit.allyHitsPerMove * unit.turnsLeft * helpedCount(config, effect.who) * .55;
     case 'protect':
       return (effect.tier === DIVINE_PROTECTION_TIER ? DIVINE_PROTECTION_CUT : TIERED_CUT_BY_TIER[1] ?? 0) * villainTurn * (effect.turns ?? 1);
     case 'cleanse':
@@ -142,10 +159,11 @@ const supportValue = (config: CostCurveConfig, def: HeroDef, effect: HeroEffect)
     case 'scramble':
       return effect.amount * unit.scrambleEnergy * curve.energyValue;
     case 'fatigue':
-      return effect.amount * unit.fatigueEnergyShare * curve.energyValue * (effect.all ? ENERGY_PER_TURN : 1);
+      return effect.amount * (effect.all ? unit.fatigueEnergyShare * curve.energyValue * ENERGY_PER_TURN : prices.draw);
     case 'knockBack':
     case 'pullPlayer':
     case 'advanceSelf':
+    case 'retreatSelf':
       return effect.lines * prices.movePerRow;
     case 'detonate':
       return config.battle.shockOnTarget * SHOCK_BURST_FACTOR;
@@ -153,14 +171,18 @@ const supportValue = (config: CostCurveConfig, def: HeroDef, effect: HeroEffect)
       return villainTurn * ALOFT_EVASION * unit.soarShare;
     case 'revive':
       return unit.revive;
+    case 'demonBarrier':
+      return Math.min(effect.amount * config.battle.heroHitDamage, villainTurn);
+    case 'ruthlessSun':
+      return villainTurn;
     case 'raptureWindup':
       return 0;
     case 'apostlesGate':
       return APOSTLES_GATE_COUNT * APOSTLES_SPEAR_DAMAGE;
     case 'heavenGates':
       return unit.turnsLeft >= HEAVEN_GATES_DELAY
-        ? HEAVEN_GATES_COUNT * (HEAVEN_GATES_MIN_DAMAGE + HEAVEN_GATES_MAX_DAMAGE) / 2
-          + burnValue(HEAVEN_GATES_COUNT * HEAVEN_GATES_BURN_PER_HIT)
+        ? HEAVEN_GATES_PROJECTILE_COUNT * (HEAVEN_GATES_MIN_DAMAGE + HEAVEN_GATES_MAX_DAMAGE) / 2
+          + burnValue(HEAVEN_GATES_PROJECTILE_COUNT * HEAVEN_GATES_BURN_PER_HIT)
         : 0;
     case 'attack':
     case 'summon':
@@ -228,8 +250,13 @@ export const toughnessOf = (config: CostCurveConfig, def: HeroDef): number => {
 const round1 = (value: number): number => Math.round(value * 10) / 10;
 
 /** Scores one unit. */
-export const unitPower = (config: CostCurveConfig, id: HeroId): UnitPower => {
-  const def = getHero(id);
+export const unitPower = (config: CostCurveConfig, id: HeroId, region?: number): UnitPower => {
+  const catalog = getHero(id);
+  const tuning = tunedRegionFor(region);
+  const moves = tunedMoves(tuning, id, regionalMovesOf(id, catalog, region));
+  const def = { ...catalog, maxHp: tunedBaseHp(tuning, id, catalog.maxHp), moves,
+    ...(catalog.secondPhase && { secondPhase: { ...catalog.secondPhase, moves: tunedMoves(tuning, id, catalog.secondPhase.moves) } }),
+  };
   const threat = threatOf(config, def);
   const toughness = toughnessOf(config, def);
   const turnsToKill = toughness / villainDamagePerTurn(config);
@@ -254,16 +281,16 @@ export const allUnitPowers = (config: CostCurveConfig): UnitPower[] =>
  * default config's power, rounded. It reads getHero, so admin stat
  * edits (HP, Armor) show up as soon as they are saved.
  */
-export const powerLevelOf = (id: HeroId, encounterMight?: number): number => {
+export const powerLevelOf = (id: HeroId, encounterMight?: number, region?: number): number => {
   const might = encounterMight === undefined ? 1 : encounterMight * (getHero(id).innateMight ?? 1);
-  return Math.round(unitPower(COST_CURVE_CONFIG, id).power * might ** 2);
+  return Math.round(unitPower(COST_CURVE_CONFIG, id, region).power * might ** 2);
 };
 
 /** Estimate pressures from all starting units, including the ones waiting to be defeated. */
-export function scenarioPowerOf(ids: readonly HeroId[], encounterMight?: number) {
-  if (ids.length === 1) return { units: 1, power: powerLevelOf(ids[0]!, encounterMight), overlap: 0 };
+export function scenarioPowerOf(ids: readonly HeroId[], encounterMight?: number, region?: number) {
+  if (ids.length === 1) return { units: 1, power: powerLevelOf(ids[0]!, encounterMight, region), overlap: 0 };
   const lineup = ids.map(id => {
-    const unit = unitPower(COST_CURVE_CONFIG, id);
+    const unit = unitPower(COST_CURVE_CONFIG, id, region);
     const might = encounterMight === undefined ? 1 : encounterMight * (getHero(id).innateMight ?? 1);
     return { threat: unit.threat * might, toughness: unit.toughness * might, power: unit.power * might ** 2 };
   }).sort((a, b) =>

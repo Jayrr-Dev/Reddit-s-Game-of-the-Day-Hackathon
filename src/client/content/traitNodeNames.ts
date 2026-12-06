@@ -4,6 +4,14 @@
 
 /** Names per stat key (see character.ts baseStats). */
 const NODE_NAMES: Readonly<Record<string, readonly string[]>> = {
+  bluntFlat: ['Heavy Hand', 'Steel Grip', 'Crushing Force'],
+  bluntPercent: ['Hammer Stance', 'Sunder', 'Siegebreaker'],
+  sharpFlat: ['Keen Edge', 'Razor Edge', 'Blade Mastery'],
+  sharpPercent: ['Sword Form', 'Blade Dance', 'Perfect Cut'],
+  statusFlat: ['Lingering Mark', 'Deep Wound', 'Lasting Blight'],
+  statusDamagePercent: ['Festering Wound', 'Lingering Agony', 'Ruinous Blight'],
+  curseFlat: ['Ill Omen', 'Dark Word', 'Fell Writ'],
+  curseDamagePercent: ['Whispered Malice', 'Grave Oath', 'Doom Mark'],
   maxHp: ['Thick Hide', 'Hearty Blood', 'Iron Constitution', 'Unbroken Will'],
   shieldPercent: ['Bulwark Stance', 'Steady Guard', 'Shield Discipline'],
   meleeFlat: ['Heavy Hand', 'Brute Force', 'Crushing Grip'],
@@ -12,6 +20,7 @@ const NODE_NAMES: Readonly<Record<string, readonly string[]>> = {
   rangePercent: ['Hawk Eye', 'Hunter’s Mark', 'Deadeye'],
   accuracyPercent: ['True Aim', 'Steady Breath', 'Sure Shot'],
   magicFlat: ['Dark Spark', 'Arcane Ember', 'Hexed Ink'],
+  elementalPercent: ['Elemental Spark', 'Primal Current', 'Elemental Mastery'],
   magicPercent: ['Forbidden Lore', 'Eldritch Surge', 'Black Grimoire'],
   afflictionFlat: ['Spite', 'Lingering Malice', 'Cruel Intent'],
   afflictionDamagePercent: ['Festering Wounds', 'Deep Rot', 'Venom in the Veins'],

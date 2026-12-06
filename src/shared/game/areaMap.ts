@@ -1,13 +1,16 @@
 import { areaApproaches, type AreaApproach, type AreaBattle, type AreaSite } from './conquestAreas.ts';
+import type { RoomEvent } from './conquestAreas.ts';
 
 export type AreaTerrain = 'road' | 'village' | 'city' | 'citadel' | 'tunnels' | 'bridge' | 'woods' | 'peak';
 export type AreaPoint = { x: number; y: number };
 export type AreaMapNode = AreaPoint & {
-  id: string; label: string; battle: number; kind: 'battle' | 'curio' | 'building'; room?: number; approach?: AreaApproach;
+  id: string; label: string; battle: number; kind: 'battle' | 'curio' | 'building' | 'skirmish'; room?: number; approach?: AreaApproach;
+  fork?: number; destination?: RoomEvent; closed?: boolean; visited?: boolean; skirmish?: AreaBattle;
 };
 
 const BUILDINGS = ['Wayside Inn', 'Blacksmith', 'Village Shrine'] as const;
-const ROAD_CURIOS = ['Mile Marker', 'Wayside Shrine'] as const;
+export const MILE_MARKER_LABEL = 'Mile Marker';
+const ROAD_CURIOS = [MILE_MARKER_LABEL, 'Wayside Shrine'] as const;
 
 /** A site may be guarded like a city without sharing its physical layout. */
 export function areaTerrain(site: AreaSite): AreaTerrain {
@@ -21,9 +24,14 @@ export function areaTerrain(site: AreaSite): AreaTerrain {
   return site.kind === 'city' || /monastery|cathedral|palace|forge hall/i.test(site.map) ? 'city' : 'road';
 }
 
+/** The Mile Marker is the road stop that drafts an event instead of rolling one. */
+export function isMileMarkerRoom(site: AreaSite, room: number): boolean {
+  return areaTerrain(site) === 'road' && ROAD_CURIOS[room] === MILE_MARKER_LABEL;
+}
+
 /** Extra visit slots do not change old, unindexed room actions during replay. */
 export function areaVisitCount(site: AreaSite, battle: AreaBattle): number {
-  if (site.kind === 'secret') return battle.rooms;
+  if (site.kind === 'secret' || battle.villageStage === 'patrol') return battle.rooms;
   const terrain = areaTerrain(site);
   return terrain === 'village' ? Math.max(BUILDINGS.length, battle.rooms)
     : terrain === 'road' ? Math.max(ROAD_CURIOS.length, battle.rooms) : battle.rooms;
@@ -34,7 +42,7 @@ export function areaVisitedRooms(explored: number, visited?: readonly number[]):
   return visited ?? Array.from({ length: explored }, (_, i) => i);
 }
 
-const BATTLE_LABEL = { elite: 'Encounter', 'location-boss': 'City Boss', 'region-boss': 'Guardian', 'dragon-boss': 'Dragon', 'secret-boss': 'Secret Boss', 'endless-boss': 'Champion' };
+const BATTLE_LABEL = { elite: 'Encounter', 'location-boss': 'City Boss', 'region-boss': 'Guardian Angel', 'dragon-boss': 'Dragon', 'secret-boss': 'Secret Boss', 'endless-boss': 'Champion' };
 
 /** Build encounter and visit markers from the same battle plan the run uses. */
 export function areaMapNodes(site: AreaSite, battles: readonly AreaBattle[], branching = false): AreaMapNode[] {
@@ -55,15 +63,16 @@ export function areaMapNodes(site: AreaSite, battles: readonly AreaBattle[], bra
   const terrain = areaTerrain(site);
   return battles.flatMap((battle, index) => {
     const single = battles.length === 1;
-    const y = single ? 77 : index === 0 ? 83 : 44;
+    const y = battle.villageStage === 'approach' ? 77 : battle.villageStage === 'patrol' ? 15 : single ? 77 : index === 0 ? 83 : 44;
     const x = terrain === 'tunnels' ? (index === 0 ? 29 : 72) : terrain === 'woods' ? 43 : 50;
-    const node: AreaMapNode = { id: 'battle-' + index, label: BATTLE_LABEL[battle.finish], x, y, battle: index, kind: 'battle' };
+    const node: AreaMapNode = { id: 'battle-' + index, label: battle.villageStage === 'approach' ? 'Gate Watch' : battle.villageStage === 'patrol' ? 'Village Patrol' : BATTLE_LABEL[battle.finish], x, y, battle: index, kind: 'battle' };
     const count = areaVisitCount(site, battle);
     return [node, ...Array.from({ length: count }, (_, room): AreaMapNode => {
       const fixedX = terrain === 'road' || terrain === 'bridge';
       const visitX = fixedX ? x : count === 1 ? (x < 50 ? 69 : 31) : 16 + room * (68 / (count - 1));
-      const visitY = fixedX ? y - (single ? 24 : 10) * (room + 1)
-        : y - (single ? 35 : 24) - (room % 2 === 1 ? (single ? 14 : 7) : 0);
+      const compact = single || battle.villageStage === 'approach';
+      const visitY = fixedX ? y - (compact ? 24 : 10) * (room + 1)
+        : y - (compact ? 35 : 24) - (room % 2 === 1 ? (compact ? 14 : 7) : 0);
       return { id: 'room-' + index + '-' + room, battle: index, room, x: visitX, y: visitY,
         kind: terrain === 'village' ? 'building' : 'curio',
         label: (terrain === 'village' ? BUILDINGS[room] : terrain === 'road' ? ROAD_CURIOS[room] : undefined) ?? 'Curio ' + (room + 1) };

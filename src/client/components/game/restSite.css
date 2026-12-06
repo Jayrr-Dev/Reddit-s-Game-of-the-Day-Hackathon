@@ -1,0 +1,12 @@
+.rest-site-choice-art { display: block; width: 100%; height: 100%; object-fit: contain; }
+
+.rest-site-stash { display: grid; gap: .44rem; color: #f2dfbc; }
+.rest-site-stash > strong { font-family: var(--font-display); color: #f5c982; }
+.rest-site-stash > small { color: #d7b998; }
+.rest-site-stash ul { max-height: min(35vh, 15rem); overflow: auto; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .38rem; margin: 0; padding: .2rem; list-style: none; }
+.rest-site-stash button[aria-pressed] { display: flex; gap: .25rem; flex-flow: column; align-items: start; text-align: left; justify-content: center;
+  width: 100%; min-height: 44px; padding: .3rem .48rem; border: 1px solid #6b594b; border-radius: .27rem; background: #2c232d; color: #f2dfbc; }
+.rest-site-stash button[aria-pressed="true"] { border-color: #f5c982; background: #4b382c; }
+.rest-site-stash button[aria-pressed]:focus-visible { outline: 2px solid #ecd09c; outline-offset: 1px; }
+.rest-site-stash button[aria-pressed]:disabled { opacity: .55; }
+.rest-site-stash button small { font-size: .68rem; color: #d3a9ed; }
