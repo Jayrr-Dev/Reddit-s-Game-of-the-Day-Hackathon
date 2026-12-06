@@ -72,6 +72,13 @@ void test('obstacles crumble with the last defender and never count as kills', (
   assert.equal(broken.slain, state.slain);
 });
 
+void test('a lone obstacle (solo training) stands until it is broken', () => {
+  const solo = startCombat({ hp: 500, maxHp: 500, deck: ['backhand'], heroIds: ['gate'], seed: 4, might: 1, formation: 'home' });
+  assert.equal(removeFallen(solo).heroes.length, 1);
+  const chipped = { ...solo, heroes: solo.heroes.map(unit => ({ ...unit, hp: unit.hp - 1 })) };
+  assert.equal(removeFallen(chipped).heroes.length, 1);
+});
+
 void test('a broken Wall leaves a ruin until the villain Charges past it', () => {
   const state = walledFight();
   const broken = removeFallen({ ...state, heroes: state.heroes.map(unit => unit.heroId === 'wall' ? { ...unit, hp: 0 } : unit) });

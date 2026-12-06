@@ -13,7 +13,7 @@ import { trainingTurnDamage } from './combatHistory.ts';
 import { ARCHANGEL_BOSSES, AREA_BOSSES, GRANDANGEL_BOSSES, LOCATION_BOSSES } from './conquestAreas.ts';
 import { REGIONAL_SCENARIOS } from './regionalScenarios.ts';
 import { CONQUEST_SCENARIOS } from './conquestScenarios.ts';
-import { activeRows, advanceHeroes, cellCountOf, isAnchored, isObstacle } from './battlefield.ts';
+import { activeRows, advanceHeroes, cellCountOf, isAnchored } from './battlefield.ts';
 import { characterBonuses, syncCharacterCombat, type CharacterState, type Equipment, type TraitNodes, type Traits } from './character.ts';
 import { createHeroUnit, drawCards, combatOutcome, handCapacity, endTurn, passivesOf, playCard, skipWait, startCombat, startPlayerTurn } from './combat.ts';
 import { CHAMPION_IDS, ELITE_IDS, getHero, GRUNT_IDS, HEROES, UNIT_TYPE_LABELS, UNIT_TYPES, heroArchetypeOf, unitTypeOf, type HeroId } from './heroes.ts';
@@ -491,9 +491,6 @@ export const soloUnitSummary = (heroId: HeroId, might?: number, region?: number)
   return unitRankLabel(heroId) + ' · ' + hp + ' HP · ' + preferredPositionLabel(heroId, region);
 };
 
-/** The unit an obstacle's practice fight shelters. */
-export const OBSTACLE_PRACTICE_DEFENDER: HeroId = 'archer';
-
 export const soloUnitScenario = (heroId: HeroId): SandboxScenario => {
   const hero = getHero(heroId);
   return {
@@ -501,8 +498,7 @@ export const soloUnitScenario = (heroId: HeroId): SandboxScenario => {
     name: hero.name,
     ...(hero.trainingOnly && { adminOnly: true as const }),
     blurb: soloUnitSummary(heroId),
-    // An obstacle alone would crumble at once: it practises with an Archer sheltering behind it.
-    heroIds: isObstacle({ heroId }) ? [heroId, OBSTACLE_PRACTICE_DEFENDER] : [heroId],
+    heroIds: [heroId],
     startsInPlace: true,
   };
 };

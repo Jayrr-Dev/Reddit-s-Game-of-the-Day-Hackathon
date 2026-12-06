@@ -12,6 +12,7 @@ const RACE_DETAILS: Partial<Record<HeroId, string>> = {
   dwarfMusketeer: 'Dwarf', dwarfCannon: 'Dwarf', dwarfKing: 'Dwarf',
   entSapling: 'Ent', wolfCentaur: 'Centaur', ivoryWerewolf: 'Werewolf',
   grandGriffon: 'Griffon', ballista: 'Siege engine', punchingDummy: 'Construct',
+  gate: 'Fortification', blockage: 'Fortification', wall: 'Fortification',
 };
 const STYLE_NAMES = {
   fighter: 'Fighter', tank: 'Tank', assassin: 'Rogue', ranged: 'Ranged', sniper: 'Sniper', mage: 'Mage', support: 'Support',

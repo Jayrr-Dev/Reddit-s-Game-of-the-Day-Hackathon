@@ -1199,9 +1199,11 @@ export const removeFallen = (state: CombatState): CombatState => {
   });
   const survivors = withoutOrphans(phases.filter(unit => !isDefeated(unit) && (!unit.taxiarchStar ||
     phases.some(owner => owner.uid === unit.taxiarchStar?.ownerUid && owner.hp > 0))));
-  // ABANDONED OBSTACLES: with no defender left behind them, Walls, Gates and
-  // Blockages crumble, so the fight ends instead of waiting on rubble.
-  const abandoned = survivors.length > 0 && survivors.every(isObstacle);
+  // ABANDONED OBSTACLES: when the last defender behind them falls, Walls, Gates
+  // and Blockages crumble, so the fight ends instead of waiting on rubble. An
+  // obstacle that never had a defender (a solo training fight) stands until broken.
+  const defenderFellNow = phases.some(unit => !isObstacle(unit) && !survivors.includes(unit));
+  const abandoned = defenderFellNow && survivors.length > 0 && survivors.every(isObstacle);
   const standing = abandoned ? [] : survivors;
   const departed = phases.filter(unit => !standing.includes(unit)).map(unit => abandoned && isObstacle(unit) ? { ...unit, hp: 0 } : unit);
   const fallen = departed.filter(unit => !unit.taxiarchStar && !getHero(unit.heroId).survivesDefeat);
