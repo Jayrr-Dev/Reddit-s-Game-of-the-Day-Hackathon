@@ -37,7 +37,7 @@ const execute = (state: CombatState, names: string[]) => {
   return { steps, next: steps.at(-1)!.state };
 };
 
-void test('Yulael alternates two grounded pairings and preserves his telegraphed Verdict if you evade', () => {
+void test('Yulael telegraphs Verdict and takes flight even if the player stays close', () => {
   const initial = inLane(fresh(), 'front');
   const unit = initial.heroes[0]!;
   assert.equal(actionsOf(unit), 2);
@@ -76,7 +76,15 @@ void test('Yulael alternates two grounded pairings and preserves his telegraphed
   assert.equal(far.steps.find(step => step.move?.name === YULAEL_VERDICT)!.state.player.hp, oath.next.player.hp);
   assert.ok(plannedHeroMove(far.next.heroes[0]!, far.next.heroes)?.move.name !== YULAEL_VERDICT);
   assert.equal(near.next.heroes[0]!.hp, injured.heroes[0]!.hp, 'no boss healing');
-  const left = execute(inLane(near.next, 'front'), [YULAEL_CUT, YULAEL_BACKSTEP]);
+  const takeoff = execute(inLane(near.next, 'front'), [YULAEL_FORM, YULAEL_ASCENT]);
+  const airborne = takeoff.next.heroes[0]!;
+  assert.ok(airborne.statuses.aloft > 0, 'Yulael takes flight even in melee range');
+  const spells = airborne.yulaelFlank === 'right'
+    ? [YULAEL_RAY, YULAEL_DIVE] : [YULAEL_DIVE, YULAEL_RAY];
+  const flyby = execute(inLane(takeoff.next, 'front'), spells);
+  assert.equal(flyby.next.heroes[0]!.statuses.aloft, 0, 'lands after both spells');
+  const backInMelee = inLane(flyby.next, 'front');
+  const left = execute({ ...backInMelee, heroes: [{ ...backInMelee.heroes[0]!, col: near.next.heroes[0]!.col }] }, [YULAEL_CUT, YULAEL_BACKSTEP]);
   assert.equal(left.next.heroes[0]!.yulaelBackstepSide, 'left');
   assert.ok(left.next.heroes[0]!.col < near.next.heroes[0]!.col);
   execute(left.next, [YULAEL_CHARGE, YULAEL_FEINT]);

@@ -48,8 +48,10 @@ export const yulaelNextBeat = (prior: YulaelComboState | undefined, close: boole
   if (flying) return flightSide === 'right'
     ? { name: YULAEL_RAY, combo: { recent: 'sky', followUp: 'airNeedle' } }
     : { name: YULAEL_DIVE, combo: { recent: 'sky', followUp: 'airRay' } };
+  // The Oath sequence always leads into a flyby if she can move. Staying
+  // in melee range should not lock Yulael into an entirely grounded loop.
+  if (recent === 'oath' && !pinned) return { name: YULAEL_FORM, combo: { recent: 'sky', followUp: 'ascent' } };
   if (!close) {
-    if (recent === 'oath' && !pinned) return { name: YULAEL_FORM, combo: { recent: 'sky', followUp: 'ascent' } };
     if (canCharge && (flank !== undefined || recent === 'sky'))
       return { name: YULAEL_CHARGE, combo: { recent: 'charge', followUp: 'chargeStrike' } };
     if (recent !== 'sky' && !pinned) return { name: YULAEL_FORM, combo: { recent: 'sky', followUp: 'ascent' } };
