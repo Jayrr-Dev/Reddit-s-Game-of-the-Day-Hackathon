@@ -609,6 +609,11 @@ export const CombatView = ({
         else playSound(shooter?.heroId === 'archangelMikhael' ? 'tempestSpear' : 'arrow', .99, .84);
       });
     }
+    // RELOAD CUE: a bolt unit finished its Reload turn (pending flag cleared while it is still alive).
+    if (heroTurn.isPlaying && combat.heroes.some(unit => !unit.boltReloadPending &&
+      before.heroes.some(old => old.uid === unit.uid && old.boltReloadPending))) {
+      playSound('crossbowReload', 1, .85);
+    }
     // Sound the moment a visible unit vanishes, not while Cloak ticks down.
     if ((!isCloaked(before.player) && isCloaked(combat.player)) ||
       combat.heroes.some(unit => isCloaked(unit) && before.heroes.some(old => old.uid === unit.uid && !isCloaked(old)))) {
