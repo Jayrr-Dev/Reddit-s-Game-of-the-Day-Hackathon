@@ -112,7 +112,7 @@ function update(session: Session, event: Event): Session {
 
 /** Offer the same one-per-run box earlier, without spending a draft pick. */
 function DraftPandoraCheckpoint({ day, draft, onChoice }: {
-  day: string; draft: EndlessDraft; onChoice: (choice: 'reveal' | 'defer' | 'continue') => void;
+  day: string; draft: EndlessDraft; onChoice: (choice: 'reveal' | 'continue') => void;
 }) {
   const reward = draft.pandora === 'revealing' ? draftPandoraReward(day, draft) : undefined;
   return <main className="run-results results-layout">
@@ -128,7 +128,6 @@ function DraftPandoraCheckpoint({ day, draft, onChoice }: {
         A blessing or a curse, active from Wave 1.
       </p>
       <Button variant="menuPrimary" onClick={() => onChoice('reveal')}>Open Box</Button>
-      <Button variant="menu" onClick={() => onChoice('defer')}>Save for a wave break</Button>
     </div>
     {reward && <MysteryReveal reward={{ kind: 'dailyPower', power: reward }} onClose={() => onChoice('continue')} />}
   </main>;
