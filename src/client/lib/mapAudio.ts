@@ -70,6 +70,8 @@ export type MapAudioOptions = {
   fadeOnExit?: boolean;
   raptureSealActive?: boolean;
   whiteoutActive?: boolean;
+  /** Extra gain on the music and ambience layers for one scene (2 = twice as loud). Beds have headroom for 2. */
+  sceneGain?: number;
 };
 
 export const STARTER_THEMES = {
@@ -280,9 +282,9 @@ function syncLayer(layer: Layer, url: string, level: number, currentLevel: () =>
 const volume = (value: number) => Math.max(0, Math.min(1, value)) ** 2;
 
 /** Atlas surfaces borrow the existing SFX loops, not the combat score. */
-export function useAtlasAmbience(mapId: string, active = true) {
+export function useAtlasAmbience(mapId: string, active = true, sceneGain = 1) {
   const sfxVolume = useSyncExternalStore(subscribeVolume, () => getVolume('sfx'));
-  useMapAudio({ mapId, active, bossActive: false, musicVolume: 0, sfxVolume: sfxVolume / 100 });
+  useMapAudio({ mapId, active, bossActive: false, musicVolume: 0, sfxVolume: sfxVolume / 100, sceneGain });
 }
 
 /** Newly scored areas use a quiet music bed; old maps retain their existing ambience. */
@@ -310,12 +312,12 @@ const SIN_THEMES: Readonly<Record<string, { score: string; mapId: string }>> = {
 export const hasSinTheme = (sin: string | undefined) => sin !== undefined && sin in SIN_THEMES;
 
 /** Play the sin's theme song while active; silent for sins without one. */
-export function useSinTheme(sin: string | undefined, active: boolean) {
+export function useSinTheme(sin: string | undefined, active: boolean, sceneGain = 1) {
   const musicVolume = useSyncExternalStore(subscribeVolume, () => getVolume('music'));
   const sfxVolume = useSyncExternalStore(subscribeVolume, () => getVolume('sfx'));
   const theme = sin === undefined ? undefined : SIN_THEMES[sin];
   useMapAudio({ mapId: theme?.mapId ?? 'Home', active: active && theme !== undefined, bossActive: false,
-    musicOverride: theme?.score, musicVolume: musicVolume / 100, sfxVolume: sfxVolume * .6 / 100 });
+    musicOverride: theme?.score, musicVolume: musicVolume / 100, sfxVolume: sfxVolume * .6 / 100, sceneGain });
 }
 
 /** Rest-site layers use the player's separate Music and SFX sliders. */
@@ -370,7 +372,7 @@ export function useBlacksmithForgeAudio(active: boolean) {
 
 export function useMapAudio(options: MapAudioOptions) {
   const { musicContinuity, fadeOnExit } = options;
-  const { mapId, active, bossActive, bossAmbience, alternateBattle = false, respiteActive = false, musicOverride, ambienceOverride, musicVolume, sfxVolume, raptureSealActive = false, whiteoutActive = false } = options;
+  const { mapId, active, bossActive, bossAmbience, alternateBattle = false, respiteActive = false, musicOverride, ambienceOverride, musicVolume, sfxVolume, raptureSealActive = false, whiteoutActive = false, sceneGain = 1 } = options;
   const latest = useRef(options);
   const layers = useRef<{ ambience: Layer; music: Layer; seal: Layer; blizzard: Layer }>({
     ambience: { fading: new Set() }, music: { fading: new Set() }, seal: { fading: new Set() }, blizzard: { fading: new Set() },
@@ -388,9 +390,10 @@ export function useMapAudio(options: MapAudioOptions) {
     const level = (channel: 'ambience' | 'music') => {
       const opts = latest.current;
       if (!opts.active || document.hidden) return 0;
-      return channel === 'music'
+      const gain = opts.sceneGain ?? 1;
+      return gain * (channel === 'music'
         ? volume(opts.musicVolume) * (opts.respiteActive ? 0.44 : opts.bossActive ? 1 : 0.65)
-        : volume(opts.sfxVolume) * (opts.bossActive ? 0.34 : 0.5) * (opts.whiteoutActive ? 0.28 : 1);
+        : volume(opts.sfxVolume) * (opts.bossActive ? 0.34 : 0.5) * (opts.whiteoutActive ? 0.28 : 1));
     };
     if (musicContinuity) musicLeases.set(musicContinuity, { owner, readLevel: () => level('music') });
     const readMusicLevel = () => musicContinuity ? musicLeases.get(musicContinuity)?.readLevel() ?? 0 : level('music');
@@ -440,7 +443,7 @@ export function useMapAudio(options: MapAudioOptions) {
   }, [musicContinuity, fadeOnExit]);
 
   useEffect(() => {
-    latest.current = { mapId, active, bossActive, bossAmbience, alternateBattle, respiteActive, musicOverride, ambienceOverride, musicVolume, sfxVolume, raptureSealActive, whiteoutActive };
+    latest.current = { mapId, active, bossActive, bossAmbience, alternateBattle, respiteActive, musicOverride, ambienceOverride, musicVolume, sfxVolume, raptureSealActive, whiteoutActive, sceneGain };
     syncRef.current();
-  }, [mapId, active, bossActive, bossAmbience, alternateBattle, respiteActive, musicOverride, ambienceOverride, musicVolume, sfxVolume, raptureSealActive, whiteoutActive]);
+  }, [mapId, active, bossActive, bossAmbience, alternateBattle, respiteActive, musicOverride, ambienceOverride, musicVolume, sfxVolume, raptureSealActive, whiteoutActive, sceneGain]);
 }
