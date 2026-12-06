@@ -105,7 +105,7 @@ void test('the nine quests unlock separate tiers and do not reduce existing inve
   assert.equal(carrySlotsForBag({ 'hellbound-reliquary': 1 }), 7);
   assert.equal(backpackSlotsForBag({ 'endless-knapsack': 1 }), 24);
   assert.equal(arrangeBag(undefined, [], 24).backpack.length, 24);
-  assert.equal(restStashCapacity(initial()), 1);
+  assert.equal(restStashCapacity(initial()), 2);
   assert.equal(restStashDeckFloor(initial()), 1);
   assert.equal(restStashCapacity({ ...initial(), capacityQuestClaims: ['wayfarer-cache'] }), 4);
   assert.equal(restStashCapacity({ ...initial(), capacityQuestClaims: ['hollow-lockbox'] }), 8);

@@ -2,7 +2,7 @@ import { BACKPACK_COLUMNS, BACKPACK_SLOTS, BELT_SLOTS } from '../constants/game.
 import type { BagLayout } from './bagLayout.ts';
 import { ITEMS, isItemId, itemQuantity, type ItemBag, type ItemDef, type ItemId } from './items.ts';
 
-export const BASE_STASH_CAPACITY = 1;
+export const BASE_STASH_CAPACITY = 2;
 export const BASE_CARRY_CAPACITY = 4;
 const STASH_CAPACITY_BY_TIER = [BASE_STASH_CAPACITY, 4, 8, 16] as const;
 export const MAX_CAPACITY_TIER = 3;
