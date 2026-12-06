@@ -1,5 +1,6 @@
 import type { HeroId } from '../../shared/game/heroes';
 import { paintedPoseManifest } from './paintedPoseManifest';
+import { rosterPosesOf } from './rosterAttackPoses';
 
 const regionalSprites = import.meta.glob('../assets/heroes/regions/*.webp', {
   eager: true,
@@ -81,6 +82,8 @@ const ASPECT_BY_ART: Readonly<Record<string, number>> = {
 };
 
 export const regionalAspectOf = (id: HeroId): number | undefined => {
+  const roster = rosterPosesOf(id);
+  if (roster) return roster.width / roster.height;
   const pose = paintedPoseManifest[id];
   return pose ? pose.idleWidth / pose.idleHeight : ASPECT_BY_ART[artNameOf(id)];
 };

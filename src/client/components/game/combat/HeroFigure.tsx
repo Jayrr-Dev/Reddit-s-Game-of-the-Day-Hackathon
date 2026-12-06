@@ -53,6 +53,8 @@ import { TownCrossbowmanSprite } from './TownCrossbowmanSprite';
 import { RogueSprite } from './RogueSprite';
 import { PriestSprite } from './PriestSprite';
 import { regionalSpriteOf } from '../../../content/regionalSprites';
+import { rosterPosesOf } from '../../../content/rosterAttackPoses';
+import { RosterAttackFigure } from './RosterAttackFigure';
 import { RegionalAttack } from './RegionalAttack';
 import { SerisBattleFigure } from './SerisBattleFigure';
 import { HoltBattleFigure } from './HoltBattleFigure';
@@ -1629,6 +1631,12 @@ const LegacyFigure = (props: HeroFigureProps & { heroId: LegacyHeroId }) => {
 const RegionalSprite = ({ src, props }: { src: string; props: HeroFigureProps }) => {
   const [failed, setFailed] = useState(false);
   if (failed) return <LegacyFigure {...props} heroId={heroVisualTemplateOf(props.heroId)} />;
+  const rosterClip = rosterPosesOf(props.heroId);
+  if (rosterClip) return (
+    <div className="regional-figure" data-regional-sprite={props.heroId}>
+      <RosterAttackFigure idle={src} clip={rosterClip} action={props.action} onIdleError={() => setFailed(true)} />
+    </div>
+  );
   if (props.heroId === 'mammothRider') return <MammothRiderFigure src={src} action={props.action} onIdleError={() => setFailed(true)} />;
   if (props.heroId === 'seris') return <SerisBattleFigure action={props.action} onIdleError={() => setFailed(true)} />;
   if (props.heroId === 'holt') return <HoltBattleFigure action={props.action} onIdleError={() => setFailed(true)} />;
