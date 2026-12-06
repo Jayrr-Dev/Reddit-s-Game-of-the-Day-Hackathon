@@ -457,6 +457,9 @@ export const combatOutcome = (state: CombatState): CombatOutcome => {
 /** A hero's next move and its place in the hero's move cycle. */
 export type PlannedMove = { move: HeroMove; index: number; fieldTargetUid?: number };
 
+/** A defensive siege action: it trades the scheduled attack for room to reload. */
+export const SIEGE_REPEL: HeroMove = { name: 'Repel', effects: [{ kind: 'knockBack', lines: 2 }] };
+
 /** True when a summon has room for at least one of its heroes. */
 const summonSpots = (
   heroes: readonly HeroUnit[],
@@ -644,13 +647,11 @@ export function plannedHeroMove(unit: HeroUnit, heroes: readonly HeroUnit[], obj
     }
   }
   const scheduled = plannedHeroMoveInFormation(unit, heroes);
-  // This modifies a scheduled attack rather than inserting a new action. The
-  // intent and the actual strike use the same range check and hit-gated effect.
+  // Repel spends the attack's scheduled turn. It never adds a second action
+  // or overrides a distinct reload, support action or pre-authored shove.
   const original: PlannedMove | null = scheduled && unit.siegeCloseKnockback && unit.row === 'front' &&
-    !isAloft(unit) && scheduled.move.closeRangeKnockback &&
-    scheduled.move.effects.some(effect => effect.kind === 'attack') &&
-    !scheduled.move.effects.some(effect => effect.kind === 'knockBack' || effect.kind === 'pullPlayer')
-    ? { ...scheduled, move: { ...scheduled.move, effects: [...scheduled.move.effects, { kind: 'knockBack', lines: 1 }] } }
+    !isAloft(unit) && scheduled.move.closeRangeShove
+    ? { ...scheduled, move: SIEGE_REPEL }
     : scheduled;
   // Snapshot the launch lane before Ashfall advances, for both intent and impact.
   const normal = unit.heroId === "kemor" && original?.move.name === KEMOR_MOVES.land ? {
