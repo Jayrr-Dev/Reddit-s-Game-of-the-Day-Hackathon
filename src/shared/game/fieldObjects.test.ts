@@ -104,14 +104,15 @@ void test('Repair 1 adds a Trigger to exactly the chosen summon and cannot targe
 });
 void test('Exploding Barrel is a Utility card with the new Place and On Death rules', () => {
   assert.equal(decksetOwnerOf('explodingBarrel'), 'otherSet');
-  assert.deepEqual(describeCard('explodingBarrel'), ['Place 1', 'Trigger 3', 'Uses 1/1']);
+  assert.deepEqual(describeCard('explodingBarrel'), ['Place 1', 'Trigger 3', 'Uses 3/3']);
   assert.equal(GLOSSARY['On Death']?.category, 'modifier');
   assert.equal(GLOSSARY.Place?.category, 'keyword');
   assert.equal(GLOSSARY.Trigger?.category, 'keyword');
 });
 
 void test('Place takes exactly one valid slot, pays normally, and rejects invalid or occupied slots', () => {
-  const start = barrelFight();
+  // Its last use: the Barrel leaves the fight once placed.
+  const start = { ...barrelFight(), usesSpent: { explodingBarrel: 2 } };
   for (const invalid of [-2, 0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 1.5]) assert.equal(playCard(start, 0, invalid), start);
   assert.equal(playCard(start, 0, 3, [4]), start);
   const placed = playCard(start, 0, 3);
@@ -244,7 +245,7 @@ void test('Place 2 requires two distinct, open spots and pays for the card only 
   const place = { kind: 'place', count: 2, object: 'explodingBarrel' } as const;
   card.effects = [place];
   try {
-    const setup = barrelFight();
+    const setup = { ...barrelFight(), usesSpent: { explodingBarrel: 2 } };
     const before: CombatState = { ...setup, heroes: setup.heroes.map((unit, index) => ({
       ...unit, row: index === 0 ? 'front' : 'back', col: [1, 0, 2][index]!,
     })) };
@@ -679,7 +680,7 @@ void test('Current combats reject trap cards without spending or placing them', 
 
 void test('Trap 1 uses one charge, permits normal enemy advance, and ignores turns and attacks', () => {
   const start = trapFight('spikeTrap');
-  assert.deepEqual(describeCard('spikeTrap'), ['Trap 1', 'Damage 12', 'Uses 1/1']);
+  assert.deepEqual(describeCard('spikeTrap'), ['Trap 1', 'Damage 12', 'Uses 3/3']);
   assert.equal(GLOSSARY.Trap?.category, 'keyword');
   const placed = playCard(start, 0, 2);
   const trap = placed.fieldObjects![0]!;
@@ -718,7 +719,7 @@ void test('Trap 2 spends one charge on Pull, persists under a standing enemy, an
 
 void test('Only traps can be set on a free Midline tile; neither can be set on the Backline', () => {
   const state = trapFight('snareTrap');
-  assert.deepEqual(describeCard('snareTrap'), ['Trap 1', 'Pin 2', 'Uses 1/1']);
+  assert.deepEqual(describeCard('snareTrap'), ['Trap 1', 'Pin 2', 'Uses 3/3']);
   assert.ok(!openPlacementSlots(state).includes(4));
   assert.equal(playCard(state, 0, 7), state);
   assert.equal(playCard(state, 0, 4).fieldObjects?.[0]?.slot, 4);

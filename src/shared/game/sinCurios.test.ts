@@ -18,7 +18,8 @@ void test('new Story prices discount limited-use utilities but preserve old logs
     { kind: 'world', id: 'hex-box', name: 'Hex Box', rarity: 'Rare', price: 180 },
   ];
   assert.deepEqual(currentStoryStockPrices(base).map(offer => offer.price), [52, 52, 28, 75, 180]);
-  assert.deepEqual(currentStoryStockPrices(base, true).map(offer => offer.price), [31, 42, 28, 75, 180]);
+  // Every Utility has 3+ uses now, so none is discounted for missing uses.
+  assert.deepEqual(currentStoryStockPrices(base, true).map(offer => offer.price), [52, 52, 28, 75, 180]);
   assert.ok(isRunAction({ type: 'areaCamp', choice: 'explore', room: 0, chooseReward: true, eventLibrary: true, shopMap: true, currentShopStock: true, discountLimitedUses: true }));
   assert.ok(!isRunAction({ type: 'areaCamp', choice: 'explore', discountLimitedUses: true }));
 });
@@ -293,7 +294,7 @@ void test('only Utility Sin quest rewards limit plays per fight', () => {
   for (const line of Object.values(SIN_QUEST_DRAFTS)) {
     for (const { card } of line) {
       if (getCard(card).type === 'utility') {
-        assert.equal(usesOf(card), 1);
+        assert.equal(usesOf(card), 3);
         limited.push(card);
       } else {
         assert.equal(usesOf(card), null);

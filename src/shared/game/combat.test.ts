@@ -5,6 +5,7 @@
 import { appendCombatHistory, recordEffects } from './combatHistory.ts';
 import { test } from 'node:test';
 import { createCharacter, IRON_RING_RESERVE, type Traits } from './character.ts';
+import { usesOf } from './uses.ts';
 import assert from 'node:assert/strict';
 import { advanceHeroes, cellsOf, displacementDestinations, targetRuleOf } from './battlefield.ts';
 import { ALL_CARD_IDS, getCard, isCardInPlay, push, type CardId } from './cards.ts';
@@ -1028,6 +1029,7 @@ void test('removed cards stay out of the reshuffle', () => {
     ...withHand(fightWith(['purge']), ['purge']),
     drawPile: [],
     discardPile: [],
+    usesSpent: { purge: 2 },
   };
   const after = endTurn(playCard(state, 0, 1));
   assert.deepEqual(after.hand, []);
@@ -1408,15 +1410,15 @@ void test('cleanse removes one random affliction and leaves buffs alone', () => 
   assert.deepEqual(cleanseOne(healthy, 7), [healthy, 7]);
 });
 
-void test('Purge cleanses once per fight and is discarded like any card', () => {
+void test('Purge cleanses three times per fight and is discarded like any card', () => {
   assert.ok(describeCard('purge').includes('Cleanse 1'));
-  assert.ok(describeCard('purge').some(line => /Uses 1\/1/.test(line)));
-  assert.equal(getCard('purge').uses, 1);
+  assert.ok(describeCard('purge').some(line => /Uses 3\/3/.test(line)));
+  assert.equal(usesOf('purge'), 3);
   assert.ok(describeCard('darkRenewal').includes('Cleanse 1'));
   assert.ok(describeCard('purifyingRune').some(line => line.includes('Cleanse 1')));
   const start = withHand(fightWith(['backhand']), ['purge']);
   assert.ok(!finishPlayerTurn(start).hand.includes('purge'));
-  assert.deepEqual(playCard(start, 0, -1).removedPile, ['purge']);
+  assert.deepEqual(playCard({ ...start, usesSpent: { purge: 2 } }, 0, -1).removedPile, ['purge']);
   const sick = {
     ...start,
     player: {
@@ -2408,7 +2410,9 @@ void test('an imbued effect on a multi-hit card reads per hit', () => {
 // --- UTILITY AND EXHAUST ---
 void test('quest Apples leave the run on final use, but signed legacy runs only remove them for the fight', () => {
   for (const id of ['goldenApple', 'enchantedGoldenApple'] as const) {
-    const state = startCombat({ hp: 30, maxHp: 70, deck: [id, id], heroIds: ['squire'], might: 1, seed: 4, albumUtilitySlots: { 1: 4 } });
+    const fresh = startCombat({ hp: 30, maxHp: 70, deck: [id, id], heroIds: ['squire'], might: 1, seed: 4, albumUtilitySlots: { 1: 4 } });
+    // Two of its three uses already spent: the next play is the final one.
+    const state = { ...fresh, usesSpent: { [id]: 2 } };
     const copy = state.copies?.hand.indexOf(1) ?? -1;
     assert.ok(copy >= 0);
     const after = playCard(state, copy, -1);
@@ -2423,7 +2427,7 @@ void test('quest Apples leave the run on final use, but signed legacy runs only 
     assert.deepEqual(after.copies?.destroyed, [1]);
     assert.deepEqual(after.copies?.hand, [0]);
     assert.deepEqual(after.consumedAlbumUtilitySlots, [4]);
-    assert.ok(describeCard(id).some(line => /\bUses? 1\/1/.test(line)), id);
+    assert.ok(describeCard(id).some(line => /\bUses 3\/3/.test(line)), id);
     assert.match(describeCardUse(id)?.description ?? '', /left this run/);
     const legacy = { ...state, player: { ...state.player, legacyStoryPolish: true as const } };
     assert.deepEqual(playCard(legacy, copy, -1).exhausted, []);
