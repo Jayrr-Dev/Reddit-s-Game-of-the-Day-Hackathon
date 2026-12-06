@@ -85,3 +85,9 @@ export function areaMapNodes(site: AreaSite, battles: readonly AreaBattle[], bra
     })];
   });
 }
+
+// --- ENCOUNTER LOOKUP ---
+/** The fight node for an encounter; a city's first encounter has one per entry route, so match the route taken. */
+export function encounterNode(nodes: readonly AreaMapNode[], battle: number, approach?: AreaApproach): AreaMapNode | undefined {
+  return nodes.find(node => node.kind === 'battle' && node.battle === battle && (node.approach === undefined || node.approach === approach));
+}

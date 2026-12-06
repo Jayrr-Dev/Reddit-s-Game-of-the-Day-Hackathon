@@ -8,7 +8,7 @@ import type { CardId } from '../../../shared/game/cards';
 import { hasSinTheme, useLocalAreaAudio, useSinTheme } from '../../lib/mapAudio';
 import { playDoorFor } from '../../lib/gameAudio';
 import { Fragment, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { areaMapNodes, areaTerrain, type AreaMapNode, type AreaTerrain } from '../../../shared/game/areaMap';
+import { areaMapNodes, areaTerrain, encounterNode, type AreaMapNode, type AreaTerrain } from '../../../shared/game/areaMap';
 import { branchMapNodes, type AreaBranchSeed } from '../../../shared/game/areaBranches';
 import { withLaneGuards } from '../../../shared/game/laneGuards';
 import { spacePins } from '../../../shared/game/pinSpacing';
@@ -404,7 +404,7 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
   const clearedGuard = interaction && pendingCurio ? nodes.find(node => node.kind === 'skirmish' &&
     node.room === clearedBranchRoom && node.battle === interaction.battle) : undefined;
   const currentNode = interaction ? clearedGuard ?? nodes.find(node => currentRoom !== undefined && (node.kind === 'curio' || node.kind === 'building') && node.room === currentRoom && node.battle === interaction.battle)
-    ?? nodes.find(node => node.kind === 'battle' && node.battle === interaction.battle) : undefined;
+    ?? encounterNode(nodes, interaction.battle, interaction.approach) : undefined;
   const pinBesideEncounter = Boolean(graph && (currentNode?.kind === 'battle' || currentNode?.kind === 'skirmish'));
   const waves = selected?.kind === 'battle' ? selected.approach !== undefined ? 1 : battles[selected.battle]?.waves.length : undefined;
   // The visit button's label (and the door it opens) for the stop in the popover.
@@ -477,8 +477,7 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
   const detailHidden = detailNode !== undefined && isHiddenStop(detailNode);
   const showsUnknownStops = (branchSeed?.rulesVersion ?? branchSeed?.version ?? 0) >= UNKNOWN_STOPS_CONQUEST_VERSION;
   const checkpoints = route ? Array.from({ length: route.battle + 1 }, (_, battle) => {
-    const fight = nodes.find(node => node.kind === 'battle' && node.battle === battle &&
-      (node.approach === undefined || node.approach === route.approach));
+    const fight = encounterNode(nodes, battle, route.approach);
     const visits = battle === route.battle ? route.visited : route.travelledRooms?.[battle] ?? [];
     const stops = visits.flatMap(room => {
       const node = nodes.find(node => (node.kind === 'curio' || node.kind === 'building') && node.battle === battle && node.room === room);
