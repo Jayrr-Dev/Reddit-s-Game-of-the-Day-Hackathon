@@ -11,6 +11,7 @@
 
 import { HELLS_DOMAIN, KEMOR_ASHFALL_LAND_MS, KEMOR_MOVES, RUTHLESS_SUN, RUTHLESS_SUN_REVEAL_MS, RUTHLESS_SUN_WINDUP_MS } from '../../shared/game/kemor';
 import { YULAEL_ASCENT, YULAEL_BOSS_ID, YULAEL_VERDICT } from '../../shared/game/angelknightYulael';
+import { yulaelAttackMs } from '../content/yulaelAttackMotion';
 import { STAG_CLAMP, WINTERFALL_BOSS_ID } from '../../shared/game/winterfallStag';
 import { newCryobombs, type FieldExplosion } from '../../shared/game/fieldObjects';
 import { CRYOBOMB_WINDUP_MS } from '../lib/cryobombMotion';
@@ -139,7 +140,7 @@ const beatMs = (steps: readonly Beat[], index: number): number => {
   if (actor?.heroId === YULAEL_BOSS_ID) {
     if (step.isCharge) return step.move?.name === YULAEL_VERDICT ? 460 : 250;
     if (step.move?.name === YULAEL_ASCENT) return 700;
-    return 330;
+    return yulaelAttackMs(step.move?.name);
   }
   if (step.isCharge) return SIGNATURE_CHARGE_MS;
   if (actor?.heroId === 'archangelMikhael' && actor.phase !== 2 && step.attackType === 'melee') return MIKHAEL_SWORD_DURATION_MS;

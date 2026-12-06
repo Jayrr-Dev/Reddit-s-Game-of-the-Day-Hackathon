@@ -59,6 +59,7 @@ import { RegionalAttack } from './RegionalAttack';
 import { SerisBattleFigure } from './SerisBattleFigure';
 import { HoltBattleFigure } from './HoltBattleFigure';
 import { KemorFigure } from './KemorFigure';
+import { YulaelAttackPlayback } from './YulaelAttackPlayback';
 import { WinterfallStagFigure } from './WinterfallStagFigure';
 import { BrannocBattleFigure } from './BrannocBattleFigure';
 import { RegionalWeaponRig } from './RegionalWeaponRig';
@@ -1636,9 +1637,11 @@ const RegionalSprite = ({ src, props }: { src: string; props: HeroFigureProps })
   if (props.heroId === 'angelknightYulael') return (
     <div className="regional-figure" data-regional-sprite={props.heroId}>
       {/* Keep the atlas resident so the first Ascent never flashes the fallback. */}
-      <div data-yulael-flight="" hidden={!props.aloft} aria-hidden="true" style={{ backgroundImage: 'url("' + yulaelFlightAtlas + '")' }} />
-      <img hidden={props.aloft} aria-hidden="true" alt="" className="pointer-events-none size-full select-none object-contain object-bottom"
-        draggable={false} src={src} onError={() => setFailed(true)} />
+      <YulaelAttackPlayback action={props.action}>
+        <div data-yulael-flight="" hidden={!props.aloft} aria-hidden="true" style={{ backgroundImage: 'url("' + yulaelFlightAtlas + '")' }} />
+        <img hidden={props.aloft} aria-hidden="true" alt="" className="pointer-events-none size-full select-none object-contain object-bottom"
+          draggable={false} src={src} onError={() => setFailed(true)} />
+      </YulaelAttackPlayback>
       {props.action && <RegionalAttack key={props.action.moveName} action={props.action} weapon={heroWeaponOf(props.heroId)} />}
     </div>
   );
