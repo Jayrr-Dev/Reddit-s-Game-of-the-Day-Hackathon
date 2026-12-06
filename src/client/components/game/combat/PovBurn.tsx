@@ -3,7 +3,7 @@ import { BurnEffect } from './BurnEffect';
 import { seeded } from '../../../lib/seeded';
 import './pov-burn.css';
 
-const EMBER_COUNT = 40;
+const EMBER_COUNT = 30;
 
 const emberStyle = (id: number, index: number): CSSProperties => {
   const seed = id * 53 + index;
@@ -24,7 +24,10 @@ const emberStyle = (id: number, index: number): CSSProperties => {
 /** A brief first-person flare. The center stays clear for combat and targeting. */
 export const PovBurn = ({ id, strength }: { id: number; strength: number }) => (
   <div className="pov-burn" data-pov-burn-tick style={{ '--burn-peak': Math.min(.86, .43 + strength * .17) } as CSSProperties}>
-    <div className="pov-burn__air"><span /><span /><span /></div>
+    <div className="pov-burn__flames">
+      <span><BurnEffect stacks={strength >= 1.3 ? 10 : 5} compact /></span>
+      <span><BurnEffect stacks={strength >= 1.3 ? 10 : 5} compact /></span>
+    </div>
     <div className="pov-burn__rim" />
     {Array.from({ length: EMBER_COUNT }, (_, index) => (
       <i key={index} className="pov-burn__ember" style={emberStyle(id, index)} />

@@ -1318,7 +1318,6 @@ export const CombatView = ({
     <div
       ref={viewRef}
       className="dueling-table relative flex h-full w-full flex-col overflow-hidden"
-      data-kemor-battle={combat.heroes.some(unit => unit.heroId === 'kemor' && unit.hp > 0) || undefined}
     >
       {heroTurn.slothInertiaImpact && (
         <div key={heroTurn.slothInertiaImpact} className="sloth-inertia-impact" aria-hidden="true">

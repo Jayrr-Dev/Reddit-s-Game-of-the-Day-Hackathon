@@ -316,10 +316,6 @@
 }
 @keyframes kemor-storm-drift { to { transform:translateX(-50%); } }
 @keyframes kemor-storm-current { from { opacity:.2; } to { opacity:.85; } }
-/* Avoid painting the whole screen red when Hell's Domain ticks. */
-[data-kemor-battle] .pov-burn__air { display:none; }
-[data-kemor-battle] .pov-burn__rim { opacity:.22; animation-duration:480ms; --burn-peak:.25; }
-[data-kemor-battle] .pov-burning__heat { opacity:.3; }
 @media (prefers-reduced-motion:reduce) {
   .kemor-storm__cloud, .kemor-storm path { animation:none; }
 }
