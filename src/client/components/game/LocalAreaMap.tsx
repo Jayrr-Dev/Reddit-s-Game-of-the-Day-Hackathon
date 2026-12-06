@@ -51,7 +51,7 @@ import { regionIndexOf } from '../../../shared/game/kingdom';
 import { RiverBridgePlan } from './RiverBridgePlan';
 import { GildedVaultPlan } from './GildedVaultPlan';
 import { outdoorRouteLayout, type OutdoorEdge } from '../../../shared/game/outdoorRouteLayout';
-import { oneWayOutdoorRoutes, outdoorSideRouteClosed } from '../../../shared/game/outdoorRoutes';
+import { mainCacheBehindService, oneWayOutdoorRoutes, outdoorSideRouteClosed, usesForwardOutdoorLayout } from '../../../shared/game/outdoorRoutes';
 import { VillagePlan } from './VillagePlan';
 import { OutdoorTrailPlan } from './OutdoorTrailPlan';
 import { WraithMapPin } from './WraithMapPin';
@@ -369,8 +369,7 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
       : node.kind === 'battle' && node.battle === 1 ? { ...node, x: 62, y: 16 } : node)
     : gildedVault ? generated.map(node => node.kind === 'battle' ? {...node, x:50, y:node.battle === 0 ? 77 : 44 } : node) : generated;
   const approachCity = (terrain === 'city' || terrain === 'citadel') && positions.some(node => node.approach !== undefined);
-  const ordinaryChamber = !site.cityBoss && !site.secretBoss && terrain !== 'village' && (site.kind === 'depths' || site.kind === 'city');
-  const outdoorLayout = !gildedVault && (crossing || ordinaryChamber || ((terrain === 'road' || terrain === 'woods' || terrain === 'peak') && site.kind === 'field'))
+  const outdoorLayout = usesForwardOutdoorLayout(site)
     ? outdoorRouteLayout(positions, crossing, site.map === 'Old Aqueduct' || site.name === 'Old Aqueduct' ? { cacheX: 41 } : {}) : undefined;
   const upperCurios = positions.filter(node => node.kind === 'curio' && node.battle === 1);
   const upperLanes = upperCurios.length === 1 ? [72] : upperCurios.length === 2 ? [24, 76]
@@ -449,6 +448,7 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
     if (node.kind === 'battle' || (node.kind === 'skirmish' && clearedBranchRoom !== undefined && node.room === clearedBranchRoom)) return 'Defeated';
     if (node.room === REGIONAL_INN_ROOM && interaction.visited.includes(CAMPFIRE_ROOM)) return 'Closed';
     if (oneWay && node.room !== undefined && node.room !== CAMPFIRE_ROOM && !isSharedServiceRoom(node.room) && outdoorSideRouteClosed(node.room, routeVisits.filter(room => !isSharedServiceRoom(room)))) return 'Closed';
+    if (outdoorLayout && node.id === VAULT_CACHE_ID && mainCacheBehindService(VAULT_CACHE_ROOM, interaction.visited)) return 'Closed';
     if (classified && visitKind(node,battles) === 'rest' && node.room !== REGIONAL_INN_ROOM && restRoom !== undefined && restRoom !== node.room) return 'Closed';
     if (forwardVillage && interaction.battle === 0) {
       if (node.kind === 'building' && !isSharedServiceRoom(node.room ?? -1) && committedBuilding !== undefined && node.room !== committedBuilding) return 'Closed';

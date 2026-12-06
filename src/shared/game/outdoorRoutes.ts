@@ -1,5 +1,6 @@
 import { areaTerrain } from './areaMap.ts';
 import { hasAreaApproaches, OUTDOOR_ROUTE_CONQUEST_VERSION, type AreaSite } from './conquestAreas.ts';
+import { isSharedServiceRoom } from './mapShops.ts';
 import { VAULT_CACHE_ROOM } from './vaultCaches.ts';
 
 /** New ordinary outdoor encounters share a single side-route slot per battle. */
@@ -12,4 +13,18 @@ export function oneWayOutdoorRoutes(site: AreaSite, version?: number): boolean {
 /** A side choice commits the route; the shared cache is forward of every choice. */
 export function outdoorSideRouteClosed(room: number, visited: readonly number[]): boolean {
   return room !== VAULT_CACHE_ROOM && !visited.includes(room) && visited.length > 0;
+}
+
+// --- FORWARD OUTDOOR LAYOUT ---
+/** Sites drawn with outdoorRouteLayout: lanes rejoin, then the Rest Site, main-path Curio and service spur lead to the exit. */
+export function usesForwardOutdoorLayout(site: AreaSite): boolean {
+  const terrain = areaTerrain(site);
+  if (site.secretBoss === 'greed') return false;
+  const ordinaryChamber = !site.cityBoss && !site.secretBoss && terrain !== 'village' && (site.kind === 'depths' || site.kind === 'city');
+  return terrain === 'bridge' || ordinaryChamber || ((terrain === 'road' || terrain === 'woods' || terrain === 'peak') && site.kind === 'field');
+}
+
+/** The Shop/Inn/Blacksmith spur leaves the corridor beside or after the main-path Curio, so visiting it passes the Curio for good. */
+export function mainCacheBehindService(room: number, visited: readonly number[]): boolean {
+  return room === VAULT_CACHE_ROOM && visited.some(isSharedServiceRoom);
 }

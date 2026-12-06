@@ -67,7 +67,7 @@ import { activateGolemIntercept, disarmTrap, fieldWithObjects } from './fieldObj
 import { LEGENDARY_TOLL_CONQUEST_VERSION, ARCANE_CHARGE_CONQUEST_VERSION, EDGE_ARMS_CONQUEST_VERSION, SPECIFIC_ARMS_CONQUEST_VERSION, ROLLED_MAIN_CURIO_CONQUEST_VERSION, GREED_TOLL_CONQUEST_VERSION, BALANCED_TRAITS_CONQUEST_VERSION, ENDURANCE_HAND_CONQUEST_VERSION, ICE_SUMMON_HP_CONQUEST_VERSION, MAGIC_ICE_SUMMONS_CONQUEST_VERSION, FROST_SUMMONS_CONQUEST_VERSION, FROST_VULNERABILITY_CONQUEST_VERSION, ATTACK_BLEED_CONQUEST_VERSION, ENDURANCE_DRAW_CONQUEST_VERSION, SIX_CARD_DRAW_CONQUEST_VERSION, BOLT_RELOAD_CONQUEST_VERSION, RANGE_DAMAGE_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, ELEMENTAL_HIT_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, LOCAL_TACTICS_CONQUEST_VERSION, LOCAL_VILLAGE_CONQUEST_VERSION, OUTDOOR_ROUTE_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION, areaRoomEvent, buildAreaBattles, hasAreaApproaches, isAreaApproach, type AreaApproach, storyWaveMight, conquestStops, isLastRegion, REST_FRACTION, type AreaBattle, type AreaSite, type ConquestVersion, type RoomEvent } from './conquestAreas.ts';
 import { areaTerrain, areaVisitCount, areaVisitedRooms, isMileMarkerRoom } from './areaMap.ts';
 import { roadsideCurios } from './roadsideCurios.ts';
-import { oneWayOutdoorRoutes, outdoorSideRouteClosed } from './outdoorRoutes.ts';
+import { mainCacheBehindService, oneWayOutdoorRoutes, outdoorSideRouteClosed, usesForwardOutdoorLayout } from './outdoorRoutes.ts';
 import { mainRouteVaultCache, VAULT_CACHE_GOAL } from './vaultCaches.ts';
 import { areaBranches, branchClosed, villageLane } from './areaBranches.ts';
 import { laneGuard } from './laneGuards.ts';
@@ -1527,6 +1527,9 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
         ? mainRouteVaultCache(area.site, area.battles, state.stop, state.conquestVersion) : undefined;
     const mainCache = cache?.room === roomIndex && cache?.battle === area.battle ? cache?.destination : undefined;
     if (roomIndex === undefined || !isIndex(roomIndex) || (!roadside && !mainCache && !isCampfire && !sharedService && roomIndex >= count) || visited.includes(roomIndex))
+        return state;
+    // One-way map: once the battle's service stop is visited, the main-path Curio is behind the player (Sam, 2026-12-06).
+    if (mainCache && usesForwardOutdoorLayout(area.site) && mainCacheBehindService(roomIndex, visited))
         return state;
     if (branchClosed(branches, roomIndex, routeVisits) || (!isCampfire && !sharedService && oneWay && outdoorSideRouteClosed(roomIndex, shopMap ? routeVisits.filter(room => !isSharedServiceRoom(room)) : routeVisits)))
         return state;

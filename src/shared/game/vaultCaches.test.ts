@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildAreaBattles, ROLLED_MAIN_CURIO_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION } from './conquestAreas.ts';
+import { buildAreaBattles, LATEST_CONQUEST_VERSION, ROLLED_MAIN_CURIO_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION, type AreaSite } from './conquestAreas.ts';
+import { regionalService } from './mapShops.ts';
 import { createRun, optionsFor, runReducer, type RunState } from './run.ts';
 import { secretUnlocked } from './secretEncounters.ts';
 import { mainRouteVaultCache, VAULT_CACHE_ROOM } from './vaultCaches.ts';
@@ -58,4 +59,20 @@ void test('from v77 the main-path Curio rolls a normal event but still counts to
   const opened=runReducer(run,visit);
   assert.notEqual(opened.phase.kind==='area-camp' ? opened.phase.event?.title : undefined,'Card Cache');
   assert.deepEqual(opened.secretProgress?.vaultCacheStops,[1]);
+});
+void test('the main-path Curio closes once the battle\'s Shop, Inn or Blacksmith stop was visited (one-way map)', () => {
+  const site: AreaSite = { name: 'Old Road', map: 'Wayside Road', kind: 'field', flavour: '' };
+  const version = LATEST_CONQUEST_VERSION;
+  const base = createRun(key, undefined, 0, 0, [], undefined, 1, undefined, false, version);
+  for (const stop of [1, 2, 3]) {
+    const battles = buildAreaBattles(site, key, stop, 0, version);
+    const service = regionalService(site, battles, { dailyKey: key, stop, attempt: 0, version });
+    assert.ok(service?.room !== undefined, 'stop ' + stop + ' has a map service');
+    const camp = (visited: number[]): RunState => ({ ...base, stop, phase: { kind: 'area-camp', explored: visited.length, visited },
+      area: { site, stop: { kind: 'horde', site, heroIds: [] }, battle: battles.length - 1, wave: 0, battles } });
+    const cache = { ...visit, eventLibrary: true, shopMap: true } as const;
+    assert.notEqual(runReducer(camp([]), cache).phase, camp([]).phase, 'cache opens before the service');
+    const passed = camp([service.room]);
+    assert.equal(runReducer(passed, cache), passed, 'stop ' + stop + ': cache is behind the service');
+  }
 });
