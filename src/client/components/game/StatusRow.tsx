@@ -1,4 +1,5 @@
 import { armorOf, momentumMultiplierOf } from '../../../shared/game/combatant';
+import { YULAEL_PARRY_DODGE, YULAEL_STARSTEP_DODGE } from '../../../shared/game/angelknightYulael';
 import { ironMightPercent } from '../../../shared/game/winterfallStag';
 // ===================================================================
 // STATUS ROW
@@ -94,7 +95,7 @@ type StatusChip = Required<Pick<ChipProps, 'glyph' | 'text' | 'toneClass'>> &
     shockCharge?: Charge;
     tier?: { kind: TieredStatus; rank: number };
     isDebuff?: boolean;
-    key: StatusId | PassiveId | 'guard' | 'disrupt' | 'intercept' | 'summonTrigger' | 'taunt' | 'stun';
+    key: StatusId | PassiveId | 'guard' | 'disrupt' | 'intercept' | 'summonTrigger' | 'taunt' | 'stun' | 'angelParry' | 'starstepDodge';
     title: string;
     description: string;
     boostedNumber?: BoostedNumber | undefined;
@@ -389,7 +390,14 @@ const statusChipsOf = (
     splashed !== null && combatant.statuses.shock === 0
       ? [splashChipOf(splashed)]
       : [];
-  return [...guard, ...statuses, ...splash];
+  const stances: StatusChip[] = [
+    ...(combatant.yulaelParryTurns ? [{ key: 'angelParry' as const, ...STATUS_LOOK.reflex, text: String(combatant.yulaelParryTurns),
+      title: 'Angel Parry', description: '+' + Math.round(YULAEL_PARRY_DODGE * 100) + '% Dodge. Reflects fully dodged hits. ' +
+        combatant.yulaelParryTurns + (combatant.yulaelParryTurns === 1 ? ' turn left.' : ' turns left.') }] : []),
+    ...(combatant.yulaelStepDodgeTurns ? [{ key: 'starstepDodge' as const, ...STATUS_LOOK.reflex, text: '+' + Math.round(YULAEL_STARSTEP_DODGE * 100) + '%',
+      title: 'Starstep', description: '+' + Math.round(YULAEL_STARSTEP_DODGE * 100) + '% Dodge this turn.' }] : []),
+  ];
+  return [...guard, ...stances, ...statuses, ...splash];
 };
 
 /** One pip per remaining turn. Large durations use the exact number. */

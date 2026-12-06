@@ -34,6 +34,10 @@
   34% { opacity: .85; }
   100% { transform: translateY(-18%); opacity: 0; }
 }
+/* Quick moves resolve before Yulael starts the next beat. */
+[data-regional-sprite='angelknightYulael'] .regional-cut { animation-duration: 240ms; animation-delay: 25ms; }
+[data-regional-sprite='angelknightYulael'] .regional-sigil,
+[data-regional-sprite='angelknightYulael'] .regional-rise { animation-duration: 300ms; }
 @media (prefers-reduced-motion: reduce) {
   .regional-attack-fx { animation: regional-still 220ms ease-out both; }
   .regional-attack-fx > g { opacity: 1; animation: none; }

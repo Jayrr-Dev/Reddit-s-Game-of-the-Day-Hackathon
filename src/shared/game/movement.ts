@@ -115,7 +115,7 @@ const BLOCKED_BY_FOOTPRINT: Record<MovementId, string> = {
 };
 
 /** Why the villain can't move while Pinned. */
-const PINNED_REASON = "You're Pinned: you can't move this turn.";
+export const PINNED_REASON = 'Pinned: You cannot move. Pull and knockback can still move you.';
 
 /** Every movement id, in the order they are offered. */
 export const MOVEMENT_IDS = Object.keys(MOVEMENTS) as MovementId[];

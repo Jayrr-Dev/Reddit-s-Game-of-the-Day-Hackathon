@@ -179,7 +179,7 @@ export const REGIONAL_SIMPLE_BATCH5_CURIOS = [
     title: "A Penny Behind the Ear",
     rarity: "Common",
     art: "roadside",
-    description: "Something taps the back of the stone head.",
+    description: "Something taps the back of the stone head. The head sits loose on its plinth.",
     since: REGIONAL_SIMPLE_BATCH5_VERSION,
     choices: [
       { label: "Tip the head", detail: "The stone head is loose where it rests.", outcome: "Coins trickle from behind the ear. One last coin rolls after the rest.", effect: { kind: "gold", amount: 12 } },

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { EXPANDED_HELL_GIFT_POOLS, HELL_GIFT_POOLS, SIN_CARD_GIFT_POOLS, HELL_HOST_IDS, hellGiftCards, hellGiftCategory, hellGiftOffers, hellGiftRewardBonuses, hellGiftSeed, hellGiftStats, hellRelicRule, pickHellHost } from './hellArtifacts.ts';
 import { getCard, isCardInPlay } from './cards.ts';
-import { canOpenHexBox, createRun, greedCanTake, isRunAction, runReducer, sinCurioGold, type RunState } from './run.ts';
+import { canOpenHexBox, createRun, greedCanTake, isRunAction, runReducer, runVitals, sinCurioGold, type RunState } from './run.ts';
 import { CLASS_SPOILS_CONQUEST_VERSION, CRIMSON_BLEED_CONQUEST_VERSION, EMBER_HEART_CONQUEST_VERSION, GLACIER_MATCH_GIRL_CONQUEST_VERSION, SIN_CARD_POOL_CONQUEST_VERSION, EVENT_RARITY_CONQUEST_VERSION, GREED_REWARDS_CONQUEST_VERSION, HELL_DOUBLE_POOL_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, type ConquestVersion } from './conquestAreas.ts';
 import { replayForScoreAndUnlocks } from './replayForScore.ts';
 import { isShopRingId } from './ringShop.ts';
@@ -65,6 +65,19 @@ void test('only a visible first-stop gift is accepted, and signed runs replay th
   const legacyChosen = runReducer(legacy, { ...action, hellArtifact: 'ember-heart' });
   assert.deepEqual(legacyChosen.artifacts, ['ember-heart']);
   assert.ok(legacyChosen.maxHp > legacy.maxHp);
+});
+
+void test('accepted Feast of Flesh shows its health on the map before travel and applies once in battle', () => {
+  const run = Array.from({ length: 150 }, (_, i) => create('profile-' + i))
+    .find(candidate => show(candidate).some(gift => gift.id === 'gluttony-flesh'))!;
+  assert.ok(run);
+  assert.deepEqual(runVitals(run), { hp: 66, maxHp: 66 });
+  assert.deepEqual(runVitals(run, 'gluttony-flesh'), { hp: 80, maxHp: 80 });
+  assert.equal(run.artifacts, undefined, 'the map does not mutate the run or replay log');
+  const entered = runReducer(run, { type: 'chooseStop', option: 0, hellArtifact: 'gluttony-flesh' });
+  assert.deepEqual(entered.artifacts, ['gluttony-flesh']);
+  assert.equal(entered.phase.kind, 'combat');
+  assert.deepEqual(runVitals(entered, 'gluttony-flesh'), { hp: 80, maxHp: 80 });
 });
 
 void test('the rewards affect the actual run and new gifted cards cannot be carried out', () => {

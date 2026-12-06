@@ -1,3 +1,4 @@
+import { YULAEL_CONQUEST_VERSION } from './angelknightYulael.ts';
 import { WINTERFALL_BOSS_ID, WINTERFALL_STAG_CONQUEST_VERSION } from './winterfallStag.ts';
 import { COLOSSUS_CURIO_CONQUEST_VERSION, buildAreaBattles, conquestStops, storyWaveMight } from './conquestAreas.ts';
 import { getHero, REGIONAL_UNIT_IDS, type HeroId } from './heroes.ts';
@@ -36,7 +37,7 @@ function buildPreviews() {
   for (const [region, roster] of REGIONAL_UNIT_IDS.entries()) {
     const capital = (region + 1) * STOPS_PER_REGION;
     const day = 'training-reference';
-    const cityVersion = region === 1 ? WINTERFALL_STAG_CONQUEST_VERSION : PREVIEW_VERSION;
+    const cityVersion = region === 1 ? WINTERFALL_STAG_CONQUEST_VERSION : region === 5 ? YULAEL_CONQUEST_VERSION : PREVIEW_VERSION;
     const sites = conquestStops(day, capital - 1, 0, cityVersion, true);
     for (const [option, { site }] of sites.entries()) {
       if (site?.kind !== 'city') continue;

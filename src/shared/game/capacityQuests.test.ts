@@ -5,10 +5,10 @@ import { describeCard } from './describe.ts';
 import { arrangeBag } from './bagLayout.ts';
 import { CAPACITY_QUESTS, backpackRunProgress, capacityQuestMetric, capacityQuestObjective, illusionQuestTarget, capacityOfferChance, capacityQuestDrops, capacityQuestVisit } from './capacityQuests.ts';
 import { backpackSlotsForBag, capacityTiersForBag, carrySlotsForBag } from './capacityUpgrades.ts';
-import { CAPACITY_GOALS_CONQUEST_VERSION, INN_DRINK_CONQUEST_VERSION, RUN_GEAR_QUEST_CONQUEST_VERSION, WORLD_CAPACITY_CONQUEST_VERSION, type AreaSite } from './conquestAreas.ts';
+import { CAPACITY_GOALS_CONQUEST_VERSION, GUARANTEED_INN_DRINK_CONQUEST_VERSION, INN_DRINK_CONQUEST_VERSION, RUN_GEAR_QUEST_CONQUEST_VERSION, WORLD_CAPACITY_CONQUEST_VERSION, type AreaSite } from './conquestAreas.ts';
 import { implementedEquipment } from './equipmentCatalog.ts';
 import { restStashCapacity, restStashDeckFloor } from './restSites.ts';
-import { beginAreaBattle, createRun, isRunAction, runReducer, type RunState } from './run.ts';
+import { beginAreaBattle, createRun, isRunAction, runReducer, sinCurioGold, type RunState } from './run.ts';
 import { shrineChoiceVisit, SHRINE_DAMAGE_BONUS } from './shrineBlessing.ts';
 
 const site: AreaSite = { name: 'Village Shrine', map: 'Village', kind: 'field', flavour: '' };
@@ -156,6 +156,25 @@ void test('inn drinks use a higher quest threshold, respect active quests, and c
   assert.equal(runReducer(campfire, drink), campfire);
   const completed = { ...sample, startingCapacity: capacityTiersForBag({ 'wayfarer-cache': 1 }) };
   assert.equal(capacityQuestVisit(runReducer(completed, drink)), undefined);
+});
+
+void test('v114 inn drinks always offer eligible work or award Gold once, without changing v113 replay', () => {
+  const drink = { type: 'restSite', choice: 'drink' } as const;
+  const legacy = Array.from({ length: 80 }, (_, i): RunState => ({
+    ...initial('quiet-round-' + i), conquestVersion: 113, phase: { kind: 'rest-site', style: 'inn' },
+  })).find(run => {
+    const next = runReducer(run, drink);
+    return next.phase.kind === 'rest-site' && next.phase.outcome?.title === 'A Quiet Drink';
+  });
+  assert.ok(legacy, 'an old replay can still roll no quest');
+  const run: RunState = { ...legacy, conquestVersion: GUARANTEED_INN_DRINK_CONQUEST_VERSION };
+  const offered = runReducer(run, drink);
+  assert.equal(capacityQuestVisit(offered)?.stage, 'offer');
+  const noQuest = { ...run, startingCapacity: capacityTiersForBag({ 'wayfarer-cache': 1 }) };
+  const rewarded = runReducer(noQuest, drink);
+  assert.equal(capacityQuestVisit(rewarded), undefined);
+  assert.equal(sinCurioGold(rewarded) - sinCurioGold(noQuest), 10);
+  assert.equal(runReducer(rewarded, drink), rewarded);
 });
 
 void test('the blessing skips exploration and applies a non-stacking 25% combat buff', () => {

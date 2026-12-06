@@ -22,7 +22,7 @@ import { prepareCurioAlbumDeckRemoval, prepareCurioDeckDestruction, type CurioDe
 import { storyCurioFor, storyCurioChoices, storyCurioHpCost, type StoryCurioChoice } from './storyCurios.ts';
 import { resolveShrine, SHRINE_BLESSED_FIGHTS, SHRINE_DAMAGE_BONUS } from './shrineBlessing.ts';
 import { capacityQuestVisit, resolveCapacityQuest } from './capacityQuests.ts';
-import { CURIO_COOLDOWN_CONQUEST_VERSION, MATCH_GIRL_CONQUEST_VERSION, HOLLOW_WATCH_CONQUEST_VERSION, BLACKSMITH_EVENT_CONQUEST_VERSION, INN_DRINK_CONQUEST_VERSION, RUN_GEAR_QUEST_CONQUEST_VERSION, CAPACITY_GOALS_CONQUEST_VERSION, WORLD_CAPACITY_CONQUEST_VERSION, HELL_RETURN_CONQUEST_VERSION, TOME_SHOPS_CONQUEST_VERSION, REGIONAL_SPOILS_CONQUEST_VERSION, ROAMING_SLOTH_CONQUEST_VERSION, PRIDE_RUSH_CONQUEST_VERSION, DAWNFIRE_PRIDE_CONQUEST_VERSION, RED_TRAIL_CONQUEST_VERSION, EMBER_HEART_CONQUEST_VERSION, EVENT_RARITY_CONQUEST_VERSION, LEGENDARY_GIFT_DRAW_CONQUEST_VERSION, RARE_PITY_CONQUEST_VERSION, CURIO_AMBUSH_CONQUEST_VERSION } from './conquestAreas.ts';
+import { CURIO_COOLDOWN_CONQUEST_VERSION, MATCH_GIRL_CONQUEST_VERSION, HOLLOW_WATCH_CONQUEST_VERSION, BLACKSMITH_EVENT_CONQUEST_VERSION, GUARANTEED_INN_DRINK_CONQUEST_VERSION, INN_DRINK_CONQUEST_VERSION, RUN_GEAR_QUEST_CONQUEST_VERSION, CAPACITY_GOALS_CONQUEST_VERSION, WORLD_CAPACITY_CONQUEST_VERSION, HELL_RETURN_CONQUEST_VERSION, TOME_SHOPS_CONQUEST_VERSION, REGIONAL_SPOILS_CONQUEST_VERSION, ROAMING_SLOTH_CONQUEST_VERSION, PRIDE_RUSH_CONQUEST_VERSION, DAWNFIRE_PRIDE_CONQUEST_VERSION, RED_TRAIL_CONQUEST_VERSION, EMBER_HEART_CONQUEST_VERSION, EVENT_RARITY_CONQUEST_VERSION, LEGENDARY_GIFT_DRAW_CONQUEST_VERSION, RARE_PITY_CONQUEST_VERSION, CURIO_AMBUSH_CONQUEST_VERSION } from './conquestAreas.ts';
 import { legendaryGiftDrawPenalty, legendaryGiftTollOf, legendaryTollStats, type LegendaryTollOf, LEGENDARY_TOLL_DAMAGE, LEGENDARY_TOLL_MAX_HP_PERCENT, LEGENDARY_TOLL_MODIFIER, LEGENDARY_TOLL_WEAK_FIGHTS, LEGENDARY_TOLL_WEAK_PERCENT, type LegendaryGiftToll } from './hellArtifacts.ts';
 import { ENERGY_ACCURACY_CONQUEST_VERSION, GILDED_BANDS_CONQUEST_VERSION, REGIONAL_MOVES_CONQUEST_VERSION } from './conquestAreas.ts';
 import { tunedRegionFor } from './regionalEncounterBalance.ts';
@@ -1399,7 +1399,15 @@ function visitRestSite(state: RunState, action: Extract<RunAction, { type: 'rest
       phase.style === 'inn' && (state.conquestVersion ?? 0) >= INN_DRINK_CONQUEST_VERSION) {
     const checked: RunState = { ...state, phase: { ...phase, questApproach: action.choice } };
     if (capacityQuestVisit(checked)?.stage === 'offer') return checked;
-    if (action.choice === 'drink') return outcome('A Quiet Drink', 'The room goes quiet when the last mug is set down.');
+    if (action.choice === 'drink') {
+      if ((state.conquestVersion ?? 0) < GUARANTEED_INN_DRINK_CONQUEST_VERSION)
+        return outcome('A Quiet Drink', 'The room goes quiet when the last mug is set down.');
+      // Turn-ins are already offered before the inn choices; leave that offer intact.
+      if (capacityQuestVisit(state)?.stage === 'turnIn') return state;
+      const gold = 10;
+      return outcome('Good Company', 'A traveler slides ' + gold + ' Gold across the table for sharing a drink.',
+        { storyCurioGold: (state.storyCurioGold ?? 0) + gold });
+    }
   }
   if (action.choice === 'rest') {
     const base = Math.ceil(state.maxHp * restHealPercent(state, phase.style) / 100);
@@ -2829,6 +2837,20 @@ function bringHellArtifact(state: RunState, id: HellArtifactId): RunState {
   const baseMaxHp = state.baseMaxHp ??
     normalMaxHp - characterBonuses(state.character.traits, state.character.equipment, state.character.traitNodes, state.character.legacyVigor, state.character.legacyTraitLayout, false, 0, false, false, false, state.character.balancedTraitBoard).maxHp + PLAYER_MAX_HP;
   return { ...state, artifacts, baseMaxHp: baseMaxHp + bonus, hp: state.hp + bonus, maxHp: scaleRunMaxHp(normalMaxHp + bonus, runMaxHpPercent) };
+}
+
+/**
+ * The prelude records its accepted gift with the first destination action so
+ * signed replays grant it only once. Show its health effect before travel too.
+ */
+export function runVitals(state: RunState, acceptedGift?: HellArtifactId) {
+  if (state.phase.kind === 'combat') {
+    const { hp, maxHp } = state.phase.combat.player;
+    return { hp, maxHp };
+  }
+  const visible = state.stop === 1 && state.phase.kind === 'route' && acceptedGift
+    ? bringHellArtifact(state, acceptedGift) : state;
+  return { hp: visible.hp, maxHp: visible.maxHp };
 }
 
 /** Remember a cancelled turn opening when an affliction ends the wave during End Turn. */
