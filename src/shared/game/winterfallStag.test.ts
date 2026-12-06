@@ -82,7 +82,7 @@ void test('each displacement has a defensive or telegraph turn in between; Iron 
     }
     if (name === STAG_SLAM) {
       assert.equal(action.player.statuses.frost, 0);
-      assert.equal((action.player.frostShatterDamageTaken ?? 0) - (state.player.frostShatterDamageTaken ?? 0), 0);
+      assert.equal((action.player.frostShatterDamageTaken ?? 0) - (state.player.frostShatterDamageTaken ?? 0), 2 * state.player.statuses.frost);
     }
     if (name === STAG_REFIT) assert.equal(action.heroes[0]?.statuses.armor, state.heroes[0]!.statuses.armor + STAG_REFIT_ARMOR);
     state = next;
@@ -236,10 +236,13 @@ void test('Lock the Plates reads current effective Armor and sets up a visible A
   assert.equal(armorOf(action.heroes[0]!), 20);
   const clamp = plannedHeroMove(next.heroes[0]!, next.heroes)!;
   assert.equal(clamp.move.name, STAG_CLAMP);
+  const clampIntent = describeHeroIntent(next.heroes[0]!, next.heroes);
+  assert.ok(clampIntent.intents.some(chip => chip.kind === 'frost' && chip.text === '20' && chip.showValue));
   assert.ok(clamp.move.effects.some(effect => effect.kind === 'pin' && effect.amount === 1));
   const landed = beat(next, STAG_CLAMP);
   assert.ok(landed.action.player.hp < next.player.hp);
   assert.equal(landed.action.player.statuses.pin, 1);
+  assert.equal(landed.action.player.statuses.frost, 20);
   assert.equal(landed.next.heroes[0]!.stagClampReady, undefined);
   assert.equal(plannedHeroMove(landed.next.heroes[0]!, landed.next.heroes)?.move.name, STAG_WINDUP);
 
@@ -248,6 +251,7 @@ void test('Lock the Plates reads current effective Armor and sets up a visible A
   const whiff = beat(escaped, STAG_CLAMP);
   assert.equal(whiff.action.player.hp, escaped.player.hp);
   assert.equal(whiff.action.player.statuses.pin, 0);
+  assert.equal(whiff.action.player.statuses.frost, 0);
   assert.equal(whiff.next.heroes[0]!.stagClampReady, undefined);
 });
 
@@ -263,4 +267,24 @@ void test('a plate break consumes the Stun turn and cancels the queued Pin witho
   assert.equal(next.heroes[0]!.stagClampReady, undefined);
   assert.equal(plannedHeroMove(next.heroes[0]!, next.heroes)?.move.name, STAG_SWEEP);
   assert.equal(beat(next, STAG_SWEEP).action.player.statuses.pin, 0);
+  assert.equal(beat(next, STAG_SWEEP).action.player.statuses.frost, 0);
+});
+
+void test('Clamp Frost equals worn Armor, ignores Might scaling, and shares the blocked hit', () => {
+  const started = beat(endTurn(start()), STAG_LOCK).next;
+  const unit = started.heroes[0]!;
+  const stag = { ...unit, armorWear: 3, might: 1.75, statuses: { ...unit.statuses, armor: 32 } };
+  const setup = { ...started, heroes: [stag] };
+  const intent = describeHeroIntent(stag, [stag]);
+  assert.ok(intent.intents.some(chip => chip.kind === 'frost' && chip.text === '29'));
+  assert.equal(beat(setup, STAG_CLAMP).action.player.statuses.frost, 29);
+  const blocked = beat({ ...setup, player: { ...setup.player,
+    statuses: { ...setup.player.statuses, invincible: 1 },
+  } }, STAG_CLAMP).action;
+  assert.equal(blocked.player.statuses.frost, 0);
+  assert.equal(blocked.player.statuses.pin, 0);
+  const wornOut = { ...stag, armorWear: 32 };
+  const noFrost = beat({ ...setup, heroes: [wornOut] }, STAG_CLAMP).action;
+  assert.equal(noFrost.player.statuses.frost, 0);
+  assert.equal(noFrost.player.statuses.pin, 1);
 });

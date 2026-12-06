@@ -1,5 +1,5 @@
 import { IRON_MIGHT_NAME, IRON_MIGHT_PER_ARMOR } from './winterfallStag.ts';
-import { stagIronAvalancheMove, stagLockMove, STAG_CLAMP, STAG_CLAMP_MOVE, STAG_IRON_AVALANCHE, STAG_LOCK, STAG_SLAM, STAG_SWEEP, STAG_WINDUP, WINTERFALL_BOSS_ID } from './winterfallStag.ts';
+import { stagIronAvalancheMove, stagLockMove, STAG_CLAMP, stagClampMove, STAG_IRON_AVALANCHE, STAG_LOCK, STAG_SLAM, STAG_SWEEP, STAG_WINDUP, WINTERFALL_BOSS_ID } from './winterfallStag.ts';
 import { HELLS_DOMAIN, HELLS_DOMAIN_START_BURN, RUTHLESS_SUN, ruthlessSunBurn } from './kemor.ts';
 import { tunedMoves, tunedRegionFor } from './regionalEncounterBalance.ts';
 import { assignRangedHome, canHoldBackline } from './battlefield.ts';
@@ -2115,7 +2115,7 @@ const describeMove = (
     ...(unit.heroId === WINTERFALL_BOSS_ID && heroMove.name === STAG_LOCK
       ? [{ kind: 'hold' as const, text: '', label: 'Guard equals 8 + twice current effective Armor before repairs. Readies Antler Clamp next turn. Break his Armor to cancel it.' }] : []),
     ...(unit.heroId === WINTERFALL_BOSS_ID && heroMove.name === STAG_CLAMP && heroMove.effects.length > 0
-      ? [{ kind: 'hold' as const, text: '', label: 'Follow-up from Lock the Plates. Pins on hit; move out of melee range to avoid it.' }] : []),
+      ? [{ kind: 'hold' as const, text: '', label: 'Follow-up from Lock the Plates. Pins and applies Frost equal to current effective Armor on hit; move out of melee range to avoid it.' }] : []),
     ...(unit.heroId === WINTERFALL_BOSS_ID && heroMove.name === STAG_WINDUP
       ? [{ kind: 'hold' as const, text: '', label: 'Avalanche Slam next turn. Move out of melee range to avoid it.' }] : []),
     ...(unit.heroId === WINTERFALL_BOSS_ID && heroMove.effects.length === 0
@@ -2129,6 +2129,7 @@ const describeMove = (
     ])
     .map((intent) => ({
       ...intent,
+      ...(heroMove.name === STAG_CLAMP && (intent.kind === 'frost' || intent.kind === 'pin') && { showValue: true as const }),
       ...(heroMove.isSignature ? { isSignature: true } : {}),
     })),
   ],
@@ -2209,7 +2210,7 @@ export const describeHeroMoveList = (heroId: HeroId, might?: number, region?: nu
   const unit: HeroUnit = { ...home, row: home.rangedHomeRow ?? hero.row, col: 0 };
   const firstPhase = movesForHeroPhase(unit, hero).flatMap((heroMove) => {
     const move = describeMove(unit, heroId === WINTERFALL_BOSS_ID && heroMove.name === STAG_LOCK ? stagLockMove(heroMove, armorOf(unit)) : heroMove);
-    if (heroId === WINTERFALL_BOSS_ID && heroMove.name === STAG_SWEEP) return [move, describeMove(unit, STAG_CLAMP_MOVE)];
+    if (heroId === WINTERFALL_BOSS_ID && heroMove.name === STAG_SWEEP) return [move, describeMove(unit, stagClampMove(armorOf(unit)))];
     if (heroId === WINTERFALL_BOSS_ID && heroMove.name === STAG_SLAM) {
       const finisher = describeMove(unit, stagIronAvalancheMove(heroMove, armorOf(unit)));
       finisher.intents = finisher.intents.map(intent => ({ ...intent,

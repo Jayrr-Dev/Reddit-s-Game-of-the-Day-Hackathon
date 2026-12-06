@@ -334,6 +334,7 @@ const PlayerBar = ({
   selfTargetLocked,
   historyEntries,
   energyInspectable,
+  stagClampFrost,
 }: {
   combat: CombatState;
   health: Health;
@@ -350,11 +351,12 @@ const PlayerBar = ({
   selfTargetLocked?: boolean;
   historyEntries: readonly CombatHistoryRecord[];
   energyInspectable: boolean;
+  stagClampFrost: boolean;
 }) => {
   return (
     <div className="table-controls grid grid-cols-[minmax(max-content,1fr)_minmax(0,max-content)_minmax(max-content,1fr)] items-end gap-1 px-2">
       <div className="table-player flex items-end gap-2.5 justify-self-start">
-        <PlayerCorner player={{ ...combat.player, ...health }} level={level} lethal={lethal} hits={hits} onOpenCharacter={onOpenCharacter} onTargetSelf={onTargetSelf} selfTargetLocked={!!selfTargetLocked}
+        <PlayerCorner player={{ ...combat.player, ...health }} level={level} lethal={lethal} hits={hits} stagClampFrost={stagClampFrost} onOpenCharacter={onOpenCharacter} onTargetSelf={onTargetSelf} selfTargetLocked={!!selfTargetLocked}
           history={<CardPlayHistory entries={historyEntries} damage={combat.player.trainingImmortal ? {
             current: { turn: combat.turn, damage: trainingTurnDamage(combat) },
             completed: combat.trainingDamage?.completed ?? [],
@@ -1459,6 +1461,7 @@ export const CombatView = ({
           lethal={lethal && !isAnimating}
           combat={combat}
           hits={playerHits}
+          stagClampFrost={heroTurn.stagClampFrost}
           onEndTurn={controls.endTurn}
           onOpenPile={setOpenPile}
           onTargetSelf={controls.selfTargetAvailable ? controls.tapSelf : undefined}

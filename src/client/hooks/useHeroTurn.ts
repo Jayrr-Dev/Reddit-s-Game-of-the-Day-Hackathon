@@ -10,6 +10,7 @@
 // ===================================================================
 
 import { HELLS_DOMAIN, KEMOR_ASHFALL_LAND_MS, KEMOR_MOVES, RUTHLESS_SUN, RUTHLESS_SUN_REVEAL_MS, RUTHLESS_SUN_WINDUP_MS } from '../../shared/game/kemor';
+import { STAG_CLAMP, WINTERFALL_BOSS_ID } from '../../shared/game/winterfallStag';
 import { newCryobombs, type FieldExplosion } from '../../shared/game/fieldObjects';
 import { CRYOBOMB_WINDUP_MS } from '../lib/cryobombMotion';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -374,6 +375,9 @@ export const useHeroTurn = (
 
   return {
     shown: step?.state ?? combat,
+    stagClampFrost: !!step && !step.isCharge && step.move?.name === STAG_CLAMP &&
+      step.state.heroes.some(unit => unit.uid === step.actorUid && unit.heroId === WINTERFALL_BOSS_ID) &&
+      step.state.player.statuses.frost > (previous?.state ?? combat).player.statuses.frost,
     fieldWindupUids: step?.fieldWindupUids,
     fieldCastUid: step?.fieldAction === 'intercept' ? step.fieldCastUid : undefined,
     fieldTauntUid: step?.fieldAction === 'taunt' ? step.fieldCastUid : undefined,

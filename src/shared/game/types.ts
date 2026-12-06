@@ -602,7 +602,7 @@ export type HeroHitAffliction =
   'hex' | 'poison' | 'burn' | 'frost' | 'bleed' | 'shock' | 'weaken';
 
 /** One affliction an attack lays on each hit that lands. */
-export type HeroHitProc = { status: HeroHitAffliction; amount: number };
+export type HeroHitProc = { status: HeroHitAffliction; amount: number; fixed?: true };
 
 export type HeroEffect =
   | {

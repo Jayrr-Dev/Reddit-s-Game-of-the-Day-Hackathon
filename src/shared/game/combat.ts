@@ -1,4 +1,4 @@
-import { ironMightPercent, stagIronAvalancheMove, stagLockMove, STAG_ANTLER_CHARGE, STAG_CLAMP, STAG_CLAMP_MOVE, STAG_IRON_AVALANCHE_HP, STAG_LOCK, STAG_SLAM, STAG_SWEEP, STAG_WINDUP, WINTERFALL_BOSS_ID } from './winterfallStag.ts';
+import { ironMightPercent, stagIronAvalancheMove, stagLockMove, STAG_ANTLER_CHARGE, STAG_CLAMP, stagClampMove, STAG_IRON_AVALANCHE_HP, STAG_LOCK, STAG_SLAM, STAG_SWEEP, STAG_WINDUP, WINTERFALL_BOSS_ID } from './winterfallStag.ts';
 import { advanceStoryCurioMovementWindow, storyCurioModifierPercent, storyCurioOpeningRushAmount, type StoryCurioMovementWindow } from './storyCurioTimedModifiers.ts';
 import type { LegendaryGiftToll } from './hellArtifacts.ts';
 // ===================================================================
@@ -541,7 +541,7 @@ const plannedHeroMoveInFormation = (
     const ironAvalanche = listed.name === STAG_SLAM && !unit.stagIronAvalancheUsed && unit.hp <= unit.maxHp * STAG_IRON_AVALANCHE_HP;
     const move = ironAvalanche ? stagIronAvalancheMove(listed, armorOf(unit))
       : listed.name === STAG_LOCK ? stagLockMove(listed, armorOf(unit))
-      : listed.name === STAG_SWEEP && unit.stagClampReady ? STAG_CLAMP_MOVE : listed;
+      : listed.name === STAG_SWEEP && unit.stagClampReady ? stagClampMove(armorOf(unit)) : listed;
     const atFront = unit.row === 'front';
     const advance = { kind: 'advanceSelf', lines: 1 } as const;
     const canAdvance = !atFront && !isPinned(unit) && advanceHeroBy(heroes, unit, 1)
@@ -3910,8 +3910,8 @@ export function heroSupportOutput(unit: HeroUnit, effect: HeroEffect) {
 }
 
 /** On-hit afflictions use the same scaling and reduction as the damage resolver. */
-export function heroProcOutput(unit: HeroUnit, { status, amount }: HeroHitProc) {
-  return heroOutput(unit, status === 'weaken' ? amount : scaleByMight(amount, unit.might));
+export function heroProcOutput(unit: HeroUnit, { status, amount, fixed }: HeroHitProc) {
+  return heroOutput(unit, fixed || status === 'weaken' ? amount : scaleByMight(amount, unit.might));
 }
 
 /** Per-attack state shared across all hits in a hero's move. */
