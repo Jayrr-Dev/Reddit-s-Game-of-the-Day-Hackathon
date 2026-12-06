@@ -864,6 +864,13 @@ export function playQuestAccepted() {
   playSound('equip', 1.1, .45);
 }
 
+// --- TRAITS SAVED ---
+/** Soft confirm chime when the skill tree save locks in: a bright shimmer over a quiet paper tick. */
+export function playTraitsSaved() {
+  playSound('buffMinor', 1.15, .7);
+  playSound('runeClick', 1, .55);
+}
+
 // --- ARMOR CLING ---
 /** Armor blocks ring out in threes: two light clings, then the heavier one. */
 const ARMOR_CLING_PATTERN = ['armorCling2', 'armorCling2', 'armorCling4'] as const;

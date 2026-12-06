@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSP
 import { nameTraitNodes } from '../../content/traitNodeNames';
 import { createPortal } from 'react-dom';
 import { placeFloating } from '../../lib/floatingPlacement';
+import { playTraitsSaved } from '../../lib/gameAudio';
 import { characterBonuses, TRAIT_CAP, TRAIT_LABELS, traitNodeIds, canSetTraitNode, traitNodeWeight, traitNodeGains, traitNodeArms, isTwoPathTrait, traitNodeCost, traitPointsAvailable, isTraitNodeSaved, armSplitOf, unsavedTraitNodeCount, type CharacterState, type TraitId } from '../../../shared/game/character';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { Glyph, type GlyphName } from '../ui/Glyph';
@@ -353,7 +354,7 @@ export const TraitSpiral = ({ trait, character, stats, onSetNode, onSaveTraits }
       </div>, portalHost)}
       {/* SAVE: sits in the bottom row of the canvas in place of the old spend receipt. */}
       {onSaveTraits
-        ? <div className="trait-save-row"><SaveTraitsButton unsaved={unsavedTraitNodeCount(character)} onSave={() => { setPreview(null); onSaveTraits(); }} /></div>
+        ? <div className="trait-save-row"><SaveTraitsButton unsaved={unsavedTraitNodeCount(character)} onSave={() => { setPreview(null); onSaveTraits(); playTraitsSaved(); }} /></div>
         : <p className="trait-arm-hint"><span className="trait-desktop-hint">Click a node to preview. Click it again to confirm.</span></p>}
     </section>
   );
