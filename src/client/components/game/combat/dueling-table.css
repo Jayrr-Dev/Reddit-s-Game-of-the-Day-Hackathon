@@ -249,8 +249,9 @@
   filter: saturate(0.38) brightness(0.65);
 }
 .dueling-table [data-move] .card-window { position: relative; overflow: hidden; border-radius: 4px 4px 0 0; }
-.dueling-table [data-move='backStep'] .card-window::before,
-.dueling-table [data-move='charge'] .card-window::before {
+/* Only Movement cards wear the Charge/Back Step art; an attack that also moves (Wraith's Advance, Leap Slam) keeps its own. */
+.dueling-table [data-card-type='movement'][data-move='backStep'] .card-window::before,
+.dueling-table [data-card-type='movement'][data-move='charge'] .card-window::before {
   content: '';
   position: absolute;
   inset: 0;
