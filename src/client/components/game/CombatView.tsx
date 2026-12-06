@@ -735,7 +735,6 @@ export const CombatView = ({
     }
   }, [heroTurn.cueBeat, heroTurn.isMikhaelDescent, heroTurn.skyChargeBeat, heroTurn.judgmentBeat, heroTurn.judgmentClosing]);
   const previousInvincibleFrame = useRef(combat);
-  const invincibleHitIndex = useRef(0);
   useEffect(() => {
     const before = previousInvincibleFrame.current;
     previousInvincibleFrame.current = combat;
@@ -746,11 +745,7 @@ export const CombatView = ({
       return old && (unit.invincibleBlocks ?? 0) > (old.invincibleBlocks ?? 0);
     });
     if (!selfBlocked && !enemyBlocked) return;
-    const cue = () => {
-      const hit = invincibleHitIndex.current++;
-      playSound(hit % 2 === 0 ? 'invincibleHitA' : 'invincibleHitB',
-        [.97, 1.04, .92, 1.08][hit % 4]! * (selfBlocked ? 1 : ENEMY_BLOCK_PITCH), .88);
-    };
+    const cue = () => playSound('invincibleBlock', 1, .88);
     // Outgoing card beats arrive at contact. Incoming projectiles may still be in flight.
     if (selfBlocked && incomingImpactDelay > 0) {
       const pending = incomingAttackTimers.current;
