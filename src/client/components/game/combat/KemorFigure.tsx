@@ -257,8 +257,8 @@ export function KemorSunEffect({ phase, move, launching, releasePower }: {
     }, ruthlessSunThrowMs(power));
     return () => window.clearTimeout(release);
   }, [launching, power, reducedMotion]);
-  if (phase === 4) return null;
-  const size = launching ? releasePower ?? 3 : phase < 3 ? releasePower ?? phase : undefined;
+  if (phase === 4 && !launching) return null;
+  const size = launching ? power : (phase === 1 || phase === 2) ? releasePower ?? phase : undefined;
   const impact = phase === 3 && move === RUTHLESS_SUN;
   return <div className="kemor-sun-rig" data-launch={launching || undefined} style={fullSunReveal(launching, releasePower ?? 3)}>
     {size && <div ref={orb} aria-hidden="true" className="kemor-sun-orb" data-size={size} data-in-flight={launching && !!flight || undefined}>

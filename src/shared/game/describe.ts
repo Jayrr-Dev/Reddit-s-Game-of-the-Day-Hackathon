@@ -1,4 +1,4 @@
-import { HELLS_DOMAIN, HELLS_DOMAIN_START_BURN, RUTHLESS_SUN, ruthlessSunBurn, ruthlessSunMove } from './kemor.ts';
+import { HELLS_DOMAIN, HELLS_DOMAIN_START_BURN, RUTHLESS_SUN, ruthlessSunBurn } from './kemor.ts';
 import { tunedMoves, tunedRegionFor } from './regionalEncounterBalance.ts';
 import { assignRangedHome, canHoldBackline } from './battlefield.ts';
 import { movesForHeroPhase, spendsBolt } from './heroPhases.ts';
@@ -2172,9 +2172,8 @@ export const describeHeroMoveList = (heroId: HeroId, might?: number, region?: nu
     const move = describeMove({ ...unit, phase: 2, row: hero.secondPhase?.row ?? unit.row }, heroMove);
     return { ...move, name: SECOND_PHASE_PREFIX + move.name };
   });
-  const signature = heroId === 'kemor' ? [describeMove(unit, ruthlessSunMove(3))] : [];
   const opening = hero.openingMove ? [describeMove(unit, hero.openingMove)] : [];
-  return [...opening, ...firstPhase, ...secondPhase, ...signature];
+  return [...opening, ...firstPhase, ...secondPhase];
 };
 
 // --- COUNTED RULE TOOLTIPS ---

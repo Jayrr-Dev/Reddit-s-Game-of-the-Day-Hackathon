@@ -21,7 +21,7 @@ import type { LegendaryGiftToll } from './hellArtifacts.ts';
 import { assignRangedHome } from './battlefield.ts';
 import { usesSniperTactics } from './sniperTactics.ts';
 import { crackHalo, evadeTaxiarchWings, haloWardsCurses, settleTaxiarch, taxiarchBlessing, taxiarchCardHit, taxiarchInterrupt, taxiarchMagicFactor, taxiarchMoves, taxiarchPlayerLine, TAXIARCH_SLING, TAXIARCH_STORM, TAXIARCH_STRIDE, FALLING_STAR } from './mikhaelCampaign.ts';
-import { ASHFALL_DAMAGE_PER_LANE, HELLS_DOMAIN, isKemorHovering, KEMOR_MOVES, nextHellsDomainBurn, queuesEarlyRuthlessSun, ruthlessSunMove, RUTHLESS_SUN_HOVER_EVASION, RUTHLESS_SUN_HP, RUTHLESS_SUN_HOLD_TURNS, ruthlessSunPower, ruthlessSunWard, sunWardRemaining } from './kemor.ts';
+import { ASHFALL_DAMAGE_PER_LANE, hasKemorReleasedSun, HELLS_DOMAIN, isKemorHovering, KEMOR_MOVES, nextHellsDomainBurn, queuesEarlyRuthlessSun, ruthlessSunMove, RUTHLESS_SUN, RUTHLESS_SUN_HOVER_EVASION, RUTHLESS_SUN_HP, RUTHLESS_SUN_HOLD_TURNS, ruthlessSunPower, ruthlessSunWard, sunWardRemaining } from './kemor.ts';
 import { SUN_TRIAL_BURN } from './secretEncounters.ts';
 import { enterHeroSecondPhase, movesForHeroPhase, spendsBolt, summonedMightOf } from './heroPhases.ts';
 import { legacyArcaneAccuracyOf, afflictsThroughBlocksOf, bonusUsesOf, debuffPowerOf, disruptBonusOf, hasHexSixOf, SIXFOLD_BREACH_MIN, stackedBuffTurnsOf, empoweredStacks, handSizeBonusOf, heraldChannelTurnsOf, overwhelmingPowerGrowthOf, volleyHitsOf, fleshWoundBonusOf, fleshWoundGuardOf, grimoireGuardOf, LUNGE_DAMAGE_BONUS, rangeAccuracyBonusOf, sniperBonusOf, guardBreakBonusOf, hasMomentumCleave, meleeReachOf, lineTwoRangeBonusOf, rageEnergyOf, reflexDodgeOf, type SkillPick } from './skills.ts';
@@ -561,7 +561,8 @@ const plannedHeroMoveInFormation = (
       .map((_, step) => {
         const index = scheduledIndex + step;
         const original = activeMoves[index % activeMoves.length];
-        if (original?.name === MIKHAEL_FINAL_JUDGMENT) return { move: undefined, index };
+        if (original?.name === MIKHAEL_FINAL_JUDGMENT ||
+            (original?.name === RUTHLESS_SUN && !hasKemorReleasedSun(unit))) return { move: undefined, index };
         if (!original || !(unit.statuses.malaise > 0 || unit.statuses.hitLimit > 0)) return { move: original, index };
         const effects = original.effects
           .filter((effect, i) => !(unit.statuses.malaise > 0 && (effect.kind === 'wrath' || effect.kind === 'might' || effect.kind === 'protect')) &&
@@ -579,7 +580,7 @@ const plannedHeroMoveInFormation = (
     return { move: { name: 'Regain Formation', effects: [] }, index: scheduledIndex - 1 };
   }
   // A scheduled ward, takeoff or gate cast takes precedence over a recovery charge.
-  if (next && (isAloft(unit) || isSoaring(next.move) || next.move.effects.some(effect =>
+  if (next && (next.move.name === RUTHLESS_SUN || isAloft(unit) || isSoaring(next.move) || next.move.effects.some(effect =>
     effect.kind === 'heavenGates' || (next.index === unit.moveIndex && effect.kind === 'protect' && effect.turns !== undefined)))) return next;
   return available.find(({ move }) => move.effects.some(effect => effect.kind === 'advanceSelf')) ?? next ?? null;
 };
@@ -643,6 +644,7 @@ export function plannedHeroMove(unit: HeroUnit, heroes: readonly HeroUnit[], obj
     ...original, move: { ...original.move, effects: original.move.effects.map(effect =>
       effect.kind === "attack" ? { ...effect, amount: effect.amount + ASHFALL_DAMAGE_PER_LANE * rowDepth(unit.row) } : effect) },
   } : original;
+  if (normal?.move.name === RUTHLESS_SUN) return normal;
   const taunt = tauntingSummon(unit, objects);
   if (taunt && !normal?.move.effects.some(effect => effect.kind === 'attack' && effect.type !== 'melee')) {
     const close = normal?.move.effects.some(effect => effect.kind === 'attack' && effect.type === 'melee')

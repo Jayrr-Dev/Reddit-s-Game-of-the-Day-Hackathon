@@ -46,7 +46,8 @@ const BOSS_ENTRANCES: Partial<Record<HeroId, BossEntrance>> = {
   kemor: {
     epithet: KEMOR_TITLE,
     line: 'Your wrath is admirable. However.... I cannot have Heaven if you choose to destroy it. HEAVEN IS MINE TO CONQUER!',
-    durationMs: 13800,
+    // His name appears after the recording; leave about three seconds before the fade.
+    durationMs: 17400,
     voice: {
       cue: 'bossKemorVoice',
       durationMs: 11311,

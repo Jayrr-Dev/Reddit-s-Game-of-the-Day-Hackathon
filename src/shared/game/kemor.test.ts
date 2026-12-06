@@ -68,7 +68,7 @@ void test('Kemor swipes, kicks, takes flight, lands, and casts without a passive
     state = steps.at(-1)!.state;
     assert.equal(state.heroes[0]!.statuses.aloft > 0, name === KEMOR_MOVES.soar || name === KEMOR_MOVES.barrier);
   }
-  assert.equal(state.heroes[0]!.moveIndex, KEMOR_ROTATION_LENGTH);
+  assert.equal(state.heroes[0]!.moveIndex, KEMOR_ROTATION_LENGTH - 1);
   assert.equal(hasKemorReleasedSun(state.heroes[0]!), false);
 });
 
@@ -155,6 +155,24 @@ void test('Ruthless Sun starts at half HP, trades Aloft for Hover at range, and 
   assert.equal(after.some(step => step.move?.name === RUTHLESS_SUN), false);
   assert.equal(after.at(-1)?.state.heroes[0]?.statuses.invincible, 0);
   assert.equal(hasKemorReleasedSun(after.at(-1)!.state.heroes[0]!), true);
+});
+
+void test('after surviving the first Sun, Kemor can throw again once per regular rotation', () => {
+  const setup = battle();
+  const base = { ...setup.heroes[0]!, moveIndex: KEMOR_ROTATION_LENGTH - 1 };
+  assert.notEqual(plannedHeroMoves(base, [base])[0]?.move.name, RUTHLESS_SUN);
+  const actor = { ...base, hp: 80, ruthlessSun: 4 as const, ruthlessSunWardRemaining: 0 };
+  const state = { ...setup, heroes: [actor] };
+  assert.equal(describeHeroIntent(actor, state.heroes).moves[0]?.intents[0]?.text, '24');
+  const cast = endTurnSteps(state);
+  const hit = cast.findIndex(step => step.move?.name === RUTHLESS_SUN);
+  assert.ok(hit > 0);
+  assert.equal(cast.filter(step => step.move?.name === RUTHLESS_SUN).length, 1);
+  assert.equal(cast[hit - 1]!.state.player.hp - cast[hit]!.state.player.hp, 24);
+  const after = cast.at(-1)!.state;
+  const resumed = after.heroes[0]!;
+  assert.equal(resumed.moveIndex, KEMOR_ROTATION_LENGTH);
+  assert.equal(plannedHeroMoves(resumed, after.heroes)[0]?.move.name, KEMOR_MOVES.swipe);
 });
 
 void test('Ruthless Sun does not weaken its ward when only one stack is broken', () => {

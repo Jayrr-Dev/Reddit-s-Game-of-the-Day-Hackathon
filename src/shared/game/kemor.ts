@@ -18,8 +18,8 @@ export const KEMOR_MOVES = {
 } as const;
 export const ASHFALL_DAMAGE_PER_LANE = 5;
 export const KEMOR_ASHFALL_LAND_MS = 297;
-// Only the normal rotation advances the move index.
-export const KEMOR_ROTATION_LENGTH = Object.keys(KEMOR_MOVES).length;
+// The final slot is Ruthless Sun, skipped until the first signature throw.
+export const KEMOR_ROTATION_LENGTH = Object.keys(KEMOR_MOVES).length + 1;
 
 export type KemorIdleStance = 'battleReady' | 'armsCrossed';
 
