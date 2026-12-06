@@ -46,7 +46,7 @@ export const REGION_MOVES_EARLY = {
     ],
     hedgeWizard: [
       move('Arcane Bolts', magic(4, 2)),
-      move('Curse of Light', pull(1), stat('weaken', 1)),
+      move('Curse of Light', stat('pin', 1), stat('weaken', 1)),
       move('Mana Shield', guard(8)),
     ],
     priest: [
