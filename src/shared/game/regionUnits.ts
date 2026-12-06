@@ -85,7 +85,9 @@ export const REGIONAL_VARIANTS = {
   }],
   dwarfCannon: ['Dwarf Cannon', 'ballista', 'ranged', 'gun', 'demiHuman', {
     passives: ['anchored', 'longRange'], moves: [
-      cannonFire(2), reloadCannon, move(DWARF_CANNON_GRAPESHOT, attack('range', 3, DWARF_CANNON_PELLETS)), reloadCannon,
+      cannonFire(2), reloadCannon,
+      { ...move(DWARF_CANNON_GRAPESHOT, attack('range', 3, DWARF_CANNON_PELLETS)), closeRangeKnockback: true },
+      reloadCannon,
     ],
   }],
   runesmith: ['Runesmith', 'archmage', 'mage', 'spell', 'demiHuman', {

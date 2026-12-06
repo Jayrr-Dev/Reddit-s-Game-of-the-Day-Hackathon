@@ -708,6 +708,8 @@ export type HeroEffect =
 export type SummonId = 'angelArcher';
 
 export type HeroMove = {
+  /** This siege attack adds Knockback 1 at Frontline, only on a landed hit. */
+  closeRangeKnockback?: true;
   /** A dive cannot be selected when the unit has been grounded. */
   requiresAloft?: true;
   bowlingCombo?: 'setup' | 'followUp';
@@ -816,6 +818,7 @@ export type HeroUnit = Combatant & {
   trainingSniper?: true;
   /** New combat rules require a reload action after a bolt attack. */
   boltReloads?: true;
+  siegeCloseKnockback?: true;
   boltReloadPending?: true;
   /** Region rules at spawn; absent in older replays and unthemed fights. */
   regionalMoveRegion?: number;

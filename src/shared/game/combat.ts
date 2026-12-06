@@ -248,6 +248,7 @@ export type CombatSetup = {
   albumUtilitySlots?: Record<number, number> | undefined;
   trainingSniper?: boolean;
   boltReloads?: boolean;
+  siegeCloseKnockback?: boolean;
   legendaryGiftDrawPenalty?: 0 | 1;
   /** The accepted Legendary gift's drawback, kept so the fight's artifact panel can name it. */
   legendaryGiftToll?: LegendaryGiftToll | undefined;
@@ -401,7 +402,7 @@ export const startCombat = (setup: CombatSetup): CombatState => {
     heroes: formUp(
       setup.heroIds.map((id, index) =>
         assignRangedHome({ ...(setup.legacyFrostPenalty && { legacyFrostPenalty: true as const }), ...withRegionObstacleHp(createHeroUnit(id, index + 1, setup.might, false, setup.legacyInquisitor, setup.legacyFormation, setup.legacyUnitStats, setup.tunedRegion), setup.regionalMoveRegion), ...(setup.regionalMoveRegion !== undefined && { regionalMoveRegion: setup.regionalMoveRegion }),
-          ...(setup.mountedTactics && { mountedTactics: true as const }), ...(setup.boltReloads && { boltReloads: true as const }), ...(setup.trainingSniper && getHero(id).archetype === 'sniper' && { trainingSniper: true as const }) }, setup.seed)
+          ...(setup.mountedTactics && { mountedTactics: true as const }), ...(setup.boltReloads && { boltReloads: true as const }), ...(setup.siegeCloseKnockback && { siegeCloseKnockback: true as const }), ...(setup.trainingSniper && getHero(id).archetype === 'sniper' && { trainingSniper: true as const }) }, setup.seed)
       ),
       setup.formation,
       [],
@@ -642,7 +643,15 @@ export function plannedHeroMove(unit: HeroUnit, heroes: readonly HeroUnit[], obj
       }
     }
   }
-  const original = plannedHeroMoveInFormation(unit, heroes);
+  const scheduled = plannedHeroMoveInFormation(unit, heroes);
+  // This modifies a scheduled attack rather than inserting a new action. The
+  // intent and the actual strike use the same range check and hit-gated effect.
+  const original: PlannedMove | null = scheduled && unit.siegeCloseKnockback && unit.row === 'front' &&
+    !isAloft(unit) && scheduled.move.closeRangeKnockback &&
+    scheduled.move.effects.some(effect => effect.kind === 'attack') &&
+    !scheduled.move.effects.some(effect => effect.kind === 'knockBack' || effect.kind === 'pullPlayer')
+    ? { ...scheduled, move: { ...scheduled.move, effects: [...scheduled.move.effects, { kind: 'knockBack', lines: 1 }] } }
+    : scheduled;
   // Snapshot the launch lane before Ashfall advances, for both intent and impact.
   const normal = unit.heroId === "kemor" && original?.move.name === KEMOR_MOVES.land ? {
     ...original, move: { ...original.move, effects: original.move.effects.map(effect =>
@@ -3787,6 +3796,7 @@ const summonHeroes = (
     col,
     summonerUid: summoner.uid,
     ...(summoner.boltReloads && { boltReloads: true as const }),
+    ...(summoner.siegeCloseKnockback && { siegeCloseKnockback: true as const }),
     joinedMidFight: true,
     ...(effect.onceAt ? { onceSummoned: true as const } : {}),
   }));
@@ -3828,6 +3838,7 @@ const reviveFallen = (state: CombatState): CombatState => {
       ...(ghost.rangedHomeRow && { rangedHomeRow: ghost.rangedHomeRow }),
       ...(ghost.trainingSniper && { trainingSniper: true as const }),
       ...(ghost.boltReloads && { boltReloads: true as const }),
+      ...(ghost.siegeCloseKnockback && { siegeCloseKnockback: true as const }),
       joinedMidFight: true,
       ...(isBound ? { summonerUid } : {}),
     };
