@@ -7,7 +7,9 @@ The [Unit Creation & Animation workflow](docs/BOSS_WORKFLOW.md) covers art appro
 
 An entry for **[Reddit's Game of the Day Hackathon](https://redditgameofday2026.devpost.com/)**: a daily game that runs inside a Reddit post, built on Reddit's Developer Platform ([Devvit Web](https://developers.reddit.com/docs/capabilities/devvit-web/devvit_web_overview)).
 
-> **Status:** playable. Villain Run is an endless daily deckbuilder. The heroes killed your lover, and now you march on their kingdom. Everyone faces the same seeded horde each day.
+> **Status:** playable, uploaded as the Devvit app `villain-run`. Villain Run is a daily deckbuilding battler. You are Wraith, the new Lord of Wrath, marching on the kingdom whose heroes burned your lover. Everyone draws from the same seeded Daily Run each day.
+
+Villain Run is a new project, built from scratch for this hackathon (started Nov 2026) on Reddit's Devvit Web React template. It is not a port.
 
 ---
 
@@ -26,11 +28,13 @@ pick up changes to the client and its local test fixtures.
 
 ## How to play
 
-- **Goal:** push as deep into the kingdom as you can. The heroes never stop coming, so every run ends. Your score is how far you got.
-- **Fights:** each turn you have 3 energy and draw 5 cards. Tap a hero to target it, then tap cards to play them. Every hero shows its next move, so raise **Shroud** (block) before big hits. **Hex** deals damage each turn, **Dread** weakens attacks and **Wrath** strengthens every hit.
-- **The road:** after each stop you choose one of two paths: a hero horde, an elite, her grave (heal or gain max HP) or the dark altar (a rare card). After a won fight you add 1 of 3 cards to your deck.
-- **Regions:** every 5th stop a champion guards the region. Beat them to conquer it: Border Village, King's Road, Monastery, Castle Gates, Royal Court, then the Throne Room. After that, uprisings keep coming, and the heroes get stronger.
-- **Daily:** the date seeds the whole run, so everyone gets the same paths, hordes and card offers. Your first run each day is ranked, and later runs are practice. The server replays your moves to verify the score (100 per wave, 10 per hero slain, 500 per region).
+- **Start:** open today's post and tap **Daily Run**. A short rules walkthrough explains combat the first time.
+- **Draft:** pick a class (Warrior, Mage, Hexer or Archer) and a 10 or 20 card draft. Each round offers class packs plus one general card; take 1 card per round. Refreshes reroll an offer, and Pandora's Box and starting powers appear at set points in the draft.
+- **Fight:** the heroes stand on a 3-row battlefield. Each turn you get 3 Energy and draw a hand. Drag a card onto a target (or tap it) to play it. Every hero shows its next move above its head, so read the intents, raise **Guard** before big hits, and use **Charge** and **Back Step** to change range. Melee reaches the front line, ranged and magic reach further, and curses such as **Hex** and **Bleed** tick each turn.
+- **Survive:** waves keep coming and get stronger. The run ends when Wraith falls. Your score is the number of waves you cleared.
+- **Daily:** the date seeds the class packs, waves and rewards, so everyone faces the same run. The server replays your moves to verify each score before it reaches the **Daily Run** leaderboard.
+- **Reddit:** playing on consecutive days builds a streak shown in your user flair, **Comment my score** posts your result in the thread, and each new daily post pins yesterday's top three.
+- **Between runs:** level up your villain in the skill tree and train against unlocked foes in Illusion Training.
 
 ---
 
@@ -85,7 +89,7 @@ These steps need your own accounts, so they are not automated.
 2. **Install dependencies**: `npm install`.
 3. **Create a Reddit developer account** at [developers.reddit.com](https://developers.reddit.com) and **register for the hackathon** on [Devpost](https://redditgameofday2026.devpost.com/).
 4. **Log in to the Devvit CLI**: `npm run login` (runs `devvit login` and opens a browser).
-5. **Pick a unique app name.** `devvit.json` and `package.json` use the placeholder `daily-gotd`. Change both if the name is taken, before the first upload.
+5. **App name.** `devvit.json` and `package.json` use the registered app name `villain-run`. A fork needs its own unique name before the first upload.
 6. **Playtest**: `npm run dev`. On the first run Devvit creates a private dev subreddit (`r/<app-name>_dev`) and a test post, then prints the URL. To use your own subreddit, change the `dev` script to `devvit playtest r/<your_subreddit>`.
 7. **Create the public demo subreddit** (under 200 members) for judging, install the app there, and use the mod menu item **"Create today's post"**.
 8. **Request Journeys approval.** Journey events are dropped until Reddit approves the app's journey map. Ask in the [Devvit Discord](https://discord.gg/ZJQ3fmQVrm) or [r/devvit](https://www.reddit.com/r/devvit/).
@@ -120,7 +124,7 @@ src/
     http/              Error helpers, Express-to-Hono bridge for Journeys
   client/              Runs in the post's iframe
     game.tsx           The game, played inline in the post (512 px tall)
-    components/        Screens, PlaceholderGame, LeaderboardList, ui/ atoms
+    components/        Screens, game/ (combat, draft, map, events), LeaderboardList, ui/ atoms
     hooks/             useDailyGame, useLeaderboard
     lib/               apiClient (only place that calls fetch), journeys, mountApp
     index.css          Design tokens (@theme); components never use raw colors
@@ -130,13 +134,9 @@ src/
 
 1. **A new post every day.** A cron task in `devvit.json` (`0 0 * * *`, midnight UTC) calls `/internal/scheduler/daily-post`. That creates the day's post and stores the day in its `postData`. Installing the app and the mod menu item use the same `ensureDailyPost()`, so no day gets two posts.
 2. **One shared day for everyone.** The "daily key" is the UTC date (`YYYY-MM-DD`), so every player worldwide gets the same challenge at the same time. A post always serves its own day, even when opened weeks later.
-3. **Scores.** `POST /api/score` keeps each player's best score for the day in a Redis sorted set. `GET /api/leaderboard` returns the top 10.
+3. **Scores.** The client sends its action log, the server replays it to verify the waves cleared, and keeps each player's best for the day in a Redis sorted set (the Daily Run board). `GET /api/leaderboard` returns the top 10.
 4. **Streaks.** These count consecutive real days played. The rules are pure functions in `shared/utils/streak.ts` with unit tests; Redis only stores the result.
 5. **Analytics.** `lib/journeys.ts` sends `App.Ready` when the game loads, `Journey.Start` on Play, `Journey.Progress` at milestones and `Journey.End` with the win and score. Reddit's Express telemetry router runs next to Hono under `/api/telemetry/*` (see `server/http/telemetryBridge.ts`).
-
-### Adding the real game
-
-Replace `src/client/components/PlaceholderGame.tsx` and keep its contract: call `onFinish(score)` once when a run ends, and fire `journeys.start()` / `progress()` / `end()` on committed actions (never on page load). For per-day content such as a seeded puzzle, derive it from the post's daily key on the server and add a field to `InitResponse`.
 
 ---
 
