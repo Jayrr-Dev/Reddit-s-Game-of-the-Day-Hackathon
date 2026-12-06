@@ -42,3 +42,12 @@
   font-size: 1.08rem;
   line-height: inherit;
 }
+
+/* NO SCROLLBAR: the curse seal's spinning ring counts toward the dialog's
+   scrollable area, so a full-height bar showed for a hair of overflow
+   (Sam: remove it). The dialog and its body still scroll if a screen is
+   too short; they just never draw a bar. */
+dialog:has(.atlas-artifact-inspection),
+dialog:has(.atlas-artifact-inspection) * { scrollbar-width: none; }
+dialog:has(.atlas-artifact-inspection)::-webkit-scrollbar,
+dialog:has(.atlas-artifact-inspection) *::-webkit-scrollbar { display: none; }
