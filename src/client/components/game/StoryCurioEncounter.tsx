@@ -146,6 +146,8 @@ export function StoryCurioPreview({ id, onClose }: { id: string; onClose: () => 
   }}/>;
 }
 
+const MERCY_OF_IRON = 'epic-global-the-mercy-of-iron';
+
 /** Reveal flavor first; use actual granted values and reward art only after acceptance. */
 export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; scene: StoryCurioScene; onAction: (action: RunAction) => void }) {
   const [stakePicker, setStakePicker] = useState<{ id: string; choice: 0 | 1 | 2; picked?: string }>();
@@ -158,6 +160,8 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
   const [imbuePicker, setImbuePicker] = useState<{ id: string; choice: 0 | 1 | 2 }>();
   const [drawPicker, setDrawPicker] = useState<{ id: string; choice: 0 | 1 | 2; picked: readonly CurioDeckCopy[] }>();
   const result = scene.result;
+  const [showMercyImpact, setShowMercyImpact] = useState(false);
+  const mercyLoss = scene.id === MERCY_OF_IRON && result?.choice === 0 && result.hp < 0 ? -result.hp : 0;
   const reshapeSelection = !result && reshapePicker?.id === scene.id ? reshapePicker : undefined;
   const reshapeCount = reshapeSelection ? storyCurioSkillReshapeCount(run) : 0;
   const goldGained = result?.gold ?? 0;
@@ -238,8 +242,10 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
   const selected = (selection?.picked ?? []).filter(chosen => candidates.some(copy => copy.index === chosen.index && copy.card === chosen.card));
   const canConfirmSelection = selected.length >= minCount && selected.length <= maxCount;
   const isSelected = (copy: CurioDeckCopy) => selected.some(chosen => chosen.index === copy.index && chosen.card === copy.card);
-  const act = (choice: Choice, deckCopies?: readonly CurioDeckCopy[], offeredCard?: CardId, curioEquipmentOfferIndex?: CurioEquipmentOfferIndex, curioRewardClass?: StarterName, curioEquipmentCopy?: string) =>
+  const act = (choice: Choice, deckCopies?: readonly CurioDeckCopy[], offeredCard?: CardId, curioEquipmentOfferIndex?: CurioEquipmentOfferIndex, curioRewardClass?: StarterName, curioEquipmentCopy?: string) => {
+    if (scene.id === MERCY_OF_IRON && choice === 0) setShowMercyImpact(true);
     onAction({ type: 'storyCurioChoice', choice, ...(deckCopies && { deckCopies }), ...(offeredCard && { offeredCard }), ...(curioEquipmentOfferIndex !== undefined && { curioEquipmentOfferIndex }), ...(curioRewardClass && { curioRewardClass }), ...(curioEquipmentCopy && { curioEquipmentCopy }) });
+  };
   const kuromori = choices.some(choice => choice.effect.kind === 'colossusDuel');
   const kuromoriOpening = 'Ash hides a broken ring. At its center, a stone seal is warm to the touch.';
   const rewardCard = result?.card ?? result?.riskCardOffer;
@@ -269,7 +275,7 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
         {result?.scornRanks && !result.artifact && <> <strong>+{result.scornRanks} Scorn</strong> for this run.</>}
         {result?.maxHpGrowth && !result.artifact && <> <em className="encounter-readout-heal">+{result.maxHpGrowth}% Max HP</em> for this run.</>}
         {result && result.hp > 0 && <> You recover <em className="encounter-readout-heal">{result.hp} HP</em>.</>}
-        {result && result.hp < 0 && <> You lose <em className="text-hp">{-result.hp} HP</em>.</>}
+        {result && result.hp < 0 && !mercyLoss && <> You lose <em className="text-hp">{-result.hp} HP</em>.</>}
         {timed && timedReadout && !result?.artifact && <> <em className={timedReadout.className}>{storyCurioStatText(timed.stat, timed.percent)}</em>{timedDurationText(timed.duration)}.</>}
         {result?.openingGuard?.revive && <> A lethal hit during the blessing <em className="encounter-readout-heal">revives you once at 50% HP</em> and ends it.</>}
         {result?.lethalRevive && <> <em className="encounter-readout-heal">Revive once at 50% HP</em> on a lethal hit this run.</>}
@@ -407,7 +413,8 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
       <EncounterChoice label="Leave" detail={kuromori ? '' : STORY_CURIO_LEAVE_DETAIL} onClick={() => act('leave')}/>
     </>}
     {result && result.hp > 0 && <EventGainOverlay kind="heal" amount={result.hp}/>}
-    {result && result.hp < 0 && !curse && <EventGainOverlay kind="hurt" amount={-result.hp}/>}
+    {result && result.hp < 0 && !curse && !mercyLoss && <EventGainOverlay kind="hurt" amount={-result.hp}/>}
+    {showMercyImpact && mercyLoss > 0 && <EventGainOverlay kind="hurt" amount={mercyLoss} presentation="impact"/>}
     {result?.openingGuard && <EventGainOverlay kind="guard" amount={result.openingGuard.amount} flat/>}
     {timed && timedReadout?.kind && <EventGainOverlay kind={timedReadout.kind} amount={timed.percent}/>}
     {result?.blessed && <EventGainOverlay kind="damage" amount={SHRINE_DAMAGE_BONUS}/>}

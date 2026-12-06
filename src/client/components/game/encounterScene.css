@@ -107,6 +107,18 @@
   --event-gain-seal: #ffe0a0;
   --event-gain-label: #f5c982;
 }
+/* Damage at the moment of a choice floats over the art, never under Continue. */
+.encounter-gain-overlay[data-presentation="impact"] {
+  inset: clamp(3.5rem, 10dvh, 6rem) auto auto 50%;
+  translate: -50% 0;
+  padding: .15rem .5rem;
+  animation-name: encounter-impact-float;
+}
+@keyframes encounter-impact-float {
+  0% { opacity: 1; transform: translateY(.35rem) scale(.94); }
+  10%, 72% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-.85rem) scale(1); }
+}
 .encounter-gain-overlay > * { grid-area: 1 / 1; }
 .encounter-gain-seal {
   width: clamp(8rem, 34vmin, 15rem); color: var(--event-gain-seal); opacity: .78;

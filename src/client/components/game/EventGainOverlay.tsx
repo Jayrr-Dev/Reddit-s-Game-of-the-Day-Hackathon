@@ -3,7 +3,7 @@ import { playSound, type Sound } from '../../lib/gameAudio';
 import { MagicCircle } from './fx/MagicCircle';
 import type { WorldCurseType } from '../../../shared/game/worldCurses';
 
-export type EventGain = { kind: 'heal' | 'damage' | 'hurt' | 'guard' | 'healing'; amount: number; flat?: true };
+export type EventGain = { kind: 'heal' | 'damage' | 'hurt' | 'guard' | 'healing'; amount: number; flat?: true; presentation?: 'impact' };
 type EventSealKind = EventGain['kind'] | 'curse' | 'key';
 const EVENT_SEAL_CUES = {
   heal: ['heal', 1, .82],
@@ -43,7 +43,7 @@ export function EventCurseSeal({ family, children }: { family: WorldCurseType; c
 }
 
 /** Event rewards stay still and readable before fading; combat feedback is separate. */
-export function EventGainOverlay({ kind, amount, flat }: EventGain) {
+export function EventGainOverlay({ kind, amount, flat, presentation }: EventGain) {
   const [visible, setVisible] = useState(true);
   useEventSealSound(amount ? kind : undefined);
   useEffect(() => {
@@ -51,9 +51,9 @@ export function EventGainOverlay({ kind, amount, flat }: EventGain) {
     return () => window.clearTimeout(timer);
   }, []);
   if (!amount || !visible) return null;
-  return <div className="encounter-gain-overlay" data-gain={kind} role="status"
+  return <div className="encounter-gain-overlay" data-gain={kind} data-presentation={presentation} role="status"
     style={{ '--event-gain-duration': GAIN_DURATION_MS + 'ms' } as CSSProperties}>
-    <div className="encounter-gain-seal" aria-hidden="true"><MagicCircle complexity="large" seed={45} color="currentColor" spinSpeed={.82}/></div>
+    {presentation !== 'impact' && <div className="encounter-gain-seal" aria-hidden="true"><MagicCircle complexity="large" seed={45} color="currentColor" spinSpeed={.82}/></div>}
     <strong className="encounter-gain-label">{kind === 'hurt' ? '−' : '+'}{amount}{kind === 'damage' ? '% Damage' : kind === 'guard' ? (flat ? ' Guard' : '% Guard') : kind === 'healing' ? '% Healing' : ' HP'}</strong>
   </div>;
 }
