@@ -2223,6 +2223,9 @@ export const describeHeroMoveList = (heroId: HeroId, might?: number, region?: nu
   });
   const opening = hero.openingMove ? [describeMove(unit, hero.openingMove)] : [];
   const combos = documentedSignatureMoves(unit).map(move => describeMove(unit, move));
+  if (heroId === 'apollyonSeraph' && firstPhase[0]?.name === 'Seal of the Host') {
+    return [...opening, firstPhase[0], ...combos, ...firstPhase.slice(1), ...secondPhase];
+  }
   return [...opening, ...combos, ...firstPhase, ...secondPhase];
 };
 

@@ -51,6 +51,8 @@ export function approvedSignatureMove(actor: HeroUnit, heroes: readonly HeroUnit
   if (!combo) return;
   const ready = actor.signatureCombo;
   if (!ready) {
+    // Preserve Apollyon's authored opening defense and his encounter's angel support.
+    if (actor.heroId === 'apollyonSeraph' && actor.moveIndex === 0) return;
     if (actor.heroId === 'ivoryWerewolf' && actor.row !== 'front') return;
     return { ...combo.setup, signatureCombo: 'setup' as const };
   }

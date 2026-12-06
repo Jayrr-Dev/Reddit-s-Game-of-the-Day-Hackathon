@@ -61,7 +61,9 @@ void test('Wolf-Centaur pull sets the threatened lane, and leaving it avoids Pac
 });
 
 void test('Apollyon telegraphs the marked lane, impacts Cloak/Aloft there, and misses if you move', () => {
-  const start = fight(['apollyonSeraph']);
+  const fresh = fight(['apollyonSeraph']);
+  assert.equal(intent(fresh).name, 'Seal of the Host');
+  const start = endTurn(fresh);
   assert.equal(intent(start).name, 'Blade Fan');
   assert.match(intent(start).intents[0]!.label, /move forward or back/i);
   const ready = endTurn(start);
