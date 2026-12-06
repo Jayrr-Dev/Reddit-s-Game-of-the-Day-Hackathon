@@ -604,9 +604,11 @@ export const takeHit = <T extends Combatant>(
   if (bypass !== 'penetrate' && amount > 0 && target.statuses.invincible > 0)
     return spendInvincible(target);
   // A landed hit wears Armor after using the pre-hit value for mitigation.
-  const worn = !source?.legacyPerHitBleed && !target.legacyPerHitBleed && amount > 0 && target.hp > 0 && armorOf(target) > 0
-    ? { ...target, armorWear: (target.armorWear ?? 0) + 1 }
-    : target;
+  const wearsArmor = !source?.legacyPerHitBleed && !target.legacyPerHitBleed && amount > 0 && target.hp > 0 && armorOf(target) > 0;
+  const stagPlatesBreak = wearsArmor && armorOf(target) === 1 && 'heroId' in target && target.heroId === 'winterfallStag';
+  const worn = wearsArmor ? { ...target, armorWear: (target.armorWear ?? 0) + 1,
+    ...(stagPlatesBreak && { stunTurns: Math.max(1, 'stunTurns' in target && typeof target.stunTurns === 'number' ? target.stunTurns : 0) }),
+  } : target;
   // PIERCING: past Protection, Armor and Guard, straight to HP.
   if (bypass) return landed(loseHp(worn, frostDamageReceivedPercent(target) ? protectedAmount(target, amount, true) : amount, false, bypass === 'penetrate'));
   const afterProtection = protectedAmount(target, amount);

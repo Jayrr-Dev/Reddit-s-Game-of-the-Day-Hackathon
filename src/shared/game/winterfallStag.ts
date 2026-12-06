@@ -11,7 +11,17 @@ export const STAG_SWEEP = 'Winterfall Sweep';
 export const STAG_LOCK = 'Lock the Plates';
 export const STAG_WINDUP = 'Avalanche Windup';
 export const STAG_SLAM = 'Avalanche Slam';
+export const STAG_IRON_AVALANCHE = 'Iron Avalanche';
+export const STAG_IRON_AVALANCHE_HP = .5;
+export const stagIronAvalancheBase = (armor: number) => 17 + 2 * armor;
+export const stagIronAvalancheMove = (slam: HeroMove, armor: number): HeroMove => ({
+  ...slam, name: STAG_IRON_AVALANCHE, effects: [
+    ...slam.effects.map(effect => effect.kind === 'attack' ? { ...effect, amount: stagIronAvalancheBase(armor) } : effect),
+    { kind: 'stagSpendArmor' },
+  ],
+});
 export const STAG_REFIT = 'Iron Refit';
+export const STAG_REFIT_ARMOR = 8;
 export const IRON_MIGHT_NAME = 'Iron Might';
 export const IRON_MIGHT_PER_ARMOR = 5;
 export const ironMightPercent = (currentArmor: number) => currentArmor * IRON_MIGHT_PER_ARMOR;
@@ -26,6 +36,6 @@ export const WINTERFALL_STAG_MOVES = [
   { name: STAG_SWEEP, isSignature: true, effects: [blunt(13), shove(2)] },
   { name: STAG_WINDUP, effects: [{ kind: 'frost', amount: 3 }, guard(4)] },
   { name: STAG_SLAM, isSignature: true, effects: [blunt(17), shove(2)] },
-  { name: STAG_REFIT, effects: [{ kind: 'armor', amount: 8, cap: true }, guard(6)] },
+  { name: STAG_REFIT, effects: [{ kind: 'armor', amount: STAG_REFIT_ARMOR }, guard(6)] },
 ] as const satisfies readonly HeroMove[];
 

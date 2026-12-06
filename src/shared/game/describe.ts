@@ -1,5 +1,5 @@
 import { IRON_MIGHT_NAME, IRON_MIGHT_PER_ARMOR } from './winterfallStag.ts';
-import { STAG_SLAM, STAG_WINDUP, WINTERFALL_BOSS_ID } from './winterfallStag.ts';
+import { stagIronAvalancheMove, STAG_IRON_AVALANCHE, STAG_SLAM, STAG_WINDUP, WINTERFALL_BOSS_ID } from './winterfallStag.ts';
 import { HELLS_DOMAIN, HELLS_DOMAIN_START_BURN, RUTHLESS_SUN, ruthlessSunBurn } from './kemor.ts';
 import { tunedMoves, tunedRegionFor } from './regionalEncounterBalance.ts';
 import { assignRangedHome, canHoldBackline } from './battlefield.ts';
@@ -1863,7 +1863,11 @@ const describeHeroEffect = (
     case 'basaltLayer':
       return { kind: 'guard', text: String(power), label: 'Gain ' + power + ' Guard for 1 turn.\nGuard equals half his missing HP plus HP lost this turn.' };
     case 'armor':
-      return { kind: 'buff', text: String(power), label: 'Repair and raise Armor up to ' + power + '.' };
+      return effect.cap
+        ? { kind: 'buff', text: String(power), label: 'Repair and raise Armor up to ' + power + '.' }
+        : { kind: 'buff', text: '+' + power, label: 'Gain ' + power + ' Armor for the rest of the fight. Armor can stack without a cap.' };
+    case 'stagSpendArmor':
+      return { kind: 'buff', text: '½', label: 'Blunt damage starts at 17 + twice current effective Armor, then Iron Might applies. Spend half of current effective Armor (keeps ' + Math.floor(armorOf(unit) / 2) + ', rounded down). Does not stun the Iron Stag.' };
     case 'brace':
       return { kind: 'buff', text: String(power), label: 'Brace ' + power };
     case 'inertiaGather': {
@@ -2111,7 +2115,7 @@ const describeMove = (
     ...(unit.heroId === WINTERFALL_BOSS_ID && heroMove.name === STAG_WINDUP
       ? [{ kind: 'hold' as const, text: '', label: 'Avalanche Slam next turn. Move out of melee range to avoid it.' }] : []),
     ...(unit.heroId === WINTERFALL_BOSS_ID && heroMove.effects.length === 0
-      ? [{ kind: 'hold' as const, text: '', label: heroMove.name === STAG_SLAM ? 'You escaped the slam.' : 'Out of reach.' }] : []),
+      ? [{ kind: 'hold' as const, text: '', label: (heroMove.name === STAG_SLAM || heroMove.name === STAG_IRON_AVALANCHE) ? 'You escaped the slam.' : 'Out of reach.' }] : []),
     ...(heroMove.name === OBSTACLE_IDLE_NAME && heroMove.effects.length === 0
       ? [{ kind: 'hold' as const, text: '', label: 'An obstacle. It never acts, it only shelters the units behind it.' }] : []),
     ...foldPerHitAfflictions(heroMove.effects)
@@ -2201,6 +2205,13 @@ export const describeHeroMoveList = (heroId: HeroId, might?: number, region?: nu
   const unit: HeroUnit = { ...home, row: home.rangedHomeRow ?? hero.row, col: 0 };
   const firstPhase = movesForHeroPhase(unit, hero).flatMap((heroMove) => {
     const move = describeMove(unit, heroMove);
+    if (heroId === WINTERFALL_BOSS_ID && heroMove.name === STAG_SLAM) {
+      const finisher = describeMove(unit, stagIronAvalancheMove(heroMove, armorOf(unit)));
+      finisher.intents = finisher.intents.map(intent => ({ ...intent,
+        label: 'Once per fight at half HP or below, after Avalanche Windup. ' + intent.label,
+      }));
+      return [move, finisher];
+    }
     if (!heroMove.closeRangeShove) return [move];
     const repel = describeMove(unit, SIEGE_REPEL);
     repel.intents = repel.intents.map(intent => ({

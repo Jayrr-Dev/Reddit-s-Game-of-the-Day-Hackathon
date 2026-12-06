@@ -643,7 +643,8 @@ export type HeroEffect =
   | { kind: 'pin'; amount: number; basaltCage?: true }
   | { kind: 'basaltLayer' }
   /** Defensive plating. A capped action raises Armor to this value but never adds to it. */
-  | { kind: 'armor'; amount: number; cap: true }
+  | { kind: 'armor'; amount: number; cap?: true }
+  | { kind: 'stagSpendArmor' }
   | { kind: 'absorbPain' }
   | { kind: 'stoneSleep'; currentHpFraction: number; pulses: number }
   | { kind: 'brace'; amount: number }
@@ -791,6 +792,8 @@ export type HeroDef = {
 // --- COMBAT STATE ---
 /** A hero on the field. `uid` tells two Archers apart for targeting. */
 export type HeroUnit = Combatant & {
+  /** The Iron Stag spends half his plates once, on his phase finisher. */
+  stagIronAvalancheUsed?: true;
   /** A seeded random name shown instead of the unit type (v93+ Story Officers and Elites). */
   nickname?: string;
   ruthlessSun?: import('./kemor.ts').RuthlessSunPhase;

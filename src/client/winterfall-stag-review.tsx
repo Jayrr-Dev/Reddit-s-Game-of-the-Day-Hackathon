@@ -6,7 +6,7 @@ import { HERO_ATTACK_MS } from './hooks/useHeroTurn';
 import { IsAdmin } from './lib/adminRole';
 import { mountApp } from './lib/mountApp';
 
-const moves = ['Antler Charge', 'Winterfall Sweep', 'Lock the Plates', 'Avalanche Windup', 'Avalanche Slam', 'Iron Refit'] as const;
+const moves = ['Antler Charge', 'Winterfall Sweep', 'Lock the Plates', 'Avalanche Windup', 'Avalanche Slam', 'Iron Avalanche', 'Iron Refit'] as const;
 const visit = { name: 'The Iron Stag', map: 'Frozen Lake', heroes: ['winterfallStag'] as const, bossArena: true };
 
 function WinterfallReview() {

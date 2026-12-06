@@ -1,14 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { campaignPreviewsOf } from './campaignUnitPreview.ts';
-import { endTurn, endTurnSteps, heroAttackOf, plannedHeroMove, playCard, startCombat } from './combat.ts';
+import { endTurn, endTurnSteps, forecastEnemyDamage, heroAttackOf, plannedHeroMove, playCard, startCombat } from './combat.ts';
 import { buildAreaBattles, conquestStops, isConquestVersion, SIEGE_CLOSE_KNOCKBACK_CONQUEST_VERSION, VACANT_CITY_BOSSES_CONQUEST_VERSION } from './conquestAreas.ts';
+import { armorOf, refreshArmor, takeHit } from './combatant.ts';
+import { describeHeroIntent } from './describe.ts';
 import { getCatalogHero } from './heroes.ts';
 import { ALL_HERO_IDS } from './sandbox.ts';
 import { STOPS_PER_REGION } from './rules.ts';
 import { trainingUnitRegion } from './trainingUnitCatalog.ts';
 import type { CombatState } from './types.ts';
-import { STAG_ANTLER_CHARGE, STAG_LOCK, STAG_REFIT, STAG_SLAM, STAG_SWEEP, STAG_WINDUP, WINTERFALL_BOSS_ID, WINTERFALL_SITE_KEY, WINTERFALL_STAG_CONQUEST_VERSION } from './winterfallStag.ts';
+import { STAG_ANTLER_CHARGE, STAG_IRON_AVALANCHE, STAG_LOCK, STAG_REFIT, STAG_REFIT_ARMOR, STAG_SLAM, STAG_SWEEP, STAG_WINDUP, WINTERFALL_BOSS_ID, WINTERFALL_SITE_KEY, WINTERFALL_STAG_CONQUEST_VERSION } from './winterfallStag.ts';
 
 const key = 'winterfall-boss-regression';
 const stop = STOPS_PER_REGION * 2 - 1;
@@ -55,7 +57,7 @@ void test('Training exposes the real Winterfall boss in Glacier March under the 
   assert.ok(campaignPreviewsOf(WINTERFALL_BOSS_ID).some(preview => preview.kind === 'city' && preview.label.includes('Winterfall')));
 });
 
-void test('each displacement has a defensive or telegraph turn in between; Armor repairs but never stacks past 8', () => {
+void test('each displacement has a defensive or telegraph turn in between; Iron Refit adds permanent Armor each rotation', () => {
   let state = start();
   assert.equal(state.heroes[0]?.statuses.armor, 3);
   for (const name of [STAG_ANTLER_CHARGE, STAG_LOCK, STAG_SWEEP, STAG_WINDUP, STAG_SLAM, STAG_REFIT,
@@ -73,8 +75,7 @@ void test('each displacement has a defensive or telegraph turn in between; Armor
       assert.equal(action.player.statuses.frost, 0);
       assert.equal((action.player.frostShatterDamageTaken ?? 0) - (state.player.frostShatterDamageTaken ?? 0), 6);
     }
-    if (name === STAG_REFIT) assert.equal(action.heroes[0]?.statuses.armor, 8);
-    assert.ok(action.heroes[0]!.statuses.armor <= 8);
+    if (name === STAG_REFIT) assert.equal(action.heroes[0]?.statuses.armor, state.heroes[0]!.statuses.armor + STAG_REFIT_ARMOR);
     state = next;
   }
 });
@@ -129,4 +130,83 @@ void test('Iron Might adds 5% attack damage per effective Armor to intent and th
     assert.equal(action.forcedMovement?.distance, 1);
   }
   assert.equal(heroAttackOf({ ...stag, heroId: 'squire', statuses: { ...stag.statuses, armor: 8 } }, strike).perHit, 10);
+});
+
+void test('standalone Iron Refit keeps adding Armor even at a three-digit total', () => {
+  let state = start();
+  let armor = 96;
+  for (let cast = 0; cast < 6; cast++) {
+    state = { ...state, heroes: state.heroes.map(unit => ({ ...unit, moveIndex: 5,
+      statuses: { ...unit.statuses, armor }, armorWear: 2,
+    })) };
+    const { action, next } = beat(state, STAG_REFIT);
+    armor += STAG_REFIT_ARMOR;
+    assert.equal(action.heroes[0]!.statuses.armor, armor);
+    assert.equal(armorOf(action.heroes[0]!), armor);
+    assert.equal(armorOf(next.heroes[0]!), armor);
+    state = next;
+  }
+});
+
+void test('breaking the Iron Stag plates skips exactly one action and can happen again after repair', () => {
+  const initial = start();
+  const stag = initial.heroes[0]!;
+  const scarred = takeHit(stag, 1, 'melee');
+  assert.equal(armorOf(scarred), 2);
+  assert.equal(scarred.stunTurns, undefined);
+  const broken = takeHit(takeHit(scarred, 1, 'melee'), 1, 'melee');
+  assert.equal(armorOf(broken), 0);
+  assert.equal(broken.stunTurns, 1);
+  assert.equal(armorOf(refreshArmor(broken)), 3);
+  const turn = endTurnSteps({ ...initial, heroes: [broken] });
+  assert.ok(turn.some(step => step.actorUid === stag.uid && step.move?.name === 'Stunned'));
+  assert.ok(!turn.some(step => step.move?.name === STAG_ANTLER_CHARGE));
+  const recovered = turn.at(-1)!.state;
+  assert.equal(recovered.heroes[0]!.stunTurns, undefined);
+  assert.ok(beat(recovered, STAG_ANTLER_CHARGE).action.player.hp < recovered.player.hp);
+  const onlyOnePlate = { ...recovered.heroes[0]!, armorWear: 2 };
+  assert.equal(takeHit(onlyOnePlate, 1, 'melee').stunTurns, 1);
+  assert.equal(takeHit({ ...onlyOnePlate, armorWear: 3 }, 1, 'melee').stunTurns, undefined);
+  assert.equal(takeHit({ ...onlyOnePlate, heroId: 'squire' }, 1, 'melee').stunTurns, undefined);
+});
+
+void test('Iron Avalanche is telegraphed by windup, scales with effective Armor, then spends half once', () => {
+  const initial = start();
+  const starting = initial.heroes[0]!;
+  const stag = { ...starting, hp: Math.floor(starting.maxHp / 2), moveIndex: 3,
+    statuses: { ...starting.statuses, armor: 20 },
+  };
+  const ready = beat({ ...initial, heroes: [stag] }, STAG_WINDUP).next;
+  const worn = { ...ready.heroes[0]!, armorWear: 3 };
+  const state = { ...ready, heroes: [worn] };
+  const intent = describeHeroIntent(worn, [worn], 0, state.player);
+  assert.equal(intent.name, STAG_IRON_AVALANCHE);
+  const planned = plannedHeroMove(worn, [worn])!.move;
+  const attack = planned.effects.find(effect => effect.kind === 'attack')!;
+  assert.equal(attack.amount, 51);
+  const projected = heroAttackOf(worn, attack).perHit;
+  assert.ok(intent.intents.some(chip => chip.text === String(projected)));
+  const { action, next } = beat(state, STAG_IRON_AVALANCHE);
+  assert.equal(projected, 94); // The Blunt chip; Frost adds +3 damage taken, then Shatter hits for 6.
+  assert.equal(state.player.hp - action.player.hp, 103);
+  assert.equal(forecastEnemyDamage(state).damage, 103);
+  assert.equal(armorOf(action.heroes[0]!), 8);
+  assert.equal(action.heroes[0]!.stunTurns, undefined);
+  assert.equal(action.heroes[0]!.stagIronAvalancheUsed, true);
+  const later = { ...next.heroes[0]!, moveIndex: 10 };
+  assert.equal(plannedHeroMove(later, [later])!.move.name, STAG_SLAM);
+});
+
+void test('a plate-break stun delays the finisher without consuming it', () => {
+  const initial = start();
+  const original = initial.heroes[0]!;
+  const stag = { ...original, row: 'front' as const, hp: Math.floor(original.maxHp / 2), moveIndex: 4, armorWear: 2 };
+  const broken = takeHit(stag, 1, 'melee');
+  assert.equal(broken.stunTurns, 1);
+  const turn = endTurnSteps({ ...initial, heroes: [broken] });
+  assert.ok(turn.some(step => step.move?.name === 'Stunned'));
+  assert.ok(!turn.some(step => step.move?.name === STAG_IRON_AVALANCHE));
+  const next = turn.at(-1)!.state;
+  assert.equal(next.heroes[0]!.stagIronAvalancheUsed, undefined);
+  assert.equal(plannedHeroMove(next.heroes[0]!, next.heroes)!.move.name, STAG_IRON_AVALANCHE);
 });

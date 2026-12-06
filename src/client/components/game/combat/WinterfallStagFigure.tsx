@@ -16,6 +16,7 @@ const cues: Readonly<Record<string, Clip>> = {
   'Iron Refit': 'lock-the-plates',
   'Avalanche Windup': 'avalanche-slam',
   'Avalanche Slam': 'avalanche-slam',
+  'Iron Avalanche': 'avalanche-slam',
 };
 
 const atlasFor = (name: Clip) => atlases[`../../../assets/heroes/winterfall-stag/${name}.webp`];

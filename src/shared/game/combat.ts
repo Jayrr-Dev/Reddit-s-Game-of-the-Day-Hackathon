@@ -1,4 +1,4 @@
-import { ironMightPercent, STAG_ANTLER_CHARGE, STAG_SLAM, STAG_WINDUP, WINTERFALL_BOSS_ID } from './winterfallStag.ts';
+import { ironMightPercent, stagIronAvalancheMove, STAG_ANTLER_CHARGE, STAG_IRON_AVALANCHE_HP, STAG_SLAM, STAG_WINDUP, WINTERFALL_BOSS_ID } from './winterfallStag.ts';
 import { advanceStoryCurioMovementWindow, storyCurioModifierPercent, storyCurioOpeningRushAmount, type StoryCurioMovementWindow } from './storyCurioTimedModifiers.ts';
 import type { LegendaryGiftToll } from './hellArtifacts.ts';
 // ===================================================================
@@ -537,7 +537,9 @@ const plannedHeroMoveInFormation = (
     // This boss always keeps its beats. Backing away can make the swing
     // miss, but it never turns a missed finisher into another charge.
     const index = unit.moveIndex;
-    const move = liveMoves[index % liveMoves.length]!;
+    const listed = liveMoves[index % liveMoves.length]!;
+    const ironAvalanche = listed.name === STAG_SLAM && !unit.stagIronAvalancheUsed && unit.hp <= unit.maxHp * STAG_IRON_AVALANCHE_HP;
+    const move = ironAvalanche ? stagIronAvalancheMove(listed, armorOf(unit)) : listed;
     const atFront = unit.row === 'front';
     const advance = { kind: 'advanceSelf', lines: 1 } as const;
     const canAdvance = !atFront && !isPinned(unit) && advanceHeroBy(heroes, unit, 1)
@@ -551,7 +553,7 @@ const plannedHeroMoveInFormation = (
     if (!canMakeMove(move, unit, heroes)) {
       // The windup is real telegraphing: at close range the Slam hits;
       // otherwise it fails without replacing it with another shove.
-      return { index, move: { ...move, effects: canAdvance && move.name !== STAG_SLAM ? [advance] : [] } };
+      return { index, move: { ...move, effects: canAdvance && listed.name !== STAG_SLAM ? [advance] : [] } };
     }
     return { index, move };
   }
@@ -3942,7 +3944,11 @@ const applyHeroEffect = (
       return power <= 0 ? state : updateHeroes(state, [actor.uid], unit => addFixedGuard(unit, power));
     case 'armor':
       return power > 0 ? updateHeroes(state, [actor.uid], unit => refreshArmor(
-        addStatus(unit, 'armor', Math.max(0, power - unit.statuses.armor)))) : state;
+        addStatus(unit, 'armor', effect.cap ? Math.max(0, power - unit.statuses.armor) : power))) : state;
+    case 'stagSpendArmor':
+      return updateHeroes(state, [actor.uid], unit => ({ ...refreshArmor(unit), stagIronAvalancheUsed: true,
+        statuses: { ...unit.statuses, armor: Math.floor(armorOf(unit) / 2) },
+      }));
     case 'brace':
       return power > 0 ? updateHeroes(state, [actor.uid], unit => addStatus(unit, 'brace', power)) : state;
     case 'inertiaGather':
