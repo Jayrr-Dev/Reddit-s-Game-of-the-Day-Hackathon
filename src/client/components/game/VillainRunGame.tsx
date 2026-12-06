@@ -44,7 +44,8 @@ import { SinCurio } from './SinCurio';
 import { CapacityQuestScene, ShrineVisitScene } from './CapacityQuestScene';
 import { capacityQuestVisit } from '../../../shared/game/capacityQuests';
 import { shrineChoiceVisit, SHRINE_DAMAGE_BONUS } from '../../../shared/game/shrineBlessing';
-import { EventGainOverlay } from './EventGainOverlay';
+import { EventGainOverlay, EventNoticeOverlay } from './EventGainOverlay';
+import { vaultKeyJustFound } from '../../../shared/game/vaultCaches';
 import { EnvyQuestScene } from './EnvyQuestScene';
 import { envyQuestVisit } from '../../../shared/game/envyQuest';
 import { RedTrailScene } from './RedTrailScene';
@@ -312,6 +313,14 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
   const [dismissedLevel, setDismissedLevel] = useState<string>();
   const levelKey = (runId ?? run.dailyKey) + ':' + run.attempt + ':' + run.stop + ':' + run.character.level;
   const lastPhase = useRef(run.phase.kind);
+  // VAULT KEY NOTICE: rolled main-path Curios count the key silently, so announce the step that completes it.
+  const lastRun = useRef(run);
+  const [vaultKeyNotice, setVaultKeyNotice] = useState(0);
+  useEffect(() => {
+    if (vaultKeyJustFound(lastRun.current, run)) setVaultKeyNotice(previous => previous + 1);
+    lastRun.current = run;
+  }, [run]);
+  const vaultKeyOverlay = vaultKeyNotice > 0 && <EventNoticeOverlay key={vaultKeyNotice} label="Vault Key acquired"/>;
   const leveledAtReward = run.phase.kind === 'reward' && run.phase.leveledUp;
   // AUTO WAVE HANDOFF: a cleared field brings the next wave in on its own, whether it fell
   // mid-turn or during End Turn. nextBattleWave closes an unfinished turn exactly as End Turn would.
@@ -386,6 +395,7 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
           <BattleRespite run={run} endless={!!endless} onAction={onAction} onExit={onMainMenu} />
         </div>}
         {explorationFade.curtain}
+        {vaultKeyOverlay}
       </div>
     );
   return (
@@ -393,6 +403,7 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
       : eventArt ? { backgroundImage: `linear-gradient(90deg, #140d0926, #140d0990 45%, #140d09b5), url("${landscape.src}")`, backgroundPosition: '30% center' }
       : { backgroundImage: `linear-gradient(#140e0bbc, #140d09e8), url("${regionArt.src}")` }}>
       {shrineGain > 0 && <EventGainOverlay key={shrineGain} kind="damage" amount={SHRINE_DAMAGE_BONUS}/>}
+      {vaultKeyOverlay}
       {spoilsArt && <div className="spoils-stage-background" aria-hidden="true"><img src={spoilsArt} alt="" /></div>}
       {run.phase.kind !== 'route' && <RunHud inert={explorationFade.busy} run={run} onOpenCharacter={() => setShowCharacter('deck')} onOpenProfile={() => setShowCharacter('profile')}
         {...(run.phase.kind === 'area-camp' && {

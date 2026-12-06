@@ -4,7 +4,7 @@ import { buildAreaBattles, LATEST_CONQUEST_VERSION, ROLLED_MAIN_CURIO_CONQUEST_V
 import { regionalService } from './mapShops.ts';
 import { createRun, optionsFor, runReducer, type RunState } from './run.ts';
 import { secretUnlocked } from './secretEncounters.ts';
-import { mainRouteVaultCache, opensFixedMainCache, VAULT_CACHE_ROOM } from './vaultCaches.ts';
+import { mainRouteVaultCache, opensFixedMainCache, VAULT_CACHE_ROOM, vaultKeyJustFound } from './vaultCaches.ts';
 
 const key='vault-caches-check';
 const initial=createRun(key,undefined,0,0,[],undefined,1,undefined,false,VAULT_CACHE_CONQUEST_VERSION);
@@ -99,4 +99,14 @@ void test('on Village Green maps the main-path Curio also closes once the servic
     return [stop];
   });
   assert.ok(tested.length > 0, 'a forward village with a service was checked');
+});
+
+void test('rolled main Curio runs announce the Vault Key on the visit that completes it', () => {
+  const rolled = ROLLED_MAIN_CURIO_CONQUEST_VERSION;
+  const at = (stops: number[], conquestVersion = rolled) => ({ conquestVersion, secretProgress: { vaultCacheStops: stops } });
+  assert.equal(vaultKeyJustFound(at([1, 2]), at([1, 2, 3])), true);
+  assert.equal(vaultKeyJustFound(at([1]), at([1, 2])), false);
+  assert.equal(vaultKeyJustFound(at([1, 2, 3]), at([1, 2, 3])), false);
+  // Fixed Card Cache runs already show the key inside the cache scene.
+  assert.equal(vaultKeyJustFound(at([1, 2], rolled - 1), at([1, 2, 3], rolled - 1)), false);
 });

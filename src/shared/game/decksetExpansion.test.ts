@@ -109,3 +109,14 @@ void test('Leap Slam hits the frontline, knocks it back 2, charges, then hits th
   assert.ok(after.heroes.every(unit => unit.damageTaken >= 2 * 12), 'two Damage 12 beats on every frontline unit');
   assert.ok(after.heroes.every(unit => unit.row === 'front'), 'the Charge closes the Knockback gap');
 });
+
+void test("Wraith's Advance Dispels, Charges 2, then hits, and reaches two lines back", () => {
+  const id = 'wraithsAdvance';
+  assert.deepEqual(getCard(id).effects.map(effect => effect.kind), ['dispel', 'charge', 'damage']);
+  assert.deepEqual(describeCard(id), ['Dispel 1', 'Charge 2', 'Damage 14']);
+  const state = demoBoard(id, 'horizon');
+  const target = state.heroes[0]!;
+  assert.ok(targetsFor(state, id).some(unit => unit.uid === target.uid), 'Charge 2 brings the third line into reach');
+  const after = playCard(state, 0, target.uid);
+  assert.ok(after.heroes.find(unit => unit.uid === target.uid)!.damageTaken > 0);
+});

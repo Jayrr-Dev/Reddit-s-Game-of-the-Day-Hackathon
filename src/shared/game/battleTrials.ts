@@ -7,11 +7,13 @@
 // ===================================================================
 import {
   BATTLE_TRIAL_FIRST_STOP, BATTLE_TRIAL_LANE_PERCENT, BATTLE_TRIAL_NAMES, BATTLE_TRIALS, BATTLE_TRIALS_CONQUEST_VERSION,
-  CHALLENGE_OFFICER_SUPPORT_WEIGHTS, SIEGE_COMMAND_CONQUEST_VERSION, SIEGE_ELITE_WAVE, SIEGE_ENGINE_CONQUEST_VERSION, SIEGE_SECOND_OFFICER_PERCENT, TRIAL_COMMANDER_SUPPORT, type BattleTrial,
+  CHALLENGE_OFFICER_SUPPORT_WEIGHTS, CITY_TRIAL_PERCENT, CITY_TRIALS_CONQUEST_VERSION, SIEGE_COMMAND_CONQUEST_VERSION, SIEGE_ELITE_WAVE, SIEGE_ENGINE_CONQUEST_VERSION, SIEGE_SECOND_OFFICER_PERCENT, TRIAL_COMMANDER_SUPPORT, type BattleTrial,
 } from '../constants/battleTrials.ts';
 import { REGIONAL_LINEUPS, regionalWave, type AreaBattle, type Wave } from './conquestAreas.ts';
+import { CITY_OBSTACLES_CONQUEST_VERSION } from '../constants/cityObstacles.ts';
+import { withCityObstacles } from './obstacles.ts';
 import { getHero, REGIONAL_UNIT_IDS, type HeroId } from './heroes.ts';
-import { regionIndexOf } from './kingdom.ts';
+import { regionIndexOf, stopSeed } from './kingdom.ts';
 import { pickRegionalScenario, type RegionalScenarioTier } from './regionalScenarios.ts';
 import { nextInt, pickOne, pickWeighted, type RngState } from './rng.ts';
 
@@ -122,10 +124,16 @@ const TRIAL_PLANS: Readonly<Record<BattleTrial, readonly TrialWavePlan[]>> = {
   siege: SIEGE_PLAN,
 };
 
-/** Builds the seeded waves of one trial at a stop. */
-export function buildTrialBattle(trial: BattleTrial, stop: number, rng: RngState, version = 0): AreaBattle {
+/** City trials step every scenario wave up one size: pairs become trios, trios four-unit packs. */
+const STRONGER_TIER: Readonly<Record<RegionalScenarioTier, RegionalScenarioTier>> = { skirmish: 'standard', standard: 'elite', elite: 'elite' };
+/** A city Challenge Officer always brings at least one guard (weights for 1 or 2). */
+const STRONGER_CHALLENGE_SUPPORT_WEIGHTS = [0, 55, 45] as const;
+
+/** Builds the seeded waves of one trial at a stop; `stronger` is the city version (bigger packs, guarded Officers). */
+export function buildTrialBattle(trial: BattleTrial, stop: number, rng: RngState, version = 0, stronger = false): AreaBattle {
   const region = regionIndexOf(stop);
   const siegeLeads = version >= SIEGE_COMMAND_CONQUEST_VERSION;
+  const supportWeights = stronger ? STRONGER_CHALLENGE_SUPPORT_WEIGHTS : CHALLENGE_OFFICER_SUPPORT_WEIGHTS;
   const name = BATTLE_TRIAL_NAMES[trial];
   const used = new Set<string>();
   const waves = TRIAL_PLANS[trial].map((plan, index): Wave => {
@@ -133,13 +141,13 @@ export function buildTrialBattle(trial: BattleTrial, stop: number, rng: RngState
     if (plan === 'leader') {
       const rank = leaderRank(region, seed, siegeLeads);
       const support = trial === 'challenge' && rank === 'officer'
-        ? pickWeighted(seed + 31, CHALLENGE_OFFICER_SUPPORT_WEIGHTS.map((weight, item) => ({ item, weight })))[0]
+        ? pickWeighted(seed + 31, supportWeights.map((weight, item) => ({ item, weight })).filter(({ weight }) => weight > 0))[0]
         : TRIAL_COMMANDER_SUPPORT;
       return commanderWave(name, region, rank, support, seed, siegeLeads);
     }
     if (plan === 'officer-commander') return siegeLeads ? siegeCommandWave(name, region, seed, version >= SIEGE_ENGINE_CONQUEST_VERSION) : commanderWave(name, region, 'officer', TRIAL_COMMANDER_SUPPORT, seed);
     if (plan === 'elite-commander') return commanderWave(name, region, 'elite', TRIAL_COMMANDER_SUPPORT, seed, siegeLeads);
-    return scenarioWave(name, region, plan, seed, used);
+    return scenarioWave(name, region, stronger ? STRONGER_TIER[plan] : plan, seed, used);
   });
   return { finish: 'elite', rooms: 0, secrets: 0, trial, waves };
 }
@@ -147,11 +155,39 @@ export function buildTrialBattle(trial: BattleTrial, stop: number, rng: RngState
 // --- LANE ROLL ---
 /** Offset so the type roll never reuses the draws that built the Skirmish. */
 const TRIAL_ROLL_OFFSET = 7_368_787;
+/** Offset so the obstacle roll never reuses the trial's draws. */
+const OBSTACLE_ROLL_OFFSET = 4_211_903;
 
-/** A side fight after the first area: a seeded Challenge, Gauntlet or Siege, else the given Skirmish. */
-export function sideFight(stop: number, version: number, rng: RngState, skirmish: () => AreaBattle): AreaBattle {
+/** A city fight's trial: always one, weighted toward the bigger ones. */
+function cityTrialOf(rng: RngState): BattleTrial {
+  let [roll] = nextInt(rng, 100);
+  return BATTLE_TRIALS.find(trial => (roll -= CITY_TRIAL_PERCENT[trial]) < 0) ?? 'gauntlet';
+}
+
+/** True when a city map of this run uses v96 city trials. */
+const isCityTrialRun = (city: boolean, version: number) => city && version >= CITY_TRIALS_CONQUEST_VERSION;
+
+/** A side fight after the first area: a seeded Challenge, Gauntlet or Siege, else the given Skirmish. Cities from v96 always roll a stronger trial. */
+export function sideFight(stop: number, version: number, rng: RngState, skirmish: () => AreaBattle, city = false): AreaBattle {
+  if (isCityTrialRun(city, version)) {
+    const fight = buildTrialBattle(cityTrialOf(rng + TRIAL_ROLL_OFFSET), stop, rng, version, true);
+    // CITY OBSTACLES (v97): Walls, Gates and Blockages guard city fights.
+    return version >= CITY_OBSTACLES_CONQUEST_VERSION ? withCityObstacles(fight, rng + OBSTACLE_ROLL_OFFSET, regionIndexOf(stop)) : fight;
+  }
   const trial = laneTrialOf(stop, version, rng + TRIAL_ROLL_OFFSET);
   return trial ? buildTrialBattle(trial, stop, rng, version) : skirmish();
+}
+
+/** The trial a city entry route rolls (v96+), seeded by site and route so the map and the fight agree. */
+export function approachTrialOf(dailyKey: string, stop: number, siteName: string, approach: number, version: number): BattleTrial | undefined {
+  if (!isCityTrialRun(true, version)) return undefined;
+  return cityTrialOf(stopSeed(dailyKey, 'city-approach-trial-v1:' + siteName + ':' + approach, stop));
+}
+
+/** A city entry route as a stronger trial, keeping its map layout. */
+export function approachTrialBattle(trial: BattleTrial, dailyKey: string, stop: number, siteName: string, approach: number, version: number, layout: { rooms: number; secrets: number }): AreaBattle {
+  const rng = stopSeed(dailyKey, 'city-approach-waves-v1:' + siteName + ':' + approach, stop);
+  return { ...buildTrialBattle(trial, stop, rng, version, true), ...layout };
 }
 
 /** The map label of a side fight. */

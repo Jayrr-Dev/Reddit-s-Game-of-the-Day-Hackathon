@@ -8,7 +8,7 @@ import type { CardId } from '../../../shared/game/cards';
 import { hasSinTheme, useLocalAreaAudio, useSinTheme } from '../../lib/mapAudio';
 import { playDoorFor } from '../../lib/gameAudio';
 import { Fragment, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { areaMapNodes, areaTerrain, type AreaMapNode, type AreaTerrain } from '../../../shared/game/areaMap';
+import { areaMapNodes, areaTerrain, encounterNode, type AreaMapNode, type AreaTerrain } from '../../../shared/game/areaMap';
 import { branchMapNodes, type AreaBranchSeed } from '../../../shared/game/areaBranches';
 import { withLaneGuards } from '../../../shared/game/laneGuards';
 import { spacePins } from '../../../shared/game/pinSpacing';
@@ -62,7 +62,7 @@ import { VILLAGE_ROUTE_ENTRY, VILLAGE_ROUTE_EXIT, VILLAGE_ROUTE_MARKET, villageR
 import { RoomEncounter } from './VillageInterior';
 import { mainRouteVaultCache, opensFixedMainCache, VAULT_CACHE_ID, VAULT_CACHE_ROOM } from '../../../shared/game/vaultCaches';
 import { OUTDOOR_AREA_EXIT, roadsideCurios } from '../../../shared/game/roadsideCurios';
-import { MAP_VISIT_LABELS, MAP_VISITS_CONQUEST_VERSION, storyFightTier, type MapVisitKind } from '../../../shared/game/mapVisits';
+import { BOSS_REST_LABEL, MAP_VISIT_LABELS, MAP_VISITS_CONQUEST_VERSION, storyFightTier, type MapVisitKind } from '../../../shared/game/mapVisits';
 import { battleNeedsRest, bossRestOpensFirst, CAMPFIRE_ROOM, sharedRestBattle } from '../../../shared/game/restSites';
 import { MapVisitIcon } from './MapVisitIcon';
 import { isUnknownStop, UNKNOWN_STOP_CLUE, UNKNOWN_STOP_LABEL, UNKNOWN_STOPS_CONQUEST_VERSION } from '../../../shared/game/unknownStops';
@@ -103,12 +103,17 @@ const pointLinkId = (a: {x: number; y: number}, b: {x: number; y: number}) => [a
 const nodePoint = (node: { x: number; y: number }) => (node.x * 8) + ' ' + (node.y * 4.2);
 
 /** Keep the map's location art and route geometry separate from visit categories. */
-function visitKind(node: AreaMapNode, battles: readonly AreaBattle[]): MapVisitKind {
+function visitKind(node: AreaMapNode, battles: readonly AreaBattle[]): Exclude<MapVisitKind, 'respite'> {
   if (node.label === 'Shop') return 'shop';
   if (node.id.startsWith('boss-rest-') || node.room === CAMPFIRE_ROOM || node.room === REGIONAL_INN_ROOM || (node.kind === 'building' && node.room === 0)) return 'rest';
   if (node.kind === 'battle' || node.kind === 'skirmish') return node.approach === undefined &&
     node.kind === 'battle' && battleNeedsRest(battles[node.battle]) ? 'boss' : 'fight';
   return node.kind;
+}
+
+/** The pin and legend category: the pre-boss rest stop behaves like a Rest Site but shows as a Respite. */
+function pinVisitKind(node: AreaMapNode, battles: readonly AreaBattle[]): MapVisitKind {
+  return node.id.startsWith('boss-rest-') ? 'respite' : visitKind(node, battles);
 }
 
 /** The stop type an Unknown pin may hide; encounters, bosses, the main cache and secrets always show. */
@@ -324,7 +329,9 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
   const inThemedLair = hasSinTheme(site.secretBoss);
   useLocalAreaAudio(site.map, !inThemedLair);
   useSinTheme(site.secretBoss, inThemedLair);
-  const originals = areaMapNodes(site, battles, branching || interaction?.approach !== undefined);
+  // v96 city entry routes are named after their trial; the seed matches the one the fight is built from.
+  const approachSeed = branchSeed && { dailyKey: branchSeed.dailyKey, stop: branchSeed.stop, version: branchSeed.rulesVersion ?? branchSeed.version ?? 0 };
+  const originals = areaMapNodes(site, battles, branching || interaction?.approach !== undefined, approachSeed);
   const classified = (branchSeed?.version ?? 0) >= MAP_VISITS_CONQUEST_VERSION;
   const forwardVillage = terrain === 'village' && battles.some(battle => battle.villageStage === 'patrol');
   const cacheIsCurio = (branchSeed?.version ?? 0) >= STORY_POLISH_CONQUEST_VERSION;
@@ -384,7 +391,7 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
     ...specialCurio, kind: 'curio', battle: interaction.battle, x: 82, y: 44,
   }] : [...spacedNodes];
   const nodes = !classified ? visibleNodes : [...visibleNodes, ...visibleNodes.flatMap((node): AreaMapNode[] =>
-    visitKind(node, battles) !== 'boss' ? [] : [{ id: 'boss-rest-' + node.battle, label: 'Rest Site', kind: 'building',
+    visitKind(node, battles) !== 'boss' ? [] : [{ id: 'boss-rest-' + node.battle, label: BOSS_REST_LABEL, kind: 'building',
       battle: node.battle, x: node.x, y: Math.min(93, node.y + (approachCity ? 18 : 15)) }])];
   const curioArtSetting = curioSetting(site.map, site.kind === 'city' || site.kind === 'capital' || terrain === 'tunnels');
   const curioArt = curioDesigns(JSON.stringify([branchSeed?.dailyKey, branchSeed?.stop, branchSeed?.attempt, site.name, site.map]),
@@ -397,11 +404,11 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
   const clearedGuard = interaction && pendingCurio ? nodes.find(node => node.kind === 'skirmish' &&
     node.room === clearedBranchRoom && node.battle === interaction.battle) : undefined;
   const currentNode = interaction ? clearedGuard ?? nodes.find(node => currentRoom !== undefined && (node.kind === 'curio' || node.kind === 'building') && node.room === currentRoom && node.battle === interaction.battle)
-    ?? nodes.find(node => node.kind === 'battle' && node.battle === interaction.battle) : undefined;
+    ?? encounterNode(nodes, interaction.battle, interaction.approach) : undefined;
   const pinBesideEncounter = Boolean(graph && (currentNode?.kind === 'battle' || currentNode?.kind === 'skirmish'));
   const waves = selected?.kind === 'battle' ? selected.approach !== undefined ? 1 : battles[selected.battle]?.waves.length : undefined;
   // The visit button's label (and the door it opens) for the stop in the popover.
-  const visitLabel = detailNode ? classified && visitKind(detailNode,battles) === 'rest' ? (detailNode.room === REGIONAL_INN_ROOM ? 'Enter Inn' : 'Enter Rest Site') : detailNode.room === REGIONAL_SMITH_ROOM ? 'Enter Blacksmith' : detailNode.kind === 'skirmish' ? 'Start ' + detailNode.label.toLowerCase() : detailNode.skirmish ? forwardVillage ? 'Start skirmish' : 'Commit to this route' : detailNode.kind === 'building' ? 'Enter building' : detailNode.label === 'Shop' ? 'Enter Shop' : 'Explore' : 'Explore';
+  const visitLabel = detailNode ? classified && visitKind(detailNode,battles) === 'rest' ? (detailNode.room === REGIONAL_INN_ROOM ? 'Enter Inn' : detailNode.id.startsWith('boss-rest-') ? 'Enter ' + BOSS_REST_LABEL : 'Enter Rest Site') : detailNode.room === REGIONAL_SMITH_ROOM ? 'Enter Blacksmith' : detailNode.kind === 'skirmish' ? 'Start ' + detailNode.label.toLowerCase() : detailNode.skirmish ? forwardVillage ? 'Start skirmish' : 'Commit to this route' : detailNode.kind === 'building' ? 'Enter building' : detailNode.label === 'Shop' ? 'Enter Shop' : 'Explore' : 'Explore';
   const tier = selected?.kind === 'battle' && selected.approach !== undefined ? 'Skirmish' : waves ? (classified ? storyFightTier(waves) : battleTierName(waves)) : undefined;
   const hasForks = nodes.some(node => node.fork !== undefined);
   const canStartRoute = !!onApproach && selected?.kind === 'battle' && selected.approach !== undefined;
@@ -470,8 +477,7 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
   const detailHidden = detailNode !== undefined && isHiddenStop(detailNode);
   const showsUnknownStops = (branchSeed?.rulesVersion ?? branchSeed?.version ?? 0) >= UNKNOWN_STOPS_CONQUEST_VERSION;
   const checkpoints = route ? Array.from({ length: route.battle + 1 }, (_, battle) => {
-    const fight = nodes.find(node => node.kind === 'battle' && node.battle === battle &&
-      (node.approach === undefined || node.approach === route.approach));
+    const fight = encounterNode(nodes, battle, route.approach);
     const visits = battle === route.battle ? route.visited : route.travelledRooms?.[battle] ?? [];
     const stops = visits.flatMap(room => {
       const node = nodes.find(node => (node.kind === 'curio' || node.kind === 'building') && node.battle === battle && node.room === room);
@@ -637,7 +643,7 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
           : (curioArt.has(node.id) || atlasStops && (node.kind === "building" || node.kind === "curio" && (curioArtSetting === 'outdoor' || visitKind(node, battles) !== 'curio')) || cityScene && usesServiceArt(node) || village && node.kind === "curio" && (usesServiceArt(node) || visitKind(node, battles) === "rest"))
             ? <AreaStopLandmark terrain={terrain} location={site.name} map={site.map} node={node} visit={visitKind(node, battles)} curioDesign={curioArt.get(node.id)} /> : undefined}
         buildingArt={forwardVillage && (node.kind === 'building' || (node.kind === 'curio' && node.fork !== undefined))} selected={node.id === selection}
-        {...(classified && { kind:visitKind(node,battles) })}
+        {...(classified && { kind:pinVisitKind(node,battles) })}
         onClick={anchor => showDetail(node, anchor)} />)}
       {details && detailNode && <ItemInfoPopover key={detailNode.id} anchor={details.anchor} title={detailHidden ? UNKNOWN_STOP_LABEL : detailNode.label} preferAbove={!cityScene}
         onDismiss={() => setDetails(current => current?.id === detailNode.id ? undefined : current)}>
@@ -649,9 +655,9 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
           {status(detailNode) === 'Other route' ? <p>You entered through the other route. This path is closed for this visit.</p>
           : detailHidden ? <p>{UNKNOWN_STOP_CLUE}</p>
           : classified && visitKind(detailNode,battles) === 'rest' ? <p>{(detailNode.room === 0 || detailNode.room === REGIONAL_INN_ROOM) ? 'Rest to recover 50% max HP, explore, or open your stash.'
-            : detailNode.id.startsWith('boss-rest-') && !bossRestOpensFirst(battles[detailNode.battle]) ? 'Defeat the boss’s escorts to reach this Rest Site, then face the boss.'
+            : detailNode.id.startsWith('boss-rest-') && !bossRestOpensFirst(battles[detailNode.battle]) ? 'Defeat the boss’s escorts to reach this ' + BOSS_REST_LABEL + ', then face the boss.'
             : 'Rest to recover 33% max HP, explore, or open your stash.'}</p>
-          : classified && visitKind(detailNode,battles) === 'boss' ? <p>Boss Fight. You will get a Rest Site before you face the boss.</p>
+          : classified && visitKind(detailNode,battles) === 'boss' ? <p>Boss Fight. You will get a {BOSS_REST_LABEL} before you face the boss.</p>
           : classified && detailNode.kind === 'building' && (detailNode.room === 1 || detailNode.room === REGIONAL_SMITH_ROOM) ? <p>Buy Imbue cards or an {BLACKSMITH_BOX_NAME}.</p>
           : detailNode.label === 'Shop' ? <p>{detailNode.skirmish ? 'Win the skirmish first. ' : ''}You feel the presence of another Sin nearby. You may encounter one here. You wonder why they are roaming the world.</p>
           : isCurioRoute(detailNode) || detailNode.kind === 'skirmish' || detailNode.approach !== undefined

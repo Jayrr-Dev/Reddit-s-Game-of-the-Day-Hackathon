@@ -149,6 +149,26 @@ export const forcedDistance = (unit: Pick<HeroUnit, 'heroId'>, amount: number): 
 export const isPinned = (unit: { statuses?: Pick<HeroUnit['statuses'], 'pin'> }): boolean =>
   (unit.statuses?.pin ?? 0) > 0;
 
+/** True for a city obstacle (Wall, Gate, Blockage): it never acts or moves. */
+export const isObstacle = (unit: Pick<HeroUnit, 'heroId'>): boolean =>
+  getHero(unit.heroId).passives?.includes('obstacle') ?? false;
+
+/**
+ * True for a hero standing behind a city obstacle in its own column: every
+ * cell it fills has an obstacle in a nearer row. Melee and Range can't aim
+ * at it (Magic arcs over).
+ */
+export const isSheltered = (heroes: readonly HeroUnit[], unit: HeroUnit): boolean => {
+  if (isObstacle(unit) || isAloft(unit)) return false;
+  const cover = heroes.filter(other => other.hp > 0 && !other.inReserve && isObstacle(other)).flatMap(cellsOf);
+  if (cover.length === 0) return false;
+  return cellsOf(unit).every(cell =>
+    cover.some(block => Math.abs(block.col - cell.col) < 0.5 && rowDepth(block.row) < rowDepth(cell.row)));
+};
+
+/** Card types an obstacle stops from reaching the units behind it. */
+const SHELTER_BLOCKS: ReadonlySet<CardType> = new Set<CardType>(['melee', 'range']);
+
 /**
  * True for an Anchored hero (the Ballista): no
  * pull or push moves it, and it holds its line when the villain
@@ -335,6 +355,8 @@ const placeHero = (
   entryRows?: readonly HeroRow[]
 ): HeroUnit => {
   const { row, size, backCols, tier } = getHero(unit.heroId);
+  // An obstacle is built where it stands: the Frontline, whatever the formation.
+  if (isObstacle(unit)) entryRows = activeRows();
   // A deep hero only ever stands in the front row (reaching back too).
   if (backCols?.length) {
     const col = firstOpenColumn(placed, 'front', size, backCols);
@@ -447,6 +469,8 @@ const marchInFromAfar = (heroes: HeroUnit[]): HeroUnit[] => {
   let field = heroes;
   for (const unit of order) {
     const current = field.find((hero) => hero.uid === unit.uid);
+    // Obstacles are already standing when the defenders march in.
+    if (current && isObstacle(current)) continue;
     if (current && isAnchored(current))
       field = anchorFarBack(field, current.uid);
     else if (
@@ -476,7 +500,9 @@ export const formUp = (
   const entryRows =
     formation === 'furthest' ? activeRows().toReversed() : undefined;
   const leads = (unit: UnplacedHero) => frontSloth && unit.heroId === 'sloth';
-  const bySizeDesc = [...units].sort((a, b) => Number(leads(b)) - Number(leads(a)) || cellCountOf(b) - cellCountOf(a));
+  // Obstacles take their Frontline seats before anyone else.
+  const bySizeDesc = [...units].sort((a, b) => Number(leads(b)) - Number(leads(a)) ||
+    Number(isObstacle(b)) - Number(isObstacle(a)) || cellCountOf(b) - cellCountOf(a));
   const placed = bySizeDesc.reduce<HeroUnit[]>(
     (field, unit) => [...field, placeHero(field, unit, leads(unit) ? ['front', 'back', 'horizon'] : entryRows)],
     [...occupied]
@@ -1191,7 +1217,9 @@ export const legalTargets = (
   meleeDepth = 0,
   pullRows = 1
 ): HeroUnit[] => {
-  const reachable = heroes.filter((unit) => !isCloaked(unit) && canReach(unit, type));
+  const shelterBlocks = SHELTER_BLOCKS.has(type);
+  const reachable = heroes.filter((unit) => !isCloaked(unit) && canReach(unit, type) &&
+    !(shelterBlocks && isSheltered(heroes, unit)));
   switch (rule) {
     case 'none':
     case 'any':

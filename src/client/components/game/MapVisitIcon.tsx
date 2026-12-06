@@ -55,5 +55,11 @@ export function MapVisitIcon({ kind }: { kind: MapVisitKind }) {
     <path d="M8 7a4 4 0 1 1 6 3.5c-1.3.75-2 1.5-2 3" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
     <circle cx="12" cy="18.3" r="1.4" fill="currentColor"/>
   </svg>;
+  // Respite: a high-backed armchair, a seat to catch your breath before the boss (Sam, 2026-12-06).
+  if (kind === 'respite') return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
+    <path d="M7 12V5.5C7 4.1 8 3 9.5 3h5C16 3 17 4.1 17 5.5V12" fill="currentColor" fillOpacity=".26"/>
+    <path d="M4.5 10.5c1.1 0 1.8.8 1.8 1.9V14h11.4v-1.6c0-1.1.7-1.9 1.8-1.9s1.5.9 1.5 1.9V17H3v-4.6c0-1 .4-1.9 1.5-1.9Z" fill="currentColor" fillOpacity=".26"/>
+    <path d="M6.3 14h11.4M5 17v3.5M19 17v3.5"/>
+  </svg>;
   return <Glyph name={kind === 'fight' ? 'sword' : kind === 'rest' ? 'flame' : 'altar'} />;
 }

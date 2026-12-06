@@ -28,7 +28,7 @@ void test('admin training adds a fresh hand copy without changing the draw or or
 import { FEATURES } from './features.ts';
 import { trainingTurnDamage } from './combatHistory.ts';
 import { characterBonuses, createCharacter } from './character.ts';
-import { canPush, cellsOf, fallBack, isAnchored, sizeOf } from './battlefield.ts';
+import { canPush, cellsOf, fallBack, isAnchored, isObstacle, sizeOf } from './battlefield.ts';
 import {
   SANDBOX_SCENARIOS,
   createSandbox,
@@ -42,6 +42,7 @@ import {
   ALL_HERO_IDS,
   groupUnitsByUnitType,
   soloUnitScenario,
+  OBSTACLE_PRACTICE_DEFENDER,
   describeUnitStats,
 } from './sandbox.ts';
 import { getHero, unitTypeOf } from './heroes.ts';
@@ -589,7 +590,8 @@ void test('a solo unit fight puts just that unit on the field', () => {
   for (const heroId of ALL_HERO_IDS) {
     const scenario = soloUnitScenario(heroId);
     const fight = createSandboxWith(1, scenario.heroIds, scenario.startsInPlace);
-    assert.deepEqual(fight.heroes.map((unit) => unit.heroId), [heroId], heroId);
+    const expected = isObstacle({ heroId }) ? [heroId, OBSTACLE_PRACTICE_DEFENDER] : [heroId];
+    assert.deepEqual(fight.heroes.map((unit) => unit.heroId), expected, heroId);
   }
 });
 

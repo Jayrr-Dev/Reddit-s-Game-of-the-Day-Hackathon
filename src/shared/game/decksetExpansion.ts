@@ -63,7 +63,8 @@ export function createDecksetExpansion(define: Define) {
     riftHook: define('Rift Hook', 'melee', 2, 'uncommon', [{ kind: 'pull', rows: 2 }, { kind: 'damage', amount: 13, hits: 1, target: 'one' }], { edge: 'sharp', momentumBonus: { kind: 'draw', amount: 1 } }),
     bladeRecoil: define('Blade Recoil', 'melee', 2, 'uncommon', [{ kind: 'damage', amount: 8, hits: 1, target: 'one' }, { kind: 'guard', amount: 8 }], { keywords: ['charge'], edge: 'sharp' }),
     throatward: define('Throatward', 'melee', 2, 'uncommon', [{ kind: 'damage', amount: 5, hits: 2, target: 'all' }], { edge: 'sharp', momentumBonus: { kind: 'guard', amount: 7 } }),
-    wraithsAdvance: define('Wraith\'s Advance', 'melee', 2, 'uncommon', [{ kind: 'damage', amount: 14, hits: 1, target: 'one' }, { kind: 'dispel', amount: 1, target: 'one' }], { keywords: ['rampage'], edge: 'sharp' }),
+    // Sam, 2026-12-06: Dispel first, then Charge 2 in, then the hit.
+    wraithsAdvance: define('Wraith\'s Advance', 'melee', 2, 'uncommon', [{ kind: 'dispel', amount: 1, target: 'one' }, { kind: 'charge', rows: 2 }, { kind: 'damage', amount: 14, hits: 1, target: 'one' }], { edge: 'sharp' }),
     momentumSlice: define('Momentum Slice', 'melee', 3, 'uncommon', [{ kind: 'pull', rows: 2 }, { kind: 'damage', amount: 15, hits: 1, target: 'one' }], { edge: 'sharp', momentumBonus: { kind: 'draw', amount: 2 } }),
     cinderHook: define('Cinder Hook', 'melee', 3, 'uncommon', [{ kind: 'damage', amount: 8, hits: 1, target: 'all' }, { kind: 'backStep' }], { keywords: ['charge'], edge: 'sharp' }),
     longstrideCleave: define('Longstride Cleave', 'melee', 3, 'uncommon', [{ kind: 'pull', rows: 1, target: 'all' }, { kind: 'damage', amount: 8, hits: 1, target: 'all' }], { keywords: ['remove'], edge: 'sharp' }),

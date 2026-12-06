@@ -28,6 +28,7 @@ import { cervielSecondPhase, cervielSummonMoves } from './heroPhases.ts';
 import type { RegionalVariantId } from './regionUnits.ts';
 import { buildRegionalUnits, regionalVisualTemplate, REGIONAL_UNIT_IDS as regionalUnitIds } from './regionUnits.ts';
 import { applyUnitOverride, getUnitOverrides } from './unitOverrides.ts';
+import { OBSTACLE_BASE_HP } from '../constants/cityObstacles.ts';
 
 // --- EFFECT BUILDERS ---
 type HeroAttack = Extract<HeroEffect, { kind: 'attack' }>;
@@ -192,6 +193,11 @@ export const MIKHAEL_CHARGE_NAME = 'Heavenbreaker Charge';
 const DIVINE_SHIELD = move('Divine Shield',
   { kind: 'protect', who: 'self', tier: 6, turns: 2 },
   { kind: 'cleanse', who: 'self', amount: 2 });
+// --- OBSTACLES ---
+/** An obstacle's only "move": it is never played (obstacles skip the heroes' turn). */
+export const OBSTACLE_IDLE_NAME = 'Hold the Line';
+const OBSTACLE_IDLE = move(OBSTACLE_IDLE_NAME);
+
 const BASE_HEROES = {
   // GRUNTS (THE HORDE)
   squire: hero('Squire', 'grunt', 24, 210, 4, FRONT, [
@@ -264,6 +270,14 @@ const BASE_HEROES = {
     ],
     ['longRange', 'anchored']
   ),
+
+  // CITY OBSTACLES (Sam, 2026-12-06): pinned in the Frontline for good, they
+  // never act and only shelter the units behind them until they are broken.
+  // Their maxHp here is the Gilded Lowlands value; obstacles.ts scales it
+  // with each region's grunts.
+  gate: armored(hero('Gate', 'grunt', OBSTACLE_BASE_HP.gate, 30, 0, FRONT, [OBSTACLE_IDLE], ['obstacle', 'anchored']), 1),
+  blockage: hero('Blockage', 'grunt', OBSTACLE_BASE_HP.blockage, 25, 0, FRONT, [OBSTACLE_IDLE], ['obstacle', 'anchored']),
+  wall: armored(hero('Wall', 'grunt', OBSTACLE_BASE_HP.wall, 220, 0, FRONT, [OBSTACLE_IDLE], ['obstacle', 'anchored']), 2),
 
   // NAMED OFFICERS (ALSO THE GUARDIANS OF LEGACY RUNS)
   holt: hero('Sergeant Holt', 'officer', 78, 20, 5, CHAMPION, [
@@ -702,7 +716,7 @@ const LEGACY_ARCHETYPES: Record<LegacyHeroId, HeroArchetype> = {
   envy: 'assassin', lightLordMori: 'support', mageBorneAzula: 'mage', twinAxeKnight: 'fighter', apollyonSeraph: 'mage',
   grandangelApollyon: 'mage', grandangelSariel: 'assassin',
   angelAssassin: 'assassin', archangelUriel: 'mage', archangelMikhael: 'fighter', holyDragon: 'mage',
-  grandGriffon: 'assassin', tempestWyrm: 'fighter',
+  grandGriffon: 'assassin', tempestWyrm: 'fighter', gate: 'tank', blockage: 'tank', wall: 'tank',
 };
 
 const WEAPON_BY_ROLE: Readonly<Record<HeroArchetype, HeroWeapon>> = {
@@ -710,6 +724,7 @@ const WEAPON_BY_ROLE: Readonly<Record<HeroArchetype, HeroWeapon>> = {
 };
 const LEGACY_WEAPON_OVERRIDES: Partial<Record<LegacyHeroId, HeroWeapon>> = {
   rogue: 'thrown', ballista: 'crossbow', lysa: 'longbow', wolfCentaur: 'blunt',
+  gate: 'none', blockage: 'none', wall: 'none',
 };
 
 export const heroArchetypeOf = (id: HeroId): HeroArchetype =>
@@ -835,6 +850,10 @@ const HERO_UNIT_TYPES = {
   wolfCentaur: 'beast',
   grandGriffon: 'beast',
   kemor: 'demon',
+  // City obstacles: built by human hands.
+  gate: 'human',
+  blockage: 'human',
+  wall: 'human',
 } as const satisfies Record<LegacyHeroId, UnitType>;
 
 /** Looks up what kind of being a hero is. */

@@ -1,4 +1,4 @@
-import { FIRST_WAVE_HOME_CONQUEST_VERSION, REST_FINDS_CONQUEST_VERSION, RUN_WIDE_USES_CONQUEST_VERSION, STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION, WAVE_TURN_CONQUEST_VERSION } from './conquestAreas.ts';
+import { FIRST_WAVE_HOME_CONQUEST_VERSION, STATUS_AMULETS_CONQUEST_VERSION, REST_FINDS_CONQUEST_VERSION, RUN_WIDE_USES_CONQUEST_VERSION, STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION, WAVE_TURN_CONQUEST_VERSION } from './conquestAreas.ts';
 import { consumeStoryCurioOpeningGuardRevive, storyCurioOpeningGuardReviveSource, finishStoryCurioFight, grantStoryCurioModifier, grantStoryCurioOpeningGuard, grantStoryCurioOpeningRush, snapshotStoryCurioFight, storyCurioModifierInRegion, storyCurioOpeningGuardAmount, type StoryCurioModifierDuration, type StoryCurioModifierStat, type StoryCurioTimedModifiers } from './storyCurioTimedModifiers.ts';
 import { MAX_STASH_CAPACITY } from './capacityUpgrades.ts';
 import { MIRROR_REBIRTH_POOL } from './storyCurioPriceOfGoingBack.ts';
@@ -944,7 +944,7 @@ const settleCombat = (
   const offerBonus = cardOfferBonus(character.equipment) + (spoils.cardChoices ?? 0) + (combineWorldCurseRules(state.pandoraEffect, state.matchGirlCurse, state.blackNoteCurse, ...(state.storyCurioCurses ?? []))?.cardChoices ?? 0);
   const classMatch = classSpoils ? state.rewardStarter : undefined;
   const storySpoils = !bossCardRarity && storyPreview
-    ? rollStoryPreviewSpoils(rewardSeed, previewRewardSource(source, battle), regionIndexOf(state.stop), {
+    ? rollStoryPreviewSpoils(rewardSeed, battle?.trial ?? previewRewardSource(source, battle), regionIndexOf(state.stop), {
         exclude: rare ? [...releaseExclusions, rare] : releaseExclusions, starter: classSpoils ? undefined : state.rewardStarter, classMatch, omitImbues: classSpoils, skillPicks: state.character.skillPicks,
         deck: runOwnedCards(state, rewardedDeck), specialImbues: !!copies, ...(spoils.legendaryPoints && { legendaryPoints: spoils.legendaryPoints }),
         offerCount: (!classSpoils && state.spoilsFive ? 5 : OFFER_SIZE) + offerBonus,
@@ -979,7 +979,9 @@ const settleCombat = (
   const hasRegionReroll = !!curseRules?.regionReroll && !state.worldCurseRerollRegions?.includes(regionIndexOf(state.stop));
   const takesFirstReroll = !!curseRules?.firstRerollPenalty && !state.worldCurseFirstRerollApplied;
   const bossGoldPenalty = (state.conquestVersion ?? 0) >= 5 ? combat.equipmentCounters?.bossGoldPenalty : undefined;
+  // A v96 city entry trial pays trial drop odds; lane -1 marks a main-path fight.
   const receipt: GoldVictory = { stop: state.stop, encounter: source, ...(area && { battle: area.battle }),
+    ...(battle?.trial && { trial: { kind: battle.trial, lane: -1 } }),
     ...(waves && battleRewardMultiplier(waves) > 1 && { waves }), ...(area?.pushes && { pushes: area.pushes }),
     ...(campaignXp !== undefined && { xp: campaignXp }), ...(bossGoldPenalty && { bossGoldPenalty }),
     ...(artifactGoldPercent && { artifactGoldPercent }), ...(worldCurseGoldPercent && { worldCurseGoldPercent }) };
@@ -1007,7 +1009,7 @@ const settleCombat = (
         ...(aftermath && { secretAftermath: aftermath, rerolled: true }),
         ...(bossCardRarity && { bossCardRarity }),
         ...(isFinale && { sealsKingdom: true }),
-        source, leveledUp: levelsGained > 0, ...(bossLoot && { bossLoot: bossLoot.id }),
+        source, leveledUp: levelsGained > 0, ...(bossLoot && { bossLoot: bossLoot.id }), ...(battle?.trial && { trial: battle.trial }),
         ...(levelsGained > 1 && { levelsGained }), ...(bonusImbue && { bonusImbue }),
         ...(foundCards.length && { foundCards }) },
   };
@@ -1639,7 +1641,8 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
     }
     const tomes = (state.conquestVersion ?? 0) >= TOME_SHOPS_CONQUEST_VERSION;
     const currentPrices = (offers: ReturnType<typeof rollSinCurioStock>) => currentShopStock ? currentStoryStockPrices(offers, discountLimitedUses === true) : offers;
-    const specialStock = worldStock || tomes ? { hexBoxFound: state.foundHexBox, tomes } : undefined;
+    const statusAmulets = (state.conquestVersion ?? 0) >= STATUS_AMULETS_CONQUEST_VERSION;
+    const specialStock = worldStock || tomes ? { hexBoxFound: state.foundHexBox, tomes, statusAmulets } : undefined;
     if ((sharedService && roomIndex === REGIONAL_SMITH_ROOM) ||
         ((state.conquestVersion ?? 0) >= MAP_VISITS_CONQUEST_VERSION && areaTerrain(area.site) === 'village' && roomIndex === 1)) {
         const seed = stopSeed(state.dailyKey, 'blacksmith:' + state.attempt + ':' + area.site.name, state.stop);
