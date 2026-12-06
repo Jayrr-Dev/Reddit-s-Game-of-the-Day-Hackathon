@@ -5,6 +5,8 @@ dist
 # Local preview output
 /preview.stdout.log
 /preview.stderr.log
+# Private preview player state is not source material.
+/.villain-run-preview-state/
 
 # Provision this separately from source for authorized builds.
 /src/client/assets/audio/eleven-ambience/map-fiery-corruption.ogg

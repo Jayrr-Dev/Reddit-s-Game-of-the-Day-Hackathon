@@ -20,7 +20,7 @@ import { CLASS_SPOILS_CONQUEST_VERSION, CRIMSON_BLEED_CONQUEST_VERSION, HYBRID_F
 import { trainingRingProgress } from '../src/shared/game/character';
 import { hexBoxLogAllowed, pendingHexSeal, releaseHexCard, reserveHexCard, type HexBoxApproval } from '../src/shared/game/hexBox';
 import { storyCurioWorldItemReceipts } from '../src/shared/game/storyCurioWorldItems';
-import { HEX_BOX, itemQuantity, RESPEC_ITEM, spendItem, startingBag } from '../src/shared/game/items';
+import { HEX_BOX, isItemBag, itemQuantity, RESPEC_ITEM, spendItem, startingBag } from '../src/shared/game/items';
 import { bossRecoveryDeck, bossRecoveryRequest, isBossRecoveryRunId, prepareBossRecovery, selectBossRecovery } from '../src/shared/game/bossRecovery';
 import { isActiveCard } from '../src/shared/game/cardAvailability';
 import { isCardId } from '../src/shared/game/cards';
@@ -30,9 +30,10 @@ import { availableCarryCards, consumeAlbumUtilities } from '../src/shared/game/c
 import { canOpenHexBox, computeScore, createRun, isRunAction, isRunOver, replayRun, runReducer, type RunAction } from '../src/shared/game/run';
 import { creditBattleJewelry, victoryJewelryDrops } from '../src/shared/game/battleJewelry';
 import { victoryItemReceipts } from '../src/shared/game/gold';
-import { addStoryRunToLifetimeStats, countsForLifetimeStats } from '../src/shared/game/lifetimeStats';
+import { addStoryRunToLifetimeStats, countsForLifetimeStats, isLifetimeStats } from '../src/shared/game/lifetimeStats';
 import { EMPTY_UNLOCKS } from '../src/shared/game/unlocks';
 import type { BuyRingResponse, RunProfile, FinishRunResponse, InitResponse, LeaderboardResponse, ProfileResponse, RingShopResponse, StartRunResponse } from '../src/shared/types/api';
+import { localPreviewStateFile, openLocalPreviewState, type LocalPreviewStateStore } from './local-preview-state';
 import { restoredPreviewRecovery } from '../src/shared/game/previewRunRecovery';
 import { getDailyKey } from '../src/shared/utils/dailyKey';
 
@@ -95,6 +96,96 @@ export function localPreview(): Plugin {
   let localGold = 1000 + fixtureSpend;
   const endlessRuns = new Map<string, EndlessRewardStart>();
   const endlessPaid = new Map<string, EndlessPayout>();
+  let localRemembrance = false;
+
+  // One transaction preserves the displayed profile plus the wallet, approved
+  // starts and dedupe receipts that make those rewards replay-safe.
+  const capture = () => ({
+    profile, wallet, localGold, localRemembrance, conquestEnabled,
+    localBaselines: [...localBaselines], hexBoxApprovals: [...hexBoxApprovals],
+    worldPrizes: [...worldPrizes], finishedRuns: [...finishedRuns],
+    restoredRecoveryReceipts: [...restoredRecoveryReceipts], countedLifetimeRuns: [...countedLifetimeRuns],
+    endlessRuns: [...endlessRuns], endlessPaid: [...endlessPaid],
+  });
+  type Snapshot = ReturnType<typeof capture>;
+  let stateStore: LocalPreviewStateStore<Snapshot> | undefined;
+  let pendingWrite = Promise.resolve();
+  const restore = (saved: Snapshot) => {
+    profile = saved.profile;
+    wallet = saved.wallet;
+    localGold = saved.localGold;
+    localRemembrance = saved.localRemembrance;
+    conquestEnabled = saved.conquestEnabled;
+    const resetMap = <T,>(target: Map<string, T>, values: [string, T][]) => {
+      target.clear();
+      for (const [key, value] of values) target.set(key, value);
+    };
+    const resetSet = (target: Set<string>, values: string[]) => {
+      target.clear();
+      for (const value of values) target.add(value);
+    };
+    resetMap(localBaselines, saved.localBaselines);
+    resetMap(hexBoxApprovals, saved.hexBoxApprovals);
+    resetMap(endlessRuns, saved.endlessRuns);
+    resetMap(endlessPaid, saved.endlessPaid);
+    resetSet(worldPrizes, saved.worldPrizes);
+    resetSet(finishedRuns, saved.finishedRuns);
+    resetSet(restoredRecoveryReceipts, saved.restoredRecoveryReceipts);
+    resetSet(countedLifetimeRuns, saved.countedLifetimeRuns);
+  };
+  const counts = (n: unknown): n is number => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0;
+  const object = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
+  const records = (value: unknown) => Array.isArray(value) && value.every(entry =>
+    Array.isArray(entry) && entry.length === 2 && typeof entry[0] === 'string' && object(entry[1]));
+  const stringList = (value: unknown) => Array.isArray(value) && value.every(entry => typeof entry === 'string');
+  const decodeSnapshot = (raw: unknown): Snapshot | undefined => {
+    if (!object(raw) || !counts(raw.localGold) || typeof raw.conquestEnabled !== 'boolean' ||
+        typeof raw.localRemembrance !== 'boolean' || !object(raw.profile) || !isPlayerBuild(raw.profile.build) ||
+        !counts(raw.profile.wins) || !counts(raw.profile.gold) || !isItemBag(raw.profile.items) ||
+        !object(raw.profile.unlocks) || !stringList(raw.profile.shopRings) || !Array.isArray(raw.profile.carryCards) ||
+        (raw.profile.bonusXp !== undefined && !counts(raw.profile.bonusXp)) ||
+        (raw.profile.xpStartWins !== undefined && !counts(raw.profile.xpStartWins)) ||
+        (raw.profile.lifetimeStats !== undefined && !isLifetimeStats(raw.profile.lifetimeStats)) ||
+        !object(raw.wallet) || !isItemBag(raw.wallet.items) || !object(raw.wallet.boxes) ||
+        !records(raw.localBaselines) || !records(raw.hexBoxApprovals) || !records(raw.endlessRuns) ||
+        !records(raw.endlessPaid) || !stringList(raw.worldPrizes) || !stringList(raw.finishedRuns) ||
+        !stringList(raw.restoredRecoveryReceipts) || !stringList(raw.countedLifetimeRuns)) return;
+    // The checksummed snapshot is emitted only by this local middleware.
+    return raw as Snapshot;
+  };
+  const configureState = (port: number | undefined, host: string | boolean | undefined) => {
+    const file = localPreviewStateFile(port, process.env);
+    if (!file || !port) return;
+    if (host !== undefined && (typeof host !== 'string' || !isLoopback(host))) {
+      throw new Error('Persistent Villain Run preview state requires a loopback host.');
+    }
+    stateStore = openLocalPreviewState(file, port, decodeSnapshot);
+    if (stateStore.saved) restore(stateStore.saved);
+  };
+  api.use('*', async (c, next) => {
+    const store = stateStore;
+    if (!store || c.req.path.startsWith('/api/telemetry/')) return next();
+    if (c.req.method !== 'POST') {
+      await pendingWrite;
+      return next();
+    }
+    const previousWrite = pendingWrite;
+    let release: () => void = () => {};
+    pendingWrite = new Promise<void>(resolve => { release = resolve; });
+    await previousWrite;
+    const previousState = capture();
+    try {
+      await next();
+      if (c.res.ok) store.save(capture(), previousState);
+      else restore(previousState);
+    } catch (error) {
+      restore(previousState);
+      console.error('Villain Run local preview state could not be saved.', error);
+      c.res = c.json({ status: 'error', message: 'Local progress could not be saved. No change was applied.' }, 507);
+    } finally {
+      release();
+    }
+  });
   const snapshot = (): RingShopResponse => {
     const nextEffect = pendingPandoraEffect(wallet);
     const { offers, opened } = pandoraStock(day, wallet, true, day);
@@ -211,7 +302,6 @@ export function localPreview(): Plugin {
     endlessPaid.set(start.runId, paid);
     return c.json({ ...paid, streak: STREAK });
   });
-  let localRemembrance = false;
   api.post('/run/start', async c => {
     if (!canAccessStoryMode(conquestEnabled, hasAdminTools(c))) return c.json({ status: 'error', message: 'Story Mode is locked.' }, 403);
     const data: unknown = await c.req.json();
@@ -436,7 +526,7 @@ export function localPreview(): Plugin {
   return {
     name: 'villain-run-local-preview',
     apply: 'serve',
-    configureServer(server) { server.middlewares.use(middleware); },
-    configurePreviewServer(server) { server.middlewares.use(middleware); },
+    configureServer(server) { configureState(server.config.server.port, server.config.server.host); server.middlewares.use(middleware); },
+    configurePreviewServer(server) { configureState(server.config.preview.port, server.config.preview.host); server.middlewares.use(middleware); },
   };
 }
