@@ -34,14 +34,14 @@ const WARD_CELLS = Array.from({ length: 9 }, (_, col) => Array.from({ length: 11
 })).flat().filter(cell => cell.visible);
 const WARD_IMPACTS = [[-40, -17], [35, -30], [0, 42], [22, 4]] as const;
 
-export function RuthlessSunWard({ stacks, phase, blocks }: { stacks: number; phase: RuthlessSunPhase; blocks: number }) {
-  const [previous, setPrevious] = useState({ stacks, phase, blocks });
+export function KemorHexShield({ stacks, blocks }: { stacks: number; blocks: number }) {
+  const [previous, setPrevious] = useState(blocks);
   const [pulse, setPulse] = useState(0);
-  if (stacks !== previous.stacks || phase !== previous.phase || blocks !== previous.blocks) {
-    setPrevious({ stacks, phase, blocks });
-    if (phase !== previous.phase) setPulse(0);
-    else if (blocks > previous.blocks) setPulse(n => n + blocks - previous.blocks);
+  if (blocks !== previous) {
+    setPrevious(blocks);
+    setPulse(blocks > previous ? pulse + blocks - previous : 0);
   }
+  if (stacks <= 0 && pulse === 0) return null;
   const [x, y] = WARD_IMPACTS[Math.max(0, pulse - 1) % WARD_IMPACTS.length]!;
   return <svg className="kemor-sun-ward" viewBox="-90 -115 180 230" data-ward-held={stacks > 0 || undefined} aria-hidden="true">
     {stacks > 0 && <g className="kemor-ward-base">{WARD_CELLS.map(cell =>
@@ -228,9 +228,9 @@ function RuthlessSunArtwork({ size }: { size: RuthlessSunPower }) {
   );
 }
 
-/** Separately rendered so Burn hugs the painted silhouette, not the orb or ward. */
-export function KemorSunEffect({ phase, ward, blocks = 0, move, launching, releasePower }: {
-  phase: RuthlessSunPhase; ward: number; blocks?: number; move?: string | undefined; launching: boolean; releasePower?: RuthlessSunPower;
+/** Separately rendered so Burn hugs the painted silhouette, not the orb. */
+export function KemorSunEffect({ phase, move, launching, releasePower }: {
+  phase: RuthlessSunPhase; move?: string | undefined; launching: boolean; releasePower?: RuthlessSunPower;
 }) {
   const orb = useRef<HTMLDivElement>(null);
   const [flight, setFlight] = useState<CSSProperties>();
@@ -270,7 +270,6 @@ export function KemorSunEffect({ phase, ward, blocks = 0, move, launching, relea
       </div>,
       document.body,
     )}
-    <RuthlessSunWard stacks={ward} phase={phase} blocks={blocks} />
     {impact && <div className="kemor-sun-impact" />}
   </div>;
 }

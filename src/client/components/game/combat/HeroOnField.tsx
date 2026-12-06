@@ -8,7 +8,7 @@ import { isKemorHovering, kemorIdleStance, RUTHLESS_SUN } from '../../../../shar
 // card at it when that is a legal target).
 // ===================================================================
 
-import { KemorDefeat, KemorFlightStreaks, KemorSunEffect, RuthlessSunWard } from './KemorFigure';
+import { KemorDefeat, KemorFlightStreaks, KemorSunEffect, KemorHexShield } from './KemorFigure';
 import { SlothBowlingRoll } from './SlothBowlingRoll';
 import './secret-retreat.css';
 import './kemor-hit-recoil.css';
@@ -770,11 +770,12 @@ export const HeroOnField = memo(function HeroOnField({
                         {isKemor
                           ? <div ref={flinchRef} className="relative h-full w-full" data-kemor-hit-recoil="" data-enemy-flinch={lastHitId ?? undefined}>{figure}</div>
                           : figure}
-                        {/* The held sun and ward stay separate from Kemor's physical recoil. */}
-                        {unit.heroId === 'kemor' && unit.ruthlessSun === undefined && unit.demonBarrierCast &&
-                          <div className="kemor-sun-rig"><RuthlessSunWard stacks={unit.statuses.invincible} blocks={unit.invincibleBlocks ?? 0} phase={1} /></div>}
+                        {/* Keep the shield independent of both the Sun phase and recoil. */}
+                        {isKemor && <div className="kemor-sun-rig">
+                          <KemorHexShield stacks={unit.statuses.invincible} blocks={unit.invincibleBlocks ?? 0} />
+                        </div>}
                         {unit.heroId === 'kemor' && unit.ruthlessSun !== undefined && <KemorSunEffect
-                          phase={unit.ruthlessSun} releasePower={unit.ruthlessSunPower ?? (unit.ruthlessSun === 1 ? 1 : unit.ruthlessSun === 2 ? 2 : 3)} ward={unit.statuses.invincible} blocks={unit.invincibleBlocks ?? 0}
+                          phase={unit.ruthlessSun} releasePower={unit.ruthlessSunPower ?? (unit.ruthlessSun === 1 ? 1 : unit.ruthlessSun === 2 ? 2 : 3)}
                           move={action?.moveName} launching={action?.moveName === RUTHLESS_SUN && action.isCharging === true} />}
                         </div>
                       </div>
