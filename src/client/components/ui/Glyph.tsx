@@ -73,6 +73,7 @@ export type GlyphName =
   | 'crackedShield'
   | 'heartbeat'
   | 'breastplate'
+  | 'bag'
   | 'dagger'
   | 'hammer'
   | 'dodging'

@@ -146,10 +146,8 @@
 .table-header span.font-display {
   order: 2;
 }
-/* Gold leads the tools row instead of trailing the gear. On wide screens the
-   row stretches over the whole right-hand panel and gold sits at its left
-   end, just past the centre ornament; narrow screens keep it beside the
-   buttons because the ornament fills that space. */
+/* Gold leads the tools row, directly left of the character (bag) button
+   (Sam: not off at the far left of the panel). */
 .table-header span.table-gold {
   order: -1;
   /* Same brass chip as the buttons, so it stays readable over the ornament. */
@@ -166,10 +164,6 @@
     width: 100%;
     justify-content: flex-end;
     gap: clamp(4px, 0.9cqw, 10px);
-  }
-  .table-header span.table-gold {
-    margin-right: auto;
-    margin-left: calc(20cqw - 12px);
   }
 }
 .table-book svg {

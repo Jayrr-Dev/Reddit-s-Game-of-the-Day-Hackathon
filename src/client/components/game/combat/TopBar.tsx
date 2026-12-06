@@ -72,7 +72,7 @@ export const TopBar = ({
       {/* First in the row: on wide screens it opens the empty right-hand panel. */}
       {runGold !== undefined && <span className="table-gold font-display font-bold text-accent [&_svg]:size-3" title="Run gold"><GoldAmount amount={runGold}/></span>}
       <button type="button" title="Character sheet" aria-label="Character sheet" onClick={onOpenCharacter}>
-        <Glyph name="breastplate" className="size-3.5" />
+        <Glyph name="bag" className="size-3.5" />
       </button>
       <button
         type="button"

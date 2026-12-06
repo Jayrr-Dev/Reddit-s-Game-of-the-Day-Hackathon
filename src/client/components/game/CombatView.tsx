@@ -154,7 +154,6 @@ import { SpeedLines } from './combat/SpeedLines';
 import { MAP_NAMES } from './combat/Backdrop';
 import { TopBar } from './combat/TopBar';
 import { TurnCorner } from './combat/TurnCorner';
-import { SettingsDialog } from './menu/SettingsDialog';
 import { PauseSheet } from './combat/PauseSheet';
 import { StatusRow } from './StatusRow';
 
@@ -1172,7 +1171,6 @@ export const CombatView = ({
   );
   const controls = useCombatControls(combat, routeAction, isAnimating || isShooting || fieldLocked);
   const cardFlights = useCardFlights(combat);
-  const settings = <SettingsDialog className="self-center">{settingInputs}</SettingsDialog>;
   const [showCharacter, setShowCharacter] = useState(false);
   const [testCardsOpen, setTestCardsOpen] = useState(false);
   const admin = useIsAdmin();
@@ -1558,7 +1556,7 @@ export const CombatView = ({
           where={where}
           score={score}
           scoreUnit={scoreUnit}
-          settings={settings}
+          settings={settingInputs}
           actions={pauseActions}
           onClose={() => setIsPaused(false)}
         />
