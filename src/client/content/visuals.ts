@@ -120,7 +120,7 @@ export const OUT_OF_RANGE_LOOK: Look = {
 // --- BOSS PASSIVES ---
 /** Boss passives are gold tiles (see StatusRow), so they read as innate. */
 export const PASSIVE_LOOK: Record<PassiveId, Look & { text: string }> = {
-  hellsDomain: { glyph: 'flame', toneClass: 'text-burn', text: '' },
+  hellsDomain: { glyph: 'flame', toneClass: 'text-accent', text: '' },
   adaptiveStoneskin: { glyph: 'shield', toneClass: 'text-accent', text: '' },
   heavy: { glyph: 'heavyWeight', toneClass: 'text-accent', text: '1' },
   heavy2: { glyph: 'heavyWeight', toneClass: 'text-accent', text: '2' },

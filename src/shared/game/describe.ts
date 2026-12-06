@@ -522,7 +522,7 @@ export const isCurseKeyword = (title: string): boolean =>
 
 /** What each boss passive is called and does (always on). */
 export const PASSIVE_INFO: Record<PassiveId, StatusInfo> = {
-  hellsDomain: { label: HELLS_DOMAIN, description: 'At the start of each enemy turn, the arena applies **Burn 1**, then **Burn 2**, **Burn 3**, and so on.' },
+  hellsDomain: { label: HELLS_DOMAIN, description: 'At the start of each enemy turn, the arena applies **Burn 1** to you, then **Burn 2**, **Burn 3**, and so on. Kemor is unaffected by his own passive.' },
   adaptiveStoneskin: { label: 'Adaptive Stoneskin', description: 'Next turn, gain **Guard** equal to **50%** of HP lost this turn.' },
   heavy: { label: 'Heavy 1', description: 'Moves **1** fewer steps when displaced, pulled, or knocked back.' },
   heavy2: { label: 'Heavy 2', description: 'Moves **2** fewer steps when displaced, pulled, or knocked back.' },

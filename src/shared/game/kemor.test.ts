@@ -233,6 +233,8 @@ void test("Hell's Domain applies Burn 1, 2, 3 and 4 once per enemy turn, even wh
     const before = beats[beats.indexOf(pulse) - 1]!.state;
     assert.equal(pulse.state.player.statuses.burn - before.player.statuses.burn, amount);
     assert.equal(pulse.state.heroes[0]!.hellsDomainBurn, amount);
+    assert.equal(pulse.state.heroes[0]!.statuses.burn, before.heroes[0]!.statuses.burn);
+    assert.equal(pulse.state.heroes[0]!.hp, before.heroes[0]!.hp);
     state = beats.at(-1)!.state;
   }
 });
