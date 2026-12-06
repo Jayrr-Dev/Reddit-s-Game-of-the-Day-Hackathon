@@ -198,6 +198,8 @@ export type RunState = {
   currentEndlessSixCardDraw?: true;
   /** Endless v18: every new wave opens on a fresh player turn (see freshWaveTurns). */
   currentEndlessWaveTurns?: true;
+  /** An older run opted into v84's first-wave rule mid-run (logged action, so replays match). */
+  firstWaveHome?: true;
   currentEndlessAttackBleed?: true;
   currentEndlessFrostVulnerability?: true;
   currentEndlessFrostSummons?: true;
@@ -340,6 +342,8 @@ export type RunAction =
   | { type: 'discardItem'; itemId: string }
   /** Locks the spent trait nodes in (Save traits); only a respec undoes it. */
   | { type: 'saveTraits' }
+  /** Older runs adopt the v84 first-wave rule from this point on. */
+  | { type: 'firstWaveHome' }
   | { type: 'chooseRegion'; option: RegionChoice }
   | { type: 'chooseStop'; option: number; hellArtifact?: HellArtifactId; approach?: AreaApproach; localBranches?: true }
   | { type: 'nextBattleWave' }
@@ -564,7 +568,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
   // AMBUSH: the heroes wait in their ideal lines and strike before your first turn.
   const ambush = !!(area.restAmbush || area.curioAmbush && !area.curioAmbush.duel) && area.wave === 0;
   // FIRST WAVE (v84): heroes start in their best lines and fight from turn one, no Arriving turn.
-  const startsHome = area.wave === 0 && (state.conquestVersion ?? 0) >= FIRST_WAVE_HOME_CONQUEST_VERSION;
+  const startsHome = area.wave === 0 && startsFirstWaveHome(state);
   const previous = state.phase.kind === 'combat' && area.wave > 0 && state.area?.battle === area.battle && !area.separateBossWave ? state.phase.combat : undefined;
   const orderForFight = area.wave === 0 && battle.finish !== 'endless-boss' && state.curioDrawOrder?.length ? state.curioDrawOrder : undefined;
   const storyCurioFight = (state.conquestVersion ?? 0) >= STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION &&
@@ -2677,6 +2681,7 @@ function settleEndTurn(state: RunState, phase: Extract<RunPhase, { kind: 'combat
 
 /** Applies one action. Actions that don't fit the current phase are ignored. */
 const reduceRunAction = (state: RunState, action: RunAction): RunState => {
+  if (action.type === 'firstWaveHome') return adoptFirstWaveHome(state);
   const { phase } = state;
   if (phase.kind === 'conquered') return state;
   if (action.type === 'mindStoneChoice') return resolveMindStone(state, action.choice);
@@ -2901,6 +2906,15 @@ export const runReducer = (state: RunState, action: RunAction): RunState => {
   return newlyFound.length ? { ...next, capacityGearFound: [...new Set([...(state.capacityGearFound ?? []), ...newlyFound.map(item => item.id)])] } : next;
 };
 
+/** Fights started after this action open in their best lines with no Arriving turn; a no-op once adopted. */
+function adoptFirstWaveHome(state: RunState): RunState {
+  return startsFirstWaveHome(state) ? state : { ...state, firstWaveHome: true };
+}
+
+/** True when a run's first waves skip the Arriving turn: issued at v84+, or adopted later. */
+export const startsFirstWaveHome = (state: Pick<RunState, 'conquestVersion' | 'firstWaveHome'>): boolean =>
+  (state.conquestVersion ?? 0) >= FIRST_WAVE_HOME_CONQUEST_VERSION || state.firstWaveHome === true;
+
 // --- REPLAY AND SCORE ---
 
 /** Rebuilds a run from its action log (how the server verifies scores). */
@@ -2961,6 +2975,7 @@ export const isRunAction = (value: unknown): value is RunAction => {
     case 'equipItem': return 'slot' in value && (value.slot === 'ring' || value.slot === 'amulet') && (!('ringIndex' in value) || (value.slot === 'ring' && isRingIndex(value.ringIndex))) && 'itemId' in value && (typeof value.itemId === 'string' || value.itemId === null);
     case 'discardItem': return 'itemId' in value && typeof value.itemId === 'string';
     case 'saveTraits': return true;
+    case 'firstWaveHome': return Object.keys(value).length === 1;
     case 'chooseRegion':
       return 'option' in value && isRegionChoice(value.option);
     case 'chooseStop':

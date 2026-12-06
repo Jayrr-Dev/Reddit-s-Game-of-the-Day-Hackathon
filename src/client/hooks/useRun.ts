@@ -6,7 +6,7 @@ import { useCallback, useEffect, useReducer } from 'react';
 import { localBuild } from '../lib/playerBuild';
 import { starterDeck, validStarter } from '../../shared/game/starters';
 import type { PlayerBuild } from '../../shared/game/playerBuild';
-import { createRun, runReducer, type RunAction } from '../../shared/game/run';
+import { createRun, runReducer, startsFirstWaveHome, type RunAction } from '../../shared/game/run';
 import {
   restartLoggedRun,
   restoreLoggedRun,
@@ -59,6 +59,13 @@ export const useRun = (dailyKey: string, accountId?: string, localMaps = false) 
     window.addEventListener('focus', resumeView);
     return () => window.removeEventListener('focus', resumeView);
   }, [dailyKey, accountId, localMaps]);
+  // FIRST WAVE (Sam, 2026-12-06): runs issued before v84 adopt the no-Arriving first wave
+  // from now on. It is a logged action, so the server's replay matches the client.
+  // Only a run already under way: an empty log must stay empty so a fresh run can still be set up.
+  const needsFirstWaveHome = state.actions.length > 0 && !startsFirstWaveHome(state.run);
+  useEffect(() => {
+    if (needsFirstWaveHome) send({ type: 'act', action: { type: 'firstWaveHome' } });
+  }, [needsFirstWaveHome]);
   const act = useCallback(
     (action: RunAction) => send({ type: 'act', action: localMaps && action.type === 'chooseStop' ? { ...action, localBranches: true } : action }),
     [localMaps]

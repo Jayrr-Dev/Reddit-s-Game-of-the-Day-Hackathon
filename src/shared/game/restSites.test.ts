@@ -353,3 +353,17 @@ void test('from v84 a fight\'s first wave starts in its best lines with no Arriv
   assert.deepEqual(later(FIRST_WAVE_HOME_CONQUEST_VERSION)?.heroes, later(REST_FINDS_CONQUEST_VERSION)?.heroes, 'later waves enter as before');
   assert.equal(later(FIRST_WAVE_HOME_CONQUEST_VERSION)?.waveArrival, later(REST_FINDS_CONQUEST_VERSION)?.waveArrival);
 });
+
+void test('an older run adopts the first-wave rule through a logged action, for fights started after it', () => {
+  const battle: AreaBattle = { ...ELITE, waves: [{ name: 'Line', heroIds: ['squire', 'archer'] }] };
+  assert.ok(isRunAction({ type: 'firstWaveHome' }));
+  assert.ok(!isRunAction({ type: 'firstWaveHome', extra: 1 }));
+  const old = runAt(ROAD, REST_FINDS_CONQUEST_VERSION);
+  const adopted = runReducer(old, { type: 'firstWaveHome' }) as typeof old;
+  assert.equal(adopted.firstWaveHome, true);
+  assert.equal(runReducer(adopted, { type: 'firstWaveHome' }), adopted, 'adopting twice changes nothing');
+  const fight = beginAreaBattle(adopted, { ...adopted.area, battles: [battle] });
+  assert.equal(fight.phase.kind === 'combat' && fight.phase.combat.waveArrival, false);
+  const current = runAt(ROAD, FIRST_WAVE_HOME_CONQUEST_VERSION);
+  assert.equal(runReducer(current, { type: 'firstWaveHome' }), current, 'v84 runs already have it');
+});
