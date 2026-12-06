@@ -458,14 +458,15 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
   // --- REACHABLE STOPS ---
   // Only the first unvisited stop on each road from the player is next; later stops stay faded until then.
   const passed = (node: AreaMapNode) => ['Visited', 'Defeated', 'Passed'].includes(status(node));
-  const frontier = interaction && currentNode && outdoorLayout ? nextStops(outdoorLayout.edges, currentNode,
-    [...nodes.filter(node => node !== currentNode && !passed(node)), permanentExit]) : undefined;
+  const frontier = interaction && currentNode && outdoorLayout ? nextStops(outdoorLayout.edges,
+    [{ x: 50, y: 93 }, currentNode, ...nodes.filter(passed)],
+    [...nodes.filter(node => node !== currentNode && !passed(node)), permanentExit],
+    nodes.filter(node => node !== currentNode && status(node) === 'Available')) : undefined;
   // With every road walked, the doors are what remains.
   const onFrontier = (point: { x: number; y: number }) => !frontier || frontier.has(pointKey(point)) || frontier.size === 0;
   const isReachable = (node: AreaMapNode) => Boolean(interaction) && onFrontier(node) && (status(node) === 'Available' ||
     (door?.kind === 'next' && node === nextEncounter && !lockedPatrol));
   const doorReachable = Boolean(interaction && door && !lockedPatrol) && (door?.kind !== 'exit' || onFrontier(permanentExit));
-  const reachableTrail = frontier ? new Set(nodes.filter(isReachable).flatMap(stop => frontier.get(pointKey(stop)) ?? [])) : undefined;
   // The destination and its guard share one visit. Winning opens the destination.
   const isCurioStop = (node: AreaMapNode) => node.kind === 'curio' && node.label === 'Curio';
   const isCurioRoute = (node: AreaMapNode) => isCurioStop(node) || (node.kind === 'skirmish' &&
@@ -564,9 +565,6 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
         <span className="local-area-door-icon"><img className="map-marker-art" src={openDoorArt} alt="" /></span>
         <span>Entrance</span>
       </button>}
-      {reachableTrail?.size ? <svg className="local-area-ink local-area-reachable-trail" viewBox="0 0 800 420" preserveAspectRatio="none" aria-hidden="true">
-        {outdoorLayout?.edges.filter(edge => reachableTrail.has(edge.id)).map(edge => <path key={edge.id} d={edge.path} vectorEffect="non-scaling-stroke" />)}
-      </svg> : null}
       {doorTrail && <svg className="local-area-ink local-area-door-trail" viewBox="0 0 800 420" preserveAspectRatio="none" aria-hidden="true">
         <path d={doorTrail} vectorEffect="non-scaling-stroke" />
         <path d={doorTrail} vectorEffect="non-scaling-stroke" />

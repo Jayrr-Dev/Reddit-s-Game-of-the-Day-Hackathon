@@ -404,11 +404,13 @@ export function ConquestMap({
         </div>}
         {rows.map(row => row.nodes.map(({ node, option, location, point, mark }) => {
           const name = isSummit && node.site?.kind === 'capital' ? PURGATORY_ARENA_TITLE : location.name;
-          const available = !node.site?.secretLocked && !exploring && row.at === stop;
+          // Once the villain has entered a stop on this row, the row's other towns are no longer open.
+          const passedBy = currentLocation?.stop === row.at && currentLocation.option !== option;
+          const available = !node.site?.secretLocked && !exploring && row.at === stop && !passedBy;
           const inspected = selected?.at === row.at && selected.option === option;
           return <button type="button" key={row.at + ':' + option}
             className={available ? 'atlas-destination' : 'atlas-city atlas-inspectable'}
-            data-state={available ? 'open' : row.at < stop ? 'past' : 'future'}
+            data-state={available ? 'open' : row.at < stop || passedBy ? 'past' : 'future'}
             aria-label={name} aria-expanded={inspected} aria-pressed={inspected}
             ref={available && option === 0 ? activeMarker : undefined} style={position(point)}
             onClick={event => {
