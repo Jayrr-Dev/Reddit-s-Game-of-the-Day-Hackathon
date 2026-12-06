@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { test } from 'node:test';
-import { CURIO_ARTIFACTS_CONQUEST_VERSION, DIRECT_LANE_CONQUEST_VERSION } from './conquestAreas.ts';
+import { CURIO_ARTIFACTS_CONQUEST_VERSION, DIRECT_LANE_CONQUEST_VERSION, type ConquestVersion } from './conquestAreas.ts';
 import { STOPS_PER_REGION } from './rules.ts';
 import { createRun, runReducer, type RunState } from './run.ts';
 import { STORY_CURIO_ARTIFACT_IDS, runCurioArtifacts } from './storyCurioArtifacts.ts';
@@ -14,7 +14,7 @@ const BRAZIER = 'plan-dominion-escarpment-the-fourth-glove';
 const HAIL_DOOR = 'rare-glacier-march-the-hail-door';
 
 /** A run standing in front of one Curio, in the given region. */
-function atEvent(id: string, version: number, region = 2): RunState {
+function atEvent(id: string, version: ConquestVersion, region = 2): RunState {
   const base = createRun('curio-artifact-test:' + id, undefined, 0, 0, [], undefined, 1, undefined, false, version);
   return { ...base, stop: region * STOPS_PER_REGION + 1, deck: [], hp: base.maxHp, storyCurioGold: 100,
     curioEventsSeen: [id], phase: { kind: 'area-camp', explored: 1, storyCurio: { id } } };
