@@ -56,19 +56,19 @@ export const yulaelNextBeat = (prior: YulaelComboState | undefined, close: boole
 
 /** The catalog is shared by the unit sheet, combat selection, and intent tooltips. */
 export const YULAEL_MOVES = [
-  { name: YULAEL_CUT, effects: [{ kind: 'attack', type: 'melee', amount: 5, hits: 2, perHit: [{ status: 'bleed', amount: 2, fixed: true }] }] },
+  { name: YULAEL_CUT, effects: [{ kind: 'attack', type: 'melee', amount: 5, hits: 2, perHit: [{ status: 'bleed', amount: 4, fixed: true }] }] },
   { name: YULAEL_BACKSTEP, effects: [{ kind: 'retreatSelf', lines: 1 }] },
   { name: YULAEL_CHARGE, effects: [{ kind: 'advanceSelf', lines: 2 }] },
   { name: YULAEL_PARRY, isSignature: true, effects: [{ kind: 'angelParry' }] },
   { name: YULAEL_FORM, effects: [{ kind: 'brace', amount: 1 }] },
   { name: YULAEL_WARD, isSignature: true, effects: [{ kind: 'guard', who: 'self', amount: 10 }, { kind: 'brace', amount: 1 }] },
-  { name: YULAEL_FEINT, effects: [{ kind: 'attack', type: 'melee', amount: 4, hits: 1, perHit: [{ status: 'bleed', amount: 3, fixed: true }] }] },
+  { name: YULAEL_FEINT, effects: [{ kind: 'attack', type: 'melee', amount: 4, hits: 1, perHit: [{ status: 'bleed', amount: 6, fixed: true }] }] },
   { name: YULAEL_VERDICT, isSignature: true, effects: [
-    { kind: 'attack', type: 'melee', amount: 9, hits: 1, perHit: [{ status: 'bleed', amount: 3, fixed: true }] },
+    { kind: 'attack', type: 'melee', amount: 9, hits: 1, perHit: [{ status: 'bleed', amount: 6, fixed: true }] },
     { kind: 'knockBack', lines: 1 },
   ] },
   { name: YULAEL_ASCENT, isSignature: true, effects: [{ kind: 'soar' }] },
-  { name: YULAEL_DIVE, effects: [{ kind: 'attack', type: 'magic', amount: 5, hits: 1, perHit: [{ status: 'bleed', amount: 2, fixed: true }] }] },
+  { name: YULAEL_DIVE, effects: [{ kind: 'attack', type: 'magic', amount: 5, hits: 1, perHit: [{ status: 'bleed', amount: 4, fixed: true }] }] },
   { name: YULAEL_RAY, effects: [{ kind: 'attack', type: 'magic', amount: 4, hits: 1 }] },
-  { name: YULAEL_SWEEP, effects: [{ kind: 'attack', type: 'melee', amount: 6, hits: 1, perHit: [{ status: 'bleed', amount: 2, fixed: true }] }] },
+  { name: YULAEL_SWEEP, effects: [{ kind: 'attack', type: 'melee', amount: 6, hits: 1, perHit: [{ status: 'bleed', amount: 4, fixed: true }] }] },
 ] as const satisfies readonly HeroMove[];

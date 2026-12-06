@@ -46,10 +46,10 @@ void test('Yulael alternates two grounded pairings and preserves his telegraphed
   assert.ok(passivesOf(unit).includes('vigor'));
   const preview = describeHeroIntent(unit, initial.heroes);
   assert.ok(preview.intents.some(chip => chip.text === '5×2' && chip.label === 'Sharp Damage 5×2'));
-  assert.ok(preview.intents.some(chip => chip.label === 'Bleed 2 on every hit'));
+  assert.ok(preview.intents.some(chip => chip.label === 'Bleed 4 on every hit'));
   const injured = { ...initial, heroes: [{ ...unit, hp: unit.maxHp - 90 }] };
   const steel = execute(injured, [YULAEL_CUT, YULAEL_BACKSTEP]);
-  assert.equal(steel.steps.find(step => step.move?.name === YULAEL_CUT)!.state.player.statuses.bleed, 4);
+  assert.equal(steel.steps.find(step => step.move?.name === YULAEL_CUT)!.state.player.statuses.bleed, 8);
   assert.equal(steel.next.heroes[0]!.row, 'back');
   assert.equal(steel.next.heroes[0]!.yulaelBackstepSide, 'right');
   assert.ok(steel.next.heroes[0]!.col > unit.col);
