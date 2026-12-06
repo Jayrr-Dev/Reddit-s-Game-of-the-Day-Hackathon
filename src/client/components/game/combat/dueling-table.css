@@ -1959,19 +1959,17 @@
   display: none;
   align-items: center;
   gap: 6px;
-  padding: 2px 10px 2px 6px;
-  border: 1px solid var(--brass);
-  border-radius: 999px;
-  background: #23130dd9;
   color: #ffe2a0;
   font: bold clamp(11px, 1.7cqw, 15px)/1 Georgia, serif;
   text-transform: uppercase;
   letter-spacing: .04em;
-  box-shadow: 0 0 12px #ffb04a88;
+  /* No pill behind it (Sam): a dark outline keeps the bare text readable on any field. */
+  text-shadow: 0 1px 2px #000, 0 0 6px #000c;
   animation: table-move-hint-in 180ms ease-out both;
 }
-.dueling-table:has([data-hand-slot] [data-move='charge']:hover, [data-dragged-card] [data-move='charge']) [data-move-hint='charge'],
-.dueling-table:has([data-hand-slot] [data-move='backStep']:hover, [data-dragged-card] [data-move='backStep']) [data-move-hint='backStep'] {
+/* [data-hand], not [data-hand-slot]: the Charge/Backstep movement cards sit in slots -1/-2, which carry no slot attribute. */
+.dueling-table:has([data-hand] [data-move='charge']:hover, [data-dragged-card] [data-move='charge']) [data-move-hint='charge'],
+.dueling-table:has([data-hand] [data-move='backStep']:hover, [data-dragged-card] [data-move='backStep']) [data-move-hint='backStep'] {
   display: flex;
 }
 .table-move-hint-chevrons { display: flex; flex-direction: column; width: 28px; }
