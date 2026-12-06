@@ -1,3 +1,4 @@
+import { locationDisplayName } from '../../lib/locationDisplayName';
 import { runTomesLeft } from '../../../shared/game/runTomes';
 import { runCurioArtifacts } from '../../../shared/game/storyCurioArtifacts';
 import { PRIDE_RUSH_CONQUEST_VERSION, EMBER_HEART_CONQUEST_VERSION, LEGENDARY_TOLL_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
@@ -236,7 +237,7 @@ export function ConquestMap({
     if (!canPractice || !site || !selected) return;
     const wave = buildAreaBattles(site, worldSeed, selected.at, selected.option, mapVersion).at(-1)?.waves.at(-1);
     if (!wave) return;
-    setPractice({ at: selected.at, option: selected.option, name: isSummit && site.kind === 'capital' ? PURGATORY_ARENA_TITLE : site.name,
+    setPractice({ at: selected.at, option: selected.option, name: isSummit && site.kind === 'capital' ? PURGATORY_ARENA_TITLE : locationDisplayName(site.name),
       map: site.map, heroes: wave.heroIds, bossArena: site.kind === 'capital' || site.kind === 'dragon' });
   };
   const arena = active?.node.site?.secretBoss ? secretBossArenaOf(active.node.site.secretBoss)
@@ -358,11 +359,11 @@ export function ConquestMap({
       if (site.secretBoss === 'greed') setVaultArrival(true);
       else onChoose(active.option);
     } } })}
-    heading={isSummit && site.kind === 'capital' ? PURGATORY_ARENA_TITLE : site.name}
+    heading={isSummit && site.kind === 'capital' ? PURGATORY_ARENA_TITLE : locationDisplayName(site.name)}
     onBack={goToRegion}>
     {canTravel ? null : canPractice ? <Button variant="menuPrimary" onClick={practiceAt}>Visit in practice</Button>
       : <small className="local-area-inspection">{lastWin !== undefined ? 'Story progress' : selected && selected.at < stop ? 'Already passed' : readOnly || exploring ? 'Map preview' : 'Not yet reachable'}</small>}
-  </LocalAreaMap>, isSummit && site.kind === 'capital' ? PURGATORY_ARENA_TITLE : site.name);
+  </LocalAreaMap>, isSummit && site.kind === 'capital' ? PURGATORY_ARENA_TITLE : locationDisplayName(site.name));
   return withHud(<section className="conquest-map map-fullbleed prelude-enter" aria-label={exploring ? theme.name + (canPreviewPractice ? ' practice map' : ' map preview') : region ? region + ' map' : 'Story map'}
     onPointerDownCapture={event => {
       if (active && event.target instanceof Element && !event.target.closest('.atlas-destination-popover, .atlas-destination, .atlas-inspectable, .atlas-settings-gear, dialog')) setSelected(undefined);
@@ -399,13 +400,13 @@ export function ConquestMap({
         <AtlasInk seed={atlasSeed} links={links} regionIndex={regionIndex} />
         {!exploring && <WraithMapPin x={(currentMarker?.point.x ?? origin.x) / ATLAS_WIDTH * 100}
           y={(currentMarker?.point.y ?? origin.y) / ATLAS_HEIGHT * 100}
-          label={currentMarker?.location.name ?? (firstStop === 1 ? 'The Crossing' : 'Into the region')}/>}
+          label={currentMarker ? locationDisplayName(currentMarker.location.name) : (firstStop === 1 ? 'The Crossing' : 'Into the region')}/>}
         {isCampaign && !isSummit && <div className="atlas-regional-note" style={position({x: 421, y: 44})}><strong>{theme.name}</strong><small>{theme.landmark}</small></div>}
         {isSummit && <div className="atlas-city atlas-gateway" style={position(summitGate)}>
           <AtlasLandmark mark="crossing" /><strong>Gate to Purgatory</strong><small>World Summit</small>
         </div>}
         {rows.map(row => row.nodes.map(({ node, option, location, point, mark }) => {
-          const name = isSummit && node.site?.kind === 'capital' ? PURGATORY_ARENA_TITLE : location.name;
+          const name = isSummit && node.site?.kind === 'capital' ? PURGATORY_ARENA_TITLE : locationDisplayName(location.name);
           // Once the villain has entered a stop on this row, the row's other towns are no longer open.
           const passedBy = currentLocation?.stop === row.at && currentLocation.option !== option;
           const available = !node.site?.secretLocked && !exploring && row.at === stop && !passedBy;
@@ -440,14 +441,14 @@ export function ConquestMap({
         }}>×</button>
         {locationArt && <ProgressiveImg className="atlas-popover-art" src={locationArt} alt="" />}
         <span className="atlas-popover-kind">{typeLabel(active.node) ?? 'Battle route'}</span>
-        <strong>{isSummit && active.node.site?.kind === 'capital' ? PURGATORY_ARENA_TITLE : active.location.name}</strong>
+        <strong>{isSummit && active.node.site?.kind === 'capital' ? PURGATORY_ARENA_TITLE : locationDisplayName(active.location.name)}</strong>
         <p>{isSummit && active.node.site?.kind === 'capital' ? PURGATORY_ARENA_LORE : active.location.flavour}</p>
         {localBattles && <small>{localBattles.length} {localBattles.length === 1 ? 'battle' : 'battles'} · {visits} {visits === 1 ? 'stop' : 'stops'}</small>}
         {lockedSecret && !canPractice ? null : site && !canBrowseAreas ? <span className="atlas-location-state">Area maps are only available in your current region.</span> : site ? <Button variant="menuPrimary" data-own-sound onClick={() => {
           // Entering an area plays the same cue as starting a new run.
           playSound('conquestStart', 1, .7);
           returnScroll.current = map.current?.scrollTop;
-          onPreviewArea?.({ name: isSummit && site.kind === 'capital' ? PURGATORY_ARENA_TITLE : site.name, back: goToRegion });
+          onPreviewArea?.({ name: isSummit && site.kind === 'capital' ? PURGATORY_ARENA_TITLE : locationDisplayName(site.name), back: goToRegion });
           setLocalOpen(true);
         }}>Open area map</Button>
           : canTravel ? <Button variant="menuPrimary" onClick={() => onChoose(active.option)}>Travel here</Button>

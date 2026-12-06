@@ -1,3 +1,4 @@
+import { locationDisplayName } from '../../lib/locationDisplayName';
 import { eventIllustration } from './menu/eventIllustrations';
 import { battleTrialClue } from '../../../shared/game/battleTrials';
 import { CAMPAIGN_REGION_NAMES } from '../../../shared/game/regionBalance';
@@ -313,7 +314,7 @@ function LocalPin({ node, status, reachable, selected, diagram, popup, kind, bui
 
 
 /** Before travel this is an inspection map; after a battle its pins are visitable. */
-export function LocalAreaMap({ site, battles, heading = site.name, onBack, interaction, branching, onApproach, children, mapHandoff, branchSeed, currentRoom, clearedBranchRoom, passage, roomEvent, roomCard, onRoomCardChoice, mapToolbar, clearedThrough, trail, practiceCleared, restRoom, mapShops, bonusShopRegion, onTownWell, specialCurio }: Props) {
+export function LocalAreaMap({ site, battles, heading = locationDisplayName(site.name), onBack, interaction, branching, onApproach, children, mapHandoff, branchSeed, currentRoom, clearedBranchRoom, passage, roomEvent, roomCard, onRoomCardChoice, mapToolbar, clearedThrough, trail, practiceCleared, restRoom, mapShops, bonusShopRegion, onTownWell, specialCurio }: Props) {
   const [selection, setSelection] = useState<string>();
   const [dismissedRoom, setDismissedRoom] = useState<number>();
   const [details, setDetails] = useState<{ id: string; anchor: HTMLButtonElement }>();
@@ -575,10 +576,10 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
       </ItemInfoPopover>}
     <div className="local-area-chart">
       {village && <AtlasCompass />}
-      {graph ? <VillagePlan name={site.name} selected={selected} routeEdges={graph.edges} travelled={activeTrail || undefined}
+      {graph ? <VillagePlan name={locationDisplayName(site.name)} selected={selected} routeEdges={graph.edges} travelled={activeTrail || undefined}
         nodes={nodes.map(node => ({ ...node, closed: status(node) === 'Closed', visited: status(node) === 'Visited' }))} />
         : gildedVault ? <GildedVaultPlan nodes={nodes} exit={permanentExit} selected={selected} />
-          : <MapInk name={site.name} region={region} map={site.map} terrain={terrain} selected={selected ?? (oneWay ? nodes.find(node => node.room !== undefined && node.id !== VAULT_CACHE_ID && status(node) === 'Visited') : undefined)}
+          : <MapInk name={locationDisplayName(site.name)} region={region} map={site.map} terrain={terrain} selected={selected ?? (oneWay ? nodes.find(node => node.room !== undefined && node.id !== VAULT_CACHE_ID && status(node) === 'Visited') : undefined)}
             edges={outdoorLayout?.edges} travelled={activeTrail || undefined} exit={permanentExit} nodes={nodes.map(node => ({ ...node, closed: status(node) === 'Closed' }))} />}
       {terrain === 'village' && onTownWell && <button type="button" className="town-well-target" title="Wishing Well"
         aria-label="Visit Wishing Well" style={{ top: (graph ? VILLAGE_ROUTE_MARKET.y - 2 : 55) + '%' }} onClick={onTownWell}/>}

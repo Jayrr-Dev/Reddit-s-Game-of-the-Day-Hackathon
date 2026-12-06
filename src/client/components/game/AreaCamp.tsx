@@ -1,3 +1,4 @@
+import { locationDisplayName } from '../../lib/locationDisplayName';
 import { isLastRegion, PURGATORY_ARENA_TITLE, REST_FRACTION } from '../../../shared/game/conquestAreas';
 import { areaVisitedRooms } from '../../../shared/game/areaMap';
 import { MILE_MARKER_DRAFT_CONQUEST_VERSION } from '../../../shared/game/mapVisits';
@@ -41,7 +42,7 @@ export function AreaCamp({ run, onAction, mapToolbar }: { run: RunState; onActio
   const well = townWellId(run);
   const lift = fourthShadowLiftRef(run);
   const trail = kemorQuestMapRef(run);
-  return <><LocalAreaMap {...(well && { onTownWell: () => setWellOpen(true) })} key={area.battle} mapToolbar={mapToolbar} restRoom={area.restRoom} mapShops bonusShopRegion={run.bonusShopRegion} site={area.site} heading={finalArea ? PURGATORY_ARENA_TITLE : area.site.name} battles={area.battles} clearedBranchRoom={clearedBranchRoom} interaction={{
+  return <><LocalAreaMap {...(well && { onTownWell: () => setWellOpen(true) })} key={area.battle} mapToolbar={mapToolbar} restRoom={area.restRoom} mapShops bonusShopRegion={run.bonusShopRegion} site={area.site} heading={finalArea ? PURGATORY_ARENA_TITLE : locationDisplayName(area.site.name)} battles={area.battles} clearedBranchRoom={clearedBranchRoom} interaction={{
     battle: area.battle,
     ...(area.approach !== undefined && { approach: area.approach }),
     visited: areaVisitedRooms(explored, phase.visited),

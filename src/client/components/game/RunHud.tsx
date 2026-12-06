@@ -1,3 +1,4 @@
+import { locationDisplayName } from '../../lib/locationDisplayName';
 // ===================================================================
 // RUN HUD
 // The strip along the top during a run: where you are in the kingdom,
@@ -26,7 +27,7 @@ export const RunHud = ({ run, onOpenCharacter, onOpenProfile, onReturnFromEndles
       <div className="run-hud-location flex min-w-0 items-center gap-2">
         {onMapBack && <button type="button" className="run-hud-back" aria-label={mapBackLabel} title={mapBackLabel} onClick={onMapBack}><Glyph name="back" /></button>}
         <span className="truncate font-display text-sm font-bold text-accent">
-          {location ?? (onReturnFromEndless ? 'Daily Run' : run.phase.kind === 'area-camp' ? run.area?.site.name ?? regionOfRun(run) : regionOfRun(run))}
+          {locationDisplayName(location ?? (onReturnFromEndless ? 'Daily Run' : run.phase.kind === 'area-camp' ? run.area?.site.name ?? regionOfRun(run) : regionOfRun(run)))}
         </span>
         {mapToolsRef && <span className="run-hud-map-tools" ref={mapToolsRef} />}
         <span className="run-hud-progress text-ink-muted">
