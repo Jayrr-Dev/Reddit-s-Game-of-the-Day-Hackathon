@@ -2,7 +2,7 @@ import { newRosterTraitNote } from './newRosterComboEffects.ts';
 import { approvedRosterWindup, isApprovedRosterReload } from './approvedRoster.ts';
 import { documentedSignatureMoves } from './existingSignatureCombos.ts';
 import { IRON_MIGHT_NAME, IRON_MIGHT_PER_ARMOR } from './winterfallStag.ts';
-import { YULAEL_ASCENT, YULAEL_BOSS_ID, YULAEL_CUT, YULAEL_WARD, YULAEL_VERDICT } from './angelknightYulael.ts';
+import { YULAEL_ASCENT, YULAEL_BOSS_ID, YULAEL_WARD, YULAEL_VERDICT } from './angelknightYulael.ts';
 import { stagIronAvalancheMove, stagLockMove, STAG_CLAMP, stagClampMove, STAG_IRON_AVALANCHE, STAG_LOCK, STAG_SLAM, STAG_SWEEP, STAG_WINDUP, WINTERFALL_BOSS_ID } from './winterfallStag.ts';
 import { HELLS_DOMAIN, HELLS_DOMAIN_START_BURN, RUTHLESS_SUN, ruthlessSunBurn } from './kemor.ts';
 import { tunedMoves, tunedRegionFor } from './regionalEncounterBalance.ts';
@@ -2144,9 +2144,7 @@ const describeMove = (
       ...(unit.heroId === WINTERFALL_BOSS_ID && heroMove.name === STAG_CLAMP && heroMove.effects.length > 0
         ? [{ kind: 'hold' as const, text: '', label: unit.legacyArmorBreak ? 'Follow-up from Lock the Plates. Pins on hit; move out of melee range to avoid it.' : 'Follow-up from Lock the Plates. Pins and applies Frost equal to current effective Armor on hit; move out of melee range to avoid it.' }] : []),
       ...(unit.heroId === YULAEL_BOSS_ID && heroMove.effects.length > 0
-        ? (heroMove.name === YULAEL_CUT
-          ? [{ kind: 'hold' as const, text: '', label: 'Vesper Blades: two quick cuts that stack Bleed.' }]
-          : heroMove.name === YULAEL_WARD
+        ? (heroMove.name === YULAEL_WARD
             ? [{ kind: 'hold' as const, text: '', label: 'Starvault Oath: Starfall Verdict next turn. Backstep out of melee range to avoid it.' }]
             : heroMove.name === YULAEL_ASCENT
               ? [{ kind: 'hold' as const, text: '', label: 'Sky Pursuit: takes to the air, then returns with Silver Needle and Wingfall Sweep.' }]
