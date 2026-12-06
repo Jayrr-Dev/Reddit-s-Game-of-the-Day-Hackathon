@@ -1,4 +1,4 @@
-import { locationDisplayName } from '../../lib/locationDisplayName';
+import { campaignLocationOf } from '../../lib/locationDisplayName';
 // ===================================================================
 // VILLAIN RUN GAME
 // Picks the view for the run's current phase. Every view reports player
@@ -63,7 +63,7 @@ import { ATLAS_REGIONS } from './AtlasRegions';
 import { WorldMapExitDialog } from './WorldMapExitDialog';
 import { RunHud } from './RunHud';
 import { GoldAmount } from './GoldAmount';
-import { battleTierName, isLastRegion, MAP_VISITS_CONQUEST_VERSION, PURGATORY_ARENA_TITLE } from '../../../shared/game/conquestAreas';
+import { battleTierName, MAP_VISITS_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
 import { storyFightTier } from '../../../shared/game/mapVisits';
 import { endlessClearedWaves, endlessWaveNumber } from '../../../shared/game/endless';
 import { battleRewardMultiplier } from '../../../shared/game/battleTiers';
@@ -141,6 +141,7 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, resp
       const mapIndex = area ? mapIndexOf(area.site.map)
         : routeLocation(run.stop, phase.stop.optionIndex ?? 0, phase.stop.kind, chosenRegion(run)).terrain;
       const kemorDuel = area?.curioAmbush?.duel === 'kemor';
+      const campaignLocation = campaignLocationOf(run.stop, area);
       const arena = fightArenaOf(run, endless);
       return (
         <CombatView
@@ -162,7 +163,7 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, resp
           {...(isAmbushFight(area) && { ambushRegion: regionIndexOf(run.stop) })}
           {...(respiteActive && { respiteActive: true })}
           {...(area && { trainingArenaOverride: arena ?? null })}
-          {...(area && { campaignLocation: kemorDuel ? 'Eclipse Basin' : area.site.kind === 'capital' && isLastRegion(run.stop) ? PURGATORY_ARENA_TITLE : locationDisplayName(area.site.name) })}
+          {...(campaignLocation && { campaignLocation })}
           where={kemorDuel ? 'The Gate Beneath Noon' : phase.combat.surviveUntilTurn !== undefined ? 'Sun Trial · Survive ' + Math.max(0, phase.combat.surviveUntilTurn - phase.combat.turn) + ' more turns' : endless ? 'Daily Run · Wave ' + endlessWaveNumber(run) : wave && area?.wave !== 0 ? battleTitle + ' · ' + wave.name : battleTitle}
           score={endless ? endlessClearedWaves(run) : computeScore(run.stats)}
           runGold={endless ? undefined : sinCurioGold(run)}
@@ -398,6 +399,7 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
           onMapBack: mapBack.onBack, mapBackLabel: mapBack.label,
           mapToolsRef: setMapToolbar,
         })}
+        {...(run.phase.kind === 'reward' && !endless && { location: campaignLocationOf(run.stop, run.area) })}
         {...(endless && onMainMenu && { onReturnFromEndless: onMainMenu })} />}
       <div className="run-map-content">
       <main inert={!!openAtlas || explorationFade.busy} data-route-board={run.phase.kind === 'route' || undefined} className={['area-camp','rest-site','sin-curio','greed-bargain'].includes(run.phase.kind)

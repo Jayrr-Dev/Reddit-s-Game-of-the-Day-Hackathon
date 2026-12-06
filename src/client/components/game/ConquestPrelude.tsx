@@ -6,7 +6,7 @@ import { STORY_POLISH_CONQUEST_VERSION, CRIMSON_BLEED_CONQUEST_VERSION, GREED_RE
 import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { hashSeed, nextFloat } from '../../../shared/game/rng';
 import { buildAreaBattles, conquestStops, hasAreaApproaches, CONQUEST_VERSION, type AreaApproach, isCampaignArchangelRegion, PURGATORY_ARENA_LORE, PURGATORY_ARENA_TITLE } from '../../../shared/game/conquestAreas';
-import { areaTrailKey, currentAreaTrail, legendaryTollOfRun } from '../../../shared/game/run';
+import { areaTrailKey, currentAreaTrail, legendaryTollOfRun, runVitals } from '../../../shared/game/run';
 import { areaVisitCount } from '../../../shared/game/areaMap';
 import { STOPS_PER_REGION } from '../../../shared/game/rules';
 import { regionChoices, type RegionChoice } from '../../../shared/game/regionRoutes';
@@ -320,21 +320,25 @@ export function ConquestMap({
   const standaloneArtifacts = (runControls?.run.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION;
   // MAP BACK ARROW: shared area -> region -> world -> main menu chain.
   const mapBack = mapBackStep(showWorld ? 'world' : localOpen ? 'area' : 'region');
-  const withHud = (content: ReactNode, location?: string) => !runControls || readOnly ? content : (
-    <div className="run-board relative flex h-full w-full flex-col overflow-hidden">
-      <RunHud run={runControls.run} location={location} onMainMenu={runControls.onMainMenu}
-        onMapBack={{ region: goToRegion, world: goToWorld, 'main-menu': () => setConfirmWorldExit(true) }[mapBack.to]}
-        mapBackLabel={mapBack.label}
-        onOpenCharacter={() => setSheet('deck')} onOpenProfile={() => setSheet('profile')}
-        onOpenWorldMap={goToWorld} onOpenRegionMap={returnToCurrentRegion} mapToolsRef={setMapToolbar} />
-      <div className="run-map-content" inert={sheet !== undefined}>{content}</div>
-      {confirmWorldExit && <WorldMapExitDialog onCancel={() => setConfirmWorldExit(false)} onExit={runControls.onMainMenu} />}
-      {sheet && <BattleCharacterSheet initialPage={sheet} runTomes={runTomesLeft(runControls.run)} runQuests={activeRunQuestlines(runControls.run)} runStats={runControls.run.stats} deck={runControls.run.deck}
-        artifacts={visibleArtifacts} curioArtifacts={runCurioArtifacts(runControls.run)} standaloneArtifacts={standaloneArtifacts} character={runControls.run.character}
-        vitals={{ hp: runControls.run.hp, maxHp: runControls.run.maxHp }}
-        onAction={runControls.onAction} onClose={() => setSheet(undefined)} />}
-    </div>
-  );
+  const withHud = (content: ReactNode, location?: string) => {
+    if (!runControls || readOnly) return content;
+    const vitals = runVitals(runControls.run, isHellArtifact(gift) ? gift : undefined);
+    return (
+      <div className="run-board relative flex h-full w-full flex-col overflow-hidden">
+        <RunHud run={runControls.run} vitals={vitals} location={location} onMainMenu={runControls.onMainMenu}
+          onMapBack={{ region: goToRegion, world: goToWorld, 'main-menu': () => setConfirmWorldExit(true) }[mapBack.to]}
+          mapBackLabel={mapBack.label}
+          onOpenCharacter={() => setSheet('deck')} onOpenProfile={() => setSheet('profile')}
+          onOpenWorldMap={goToWorld} onOpenRegionMap={returnToCurrentRegion} mapToolsRef={setMapToolbar} />
+        <div className="run-map-content" inert={sheet !== undefined}>{content}</div>
+        {confirmWorldExit && <WorldMapExitDialog onCancel={() => setConfirmWorldExit(false)} onExit={runControls.onMainMenu} />}
+        {sheet && <BattleCharacterSheet initialPage={sheet} runTomes={runTomesLeft(runControls.run)} runQuests={activeRunQuestlines(runControls.run)} runStats={runControls.run.stats} deck={runControls.run.deck}
+          artifacts={visibleArtifacts} curioArtifacts={runCurioArtifacts(runControls.run)} standaloneArtifacts={standaloneArtifacts} character={runControls.run.character}
+          vitals={vitals}
+          onAction={runControls.onAction} onClose={() => setSheet(undefined)} />}
+      </div>
+    );
+  };
   if (isAdmin && practice) return <SandboxView atlasVisit={practice} onVisitCleared={() => {
     const key = practice.at + ':' + practice.option;
     setPracticed(previous => previous.has(key) ? previous : new Set(previous).add(key));

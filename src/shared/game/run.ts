@@ -2831,6 +2831,20 @@ function bringHellArtifact(state: RunState, id: HellArtifactId): RunState {
   return { ...state, artifacts, baseMaxHp: baseMaxHp + bonus, hp: state.hp + bonus, maxHp: scaleRunMaxHp(normalMaxHp + bonus, runMaxHpPercent) };
 }
 
+/**
+ * The prelude records its accepted gift with the first destination action so
+ * signed replays grant it only once. Show its health effect before travel too.
+ */
+export function runVitals(state: RunState, acceptedGift?: HellArtifactId) {
+  if (state.phase.kind === 'combat') {
+    const { hp, maxHp } = state.phase.combat.player;
+    return { hp, maxHp };
+  }
+  const visible = state.stop === 1 && state.phase.kind === 'route' && acceptedGift
+    ? bringHellArtifact(state, acceptedGift) : state;
+  return { hp: visible.hp, maxHp: visible.maxHp };
+}
+
 /** Remember a cancelled turn opening when an affliction ends the wave during End Turn. */
 function settleEndTurn(state: RunState, phase: Extract<RunPhase, { kind: 'combat' }>): RunState {
   const combat = endTurn(phase.combat);

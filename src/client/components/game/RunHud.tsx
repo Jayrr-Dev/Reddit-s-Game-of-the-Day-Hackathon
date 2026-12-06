@@ -7,7 +7,7 @@ import { locationDisplayName } from '../../lib/locationDisplayName';
 
 import { regionOfRun } from '../../../shared/game/regionRoutes';
 import { STOPS_PER_REGION } from '../../../shared/game/rules';
-import { computeScore, sinCurioGold, type RunState } from '../../../shared/game/run';
+import { computeScore, runVitals, sinCurioGold, type RunState } from '../../../shared/game/run';
 import { endlessWaveNumber } from '../../../shared/game/endless';
 import { Glyph } from '../ui/Glyph';
 import { GoldAmount } from './GoldAmount';
@@ -15,13 +15,13 @@ import portrait from '../../assets/table/portrait.webp';
 import './runHud.css';
 
 /** Shows region, progress through it, HP, deck and score. */
-export const RunHud = ({ run, onOpenCharacter, onOpenProfile, onReturnFromEndless, onOpenWorldMap, onOpenRegionMap, mapToolsRef, onMainMenu, onMapBack, mapBackLabel = 'Back', location, inert }:  {
-  run: RunState; inert?: boolean; onOpenCharacter: () => void; onOpenProfile?: () => void; onReturnFromEndless?: () => void;
+export const RunHud = ({ run, vitals, onOpenCharacter, onOpenProfile, onReturnFromEndless, onOpenWorldMap, onOpenRegionMap, mapToolsRef, onMainMenu, onMapBack, mapBackLabel = 'Back', location, inert }:  {
+  run: RunState; vitals?: ReturnType<typeof runVitals>; inert?: boolean; onOpenCharacter: () => void; onOpenProfile?: () => void; onReturnFromEndless?: () => void;
   onMainMenu?: (() => void) | undefined; onMapBack?: () => void; mapBackLabel?: string; location?: string | undefined;
   onOpenWorldMap?: () => void; onOpenRegionMap?: () => void; mapToolsRef?: (el: HTMLSpanElement | null) => void;
 }) => {
   const stepInRegion = ((run.stop - 1) % STOPS_PER_REGION) + 1;
-  const hp = run.phase.kind === 'combat' ? run.phase.combat.player.hp : run.hp;
+  const { hp, maxHp } = vitals ?? runVitals(run);
   return (
     <header inert={inert} className="run-hud flex w-full items-center justify-between gap-2 border-b border-edge px-3 py-1 text-xs">
       <div className="run-hud-location flex min-w-0 items-center gap-2">
@@ -71,9 +71,9 @@ export const RunHud = ({ run, onOpenCharacter, onOpenProfile, onReturnFromEndles
         {!!run.shrineBlessedFights && <span className="run-hud-stat text-accent" title={'+25% damage for ' + run.shrineBlessedFights + ' more fights'} aria-label={'+25% damage for ' + run.shrineBlessedFights + ' more fights'}>
           <Glyph name="sword" className="run-hud-metric-glyph" />{run.shrineBlessedFights}
         </span>}
-        <span className="run-hud-stat text-hp" aria-label={'Health: ' + hp + ' of ' + run.maxHp}>
+        <span className="run-hud-stat text-hp" aria-label={'Health: ' + hp + ' of ' + maxHp}>
           <Glyph name="heart" className="run-hud-metric-glyph" />
-          {hp}/{run.maxHp}
+          {hp}/{maxHp}
         </span>
         <span className="run-hud-stat run-hud-score" aria-label={onReturnFromEndless ? run.stats.wavesCleared + ' waves cleared' : computeScore(run.stats) + ' points'}>
           <Glyph name="crown" className="run-hud-metric-glyph" />

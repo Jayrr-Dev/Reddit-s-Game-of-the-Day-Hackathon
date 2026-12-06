@@ -1,9 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { locationDisplayName } from './locationDisplayName.ts';
+import { campaignLocationOf, locationDisplayName } from './locationDisplayName.ts';
 
 void test('Winterfall relabels the old site without changing other places', () => {
   assert.equal(locationDisplayName("Griffon's Watch"), 'Winterfall');
   assert.equal(locationDisplayName('Winterfall'), 'Winterfall');
   assert.equal(locationDisplayName('Frostwatch'), 'Frostwatch');
+});
+
+void test('Story spoils keep the encounter location, not its enclosing region', () => {
+  const road = { site: { name: "King's Road", kind: 'field' } } as const;
+  assert.equal(campaignLocationOf(1, road), "King's Road");
+  assert.equal(campaignLocationOf(1, undefined), undefined);
+  assert.equal(campaignLocationOf(1, { ...road, curioAmbush: { duel: 'kemor' } }), 'Eclipse Basin');
 });
