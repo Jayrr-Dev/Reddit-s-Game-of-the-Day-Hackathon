@@ -1,3 +1,4 @@
+import { readCapacityTiers } from './capacityUpgrades.ts';
 import { readDefeatedSins } from './secretEncounters.ts';
 import {
   createRun,
@@ -8,6 +9,7 @@ import {
   type RunState,
 } from './run.ts';
 import {
+  isTwoPathTrait,
   migratePathNodes,
   normalizeTraitNodeIds,
   traitNodeArms,
@@ -114,22 +116,27 @@ const restoreActions = (
   legacyProgression: boolean,
   conquestVersion?: ConquestVersion,
   xpStartWins?: number,
-  legacyVigor = false
+  legacyVigor = false,
+  localMaps = false,
+  traitRuleVersion = 0,
+  initialRun?: RunState
 ): LoggedRun => {
   const valid = raw.filter(isRunAction);
-  if (connected || !valid.some((action) => action.type === 'setTraitNode'))
+  const needsConversion = (action: RunAction) => action.type === 'setTraitNode' &&
+    (!connected || (!initialRun?.character.legacyTraitLayout && isTwoPathTrait(action.trait) && traitRuleVersion < (action.trait === 'vigor' ? 6 : action.trait === 'intelligence' ? 8 : action.trait === 'strength' ? 9 : action.trait === 'scorn' ? 10 : 7)));
+  if (!valid.some(needsConversion))
     return {
-      run: replayRun(day, valid, initialRings, attempt, 0, [], undefined, conquestVersion !== undefined ? 1 : undefined, undefined, legacyProgression, conquestVersion, xpStartWins, legacyVigor),
+      run: initialRun ? valid.reduce(runReducer, initialRun) : replayRun(day, valid, initialRings, attempt, 0, [], undefined, conquestVersion !== undefined ? 1 : undefined, undefined, legacyProgression, conquestVersion, xpStartWins, legacyVigor, 0, [], localMaps),
       actions: valid,
       initialRings,
       attempt,
     };
-  let run = createRun(day, initialRings, attempt, 0, [], undefined, conquestVersion !== undefined ? 1 : undefined, undefined, legacyProgression, conquestVersion, xpStartWins, legacyVigor);
+  let run = initialRun ?? createRun(day, initialRings, attempt, 0, [], undefined, conquestVersion !== undefined ? 1 : undefined, undefined, legacyProgression, conquestVersion, xpStartWins, legacyVigor, 0, [], localMaps);
   const actions: RunAction[] = [];
   const previousIds = new Map<TraitId, readonly number[]>();
   for (const action of valid) {
     const character = run.character;
-    if (action.type === 'setTraitNode') {
+    if (action.type === 'setTraitNode' && needsConversion(action)) {
       const { trait, node, owned } = action;
       const current = traitNodeIds(
         character.traits,
@@ -170,8 +177,10 @@ const restoreActions = (
       previousIds.set(trait, originalIds);
     } else {
       const next = runReducer(run, action);
-      if (next === run) continue;
-      if ('trait' in action) {
+      if (next === run && !connected) continue;
+      for (const trait of ['vigor', 'strength', 'dexterity', 'intelligence', 'scorn'] as const)
+        if (next.character.traits[trait] === 0 && character.traits[trait] > 0) previousIds.delete(trait);
+      if ('trait' in action && action.type !== 'setTraitNode') {
         const path = next.character.traitPaths?.[action.trait];
         const rawIds = path
           ? migratePathNodes(action.trait, path)
@@ -193,13 +202,14 @@ const isWinBaseline = (value: unknown): value is number =>
 
 export const restoreLoggedRun = (
   day: string,
-  storage?: SaveStore
+  storage?: SaveStore,
+  localMaps = false
 ): LoggedRun => {
   if (storage) {
     try {
       const saved = read(storage, logKey(day));
       if (Array.isArray(saved)) {
-        return restoreActions(day, saved, emptyProgress(), 0, false, true);
+        return restoreActions(day, saved, emptyProgress(), 0, false, true, undefined, undefined, false, localMaps);
       }
       if (
         saved &&
@@ -216,10 +226,13 @@ export const restoreLoggedRun = (
         if ('profile' in saved && saved.profile && typeof saved.profile === 'object' &&
           'id' in saved.profile && typeof saved.profile.id === 'string' &&
           'wins' in saved.profile && typeof saved.profile.wins === 'number' && Number.isSafeInteger(saved.profile.wins)) {
-          const profile = { id: saved.profile.id, wins: saved.profile.wins, ...('shopRings' in saved.profile && { shopRings: shopRingIds(saved.profile.shopRings) }),
+          const startingCapacity = 'startingCapacity' in saved.profile ? readCapacityTiers(saved.profile.startingCapacity) : undefined;
+          const profile = { ...('startingStashBoon' in saved.profile && saved.profile.startingStashBoon === true && { startingStashBoon: true as const }), ...(startingCapacity && { startingCapacity }), id: saved.profile.id, wins: saved.profile.wins, ...('shopRings' in saved.profile && { shopRings: shopRingIds(saved.profile.shopRings) }),
             ...('pandoraEffect' in saved.profile && isPandoraRunEffect(saved.profile.pandoraEffect) && { pandoraEffect: saved.profile.pandoraEffect }),
             ...('progressionVersion' in saved.profile && saved.profile.progressionVersion === 2 && { progressionVersion: 2 as const }),
             ...('vigorVersion' in saved.profile && saved.profile.vigorVersion === 1 && { vigorVersion: 1 as const }),
+            ...('startingTomes' in saved.profile && isWinBaseline(saved.profile.startingTomes) && { startingTomes: saved.profile.startingTomes }),
+            ...('spoilsFive' in saved.profile && saved.profile.spoilsFive === true && { spoilsFive: true as const }),
             ...('xpStartWins' in saved.profile && isWinBaseline(saved.profile.xpStartWins) && { xpStartWins: saved.profile.xpStartWins }),
             ...('defeatedSins' in saved.profile && { defeatedSins: readDefeatedSins(saved.profile.defeatedSins) }),
             ...('bonusXp' in saved.profile && typeof saved.profile.bonusXp === 'number' && Number.isSafeInteger(saved.profile.bonusXp) && { bonusXp: saved.profile.bonusXp }),
@@ -228,18 +241,22 @@ export const restoreLoggedRun = (
             ...('carriedCards' in saved.profile && isCarriedDeck(saved.profile.carriedCards) && { carriedCards: saved.profile.carriedCards }),
             ...('carriedCard' in saved.profile && isCardId(saved.profile.carriedCard) && { carriedCard: saved.profile.carriedCard }) };
           const actions = saved.actions.filter(isRunAction);
-          return { run: replayRun(day, actions, initialRings, saved.attempt, profile.wins, profile.shopRings, profile.pandoraEffect, profile.cardRules, profile.carriedCards ?? profile.carriedCard, profile.progressionVersion !== 2, profile.conquestVersion, profile.xpStartWins, profile.vigorVersion !== 1, profile.bonusXp, profile.defeatedSins), attempt: saved.attempt, initialRings, actions, profile };
+          const initialRun = createRun(day, initialRings, saved.attempt, profile.wins, profile.shopRings, profile.pandoraEffect, profile.cardRules, profile.carriedCards ?? profile.carriedCard, profile.progressionVersion !== 2, profile.conquestVersion, profile.xpStartWins, profile.vigorVersion !== 1, profile.bonusXp, profile.defeatedSins, localMaps, profile.spoilsFive, profile.id, profile.startingTomes, profile.startingCapacity, profile.startingStashBoon);
+          const traitVersion = 'traitRuleVersion' in saved && typeof saved.traitRuleVersion === 'number' ? saved.traitRuleVersion : 0;
+          return { ...restoreActions(day, actions, initialRings, saved.attempt, true, false, undefined, undefined, false, localMaps, traitVersion, initialRun), profile };
         }
         return restoreActions(
           day,
           saved.actions,
           initialRings,
           saved.attempt,
-          'traitRuleVersion' in saved && saved.traitRuleVersion === 5,
+          'traitRuleVersion' in saved && (saved.traitRuleVersion === 5 || saved.traitRuleVersion === 6 || saved.traitRuleVersion === 7 || saved.traitRuleVersion === 8 || saved.traitRuleVersion === 9 || saved.traitRuleVersion === 10),
           !('progressionVersion' in saved && saved.progressionVersion === 2),
           'conquestVersion' in saved && isConquestVersion(saved.conquestVersion) ? saved.conquestVersion : undefined,
           'xpStartWins' in saved && isWinBaseline(saved.xpStartWins) ? saved.xpStartWins : undefined,
-          !('vigorVersion' in saved && saved.vigorVersion === 1)
+          !('vigorVersion' in saved && saved.vigorVersion === 1),
+          localMaps,
+          'traitRuleVersion' in saved && typeof saved.traitRuleVersion === 'number' ? saved.traitRuleVersion : 0
         );
       }
       return newAttempt(day, lifetimeRings(storage), 0);
@@ -287,7 +304,7 @@ export const saveLoggedRun = (state: LoggedRun, storage?: SaveStore): void => {
       (old.attempt > state.attempt ||
         (old.attempt === state.attempt &&
           'traitRuleVersion' in old &&
-          old.traitRuleVersion === 5 &&
+          old.traitRuleVersion === 10 &&
           'actions' in old &&
           Array.isArray(old.actions) &&
           old.actions.length > state.actions.length))
@@ -296,7 +313,7 @@ export const saveLoggedRun = (state: LoggedRun, storage?: SaveStore): void => {
     storage.setItem(
       key,
       JSON.stringify({
-        traitRuleVersion: 5,
+        traitRuleVersion: 10,
         ...(!state.run.character.legacyProgression && { progressionVersion: 2 }),
         ...(!state.run.character.legacyVigor && { vigorVersion: 1 }),
         ...(state.run.conquestVersion && { conquestVersion: state.run.conquestVersion }),
@@ -314,7 +331,8 @@ export const saveLoggedRun = (state: LoggedRun, storage?: SaveStore): void => {
 
 export const restartLoggedRun = (
   state: LoggedRun,
-  storage?: SaveStore
+  storage?: SaveStore,
+  localMaps = false
 ): LoggedRun => {
   if (state.actions.length) saveLoggedRun(state, storage);
   let initialRings = state.run.character.ringProgress;
@@ -333,7 +351,7 @@ export const restartLoggedRun = (
             Array.isArray(latest.actions) &&
             latest.actions.length > 0))
       )
-        return restoreLoggedRun(state.run.dailyKey, storage);
+        return restoreLoggedRun(state.run.dailyKey, storage, localMaps);
       const earned = lifetimeRings(storage);
       initialRings = {
         bossWins: Math.max(earned.bossWins, initialRings.bossWins),

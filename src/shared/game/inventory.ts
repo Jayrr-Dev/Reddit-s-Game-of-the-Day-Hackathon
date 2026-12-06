@@ -3,6 +3,7 @@
 // Turns the player's saved profile into RPG bag sections. The screen only
 // draws what this module returns, so new things to carry are added here.
 // ===================================================================
+import { isCapacityUpgrade } from './capacityUpgrades.ts';
 import { getCard, type CardId } from './cards.ts';
 import type { CarryCard } from './carryCards.ts';
 import type { CharacterState, EquipmentSlot } from './character.ts';
@@ -47,7 +48,7 @@ const bagSlots = ({ bag }: InventoryOwner): InventorySlot[] =>
     quantity: itemQuantity(bag, item.id),
     icon: item.icon,
     description: item.description,
-    isTrashable: true,
+    isTrashable: !isCapacityUpgrade(item),
   }));
 
 /** Lists rings and amulets the character owns, worn or not. */

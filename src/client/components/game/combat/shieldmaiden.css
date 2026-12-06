@@ -1,0 +1,39 @@
+.shieldmaiden-sprite {
+  position: absolute;
+  left: 50%;
+  bottom: 2%;
+  height: 94%;
+  aspect-ratio: 352 / 460;
+  transform: translateX(-50%);
+  transform-origin: 50% 98%;
+  background-size: 400% 100%;
+  background-position: 0% 0%;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+
+.shieldmaiden-sprite[data-hammer-swing] {
+  animation:
+    shieldmaiden-poses var(--shieldmaiden-swing) steps(1, end) both,
+    shieldmaiden-weight var(--shieldmaiden-swing) ease-in-out both;
+}
+
+/* A longer anticipation, a fast strike, and a shorter recovery. */
+@keyframes shieldmaiden-poses {
+  0% { background-position-x: 0%; }
+  12% { background-position-x: calc(100% / 3); }
+  50% { background-position-x: calc(200% / 3); }
+  74% { background-position-x: 100%; }
+  96%, 100% { background-position-x: 0%; }
+}
+
+@keyframes shieldmaiden-weight {
+  0%, 100% { transform: translateX(-50%); }
+  39% { transform: translateX(-52%) rotate(-2deg) scale(.985); }
+  54% { transform: translateX(-49%) rotate(2deg) scale(1.045); }
+  73% { transform: translateX(-50%) scale(1.015); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shieldmaiden-sprite[data-hammer-swing] { animation: none; }
+}

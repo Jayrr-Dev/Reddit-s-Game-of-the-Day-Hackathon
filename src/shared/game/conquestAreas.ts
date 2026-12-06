@@ -1,24 +1,123 @@
+import type { CardId } from './cards.ts';
 import { isChampionStop, regionIndexOf, routeOptions, stopSeed, type Stop } from './kingdom.ts';
 import { regionChoices, type RegionChoice } from './regionRoutes.ts';
 import { campaignFieldLocation, stopLocation } from './routeLocation.ts';
 import { nextInt, pickDistinct, pickOne } from './rng.ts';
+import { pickRegionalScenario } from './regionalScenarios.ts';
 import { CONQUEST_SCENARIOS } from './conquestScenarios.ts';
 import { CHAMPION_IDS, REGIONAL_UNIT_IDS, type HeroId } from './heroes.ts';
 import { STOPS_PER_REGION } from './rules.ts';
 import { BATTLE_WAVES } from './battleTiers.ts';
+import { MAP_VISITS_CONQUEST_VERSION, storyFightWaves } from './mapVisits.ts';
 import { regionBalanceOf } from './regionBalance.ts';
 import { buildSecretBattles, makeSecretSite } from './secretEncounters.ts';
+import { GILDED_BOSS_MIGHT } from './gildedBossMight.ts';
+import { GLACIER_MARCH_BALANCE_VERSION } from './glacierMarchBalance.ts';
+import { VEILED_WILDS_BALANCE_VERSION } from './veiledWildsBalance.ts';
+import { tunedBossMight, tunedRegionFor } from './regionalEncounterBalance.ts';
+import { isLaterBalanceVersion, type LaterBalanceVersion } from './laterRegionBalance.ts';
+export { LATEST_REGION_BALANCE_VERSION } from './laterRegionBalance.ts';
+export { VEILED_WILDS_BALANCE_VERSION } from './veiledWildsBalance.ts';
+export { GLACIER_MARCH_BALANCE_VERSION } from './glacierMarchBalance.ts';
 export { BATTLE_WAVES, battleTierName } from './battleTiers.ts';
 
 export const CONQUEST_VERSION = 4;
-export type ConquestVersion = 1 | 2 | 3 | typeof CONQUEST_VERSION;
+export const LOCAL_CURIO_CONQUEST_VERSION = 5;
+export const LOCAL_BRANCH_CONQUEST_VERSION = 6;
+export const LOCAL_ROUTE_CONQUEST_VERSION = 7;
+export const LOCAL_TACTICS_CONQUEST_VERSION = 8;
+export const LOCAL_VILLAGE_CONQUEST_VERSION = 9;
+export const VAULT_CACHE_CONQUEST_VERSION = 10;
+export const OUTDOOR_ROUTE_CONQUEST_VERSION = 11;
+export const ELEMENTAL_HIT_CONQUEST_VERSION = 12;
+export { MAP_VISITS_CONQUEST_VERSION } from './mapVisits.ts';
+export const HELL_GIFTS_CONQUEST_VERSION = 14;
+export const GREED_REWARDS_CONQUEST_VERSION = 15;
+export const HELL_RELICS_CONQUEST_VERSION = 16;
+export const HELL_DOUBLE_POOL_CONQUEST_VERSION = 17;
+export const CLASS_SPOILS_CONQUEST_VERSION = 18;
+export const CRIMSON_BLEED_CONQUEST_VERSION = 19;
+export const HYBRID_FORMATION_CONQUEST_VERSION = 20;
+export const MOMENTUM_STACK_CONQUEST_VERSION = 21;
+export const REGIONAL_MOVES_CONQUEST_VERSION = 22;
+export const LEGENDARY_GIFT_DRAW_CONQUEST_VERSION = REGIONAL_MOVES_CONQUEST_VERSION;
+export const ENERGY_ACCURACY_CONQUEST_VERSION = 23;
+export const BASE_UNIT_STATS_CONQUEST_VERSION = 24;
+export const EVENT_RARITY_CONQUEST_VERSION = 25;
+export const EMBER_HEART_CONQUEST_VERSION = 26;
+export const RED_TRAIL_CONQUEST_VERSION = 27;
+export const DAWNFIRE_PRIDE_CONQUEST_VERSION = 28;
+export const GILTGATE_GRIFFON_CONQUEST_VERSION = 29;
+export const VACANT_CITY_BOSSES_CONQUEST_VERSION = 30;
+export const PRIDE_RUSH_CONQUEST_VERSION = 31;
+export const ROAMING_SLOTH_CONQUEST_VERSION = 32;
+export const TOME_SHOPS_CONQUEST_VERSION = 33;
+export const HELL_RETURN_CONQUEST_VERSION = 34;
+export const WORLD_CAPACITY_CONQUEST_VERSION = 35;
+export const CAPACITY_GOALS_CONQUEST_VERSION = 36;
+export const RUN_GEAR_QUEST_CONQUEST_VERSION = 37;
+export const INN_DRINK_CONQUEST_VERSION = 38;
+export const BLACKSMITH_EVENT_CONQUEST_VERSION = 39;
+export const HOLLOW_WATCH_CONQUEST_VERSION = 40;
+export const MATCH_GIRL_CONQUEST_VERSION = 41;
+export const BLACK_NOTE_CONQUEST_VERSION = 42;
+export const CURIO_COOLDOWN_CONQUEST_VERSION = 43;
+export const STORY_CURIOS_CONQUEST_VERSION = 44;
+export const STORY_CURIO_PACT_CONQUEST_VERSION = 45;
+export const GLACIER_MATCH_GIRL_CONQUEST_VERSION = 46;
+export const MORAL_CURIOS_CONQUEST_VERSION = 47;
+/** Curio fights and rising Curio odds (fight, roaming Sloth, event rarity). */
+export const CURIO_AMBUSH_CONQUEST_VERSION = 48;
+export const REGIONAL_SLATE_CONQUEST_VERSION = 49;
+export const NEXT_REGIONAL_CURIOS_CONQUEST_VERSION = 50;
+export const CURIO_DECK_WAGERS_CONQUEST_VERSION = 53;
+export const PR_BATCH_CONQUEST_VERSION = 51;
+/** Gilded Lowlands units and bosses raised to their power bands; older runs keep the old stats. */
+export const GILDED_BANDS_CONQUEST_VERSION = 52;
+export const STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION = 53;
+export const STORY_POLISH_CONQUEST_VERSION = 53;
+export const RANGE_DAMAGE_CONQUEST_VERSION = 54;
+export const BOLT_RELOAD_CONQUEST_VERSION = 55;
+export const SIX_CARD_DRAW_CONQUEST_VERSION = 56;
+export const ENDURANCE_DRAW_CONQUEST_VERSION = 57;
+export const ATTACK_BLEED_CONQUEST_VERSION = 58;
+export const FROST_VULNERABILITY_CONQUEST_VERSION = 59;
+export const FROST_SUMMONS_CONQUEST_VERSION = 60;
+export const MAGIC_ICE_SUMMONS_CONQUEST_VERSION = 61;
+export const ICE_SUMMON_HP_CONQUEST_VERSION = 62;
+export const ENDURANCE_HAND_CONQUEST_VERSION = 63;
+export const BALANCED_TRAITS_CONQUEST_VERSION = 64;
+/** Arcane Charge, the reworked Magic set's big spells and Intelligence's flat Magic bonus. */
+export const ARCANE_CHARGE_CONQUEST_VERSION = 65;
+export const FILTERED_CURIO_REWARDS_CONQUEST_VERSION = STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION;
+export const SIN_CARD_POOL_CONQUEST_VERSION = PR_BATCH_CONQUEST_VERSION;
+export const RARE_PITY_CONQUEST_VERSION = PR_BATCH_CONQUEST_VERSION;
+export const BATTLE_DROPS_CONQUEST_VERSION = PR_BATCH_CONQUEST_VERSION;
+export const REGIONAL_SPOILS_CONQUEST_VERSION = ROAMING_SLOTH_CONQUEST_VERSION;
+/** New runs inherit the full regional curve and receive the updated Kuromori event. */
+export const COLOSSUS_CURIO_CONQUEST_VERSION = 74;
+/** Every new wave opens on a fresh player turn, waits for End Turn after a mid-turn clear, and keeps sealed spells counting. */
+export const WAVE_TURN_CONQUEST_VERSION = 75;
+/** Strength's arms split into Blunt (left) and Sharp (right); Dexterity's into Arrow and Bolt. */
+export const EDGE_ARMS_CONQUEST_VERSION = 76;
+/** The main-path Curio near an area's end rolls a normal event instead of a fixed Card Cache; visits still count toward the Vault Key. */
+export const ROLLED_MAIN_CURIO_CONQUEST_VERSION = 77;
+/** Greed charges a toll to hold a card in Hell, and his door is a rare room event. */
+export const GREED_TOLL_CONQUEST_VERSION = 78;
+/** Every damage trait's arms are specific: Arrow/Bolt, Blunt/Sharp, Magic/Elemental, Status/Curse. */
+export const SPECIFIC_ARMS_CONQUEST_VERSION = 79;
+/** Legendary Sin card gifts roll a random drawback instead of always −1 Draw, and the Sins offer more Legendary cards. */
+export const LEGENDARY_TOLL_CONQUEST_VERSION = 80;
+export const KEMOR_QUEST_CONQUEST_VERSION = 81;
+export const FIERY_CORRUPTION_CONQUEST_VERSION = 82;
+export type ConquestVersion = typeof FIERY_CORRUPTION_CONQUEST_VERSION | typeof KEMOR_QUEST_CONQUEST_VERSION | typeof LEGENDARY_TOLL_CONQUEST_VERSION | typeof SPECIFIC_ARMS_CONQUEST_VERSION | typeof GREED_TOLL_CONQUEST_VERSION | typeof ROLLED_MAIN_CURIO_CONQUEST_VERSION | typeof EDGE_ARMS_CONQUEST_VERSION | typeof WAVE_TURN_CONQUEST_VERSION | typeof COLOSSUS_CURIO_CONQUEST_VERSION | LaterBalanceVersion | typeof VEILED_WILDS_BALANCE_VERSION | typeof GLACIER_MARCH_BALANCE_VERSION | typeof ARCANE_CHARGE_CONQUEST_VERSION | typeof BALANCED_TRAITS_CONQUEST_VERSION | typeof ENDURANCE_HAND_CONQUEST_VERSION | typeof GILDED_BANDS_CONQUEST_VERSION | typeof ICE_SUMMON_HP_CONQUEST_VERSION | typeof MAGIC_ICE_SUMMONS_CONQUEST_VERSION | typeof FROST_SUMMONS_CONQUEST_VERSION | typeof FROST_VULNERABILITY_CONQUEST_VERSION | typeof ATTACK_BLEED_CONQUEST_VERSION | typeof ENDURANCE_DRAW_CONQUEST_VERSION | typeof SIX_CARD_DRAW_CONQUEST_VERSION | typeof BOLT_RELOAD_CONQUEST_VERSION | typeof RANGE_DAMAGE_CONQUEST_VERSION | typeof STORY_POLISH_CONQUEST_VERSION | typeof STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION | typeof PR_BATCH_CONQUEST_VERSION | typeof NEXT_REGIONAL_CURIOS_CONQUEST_VERSION | typeof REGIONAL_SLATE_CONQUEST_VERSION | typeof CURIO_AMBUSH_CONQUEST_VERSION | typeof MORAL_CURIOS_CONQUEST_VERSION | typeof GLACIER_MATCH_GIRL_CONQUEST_VERSION | typeof STORY_CURIO_PACT_CONQUEST_VERSION | typeof STORY_CURIOS_CONQUEST_VERSION | typeof CURIO_COOLDOWN_CONQUEST_VERSION | typeof BLACK_NOTE_CONQUEST_VERSION | typeof MATCH_GIRL_CONQUEST_VERSION | typeof HOLLOW_WATCH_CONQUEST_VERSION | typeof BLACKSMITH_EVENT_CONQUEST_VERSION | typeof INN_DRINK_CONQUEST_VERSION | typeof RUN_GEAR_QUEST_CONQUEST_VERSION | typeof CAPACITY_GOALS_CONQUEST_VERSION | typeof WORLD_CAPACITY_CONQUEST_VERSION | typeof HELL_RETURN_CONQUEST_VERSION | typeof TOME_SHOPS_CONQUEST_VERSION | typeof ROAMING_SLOTH_CONQUEST_VERSION | typeof PRIDE_RUSH_CONQUEST_VERSION | typeof VACANT_CITY_BOSSES_CONQUEST_VERSION | typeof GILTGATE_GRIFFON_CONQUEST_VERSION | typeof DAWNFIRE_PRIDE_CONQUEST_VERSION | typeof RED_TRAIL_CONQUEST_VERSION | typeof EMBER_HEART_CONQUEST_VERSION | typeof EVENT_RARITY_CONQUEST_VERSION | typeof BASE_UNIT_STATS_CONQUEST_VERSION | typeof ENERGY_ACCURACY_CONQUEST_VERSION | typeof REGIONAL_MOVES_CONQUEST_VERSION | typeof MOMENTUM_STACK_CONQUEST_VERSION | typeof HYBRID_FORMATION_CONQUEST_VERSION | typeof CRIMSON_BLEED_CONQUEST_VERSION | typeof CLASS_SPOILS_CONQUEST_VERSION | 1 | 2 | 3 | typeof CONQUEST_VERSION | typeof LOCAL_CURIO_CONQUEST_VERSION | typeof LOCAL_BRANCH_CONQUEST_VERSION | typeof LOCAL_ROUTE_CONQUEST_VERSION | typeof LOCAL_TACTICS_CONQUEST_VERSION | typeof LOCAL_VILLAGE_CONQUEST_VERSION | typeof VAULT_CACHE_CONQUEST_VERSION | typeof OUTDOOR_ROUTE_CONQUEST_VERSION | typeof ELEMENTAL_HIT_CONQUEST_VERSION | typeof MAP_VISITS_CONQUEST_VERSION | typeof HELL_GIFTS_CONQUEST_VERSION | typeof GREED_REWARDS_CONQUEST_VERSION | typeof HELL_RELICS_CONQUEST_VERSION | typeof HELL_DOUBLE_POOL_CONQUEST_VERSION;
 
 /** Old issued runs retain their original encounter generation. */
 export function isConquestVersion(value: unknown): value is ConquestVersion {
-  return value === 1 || value === 2 || value === 3 || value === CONQUEST_VERSION;
+  return value === FIERY_CORRUPTION_CONQUEST_VERSION || value === KEMOR_QUEST_CONQUEST_VERSION || value === LEGENDARY_TOLL_CONQUEST_VERSION || value === SPECIFIC_ARMS_CONQUEST_VERSION || value === GREED_TOLL_CONQUEST_VERSION || value === ROLLED_MAIN_CURIO_CONQUEST_VERSION || value === EDGE_ARMS_CONQUEST_VERSION || value === WAVE_TURN_CONQUEST_VERSION || value === COLOSSUS_CURIO_CONQUEST_VERSION || isLaterBalanceVersion(value) || value === VEILED_WILDS_BALANCE_VERSION || value === GLACIER_MARCH_BALANCE_VERSION || value === ARCANE_CHARGE_CONQUEST_VERSION || value === BALANCED_TRAITS_CONQUEST_VERSION || value === ENDURANCE_HAND_CONQUEST_VERSION || value === GILDED_BANDS_CONQUEST_VERSION || value === ICE_SUMMON_HP_CONQUEST_VERSION || value === MAGIC_ICE_SUMMONS_CONQUEST_VERSION || value === FROST_SUMMONS_CONQUEST_VERSION || value === FROST_VULNERABILITY_CONQUEST_VERSION || value === ATTACK_BLEED_CONQUEST_VERSION || value === ENDURANCE_DRAW_CONQUEST_VERSION || value === SIX_CARD_DRAW_CONQUEST_VERSION || value === BOLT_RELOAD_CONQUEST_VERSION || value === RANGE_DAMAGE_CONQUEST_VERSION || value === STORY_POLISH_CONQUEST_VERSION || value === STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION || value === PR_BATCH_CONQUEST_VERSION || value === NEXT_REGIONAL_CURIOS_CONQUEST_VERSION || value === REGIONAL_SLATE_CONQUEST_VERSION || value === CURIO_AMBUSH_CONQUEST_VERSION || value === MORAL_CURIOS_CONQUEST_VERSION || value === GLACIER_MATCH_GIRL_CONQUEST_VERSION || value === STORY_CURIO_PACT_CONQUEST_VERSION || value === STORY_CURIOS_CONQUEST_VERSION || value === CURIO_COOLDOWN_CONQUEST_VERSION || value === BLACK_NOTE_CONQUEST_VERSION || value === MATCH_GIRL_CONQUEST_VERSION || value === HOLLOW_WATCH_CONQUEST_VERSION || value === BLACKSMITH_EVENT_CONQUEST_VERSION || value === INN_DRINK_CONQUEST_VERSION || value === RUN_GEAR_QUEST_CONQUEST_VERSION || value === CAPACITY_GOALS_CONQUEST_VERSION || value === WORLD_CAPACITY_CONQUEST_VERSION || value === HELL_RETURN_CONQUEST_VERSION || value === TOME_SHOPS_CONQUEST_VERSION || value === ROAMING_SLOTH_CONQUEST_VERSION || value === PRIDE_RUSH_CONQUEST_VERSION || value === VACANT_CITY_BOSSES_CONQUEST_VERSION || value === GILTGATE_GRIFFON_CONQUEST_VERSION || value === DAWNFIRE_PRIDE_CONQUEST_VERSION || value === RED_TRAIL_CONQUEST_VERSION || value === EMBER_HEART_CONQUEST_VERSION || value === EVENT_RARITY_CONQUEST_VERSION || value === BASE_UNIT_STATS_CONQUEST_VERSION || value === ENERGY_ACCURACY_CONQUEST_VERSION || value === REGIONAL_MOVES_CONQUEST_VERSION || value === MOMENTUM_STACK_CONQUEST_VERSION || value === HYBRID_FORMATION_CONQUEST_VERSION || value === CRIMSON_BLEED_CONQUEST_VERSION || value === CLASS_SPOILS_CONQUEST_VERSION || value === 1 || value === 2 || value === 3 || value === CONQUEST_VERSION || value === LOCAL_CURIO_CONQUEST_VERSION || value === LOCAL_BRANCH_CONQUEST_VERSION || value === LOCAL_ROUTE_CONQUEST_VERSION || value === LOCAL_TACTICS_CONQUEST_VERSION || value === LOCAL_VILLAGE_CONQUEST_VERSION || value === VAULT_CACHE_CONQUEST_VERSION || value === OUTDOOR_ROUTE_CONQUEST_VERSION || value === ELEMENTAL_HIT_CONQUEST_VERSION || value === MAP_VISITS_CONQUEST_VERSION || value === HELL_GIFTS_CONQUEST_VERSION || value === GREED_REWARDS_CONQUEST_VERSION || value === HELL_RELICS_CONQUEST_VERSION || value === HELL_DOUBLE_POOL_CONQUEST_VERSION;
 }
 export const PURGATORY_ARENA_TITLE = 'The End of the World';
-export const PURGATORY_ARENA_LORE = 'The Sin rose from the ashes of this city. Mikhael waits amid what remains.';
+export const PURGATORY_ARENA_LORE = 'Ash lies undisturbed beyond the gate. The road is still visible beneath it.';
 export const MAX_WAVE_SIZE = 6;
 export const REST_FRACTION = 0.25;
 
@@ -39,11 +138,18 @@ export const LOCATION_BOSSES = ['grandGriffon', 'holyKing', 'twinAxeKnight', 'ho
 export const AREA_BOSSES = ['tempestWyrm', 'fulgurDragonknight'] as const satisfies readonly HeroId[];
 
 export const CAMPAIGN_LENGTH = GRANDANGEL_BOSSES.length + ARCHANGEL_BOSSES.length;
+export const STORY_GRANDANGELS = [...GRANDANGEL_BOSSES, 'lightLordMori', 'grandangelSariel', 'grandangelApollyon'] as const;
+export const STORY_ARCHANGELS = ['archangelUriel', 'archangelMikhael'] as const;
+export const campaignRegionBoss = (index: number, version: ConquestVersion = CONQUEST_VERSION): HeroId =>
+  version >= STORY_POLISH_CONQUEST_VERSION && index === 7 ? 'lightLordMori'
+    : [...GRANDANGEL_BOSSES, ...ARCHANGEL_BOSSES][index] ?? ARCHANGEL_BOSSES.at(-1)!;
+export const isCampaignArchangelRegion = (index: number, version: ConquestVersion = CONQUEST_VERSION): boolean =>
+  ARCHANGEL_BOSSES.some(boss => boss === campaignRegionBoss(index, version));
 export const isLastRegion = (stop: number) => regionIndexOf(stop) === CAMPAIGN_LENGTH - 1;
 
 export type AreaSite = { name: string; map: string; flavour: string; kind: 'field' | 'depths' | 'city' | 'capital' | 'dragon' | 'secret'; dragon?: HeroId; cityBoss?: HeroId; guardianMight?: number; secretBoss?: HeroId; secretLocked?: boolean };
 type Wave = { name: string; heroIds: readonly HeroId[]; might?: number };
-export type AreaBattle = { waves: readonly Wave[]; finish: 'elite' | 'location-boss' | 'region-boss' | 'dragon-boss' | 'endless-boss' | 'secret-boss'; rooms: number; secrets: number };
+export type AreaBattle = { waves: readonly Wave[]; finish: 'elite' | 'location-boss' | 'region-boss' | 'dragon-boss' | 'endless-boss' | 'secret-boss'; rooms: number; secrets: number; villageStage?: 'approach' | 'patrol' };
 
 /** The two routes at each tier each lead to their own capital city. */
 const CAPITAL_NAMES = [
@@ -83,11 +189,12 @@ export function areaCounts(site: AreaSite) {
 
 /** A city's guardian is different from the region boss in the capital. */
 function regionBossWave(index: number, version: ConquestVersion): Wave {
-  const boss = [...GRANDANGEL_BOSSES, ...ARCHANGEL_BOSSES][index] ?? ARCHANGEL_BOSSES.at(-1)!;
+  const boss = campaignRegionBoss(index, version);
+  const polishedMori = index === 7 && version >= STORY_POLISH_CONQUEST_VERSION;
   return {
-    name: index < GRANDANGEL_BOSSES.length ? 'Region Boss' : 'Final Boss',
-    heroIds: [boss],
-    might: version >= 4 ? regionBalanceOf(index).bossMight : index < GRANDANGEL_BOSSES.length ? 0.42 + index * 0.11 : 1,
+    name: isCampaignArchangelRegion(index, version) ? 'Final Boss' : 'Region Boss',
+    heroIds: polishedMori ? [boss, 'wingedLancer', 'wingedArcher'] : [boss],
+    might: polishedMori ? 5.65 : version >= 4 ? (index === 0 && version < GILDED_BANDS_CONQUEST_VERSION ? GILDED_BOSS_MIGHT.grandangelCambiel.issued : regionBalanceOf(index).bossMight) : index < GRANDANGEL_BOSSES.length ? 0.42 + index * 0.11 : 1,
   };
 }
 
@@ -131,7 +238,7 @@ const BOSS_LOCATIONS = [
 
 // Give players a lower-pressure city guardian before the early capital gauntlet.
 const CAMPAIGN_GUARDED_CITIES = [
-  [{ ...BOSS_LOCATIONS[0][0], might: 0.59 }, { ...BOSS_LOCATIONS[0][1], might: 0.83 }],
+  [{ ...BOSS_LOCATIONS[0][0], might: 0.59 }, { ...BOSS_LOCATIONS[0][1], might: GILDED_BOSS_MIGHT.holyKing.issued }],
   [{ name: 'Frostwatch', map: 'Castle Gates', cityBoss: 'heroOfTheNorth', might: 1.34 },
     { ...BOSS_LOCATIONS[1][1], map: 'Mountain Pass', might: 0.77 }],
   [{ name: 'Veilcross', map: 'Elven Forest', cityBoss: 'elfQueen', might: 2.76 },
@@ -149,12 +256,19 @@ const CAMPAIGN_GUARDED_CITIES = [
   [{ ...BOSS_LOCATIONS[8][0], might: 3.95 }, BOSS_LOCATIONS[8][1]],
 ] as const satisfies readonly (readonly [GuardedCity, GuardedCity])[];
 
+const STORY_SIDE_GUARDIANS = new Map<string, { id: HeroId; might: number }>([
+  ['Two-Sun Keep', { id: 'archangelZeruel', might: .9 }],
+  ["Pilgrim's Crown", { id: 'grandangelSariel', might: 4.2 }],
+  ['High Vigil', { id: 'grandangelApollyon', might: 3.6 }],
+]);
+const VACANT_CITY_BOSS_SLOTS = new Set(["Griffon's Watch", 'Starvault', 'Two-Sun Keep', "Pilgrim's Crown", 'High Vigil']);
+
 /** New routes converge at the capital. Legacy runs retain the old route roll. */
 export function conquestStops(key: string, stop: number, region?: RegionChoice, version: ConquestVersion = CONQUEST_VERSION, includeSecret = false, secretCompleted = false): Stop[] {
   const index = regionIndexOf(stop);
   const dayStop = stop % STOPS_PER_REGION;
   const secret = version >= 4 && !secretCompleted && (dayStop === 3 || (includeSecret && (dayStop === 4 || dayStop === 0)))
-    ? makeSecretSite(index, includeSecret) : undefined;
+    ? makeSecretSite(index, includeSecret, version >= DAWNFIRE_PRIDE_CONQUEST_VERSION) : undefined;
   const secretStop: Stop | undefined = secret && { kind: 'horde', heroIds: [], site: secret };
   if (isChampionStop(stop)) {
     const name = CAPITAL_NAMES[index]?.[region ?? 0] ?? 'The Last Citadel';
@@ -173,9 +287,19 @@ export function conquestStops(key: string, stop: number, region?: RegionChoice, 
     const guardedCities: readonly (readonly [GuardedCity, GuardedCity])[] = version >= 4 ? CAMPAIGN_GUARDED_CITIES : BOSS_LOCATIONS;
     const bossSite = hasGuardedCity && dayStop === STOPS_PER_REGION - 1 ? guardedCities[index]?.[option] : undefined;
     if (bossSite) {
-      const { might, ...place } = bossSite;
-      return { kind: 'horde', heroIds: [], site: { ...place, kind: 'city',
-        ...(might !== undefined && { guardianMight: might }), flavour: 'A named guardian holds this location.' } };
+            const { might: issuedMight, cityBoss: scheduledBoss, ...place } = bossSite;
+      const might = version >= GILDED_BANDS_CONQUEST_VERSION && scheduledBoss === 'holyKing' && index === 0
+        ? GILDED_BOSS_MIGHT.holyKing.banded : issuedMight;
+      const polished = version >= STORY_POLISH_CONQUEST_VERSION;
+      const addedBoss = polished ? STORY_SIDE_GUARDIANS.get(place.name) : undefined;
+      const vacant = !addedBoss && ((version >= VACANT_CITY_BOSSES_CONQUEST_VERSION && VACANT_CITY_BOSS_SLOTS.has(place.name)) ||
+        (polished && place.name === 'Penitent Court'));
+      if (vacant) return { kind: 'horde', heroIds: [], site: { ...place, kind: 'city', flavour: 'The road runs through its gates.' } };
+      const cityBoss = addedBoss?.id ?? (version >= GILTGATE_GRIFFON_CONQUEST_VERSION && index === 0 && option === 0
+        ? 'grandGriffon' : scheduledBoss);
+      const guardianMight = addedBoss?.might ?? might;
+      return { kind: 'horde', heroIds: [], site: { ...place, cityBoss, kind: 'city',
+        ...(guardianMight !== undefined && { guardianMight }), flavour: 'A named guardian holds this location.' } };
     }
     const map = lateMap
       ? (option === 0 ? lateMap : extraMaps[(stop - 1) % extraMaps.length]!) : location.name;
@@ -193,11 +317,45 @@ export const isAreaApproach = (value: unknown): value is AreaApproach => value =
 export const hasAreaApproaches = (site: AreaSite) => site.kind === 'capital' || (site.kind === 'city' && !!site.cityBoss);
 export const areaApproaches = (site: AreaSite) => hasAreaApproaches(site) ? AREA_APPROACHES : [];
 
+/** Use base stats in ordinary Story waves, retaining bespoke boss finales and legacy replays. */
+export function storyWaveMight(battle: AreaBattle, wave: number, stop: number, version?: ConquestVersion): number {
+  if ((version ?? 0) >= BASE_UNIT_STATS_CONQUEST_VERSION && battle.finish !== 'endless-boss'
+      && (battle.finish === 'elite' || wave < battle.waves.length - 1)) return 1;
+  return battle.waves[wave]?.might ?? conquestMightAt(stop);
+}
+
+function tunedBossWaves(region: number, version: ConquestVersion, battles: AreaBattle[]): AreaBattle[] {
+  const tuning = tunedRegionFor(region, version);
+  if (tuning === undefined) return battles;
+  return battles.map(battle => {
+    if (battle.finish !== 'region-boss' && battle.finish !== 'location-boss' && battle.finish !== 'secret-boss' && battle.finish !== 'dragon-boss') return battle;
+    return { ...battle, waves: battle.waves.map((wave, index) => {
+      const id = wave.heroIds[0];
+      const might = id && index === battle.waves.length - 1 ? tunedBossMight(tuning, id) : undefined;
+      return might === undefined ? wave : { ...wave, might };
+    }) };
+  });
+}
+
 /** Builds a site's ordered sequence once; all its battles use the same map. */
-export function buildAreaBattles(site: AreaSite, dailyKey: string, stop: number, option: number, version: ConquestVersion = CONQUEST_VERSION, approach?: AreaApproach): AreaBattle[] {
+export function buildAreaBattles(site: AreaSite, dailyKey: string, stop: number, option: number, version: ConquestVersion = CONQUEST_VERSION, approach?: AreaApproach, playerLevel?: number): AreaBattle[] {
   const index = regionIndexOf(stop);
-  if (version >= 4 && site.kind === 'secret') return buildSecretBattles(index);
-  if (version >= 4) return buildRegionalBattles(site, dailyKey, stop, option, approach);
+  if (version >= 4 && site.kind === 'secret') return tunedBossWaves(index, version, buildSecretBattles(index, version >= DAWNFIRE_PRIDE_CONQUEST_VERSION, version < GILDED_BANDS_CONQUEST_VERSION));
+  if (version >= 4) {
+    if (version >= STORY_POLISH_CONQUEST_VERSION) return tunedBossWaves(index, version, buildShortStoryBattles(site, dailyKey, stop, option, version, approach));
+    const battles = buildRegionalBattles(site, dailyKey, stop, option, version, approach, playerLevel);
+    const opening = battles[0];
+    if (version >= LOCAL_VILLAGE_CONQUEST_VERSION && site.kind === 'field' && /village|hamlet/i.test(site.map)
+      && !site.dragon && battles.length === 1 && opening && opening.waves.length >= 2) {
+      // Make the existing groups separate encounters without adding extra waves to an early area.
+      const split = Math.max(1, Math.floor(opening.waves.length / 2));
+      return [
+        { ...opening, villageStage: 'approach', waves: opening.waves.slice(0, split) },
+        { ...opening, villageStage: 'patrol', waves: opening.waves.slice(split), rooms: 0, secrets: 0 },
+      ];
+    }
+    return battles;
+  }
   const seed = stopSeed(dailyKey, 'area:' + option + ':' + site.name, stop);
   const opening = site.kind === 'capital' ? CONQUEST_SCENARIOS.cityGarrison
     : site.kind === 'city' ? CONQUEST_SCENARIOS.gateWatch
@@ -301,21 +459,45 @@ function regionalWave(lineup: WaveLineup, index: number, seed: number, might: nu
     rng = next;
     heroIds.push(hero);
   }
+  return tunedRegionalWave(lineup.name, heroIds, might);
+}
+
+export function tunedRegionalWave(name: string, heroIds: readonly HeroId[], might: number): Wave {
   // Wider packs multiply effective HP and actions together. Keep the crowd, not the spike.
   const crowd = [1, 1, 1, .96, .86, .74, .62][heroIds.length] ?? .62;
   const heavy = heroIds.reduce((count, id) => count + Number(REGIONAL_HEAVY_UNITS.has(id)), 0);
   const composition = heroIds.includes('dwarfCannon') || heroIds.includes('apollyonSeraph') ? .73
     : heavy > 1 ? .78 : heavy === 1 ? .91 : 1;
-  return { name: lineup.name, heroIds, might: Math.round(might * crowd * composition * 1000) / 1000 };
+  return { name, heroIds, might: Math.round(might * crowd * composition * 1000) / 1000 };
+}
+
+/** A side route contains one real scenario from its region's existing unit roster. */
+export function buildBranchSkirmish(seed: number, stop: number, branch: number, tactics = false, cache = false): AreaBattle {
+  const index = regionIndexOf(stop);
+  const lateCache = tactics && cache && stop > 2 && (stop - 1) % STOPS_PER_REGION >= Math.floor(STOPS_PER_REGION / 2);
+  const count = lateCache ? 3 : 2;
+  const pool = REGIONAL_LINEUPS.filter(lineup => lineup.roles.length === count);
+  const lineup = pool[(nextInt(seed, pool.length)[0] + branch) % pool.length]!;
+  const authored = nextInt(seed + branch, 2)[0] ? pickRegionalScenario(index, seed + branch, lateCache ? 'standard' : 'skirmish', tactics) : undefined;
+  const power = regionBalanceOf(index).scale * (lateCache ? .34 : .3);
+  if (tactics && authored) return { finish: 'elite', rooms: 0, secrets: 0, waves: [tunedRegionalWave('Skirmish', authored.heroIds, power)] };
+  const procedural = regionalWave(lineup, index, seed + branch, power);
+  return { finish: 'elite', rooms: 0, secrets: 0,
+    waves: [{ ...procedural, ...(authored && { heroIds: authored.heroIds }), name: 'Skirmish' }] };
 }
 
 /** V4 uses local lineups, retains one-way approaches, and preserves legacy plans above. */
-function buildRegionalBattles(site: AreaSite, dailyKey: string, stop: number, option: number, approach?: AreaApproach): AreaBattle[] {
+function buildRegionalBattles(site: AreaSite, dailyKey: string, stop: number, option: number, version: ConquestVersion, approach?: AreaApproach, playerLevel?: number): AreaBattle[] {
   const index = regionIndexOf(stop);
-  const { scale } = regionBalanceOf(index);
+  const { scale, arrival, challenge } = regionBalanceOf(index);
   const step = (stop - 1) % STOPS_PER_REGION;
   const warmup = stop <= 2;
   const progress = 0.4 + (0.6 * step) / (STOPS_PER_REGION - 1);
+  const expectedLevel = arrival + Math.round((challenge - arrival) * step / (STOPS_PER_REGION - 1));
+  // Keep historical formations for replay, but no longer adapt new runs to player level.
+  const levelGap = version >= BASE_UNIT_STATS_CONQUEST_VERSION || playerLevel === undefined ? 0 : playerLevel - expectedLevel;
+  const tactics = version >= LOCAL_TACTICS_CONQUEST_VERSION && !warmup
+    && !site.cityBoss && !site.dragon && ['field', 'depths', 'city'].includes(site.kind);
   return LAYOUTS[site.kind].map((layout, battle) => {
     const seed = stopSeed(dailyKey, 'regional:' + option + ':' + site.name + ':' + battle, stop);
     if (battle === 0 && approach !== undefined && hasAreaApproaches(site)) {
@@ -325,16 +507,49 @@ function buildRegionalBattles(site: AreaSite, dailyKey: string, stop: number, op
     const cityBoss = site.kind === 'city' && battle === 1 ? site.cityBoss : undefined;
     const regionBoss = site.kind === 'capital' && battle === 1;
     const target = site.dragon || regionBoss ? BATTLE_WAVES.grand
-      : site.kind === 'capital' || cityBoss ? BATTLE_WAVES.regimental : BATTLE_WAVES.skirmish;
+      : site.kind === 'capital' || cityBoss ? BATTLE_WAVES.regimental
+      : version >= MAP_VISITS_CONQUEST_VERSION
+        ? Math.max(/village|hamlet/i.test(site.map) ? 2 : 1,
+          storyFightWaves(seed, site.kind === 'depths' && battle > 0 && index > 0 ? 'long'
+            : (site.kind === 'depths' && battle > 0) || site.kind === 'city' ? 'medium' : 'short', warmup))
+        : BATTLE_WAVES.skirmish;
     const pool = warmup ? EARLY_LINEUPS : REGIONAL_LINEUPS;
     const opening = warmup ? EARLY_LINEUPS[0]! : REGIONAL_LINEUPS[(site.kind === 'capital' ? 10 : site.kind === 'city' ? 0 : site.kind === 'depths' ? 5 : 2)]!;
     const [rotated] = pickDistinct(seed, pool.filter(row => row !== opening), pool.length - 1);
+    const usedPresets = new Set<string>();
     const waves = Array.from({ length: target - 1 }, (_, i) => {
       const lineup = i === 0 ? opening : rotated[(i - 1) % rotated.length]!;
-      const intensity = warmup ? 0.83 + i * 0.08 : 0.67 + 0.30 * i / (target - 2);
-      return regionalWave(lineup, index, seed + i + 1, scale * progress * intensity * (index === 2 ? .86 : 1));
+      const intensity = warmup ? 0.83 + i * 0.08 : 0.67 + 0.30 * i / Math.max(1, target - 2);
+      const waveSeed = seed + i + 1;
+      const power = scale * progress * intensity * (index === 2 ? .86 : 1);
+      if (tactics && i > 0) {
+        // A harder wave changes the formation, not the raw stats. Cap early or under-level waves
+        // and save the extra attacker for the last reinforcement of stronger runs.
+        const veteran = i === target - 2 && levelGap >= 4;
+        const headcount = veteran ? 4 : Math.min(i === 1 || levelGap <= -4 ? 3 : 4, lineup.roles.length);
+        const tier = headcount <= 2 ? 'skirmish' : headcount === 3 ? 'standard' : 'elite';
+        const budget = power * (levelGap <= -4 ? .93 : 1);
+        if (headcount >= 2 && nextInt(waveSeed + 52791, 100)[0] < 45) {
+          const preset = pickRegionalScenario(index, waveSeed, tier, true, usedPresets);
+          if (preset) {
+            usedPresets.add(preset.id);
+            return tunedRegionalWave(lineup.name, preset.heroIds, budget);
+          }
+        }
+        const alternatives = REGIONAL_LINEUPS.filter(candidate => candidate.roles.length === headcount);
+        const adjusted = headcount === lineup.roles.length ? lineup
+          : { ...lineup, roles: pickOne(waveSeed, alternatives)[0].roles };
+        return regionalWave(adjusted, index, waveSeed, budget);
+      }
+      const ordinary = !site.cityBoss && !site.dragon && ['field', 'depths', 'city'].includes(site.kind);
+      // Keep the original arrival wave, and mix authored squads into later ordinary waves on new local runs.
+      if (version >= LOCAL_ROUTE_CONQUEST_VERSION && ordinary && i > 0 && lineup.roles.length >= 2 && nextInt(waveSeed + 52791, 100)[0] < 45) {
+        const preset = pickRegionalScenario(index, waveSeed, lineup.roles.length <= 2 ? 'skirmish' : lineup.roles.length === 3 ? 'standard' : 'elite');
+        if (preset) return tunedRegionalWave(lineup.name, preset.heroIds, power);
+      }
+      return regionalWave(lineup, index, waveSeed, power);
     });
-    const finale = regionBoss ? regionBossWave(index, 4)
+    const finale = regionBoss ? regionBossWave(index, version)
       : cityBoss ? {
         name: 'City Boss',
         heroIds: cityBoss === 'lightLordMori' ? [cityBoss, 'paladin', 'hornedSentinel'] : [cityBoss],
@@ -348,36 +563,80 @@ function buildRegionalBattles(site: AreaSite, dailyKey: string, stop: number, op
   });
 }
 
-export type RoomEvent = { title: string; detail: string; heal?: number; reward?: 'horde' | 'elite'; secret?: true; greed?: true };
+/** Short, individually rewarded Story battles replace long reinforcement strings for new runs. */
+function buildShortStoryBattles(site: AreaSite, dailyKey: string, stop: number, option: number, version: ConquestVersion, approach?: AreaApproach): AreaBattle[] {
+  const region = regionIndexOf(stop);
+  const step = (stop - 1) % STOPS_PER_REGION;
+  const { scale } = regionBalanceOf(region);
+  const power = scale * (.55 + .35 * step / (STOPS_PER_REGION - 1));
+  const village = site.kind === 'field' && /village|hamlet/i.test(site.map);
+  const original = LAYOUTS[site.kind];
+  const extra = site.kind === 'field' && (village || stop > 2);
+  const layouts = extra ? [original[0]!, { rooms: 0, secrets: 0 }] : original;
+  const used = new Set<string>();
+  return layouts.map((layout, index): AreaBattle => {
+    if (site.kind === 'capital' && index === layouts.length - 1)
+      return { ...layout, finish: 'region-boss', waves: [regionBossWave(region, version)] };
+    if (site.cityBoss && index === layouts.length - 1) return { ...layout, finish: 'location-boss', waves: [{
+      name: 'City Boss', heroIds: site.cityBoss === 'lightLordMori' ? [site.cityBoss, 'paladin', 'hornedSentinel'] : [site.cityBoss],
+      might: site.guardianMight ?? scale * .9,
+    }] };
+    if (site.dragon) return { ...layout, finish: 'dragon-boss', waves: [{ name: 'Area Boss', heroIds: [site.dragon], might: scale }] };
+    const seed = stopSeed(dailyKey, 'short-story:' + site.name + ':' + option + ':' + index, stop);
+    if (index === 0 && approach !== undefined && hasAreaApproaches(site))
+      return { ...layout, finish: 'elite', waves: [regionalWave(REGIONAL_LINEUPS[approach + 1]!, region, seed, power * .75)] };
+    const tier = stop <= 2 || (index === 0 && site.kind === 'field') ? 'skirmish'
+      : (site.kind === 'capital' || (site.kind === 'depths' && index > 0 && step >= 2)) ? 'elite' : 'standard';
+    const preset = pickRegionalScenario(region, seed, tier, true, used);
+    if (preset) used.add(preset.id);
+    const wave = preset ? tunedRegionalWave(preset.name, preset.heroIds, power)
+      : regionalWave(REGIONAL_LINEUPS[index + 1]!, region, seed, power);
+    // Later depths may have one reinforcement; outdoor patrols and bosses stay single-wave.
+    const follow = site.kind === 'depths' && index > 0 && region > 0 && nextInt(seed + 131, 100)[0] < 40
+      ? pickRegionalScenario(region, seed + 193, 'standard', true, used) : undefined;
+    if (follow) used.add(follow.id);
+    return { ...layout, finish: 'elite', waves: [wave, ...(follow ? [tunedRegionalWave(follow.name, follow.heroIds, power)] : [])],
+      ...(village && { villageStage: index === 0 ? 'approach' : 'patrol' }), };
+  });
+}
 
-const ROOM_EVENTS: readonly RoomEvent[] = [
+export type RoomEvent = { title: string; detail: string; heal?: number; reward?: 'horde' | 'elite'; fixedCard?: CardId; scene?: 'frostbound-benny' | 'benny-in-the-well' | 'hollow-watch' | 'little-match-girl'; secret?: true; greed?: true; vaultKey?: true };
+
+export const ROOM_EVENTS: readonly RoomEvent[] = [
   { title: 'Abandoned Infirmary', detail: 'A sealed flask survived the looting.', heal: 0.12 },
-  { title: 'Quartermaster’s Cache', detail: 'Someone left a card inside a false-bottom crate.', reward: 'horde' },
+  { title: 'Quartermaster’s Cache', detail: 'The bottom of an old crate sounds hollow.', reward: 'horde' },
   { title: 'Cold Hearth', detail: 'The last occupants left in a hurry. Nothing remains but ash.' },
-  { title: 'Forgotten Shrine', detail: 'The candles are still warm. There is enough balm for your wounds.', heal: 0.08 },
+  { title: 'Forgotten Shrine', detail: 'The candles are still warm, though no one is here.', heal: 0.08 },
   { title: 'Marked Door', detail: 'Six names have been scratched away. A seventh was never written.' },
 ];
 
-const SECRETS: readonly RoomEvent[] = [
-  { title: 'Hidden Reliquary', detail: 'A loose stone conceals a sealed card.', reward: 'elite', secret: true },
+export const ROOM_SECRET_EVENTS: readonly RoomEvent[] = [
+  { title: 'Hidden Reliquary', detail: 'A loose stone shifts beneath your fingers.', reward: 'elite', secret: true },
   { title: 'The Buried Spring', detail: 'The water beneath the floor is still warm.', heal: 0.25, secret: true },
 ];
 
-const VILLAGE_EVENTS: readonly RoomEvent[] = [
-  { title: 'Wayside Inn', detail: 'The innkeeper left a tonic beside the cold hearth.', heal: 0.08 },
-  { title: 'Blacksmith', detail: 'A card lies hidden beneath the forge bellows.', reward: 'horde' },
+export const VILLAGE_EVENTS: readonly RoomEvent[] = [
+  { title: 'Wayside Inn', detail: 'A kettle ticks softly beside the cold hearth.', heal: 0.08 },
+  { title: 'Blacksmith', detail: 'Something catches the light beneath the forge bellows.', reward: 'horde' },
   { title: 'Village Shrine', detail: 'Every candle bears the same name. Someone has scratched it off the altar.' },
 ];
 
 /** The daily seed fixes room outcomes; revisiting or reloading cannot reroll them. */
-export function areaRoomEvent(dailyKey: string, stop: number, site: AreaSite, battle: number, layout: AreaBattle, room: number, allowGreed: boolean, village = false): RoomEvent {
+// --- GREED DOOR ODDS ---
+/** Percent chance an ordinary room holds Greed's door; v78 runs make it a rare find. */
+const GREED_DOOR_PERCENT = 9;
+const RARE_GREED_DOOR_PERCENT = 3;
+export const greedDoorPercent = (version?: number) =>
+  (version ?? 0) >= GREED_TOLL_CONQUEST_VERSION ? RARE_GREED_DOOR_PERCENT : GREED_DOOR_PERCENT;
+
+export function areaRoomEvent(dailyKey: string, stop: number, site: AreaSite, battle: number, layout: AreaBattle, room: number, allowGreed: boolean, village = false, version?: number): RoomEvent {
   const building = village ? VILLAGE_EVENTS[room] : undefined;
   if (building) return building;
   const seed = stopSeed(dailyKey, 'room:' + site.name + ':' + battle, stop);
   const [secretStart] = nextInt(seed, layout.rooms);
   const roomSeed = stopSeed(dailyKey, 'room-event:' + site.name + ':' + battle + ':' + room, stop);
-  if ((room - secretStart + layout.rooms) % layout.rooms < layout.secrets) return pickOne(roomSeed, SECRETS)[0];
-  if (allowGreed && stop >= 3 && nextInt(roomSeed, 100)[0] < 9) {
+  if ((room - secretStart + layout.rooms) % layout.rooms < layout.secrets) return pickOne(roomSeed, ROOM_SECRET_EVENTS)[0];
+  if (allowGreed && stop >= 3 && nextInt(roomSeed, 100)[0] < greedDoorPercent(version)) {
     return { title: 'A door into gold', detail: 'Greed waits on the other side.', greed: true };
   }
   return ROOM_EVENTS[nextInt(roomSeed, ROOM_EVENTS.length)[0]]!;

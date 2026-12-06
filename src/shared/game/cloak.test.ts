@@ -65,7 +65,7 @@ void test('The player stays cloaked through movement and a guard card, then reve
   const moved = move(guarded, 'backStep');
   assert.notEqual(moved, guarded);
   assert.equal(moved.player.statuses.cloak, 2);
-  const attacked = playCard(withCard(moved, 'arcaneBolt'), 0, moved.heroes[0]!.uid);
+  const attacked = playCard(withCard(moved, 'manaDart'), 0, moved.heroes[0]!.uid);
   assert.equal(attacked.player.statuses.cloak, 0);
   const afterOne = endTurn(hidden);
   assert.equal(afterOne.player.hp, hidden.player.hp);

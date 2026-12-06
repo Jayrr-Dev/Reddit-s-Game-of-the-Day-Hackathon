@@ -12,12 +12,15 @@ import { useEffect, useRef, useState } from 'react';
 import { DECKSET_SCALING_RANK, scoreDecksetCard, scoreDecksetScaling } from '../../../../shared/balance/decksetCostCurve';
 import { useIsAdmin } from '../../../lib/adminRole';
 import { getCard, type CardId } from '../../../../shared/game/cards';
-import { usesOf, usesSpentOn } from '../../../../shared/game/uses';
-import type { Combatant, UsesSpent } from '../../../../shared/game/types';
+import { usesSpentOn } from '../../../../shared/game/uses';
+import { usesForCard } from '../../../../shared/game/describe';
+import type { CardRarity, Combatant, UsesSpent } from '../../../../shared/game/types';
 import { TabBar } from '../../ui/TabBar';
 import { DecksetPowerGraph } from './DecksetPowerGraph';
 import { CardView } from '../CardView';
+import { RARITY_GEM, RARITY_LABEL, rarityNameColor } from '../../../content/visuals';
 import { SCROLL_FADE_STYLE } from '../../../lib/scrollFade';
+import { LegendaryText } from '../../ui/LegendaryText';
 
 // --- TYPES ---
 export type PileId = 'draw' | 'discard' | 'removed';
@@ -26,11 +29,16 @@ export type CardBrowserView = PileId | 'deck';
 
 export type PileDialogProps = {
   titleOverride?: string;
+  /** Replaces the default note under the title. */
+  noteOverride?: string | undefined;
   /** Request admin power labels when viewing a named Training deckset. */
   showCardPower?: boolean | undefined;
   /** Optional curated playable version of a catalog. */
   battleCards?: readonly CardId[] | undefined;
+  groupByRarity?: boolean | undefined;
+  preserveOrder?: boolean | undefined;
   focusCloseOnOpen?: boolean;
+  compact?: boolean;
   pile: CardBrowserView;
   /** The pile's cards, top of the pile last (engine order). */
   cards: readonly CardId[];
@@ -54,6 +62,8 @@ const PILE_TEXT: Record<CardBrowserView, { title: string; note: string }> = {
   },
 };
 
+const RARITIES: readonly CardRarity[] = ['legendary', 'epic', 'rare', 'uncommon', 'common', 'basic'];
+
 // --- HELPERS ---
 /** The order a pile is shown in: draw by name, the others newest first. */
 const shownOrder = (pile: CardBrowserView, cards: readonly CardId[]): CardId[] =>
@@ -64,7 +74,7 @@ const shownOrder = (pile: CardBrowserView, cards: readonly CardId[]): CardId[] =
 // --- COMPONENT ---
 /** Compares estimated benefits with actual play costs in damage points. */
 const CardPowerLabel = ({ cardId }: { cardId: CardId }) => {
-  const { benefit, benefitParts, cost, costParts, delta, percent, verdict, supportRange, wait } = scoreDecksetCard(cardId);
+  const { benefit, benefitParts, cost, costParts, delta, percent, verdict, supportRange, wait, backlineChance } = scoreDecksetCard(cardId);
   const scaling = scoreDecksetScaling(cardId);
   const scalingGain = Math.round((scaling.benefit - benefit) * 10) / 10;
   const direction = verdict === 'on curve' ? 'on curve' : verdict === 'too strong' ? 'above curve' : 'below curve';
@@ -74,10 +84,11 @@ const CardPowerLabel = ({ cardId }: { cardId: CardId }) => {
     : '';
   const waitNote = wait ? ' Wait ' + wait.turns + ': Energy is paid upfront; the delayed effect is valued at ' +
     wait.payoffPercent + '% of its immediate payoff. This is a timing estimate.' : '';
+  const backlineNote = backlineChance === null ? '' : ' Backline-only estimate assumes ' + backlineChance + '% target availability and no additional targets behind the Backline.';
   const detail = 'Benefit: ' + (explain(benefitParts) || 'none') + '. Play cost: ' + explain(costParts) + '.' + (supportRange
     ? ' Benefit by situation: ' + supportRange.quiet + ' point(s) when safe; ' +
       supportRange.pressured + ' when pressured. Reference assumes 10 missing HP, 15 incoming damage and a 50% chance Cleanse is useful.'
-    : '') + chargeNote + waitNote + ' Scaling uses rank ' + DECKSET_SCALING_RANK + ' in each trait: ' + (explain(scaling.benefitParts) || 'none') + '. No temporary buffs or combos.';
+    : '') + chargeNote + waitNote + backlineNote + ' Scaling uses rank ' + DECKSET_SCALING_RANK + ' in each trait: ' + (explain(scaling.benefitParts) || 'none') + '. No temporary buffs or combos.';
   return (
     <span className="pile-card-power" title={detail}>
       <strong>Power {benefit} / {cost}</strong>
@@ -95,8 +106,12 @@ export const PileDialog = ({
   battleCards,
   attacker,
   titleOverride,
+  noteOverride,
+  preserveOrder,
   showCardPower = false,
+  groupByRarity = false,
   focusCloseOnOpen = false,
+  compact = false,
   killsThisTurn,
   usesSpent,
   followUpReady,
@@ -108,8 +123,9 @@ export const PileDialog = ({
   const [powerView, setPowerView] = useState<'cards' | 'graph'>('cards');
   const showGraph = showPower && powerView === 'graph';
   const shown = battleCards && view === 'build' ? battleCards : cards;
-  const entries = shownOrder(pile, shown);
-  const { note } = PILE_TEXT[pile];
+  const entries = preserveOrder ? shown : shownOrder(pile, shown);
+  const grouped = groupByRarity && pile === 'deck';
+  const note = noteOverride ?? (preserveOrder ? 'Recent reworks first, then new cards.' : PILE_TEXT[pile].note);
   const title = titleOverride ?? PILE_TEXT[pile].title;
   const scrollStart = useRef<{ y: number; top: number } | null>(null);
 
@@ -120,7 +136,20 @@ export const PileDialog = ({
     if (inspected) backButton.current?.focus();
     else opener.current?.focus({ preventScroll: true });
   }, [inspected]);
-  const spentFor = (id: CardId) => pile === 'removed' ? (usesOf(id) ?? 1) - 1 : usesSpentOn(usesSpent, id);
+  const spentFor = (id: CardId) => pile === 'removed' ? usesForCard(id, attacker) ?? 0 : usesSpentOn(usesSpent, id);
+  const renderCards = (list: readonly CardId[]) => (
+    <div className="pile-dialog-cards">
+      {list.map((cardId, index) => {
+        const key = cardId + '-' + index;
+        const card = <CardView key={key} cardId={cardId} usesSpent={spentFor(cardId)}
+          onClick={() => { opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; setInspected(cardId); }}
+          {...{ attacker, killsThisTurn, followUpReady }} size="offer" />;
+        return showPower ? (
+          <div key={key} className="pile-card-with-power">{card}<CardPowerLabel cardId={cardId} /></div>
+        ) : card;
+      })}
+    </div>
+  );
 
   // ESC CLOSES
   useEffect(() => {
@@ -142,6 +171,7 @@ export const PileDialog = ({
         role="dialog"
         inert={inspected !== null}
         aria-modal="true"
+        data-compact={compact || undefined}
         aria-label={title}
         className="pile-dialog flex max-h-full w-full flex-col rounded-lg bg-surface ring-1 ring-edge shadow-[0_10px_30px_rgb(0_0_0/0.6)]"
         onClick={(event) => event.stopPropagation()}
@@ -157,7 +187,7 @@ export const PileDialog = ({
         </header>
         <div
           className="pile-dialog-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y"
-          style={SCROLL_FADE_STYLE}
+          style={grouped && !showGraph ? undefined : SCROLL_FADE_STYLE}
           onPointerDown={(event) => {
             if (event.pointerType === 'mouse' && event.button === 0)
               scrollStart.current = { y: event.clientY, top: event.currentTarget.scrollTop };
@@ -178,29 +208,20 @@ export const PileDialog = ({
             <p className="py-6 text-center text-sm text-ink-muted">
               No cards here.
             </p>
-          ) : showGraph ? <DecksetPowerGraph cards={shown} /> : (
-            <div className="pile-dialog-cards">
-              {entries.map((cardId, index) => {
-                const key = `${cardId}-${index}`;
-                const card = (
-                  <CardView
-                    key={key}
-                    cardId={cardId}
-                    usesSpent={spentFor(cardId)}
-                    onClick={() => { opener.current = document.activeElement as HTMLElement; setInspected(cardId); }}
-                    {...{ attacker, killsThisTurn, followUpReady }}
-                    size="offer"
-                  />
-                );
-                return showPower ? (
-                  <div key={key} className="pile-card-with-power">
-                    {card}
-                    <CardPowerLabel cardId={cardId} />
-                  </div>
-                ) : card;
-              })}
-            </div>
-          )}
+          ) : showGraph ? <DecksetPowerGraph cards={shown} /> : grouped ? (
+            RARITIES.map(rarity => {
+              const list = entries.filter(id => getCard(id).rarity === rarity);
+              if (!list.length) return null;
+              const gem = RARITY_GEM[rarity];
+              return <section key={rarity} className="pile-rarity-group" data-pile-rarity={rarity}>
+                <h3 className="pile-rarity-heading" style={{ color: rarityNameColor(rarity) }}>
+                  {gem && <span className={'pile-rarity-gem ' + gem} aria-hidden="true" />}
+                  <LegendaryText text={RARITY_LABEL[rarity]} /> <span className="text-ink-muted">{list.length}</span>
+                </h3>
+                {renderCards(list)}
+              </section>;
+            })
+          ) : renderCards(entries)}
         </div>
         <button
           type="button"
@@ -216,7 +237,7 @@ export const PileDialog = ({
           className="pile-inspector absolute inset-0 flex flex-col items-center justify-center gap-4 overflow-auto bg-black/90 p-4"
           onClick={event => { event.stopPropagation(); setInspected(null); }}>
           <div className="pile-inspector-card" onClick={event => event.stopPropagation()}>
-            <CardView cardId={inspected} size="offer" usesSpent={spentFor(inspected)}
+            <CardView cardId={inspected} isPreview size="offer" usesSpent={spentFor(inspected)}
               attacker={attacker} killsThisTurn={killsThisTurn} followUpReady={followUpReady} />
           </div>
           <button ref={backButton} type="button" className="rounded-full bg-surface-raised px-5 py-2 text-sm font-bold text-ink ring-1 ring-edge">

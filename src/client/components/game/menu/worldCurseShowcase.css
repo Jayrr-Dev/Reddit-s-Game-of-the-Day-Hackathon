@@ -1,0 +1,16 @@
+[data-curse-family="Conquest"] { --curse-rim:#e8bb63; --curse-stamp:#ffe6a3; --curse-wax-light:#98623c; --curse-wax-dark:#291923; --curse-glow:#d6a34d85; }
+[data-curse-family="War"] { --curse-rim:#dc6368; --curse-stamp:#ffb2a0; --curse-wax-light:#9c3947; --curse-wax-dark:#361a2c; --curse-glow:#e058608c; }
+[data-curse-family="Famine"] { --curse-rim:#aab76d; --curse-stamp:#ecdf98; --curse-wax-light:#6e7744; --curse-wax-dark:#2b2921; --curse-glow:#b3bb5f79; }
+[data-curse-family="Death"] { --curse-rim:#a58ada; --curse-stamp:#e0cbff; --curse-wax-light:#615178; --curse-wax-dark:#211a38; --curse-glow:#9b7dde8c; }
+.world-curse-showcase { display:grid; gap:1rem; }
+.world-curse-note { font-size:.8rem; color:var(--color-ink-muted); margin:0; }
+.world-curse-family { display:flex; align-items:center; gap:.55rem; padding-block:.15rem .4rem; }
+.world-curse-family h3 { margin:0; color:var(--curse-rim); font:750 1.12rem var(--font-display); }
+.world-curse-count { display:flex; gap:.35em; font-weight:800; font-size:.78rem; }
+.world-curse-count > :first-child { color:#d7f1c2; }
+.world-curse-count > :last-child { color:#ffbcb2; }
+.world-curse-grid button { min-height:7.65rem; }
+.world-curse-grid .world-curse-seal { width:4.65rem; max-width:100%; }
+.shop-mystery-reward > .curse-ink-seal { width:6.2rem; margin:.18rem auto .45rem; }
+.world-curse-inspect .world-curse-seal { width:min(9rem, 29svh); }
+.world-curse-effects { padding:0; margin:.15rem 0 0; list-style:none; }

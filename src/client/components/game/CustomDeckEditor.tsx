@@ -15,6 +15,7 @@ import {
   stackDeck,
   type AddCardBlocker,
 } from '../../../shared/game/deckBuilder';
+import { isCardDisabled } from '../../../shared/game/cardAvailability';
 import { KEYWORD_INFO } from '../../../shared/game/describe';
 import {
   CUSTOM_DECK_LIMIT,
@@ -247,7 +248,7 @@ export const CustomDeckEditor = ({ initial, isCardAllowed, onSave, onClose }: Ed
   };
   /** Adds one copy, or explains in the footer why it can't. */
   const add = (id: CardId) => {
-    if (!isCardAllowed(id)) return; // Locked cards are preview only.
+    if (isCardDisabled(id) || !isCardAllowed(id)) return; // Locked cards are preview only.
     setNotice(blockedNoteOf(id) ?? null);
     setCards((previous) => addCardToDeck(previous, id));
   };
@@ -320,7 +321,9 @@ export const CustomDeckEditor = ({ initial, isCardAllowed, onSave, onClose }: Ed
               <div key={group.type} className="cde-group">
                 <h3>{CARD_LOOK[group.type].typeName}</h3>
                 <div className="cde-grid">
-                  {group.cards.map((id) => (
+                  {group.cards.map((id) => isCardDisabled(id) ? (
+                    <div className="cde-tile" key={id}><CardView cardId={id} size="offer" isPreview /></div>
+                  ) : (
                     <LockedPreview key={id} isLocked={!isCardAllowed(id)} hint={CARD_UNLOCK_HINT}>
                       <DeckCardTile
                         id={id}

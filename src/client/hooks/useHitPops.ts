@@ -13,6 +13,7 @@ import type { Cue } from '../content/bossMoveCues';
 // Pops clear themselves after HIT_POP_MS.
 // ===================================================================
 
+import { pillarStrikeOf, type LightPillarMode } from '../lib/lightPillar';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { didTakeCriticalHit } from '../../shared/game/combatant';
 import { newBlastTargets, type FieldExplosion } from '../../shared/game/fieldObjects';
@@ -66,6 +67,7 @@ export type PopKind =
   | 'shockBurst'
   /** Bleed opened on a hit taken: its damage as its own number. */
   | 'bleedBite'
+  | 'hpPayment'
   | 'frostShatter'
   /** A shot Out of Range missed: "Miss" floats up, nothing is drawn. */
   | 'miss'
@@ -108,6 +110,8 @@ export type Hit = {
   /** True if the attack's critical roll succeeded. */
   isCritical?: boolean;
   grazes?: number;
+  /** Hold the number this long after the hit (a light pillar's laser must land first). */
+  revealDelayMs?: number;
   /** Share of max HP actually lost to a hit on the player. */
   hpLossFraction?: number;
   /** For a hit: damage the target's Armor soaked (its armor icon). */
@@ -133,10 +137,12 @@ export type HitPop = PlayerHitPop & {
   fireStyle?: 'meteor' | 'burst' | 'ground';
   fireStacks?: number;
   compactFire?: boolean;
+  /** Fireball's landing adds the exploding barrel's blast. */
+  barrelBlast?: boolean;
 };
 
 /** What we remember about a hero between looks. */
-type CardPopFx = { burnOnlyFire?: boolean; areaFire?: boolean; compactFire?: boolean; meteorPoints?: ReadonlyMap<number, Point> | undefined; amplifiesShock?: boolean };
+type CardPopFx = { lightPillar?: LightPillarMode | undefined; channelHeat?: number | undefined; centralFire?: boolean; burnOnlyFire?: boolean; areaFire?: boolean; compactFire?: boolean; barrelBlast?: boolean; meteorPoints?: ReadonlyMap<number, Point> | undefined; amplifiesShock?: boolean };
 
 type HeroLook = {
   hp: number;
@@ -171,8 +177,8 @@ type HeroLook = {
 };
 
 // --- CONSTANTS ---
-/** How long a damage number stays on screen (matches --animate-hit-pop). */
-const HIT_POP_MS = 700;
+/** How long a damage number stays on screen (matches --animate-hit-pop; Sam asked for a longer linger). */
+const HIT_POP_MS = 1200;
 const POP_CLUSTER_MS = 240;
 export const POP_LABEL_STEP_MS = 40;
 export const POP_LABEL_MAX_DELAY_MS = 120;
@@ -338,7 +344,7 @@ const debuffLookOf = (unit: Combatant): DebuffLook => ({
  * Pops whose damage the engine lands inside a hit but which show as
  * their own number (in their status colour): taken out of the hit.
  */
-const SPLIT_POPS: ReadonlySet<PopKind> = new Set(['shockBurst', 'bleedBite', 'frostShatter']);
+const SPLIT_POPS: ReadonlySet<PopKind> = new Set(['shockBurst', 'bleedBite', 'frostShatter', 'hpPayment']);
 
 /** True for a pop that shows damage split out of a hit (see SPLIT_POPS). */
 const isSplitPop = (pop: Hit): boolean => SPLIT_POPS.has(pop.kind) || (pop.kind === 'hit' && pop.tick !== undefined);
@@ -349,7 +355,8 @@ const isSplitPop = (pop: Hit): boolean => SPLIT_POPS.has(pop.kind) || (pop.kind 
  */
 const debuffsBetween = (before: DebuffLook, after: DebuffLook): Hit[] => {
   const poisonDamage = after.poisonDamageTaken - before.poisonDamageTaken;
-  const laid: Hit[] = DEBUFFS.filter(kind => kind !== 'poison' || poisonDamage <= 0).map((kind) => ({
+  const laid: Hit[] = DEBUFFS.filter(kind => (kind !== 'poison' || poisonDamage <= 0) &&
+    (kind !== 'hex' || before.hex === 0)).map((kind) => ({
     kind,
     amount: after[kind] - before[kind],
     blocked: 0,
@@ -571,7 +578,7 @@ const heroPopsSince = (
       ? document.querySelector(`[data-hero-uid="${uid}"] [data-hero-visual-box]`)?.getBoundingClientRect()
       : undefined;
     const debrisPoint = body ? { x: body.left + body.width / 2, y: body.bottom } : undefined;
-    const isFireCast = !isHeroTurn && source === 'magic' && element === 'fire';
+    const isFireCast = !isHeroTurn && source === 'magic' && element === 'fire' && !cardFx?.centralFire;
     const isMeteor = isFireCast && !!cardFx?.areaFire;
     const burnApplied = now.burn > old.burn;
     const contact = isFireCast
@@ -590,11 +597,24 @@ const heroPopsSince = (
         uid,
         ...(healthOutcomeOf(pop) && { healthPoint: healthPointOf(uid) ?? point }),
         point: pop.kind === 'shock' || pop.kind === 'shockBurst' || pop.kind === 'disrupt' ? afflictionPointOf(uid) ?? point : point,
-        ...(pop === fireHit && firePoint && { firePoint, fireStacks, fireStyle, compactFire: isMeteor && !!cardFx?.compactFire }),
+        ...(pop === fireHit && firePoint && { firePoint, fireStacks, fireStyle, compactFire: isMeteor && !!cardFx?.compactFire, barrelBlast: isMeteor && !!cardFx?.barrelBlast }),
         ...(pop === hit && debrisPoint && { debrisPoint }),
       })
     );
   });
+
+// --- LIGHT PILLAR REVEAL ---
+/** A Magic damage hit (not a status tick): the hits a light pillar answers. */
+export const isPillarSpellHit = (pop: Pick<Hit, 'kind' | 'tick' | 'source'>) => pop.kind === 'hit' && !pop.tick && pop.source === 'magic';
+
+/** Holds each pillar spell hit's number until its laser lands, target by target in hit order. */
+const withPillarReveal = <T extends Hit & { uid: number }>(hits: T[], cardFx: CardPopFx | undefined): T[] => {
+  const mode = cardFx?.lightPillar;
+  if (!mode) return hits;
+  const order = [...new Set(hits.filter(isPillarSpellHit).map(hit => hit.uid))];
+  return hits.map(hit => isPillarSpellHit(hit)
+    ? { ...hit, revealDelayMs: pillarStrikeOf(order.indexOf(hit.uid), mode, cardFx.channelHeat) } : hit);
+};
 
 // --- SHARED HOOK ---
 /**
@@ -633,7 +653,7 @@ const usePopQueue = <T extends Hit & { uid?: number }>(history: HitHistory) => {
       window.setTimeout(
         () =>
           setPops((current) => current.filter((pop) => !ids.includes(pop.id))),
-        HIT_POP_MS + POP_LABEL_MAX_DELAY_MS
+        HIT_POP_MS + POP_LABEL_MAX_DELAY_MS + Math.max(0, ...fresh.map(pop => pop.revealDelayMs ?? 0))
       );
     },
     [history]
@@ -700,7 +720,7 @@ export const useHitPops = (
           ? { ...pop, source: 'utility', edge: undefined, element: undefined } : pop);
     lastLookRef.current = lookAt(heroes, lastLookRef.current);
     lastTurnRef.current = turn;
-    if (hits.length > 0) add(hits);
+    if (hits.length > 0) add(isHeroTurn ? hits : withPillarReveal(hits, cardFx));
   }, [heroes, turn, isHeroTurn, cardType, element, edge, strikeIndex, fallen, knockbackImpact, cardFx, fieldExplosions, add]);
 
   return pops;
@@ -714,7 +734,8 @@ export const useHitPops = (
 const villainGainsBetween = (before: Combatant, after: Combatant): Hit[] => {
   const buffs = VILLAIN_GAINS.map((kind) => ({
     kind,
-    amount: kind === 'protection' && after.statuses[kind] > before.statuses[kind]
+    amount: kind === 'protection' && (after.statuses[kind] > before.statuses[kind] ||
+      (after.cardProtectionCasts ?? 0) > (before.cardProtectionCasts ?? 0))
       ? after.statuses[kind] : after.statuses[kind] - before.statuses[kind],
     blocked: 0,
   }));
@@ -724,9 +745,11 @@ const villainGainsBetween = (before: Combatant, after: Combatant): Hit[] => {
     blocked: 0,
     isQuiet: true,
   };
+  // Consume Curses shows its heal even at full HP (the Hex it drew out).
+  const consumeHealed = (after.consumeHeals ?? 0) > (before.consumeHeals ?? 0) ? after.lastConsumeHeal ?? 0 : 0;
   const healed = {
     kind: 'heal' as const,
-    amount: after.hp - before.hp,
+    amount: Math.max(after.hp - before.hp, consumeHealed),
     blocked: 0,
   };
   return [healed, ...buffs, guard].filter((gain) => gain.amount > 0);
@@ -769,7 +792,9 @@ export const usePlayerHits = (
       debuffLookOf(last.player),
       debuffLookOf(player)
     );
+    const paidHp = Math.max(0, (player.hpPaid ?? 0) - (last.player.hpPaid ?? 0));
     const splits = allDebuffs.filter(isSplitPop);
+    if (paidHp > 0) splits.unshift({ kind: 'hpPayment', amount: paidHp, blocked: 0 });
     const debuffs = allDebuffs.filter((pop) => !isSplitPop(pop));
     const found = withoutSplits(
       hitBetween(last.player, player, last.turn === turn),

@@ -55,9 +55,12 @@
   }
   100% { transform: rotate(-8deg) scale(.94); opacity: .58; }
 }
-.heaven-gates-seals[data-firing][data-spent] .heaven-gate-ring {
+.heaven-gates-seals[data-firing][data-spent] [data-volley-ring] {
   animation: heaven-gate-fire 190ms var(--gate-fire-delay) ease-out forwards,
     heaven-gate-close var(--gate-close-time) var(--gate-close-delay) cubic-bezier(.42, 0, .72, 1) forwards;
+}
+.heaven-gates-seals[data-firing][data-spent] .heaven-gate-ring:not([data-volley-ring]) {
+  animation: heaven-gate-close var(--gate-close-time) var(--gate-close-delay) cubic-bezier(.42, 0, .72, 1) forwards;
 }
 @keyframes heaven-gate-close {
   from { transform: rotate(-8deg) scale(.94); opacity: .58; }
@@ -86,9 +89,12 @@
   .heaven-gate-spin { animation: none; }
   .heaven-gate { animation: heaven-gate-reveal-fade 120ms var(--gate-reveal-delay) both; }
   .heaven-gates-seals[data-firing] [data-volley-ring] { animation: heaven-gate-fade 160ms var(--gate-fire-delay) both; }
-  .heaven-gates-seals[data-firing][data-spent] .heaven-gate-ring {
+  .heaven-gates-seals[data-firing][data-spent] [data-volley-ring] {
     animation: heaven-gate-fade 160ms var(--gate-fire-delay) both,
       heaven-gate-close-fade var(--gate-close-time) var(--gate-close-delay) forwards;
+  }
+  .heaven-gates-seals[data-firing][data-spent] .heaven-gate-ring:not([data-volley-ring]) {
+    animation: heaven-gate-close-fade var(--gate-close-time) var(--gate-close-delay) forwards;
   }
   .heaven-gates-bolts { display: none; }
   @keyframes heaven-gate-reveal-fade { from { opacity: 0; } to { opacity: var(--gate-opacity, .94); } }

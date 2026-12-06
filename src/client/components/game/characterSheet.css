@@ -14,6 +14,7 @@
 .character-boundary[open] { display: grid; place-items: center; }
 .character-boundary::backdrop { background: transparent; }
 .character-sheet {
+  position: relative;
   /* Use available game space, including Reddit's shorter inline frame. */
   --cs-type-growth: clamp(0px, min(calc(2cqw - 16px), calc(2cqh - 11px)), 6px);
   width: min(74rem, calc(100% - .85rem), max(48rem, 89cqw));
@@ -118,6 +119,15 @@
 @container character-frame (max-width: 29rem) {
   .cs-pages:has([data-tab='album']) { flex-wrap: wrap; }
   .cs-pages:has([data-tab='album']) button { flex: 1 0 28%; }
+  .cs-pages:has([data-tab='deck']) {
+    flex: none;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: thin;
+    padding: 2px;
+  }
+  .cs-pages:has([data-tab='deck']) button { flex: 1 0 auto; white-space: nowrap; }
 }
 .cs-pages button:not([aria-pressed='true']),
 .cs-trait-grid button,
@@ -138,7 +148,7 @@
 .cs-body::-webkit-scrollbar { display: none; }
 .cs-trait-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(7.25rem, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.35rem;
   margin-bottom: 0.65rem;
 }
@@ -192,6 +202,7 @@
 }
 
 /* --- SKILL TREE --- */
+.cs-skill-respec-bar { display: flex; justify-content: flex-end; }
 .cs-skill-tree {
   padding: 0.5rem;
   color: var(--color-on-parchment);
@@ -468,7 +479,7 @@
   margin: .25rem 0 .45rem;
 }
 .cs-player-stats h3 {
-  font: 700 .87rem/1.2 var(--font-display);
+  font: 700 1.02rem/1.2 var(--font-display);
   margin: 0;
 }
 .cs-player-stats-head {
@@ -479,7 +490,7 @@
   margin-bottom: .18rem;
 }
 /* A small oak button, like the sheet's other controls. */
-:is(.cs-player-stats, .trait-spiral) .cs-respec {
+:is(.cs-player-stats, .trait-spiral, .cs-skill-respec-bar) .cs-respec {
   min-height: 1.4rem;
   padding: .08rem .45rem;
   border: 1px solid #795732;
@@ -488,17 +499,8 @@
   color: #eee0c4;
   font: 700 .68rem/1.2 var(--font-body);
 }
-:is(.cs-player-stats, .trait-spiral) .cs-respec:disabled { opacity: .5; cursor: default; }
-/* Keep the node preview in the parchment card without shifting the stat rows. */
-.cs-trait-preview-slot {
-  height: 4.25rem;
-  margin: .2rem 0 .35rem;
-  overflow: auto;
-  scrollbar-width: none;
-  border-bottom: 1px solid #c7ae7a;
-}
-.cs-trait-preview-slot:empty { display: none; }
-.cs-trait-preview-slot::-webkit-scrollbar,
+:is(.cs-player-stats, .trait-spiral, .cs-skill-respec-bar) .cs-respec:disabled { opacity: .5; cursor: default; }
+/* Let every preview row fit before the stat groups. */
 .cs-player-stats-list::-webkit-scrollbar { display: none; }
 .cs-player-stats-list {
   max-height: clamp(7rem, 31cqh, 16rem);
@@ -520,12 +522,12 @@
   gap: .25em;
   padding: .16rem 0;
   border-top: 1px solid #c7ae7a;
-  font-size: clamp(.73rem, 1.22cqw, .92rem);
+  font-size: clamp(.88rem, 2.7cqw, 1.04rem);
   line-height: 1.22;
   white-space: nowrap;
 }
 .cs-player-stats dt { display: flex; min-width: 0; align-items: center; gap: .2rem; }
-.cs-player-stats dt svg { flex: none; width: .72rem; height: .72rem; }
+.cs-player-stats dt svg { flex: none; width: .88rem; height: .88rem; }
 .cs-player-stats dt span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .cs-player-stats dd { margin: 0; font-weight: 800; font-variant-numeric: tabular-nums; }
 @container player-stats (max-width: 16rem) {
@@ -534,20 +536,42 @@
 .cs-level-hint { text-align: center; margin: .15rem 0 0; font-size: .76rem; color: var(--color-ink-muted); }
 
 /* Place the trait controls beside the diagram when the game frame has room. */
-@container character-frame (min-width: 38rem) {
+.trait-compact { display: none; }
+@container character-frame (min-width: 38rem) and (min-height: 30rem) {
   .cs-body[data-page='traits'] {
     display: grid;
     grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr);
-    grid-template-rows: auto 1fr;
+    grid-template-rows: max-content minmax(0, 1fr);
     gap: .5rem .8rem;
-    align-items: start;
+    align-items: stretch;
   }
-  .cs-body[data-page='traits'] > :is(.cs-trait-grid,.cs-player-stats) { grid-column: 1; margin: 0; }
-  .cs-body[data-page='traits'] > .cs-rank-panel { grid-column: 2; grid-row: 1 / 3; align-self: start; min-width: 0; }
-  .cs-body[data-page='traits'] > .cs-player-stats { grid-row: 2; }
-  .cs-body[data-page='traits'] .cs-trait-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cs-body[data-page='traits'] > :is(.cs-trait-grid,.cs-player-stats) { grid-column: 1; margin: 0; min-width: 0; }
+  .cs-body[data-page='traits'] > .cs-rank-panel {
+    grid-column: 2; grid-row: 1 / 3; min-width: 0; min-height: 0;
+    container-type: size;
+  }
+  .cs-body[data-page='traits'] .trait-spiral {
+    box-sizing: border-box;
+    height: 100%;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .cs-body[data-page='traits'] > .cs-player-stats {
+    grid-row: 2;
+    align-self: stretch;
+    contain: size;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .cs-body[data-page='traits'] > .cs-player-stats .cs-player-stats-list {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+  }
+  .cs-body[data-page='traits'] > .cs-trait-grid { grid-row: 1; }
   .cs-body[data-page='traits'] .trait-spiral-chart {
-    width: min(100%, clamp(17.5rem, calc(86cqh - 13rem), 37rem));
+    width: min(100%, max(0px, calc(100cqh - 3.4rem)), 37rem);
   }
   .cs-skill-tree [data-skill-map] {
     height: clamp(14rem, calc(86cqh - 16.75rem), 35rem);
@@ -556,18 +580,45 @@
   .cs-branch-picker button { font-size: clamp(.8rem, 1.32cqw, 1rem); }
 
 }
-@container character-frame (max-width: 37.99rem) {
+@container character-frame (width < 38rem) or (height < 30rem) {
   .cs-body[data-page='traits'] { display: flex; flex-direction: column; }
   .cs-body[data-page='traits'] > :is(.cs-trait-grid,.cs-player-stats,.cs-rank-panel) { flex: none; }
   .cs-body[data-page='traits'] > .cs-player-stats { order: 1; }
-  .cs-body[data-page='traits'] > .cs-rank-panel { order: 2; margin-block: .25rem; min-width: 0; }
-  .cs-body[data-page='traits'] .trait-spiral-chart { width: min(100%, clamp(13rem, 78cqw, 25rem)); }
-  .cs-player-stats-list { max-height: clamp(5rem,21cqh,8rem); }
+  .cs-body[data-page='traits'] > .cs-rank-panel { margin-block: 0 .25rem; min-width: 0; }
+  .cs-body[data-page='traits'] .cs-player-stats-list { max-height: clamp(7rem, 40cqh, 19rem); }
+  .cs-body[data-page='traits'] :is(.trait-spiral-chart, .trait-desktop-hint) { display: none; }
+  .trait-spiral .trait-compact { display: grid; gap: .25rem; margin-top: .65rem; }
+  .trait-compact-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 2.75rem auto 2.75rem;
+    gap: .35rem;
+    align-items: center;
+    padding: .15rem .35rem;
+    border-top: 1px solid #bda06a;
+  }
+  .trait-compact-row > strong { font: 700 .92rem/1.15 var(--font-display); }
+  .trait-compact-row > button {
+    min-height: 2.75rem;
+    border: 1px solid #957341;
+    border-radius: .28rem;
+    background: #f4e1b3;
+    color: #452e1b;
+    font-size: 1.22rem;
+    cursor: pointer;
+  }
+  .trait-compact-row > button:disabled { opacity: .5; cursor: default; }
+  .trait-compact-rank { text-align: center; min-width: 2.3rem; font-size: .78rem; font-variant-numeric: tabular-nums; }
+  .trait-compact > small { text-align: center; font-size: .68rem; }
+  .trait-spiral .trait-arm-hint:has(.trait-desktop-hint) { display: none; }
+  .trait-spiral:has(.trait-save) .trait-spiral-title { min-height: 30px; padding-inline: 4rem .2rem; }
+}
+@container character-frame (width >= 54rem) and (height >= 30rem) {
+  .cs-body[data-page='traits'] > .cs-trait-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @container character-frame (max-width: 23rem) {
-  .cs-body[data-page='traits'] .cs-trait-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: .2rem; margin-bottom: .35rem; }
-  .cs-body[data-page='traits'] .cs-trait-grid button { min-height: 1.85rem; gap: .12rem; padding: .2rem; font-size: .69rem; }
-  .cs-body[data-page='traits'] .cs-trait-grid svg { display: none; }
+  .cs-body[data-page='traits'] .cs-trait-grid { margin-bottom: .35rem; }
+  .cs-body[data-page='traits'] .cs-trait-grid button { min-height: 2.5rem; gap: .25rem; padding: .25rem .32rem; }
+  .cs-body[data-page='traits'] .cs-trait-grid .cs-name { overflow-wrap: anywhere; }
 }
 .cs-topline {
   display: grid;
@@ -594,6 +645,10 @@
 }
 .cs-topline h2 { grid-area: title; }
 .cs-topline .cs-back { grid-area: back; }
+.cs-topline .cs-close { position: absolute; z-index: 2; inset: 0 0 auto auto; display:grid; place-items:center; width:24px; height:24px; color:#e6c28a; cursor:pointer; }
+.cs-topline .cs-close svg { width: 13px; height: 13px; }
+.cs-topline .cs-close:hover { color:#fff1cf; }
+.cs-topline .cs-close:focus-visible { outline:1px solid #e6c28a; outline-offset:1px; }
 /* The Profile tab hosts the profile page's own sections. */
 .cs-profile { display: grid; gap: calc(.6rem + var(--cs-type-growth)); }
 .character-sheet .cs-profile h2 { font-size: calc(19px + var(--cs-type-growth)); }
@@ -605,16 +660,24 @@
 }
 .cs-profile .profile-decklist { gap: calc(8px + var(--cs-type-growth) * 2); }
 
-/* Zoom whole card samples so the type and copy badges grow with their art.
-   CSS zoom takes up layout space, so a longer deck can still wrap. */
-@container character-frame (min-width: 52rem) and (min-height: 34rem) {
-  .cs-profile .profile-deck-card { zoom: 1.2; }
+/* Battle profile uses full-size CardView proportions at every scale. */
+.cs-profile .profile-decklist--compact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: clamp(13px, 1.6cqw, 20px);
+  padding-inline: 8px;
 }
-@container character-frame (min-width: 64rem) and (min-height: 44rem) {
-  .cs-profile .profile-deck-card { zoom: 1.4; }
+.cs-profile .profile-decklist--compact .profile-deck-card { flex: none; }
+.cs-profile .profile-decklist--compact .card-face[data-card-size='offer'] { zoom: .9; }
+@container character-frame (min-width: 30rem) {
+  .cs-profile .profile-decklist--compact .card-face[data-card-size='offer'] { zoom: 1.15; }
 }
-@container character-frame (min-width: 85rem) and (min-height: 53rem) {
-  .cs-profile .profile-deck-card { zoom: 1.55; }
+@container character-frame (min-width: 44rem) {
+  .cs-profile .profile-decklist--compact .card-face[data-card-size='offer'] { zoom: 1.35; }
+}
+@container character-frame (min-width: 60rem) {
+  .cs-profile .profile-decklist--compact .card-face[data-card-size='offer'] { zoom: 1.5; }
 }
 .cs-topline .cs-level { grid-area: level; }
 @container character-frame (max-width: 23rem) {
@@ -706,6 +769,7 @@
    Stride-art palette: a deep brown silhouette on a warm amber plate. A
    learned circle lights its plate; an unlearned one stays on bare paper
    with a faded mark. The rim keeps the path's own colour. */
+.cs-skill-respec-bar { display: flex; justify-content: flex-end; }
 .cs-skill-tree {
   --skill-ink: var(--color-card-trim-dark);
   --skill-ink-faded: color-mix(in srgb, var(--color-card-trim-dark) 78%, var(--paper));
@@ -814,6 +878,8 @@
   gap: .32rem;
   line-height: 1.2;
 }
+.cs-node-detail.fantasy-float { background:#211727; border-color:#b58d59; box-shadow:inset 0 0 0 2px #b58d592a,0 .28rem .75rem #140c17a0; }
+.cs-node-detail[data-hover] { pointer-events:none; }
 .cs-node-detail button {
   font: inherit;
   font-weight: 700;
@@ -874,4 +940,99 @@
 .cs-pages button[aria-pressed='true'] .cs-tab-points {
   background: var(--color-on-accent);
   color: var(--color-accent);
+}
+
+/* EQUIPMENT ART: ink assets retain contrast on the walnut interface. */
+img.cs-jewelry { background: var(--color-parchment); border-radius: 4px; padding: 2px; }
+.field-detonate { pointer-events: auto; position: absolute; bottom: -1.1rem; left: 50%; transform: translateX(-50%); z-index: 8; border: 1px solid var(--color-accent); border-radius: 3px; background: var(--color-surface); color: var(--color-ink); padding: .15rem .3rem; font-size: .6rem; }
+.cs-player-stats-list { max-height: min(66cqh, 34rem); scrollbar-width: thin; scrollbar-color: #a78450 #eed9a9; }
+.cs-stat-groups { display: grid; gap: .38rem; padding-block: .12rem; }
+.cs-stat-group { border: 1px solid #66432138; border-radius: .24rem; padding: .22rem .36rem .3rem; background: #fff4cf75; }
+.cs-stat-group h4 { margin: 0 0 .2rem; font: 750 .92rem/1.16 var(--font-display); color: #703d2c; }
+.cs-stat-group[data-group="magic"] h4, .cs-stat-group[data-group="curses"] h4 { color: #684581; }
+.cs-stat-group[data-group="range"] h4 { color: #385c45; }
+.cs-stat-group[data-group="status-effects"] h4 { color: #6b3b66; }
+.cs-stat-group[data-group="defense"] h4 { color: #23556e; }
+.cs-stat-group[data-group="utility"] h4 { color: #595023; }
+.cs-player-stats-list .cs-stat-group dl { grid-template-columns: minmax(0, 1fr); }
+
+.cs-equipment { align-items: start; width: min(100%, 59rem); margin-inline: auto; }
+.cs-equipment .cs-inspect-bag b { text-decoration: none; }
+.cs-equipment-actions { display: flex; align-items: center; gap: .35rem; }
+.cs-equipment .cs-item-info, .inv-info {
+  display: grid; place-items: center; aspect-ratio: 1; flex: none;
+  width: 1.7rem; min-height: 0; padding: 0; border: 1px solid #9e793c;
+  border-radius: 50%; background: #3a281a; color: #ffe3a5;
+  font: 800 .88rem/1 Georgia, serif; cursor: pointer;
+}
+.cs-equipment .cs-item-info:hover, .inv-info:hover { background: #654321; }
+.cs-collection { display: grid; gap: .65rem; align-items: start; }
+@container character-frame (min-width: 42rem) {
+  .cs-collection { grid-template-columns: auto minmax(0, 1fr); }
+}
+/* The Equipment cases share the Backpack paper and tile palette. */
+.cs-body[data-page='equipment'] { padding-inline: 0; }
+.cs-equipment {
+  width: 100%;
+  gap: clamp(.65rem, 1.5cqw, 1rem);
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  align-items: stretch;
+  color: var(--color-on-parchment);
+}
+.cs-equipment .cs-loadout-case {
+  min-height: 0;
+  border-radius: .42rem;
+  padding: .58rem .42rem .35rem;
+}
+.cs-loadout-case h3 {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: .52rem; border-bottom: 1px solid var(--line); padding: .35rem .17rem .45rem;
+  font-size: clamp(1rem, 1.9cqw, 1.28rem); color: var(--color-on-parchment);
+  letter-spacing: 0; font-variant: normal;
+}
+.cs-loadout-case .cs-inventory-count, .cs-loadout-case small, .cs-loadout-case .cs-bag-empty {
+  color: var(--faded-ink); line-height: 1.25;
+}
+.cs-loadout-case .cs-compartment { padding: .65rem .65rem .5rem; }
+.cs-loadout-case .cs-caption { color: var(--faded-ink); gap: .45rem; margin-bottom: .45rem; }
+.cs-loadout-case .cs-rings { gap: .4rem; }
+.cs-loadout-case .cs-slot {
+  border-radius: .3rem;
+  box-shadow: inset 0 1px 3px rgb(0 0 0 / .35);
+}
+.cs-loadout-case .cs-rings .cs-slot { height: clamp(2.85rem, 5.9cqw, 4.15rem); }
+.cs-loadout-case .cs-rings .cs-slot span { bottom: .22rem; right: .3rem; background: none; color: var(--faded-ink); }
+.cs-loadout-case .cs-rings .cs-jewelry { width: clamp(1.7rem, 3.7cqw, 2.7rem); height: clamp(1.7rem, 3.7cqw, 2.7rem); object-fit: contain; }
+.cs-loadout-case .cs-slot[data-locked='true'] { background: repeating-linear-gradient(135deg, var(--paper) 0 3px, var(--paper-shadow) 3px 4px); border-color: var(--line); color: var(--faded-ink); }
+.cs-loadout-case .cs-lock { opacity: .65; width: .9rem; height: .9rem; }
+.cs-loadout-case .cs-amulet { min-height: 2.75rem; margin-top: .52rem; padding-inline: .55rem .68rem; }
+.cs-loadout-case .cs-selected { min-height: 3.65rem; border-color: var(--line); margin-top: .64rem; padding: .55rem .12rem 0; }
+.cs-loadout-case .cs-inventory-list {
+  display: grid; gap: .35rem; contain: none; min-height: 0;
+  flex: none; max-height: clamp(11rem, 50cqh, 29rem);
+  padding: 0 .18rem .18rem 0; scrollbar-width: thin; scrollbar-color: var(--line) var(--paper-shadow);
+}
+.cs-loadout-case .cs-bag-item {
+  min-height: 3.65rem; padding: .3rem .45rem; gap: .45rem; border: 1px solid var(--line);
+  border-radius: .28rem; background: color-mix(in srgb, var(--paper-shadow) 42%, transparent);
+}
+.cs-loadout-case .cs-bag-item + .cs-bag-item { margin-top: 0; }
+.cs-loadout-case .cs-inspect-bag { gap: .5rem; }
+.cs-loadout-case .cs-inspect-bag .cs-jewelry {
+  width: 2.35rem; height: 2.35rem; object-fit: contain; border: 1px solid var(--line); border-radius: .28rem; background: var(--paper-shadow);
+}
+.cs-loadout-case .cs-inspect-bag b { line-height: 1.16; }
+.cs-loadout-case .cs-bag-item button:not(.cs-item-info), .cs-loadout-case .cs-selected button:not(.cs-item-info) {
+  min-height: 2rem; min-width: 3.45rem; padding-inline: .52rem; border-color: var(--line);
+  color: var(--color-on-parchment); border-radius: .26rem; background: color-mix(in srgb, var(--paper-shadow) 42%, transparent); font-size: .77rem;
+}
+.cs-loadout-case .cs-bag-item button:not(.cs-item-info):enabled:hover,
+.cs-loadout-case .cs-selected button:not(.cs-item-info):enabled:hover { background: var(--paper-shadow); }
+.cs-loadout-case .cs-item-info, .inv-cell .inv-info {
+  width: 1.05rem; height: 1.05rem; min-height: 0; padding: 0;
+  color: #f5dcad; background: #3d2924; border: 1px solid #b28d5b; font-size: .69rem;
+}
+.inv-cell .inv-info { top: .1rem; right: .1rem; }
+@container character-frame (max-width: 40rem) {
+  .cs-equipment { grid-template-columns: minmax(0, 1fr); align-items: start; }
 }

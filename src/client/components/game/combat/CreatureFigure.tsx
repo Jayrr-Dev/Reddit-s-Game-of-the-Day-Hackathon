@@ -39,7 +39,6 @@ import { IvoryWerewolf, WolfCentaur } from './WolfSpriteFigure';
 import { AngelMage } from './AngelMageFigure';
 import { WingedArcher } from './WingedArcherFigure';
 import { ApollyonSeraph } from './ApollyonSeraphFigure';
-import lustArt from '../../../assets/heroes/lust.webp';
 import { GluttonyRigFigure } from './GluttonyRigFigure';
 import greedArt from '../../../assets/heroes/greed.webp';
 import moriArt from '../../../assets/heroes/light-lord-mori.webp';
@@ -47,7 +46,7 @@ import azulaArt from '../../../assets/heroes/mage-borne-azula.webp';
 import { FulgurWingArt } from './FulgurWingArt';
 import './dragon-wings.css';
 import { RazielRigFigure } from './RazielRigFigure';
-import { SlothMotionFigure, PrideMotionFigure, EnvyMotionFigure } from './SinBossMotionFigure';
+import { SlothMotionFigure, PrideMotionFigure, EnvyMotionFigure, LustMotionFigure } from './SinBossMotionFigure';
 import { CambielRigFigure, CherubielRigFigure } from './CambielCherubielRig';
 import { CervielRigFigure } from './CervielRigFigure';
 import { GeonosisRigFigure, ZadkielRigFigure } from './GrandangelGzFigures';
@@ -724,7 +723,7 @@ const CREATURE_DRAWINGS: Record<
 > = {
   sloth: SlothMotionFigure,
   pride: PrideMotionFigure,
-  lust: ({ size }) => <BossSprite size={size} art={lustArt} inset={1} hover />,
+  lust: LustMotionFigure,
   gluttony: GluttonyRigFigure,
   greed: ({ size }) => <BossSprite size={size} art={greedArt} inset={2} />,
   envy: EnvyMotionFigure,
@@ -741,6 +740,8 @@ const CREATURE_DRAWINGS: Record<
   angelMage: AngelMage,
   wingedArcher: WingedArcher,
   apollyonSeraph: ApollyonSeraph,
+  grandangelApollyon: ApollyonSeraph,
+  grandangelSariel: AngelAssassinRigFigure,
   lightLordMori: LightLordMori,
   mageBorneAzula: MageBorneAzula,
   grandangelCherubiel: CherubielRigFigure,

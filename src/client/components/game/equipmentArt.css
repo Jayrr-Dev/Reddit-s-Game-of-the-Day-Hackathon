@@ -1,0 +1,25 @@
+/* Keep the vector silhouette sharp while rare metals catch the light. The shop frame supplies the rarity glow. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(li, button, [role="button"]):is(:hover, :focus-within) [data-ring-rarity="rare"],
+  [data-ring-rarity="rare"]:hover {
+    --ring-glow: rgb(137 203 255 / 0.52);
+    --ring-glow-radius: 3px;
+    animation: equipment-ring-sheen 2.8s ease-in-out infinite;
+  }
+  :is(li, button, [role="button"]):is(:hover, :focus-within) [data-ring-rarity="epic"],
+  [data-ring-rarity="epic"]:hover {
+    --ring-glow: rgb(200 155 255 / 0.67);
+    --ring-glow-radius: 4px;
+    animation: equipment-ring-sheen 2.6s ease-in-out infinite;
+  }
+  :is(li, button, [role="button"]):is(:hover, :focus-within) [data-ring-rarity="legendary"],
+  [data-ring-rarity="legendary"]:hover {
+    --ring-glow: rgb(255 199 91 / 0.8);
+    --ring-glow-radius: 5px;
+    animation: equipment-ring-sheen 2.4s ease-in-out infinite;
+  }
+}
+@keyframes equipment-ring-sheen {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.10) contrast(1.06); }
+}

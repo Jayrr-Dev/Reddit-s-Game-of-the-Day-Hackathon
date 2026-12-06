@@ -25,12 +25,12 @@
 // IMBUE cards aim at another card in hand instead (see useImbuePick).
 // ===================================================================
 
-import { canMove, offeredMovement } from '../../shared/game/movement';
+import { canMove } from '../../shared/game/movement';
 import { openPlacementSlots, placeEffectOf } from '../../shared/game/fieldObjects';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   FIELD_ATTR,
-  MOVEMENT_SLOT,
+  movementAtSlot,
   useCardDrag,
   waitDragSlot,
   type CardBox,
@@ -48,6 +48,8 @@ import {
 import { getCard, type CardId } from '../../shared/game/cards';
 import {
   autoTargets,
+  cardPicksRequired,
+  repeatsRemaining,
   canPlayCard,
   canPlayCardOnSelf,
   SELF_TARGET_UID,
@@ -59,6 +61,7 @@ import {
   cleaveTargetsOf,
   positionForCard,
   targetsFor,
+  felledByPlay,
   wouldFell,
   canReleaseWaitPlay,
   waitSkipCost,
@@ -69,9 +72,11 @@ import {
   imbueEffectOf,
   cardImbuesAt,
   imbuedEffects,
+  imbueAimOf,
 } from '../../shared/game/imbue';
 import type { RunAction } from '../../shared/game/run';
 import { useImbuePick } from './useImbuePick';
+import { playSound } from '../lib/gameAudio';
 import type { CombatState } from '../../shared/game/types';
 
 // --- TYPES ---
@@ -110,8 +115,8 @@ const LAST_PICK_HOLD_MS = 1000;
 
 // --- HELPERS ---
 /** Works out whether a card shows an arrow, a glow, or both. */
-const aimStyleOf = (cardId: CardId): AimStyle => {
-  const isTargeted = targetRuleOf(cardId) !== 'none';
+const aimStyleOf = (cardId: CardId, hasAutomaticAim = false): AimStyle => {
+  const isTargeted = !hasAutomaticAim && targetRuleOf(cardId) !== 'none';
   const isArea = !isTargeted && affectsHeroes(cardId);
   return {
     hasArrow: isTargeted,
@@ -165,8 +170,21 @@ function fieldSpotAt(pointer: Point) {
 /** Selection, focus and tap handlers for one fight. */
 export const useCombatControls = (
   combat: CombatState,
-  onAction: (action: RunAction, origin?: CardBox) => void
+  submitAction: (action: RunAction, origin?: CardBox) => void,
+  isResolving = false,
 ) => {
+  const repeatAim = useRef<{ id: CardId; slot: number; copy: number | undefined; turn: number; returns: number; uid: number } | undefined>(undefined);
+  const onAction = useCallback((action: RunAction, origin?: CardBox) => {
+    if (action.type === 'playCard') {
+      const id = combat.hand[action.handIndex];
+      const copy = combat.copies?.hand[action.handIndex];
+      const returns = id ? repeatsRemaining(combat, id, copy) : 0;
+      repeatAim.current = id && returns > 0 && getCard(id).repeatAfterPlay?.name === 'Repeat' && !getCard(id).waitTurns
+        ? { id, slot: action.handIndex, copy, turn: combat.turn, returns: returns - 1, uid: action.targetUid }
+        : undefined;
+    } else if (action.type === 'endTurn') repeatAim.current = undefined;
+    submitAction(action, origin);
+  }, [combat, submitAction]);
   const [chosenUid, setChosenUid] = useState<number | null>(null);
   const [heldIndex, setHeldIndex] = useState<number | null>(null);
   const [picks, setPicks] = useState<Picks | null>(null);
@@ -188,9 +206,6 @@ export const useCombatControls = (
   const canSelfTargetHeld = useMemo(() => heldIndex !== null && canPlayCardOnSelf(combat, heldIndex), [combat, heldIndex]);
   const isHolding = heldCard !== undefined && (canPlayHeld || canSelfTargetHeld);
   const placement = isHolding && canPlayHeld ? placeEffectOf(getCard(heldCard)) : undefined;
-  const legalUids = useMemo(() => isHolding && !placement
-    ? targetsFor(combat, heldCard, heldIndex ?? undefined).map((unit) => unit.uid)
-    : [], [combat, heldCard, heldIndex, isHolding, placement]);
   // Picks only count while their card is still the one held.
   const pickedUids =
     picks &&
@@ -200,9 +215,18 @@ export const useCombatControls = (
       ? picks.uids
       : EMPTY_PICKS;
 
-  const openTilesForHeldCard = placement ? openPlacementSlots(combat, placement) : [];
-  const pickedPlacementSlots = placement ? pickedUids.filter(slot => openTilesForHeldCard.includes(slot)) : EMPTY_PICKS;
-  const placementSlots = openTilesForHeldCard.filter(slot => !pickedPlacementSlots.includes(slot));
+  const legalUids = useMemo(() => isHolding && !placement
+    ? targetsFor(combat, heldCard, heldIndex ?? undefined, pickedUids).map((unit) => unit.uid)
+    : [], [combat, heldCard, heldIndex, isHolding, placement, pickedUids]);
+
+  const { placementSlots, pickedPlacementSlots } = useMemo(() => {
+    if (!placement) return { placementSlots: EMPTY_PICKS, pickedPlacementSlots: EMPTY_PICKS };
+    const open = openPlacementSlots(combat, placement);
+    return {
+      placementSlots: open.filter(slot => !pickedUids.includes(slot)),
+      pickedPlacementSlots: pickedUids.filter(slot => open.includes(slot)),
+    };
+  }, [combat, placement, pickedUids]);
 
   /** Plays an untargeted card (aimed at the focus) or a targeted one. */
   const playAt = (handIndex: number, targetUid: number | null) =>
@@ -271,7 +295,7 @@ export const useCombatControls = (
     const isSameCard =
       picks?.handIndex === handIndex && picks.cardId === cardId;
     const uids = [...(isSameCard ? picks.uids : []), uid];
-    const { targets } = getCard(cardId);
+    const targets = cardPicksRequired(combat, cardId);
     if (uids.length < targets) {
       setPicks({ handIndex, cardId, uids });
       setHeldIndex(handIndex);
@@ -291,10 +315,11 @@ export const useCombatControls = (
   const resolveDrop = (
     cardId: CardId,
     drop: Omit<CardDrop, 'handIndex'>,
-    legal: number[]
+    legal: number[],
+    hasAutomaticAim = false
   ): { isLive: boolean; isAimed: boolean; target: HeroAnchor | null } => {
     if (placeEffectOf(getCard(cardId))) return { isLive: false, isAimed: false, target: null };
-    const style = aimStyleOf(cardId);
+    const style = aimStyleOf(cardId, hasAutomaticAim);
     if (!style.hasArrow) {
       const isLive = drop.lift >= PULL_TO_PLAY_PX;
       return { isLive, isAimed: false, target: null };
@@ -304,8 +329,7 @@ export const useCombatControls = (
     return { isLive: isAimed && drop.pullBack === 0, isAimed, target };
   };
 
-  const playMovement = () => {
-    const move = offeredMovement(combat);
+  const playMovement = (move: NonNullable<ReturnType<typeof movementAtSlot>>) => {
     if (move && canMove(combat, move) && !imbue.isImbuing && !isFiring) {
       release();
       onAction({ type: 'move', move });
@@ -327,8 +351,9 @@ export const useCombatControls = (
   /** Drop: play the card if the drop is live, else put it back. */
   const dropCard = ({ handIndex, ...drop }: CardDrop) => {
     if (isFiring) return;
-    if (handIndex === MOVEMENT_SLOT) {
-      if (drop.lift >= PULL_TO_PLAY_PX) playMovement();
+    const move = movementAtSlot(handIndex);
+    if (move) {
+      if (drop.lift >= PULL_TO_PLAY_PX) playMovement(move);
       return;
     }
     const spell = waitAt(handIndex);
@@ -361,8 +386,8 @@ export const useCombatControls = (
       return;
     }
     if (!canPlayCard(combat, handIndex)) return release();
-    const legal = targetsFor(combat, cardId, handIndex).map((unit) => unit.uid);
-    const { isLive, target } = resolveDrop(cardId, drop, legal);
+    const legal = targetsFor(combat, cardId, handIndex, handIndex === heldIndex ? pickedUids : []).map((unit) => unit.uid);
+    const { isLive, target } = resolveDrop(cardId, drop, legal, !!imbueAimOf(combat, handIndex));
     if (!isLive) return release();
     if (!target) {
       release();
@@ -375,7 +400,7 @@ export const useCombatControls = (
   /** Drag start: hold the card so legal heroes light up. */
   const startDrag = (handIndex: number) => {
     if (isFiring) return;
-    if (handIndex === MOVEMENT_SLOT || waitAt(handIndex)) return release();
+    if (movementAtSlot(handIndex) || waitAt(handIndex)) return release();
     if (picks && picks.handIndex !== handIndex) setPicks(null);
     setHeldIndex(canPlayCard(combat, handIndex) || canPlayCardOnSelf(combat, handIndex) ? handIndex : null);
   };
@@ -394,7 +419,7 @@ export const useCombatControls = (
   // SNAPPING AND GLOW: worked out fresh from the live drag each render.
   const draggedWait = drag ? waitAt(drag.handIndex) : undefined;
   const dragCard = draggedWait?.cardId ?? (drag ? combat.hand[drag.handIndex] : undefined);
-  const dragStyle = dragCard === undefined ? null : aimStyleOf(dragCard);
+  const dragStyle = dragCard === undefined ? null : aimStyleOf(dragCard, !!imbueAimOf(combat, drag?.handIndex));
   // IMBUE DRAG: an Imbue card being dragged aims at cards in hand.
   const imbueDragIndex =
     drag && dragCard !== undefined && imbueEffectOf(dragCard)
@@ -416,24 +441,24 @@ export const useCombatControls = (
     : draggedWait && drag ? waitDropState(drag.handIndex, drag) : selfTargetLocked
     ? { isLive: true, isAimed: true, target: null }
     : drag && !drag.selfPoint && dragCard !== undefined && drag.handIndex === heldIndex && canPlayHeld
-      ? resolveDrop(dragCard, drag, legalUids)
+      ? resolveDrop(dragCard, drag, legalUids, !!imbueAimOf(combat, drag.handIndex))
       : { isLive: false, isAimed: false, target: null };
   const isDropLive = dropState.isLive;
   // The lock lets go as soon as a pull-back starts.
   const hoverUid = isDropLive ? (dropState.target?.uid ?? null) : null;
+  // TARGET PICK: a crisp click each time the aim locks onto a new target.
+  useEffect(() => { if (hoverUid !== null) playSound('targetPick', 1, .6); }, [hoverUid]);
   /**
    * True when letting go here would kill the locked hero: the picks
    * already made for this card plus this one, run through the engine.
    */
   const dragIndex = drag?.handIndex;
   const priorPicks = dragIndex === heldIndex ? pickedUids : EMPTY_PICKS;
-  const isLethal = useMemo(
-    () =>
-      dragIndex !== undefined &&
-      hoverUid !== null &&
-      wouldFell(combat, dragIndex, [...priorPicks, hoverUid], hoverUid),
-    [combat, dragIndex, priorPicks, hoverUid]
-  );
+  // One preview for both the main lock and every piercing arrow.
+  const felled = useMemo(() => dragIndex !== undefined && hoverUid !== null
+    ? felledByPlay(combat, dragIndex, [...priorPicks, hoverUid])
+    : null, [combat, dragIndex, priorPicks, hoverUid]);
+  const isLethal = hoverUid !== null && (felled?.has(hoverUid) ?? false);
   /** Use the same combat preview for a raised card, a drag or a piercing lock. */
   const aimModifiersOn = useCallback((index: number | null | undefined, uid: number | null) => {
     if (index == null || uid === null) return {};
@@ -446,7 +471,7 @@ export const useCombatControls = (
       effect => effect.kind === 'damage' || effect.kind === 'reap'
     );
     return {
-      isOutOfRange: aimHasRangePenalty(combat, index, unit),
+      isOutOfRange: !!combat.player.legacyRangeRules && aimHasRangePenalty(combat, index, unit),
       hitChance: aimHitChance(combat, index, unit),
       critChance: aimCritChance(combat, index, unit),
       ...(card.type === 'magic' && { critColor: 'var(--color-magic)' }),
@@ -463,7 +488,7 @@ export const useCombatControls = (
    * their own marks.
    */
   const autoAimUids =
-    isHolding && heldIndex !== null && targetRuleOf(heldCard) !== 'none' && !drag && !isFiring
+    isHolding && heldIndex !== null && targetRuleOf(heldCard) !== 'none' && !imbueAimOf(combat, heldIndex) && !drag && !isFiring
       ? [...new Set(autoTargets(combat, heldIndex, pickedUids))].filter(
           (uid) => !pickedUids.includes(uid)
         )
@@ -474,7 +499,7 @@ export const useCombatControls = (
   /** How far the arrow has shrunk back toward the card (0..1). */
   const arrowRetract = selfTargetLocked ? 0 : drag?.pullBack ?? 0;
   /** How brightly the dragged card glows (self cards only). */
-  const selfGlow = drag?.handIndex === MOVEMENT_SLOT ? Math.min(1, drag.lift / PULL_TO_PLAY_PX) : drag && dragStyle ? glowOf(dragStyle, drag.lift) : 0;
+  const selfGlow = drag && movementAtSlot(drag.handIndex) ? Math.min(1, drag.lift / PULL_TO_PLAY_PX) : drag && dragStyle ? glowOf(dragStyle, drag.lift) : 0;
   /**
    * Where the arrow points: the snapped hero (or the tip, for untargeted
    * cards). Null while nothing is aimed at, or for self-only cards, so
@@ -489,15 +514,15 @@ export const useCombatControls = (
   // PIERCING: connect the hit order, not the pointer-distance order of nearHeroes.
   const pierceUids = useMemo(() => dragIndex !== undefined && hoverUid !== null
     ? piercingPreviewTargets(combat, dragIndex, hoverUid).map(unit => unit.uid) : [], [combat, dragIndex, hoverUid]);
-  const pierceLethal = useMemo(() => new Set(dragIndex !== undefined && hoverUid !== null
-    ? pierceUids.filter(uid => wouldFell(combat, dragIndex, [...priorPicks, hoverUid], uid))
-    : []), [combat, dragIndex, hoverUid, pierceUids, priorPicks]);
+  const pierceModifiers = useMemo(() => new Map(pierceUids.map(uid => [
+    uid, aimModifiersOn(dragIndex, uid),
+  ])), [pierceUids, aimModifiersOn, dragIndex]);
   const pierceAimPoints = pierceUids.flatMap(uid => {
     const anchor = drag?.nearHeroes.find(hero => hero.uid === uid);
     return anchor ? [{
       ...anchor,
-      modifiers: aimModifiersOn(dragIndex, uid),
-      isLethal: pierceLethal.has(uid),
+      modifiers: pierceModifiers.get(uid) ?? {},
+      isLethal: felled?.has(uid) ?? false,
     }] : [];
   });
   const autoAimChains = new Map(autoAimUids.map(uid => [uid, heldIndex === null ? [] :
@@ -505,7 +530,7 @@ export const useCombatControls = (
 
   // AREA CARDS: the heroes in the blast, shown red while it is held.
   const blastUids = useMemo(() =>
-    isHolding && targetRuleOf(heldCard) === 'none'
+    isHolding && (targetRuleOf(heldCard) === 'none' || !!imbueAimOf(combat, heldIndex ?? undefined))
       ? cardAreaTargets(combat.heroes, heldCard).map((unit) => unit.uid)
       : [], [combat.heroes, heldCard, isHolding]);
   const isArea = blastUids.length > 0;
@@ -516,12 +541,17 @@ export const useCombatControls = (
   const isCleaveAimed = isDropLive && cleaveUids.some((uid) => uid === dropState.target?.uid);
 
   /** How a hero should look given the held card and the drag. */
-  const aimOf = (uid: number): AimState => {
+  const waitLegalUids = useMemo(() => draggedWait
+    ? new Set(waitTargetsFor(combat, draggedWait).map(unit => unit.uid))
+    : null, [combat, draggedWait]);
+  const aimOf = useCallback((uid: number): AimState => {
     if (draggedWait && affectsHeroes(draggedWait.cardId)) {
       if (targetRuleOf(draggedWait.cardId) === 'none') return isDropLive ? 'struck' : 'marked';
       if (uid === hoverUid) return 'locked';
-      return waitTargetsFor(combat, draggedWait).some(unit => unit.uid === uid) ? 'legal' : 'illegal';
+      return waitLegalUids?.has(uid) ? 'legal' : 'illegal';
     }
+    if (isHolding && getCard(heldCard).effects.some(effect => effect.kind === 'repair'))
+      return legalUids.includes(uid) ? (uid === hoverUid ? 'locked' : 'legal') : 'idle';
     // Self-only cards (guard, draw ...) leave every hero alone.
     const isAimingHeroes = isHolding && affectsHeroes(heldCard);
     if (!isAimingHeroes || selfTargetLocked) return 'idle';
@@ -534,7 +564,8 @@ export const useCombatControls = (
       return 'locked'; // SHOCKWAVE: the whole Cleave lights up together
     if (!legalUids.includes(uid)) return 'illegal';
     return uid === hoverUid ? 'locked' : 'legal';
-  };
+  }, [draggedWait, waitLegalUids, isDropLive, hoverUid, isHolding, heldCard, legalUids,
+    selfTargetLocked, isArea, blastUids, pierceUids, isCleaveAimed, cleaveUids]);
 
   /** Plays the card at the heroes the game picks (see autoTargets). */
   const autoPlay = (handIndex: number, cardId: CardId) => {
@@ -550,8 +581,9 @@ export const useCombatControls = (
    * card again plays it at the best target (autoPlay).
    */
   const tapCard = (handIndex: number) => {
-    if (wasDrag() || isFiring) return; // a post-drag click, or mid-fire
-    if (handIndex === MOVEMENT_SLOT) return playMovement();
+    if (wasDrag() || isFiring || isResolving) return; // a post-drag click, or mid-fire
+    const move = movementAtSlot(handIndex);
+    if (move) return playMovement(move);
     if (imbue.isImbuing) {
       if (handIndex === imbue.imbuingIndex) return imbue.cancel();
       return imbue.pick(handIndex);
@@ -560,6 +592,14 @@ export const useCombatControls = (
     if (cardId === undefined) return;
     const canPlayNormally = canPlayCard(combat, handIndex);
     if (!canPlayNormally && !canPlayCardOnSelf(combat, handIndex)) return;
+    const repeat = repeatAim.current;
+    const copy = combat.copies?.hand[handIndex];
+    if (canPlayNormally && heldIndex === null && repeat?.id === cardId && repeat.turn === combat.turn &&
+        (copy !== undefined ? repeat.copy === copy : repeat.slot === handIndex) && repeatsRemaining(combat, cardId, copy) === repeat.returns) {
+      const remembered = targetsFor(combat, cardId, handIndex).some(unit => unit.uid === repeat.uid) ? repeat.uid : undefined;
+      const uid = remembered ?? autoTargets(combat, handIndex)[0];
+      if (uid !== undefined) return playAt(handIndex, uid);
+    }
     if (imbueEffectOf(cardId)) {
       release();
       return imbue.begin(handIndex);
@@ -581,7 +621,7 @@ export const useCombatControls = (
       if (canPlayNormally) setHeldIndex(handIndex);
       return;
     }
-    if (targetRuleOf(cardId) === 'none' && (!affectsHeroes(cardId) || heldIndex === handIndex) && canPlayNormally) {
+    if ((targetRuleOf(cardId) === 'none' || !!imbueAimOf(combat, handIndex)) && (!affectsHeroes(cardId) || heldIndex === handIndex) && canPlayNormally) {
       release();
       return playAt(handIndex, focusUid);
     }
@@ -617,12 +657,12 @@ export const useCombatControls = (
   };
 
   /** The pick marker on a hero for the held card, or null if unpicked. */
-  const pickMarkerOf = (uid: number): PickMarker | null => {
+  const pickMarkerOf = useCallback((uid: number): PickMarker | null => {
     const count = pickedUids.filter((picked) => picked === uid).length;
     if (count === 0 || heldCard === undefined) return null;
     const kind = getCard(heldCard).type === 'melee' ? 'slash' : 'crosshair';
     return { kind, count };
-  };
+  }, [heldCard, pickedUids]);
 
   return {
     // Focus stays put while dragging, so the camera never slides a hero

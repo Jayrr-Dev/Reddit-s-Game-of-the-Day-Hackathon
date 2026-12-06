@@ -85,3 +85,26 @@
   .woodland-archer[data-shooting='true'], .woodland-archer[data-archer-sprite='wingedArcher'] { animation: none; }
   .woodland-archer[data-archer-sprite='wingedArcher'][data-shooting] { background-position: 100% 100%; }
 }
+
+/* Lowlands uses four foot-registered poses. Release at HERO_SHOT_RELEASE_MS. */
+.woodland-archer[data-archer-sprite='archer'] {
+  aspect-ratio: 268 / 382;
+  background-size: 400% 100%;
+}
+
+.woodland-archer[data-archer-sprite='archer'][data-shooting] {
+  animation: lowlands-archer-shot var(--archer-shot-time) steps(1, end) both;
+}
+
+.woodland-archer[data-archer-sprite='archer'] .woodland-arrow-origin {
+  left: 52%;
+  top: 34%;
+}
+
+@keyframes lowlands-archer-shot {
+  0% { background-position-x: 0%; }
+  16% { background-position-x: calc(100% / 3); }
+  57% { background-position-x: calc(200% / 3); }
+  77% { background-position-x: 100%; }
+  95%, 100% { background-position-x: 0%; }
+}

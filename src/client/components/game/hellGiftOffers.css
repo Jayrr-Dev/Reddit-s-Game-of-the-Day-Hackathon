@@ -1,0 +1,69 @@
+.hell-gift-option { position: relative; }
+.sin-artifact .sin-artifact-icon { background: transparent; }
+.sin-artifact-icon svg { width: min(1.38rem, 100%); height: min(1.38rem, 100%); }
+.hell-gift-preview {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  width: max-content;
+  max-width: 24rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: transparent;
+  color: #fff0d2;
+}
+.hell-gift-preview > .hell-gift-preview-item {
+  border: 1px solid #b68d60;
+  border-radius: .42rem;
+  background: #211724f5;
+  box-shadow: 0 6px 18px #0c061bc0;
+}
+.hell-gift-preview-cards {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: .85rem;
+  padding: .85rem .75rem .68rem;
+}
+.hell-gift-preview .hell-gift-preview-cards > .card-face { zoom: 1.42; }
+@media (max-height: 480px) {
+  .hell-gift-preview .hell-gift-preview-cards > .card-face { zoom: 1.18; }
+}
+@container (max-width: 560px) {
+  .hell-gift-preview .hell-gift-preview-cards > .card-face { zoom: 1.22; }
+}
+.hell-gift-preview-item {
+  display: grid;
+  grid-template-columns: 4.75rem minmax(0, 1fr);
+  gap: .65rem;
+  align-items: center;
+  width: min(100%, 18rem);
+  padding: .65rem;
+  font-size: .79rem;
+}
+.hell-gift-preview-item strong { color: #f7d59b; font-size: .94rem; }
+.hell-gift-preview[data-gift-curse] > .hell-gift-preview-item {
+  width: 100%;
+  grid-template-columns: clamp(3rem, 18vw, 5.35rem) minmax(0, 1fr);
+  gap: .85rem;
+  padding: .8rem;
+}
+.hell-gift-preview[data-gift-curse] .sin-curse-seal { width: 100%; max-width: 5.35rem; }
+.hell-gift-preview[data-gift-curse] .hell-gift-effects { font-size: .8rem; gap: .25rem; }
+.hell-gift-preview-item p { margin: .18rem 0 .42rem; color: #e8cfbb; text-transform: capitalize; }
+.hell-gift-preview-art { width: 100%; height: auto; }
+.hell-gift-preview-item .equipment-rules, .hell-gift-preview-item .equipment-rule { color: #fff0d2; }
+.hell-gift-effects { display: grid; gap: .13rem; margin-top: .06rem; font-size: .72rem; line-height: 1.25; }
+.hell-gift-effect { display: grid; grid-template-columns: .68rem minmax(0, 1fr); gap: .2rem; color: #d7f1c2; }
+.hell-gift-effect[data-drawback] { color: #ffbcb2; }
+.hell-gift-effect-sign { font-weight: 850; line-height: .92rem; font-size: .86rem; }
+
+.hell-gift-object-thumb { width: min(100%, 1.8rem); height: min(100%, 1.8rem); object-fit: contain; }
+
+/* Trace the artwork itself, not its transparent click or layout box. */
+.artifact-silhouette {
+  filter: drop-shadow(.75px 0 0 #000) drop-shadow(-.75px 0 0 #000)
+    drop-shadow(0 .75px 0 #000) drop-shadow(0 -.75px 0 #000);
+}

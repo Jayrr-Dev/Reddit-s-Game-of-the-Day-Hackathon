@@ -1,0 +1,53 @@
+.atlas-artifacts {
+  position: absolute; z-index: 24;
+  top: .55rem; left: max(.65rem, env(safe-area-inset-left));
+  max-width: min(66%, 18rem);
+}
+.atlas-artifacts ul { display: flex; flex-wrap: wrap; gap: .24rem; margin: 0; padding: 0; list-style: none; }
+.atlas-artifacts li { position: relative; }
+.atlas-artifacts button[aria-haspopup="dialog"] {
+  display: grid; place-items: center; padding: 0; width: 2.35rem; height: 2.35rem;
+  border-radius: .32rem; color: inherit; cursor: pointer;
+  background: transparent;
+}
+.atlas-artifacts button[aria-haspopup="dialog"]:focus-visible { outline: 2px solid #f5d69a; outline-offset: 1px; }
+.atlas-artifact-object { height: 2rem; width: 2rem; object-fit: contain; }
+.atlas-artifacts .sin-artifact-icon { height: 1.7rem; width: 1.7rem; flex: none; }
+.atlas-artifact-tooltip {
+  position: absolute; inset: calc(100% + .3rem) auto auto 0; width: max-content; max-width: min(18rem, 80vw);
+  display: none; pointer-events: none; padding: .25rem .4rem; border: 1px solid #9c7b54;
+  border-radius: .25rem; background: #231821; color: #f7e4bf; font-size: .72rem;
+}
+.atlas-artifacts button:is(:hover, :focus-visible) + .atlas-artifact-tooltip { display: block; }
+.atlas-artifact-inspection { display: grid; justify-items: center; gap: .6rem; }
+.atlas-artifact-inspection > .hell-gift-effects { text-align: start; }
+/* Inspect art without making its information or Close button scroll away. */
+.atlas-artifact-inspection > .hell-gift-preview-art {
+  width: clamp(3.5rem, 17svh, 7.5rem);
+  max-width: 100%;
+  height: auto;
+  max-height: clamp(3.5rem, 17svh, 7.5rem);
+  object-fit: contain;
+}
+.atlas-artifact-inspection > .hell-gift-effects {
+  font-size: 1.04rem;
+  line-height: 1.4;
+  gap: .25rem;
+  text-align: start;
+}
+.atlas-artifact-inspection > .hell-gift-effects .hell-gift-effect {
+  grid-template-columns: .9rem minmax(0, 1fr);
+}
+.atlas-artifact-inspection > .hell-gift-effects .hell-gift-effect-sign {
+  font-size: 1.08rem;
+  line-height: inherit;
+}
+
+/* NO SCROLLBAR: the curse seal's spinning ring counts toward the dialog's
+   scrollable area, so a full-height bar showed for a hair of overflow
+   (Sam: remove it). The dialog and its body still scroll if a screen is
+   too short; they just never draw a bar. */
+dialog:has(.atlas-artifact-inspection),
+dialog:has(.atlas-artifact-inspection) * { scrollbar-width: none; }
+dialog:has(.atlas-artifact-inspection)::-webkit-scrollbar,
+dialog:has(.atlas-artifact-inspection) *::-webkit-scrollbar { display: none; }

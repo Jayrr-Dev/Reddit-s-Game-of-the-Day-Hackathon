@@ -5,10 +5,12 @@
 // HeroAction a fight would, so the boss animates exactly as in the arena.
 // ===================================================================
 
+import { regionalMovesOf } from '../../shared/game/regionalHeroMoves';
 import { useEffect, useState } from 'react';
 import { describeHeroMoveList, type MoveIntent } from '../../shared/game/describe';
 import { getHero, heroWeaponOf, type HeroId } from '../../shared/game/heroes';
 import { MIKHAEL_SWORD_DURATION_MS } from '../content/mikhaelMotion';
+import { COLOSSUS_CHARGE_MS } from '../content/colossusMotion';
 import { regionalSpriteOf } from '../content/regionalSprites';
 import { MELEE_SWINGS, wolfAttackOf, type HeroAction, type HeroActionStyle } from '../content/heroLooks';
 
@@ -42,25 +44,37 @@ export const showcaseActionOf = (move: MoveIntent): HeroAction => ({
  * The beat on screen: a move playing, then a rest (action null), cycling
  * through every move. Off (always resting) when isPlaying is false.
  */
-export const useMoveShowcase = (heroId: HeroId, isPlaying: boolean): ShowcaseBeat => {
+export const useMoveShowcase = (heroId: HeroId, isPlaying: boolean, region?: number): ShowcaseBeat => {
   const [step, setStep] = useState(0);
-  const moves = describeHeroMoveList(heroId);
+  const [colossusReleasedStep, setColossusReleasedStep] = useState<number>();
+  const moves = describeHeroMoveList(heroId, undefined, region);
   const isActing = step % 2 === 0;
   const move = moves[Math.floor(step / 2) % Math.max(moves.length, 1)];
+
+  const showingColossusCharge = heroId === 'colossus' && move?.name === 'Shrine Charge';
+  useEffect(() => {
+    if (!isPlaying || !isActing || !showingColossusCharge) return;
+    const timer = window.setTimeout(() => setColossusReleasedStep(step), COLOSSUS_CHARGE_MS);
+    return () => window.clearTimeout(timer);
+  }, [isPlaying, isActing, showingColossusCharge, step]);
 
   // Advance to the next beat after this one's duration.
   useEffect(() => {
     if (!isPlaying || moves.length === 0) return;
-    const actMs = heroId === 'archangelMikhael' ? MIKHAEL_SWORD_DURATION_MS : ACT_MS;
+    const actMs = heroId === 'archangelMikhael' ? MIKHAEL_SWORD_DURATION_MS : showingColossusCharge ? COLOSSUS_CHARGE_MS + ACT_MS : ACT_MS;
     const timer = window.setTimeout(() => setStep((current) => current + 1), isActing ? actMs : REST_MS);
     return () => window.clearTimeout(timer);
-  }, [heroId, isPlaying, isActing, step, moves.length]);
+  }, [heroId, isPlaying, isActing, step, moves.length, showingColossusCharge]);
 
   if (!isPlaying || !move) return { moveName: '', action: null };
   if (!isActing) return { moveName: move.name, action: null };
   const action = showcaseActionOf(move);
+  if (showingColossusCharge) {
+    action.colossusCharging = colossusReleasedStep !== step;
+    action.style = action.colossusCharging ? 'support' : 'melee';
+  }
   if (regionalSpriteOf(heroId)) {
-    const source = getHero(heroId).moves.find(candidate => candidate.name === move.name);
+    const source = regionalMovesOf(heroId, getHero(heroId), region).find(candidate => candidate.name === move.name);
     const elementalEffect = source?.effects.find(effect => effect.kind === 'burn' || effect.kind === 'frost' || effect.kind === 'shock');
     const element = source?.element ?? (elementalEffect?.kind === 'burn' ? 'fire'
       : elementalEffect?.kind === 'frost' ? 'ice' : elementalEffect?.kind === 'shock' ? 'lightning' : undefined);

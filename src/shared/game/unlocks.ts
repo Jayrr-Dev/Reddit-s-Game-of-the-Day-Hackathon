@@ -12,7 +12,7 @@
 
 import { isCardId, STARTER_DECK, type CardId } from './cards.ts';
 import { CUSTOM_DECK_LIMIT } from './sandboxDecks.ts';
-import { HEROES, type HeroId } from './heroes.ts';
+import { getCatalogHero, HEROES, type HeroId } from './heroes.ts';
 import { chosenRegion } from './regionRoutes.ts';
 import { stopLocation } from './routeLocation.ts';
 import { runReducer, type RunAction, type RunState } from './run.ts';
@@ -153,7 +153,7 @@ export const replayWithUnlocks = (start: RunState, actions: readonly RunAction[]
 // --- ACCESS CHECKS ---
 /** True when the viewer may fight this unit in Illusion Training. */
 export const isUnitUnlocked = (access: UnlockAccess, heroId: HeroId): boolean =>
-  access === null || access.killedUnits.includes(heroId);
+  access === null || (!getCatalogHero(heroId).trainingOnly && access.killedUnits.includes(heroId));
 
 /** True when every unit in the lineup has been killed. */
 export const isLineupUnlocked = (access: UnlockAccess, heroIds: readonly HeroId[]): boolean =>
@@ -185,4 +185,4 @@ export const unlockedPracticeDeck = (unlocks: Unlocks): CardId[] =>
 
 /** The heroes random hordes may use: all for admins, else killed units. */
 export const dummyHeroes = (access: UnlockAccess): readonly HeroId[] | undefined =>
-  access === null ? undefined : access.killedUnits;
+  access === null ? undefined : access.killedUnits.filter(id => !getCatalogHero(id).trainingOnly);

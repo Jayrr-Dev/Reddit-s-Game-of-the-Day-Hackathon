@@ -5,27 +5,32 @@ import {
   createCharacter,
   healingAmount,
   restoreCharacter,
+  traitNodeArms,
 } from './character.ts';
 import {
+  aimCritChance,
+  aimHitChance,
   cardHitOn,
   endTurn,
   playCard,
-  removeFallen,
   SELF_TARGET_UID,
   startCombat,
   targetsFor,
 } from './combat.ts';
+import { describeCard } from './describe.ts';
+import { fieldObjectDamage, trapPayload } from './fieldObjects.ts';
 import { getCard } from './cards.ts';
+import { isCurseStatus } from './rules.ts';
 import {
   addStatus,
   attackDamage,
   createCombatant,
   afflictionAmount,
   afflictionDamage,
+  scornBonus,
   enfeeble,
   damageFactorOf,
   incomingAfflictionDamage,
-  hexAfterBurn,
   hexBurst,
   hexBurnAmount,
   takeHit,
@@ -42,7 +47,7 @@ import {
   empoweredStacks,
   handSizeBonusOf,
   volleyHitsOf,
-  magicAccuracyBonusOf,
+  arcaneFocusPercentOf,
   cardChanceBonusOf,
   edgeDamageBonusOf,
   chargeGuardOf,
@@ -337,17 +342,18 @@ void test('Flesh Wound: Sharp hits an unprotected hero +5% per rank', () => {
   assert.equal(cardHitOn({ ...hero, guard: 3 }, 100, sharp, picks), 100);
 });
 
-void test('Armory and Quiver: path entries make Melee or Range offers 30% likelier', () => {
+void test('Armory and Range boost their matching offers, including Magic for Range', () => {
   const armory = { branch: 1, tier: 0, slot: 0 };
   assert.equal(cardChanceBonusOf([armory], 'melee'), 0.3);
   assert.equal(cardChanceBonusOf([armory], 'range'), 0);
+  assert.equal(cardChanceBonusOf([{ branch: 2, tier: 0, slot: 0 }], 'magic'), 0.3);
   assert.equal(
     cardChanceBonusOf([{ branch: 2, tier: 0, slot: 0 }], 'range'),
     0.3
   );
 });
 
-void test('Battlemage, Sniper and both accuracy circles', () => {
+void test('Overwhelming Power no longer adds Frontline Magic damage; Sniper still adds Range damage past it', () => {
   const bm = { branch: 2, tier: 1, slot: 0 };
   const sn = { branch: 2, tier: 1, slot: 1 };
   const focus = { branch: 2, tier: 2, slot: 0 };
@@ -364,12 +370,56 @@ void test('Battlemage, Sniper and both accuracy circles', () => {
   const range = { ...getCard('twinDaggers'), type: 'range' as const };
   const front = { ...hero, row: 'front' as const };
   const back = { ...hero, row: 'back' as const };
-  assert.equal(cardHitOn(front, 100, magic, [bm, bm, bm, bm, bm]), 125);
+  assert.equal(cardHitOn(front, 100, magic, [bm, bm, bm, bm, bm]), 100);
   assert.equal(cardHitOn(back, 100, magic, [bm, bm, bm, bm, bm]), 100);
-  assert.equal(cardHitOn(front, 100, range, [sn, sn]), 100);
-  assert.ok(
-    Math.abs(magicAccuracyBonusOf([focus, focus, focus]) - 0.15) < 1e-9
-  );
+  assert.equal(cardHitOn(front, 100, range, [sn, sn]), 50);
+  assert.equal(arcaneFocusPercentOf([focus, focus, focus]), 15);
+});
+
+void test('Arcane Focus boosts elemental damage and stacks but never Magic accuracy or non-elemental effects', () => {
+  const focus = { branch: 2, tier: 2, slot: 0 };
+  const plain = createCombatant(66, 66);
+  const player = { ...plain, skillPicks: Array.from({ length: 5 }, () => focus) };
+  assert.equal(arcaneFocusPercentOf([...player.skillPicks, focus]), 25);
+  for (const element of ['fire', 'ice', 'lightning'] as const)
+    assert.equal(attackDamage(20, player, 'magic', false, 1, undefined, element), 25);
+  assert.equal(attackDamage(20, player, 'magic'), 20);
+  assert.equal(attackDamage(20, player, 'magic', false, 1, undefined, 'healing'), 20);
+  for (const status of ['burn', 'frost', 'shock'] as const) assert.equal(afflictionAmount(10, player, status), 13);
+  for (const status of ['hex', 'poison', 'bleed'] as const) assert.equal(afflictionAmount(10, player, status), 10);
+  assert.equal(afflictionDamage(20, player), 20, 'the stack tick is not boosted again');
+  assert.equal(fieldObjectDamage('cryobomb', player), 18);
+  assert.equal(fieldObjectDamage('iceGolem', player), 5);
+  assert.equal(fieldObjectDamage('explodingBarrel', player), 50);
+  assert.deepEqual(trapPayload('emberTrap', player), { damage: 6, burn: 4, fx: 'fire' });
+  const combat = startCombat({ hp: 66, maxHp: 66, deck: ['manaDart'], heroIds: ['squire'], seed: 3, might: 1 });
+  const hero = { ...combat.heroes[0]!, row: 'front' as const };
+  const aimed = { ...hero, statuses: { ...hero.statuses, reflex: 1 } };
+  assert.equal(aimHitChance({ ...combat, player }, 0, aimed), aimHitChance(combat, 0, aimed));
+  assert.equal(aimCritChance({ ...combat, player }, 0, aimed), aimCritChance(combat, 0, aimed));
+  const preview = describeCard('emberArrow', player);
+  assert.ok(preview.includes('Damage 5'));
+  assert.ok(preview.includes('Burn 3'));
+  assert.ok(describeCard('staticCharge', player).includes('Shock 6'));
+  assert.ok(describeCard('whiteout', player).includes('Frost 13 to every unit'));
+  assert.ok(describeCard('manaDart', player).includes('Damage 6'));
+  const fire = { ...combat, player, heroes: [hero], hand: ['emberArrow'] as typeof combat.hand };
+  const hit = playCard(fire, 0, aimed.uid);
+  assert.equal(hit.heroes[0]?.statuses.burn, 3);
+  assert.equal(hero.hp - hit.heroes[0]!.hp, 6, '3 Close Quarters damage plus 3 immediate Burn');
+});
+
+void test('previously issued Story runs keep Arcane Focus accuracy, not elemental bonuses', () => {
+  const focus = { branch: 2, tier: 2, slot: 0 };
+  const skillPicks = Array.from({ length: 5 }, () => focus);
+  const setup = { hp: 66, maxHp: 66, deck: ['arcaneBolt'], heroIds: ['squire'], seed: 3, might: 1 } as const;
+  const old = startCombat({ ...setup, deck: [...setup.deck], heroIds: [...setup.heroIds], skillPicks, legacyArcaneFocus: true, legacyEnergyAccuracy: true });
+  const current = startCombat({ ...setup, deck: [...setup.deck], heroIds: [...setup.heroIds], skillPicks });
+  assert.ok(aimCritChance(old, 0, old.heroes[0]!) > aimCritChance(current, 0, current.heroes[0]!));
+  assert.equal(attackDamage(20, old.player, 'magic', false, 1, undefined, 'ice'), 20);
+  assert.equal(attackDamage(20, current.player, 'magic', false, 1, undefined, 'ice'), 25);
+  assert.equal(afflictionAmount(10, old.player, 'shock'), 10);
+  assert.equal(afflictionAmount(10, current.player, 'shock'), 13);
 });
 
 void test('Volley adds a hit to every Range card after a Back Step', () => {
@@ -396,7 +446,7 @@ void test('Overflow: Utility cards get +1 use', () => {
   assert.equal(bonusUsesOf('utility', []), 0);
 });
 
-void test('Overflow gives Utility cards Hold', () => {
+void test('Overflow no longer gives Utility cards Hold', () => {
   const potionKept = (
     picks: { branch: number; tier: number; slot: number }[]
   ) => {
@@ -411,15 +461,15 @@ void test('Overflow gives Utility cards Hold', () => {
     });
     const held = {
       ...state,
-      hand: ['rushPotion' as const],
+      hand: ['antidote' as const],
       handImbues: [[]],
       drawPile: Array.from({ length: 12 }, () => 'backhand' as const),
       discardPile: [],
     };
-    return !endTurn(held).discardPile.includes('rushPotion');
+    return !endTurn(held).discardPile.includes('antidote');
   };
   assert.equal(potionKept([]), false);
-  assert.equal(potionKept([{ branch: 3, tier: 3, slot: 1 }]), true);
+  assert.equal(potionKept([{ branch: 3, tier: 3, slot: 1 }]), false);
 });
 
 void test('Empower: 5% more buff stacks per rank, rounded to nearest', () => {
@@ -462,20 +512,18 @@ void test('the second capstone is still offered once the first is owned', () => 
 
 void test('Sixfold Curse doubles one triggered burst at multiples of six', () => {
   const hexer = { skillPicks: [{ branch: 4, tier: 3, slot: 0 }] };
-  assert.equal(hexBurnAmount(6), 12);
-  assert.equal(hexBurnAmount(6, hexer), 24);
-  assert.equal(hexBurnAmount(12, hexer), 48);
-  assert.equal(hexBurnAmount(9, hexer), 18);
-  assert.equal(hexBurnAmount(16, hexer), 32);
-  assert.equal(hexAfterBurn(16), 8);
-  assert.equal(hexAfterBurn(6), 3);
+  assert.equal(hexBurnAmount(6), 6);
+  assert.equal(hexBurnAmount(6, hexer), 12);
+  assert.equal(hexBurnAmount(12, hexer), 24);
+  assert.equal(hexBurnAmount(9, hexer), 9);
+  assert.equal(hexBurnAmount(16, hexer), 16);
   const target = createCombatant(40, 40);
   const burst = hexBurst({ ...target, statuses: { ...target.statuses, hex: 6 } }, { ...target, ...hexer });
-  assert.equal(burst.hp, 16);
-  assert.equal(burst.statuses.hex, 3);
+  assert.equal(burst.hp, 28);
+  assert.equal(burst.statuses.hex, 6);
   const protectedTarget = { ...target, statuses: { ...target.statuses, hex: 6, protection: 1 } };
   const protectedBurst = hexBurst(protectedTarget, { ...target, ...hexer });
-  assert.equal(protectedBurst.hp, 22, 'Sixfold doubles the normal burst after Protection');
+  assert.equal(protectedBurst.hp, 30, 'Sixfold doubles the normal burst after Protection');
 });
 
 void test('Malediction: afflictions deal 5% more per rank', () => {
@@ -580,19 +628,6 @@ void test('Debilitate boosts Disrupt and Sixfold breaches Guard bosses once each
   assert.equal(second.heroes[0]?.statuses.protection, 3);
 });
 
-void test('Sixfold can weaken Mikhael’s Halo without bypassing it with Hex', () => {
-  const sixfold = { branch: 4, tier: 3, slot: 0 };
-  const start = startCombat({ hp: 600, maxHp: 600, skillPicks: [sixfold],
-    deck: [], heroIds: ['archangelMikhael'], might: 1.3, seed: 3, campaignRules: true });
-  const boss = start.heroes[0]!;
-  const ready = removeFallen({ ...start, heroes: [{ ...boss, hp: 1300, statuses: { ...boss.statuses, protection: 4 } }] });
-  const first = playCard({ ...ready, hand: ['massDisrupt'], energy: 10 }, 0, boss.uid);
-  assert.equal(first.heroes[0]?.taxiarch?.rings, 2);
-  assert.equal(first.heroes[0]?.statuses.protection, 4);
-  const hexed = playCard({ ...first, hand: ['whisperHex'], energy: 10 }, 0, boss.uid);
-  assert.equal(hexed.heroes[0]?.statuses.hex, 0);
-});
-
 void test('Grimoire gives early HP-scaled Guard only on the first enemy Curse each turn', () => {
   const grimoire = { branch: 4, tier: 0, slot: 0 };
   const start = startCombat({ hp: 100, maxHp: 100, skillPicks: [grimoire], deck: [], heroIds: ['squire'], might: 1, seed: 4 });
@@ -638,4 +673,86 @@ void test('persisted purchases retain the coordinates and point cost of revamped
   assert.equal(skillPointsLeft(restored), skillPointsLeft(purchased));
   assert.ok(revampPaths.every(pick => restored.skillPicks?.some(old =>
     old.branch === pick.branch && old.tier === pick.tier && old.slot === pick.slot)));
+});
+
+void test('Blunt and Sharp only scale their matching melee damage', () => {
+  const traits = createCharacter().traits;
+  const { left, right } = traitNodeArms('strength');
+  const arm = (ids: readonly number[]) => ({ ...createCombatant(66, 66), traits: { ...traits, strength: ids.length }, traitNodes: { strength: [...ids] } });
+  assert.equal(attackDamage(20, arm(left), 'melee', false, 1, 'blunt'), 70);
+  assert.equal(attackDamage(20, arm(left), 'melee', false, 1, 'sharp'), 20);
+  assert.ok(attackDamage(20, arm(right), 'melee', false, 1, 'sharp') > 60);
+  assert.equal(attackDamage(20, arm(right), 'melee', false, 1, 'blunt'), 20);
+});
+
+void test('Arrow and Bolt specialization boost only their own shot family and both keep Accuracy', () => {
+  const { left, right } = traitNodeArms('dexterity');
+  const traits = createCharacter().traits;
+  const arm = (ids: readonly number[]) => ({ ...createCombatant(66, 66), traits: { ...traits, dexterity: ids.length }, traitNodes: { dexterity: [...ids] } });
+  assert.equal(attackDamage(6, arm(left), 'range', false, 1, undefined, undefined, 0, 'arrow'), 42);
+  assert.equal(attackDamage(6, arm(left), 'range', false, 1, undefined, undefined, 0, 'bolt'), 6);
+  assert.equal(attackDamage(6, arm(right), 'range', false, 1, undefined, undefined, 0, 'bolt'), 42);
+  assert.equal(attackDamage(6, arm(right), 'range', false, 1, undefined, undefined, 0, 'other'), 6);
+  assert.equal(getCard('spiteBolt').projectile, 'bolt');
+  assert.ok(describeCard('spiteBolt', arm(right)).some(line => line.includes('Damage 42')));
+  assert.ok(describeCard('spiteBolt', arm(left)).some(line => line.includes('Damage 6')));
+});
+
+void test('Scorn keeps curses and stacking status effects independent', () => {
+  const traits = createCharacter().traits;
+  const { left, right } = traitNodeArms('scorn');
+  const arm = (ids: readonly number[]) => ({ ...createCombatant(66, 66), traits: { ...traits, scorn: ids.length }, traitNodes: { scorn: [...ids] } });
+  const status = arm(left), curse = arm(right);
+  for (const id of ['hex', 'vex', 'enfeeble', 'weaken', 'pin', 'fatigue'] as const) {
+    assert.equal(isCurseStatus(id), true, id);
+    assert.equal(scornBonus(status, id), 0, id);
+    assert.equal(scornBonus(curse, id), 10, id);
+  }
+  for (const id of ['burn', 'frost', 'shock', 'poison', 'bleed'] as const) {
+    assert.equal(isCurseStatus(id), false, id);
+    assert.equal(scornBonus(status, id), 10, id);
+    assert.equal(scornBonus(curse, id), 0, id);
+  }
+  assert.equal(isCurseStatus('wrath'), false);
+  assert.equal(afflictionDamage(20, status, 0, 'burn'), 40);
+  assert.equal(afflictionDamage(20, status, 0, 'hex'), 20);
+  assert.equal(afflictionDamage(20, curse, 0, 'burn'), 20);
+  assert.equal(afflictionDamage(20, curse, 0, 'hex'), 31);
+});
+
+void test('Elemental Damage powers Ember Arrow, but Magic Damage does not and Burn stays unchanged', () => {
+  const base = startCombat({ hp: 66, maxHp: 66, deck: ['emberArrow'], heroIds: ['squire'], seed: 3, might: 1 });
+  const [target] = base.heroes;
+  assert.ok(target);
+  const hero = { ...target, row: 'front' as const };
+  const fire = { ...base, heroes:[hero], hand: ['emberArrow'] as typeof base.hand };
+  const magic = { ...fire.player, borrowedStats: { magicPercent: 100 } };
+  assert.ok(describeCard('emberArrow', fire.player).includes('Damage 4'));
+  const elementalIds = traitNodeArms('intelligence').right;
+  const elemental = { ...fire.player, traits: { ...createCharacter().traits, intelligence: elementalIds.length }, traitNodes: { intelligence: [...elementalIds] } };
+  assert.ok(describeCard('emberArrow', magic).includes('Damage 4'));
+  assert.ok(describeCard('emberArrow', elemental).includes('Damage 8'));
+  assert.ok(describeCard('emberArrow', magic).includes('Burn 2'));
+  const plain = playCard(fire, 0, hero.uid).heroes[0]!;
+  const strong = playCard({...fire, player:elemental}, 0, hero.uid).heroes[0]!;
+  assert.equal(playCard({ ...fire, player: magic }, 0, hero.uid).heroes[0]?.hp, plain.hp);
+  const legacy = playCard({...fire, player:{...magic,legacyElementalScaling:true}}, 0, hero.uid).heroes[0]!;
+  assert.equal(hero.hp - plain.hp, 4);
+  assert.equal(hero.hp - strong.hp, 6);
+  assert.equal(strong.statuses.burn, plain.statuses.burn);
+  assert.equal(legacy.hp, plain.hp);
+});
+
+void test('elemental attacks ignore Magic Damage and preserve native physical and affliction rules', () => {
+  const owner = { ...createCombatant(66, 66), borrowedStats:{magicPercent:50, rangePercent:25} };
+  const afflicted = { ...owner, borrowedStats:{...owner.borrowedStats,afflictionDamagePercent:50} };
+  assert.equal(attackDamage(20, owner, 'magic', false, 1, undefined, 'ice'), 20, 'elemental spells ignore Magic Damage');
+  assert.equal(attackDamage(20, owner, 'range', false, 1, undefined, 'lightning'), 25, 'elemental ranged attacks keep only their native bonus');
+  assert.equal(attackDamage(20, owner, 'range'), 25, 'untyped Range does not get Magic');
+  assert.equal(attackDamage(20, afflicted, 'range', false, 1, undefined, 'fire'), 25, 'Affliction Damage does not affect direct hits');
+  assert.equal(attackDamage(20, owner, 'magic'), 30, 'non-elemental magic still scales');
+  assert.equal(afflictionDamage(20, owner), 20);
+  assert.equal(afflictionDamage(20, afflicted), 30);
+  assert.deepEqual(trapPayload('emberTrap', afflicted), { damage: 5, burn: 3, fx: 'fire' });
+  assert.deepEqual(trapPayload('emberTrap', { ...afflicted, legacyElementalScaling:true }), { damage: 5, burn: 3, fx: 'fire' });
 });

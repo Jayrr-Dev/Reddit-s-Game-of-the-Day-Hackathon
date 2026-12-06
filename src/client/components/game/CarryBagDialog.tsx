@@ -1,6 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { CarryCard } from '../../../shared/game/carryCards';
-import { carrySourceLabel, MAX_CARRY_CARDS } from '../../../shared/game/carryCards';
 import { getCard, type CardId } from '../../../shared/game/cards';
 import { isUniqueInDeck } from '../../../shared/game/unique';
 import { playSound } from '../../lib/gameAudio';
@@ -11,6 +10,7 @@ import { CardView } from './CardView';
 type Props = {
   cards: readonly CarryCard[];
   starter: readonly CardId[];
+  capacity: number;
   selected: readonly CarryCard[];
   onPack: (id: string) => void;
   onRemove: (id: string) => void;
@@ -19,7 +19,7 @@ type Props = {
 
 type Flight = { card: CarryCard; x: number; y: number; fromDrag: boolean; to: 'bag' | 'inventory' };
 
-export function CarryBagDialog({ cards, starter, selected, onPack, onRemove, onClose }: Props) {
+export function CarryBagDialog({ cards, starter, capacity, selected, onPack, onRemove, onClose }: Props) {
   const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const landing = useRef<HTMLDivElement>(null);
@@ -27,7 +27,7 @@ export function CarryBagDialog({ cards, starter, selected, onPack, onRemove, onC
   const focusCard = useRef<string | null>(null);
   const [flight, setFlight] = useState<Flight | null>(null);
 
-  const full = selected.length >= MAX_CARRY_CARDS;
+  const full = selected.length >= capacity;
   const packedIds = new Set(selected.map(card => card.id));
   const deck = [...starter, ...selected.map(card => card.cardId)];
   function pack(card: CarryCard, x: number, y: number, fromDrag: boolean) {
@@ -88,7 +88,7 @@ export function CarryBagDialog({ cards, starter, selected, onPack, onRemove, onC
       const { left, right, top, bottom } = event.currentTarget.getBoundingClientRect();
       if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) onClose();
     } }}>
-    <header><h2 id={titleId}>Bring a Card</h2><p>Pick cards from your Album to bring. The originals stay in your Album.</p></header>
+    <header><h2 id={titleId}>Bring a Card</h2><p>Pick cards from your Album to bring. Destroyed cards are lost from your Album.</p></header>
     <div className="carry-bag-layout">
       <section className="carry-bag-inventory" aria-label="Album" data-carry-drop="inventory"
         data-over={(drag?.over === 'inventory' && packedIds.has(drag.item.id)) || undefined}>
@@ -111,13 +111,13 @@ export function CarryBagDialog({ cards, starter, selected, onPack, onRemove, onC
                 }}>
                   <CardView cardId={card.cardId} size="fan" isDisabled={blocked} label={'Pack ' + getCard(card.cardId).name} />
                 </div>}
-              {!packed && <small>{duplicate ? 'Already in deck' : carrySourceLabel(card.source)}</small>}
+              {!packed && duplicate && <small>Already in deck</small>}
             </li>;
           })}
         </ul> : <p className="carry-bag-empty">{selected.length ? 'Drop cards here to unpack.' : 'No cards yet.'}</p>}
       </section>
       <section className="carry-bag-slot" aria-label="Bag" data-carry-drop="bag" data-over={(!full && drag?.over === 'bag' && !packedIds.has(drag.item.id) && !isUniqueInDeck(deck, drag.item.cardId)) || undefined}>
-        <h3>Bag <span aria-live="polite">{selected.length}/{MAX_CARRY_CARDS}</span></h3>
+        <h3>Bag <span aria-live="polite">{selected.length}/{capacity}</span></h3>
         {selected.length ? <ul className="carry-bag-packed">
           {selected.map(card => {
             const isLanding = flight?.to === 'bag' && flight.card.id === card.id;

@@ -22,6 +22,7 @@ export type GroundShadowProps = {
   restStyle: CSSProperties;
   /** When a marching hero sets off (ms); the shadow walks in with it. */
   marchDelayMs: number;
+  timedMarch: boolean;
 };
 
 // --- HELPERS ---
@@ -34,8 +35,8 @@ const shadowVars = (unit: HeroUnit): CSSProperties => {
     unit.heroId
   );
   return {
-    width: `${halfWidthShare * 200}%`,
-    ['--shadow-opacity' as string]: opacity,
+    width: unit.heroId === 'kemor' ? '54%' : `${halfWidthShare * 200}%`,
+    ['--shadow-opacity' as string]: unit.heroId === 'kemor' ? .62 : opacity,
     ['--shadow-lifted-scale' as string]: liftedScale,
     ['--shadow-lifted-fade' as string]: liftedFade,
   };
@@ -50,12 +51,13 @@ export const GroundShadow = ({
   unit,
   restStyle,
   marchDelayMs,
+  timedMarch,
 }: GroundShadowProps) => {
   const isMarching = !isBoss(unit);
   return (
     <div
       aria-hidden="true"
-      className={`pointer-events-none absolute inset-0 origin-bottom ${isMarching ? 'animate-hero-march' : ''}`}
+      className={`pointer-events-none absolute inset-0 origin-bottom ${isMarching ? timedMarch ? 'formation-unit-arrival' : 'animate-hero-march' : ''}`}
       style={isMarching ? { animationDelay: `${marchDelayMs}ms` } : undefined}
     >
       <div
@@ -63,7 +65,8 @@ export const GroundShadow = ({
         style={restStyle}
       >
         <div
-          className="ground-shadow absolute bottom-0 left-1/2 h-[9%] -translate-x-1/2"
+          data-kemor-foot-shadow={unit.heroId === 'kemor' ? '' : undefined}
+          className={`ground-shadow absolute left-1/2 ${unit.heroId === 'kemor' ? 'kemor-foot-shadow' : '-translate-x-1/2'} ${unit.heroId === 'sloth' ? '-bottom-[10%] h-[42%]' : unit.heroId === 'kemor' ? '' : 'bottom-0 h-[9%]'}`}
           style={shadowVars(unit)}
         />
       </div>
@@ -71,8 +74,7 @@ export const GroundShadow = ({
   );
 };
 
-/** The Citadel floor sits below the visible combat lanes. The pool glides
- * with Mikhael's lane, but never inherits his body's lift or action poses. */
+/** Project an airborne boss's shadow onto the actual floor, independently of its body. */
 export const MikhaelFloorShadow = ({
   unit,
   slot,
@@ -88,11 +90,13 @@ export const MikhaelFloorShadow = ({
     style={{ left: slot.left, width: slot.width, top: `${top}%` }}
   >
     <div
-      data-mikhael-floor-shadow=""
+      data-mikhael-floor-shadow={unit.heroId === 'archangelMikhael' ? '' : undefined}
+      data-kemor-floor-shadow={unit.heroId === 'kemor' ? '' : undefined}
       className="ground-shadow absolute left-1/2 -translate-1/2"
       style={{
         ...shadowVars(unit),
-        width: 'min(72%, 13rem)',
+        width: unit.heroId === 'kemor' ? 'min(46%, 8rem)' : 'min(72%, 13rem)',
+        ...(unit.heroId === 'kemor' && { '--shadow-opacity': .33 }),
         aspectRatio: '7 / 1',
         minHeight: '5px',
         maxHeight: '21px',

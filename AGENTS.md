@@ -24,6 +24,7 @@ You are writing a Devvit web application that will be executed on Reddit.com.
 - `/src/shared`: **Shared Code**. Constants, API types, and pure functions (with `*.test.ts` next to them). Relative imports inside `src/shared` use the `.ts` extension so `node --test` can run them.
 
 Review gameplay and UI changes against the [Villain Run Design Bible](docs/DESIGN_BIBLE.md).
+For regional event layout and behavior, follow the [locked Event UI Spec](docs/EVENT_UI_SPEC.md) and reuse its shared visual patterns.
 
 ## Frontend
 
@@ -33,6 +34,7 @@ Review gameplay and UI changes against the [Villain Run Design Bible](docs/DESIG
 
 ### Images
 
+- Start all new image and backdrop prompts with the [canonical Villain Run art prompt](ART_STYLE.md#default-generation-prompt).
 - Every raster image gets a small placeholder on the first render; the full image swaps in once it has loaded. Never render a full-size image directly.
 - Use `ProgressiveImg` (for `<img>`) and `ProgressiveSvgImage` (for SVG `<image>`) from `components/ui/ProgressiveImage.tsx`. These blur-to-sharp (`<img>`) or cross-fade (SVG) into the full image; timing and blur live in the `--image-reveal-ms` and `--image-placeholder-blur` tokens. For an inline `backgroundImage` style, pass the URL through `useProgressiveImage` and use its `src` (and `isPlaceholder` if the element can blur without blurring its content).
 - After adding or changing any `.webp`/`.png`/`.jpg` under `src/client/assets`, run `npm run images:placeholders` and commit the regenerated `src/client/lib/imagePlaceholders.generated.ts`. Images without an entry still work, but show nothing until they load.

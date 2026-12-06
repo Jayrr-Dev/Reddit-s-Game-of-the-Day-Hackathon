@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getHero, HEROES } from '../game/heroes.ts';
+import { campaignPreviewsOf } from '../game/campaignUnitPreview.ts';
+import { getHero, HEROES, type HeroId } from '../game/heroes.ts';
+import { trainingUnitRegion } from '../game/trainingUnitCatalog.ts';
 import { COST_CURVE_CONFIG, withOverride } from './costCurveConfig.ts';
 import { setUnitOverrides } from '../game/unitOverrides.ts';
 import { allUnitPowers, powerLevelOf, scenarioPowerOf, toughnessOf, unitPower, villainDamagePerTurn } from './unitPower.ts';
@@ -13,15 +15,15 @@ void test('The villain deals a full turn of energy at the curve price', () => {
 
 void test('Power is threat times the turns it takes to kill the unit', () => {
   const squire = unitPower(CONFIG, 'squire');
-  // Swing 5, Raise Shield (Guard 4 + 3): 6 a turn on average; 14 HP in the front line.
+  // Swing 5, Raise Shield (Guard 4 + 3): 6 a turn on average; 24 HP in the front line.
   assert.equal(squire.threat, 6);
-  assert.equal(squire.toughness, 14);
-  assert.equal(squire.power, Math.round(6 * (14 / 24) * 10) / 10);
+  assert.equal(squire.toughness, 24);
+  assert.equal(squire.power, Math.round(6 * (24 / 24) * 10) / 10);
 });
 
 void test('Armor and standing out of Melee reach both add toughness', () => {
   assert.ok(toughnessOf(CONFIG, getHero('brannoc')) > getHero('brannoc').maxHp);
-  assert.equal(toughnessOf(CONFIG, getHero('archer')), 10 * (1 + CONFIG.unit.backlineShield));
+  assert.equal(toughnessOf(CONFIG, getHero('archer')), 14 * (1 + CONFIG.unit.backlineShield));
 });
 
 void test('Every unit gets a finite, positive power and overrides change it', () => {
@@ -54,4 +56,35 @@ void test('scenario power counts every unit and accounts for overlapping threats
   assert.ok(pair.power > 2 * solo.power && pair.overlap > 0);
   assert.deepEqual(scenarioPowerOf(['squire', 'archer']), scenarioPowerOf(['archer', 'squire']));
   assert.deepEqual(scenarioPowerOf([]), { units: 0, power: 0, overlap: 0 });
+});
+
+// --- GILDED LOWLANDS POWER BANDS ---
+// Bands relative to the hero at full health (about 90 power = 1.0):
+// grunts about 0.07, officers about 0.5, city bosses 1.0, region and
+// secret bosses about 2.0. Valen and Brannoc stay above the officer band
+// on purpose (elite officers), so they are not checked here.
+const GILDED_LOWLANDS_BANDS = [
+  { ids: ['archer', 'bard', 'hedgeWizard', 'priest', 'rogue', 'shieldmaiden', 'squire', 'townCrossbowman'], min: 6, max: 7.5 },
+  { ids: ['holt', 'lysa', 'seris', 'maren'], min: 43, max: 48 },
+  // General Khan no longer guards Giltgate (the Grand Griffon does), so only Arturus is checked.
+  { ids: ['holyKing'], min: 85, max: 95 },
+  { ids: ['grandangelCambiel', 'greed'], min: 170, max: 190 },
+] as const;
+
+/**
+ * The power the training Units tab badge shows: the unit's Gilded Lowlands
+ * encounter might, or its home region and might 1 when it has none (officers).
+ */
+const gildedLowlandsPower = (id: HeroId): number => {
+  const preview = campaignPreviewsOf(id).find((entry) => entry.region === 0);
+  return powerLevelOf(id, preview?.might, preview?.region ?? trainingUnitRegion(id));
+};
+
+void test('Gilded Lowlands units and officers sit in their power bands', () => {
+  for (const { ids, min, max } of GILDED_LOWLANDS_BANDS) {
+    for (const id of ids) {
+      const power = gildedLowlandsPower(id);
+      assert.ok(power >= min && power <= max, `${id}: ${power} outside ${min}-${max}`);
+    }
+  }
 });

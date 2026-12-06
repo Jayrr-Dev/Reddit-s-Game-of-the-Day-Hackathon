@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildAreaBattles, conquestStops } from './conquestAreas.ts';
+import { buildAreaBattles, conquestStops, VACANT_CITY_BOSSES_CONQUEST_VERSION, GILTGATE_GRIFFON_CONQUEST_VERSION, DAWNFIRE_PRIDE_CONQUEST_VERSION, RED_TRAIL_CONQUEST_VERSION } from './conquestAreas.ts';
 import { getCard } from './cards.ts';
+import { redTrailVisit } from './redTrail.ts';
+import { hellGiftStats } from './hellArtifacts.ts';
 import { createHeroUnit } from './combat.ts';
 import { createRun, optionsFor, runReducer, type RunState } from './run.ts';
-import { buildSecretBattles, readDefeatedSins, secretUnlocked, SIN_IDS, type SecretProgress } from './secretEncounters.ts';
+import { buildSecretBattles, readDefeatedSins, secretAftermath, secretUnlocked, SIN_IDS, type SecretProgress } from './secretEncounters.ts';
 import { EMPTY_UNLOCKS, isUnlocks, mergeUnlocks, replayWithUnlocks } from './unlocks.ts';
 
 const DAY = 'secret-encounters-test';
@@ -37,6 +39,49 @@ function clearWave(run: RunState): RunState {
   const afterRespite = won.area?.respite ? runReducer(won, { type: 'battleRespite', choice: 'rest' }) : won;
   return afterRespite.area?.wavePending ? runReducer(afterRespite, { type: 'nextBattleWave' }) : afterRespite;
 }
+
+void test('Red Trail only counts fresh bargains, grants its key once, and pays Wraith Ender only on victory', () => {
+  const action = { type: 'redTrailVisit' as const, accept: true };
+  const start = createRun(DAY, undefined, 0, 0, [], 'curse-of-the-crown', 1, undefined, false, RED_TRAIL_CONQUEST_VERSION);
+  const combat = runReducer({ ...start, regionPath: { 0: 0 } }, { type: 'chooseStop', option: 0 });
+  assert.ok(combat.area);
+  assert.equal(runReducer(combat, action), combat);
+  const visit = (run: RunState, stop: number): RunState => ({
+    ...run, stop, phase: { kind: 'rest-site', style: 'inn' },
+  });
+  let run = visit({ ...combat, stats: { ...combat.stats, heroesSlain: 10 } }, 1);
+  assert.equal(redTrailVisit({ ...run, pandoraEffect: 'the-pale-vex' }), undefined);
+  assert.equal(redTrailVisit(run)?.kind, 'curse');
+  run = runReducer(run, action);
+  assert.equal(runReducer(run, action), run);
+  run = runReducer(visit(run, 2), action);
+  assert.equal(run.artifacts?.length, 2);
+  assert.equal(hellGiftStats(run.artifacts, true)?.afflictionDamagePercent, 25);
+  run = runReducer(visit(run, 3), action);
+  assert.equal(run.redTrail?.acceptedAt, 3);
+  run = runReducer(visit(run, 4), action);
+  assert.equal(redTrailVisit(visit(run, 5))?.kind, 'curse');
+  run = runReducer(visit(run, 5), action);
+  assert.equal(run.redTrail?.key, undefined);
+  run = runReducer(visit(run, 6), action);
+  assert.equal(run.redTrail?.key, true);
+  assert.equal(run.deck.filter(id => id === 'sinWrathEpic').length, 1);
+  assert.equal(runReducer(run, action), run);
+  assert.ok(!run.deck.includes('sinWrathLegendary'));
+  const summit = { ...run, stop: 43 };
+  const locked = { ...summit, redTrail: {} };
+  assert.equal(optionsFor(locked, 43).find(option => option.site?.secretBoss === 'previousLordOfWrath')?.site?.secretLocked, true);
+  const entered = enterSecret({ ...summit, phase: { kind: 'route', options: optionsFor(summit, 43) } });
+  assert.deepEqual(entered.area?.battles.map(battle => battle.finish), ['secret-boss']);
+  assert.ok(!entered.deck.includes('sinWrathLegendary'));
+  const rested = runReducer(entered, { type: 'restSite', choice: 'rest' });
+  const duel = runReducer(rested, { type: 'restSite', choice: 'continue' });
+  const won = clearWave(duel);
+  assert.equal(won.phase.kind, 'reward');
+  assert.equal(won.redTrail?.won, true);
+  assert.equal(won.deck.filter(id => id === 'sinWrathLegendary').length, 1);
+  assert.ok(optionsFor(won, 43).every(option => option.site?.secretBoss !== 'previousLordOfWrath'));
+});
 
 void test('legacy paths omit secret sites; locked v4 pins cannot be selected', () => {
   assert.ok(conquestStops(DAY, 3, undefined, 3, true).every(stop => stop.site?.kind !== 'secret'));
@@ -79,6 +124,61 @@ void test('the Summit needs six authenticated clears, and the echoes are not cle
   const entered = enterSecret(summit);
   assert.deepEqual(entered.area?.battles[1]?.waves[0]?.heroIds, ['previousLordOfWrath']);
   assert.deepEqual(buildSecretBattles(8)[0]?.waves.flatMap(wave => wave.heroIds), [...SIN_IDS]);
+});
+
+void test('The new Giltgate guardian is the Grand Griffon without changing the other city or old runs', () => {
+  const [giltgate, basilica] = conquestStops(DAY, 4, 0, GILTGATE_GRIFFON_CONQUEST_VERSION);
+  assert.equal(giltgate?.site?.name, 'Giltgate');
+  assert.equal(giltgate?.site?.cityBoss, 'grandGriffon');
+  assert.equal(basilica?.site?.cityBoss, 'holyKing');
+  assert.equal(conquestStops(DAY, 4, 0, DAWNFIRE_PRIDE_CONQUEST_VERSION)[0]?.site?.cityBoss, 'twinAxeKnight');
+  const city = buildAreaBattles(giltgate!.site!, DAY, 4, 0, GILTGATE_GRIFFON_CONQUEST_VERSION);
+  assert.ok(city.find(battle => battle.finish === 'location-boss')?.waves.at(-1)?.heroIds.includes('grandGriffon'));
+});
+
+void test('new Story routes leave five repeat city slots vacant and preserve the cities and other bosses', () => {
+  const version = VACANT_CITY_BOSSES_CONQUEST_VERSION;
+  const occupied: string[] = [];
+  const vacant: string[] = [];
+  for (let region = 0; region < 9; region++) {
+    const stop = region * 5 + 4;
+    for (const [index, option] of conquestStops(DAY, stop, 0, version).entries()) {
+      if (option.site?.kind !== 'city') continue;
+      const battles = buildAreaBattles(option.site, DAY, stop, index, version);
+      assert.ok(battles.length && battles.every(battle => battle.waves.length));
+      if (option.site.cityBoss) {
+        occupied.push(option.site.cityBoss);
+        assert.ok(battles.some(battle => battle.finish === 'location-boss'));
+      } else {
+        vacant.push(option.site.name);
+        assert.ok(!battles.some(battle => battle.finish === 'location-boss'));
+      }
+    }
+  }
+  assert.deepEqual(vacant, ["Griffon's Watch", 'Starvault', 'Two-Sun Keep', "Pilgrim's Crown", 'High Vigil']);
+  assert.equal(occupied.length, 13);
+  assert.equal(new Set(occupied).size, 13);
+  assert.equal(conquestStops(DAY, 9, 0, GILTGATE_GRIFFON_CONQUEST_VERSION)[1]?.site?.cityBoss, 'grandGriffon');
+});
+
+void test('new routes swap Pride and the Holy Dragon and keep each regional gate reachable', () => {
+  for (const [stop, boss, oldBoss, progress, clue] of [
+    [18, 'holyDragon', 'pride', { abbess: true }, /Abbess/],
+    [33, 'pride', 'holyDragon', { oasis: true }, /Oasis/],
+  ] as const) {
+    const match = (version: typeof DAWNFIRE_PRIDE_CONQUEST_VERSION | typeof RED_TRAIL_CONQUEST_VERSION, unlocked: boolean) =>
+      conquestStops(DAY, stop, 0, version, unlocked).find(option => option.site?.kind === 'secret')?.site;
+    const locked = match(DAWNFIRE_PRIDE_CONQUEST_VERSION, false);
+    assert.ok(locked?.secretLocked);
+    assert.match(locked.flavour ?? '', clue);
+    assert.equal(match(RED_TRAIL_CONQUEST_VERSION, true)?.secretBoss, oldBoss);
+    const region = Math.floor((stop - 1) / 5);
+    assert.ok(secretUnlocked(region, progress));
+    const site = match(DAWNFIRE_PRIDE_CONQUEST_VERSION, true);
+    assert.equal(site?.secretBoss, boss);
+    assert.deepEqual(buildAreaBattles(site!, DAY, stop, 2, DAWNFIRE_PRIDE_CONQUEST_VERSION).at(-1)?.waves[0]?.heroIds, [boss]);
+    assert.match(secretAftermath(region, true) ?? '', boss === 'pride' ? /Pride/ : /fire/);
+  }
 });
 
 void test('each unlocked secret route has an authored trial and matching boss', () => {

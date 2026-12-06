@@ -33,9 +33,9 @@ const UNIT_INFO_LABELS: Readonly<Record<UnitInfoTab, string>> = {
 
 // --- SUBCOMPONENTS ---
 /** One unit's moves, in the order it cycles them, each with its effects. */
-const UnitMoveList = ({ heroId, might }: { heroId: HeroId; might: number | undefined }) => (
+const UnitMoveList = ({ heroId, might, region }: { heroId: HeroId; might: number | undefined; region: number | undefined }) => (
   <ol className="unit-move-list">
-    {describeHeroMoveList(heroId, might).map((move, index) => (
+    {describeHeroMoveList(heroId, might, region).map((move, index) => (
       <li key={index} data-signature={move.isSignature || undefined}>
         <span className="unit-move-name">
           <span className="unit-move-step">{index + 1}</span>
@@ -51,9 +51,9 @@ const UnitMoveList = ({ heroId, might }: { heroId: HeroId; might: number | undef
 );
 
 /** A unit's stats as label / value rows; a trait's rules sit under it. */
-const UnitStatList = ({ heroId, might }: { heroId: HeroId; might: number | undefined }) => (
+const UnitStatList = ({ heroId, might, region }: { heroId: HeroId; might: number | undefined; region: number | undefined }) => (
   <dl className="unit-stat-list">
-    {describeUnitStats(heroId, might).map((stat, index) => (
+    {describeUnitStats(heroId, might, region).map((stat, index) => (
       <div key={index}>
         <dt>{stat.label}</dt>
         <dd>{stat.value}</dd>
@@ -69,9 +69,9 @@ type RenderSprite = (action?: HeroAction | null) => ReactNode;
 /**
  * The Sprite tab loops the battlefield poses for bosses and regional units.
  */
-const UnitSprite = ({ heroId, renderSprite }: { heroId: HeroId; renderSprite: RenderSprite }) => {
+const UnitSprite = ({ heroId, renderSprite, region }: { heroId: HeroId; renderSprite: RenderSprite; region: number | undefined }) => {
   const isAnimated = getHero(heroId).tier === 'boss' || !!regionalSpriteOf(heroId);
-  const { moveName, action } = useMoveShowcase(heroId, isAnimated);
+  const { moveName, action } = useMoveShowcase(heroId, isAnimated, region);
   return (
     <div className="unit-sprite">
       {renderSprite(isAnimated ? action : undefined)}
@@ -90,15 +90,15 @@ export const UnitInfoTabs = ({ tab, onTab }: { tab: UnitInfoTab; onTab: (tab: Un
 );
 
 /** The chosen tab's view (admins also get the stat editor on Stats). */
-export const UnitInfoPanel = ({ heroId, renderSprite, tab, might }: { heroId: HeroId; renderSprite: RenderSprite; tab: UnitInfoTab; might: number | undefined }) => {
+export const UnitInfoPanel = ({ heroId, renderSprite, tab, might, region }: { heroId: HeroId; renderSprite: RenderSprite; tab: UnitInfoTab; might: number | undefined; region?: number | undefined }) => {
   const isAdmin = useIsAdmin();
   // Bumped after an admin save so the stat list re-reads getHero.
   const [, refreshStats] = useReducer((count: number) => count + 1, 0);
   return (
     <div role="tabpanel" aria-label={UNIT_INFO_LABELS[tab]} className="grid gap-2">
-      {tab === 'sprite' && <UnitSprite heroId={heroId} renderSprite={renderSprite} />}
-      {tab === 'moveset' && <UnitMoveList heroId={heroId} might={might} />}
-      {tab === 'stats' && <UnitStatList heroId={heroId} might={might} />}
+      {tab === 'sprite' && <UnitSprite heroId={heroId} region={region} renderSprite={renderSprite} />}
+      {tab === 'moveset' && <UnitMoveList heroId={heroId} region={region} might={might} />}
+      {tab === 'stats' && <UnitStatList heroId={heroId} region={region} might={might} />}
       {tab === 'stats' && isAdmin && <details>
         <summary className="cursor-pointer text-sm">Edit base stats</summary>
         <UnitStatEditor heroId={heroId} onSaved={refreshStats} />

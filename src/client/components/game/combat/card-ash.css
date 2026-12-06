@@ -1,0 +1,52 @@
+/* CARD ASH (CardAsh.tsx): a destroyed card burns away like paper. The
+   card is cut by a per-frame mask; the ember and scorch bands are a
+   coarse canvas scaled up (soft, like real char); sparks get their own
+   full-size canvas, taller than the card so flames can rise above it. */
+.card-ash {
+  position: fixed;
+  translate: -50% -50%;
+  z-index: 50;
+  pointer-events: none;
+}
+.card-ash-card {
+  width: 100%;
+  height: 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-size: 100% 100%;
+  /* The paper browns and dims as it burns. */
+  animation: card-ash-scorch 1500ms linear both;
+}
+.card-ash-card > [data-card-size] {
+  width: 100%;
+  height: 100%;
+  animation: none;
+  opacity: 1;
+}
+.card-ash-bands {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* The ember line glows past its own edge. */
+  filter: drop-shadow(0 0 2px #ff8a1e) drop-shadow(0 0 6px #ff5a0a);
+}
+.card-ash-sparks {
+  position: absolute;
+  left: 0;
+  top: -80px;
+  width: 100%;
+  height: calc(100% + 80px);
+  filter: drop-shadow(0 0 4px #ff6a12);
+}
+@keyframes card-ash-scorch {
+  from { filter: none; }
+  to { filter: sepia(.55) brightness(.7) contrast(1.1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card-ash-card { animation: card-ash-reduced 360ms ease-out both; mask-image: none !important; -webkit-mask-image: none !important; }
+  .card-ash-bands, .card-ash-sparks { display: none; }
+}
+@keyframes card-ash-reduced {
+  0%, 45% { opacity: 1; filter: sepia(.6) brightness(.65); }
+  100% { opacity: 0; filter: grayscale(1) brightness(.35); }
+}

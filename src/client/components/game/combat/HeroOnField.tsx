@@ -1,3 +1,4 @@
+import { isKemorHovering, kemorIdleStance, RUTHLESS_SUN } from '../../../../shared/game/kemor';
 // ===================================================================
 // HERO ON FIELD
 // One hero placed on the 3 x 2 battlefield. Front-row heroes are drawn
@@ -7,9 +8,12 @@
 // card at it when that is a legal target).
 // ===================================================================
 
+import { KemorDefeat, KemorFlightStreaks, KemorSunEffect, KemorHexShield } from './KemorFigure';
+import { SlothBowlingRoll } from './SlothBowlingRoll';
 import './secret-retreat.css';
+import './kemor-hit-recoil.css';
 import { CervielSecondPhase } from './CervielSecondPhase';
-import { memo, useState, type CSSProperties } from 'react';
+import { memo, useLayoutEffect, useState, type CSSProperties } from 'react';
 import {
   aloftApproachOf,
   aloftDistance,
@@ -21,8 +25,9 @@ import {
   sizeOf,
 } from '../../../../shared/game/battlefield';
 import { rowLabel } from '../../../../shared/game/describe';
+import { cssVars } from '../../../lib/cssVars';
 import { rowDistanceScale, rowFormationSpan, rowGroundBottom, rowPerspective } from './rowPerspective';
-import { getHero, unitTypeOf } from '../../../../shared/game/heroes';
+import { getHero, heroVisualTemplateOf, unitTypeOf } from '../../../../shared/game/heroes';
 import { BATTLEFIELD_COLUMNS, TIERED_MAX_TIER } from '../../../../shared/game/rules';
 import type {
   Combatant,
@@ -46,14 +51,14 @@ import {
   type HeroActionStyle,
 } from '../../../content/heroLooks';
 import { regionalAspectOf } from '../../../content/regionalSprites';
-import { bossIntroIdOf } from '../../../content/bossIntros';
+import { bossIntroIdOf, bossIntroOf } from '../../../content/bossIntros';
 import { ASSASSIN_ART, BODY_HEIGHT, BODY_WIDTH, figureAspect, headTopShare, idleSwayScaleOf } from '../../../lib/heroFigure';
 import { FIGURE_BOUNDS } from '../../../content/figureBounds';
 import { frostTintStyleOf } from '../../../content/frostTint';
 import { moodOf } from '../../../lib/heroMood';
 import { seeded } from '../../../lib/seeded';
 import { GroundShadow, MikhaelFloorShadow } from './GroundShadow';
-import { UnitBurn } from './BurnEffect';
+import { SpriteBurn, UnitBurn } from './BurnEffect';
 import { ShockAura } from './ShockAura';
 import { DisruptCircle } from './DisruptCircle';
 import { FrostAura } from './FrostAura';
@@ -62,6 +67,8 @@ import { ScrambleScribble } from './ScrambleScribble';
 import { FrostTintFilter } from './FrostTintFilter';
 import { useReplayOnHit } from '../../../hooks/useReplayOnHit';
 import { HeroFigure } from './HeroFigure';
+import { hasGlacierClip } from './glacierClips';
+import { hasPaintedRegionalPose } from './PaintedRegionalPose';
 import type { FieldObject } from '../../../../shared/game/fieldObjects';
 import { HeroPlate } from './HeroPlate';
 import { EnemyHealthShield } from './EnemyHealthShield';
@@ -80,19 +87,27 @@ export type HeroOnFieldProps = {
   pickMarker: PickMarker | null;
   /** How this hero's move animates while it plays; null when idle. */
   action: HeroAction | null;
+  entering?: boolean;
+  formationDelay?: number | undefined;
+  formationPending: boolean;
+  /** True on a fresh wave's arrival turn (the intent chip reads Arriving). */
+  isArriving?: boolean;
+  entranceAction?: HeroAction | null;
   /**
-   * The newest hit whose number still floats over this hero, or null.
+   * The newest direct hit whose number still floats over this hero, or null.
    * The hero winces while it floats and flinches once per new hit.
    */
   lastHitId: number | null;
   burnHitId: number | null;
-  hexHitId: number | null;
+  /** The newest Hex detonation on this hero, or null: its Hex seal bursts once per id. */
+  hexHitId?: number | null;
   /** True for a fallen hero playing its death (display only). */
   isDying?: boolean;
   /** A lethal barrel hit has landed; hold the model until its damage number reads. */
   beforeDeath?: boolean;
   /** Every hero on the field (what this one plans depends on them). */
   field: readonly HeroUnit[];
+  formation: readonly HeroUnit[];
   fieldObjects?: readonly FieldObject[] | undefined;
   onTap: (uid: number) => void;
   onHover: (uid: number | null) => void;
@@ -140,7 +155,7 @@ const LIFT_ACTION_CLASS: Partial<Record<HeroActionStyle, string>> = {
 
 /** The body's motion for a move; a forward cut lunges deeper. */
 const bodyActionClass = (action: HeroAction): string =>
-  action.cervielVolleyKey !== undefined || action.khanAttackPhase || action.wolfAttack ? '' :
+  action.colossusCharging || action.cervielVolleyKey !== undefined || action.khanAttackPhase || action.wolfAttack ? '' :
   action.style === 'melee' &&
   (action.swing === 'forward' || action.swing === 'forwardRight')
     ? 'animate-hero-lunge-deep'
@@ -210,9 +225,11 @@ function usesAirRows(unit: HeroUnit) {
     moves.some(move => move.effects.some(effect => effect.kind === 'soar')));
 }
 
-const boxStyle = (unit: HeroUnit, field: readonly HeroUnit[]): CSSProperties => {
+const boxStyle = (unit: HeroUnit, field: readonly HeroUnit[], sunDepth?: number): CSSProperties => {
+  // Project each Hover lane onto the floor; the engine still owns the actual distance.
   const { feet } = rowPerspective(unit.row);
-  const oversized = isBoss(unit) || unit.heroId === 'apollyonSeraph';
+  const castScale = sunDepth === undefined ? 1 : .95 - sunDepth * .12;
+  const oversized = isBoss(unit) || heroVisualTemplateOf(unit.heroId) === 'apollyonSeraph';
   const depthScale = rowDistanceScale(unit.row);
   const columnCenter = (drawColumnOf(unit, field) + sizeOf(unit) / 2) / BATTLEFIELD_COLUMNS;
   const horizontalSpan = rowFormationSpan(unit.row);
@@ -222,13 +239,14 @@ const boxStyle = (unit: HeroUnit, field: readonly HeroUnit[]): CSSProperties => 
       : horizontalSpan;
   const center = 0.5 + (columnCenter - 0.5) * span;
   const columns = oversized ? BOSS_DRAW_COLUMNS : sizeOf(unit);
-  const width = (columns / BATTLEFIELD_COLUMNS) * depthScale;
+  const width = (columns / BATTLEFIELD_COLUMNS) * depthScale * castScale;
   const heightAtFeet = isDeep(unit) ? 0.82 : oversized ? 0.76 : 0.58;
   return {
     left: `${100 * (center - width / 2)}%`,
     width: `${100 * width}%`,
-    bottom: rowGroundBottom(unit.row, usesAirRows(unit)),
-    height: unit.row === 'front' ? `max(0px, calc(${100 * feet * heightAtFeet}% - ${FRONT_DRAW_TRIM_PX}px))` :
+    bottom: sunDepth ? `calc(${rowGroundBottom(unit.row, usesAirRows(unit))} + clamp(12px, ${sunDepth * 8}%, ${sunDepth * 36}px))` : rowGroundBottom(unit.row, usesAirRows(unit)),
+    ...cssVars({ '--aloft-feet-depth': feet, '--aloft-front-row': Number(unit.row === 'front') }),
+    height: unit.row === 'front' ? `max(0px, calc(${100 * feet * heightAtFeet * castScale}% - ${FRONT_DRAW_TRIM_PX * castScale}px))` :
       `${100 * feet * heightAtFeet}%`,
   };
 };
@@ -236,7 +254,7 @@ const boxStyle = (unit: HeroUnit, field: readonly HeroUnit[]): CSSProperties => 
 /** An idle-art box in frame percentages. FX and weapons in motion don't move the HUD. */
 const visualBoxStyle = (unit: HeroUnit, size: HeroSize, cervielSecondPhase: boolean): CSSProperties => {
   if (cervielSecondPhase) return { left: '19%', top: '0%', width: '62%', height: '100%' };
-  const box = FIGURE_BOUNDS[unit.heroId];
+  const box = FIGURE_BOUNDS[heroVisualTemplateOf(unit.heroId)];
   if (!box) {
     const top = headTopShare(size) * 100;
     return { left: '8%', top: `${top}%`, width: '84%', height: `${96 - top}%` };
@@ -244,10 +262,10 @@ const visualBoxStyle = (unit: HeroUnit, size: HeroSize, cervielSecondPhase: bool
   // The Assassin's training box was measured in the large frame. In the
   // narrower combat frame, the bottom-aligned SVG is width-limited.
   const artWidthAtFullHeight = BODY_HEIGHT * ASSASSIN_ART.width / ASSASSIN_ART.height;
-  const scale = unit.heroId === 'angelAssassin'
+  const scale = heroVisualTemplateOf(unit.heroId) === 'angelAssassin'
     ? Math.min(1, BODY_WIDTH[size] / artWidthAtFullHeight) / Math.min(1, BODY_WIDTH[box.size] / artWidthAtFullHeight)
     : unit.heroId === 'ivoryWerewolf' ? 2 : 1;
-  const width = BODY_WIDTH[unit.heroId === 'angelAssassin' ? size : box.size];
+  const width = BODY_WIDTH[heroVisualTemplateOf(unit.heroId) === 'angelAssassin' ? size : box.size];
   const left = 50 + (box.x - BODY_WIDTH[box.size] / 2) / width * 100 * scale;
   const top = 100 + (box.y / BODY_HEIGHT * 100 - 100) * scale;
   return {
@@ -267,7 +285,7 @@ const swayStyle = (unit: HeroUnit, size: HeroSize): CSSProperties => {
   const roll = (salt: number) => seeded(unit.uid, salt);
   const period = SWAY_PERIOD_MIN_MS + roll(1) * SWAY_PERIOD_SPREAD_MS;
   const { min, spread } = SWAY_PX[unit.row];
-  const px = (min + roll(2) * spread) * idleSwayScaleOf(size, FIGURE_BOUNDS[unit.heroId]);
+  const px = (min + roll(2) * spread) * idleSwayScaleOf(size, FIGURE_BOUNDS[heroVisualTemplateOf(unit.heroId)]);
   const tilt = px * (SWAY_TILT_PER_PX.min + roll(4) * SWAY_TILT_PER_PX.spread);
   const bob = px * (SWAY_BOB_PER_PX.min + roll(5) * SWAY_BOB_PER_PX.spread);
   const startsRight = roll(6) < 0.5;
@@ -300,10 +318,10 @@ const BOSS_DUST: readonly (readonly [number, string])[] = [
  * A boss's landing, played once as its entrance ends (index.css, BOSS
  * ENTRANCE): its halo flares around it and dust kicks up at its feet.
  */
-const BossLanding = () => (
+const BossLanding = ({ effect }: { effect: ReturnType<typeof bossIntroOf>['effect'] }) => (
   <>
-    <span className="boss-flare pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[95%] rounded-full bg-[radial-gradient(circle,var(--color-accent-hover)_0%,transparent_62%)] mix-blend-screen" />
-    {BOSS_DUST.map(([left, dx]) => (
+    {(effect === 'sky' || effect === 'magic') && <span className="boss-flare pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[95%] rounded-full bg-[radial-gradient(circle,var(--color-accent-hover)_0%,transparent_62%)] mix-blend-screen" />}
+    {effect !== 'magic' && (effect === 'footstep' ? BOSS_DUST.slice(1, 3) : BOSS_DUST).map(([left, dx]) => (
       <span
         key={left}
         className="boss-dust pointer-events-none absolute bottom-0 aspect-[2/1] w-[22%] rounded-full bg-[radial-gradient(ellipse,rgb(214_200_176/0.7)_0%,transparent_70%)]"
@@ -328,7 +346,7 @@ const EMBERS: readonly (readonly [number, number, number])[] = [
  * then it slumps and burns away while embers rise. No uid, so nothing
  * can target or tap it.
  */
-type DeathProps = { compactBurn: boolean; unit: HeroUnit; field: readonly HeroUnit[]; burnHitId: number | null; hexHitId: number | null };
+type DeathProps = { compactBurn: boolean; unit: HeroUnit; field: readonly HeroUnit[]; burnHitId: number | null };
 
 const HeroAfflictions = ({ unit, size, secondPhase = false, burnHitId, dying = false, compactBurn = false }: {
   unit: HeroUnit; size: HeroSize; secondPhase?: boolean; burnHitId: number | null; dying?: boolean; compactBurn?: boolean;
@@ -339,14 +357,14 @@ const HeroAfflictions = ({ unit, size, secondPhase = false, burnHitId, dying = f
     style={responsive ? { transformOrigin: '50% 98%' } : undefined} aria-hidden="true">
     <div {...{ [HERO_AFFLICTION_BOX_ATTR]: unit.uid }} className="absolute"
       style={{ ...box, left: '50%', translate: '-50% 0' }}>
-      <UnitBurn stacks={unit.statuses.burn} hitId={burnHitId} dying={dying} compact={compactBurn} />
+      <UnitBurn stacks={unit.statuses.burn} hitId={burnHitId} dying={dying} compact={compactBurn} surround />
       {!dying && unit.statuses.shock > 0 && <ShockAura stacks={unit.statuses.shock} />}
       {!dying && ((unit.disruptCasts ?? 0) > 0 || (unit.disruptedOutput ?? 0) > 0) &&
-        <DisruptCircle active={(unit.disruptedOutput ?? 0) > 0} />}
+        <DisruptCircle active={(unit.disruptedOutput ?? 0) > 0} compact={size > 1 || isBoss(unit)} />}
     </div>
   </div>;
 };
-const DyingHero = ({ unit, field, burnHitId, hexHitId, compactBurn }: DeathProps) => {
+const DyingHero = ({ unit, field, burnHitId, compactBurn }: DeathProps) => {
   const size = drawSizeOf(unit);
   return (
     <div
@@ -359,9 +377,10 @@ const DyingHero = ({ unit, field, burnHitId, hexHitId, compactBurn }: DeathProps
           className="absolute bottom-0 left-1/2 -translate-x-1/2 origin-bottom animate-hero-death"
           style={bodyStyleOf(unit, size)}
         >
-          <HeroFigure heroId={unit.heroId} size={size} mood="wince" />
+          <SpriteBurn stacks={unit.statuses.burn} hitId={burnHitId} compact={compactBurn}>
+            <HeroFigure heroId={unit.heroId} size={size} mood="wince" />
+          </SpriteBurn>
           <HeroAfflictions unit={unit} size={size} burnHitId={burnHitId} compactBurn={compactBurn} dying />
-          <HexAura hex={0} hitId={hexHitId} />
         </div>
         <div className="defeated-health-shield"><EnemyHealthShield hp={0} maxHp={unit.maxHp} /></div>
         {EMBERS.map(([left, delay, drift]) => (
@@ -430,7 +449,7 @@ const ReturningSin = ({ unit, field }: Pick<DeathProps, 'unit' | 'field'>) => {
   </div>;
 };
 
-const BossDeath = ({ unit, field, burnHitId, hexHitId, compactBurn }: DeathProps) => {
+const BossDeath = ({ unit, field, burnHitId, compactBurn }: DeathProps) => {
   const size = drawSizeOf(unit);
   return (
     <div
@@ -444,10 +463,11 @@ const BossDeath = ({ unit, field, burnHitId, hexHitId, compactBurn }: DeathProps
           className="absolute bottom-0 left-1/2 -translate-x-1/2 origin-bottom animate-boss-death"
           style={bodyStyleOf(unit, size)}
         >
-          <HeroFigure heroId={unit.heroId} size={size} mood="fierce" />
+          <SpriteBurn stacks={unit.statuses.burn} hitId={burnHitId} compact={compactBurn}>
+            <HeroFigure heroId={unit.heroId} size={size} mood="fierce" />
+          </SpriteBurn>
           <HeroAfflictions unit={unit} size={size} burnHitId={burnHitId} compactBurn={compactBurn}
             secondPhase={unit.phase === 2 && getHero(unit.heroId).secondPhase?.visual === 'cervielBladeVolley'} dying />
-          <HexAura hex={0} hitId={hexHitId} />
         </div>
         <div className="defeated-health-shield"><EnemyHealthShield hp={0} maxHp={unit.maxHp} /></div>
         {BOSS_MOTES.map(([left, bottom, delay, drift]) => (
@@ -495,8 +515,12 @@ const bodyStyleOf = (unit: HeroUnit, size: HeroSize): CSSProperties => {
     // wide boss box, or a mounted unit to a narrow humanoid box.
     const width = isBoss(unit) ? 145 : size > 1 ? 112 : 84;
     const tall = isBoss(unit) ? 1.11 : size > 1 ? 1.05 : 0.92;
+    const mammoth = unit.heroId === 'mammothRider';
+    const boost = mammoth ? 2 : unit.heroId === 'inquisitor' ? 1.7 : 1;
+    // A visual-only boost. The narrow viewport cap keeps the tusks in frame.
+    const mobileCap = mammoth ? `, ${30 / regionalAspect}vw` : '';
     return {
-      height: `min(${100 * scale * tall}cqh, ${width / regionalAspect}cqw)`,
+      height: `min(${100 * scale * tall * boost}cqh, ${width * boost / regionalAspect}cqw${mobileCap})`,
       aspectRatio: regionalAspect,
     };
   }
@@ -507,7 +531,7 @@ const bodyStyleOf = (unit: HeroUnit, size: HeroSize): CSSProperties => {
   return {
     height: unit.heroId === 'fulgurDragonknight'
       ? 'min(149cqh, 61cqw)'
-      : unit.heroId === 'apollyonSeraph'
+      : heroVisualTemplateOf(unit.heroId) === 'apollyonSeraph'
       ? 'min(145cqh, 57cqw)'
       : `min(${100 * scale}cqh, ${widthLimit * scale}cqw)`,
     aspectRatio: figureAspect(size),
@@ -551,47 +575,98 @@ export const HeroOnField = memo(function HeroOnField({
   aim,
   pickMarker,
   action,
+  entering = false,
+  formationDelay,
+  formationPending,
+  isArriving = false,
+  entranceAction = null,
   lastHitId,
   burnHitId,
-  hexHitId,
+  hexHitId = null,
   isDying = false,
   beforeDeath = false,
   compactBurn,
   field,
+  formation,
   fieldObjects,
   onTap,
   onHover,
 }: HeroOnFieldProps) {
   const [arrivalDelay] = useState(() => marchDelayMs(unit));
   const flinchRef = useReplayOnHit<HTMLDivElement>(lastHitId);
+  useLayoutEffect(() => {
+    const art = flinchRef.current;
+    if (lastHitId === null || !art) return;
+    art.dataset.enemyFaceWince = '';
+    const clearWince = () => { delete art.dataset.enemyFaceWince; };
+    const timer = window.setTimeout(clearWince, 180);
+    return () => { window.clearTimeout(timer); clearWince(); };
+  }, [flinchRef, lastHitId]);
   if (unit.taxiarchStar && !isDying) return (
     <button type="button" aria-label="Sealed star. Hit it with a Range card to deflect it."
       onClick={() => onTap(unit.uid)} onPointerEnter={event => { if (event.pointerType === 'mouse') onHover(unit.uid); }}
       onPointerLeave={event => { if (event.pointerType === 'mouse') onHover(null); }}
       {...{ [HERO_UID_ATTR]: unit.uid, [HERO_ROW_ATTR]: unit.row }}
-      className={`taxiarch-star pointer-events-auto absolute grid place-items-center ${AIM_CLASS[aim]}`} style={boxStyle(unit, field)}>
+      className={`taxiarch-star pointer-events-auto absolute grid place-items-center ${AIM_CLASS[aim]}`} style={boxStyle(unit, formation)}>
       <span aria-hidden="true" className="taxiarch-star-orb" />
     </button>
   );
   if (isDying || (unit.hp <= 0 && !beforeDeath)) {
-    if (unit.secretRetreat) return <ReturningSin unit={unit} field={field} />;
-    return isBoss(unit) ? <BossDeath unit={unit} field={field} burnHitId={burnHitId} hexHitId={hexHitId} compactBurn={compactBurn} /> : <DyingHero unit={unit} field={field} burnHitId={burnHitId} hexHitId={hexHitId} compactBurn={compactBurn} />;
+    if (unit.heroId === "kemor") {
+      const height = isKemorHovering(unit) ? "hover" : isAloft(unit) || unit.row !== "front" ? "air" : "ground";
+      const floor = boxStyle({ ...unit, row: "front" }, formation, height === "hover" ? rowDepth(unit.row) : undefined);
+      return <div className="pointer-events-none absolute" style={floor} aria-hidden="true">
+        <div className="relative h-full w-full [container-type:size]">
+          <div className="absolute bottom-0 left-1/2 -translate-x-1/2 origin-bottom" style={bodyStyleOf(unit, drawSizeOf(unit))}>
+            <KemorDefeat height={height} />
+          </div>
+        </div>
+      </div>;
+    }
+    if (unit.secretRetreat) return <ReturningSin unit={unit} field={formation} />;
+    return isBoss(unit) ? <BossDeath unit={unit} field={formation} burnHitId={burnHitId} compactBurn={compactBurn} /> : <DyingHero unit={unit} field={formation} burnHitId={burnHitId} compactBurn={compactBurn} />;
   }
   const hero = getHero(unit.heroId);
+  const entrance = entering ? bossIntroOf(unit.heroId) : null;
   const size = drawSizeOf(unit);
   // The glow only marks a choice: with one hero left there is nothing to pick between.
   const isOutlined = isFocused && field.length > 1;
+  const slothShatterWindup = unit.heroId === 'sloth' && action?.moveName === 'Adamantium Inertia: Shatter' && action.isCharging;
+  const slothInertiaCharging = unit.heroId === 'sloth' && !unit.stunTurns &&
+    (action?.moveName !== 'Adamantium Inertia: Shatter' || slothShatterWindup) &&
+    (unit.inertiaReady || action?.moveName === 'Adamantium Inertia');
+  const bowlingRoll = unit.heroId === 'sloth' ? action?.bowlingRollBeat : undefined;
   const bodyStyle = bodyStyleOf(unit, size);
   const isMikhael = unit.heroId === 'archangelMikhael';
-  const slot = boxStyle(unit, field);
+  const isKemor = unit.heroId === 'kemor';
+  // Eclipse Basin's rear lanes project into the sky. This is visual only:
+  // moving there does not grant the combat effects of Aloft.
+  const kemorHover = isKemorHovering(unit) || (action?.moveName === RUTHLESS_SUN && unit.ruthlessSun === 3);
+  const kemorAirLane = unit.heroId === 'kemor' && unit.row !== 'front' && !kemorHover;
+  const slot = boxStyle(kemorHover ? { ...unit, row: 'front' } : unit, formation, kemorHover ? rowDepth(unit.row) : undefined);
   const { feet } = rowPerspective(unit.row);
   const secondPhase = unit.phase === 2 && hero.secondPhase?.visual === 'cervielBladeVolley';
   const mood = moodOf({
     isHurt: lastHitId !== null,
-    isActing: action !== null,
+    isActing: action !== null || entranceAction !== null,
     hp: unit.hp,
     maxHp: unit.maxHp,
   });
+  const figure = (
+  <SpriteBurn stacks={unit.statuses.burn} hitId={burnHitId} compact={compactBurn}>
+  {secondPhase ? <CervielSecondPhase action={action} uid={unit.uid} /> : <HeroFigure
+    heroId={unit.heroId}
+    size={size}
+    phase={unit.phase}
+    aloft={isAloft(unit)}
+    action={action ?? entranceAction}
+    directHitId={lastHitId}
+    mood={mood}
+    kemorSun={unit.heroId === 'kemor' && unit.ruthlessSun !== undefined ? { phase: unit.ruthlessSun, ward: unit.statuses.invincible, power: unit.ruthlessSunPower } : undefined}
+    kemorStance={unit.heroId === 'kemor' && !unit.stunTurns ? kemorIdleStance(unit.moveIndex) : undefined}
+  />}
+  </SpriteBurn>
+  );
   return (
     <>
     {isMikhael && (
@@ -599,24 +674,28 @@ export const HeroOnField = memo(function HeroOnField({
         top={100 * (CITADEL_FLOOR_START + (1 - CITADEL_FLOOR_START) * feet) +
           (unit.row === 'horizon' ? 9 : unit.row === 'back' ? 3 : 0)} />
     )}
+    {kemorAirLane && <MikhaelFloorShadow unit={unit} slot={slot} top={unit.row === 'horizon' ? 59 : 66} />}
     <button
       type="button"
       onClick={() => onTap(unit.uid)}
-      disabled={beforeDeath}
+      disabled={beforeDeath || (formationPending && formationDelay !== undefined)}
       data-barrel-hit-pause={beforeDeath ? '' : undefined}
       onPointerEnter={event => { if (event.pointerType === 'mouse') onHover(unit.uid); }}
       onPointerLeave={event => { if (event.pointerType === 'mouse') onHover(null); }}
       {...{ [HERO_UID_ATTR]: unit.uid, [HERO_ROW_ATTR]: unit.row }}
       data-row-label={rowLabel(combatRowOf(unit))}
       data-ground-plane-actor={usesAirRows(unit) ? undefined : true}
+      data-kemor-air-lane={kemorAirLane ? '' : undefined}
+      data-kemor-hover={kemorHover ? '' : undefined}
       aria-label={`${hero.name}, ${unit.hp} of ${unit.maxHp} HP, ${rowLabel(combatRowOf(unit))}`}
-      className={`${beforeDeath ? 'pointer-events-none' : 'pointer-events-auto'} absolute transition-[left,bottom,width,height,scale,opacity,filter] duration-500 ease-in-out motion-reduce:transition-none ${AIM_CLASS[aim]} ${action ? (LIFT_ACTION_CLASS[action.style] ?? '') : ''}`}
+      className={`${beforeDeath ? 'pointer-events-none' : 'pointer-events-auto'} field-hero-slot absolute ${AIM_CLASS[aim]} ${action && unit.heroId !== 'kemor' && unit.heroId !== 'mammothRider' && unit.heroId !== 'bard' && unit.heroId !== 'holyKing' && !hasGlacierClip(unit.heroId, action.style) && !hasPaintedRegionalPose(unit.heroId, action) ? (LIFT_ACTION_CLASS[action.style] ?? '') : ''}`}
       style={slot}
       data-aloft={isAloft(unit) ? unit.statuses.aloft : undefined}
       data-mikhael-horizon={isMikhael && isAloft(unit) ? aloftDistance(unit.statuses.aloft, aloftApproachOf(unit)) : undefined}
       data-aloft-approached={isAloft(unit) ? aloftApproachOf(unit) || undefined : undefined}
       data-cloaked={unit.statuses.cloak > 0 ? '' : undefined}
       data-acting={action ? '' : undefined}
+      data-entrance-move={entranceAction?.moveName}
       data-boss-phase={secondPhase ? '2' : undefined}
       data-mikhael-phase={unit.heroId === 'archangelMikhael' ? unit.phase ?? 1 : undefined}
     >
@@ -626,37 +705,44 @@ export const HeroOnField = memo(function HeroOnField({
           climbs, the shadow stays on its spot and shrinks. */}
       <div
         className="unit-stage relative h-full w-full [container-type:size]"
-        data-boss-intro={isBoss(unit) ? bossIntroIdOf(unit.heroId) : undefined}
+        data-boss-intro={entrance ? bossIntroIdOf(unit.heroId) : undefined}
       >
-        {!isMikhael && (
-          <GroundShadow unit={unit} restStyle={bodyStyle} marchDelayMs={arrivalDelay} />
+        {!isMikhael && !kemorAirLane && (
+          <GroundShadow unit={unit} restStyle={bodyStyle} marchDelayMs={formationDelay ?? arrivalDelay} timedMarch={formationDelay !== undefined} />
         )}
         {/* ENTERS ONCE, WHEN THE HERO FIRST APPEARS: A WAVE MARCHES IN, A
             BOSS DESCENDS OR RISES (its entrance, see BossEntrance) */}
         <div
-          className={`absolute inset-0 origin-bottom ${isBoss(unit) ? 'boss-arrive' : 'animate-hero-march'}`}
+          className={`absolute inset-0 origin-bottom ${entrance ? 'boss-arrive' : isBoss(unit) ? '' : formationDelay === undefined ? 'animate-hero-march' : 'formation-unit-arrival'}`}
           style={
-            isBoss(unit) ? undefined : { animationDelay: `${arrivalDelay}ms` }
+            isBoss(unit) ? undefined : { animationDelay: `${formationDelay ?? arrivalDelay}ms` }
           }
         >
-          {isBoss(unit) && <BossLanding />}
+          {entrance && <BossLanding effect={entrance.effect} />}
           <div
-            className={`absolute bottom-0 left-1/2 -translate-x-1/2 ${action && action.skyChargeBeat === undefined && !(unit.heroId === 'archangelMikhael' && unit.phase !== 2) ? bodyActionClass(action) : ''}`}
+            className={`absolute bottom-0 left-1/2 -translate-x-1/2 ${action && unit.heroId !== 'kemor' && unit.heroId !== 'mammothRider' && unit.heroId !== 'bard' && unit.heroId !== 'holyKing' && !hasGlacierClip(unit.heroId, action.style) && !hasPaintedRegionalPose(unit.heroId, action) && action.skyChargeBeat === undefined && !bowlingRoll && !(unit.heroId === 'shieldmaiden' && action.style === 'melee') && !(unit.heroId === 'archangelMikhael' && unit.phase !== 2) ? bodyActionClass(action) : ''}`}
             style={bodyStyle}
           >
             <div
               className="hero-flight relative h-full w-full"
               {...{ [HERO_ANCHOR_ATTR]: true }}
             >
-              <div className="hero-step-gait h-full w-full">
+              {slothInertiaCharging && (
+                <div className="sloth-inertia-backdrop" aria-hidden="true">
+                  <div className="sloth-inertia-ground" data-sloth-inertia-circle="">
+                    <MagicCircle complexity="large" seed={307} color="#ff382f" placement="ground" spinSpeed={0.7} />
+                  </div>
+                </div>
+              )}
+              <div className="hero-step-gait relative h-full w-full">
                 {/* IDLE SWAY: figure and pick mark rock together */}
                 <div
-                  className={`relative h-full w-full origin-bottom ${unit.heroId === 'archangelMikhael' && unit.phase !== 2 ? '' : 'animate-hero-sway'}`}
+                  className={`relative h-full w-full origin-bottom ${unit.heroId === 'kemor' || (unit.heroId === 'archangelMikhael' && unit.phase !== 2) ? '' : 'animate-hero-sway'}`}
                   style={swayStyle(unit, size)}
                 >
                   <div
                     data-mikhael-gold={isMikhael ? unit.statuses.protection >= TIERED_MAX_TIER : undefined}
-                    className={`h-full w-full ${isDeep(unit) || unit.heroId === 'apollyonSeraph' || unit.heroId === 'lightLordMori' || unit.heroId === 'mageBorneAzula' || unit.heroId === 'grandangelCherubiel' || unit.heroId === 'zadkielOfDominations' || unit.heroId === 'mageBorneAstra' || unit.heroId === 'grandangelGeonosis' || unit.heroId === 'grandangelRaziel' || unit.heroId === 'grandangelCerviel' || unit.heroId === 'cervielBow' || unit.heroId === 'archangelMikhael' || (unit.heroId === 'angelArcher' && unit.row === 'back') ? '' : ROW_TINT_CLASS[unit.row]} ${aim === 'legal' ? 'animate-pulse' : ''}`}
+                    className={`h-full w-full ${isDeep(unit) || heroVisualTemplateOf(unit.heroId) === 'apollyonSeraph' || unit.heroId === 'lightLordMori' || unit.heroId === 'mageBorneAzula' || unit.heroId === 'grandangelCherubiel' || unit.heroId === 'zadkielOfDominations' || unit.heroId === 'mageBorneAstra' || unit.heroId === 'grandangelGeonosis' || unit.heroId === 'grandangelRaziel' || unit.heroId === 'grandangelCerviel' || unit.heroId === 'cervielBow' || unit.heroId === 'archangelMikhael' || (unit.heroId === 'angelArcher' && unit.row === 'back') ? '' : ROW_TINT_CLASS[unit.row]} ${aim === 'legal' ? 'animate-pulse' : ''}`}
                   >
                     {/* SELECTED: a soft gold glow (dueling-table.css) on its own
                       layer, so its filter never fights the row tint's.
@@ -665,30 +751,41 @@ export const HeroOnField = memo(function HeroOnField({
                     {/* FLINCH: rewound by each new hit (useReplayOnHit), so it
                       plays once per hit without rebuilding the figure */}
                     <div
-                      ref={flinchRef}
+                      ref={isKemor ? undefined : flinchRef}
                       key={secondPhase ? 'cerviel-phase-two' : 'body'}
-                      className={`h-full w-full origin-bottom ${lastHitId === null ? '' : 'animate-flinch'} ${unit.statuses.cloak > 0 ? 'opacity-45' : ''}`}
+                      data-enemy-flinch={isKemor ? undefined : lastHitId ?? undefined}
+                      className={`h-full w-full ${unit.statuses.cloak > 0 ? 'opacity-45' : ''}`}
                     >
                       {/* FROST: the sprite turns bluer per stack (FrostTintFilter) */}
                       <FrostTintFilter uid={unit.uid} stacks={unit.statuses.frost} />
                       <div
                         className={`h-full w-full origin-bottom ${unit.heroId === 'ivoryWerewolf' ? 'scale-200 pointer-events-none' : ''}`}
+                        data-sloth-inertia-heat={slothInertiaCharging ? '' : undefined}
+                        data-sloth-shatter-windup={slothShatterWindup ? '' : undefined}
                         style={frostTintStyleOf(unit.uid, unit.statuses.frost)}
                       >
-                        {secondPhase ? <CervielSecondPhase action={action} uid={unit.uid} /> : <HeroFigure
-                          heroId={unit.heroId}
-                          size={size}
-                          phase={unit.phase}
-                          action={action}
-                          mood={mood}
-                        />}
+                        {bowlingRoll && <SlothBowlingRoll phase={bowlingRoll} />}
+                        <div className="relative h-full w-full" data-sloth-roll-idle={bowlingRoll}>
+                        {unit.heroId === "kemor" && <KemorFlightStreaks move={action?.moveName} />}
+                        {isKemor
+                          ? <div ref={flinchRef} className="relative h-full w-full" data-kemor-hit-recoil="" data-enemy-flinch={lastHitId ?? undefined}>{figure}</div>
+                          : figure}
+                        {/* Keep the shield independent of both the Sun phase and recoil. */}
+                        {isKemor && <div className="kemor-sun-rig">
+                          <KemorHexShield stacks={unit.statuses.invincible} blocks={unit.invincibleBlocks ?? 0} />
+                        </div>}
+                        {unit.heroId === 'kemor' && unit.ruthlessSun !== undefined && <KemorSunEffect
+                          phase={unit.ruthlessSun} releasePower={unit.ruthlessSunPower ?? (unit.ruthlessSun === 1 ? 1 : unit.ruthlessSun === 2 ? 2 : 3)}
+                          move={action?.moveName} launching={action?.moveName === RUTHLESS_SUN && action.isCharging === true} />}
+                        </div>
                       </div>
                     </div>
                     </div>
                   </div>
                   <HeroAfflictions unit={unit} size={size} secondPhase={secondPhase} burnHitId={burnHitId} compactBurn={compactBurn} />
-                  <HexAura hex={unit.statuses.hex} hitId={hexHitId} />
+                  <HexAura hex={unit.statuses.hex} hitId={hexHitId} compact={size > 1 || isBoss(unit)} />
                   <FrostAura frost={unit.statuses.frost} />
+                  {slothInertiaCharging && <ShockAura stacks={18} tone="red" />}
                   {unit.statuses.scramble > 0 && <ScrambleScribble />}
                   {pickMarker && <PickMark marker={pickMarker} />}
                   {unit.joinedMidFight && <ArrivalLight />}
@@ -705,7 +802,7 @@ export const HeroOnField = memo(function HeroOnField({
                       <MagicCircle complexity="large" seed={327} color="#ffe4a0" />
                     </div>
                   )}
-                  <HeroPlate unit={unit} field={field} fieldObjects={fieldObjects} player={player} showName={showName} />
+                  <HeroPlate unit={unit} field={field} fieldObjects={fieldObjects} player={player} showName={showName} formationDelay={formationDelay} isArriving={isArriving} />
                 </div>
               </div>
             </div>

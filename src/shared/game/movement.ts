@@ -13,10 +13,11 @@
 // turn 4 (2). Nothing on turn 5. Turn 6: back to 0.
 // ===================================================================
 
+import { equipmentValue } from './equipmentCatalog.ts';
 import { taxiarchPlayerLine } from './mikhaelCampaign.ts';
 import { appendCombatHistory, recordEffects } from './combatHistory.ts';
 import { chargeGuardOf, iFramesOf, movementDiscountOf } from './skills.ts';
-import { addGuard, frostThaw } from './combatant.ts';
+import { addGuard, thawAfterPlayerAction, revealActionCloak } from './combatant.ts';
 import { hasFrontlineTrap, isTrap, summonTravel, summonsFitFormation, moveAroundFieldObjects, nearestSummonDepth, shiftSummonsWithFormation } from './fieldObjects.ts';
 import { activeRows, aloftApproachOf, fallBack, isAloft, isDeep, rowDepth, stepForward } from './battlefield.ts';
 import { canPlayCard, canPlayCardOnSelf, canReleaseWaitPlay, combatOutcome, waitSkipCost } from './combat.ts';
@@ -73,7 +74,7 @@ const withAloftApproach = (heroes: HeroUnit[], steps: number) =>
 
 /** True when a Back Step would move anyone (someone has room behind). */
 const hasRoomToFallBack = (heroes: readonly HeroUnit[]): boolean =>
-  changesRows(heroes, fallBack(heroes, BACK_STEP_ROWS));
+  changesRows(heroes, fallBack(heroes, BACK_STEP_ROWS, undefined, true));
 
 // --- REGISTRY ---
 export const MOVEMENTS: Record<MovementId, MovementDef> = {
@@ -93,19 +94,17 @@ export const MOVEMENTS: Record<MovementId, MovementDef> = {
     grants: { status: 'momentum', amount: 1 },
   },
   /**
-   * Fall back while anyone stands on Frontline and someone has room behind:
-   * every hero drops BACK_STEP_ROWS row where it can. A boss reaching
-   * back still shows it, locked (see movementBlockReason).
+   * Fall back one row wherever there is room, including from Midline.
+   * A deep boss on the Frontline can still show a locked Backstep.
    */
   backStep: {
     baseCost: BACK_STEP_COST,
     fitsFormation: (heroes) =>
-      (heroes.some(unit => !isAloft(unit) && unit.row === 'front') &&
-        (heroes.some(unit => !isAloft(unit) && isDeep(unit)) || hasRoomToFallBack(heroes))) ||
+      hasRoomToFallBack(heroes) ||
+      heroes.some(unit => !isAloft(unit) && unit.row === 'front' && isDeep(unit)) ||
       heroes.some(unit => canApproachMikhael(unit) && aloftApproachOf(unit) > 0),
     reshape: (heroes, extraRows = 0) =>
-      withAloftApproach(fallBack(heroes, BACK_STEP_ROWS + extraRows), -(BACK_STEP_ROWS + extraRows)),
-    grants: { status: 'reflex', amount: 1 },
+      withAloftApproach(fallBack(heroes, BACK_STEP_ROWS + extraRows, undefined, true), -(BACK_STEP_ROWS + extraRows)),
   },
 };
 
@@ -142,7 +141,7 @@ const movementCostWithoutRush = (state: CombatState, move: MovementId): number =
       // ENDURANCE discounts the shared streak surcharge, not Fatigue.
       Math.max(0, streakOf(state) * MOVEMENT_STREAK_COST - movementDiscountOf(state.player.skillPicks)) +
       // FATIGUE ALL Movement: Charge and Back Step cost more this turn.
-      (state.movementFatigue ?? 0);
+      (state.movementFatigue ?? 0) + (state.player.borrowedStats?.movementToll ?? 0);
 
 /** Rush only pays for a move that would otherwise spend energy. */
 export const movementUsesRush = (state: CombatState, move: MovementId): boolean =>
@@ -152,7 +151,7 @@ export const movementCost = (state: CombatState, move: MovementId): number =>
   state.player.statuses.rush > 0 ? 0 : movementCostWithoutRush(state, move);
 
 /** Spends one Rush stack (none left: nothing changes). */
-const spendRush = (player: Combatant): Combatant => ({
+export const spendRush = (player: Combatant): Combatant => ({
   ...player,
   statuses: {
     ...player.statuses,
@@ -176,6 +175,11 @@ export const offeredMovement = (state: CombatState): MovementId | null =>
   state.heroes.some(unit => unit.taxiarch) && taxiarchPlayerLine(state) < 2
     ? 'backStep'
     : MOVEMENT_IDS.find((move) => isFormationFor(state, move)) ?? null;
+
+export const offeredMovements = (state: CombatState): MovementId[] => {
+  const primary = offeredMovement(state);
+  return primary ? [primary, ...MOVEMENT_IDS.filter(move => move !== primary && isFormationFor(state, move))] : [];
+};
 
 /**
  * Why an offered move can't be made at all (cost aside), or null. A
@@ -246,8 +250,8 @@ function reshapeForPlayerMove(state: CombatState, moveId: MovementId, extra = 0)
 }
 
 /** Move the formations together without changing summon countdowns. */
-const shiftFormation = (state: CombatState, moveId: MovementId) => {
-  const moved = reshapeForPlayerMove(state, moveId, state.player.statuses.move ?? 0);
+const shiftFormation = (state: CombatState, moveId: MovementId, extraRows = 0) => {
+  const moved = reshapeForPlayerMove(state, moveId, (state.player.statuses.move ?? 0) + extraRows);
   const { heroes, fieldObjects } = moved;
   const distance = Math.max(formationTravel(state, heroes), summonTravel(state, moved));
   const tactical = state.heroes.some(unit => unit.taxiarch);
@@ -257,7 +261,8 @@ const shiftFormation = (state: CombatState, moveId: MovementId) => {
     heroes,
     ...(fieldObjects && { fieldObjects }),
     travelRows,
-    ...(tactical && { taxiarchLine: Math.max(0, Math.min(2, taxiarchPlayerLine(state) + (moveId === 'backStep' ? 1 : -1))) }),
+    ...(state.player.worldCurse?.marchPercent && { worldCurseFlags: { ...state.worldCurseFlags, movedTurn: state.turn } }),
+    ...(tactical && { taxiarchLine: Math.max(0, Math.min(2, taxiarchPlayerLine(state) + (moveId === 'backStep' ? BACK_STEP_ROWS + extraRows : extraRows ? -Math.max(1, distance) : -1))) }),
     player: {
       ...state.player,
       statuses: { ...state.player.statuses, move: 0 },
@@ -285,7 +290,16 @@ const skillGrant = (state: CombatState, moveId: MovementId): CombatState => {
   };
 };
 
-/** Refresh the on/off bonus without adding stacks. */
+/** Build at most two ordinary stacks, without overriding Double Damage. */
+function gainMomentumStack(state: CombatState): CombatState {
+  const { player } = state;
+  if (player.statuses.momentum >= 2) return state;
+  const stackedMomentum = player.statuses.momentum > 0 ? 2 : 1;
+  return { ...state, player: { ...player, stackedMomentum,
+    statuses: { ...player.statuses, momentum: stackedMomentum } } };
+}
+
+/** Refresh ordinary movement bonuses without adding stacks. */
 const grant = (
   state: CombatState,
   grants: MovementDef['grants']
@@ -326,20 +340,29 @@ export const move = (state: CombatState, moveId: MovementId): CombatState => {
     },
     ...shiftFormation(usesRush ? { ...state, player: spendRush(state.player) } : state, moveId),
   };
-  const moved = skillGrant(grant(paid, def.grants), moveId);
-  return recordEffects(state, { ...moved, player: frostThaw(moved.player) });
+  const moved = skillGrant(moveId === 'charge' ? grantMomentum(paid) : grant(paid, def.grants), moveId);
+  const equipped = equipmentAfterMovement(moved, moveId);
+  return recordEffects(state, thawAfterPlayerAction(state, { ...equipped, player: revealActionCloak(equipped.player) }));
 };
 
-/** Rampage and Momentum cards grant the same non-stacking bonus as Charge. */
+/** Charge and Momentum cards share the capped Momentum stack. */
 export const grantMomentum = (state: CombatState): CombatState =>
-  grant(state, MOVEMENTS.charge.grants);
+  state.player.legacyChargeMomentum ? grant(state, MOVEMENTS.charge.grants) : gainMomentumStack(state);
+
+/** Upgrade existing Momentum without creating a separate, stackable buff. */
+export const empowerMomentum = (state: CombatState): CombatState => {
+  const raised = grant(state, { status: 'momentum', amount: 2 });
+  return raised.player.stackedMomentum ? { ...raised, player: { ...raised.player, stackedMomentum: undefined } } : raised;
+};
 
 /** Makes a card's movement at its card cost without touching the button streak. */
 export const moveFromCard = (
   state: CombatState,
-  moveId: MovementId
+  moveId: MovementId,
+  rows?: number,
 ): CombatState => {
-  return moveFree(state, moveId);
+  const baseRows = moveId === 'charge' ? CHARGE_ROWS : BACK_STEP_ROWS;
+  return moveFree(state, moveId, Math.max(0, (rows ?? baseRows) - baseRows));
 };
 
 /**
@@ -349,17 +372,25 @@ export const moveFromCard = (
  */
 export const moveFree = (
   state: CombatState,
-  moveId: MovementId
+  moveId: MovementId,
+  extraRows = 0,
 ): CombatState => {
   if (!hasRoomFor(state, moveId)) return state;
   const def = MOVEMENTS[moveId];
   const moved: CombatState = {
     ...state,
     freeMove: { move: moveId },
-    ...shiftFormation(state, moveId),
+    ...shiftFormation(state, moveId, extraRows),
   };
-  return skillGrant(grant(moved, def.grants), moveId);
+  const granted = moveId === 'charge' ? grantMomentum(moved) : grant(moved, def.grants);
+  return equipmentAfterMovement(skillGrant(granted, moveId), moveId);
 };
+
+/** Voluntary Backstep breaks the carried stance, including Backstep cards. */
+function equipmentAfterMovement(state: CombatState, moveId: MovementId): CombatState {
+  if (moveId !== 'backStep') return state;
+  return { ...state, equipmentBackstepTurn: state.turn, player: equipmentValue(state.player.equipment, 'guardCarry') ? { ...state.player, guard: 0 } : state.player };
+}
 
 // --- TURN ---
 /**

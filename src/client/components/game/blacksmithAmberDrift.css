@@ -1,0 +1,52 @@
+/* Match the cover-cropped canvas of Gar's still painting; only these specks move. */
+.blacksmith-amber-drift {
+  --forge-art-crop-x: 50%;
+  position: absolute;
+  left: var(--forge-art-crop-x);
+  top: 50%;
+  width: max(100%, calc(100cqh * 1677 / 938));
+  height: max(100%, calc(100cqw * 938 / 1677));
+  transform: translate(calc(-1 * var(--forge-art-crop-x)), -50%);
+  pointer-events: none;
+}
+.blacksmith-amber-drift > span {
+  position: absolute;
+  left: var(--ember-x);
+  top: var(--ember-y);
+  width: var(--ember-size, 3px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #ffd19b;
+  box-shadow: 0 0 .28rem #ff9a59a8;
+  opacity: 0;
+  animation: blacksmith-amber-rise var(--ember-time) linear var(--ember-delay) infinite;
+}
+.blacksmith-amber-drift > span:nth-child(1) { --ember-x: 39%; --ember-y: 62%; --ember-time: 12s; --ember-delay: -4s; --ember-drift: 11px; }
+.blacksmith-amber-drift > span:nth-child(2) { --ember-x: 42%; --ember-y: 61%; --ember-time: 14s; --ember-delay: -8s; --ember-drift: 16px; --ember-size: 2px; }
+.blacksmith-amber-drift > span:nth-child(3) { --ember-x: 46%; --ember-y: 60%; --ember-time: 11s; --ember-delay: -6s; --ember-drift: 32px; --ember-size: 4px; }
+.blacksmith-amber-drift > span:nth-child(4) { --ember-x: 49%; --ember-y: 55%; --ember-time: 16s; --ember-delay: -7s; --ember-drift: 20px; --ember-size: 2px; }
+.blacksmith-amber-drift > span:nth-child(5) { --ember-x: 53%; --ember-y: 57%; --ember-time: 13s; --ember-delay: -3s; --ember-drift: -14px; }
+.blacksmith-amber-drift > span:nth-child(6) { --ember-x: 41%; --ember-y: 55%; --ember-time: 15s; --ember-delay: -10s; --ember-drift: -6px; --ember-size: 2px; }
+.blacksmith-amber-drift > span:nth-child(7) { --ember-x: 44%; --ember-y: 67%; --ember-time: 17s; --ember-delay: -4s; --ember-drift: -15px; --ember-size: 5px; }
+.blacksmith-amber-drift > span:nth-child(8) { --ember-x: 47%; --ember-y: 62%; --ember-time: 15s; --ember-delay: -11s; --ember-drift: -27px; --ember-size: 1px; }
+.blacksmith-amber-drift > span:nth-child(9) { --ember-x: 51%; --ember-y: 58%; --ember-time: 19s; --ember-delay: -6s; --ember-drift: 8px; --ember-size: 2px; }
+.blacksmith-amber-drift > span:nth-child(10) { --ember-x: 40%; --ember-y: 67%; --ember-time: 12s; --ember-delay: -8s; --ember-drift: 24px; --ember-size: 1px; }
+.blacksmith-amber-drift > span:nth-child(11) { --ember-x: 43%; --ember-y: 57%; --ember-time: 18s; --ember-delay: -12s; --ember-drift: 9px; --ember-size: 2px; }
+.blacksmith-amber-drift > span:nth-child(12) { --ember-x: 49%; --ember-y: 66%; --ember-time: 13s; --ember-delay: -9s; --ember-drift: 27px; --ember-size: 4px; }
+.blacksmith-amber-drift > span:nth-child(13) { --ember-x: 42%; --ember-y: 61%; --ember-time: 20s; --ember-delay: -10s; --ember-drift: -17px; --ember-size: 1px; }
+.blacksmith-amber-drift > span:nth-child(14) { --ember-x: 52%; --ember-y: 65%; --ember-time: 17s; --ember-delay: -2s; --ember-drift: -10px; --ember-size: 1px; }
+.blacksmith-amber-drift > span:nth-child(15) { --ember-x: 45%; --ember-y: 63%; --ember-time: 15s; --ember-delay: -5s; --ember-drift: 11px; --ember-size: 2px; }
+
+@keyframes blacksmith-amber-rise {
+  from { opacity: 0; transform: translate(0, 0); }
+  22% { opacity: .56; }
+  65% { opacity: .34; }
+  to { opacity: 0; transform: translate(var(--ember-drift), clamp(-7.25rem, -13cqh, -3rem)); }
+}
+@container (width < 650px) or (aspect-ratio <= 1/1) {
+  .blacksmith-amber-drift { --forge-art-crop-x: 28%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .blacksmith-amber-drift { display: none; }
+  .blacksmith-amber-drift > span { animation: none; }
+}

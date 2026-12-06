@@ -11,25 +11,31 @@
 // The rules and the leaderboard open as sheets over the menu.
 // ===================================================================
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
-import { getVolume, subscribeVolume } from '../../lib/gameAudio';
-import { useMapAudio } from '../../lib/mapAudio';
-import { GAME_TITLE, LEADERBOARD_SIZE } from '../../../shared/constants/game';
+import { FullScreenButton } from './FullScreenButton';
+import { useEffect, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { getVolume, playDoorFor, subscribeVolume } from '../../lib/gameAudio';
+import { TITLE_AMBIENCE, useMapAudio } from '../../lib/mapAudio';
+import { GAME_TITLE } from '../../../shared/constants/game';
 import { formatDailyKey, getDailyKey } from '../../../shared/utils/dailyKey';
-import type { InitResponse, LeaderboardEntry, RingShopResponse } from '../../../shared/types/api';
+import type { InitResponse, LeaderboardEntry } from '../../../shared/types/api';
 import {
   LOGO_SUBTITLE,
 } from '../../content/lore';
+import titleWordmark from '../../assets/ui/villain-run-lord-of-sin.webp';
+import fireWordmark from '../../assets/ui/lord-of-sin-fire.webp';
+import './introWordmark.css';
 import { CombatRulesSlides } from './CombatRulesSlides';
-import { LeaderboardList } from '../LeaderboardList';
+import { LeaderboardTabs } from './LeaderboardTabs';
 import { Button } from '../ui/Button';
 import { Glyph, type GlyphName } from '../ui/Glyph';
 import { Tooltip } from '../ui/Tooltip';
 import { KeyArt } from './menu/KeyArt';
+import { CAST_ASPECT, HOOD_SHARE, LOGO_MAX_SHARE, LOGO_SHARE, TitleCast } from './menu/TitleCast';
+import { useMenuOverlap } from '../../hooks/useMenuOverlap';
+import { SceneEmbers } from './menu/SceneEmbers';
 import { useGameSettings } from '../../hooks/useGameSettings';
 import { SettingsDialog } from './menu/SettingsDialog';
 import { MenuPanel } from './menu/MenuPanel';
-import type { ShopRingId } from '../../../shared/game/ringShop';
 import { MetatronShop } from './menu/MetatronShop';
 import { DevPanel } from './menu/DevPanel';
 import { ProfileView } from './ProfileView';
@@ -42,9 +48,14 @@ import { useIsAdmin } from '../../lib/adminRole';
 
 // --- TYPES ---
 export type IntroViewProps = {
+  onEnterPlayerView?: () => void;
+  onExitPlayerView?: (openDev?: boolean) => void;
+  openDevOnReturn?: boolean;
+  onDevClosed?: () => void;
   profileRings?: RingProgress | undefined;
   data: InitResponse;
   entries: LeaderboardEntry[];
+  dailyRunEntries: LeaderboardEntry[];
   canResume: boolean;
   activeRunLevel?: number | undefined;
   isStarting: boolean;
@@ -55,8 +66,6 @@ export type IntroViewProps = {
   onEndless?: () => void;
   /** Opens the target-dummy practice fight (testing aid). */
   onPractice: () => void;
-  onShopTestVisit?: (visit: string | undefined) => void;
-  loadTestShop?: () => Promise<RingShopResponse>;
 };
 
 // --- CONSTANTS ---
@@ -73,7 +82,7 @@ type Sheet = 'profile' | 'none' | 'tutorial' | 'rules' | 'board' | 'shop' | 'dev
 const STAT_BADGE_INFO = {
   streak: {
     title: 'Streak',
-    description: 'Days in a row you have finished a run. Finish one tomorrow to keep it going.',
+    description: 'Days in a row you have cleared a Daily Run wave or finished a Story run. Play tomorrow to keep it going.',
   },
   todaysBest: {
     title: "Today's best",
@@ -86,7 +95,7 @@ const STAT_BADGE_INFO = {
 const rankedNote = (data: InitResponse, canResume: boolean): string | null => {
   if (!data.username) return 'Log in to put your run on the board.';
   if (canResume)
-    return 'Your march was interrupted. Pick up where you left off.';
+    return 'Pick up where you left off.';
   if (data.localPreview) return 'Local preview. Runs are unranked.';
   return data.hasStartedRankedRun
     ? null
@@ -115,30 +124,50 @@ const StatBadge = ({
   </Tooltip>
 );
 
-/**
- * The game's name over the art, with the tagline beneath. Sizes follow
- * the hero box's width (cqw), clamped, so the name wraps to two lines on
- * a phone and stays on one line on desktop, and neither line can run
- * past the edges. The tagline never wraps. A soft dark halo keeps both
- * readable over the castle.
- */
+/** The transparent wordmark is decorative; keep the name and subtitle as real text for assistive tech. */
 const Logo = () => (
-  <div className="flex max-w-full flex-col items-center px-4 text-center">
-    <h1 className="text-balance font-display text-[clamp(2.25rem,12cqw,3.5rem)] font-black uppercase leading-[0.95] tracking-wide text-accent [text-shadow:0_3px_0_var(--color-surface-sunken),0_0_18px_rgb(0_0_0/0.8),0_0_36px_rgb(0_0_0/0.6)]">
-      {GAME_TITLE}
-    </h1>
-    <p className="mt-2 whitespace-nowrap rounded-full bg-surface-sunken/70 px-3 py-0.5 text-[clamp(7px,2.6cqw,10px)] font-semibold uppercase tracking-[0.18em] text-ink">
-      {LOGO_SUBTITLE}
-    </p>
+  <div className="intro-wordmark">
+    <h1><span className="sr-only">{GAME_TITLE}</span><img data-title-wordmark src={titleWordmark} alt="" fetchPriority="high" /></h1>
+    <p className="intro-wordmark-subtitle"><span className="sr-only">{LOGO_SUBTITLE}</span><img src={fireWordmark} alt="" />
+      {/* FIERY SHIMMER: a heat glint masked to the letters (see introWordmark.css) */}
+      <span className="intro-wordmark-shimmer" aria-hidden="true" style={{ '--wordmark': `url(${fireWordmark})` } as CSSProperties} /></p>
+    <span className="intro-wordmark-embers" aria-hidden="true"><i/><i/><i/><i/><i/><i/><i/></span>
   </div>
 );
 
-/** The scene, the logo over it and the corner badges. */
-const Hero = ({ data }: { data: InitResponse }) => (
-  <div className="relative min-h-0 flex-1 [container-type:size]">
+/**
+ * The logo and the cast framed as one block (TITLE STAGE). The block keeps a
+ * fixed shape and scales as a unit to the space between the top of the
+ * screen and the menu, so the villain's hood sits just under "Lord of Sin"
+ * and the line-up's feet just above the buttons on every screen size. The
+ * logo keeps its bottom on that hood line but grows into any free sky
+ * above, up to the width that clears the castle (Sam's call). menuOverlap is how
+ * far the menu reaches up into the hero, kept clear below the cast.
+ */
+const STAGE_SHAPE = {
+  '--cast-aspect': CAST_ASPECT,
+  '--hood-share': HOOD_SHARE,
+  '--logo-share': LOGO_SHARE,
+  '--logo-max-share': LOGO_MAX_SHARE,
+} as CSSProperties;
+const TitleStage = ({ menuOverlap }: { menuOverlap: number }) => (
+  <div className="title-frame" style={{ paddingBottom: menuOverlap }}>
+    <div className="title-frame-space" style={STAGE_SHAPE}>
+      <Logo />
+      <div className="title-stage">
+        <TitleCast />
+      </div>
+    </div>
+  </div>
+);
+
+/** The scene, the framed logo and cast over it, and the corner badges. */
+const Hero = ({ data, menuOverlap }: { data: InitResponse; menuOverlap: number }) => (
+  <div className="relative min-h-0 flex-1 overflow-hidden [container-type:size]">
     <div className="absolute inset-0">
       <KeyArt />
     </div>
+    <TitleStage menuOverlap={menuOverlap} />
     {/* FADE THE SCENE INTO THE MENU */}
     <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-b from-transparent to-surface" />
     {/* DATE (TOP LEFT) */}
@@ -157,14 +186,6 @@ const Hero = ({ data }: { data: InitResponse }) => (
         info={STAT_BADGE_INFO.todaysBest}
       />
     </div>
-    {/* LOGO: centred in the sky, above the villain on the ridge. A wide
-        post crops the sky, which lifts the villain, so the logo rides
-        higher there (@xl) to keep the tagline off his hood. The layer
-        ignores the pointer: it spans the full width and used to sit over
-        the corner badges, so their tooltips never opened. */}
-    <div className="pointer-events-none absolute inset-x-0 top-[12%] bottom-[45%] flex @xl:top-[3%] @xl:bottom-[54%] items-center justify-center">
-      <Logo />
-    </div>
   </div>
 );
 
@@ -174,6 +195,7 @@ export const IntroView = ({
   profileRings,
   data,
   entries,
+  dailyRunEntries,
   canResume,
   activeRunLevel,
   isStarting,
@@ -183,10 +205,13 @@ export const IntroView = ({
   onStart,
   onEndless,
   onPractice,
-  onShopTestVisit,
-  loadTestShop,
+  onEnterPlayerView,
+  onExitPlayerView,
+  openDevOnReturn,
+  onDevClosed,
 }: IntroViewProps) => {
-  const [sheet, setSheet] = useState<Sheet>('none');
+  const isAdmin = useIsAdmin();
+  const [sheet, setSheet] = useState<Sheet>(() => isAdmin && openDevOnReturn ? 'dev' : 'none');
   const [playerTotals, setPlayerTotals] = useState({ wins: data.lifetimeWins ?? 0, xpStartWins: data.xpStartWins, bonusXp: data.bonusXp ?? 0, gold: data.gold ?? 0, pandoraFreeDay: data.pandoraFreeDay });
   const level = progressionFromWins(playerTotals.wins, false, playerTotals.xpStartWins, playerTotals.bonusXp).level;
   useEffect(() => {
@@ -210,19 +235,6 @@ export const IntroView = ({
     window.addEventListener('focus', refresh);
     return () => { current = false; window.clearTimeout(midnight); window.removeEventListener('focus', refresh); };
   }, [data.accountId, data.lifetimeWins, data.xpStartWins, data.bonusXp, data.gold, sheet]);
-  const [testJewelry, setTestJewelry] = useState<ShopRingId[]>([]);
-  const receiveTestInventory = useCallback((items: ShopRingId[], visit: string) => {
-    setTestJewelry(items);
-    onShopTestVisit?.(visit);
-  }, [onShopTestVisit]);
-  useEffect(() => {
-    if (sheet !== 'profile' || !loadTestShop) return;
-    let active = true;
-    loadTestShop().then(result => {
-      if (active && result.testVisit) receiveTestInventory(result.owned, result.testVisit);
-    }).catch(() => {});
-    return () => { active = false; };
-  }, [sheet, loadTestShop, receiveTestInventory]);
   const musicVolume = useSyncExternalStore(subscribeVolume, () => getVolume('music'));
   const sfxVolume = useSyncExternalStore(subscribeVolume, () => getVolume('sfx'));
   const settings = useGameSettings(true);
@@ -230,26 +242,31 @@ export const IntroView = ({
   useMapAudio({
     mapId: inShop ? 'Gateway of Souls' : 'Home', active: sheet !== 'tutorial' && sheet !== 'dev', bossActive: false,
     musicOverride: inShop ? undefined : settings.introMusicUrl,
+    // The title plays its own ambient bed under the music; the shop keeps its hearth.
+    ambienceOverride: inShop ? undefined : TITLE_AMBIENCE,
     musicVolume: !inShop && settings.introMusicMuted ? 0 : musicVolume / 100,
-    sfxVolume: inShop ? sfxVolume / 100 : 0,
+    sfxVolume: sfxVolume / 100,
   });
-  const isAdmin = useIsAdmin();
-  const closeSheet = () => setSheet('none');
+  const closeSheet = () => {
+    if (sheet === 'dev') onDevClosed?.();
+    setSheet('none');
+  };
+  const { artRef, menuRef, menuOverlap } = useMenuOverlap();
   const freePandora = playerTotals.pandoraFreeDay === getDailyKey();
   const note = activeRunLevel !== undefined && activeRunLevel !== level
     ? 'Saved run: Lv ' + activeRunLevel + ' · Profile: Lv ' + level
     : conquestEnabled ? rankedNote(data, canResume) : null;
-  if (sheet === 'profile') return <ProfileView data={data} rings={profileRings} onClose={closeSheet} testJewelry={isAdmin ? testJewelry : []} />;
+  if (sheet === 'profile') return <ProfileView data={data} rings={profileRings} onClose={closeSheet} />;
   if (sheet === 'tutorial') return <FirstFight accountId={data.accountId} onExit={closeSheet} onRules={() => setSheet('rules')} />;
 
   return (
     <main className="home-menu relative flex h-full flex-col overflow-hidden bg-surface">
-      <div className="home-menu-art relative flex min-h-0 flex-1">
-        <Hero data={data} />
+      <div ref={artRef} className="home-menu-art relative flex min-h-0 flex-1">
+        <Hero data={data} menuOverlap={menuOverlap} />
       </div>
       <div className="home-menu-actions relative flex shrink-0 justify-center px-14 pb-6">
         {/* MENU */}
-        <nav className="flex w-full max-w-60 flex-col items-center gap-2">
+        <nav ref={menuRef} className="flex w-full max-w-60 flex-col items-center gap-2">
           {note && <p className="text-center text-[10px] leading-tight text-ink-muted">{note}</p>}
           <Button variant="menuPrimary" onClick={onStart} disabled={isStarting || !conquestEnabled} data-own-sound={!canResume ? true : undefined}>
             {!conquestEnabled ? 'Story Mode · Locked' : canResume ? 'Resume Story Mode' : 'Story Mode'}
@@ -257,8 +274,8 @@ export const IntroView = ({
           {onEndless && <Button variant="menuPrimary" onClick={onEndless}>Daily Run</Button>}
           <div className="grid w-full grid-cols-2 gap-2">
             <Button variant="menu" onClick={() => setSheet('profile')}>Profile</Button>
-            <Button variant="menu" className="home-shop-button" aria-label={freePandora ? "Shop, free Pandora's Box" : undefined}
-              onClick={() => { setTestJewelry([]); onShopTestVisit?.(undefined); setSheet('shop'); }}>
+            <Button variant="menu" className="home-shop-button" data-own-sound aria-label={freePandora ? "Shop, free Pandora's Box" : undefined}
+              onClick={() => { playDoorFor('Open Shop Door'); setSheet('shop'); }}>
               Shop{freePandora && <span className="pandora-free-ribbon" aria-hidden="true">Free</span>}
             </Button>
           </div>
@@ -267,8 +284,11 @@ export const IntroView = ({
               Illusion Training
             </Button>
           )}
+          <FullScreenButton />
         </nav>
       </div>
+      {/* EMBERS DRIFTING ACROSS THE WHOLE SCREEN */}
+      <SceneEmbers />
       <aside aria-label="Menu shortcuts" className="absolute bottom-2 right-2 z-10 flex flex-col gap-1">
         <button type="button" className="home-utility-icon" aria-label="Leaderboard" title="Leaderboard" onClick={() => setSheet('board')}>
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -280,8 +300,12 @@ export const IntroView = ({
             <path d="M6 3h12a1 1 0 0 1 1 1v15H7a2 2 0 0 0-2 2V5a2 2 0 0 1 2-2Zm13 16v2H7a2 2 0 0 1 0-4h12M10 8a2 2 0 1 1 3 1.73c-.68.4-1 .82-1 1.52m0 2h.01"/>
           </svg>
         </button>
-        <SettingsDialog>{settings.controls}</SettingsDialog>
-        {isAdmin && <button type="button" className="home-utility-icon" aria-label="Developer tools" title="Developer tools" onClick={() => setSheet('dev')}>
+        <SettingsDialog>{settings.controls}
+          {onExitPlayerView && <button type="button" className="mt-2 border-t border-edge pt-2 text-left text-xs text-accent"
+            onClick={() => onExitPlayerView()}>Return to Admin View</button>}
+        </SettingsDialog>
+        {(isAdmin || onExitPlayerView) && <button type="button" className="home-utility-icon" aria-label="Developer tools" title={isAdmin ? 'Developer tools' : 'Return to Admin View and open Developer tools'}
+          onClick={() => { if (isAdmin) setSheet('dev'); else onExitPlayerView?.(true); }}>
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M20.5 4.8 17 8.3l-1.5-1.5L19 3.3a5.2 5.2 0 0 0-6.7 6.7l-8.2 8.2a1.7 1.7 0 0 0 2.4 2.4l8.2-8.2a5.2 5.2 0 0 0 5.8-7.6Z"/>
           </svg>
@@ -292,8 +316,8 @@ export const IntroView = ({
         <span>Level {level}</span>
         <span className="home-player-gold"><GoldCoins /> <span>{playerTotals.gold.toLocaleString()} Gold</span></span>
       </aside>}
-      {sheet === 'shop' && <MetatronShop onClose={closeSheet} onTestInventory={receiveTestInventory} />}
-      {sheet === 'dev' && isAdmin && <DevPanel onClose={closeSheet} conquestEnabled={publicStoryEnabled} onConquestChange={onConquestChange} />}
+      {sheet === 'shop' && <MetatronShop onClose={closeSheet} />}
+      {sheet === 'dev' && isAdmin && <DevPanel onClose={closeSheet} conquestEnabled={publicStoryEnabled} onConquestChange={onConquestChange} {...(onEnterPlayerView && { onEnterPlayerView })} />}
       {sheet === 'rules' && (
         <MenuPanel title="Combat Rules" backLabel="Back to How to Play" onClose={() => setSheet('tutorial')} wide>
           <CombatRulesSlides />
@@ -303,7 +327,7 @@ export const IntroView = ({
         <MenuPanel title="Today's tyrants" onClose={closeSheet} wide hideTitle>
           <div className="leaderboard-sheet">
             <h2 className="font-display font-black uppercase tracking-widest text-accent">Today's tyrants</h2>
-            <LeaderboardList entries={entries} limit={LEADERBOARD_SIZE} currentUsername={data.username} />
+            <LeaderboardTabs storyEntries={entries} dailyRunEntries={dailyRunEntries} currentUsername={data.username} showStory={conquestEnabled} />
           </div>
         </MenuPanel>
       )}

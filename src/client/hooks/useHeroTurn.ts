@@ -9,11 +9,12 @@
 // state the engine (and the server's replay) ends on.
 // ===================================================================
 
+import { HELLS_DOMAIN, KEMOR_ASHFALL_LAND_MS, KEMOR_MOVES, RUTHLESS_SUN, RUTHLESS_SUN_REVEAL_MS, RUTHLESS_SUN_WINDUP_MS } from '../../shared/game/kemor';
 import { newCryobombs, type FieldExplosion } from '../../shared/game/fieldObjects';
 import { CRYOBOMB_WINDUP_MS } from '../lib/cryobombMotion';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ATTACK_MS, SWORD_FIRST_IMPACT_MS, TRANSFORMATION_MS } from '../content/cervielBladePoses';
-import { endTurnSteps, waitLandingTargets, type TurnStep } from '../../shared/game/combat';
+import { endTurnSteps, sealedTurnsOf, waitLandingTargets, type TurnStep } from '../../shared/game/combat';
 import { heroWeaponOf, MIKHAEL_RAPTURE_TRAVEL_MS, MIKHAEL_RAPTURE_PULSE_MS, MIKHAEL_RAPTURE_SKY_OPEN, MIKHAEL_RAPTURE_STAR_FLARE } from '../../shared/game/heroes';
 import { HEAVEN_GATES_ELEMENT, gateFlightMs, gateImpactMs } from '../../shared/game/heavenGates';
 import type { RunAction } from '../../shared/game/run';
@@ -28,11 +29,19 @@ import {
   type HeroAction,
 } from '../content/heroLooks';
 
-import { waitReleaseHoldMs } from '../lib/waitMotion';
+import { CATACLYSM_CARD } from '../lib/meteorShower';
+import { DEMON_ARROW_FALL_MS, demonArrowTarget, LASTING_IMPACT_MS, waitMotion, waitReleaseHoldMs } from '../lib/waitMotion';
+import { COLOSSUS_CHARGE_MS } from '../content/colossusMotion';
+import { HEX_SHOT_FLIGHT_MS } from '../lib/combatFx';
+import { hexVolleyWaves, laysHex, type HexHit } from '../lib/hexVolley';
+import type { CardId } from '../../shared/game/cards';
+import { mammothApproachOf } from '../components/game/combat/mammothMotion';
 
 // --- TYPES ---
 /** One beat of playback: an engine step, or a signature's charge-up. */
-type Beat = TurnStep & { cryobombsPriming?: readonly FieldExplosion[]; isCharge?: boolean; cervielVolleyKey?: number; waitCast?: NonNullable<TurnStep['waitReleases']>[number] };
+type Beat = TurnStep & { mammothCharge?: boolean; cryobombsPriming?: readonly FieldExplosion[]; isCharge?: boolean; cervielVolleyKey?: number; impactCardId?: CardId; waitCast?: NonNullable<TurnStep['waitReleases']>[number] };
+const MAMMOTH_CHARGE_MS = 440;
+
 type Playback = { steps: Beat[]; index: number };
 
 // --- CONSTANTS ---
@@ -56,6 +65,21 @@ const BURN_UPKEEP_BEAT_MS = 460;
 const LETHAL_BURN_BEAT_MS = 700;
 
 // --- HELPERS ---
+
+/** True when `next` is the first impact of a Hex card going off on its own. */
+const startsHexVolley = (step: Beat | undefined, next: Beat | undefined): boolean =>
+  !!next?.impactCardId && next.impactCardId !== step?.impactCardId && laysHex(next.impactCardId);
+
+/** Each impact's cursed units for the Hex volley starting after beat `index`. */
+const hexVolleyAfter = (steps: readonly Beat[], index: number): HexHit[][] => {
+  const cardId = steps[index + 1]?.impactCardId;
+  const run = steps.slice(index + 1);
+  const end = run.findIndex((beat) => beat.impactCardId !== cardId);
+  const impacts = (end === -1 ? run : run.slice(0, end)).map((beat) => beat.state);
+  const before = steps[index]?.state;
+  return before ? hexVolleyWaves(before, impacts) : [];
+};
+
 /**
  * How long to hold a beat before the next one. The last hero's beat
  * waits for its attack to finish before the new turn starts.
@@ -67,8 +91,17 @@ const beatMs = (steps: readonly Beat[], index: number): number => {
   if (step?.cryobombsPriming) return CRYOBOMB_WINDUP_MS;
   if (step?.waitCast) {
     const { spell, state } = step.waitCast;
-    return waitReleaseHoldMs(spell.cardId, waitLandingTargets(state, spell).length);
+    return waitReleaseHoldMs(spell.cardId, waitLandingTargets(state, spell).length, sealedTurnsOf(spell, state.turn));
   }
+  if (next?.impactCardId === CATACLYSM_CARD && step?.impactCardId !== CATACLYSM_CARD) return waitMotion(CATACLYSM_CARD).flight;
+  if (step?.impactCardId) return LASTING_IMPACT_MS;
+  if (step?.isCharge && step.move?.name === RUTHLESS_SUN) {
+    const sun = step.move.effects.find(effect => effect.kind === 'ruthlessSun');
+    return RUTHLESS_SUN_WINDUP_MS + (sun?.power === 3 ? RUTHLESS_SUN_REVEAL_MS : 0);
+  }
+  if (step?.isCharge && step.move?.effects.some(effect => effect.kind === 'inertiaShatter')) return 440;
+  if (step?.bowlingRollBeat === 'tuck') return 220;
+  if (step?.bowlingRollBeat === 'roll') return 510;
   // One long beam; the last pulse pushes the player before its light dies away.
   if (step?.judgmentBeat === MIKHAEL_RAPTURE_STAR_FLARE) return 520;
   if (step?.judgmentBeat === MIKHAEL_RAPTURE_SKY_OPEN) return MIKHAEL_RAPTURE_TRAVEL_MS;
@@ -86,12 +119,20 @@ const beatMs = (steps: readonly Beat[], index: number): number => {
   if (step && !next && (step.state.heroes.length === 0 || step.state.player.hp <= 0)) return 1400;
   if (step?.burnUpkeepUid !== undefined)
     return step.state.heroes.some(unit => unit.uid === step.burnUpkeepUid) ? BURN_UPKEEP_BEAT_MS : LETHAL_BURN_BEAT_MS;
+  if (step?.move?.name === HELLS_DOMAIN) return 360;
   if (step?.fieldAction === 'move') return GOLEM_STEP_MS + GOLEM_SETTLE_MS;
   if (step?.fieldAction === 'windup') return GOLEM_WINDUP_MS;
   if (step?.fieldAction === 'attack') return 420;
-  if (!step || step.actorUid === null) return QUIET_BEAT_MS;
+  if (step?.fieldAction === 'intercept' || step?.fieldAction === 'taunt') return 620;
+  if (!step || step.actorUid === null) return next?.impactCardId === 'winterbindArrow' ? DEMON_ARROW_FALL_MS
+    // A Hex card's banshees need their flight before the first impact lands.
+    : startsHexVolley(step, next) ? HEX_SHOT_FLIGHT_MS : QUIET_BEAT_MS;
   if (step.cervielVolleyKey !== undefined)
     return step.isCharge ? SWORD_FIRST_IMPACT_MS : ATTACK_MS - SWORD_FIRST_IMPACT_MS;
+  // Leave enough time for the Ashfall landing cue and hit before the next actor.
+  if (step.move?.name === KEMOR_MOVES.land) return Math.max(HERO_ATTACK_MS, KEMOR_ASHFALL_LAND_MS + 180);
+  if (step.mammothCharge) return MAMMOTH_CHARGE_MS;
+  if (step.colossusChargeBeat === 'advance') return COLOSSUS_CHARGE_MS;
   if (step.isCharge) return SIGNATURE_CHARGE_MS;
   const actor = step.state.heroes.find((unit) => unit.uid === step.actorUid);
   if (actor?.heroId === 'archangelMikhael' && actor.phase !== 2 && step.attackType === 'melee') return MIKHAEL_SWORD_DURATION_MS;
@@ -123,16 +164,20 @@ const actionOf = (step: Beat, uid: number): HeroAction => {
       MELEE_SWINGS[(uid + step.state.turn) % MELEE_SWINGS.length] ?? 'slash',
     isSignature: step.move?.isSignature ?? false,
     ...(step.judgmentBeat === undefined && step.move?.effects.some(effect => effect.kind === 'guard' || effect.kind === 'protect' ||
-      effect.kind === 'wrath' || effect.kind === 'cloak') &&
+      effect.kind === 'wrath' || effect.kind === 'might' || effect.kind === 'cloak') &&
       !step.move.effects.some(effect => effect.kind === 'soar') && { isBuffing: true }),
-    ...(step.move?.isSignature ? { isCharging: step.isCharge === true } : {}),
+    ...(step.move?.isSignature || step.move?.effects.some(effect => effect.kind === 'inertiaShatter')
+      ? { isCharging: step.isCharge === true } : {}),
     isTwoHanded: step.move?.isTwoHanded ?? false,
     ...(step.move && { moveName: step.move.name }),
+    ...(step.mammothCharge && { mammothCharge: true }),
+    ...(step.colossusChargeBeat === 'advance' && { colossusCharging: true }),
     ...(element && { element }),
     ...(step.move?.effects.some(effect => effect.kind === 'heal' || effect.kind === 'cleanse') && { isHealing: true }),
     ...(step.move?.effects.some(effect => effect.kind === 'summon') && { isSummoning: true }),
     ...(step.move?.effects.some(effect => effect.kind === 'hex' || effect.kind === 'weaken' || effect.kind === 'pin') && { isDebuffing: true }),
     ...(step.skyChargeBeat !== undefined && { skyChargeBeat: step.skyChargeBeat }),
+    ...(step.bowlingRollBeat && { bowlingRollBeat: step.bowlingRollBeat }),
     ...(wolfAttack === undefined ? {} : { wolfAttack }),
     ...(khanAttackPhase === undefined ? {} : { khanAttackPhase }),
     ...(step.cervielVolleyKey === undefined ? {} : { cervielVolleyKey: step.cervielVolleyKey }),
@@ -167,19 +212,48 @@ const actingAt = (
  */
 const withSignatureCharges = (steps: readonly TurnStep[]): Beat[] =>
   steps.flatMap((step, index): Beat[] => {
-    if (step.waitReleases?.length) return [
-      ...step.waitReleases.map(waitCast => ({
-        actorUid: null, attackType: null, move: null, state: waitCast.state, waitCast,
-      })),
-      step,
-    ];
+    if (step.waitReleases?.length || step.lastingPulses?.length) {
+      const quiet = { actorUid: null, attackType: null, move: null } as const;
+      return [
+        ...(step.lastingPulses ?? []).flatMap(pulse => [
+          { ...quiet, state: pulse.before },
+          ...pulse.impacts.map(state => ({ ...quiet, state, impactCardId: pulse.cardId })),
+        ]),
+        ...(step.waitReleases ?? []).flatMap(waitCast => [
+          { ...quiet, state: waitCast.state, waitCast },
+          ...(waitCast.impacts ?? []).map(state => ({ ...quiet, state, impactCardId: waitCast.spell.cardId })),
+        ]),
+        step,
+      ];
+    }
     const before = steps[index - 1];
     if (!before) return [step];
+    // Show the existing mounted advance on its own beat, before damage and Guard settle.
+    if (step.move?.name === 'Judgment' && step.actorUid !== null) {
+      const rider = step.state.heroes.find(unit => unit.uid === step.actorUid && unit.heroId === 'mammothRider');
+      const previous = before.state.heroes.find(unit => unit.uid === step.actorUid);
+      const mountedAdvance = step.move.effects.some(effect => effect.kind === 'advanceSelf' && effect.mountedCharge);
+      if (rider && previous && mammothApproachOf(previous, rider, mountedAdvance)) {
+        if (!step.attackType) return [{ ...step, mammothCharge: true }];
+        const heroes = before.state.heroes.map(unit => unit.uid === rider.uid ? { ...unit, row: rider.row } : unit);
+        return [{ ...step, attackType: null, isCharge: true, mammothCharge: true, state: { ...before.state, heroes } }, step];
+      }
+    }
+    if (step.move?.effects.some(effect => effect.kind === 'inertiaShatter') &&
+        before.state.heroes.some(unit => unit.uid === step.actorUid && unit.guard > 0)) {
+      return [{ ...step, state: before.state, attackType: null, isCharge: true }, step];
+    }
     if (step.move?.visual === 'cervielBladeVolley') {
       const volley = { ...step, cervielVolleyKey: index };
       return [{ ...volley, attackType: null, state: before.state, isCharge: true }, volley];
     }
     if (!step.move?.isSignature) return [step];
+    if (step.move.name === RUTHLESS_SUN) {
+      const sun = step.move.effects.find(effect => effect.kind === 'ruthlessSun');
+      const heroes = before.state.heroes.map(unit => unit.uid === step.actorUid
+        ? { ...unit, ruthlessSun: unit.ruthlessSun ?? 1, ruthlessSunPower: sun?.power ?? 3 } : unit);
+      return [{ ...step, attackType: null, isCharge: true, state: { ...before.state, heroes } }, step];
+    }
     const charge: Beat = {
       ...step,
       attackType: null,
@@ -221,8 +295,13 @@ const moveCueOf = (
 };
 
 /** The sound to play as a beat begins: a charge-up, or the move itself. */
-export const beatCueOf = (step: Beat | undefined): Cue | undefined =>
-  moveCueOf(step, step?.isCharge ? 'charge' : 'start');
+export const beatCueOf = (step: Beat | undefined): Cue | undefined => {
+  const sun = step?.move?.effects.find(effect => effect.kind === 'ruthlessSun');
+  if (sun && (sun.stage < 3 || step?.isCharge)) {
+    return { sound: 'kemorSunSurge', gain: [.53, .7, .88][sun.power - 1]!, rate: [1, .96, .9][sun.power - 1]! };
+  }
+  return moveCueOf(step, step?.isCharge ? 'charge' : 'start');
+};
 
 /** The sound a boss's move makes on contact, in place of the usual hit. */
 const bossImpactOf = (step: Beat | undefined): Cue | undefined =>
@@ -244,6 +323,9 @@ export const useHeroTurn = (
   const [playback, setPlayback] = useState<Playback | null>(null);
   const step = playback?.steps[playback.index];
   const previous = playback?.steps[playback.index - 1];
+  const next = playback?.steps[playback.index + 1];
+  const arrowTarget = step && next?.impactCardId === 'winterbindArrow' ? demonArrowTarget(step.state, next.state) : undefined;
+  const hexVolley = playback && startsHexVolley(step, next) ? hexVolleyAfter(playback.steps, playback.index) : undefined;
   const isMikhaelDescent = !!step?.attackType && !step.isCharge && step.state.heroes.some(unit =>
     unit.uid === step.actorUid && unit.heroId === 'archangelMikhael' && unit.statuses.aloft === 0 &&
     previous?.state.heroes.some(prior => prior.uid === unit.uid && prior.statuses.aloft > 0));
@@ -293,15 +375,33 @@ export const useHeroTurn = (
   return {
     shown: step?.state ?? combat,
     fieldWindupUids: step?.fieldWindupUids,
+    fieldCastUid: step?.fieldAction === 'intercept' ? step.fieldCastUid : undefined,
+    fieldTauntUid: step?.fieldAction === 'taunt' ? step.fieldCastUid : undefined,
     cryobombsPriming: step?.cryobombsPriming,
     interceptedShots: step?.state.fieldHits?.filter(hit => hit.impact?.kind === 'enemy' && hit.impact.shooterUid !== undefined &&
       hit.id > (previous?.state.fieldHits?.at(-1)?.id ?? combat.fieldHits?.at(-1)?.id ?? 0)),
     waitCast: step?.waitCast,
+    impactCardId: step?.impactCardId,
+    slothInertiaImpact: step && !step.isCharge && step.move?.effects.some(effect => effect.kind === 'inertiaShatter') &&
+      (previous?.state ?? combat).heroes.some(unit => unit.uid === step.actorUid && unit.guard > 0)
+      ? `${step.state.turn}:${step.actorUid}` : undefined,
+    demonVolleyPlaying: step?.impactCardId === 'winterbindArrow' || next?.impactCardId === 'winterbindArrow',
+    nextDemonArrow: playback && next && arrowTarget !== undefined
+      ? { state: next.state, targetUid: arrowTarget, delay: Math.max(0, beatMs(playback.steps, playback.index) - DEMON_ARROW_FALL_MS) }
+      : undefined,
+    /** A Lasting card about to go off on this turn (its pulse sound plays once per pulse). */
+    nextLastingPulse: playback && next?.impactCardId && next.impactCardId !== step?.impactCardId
+      ? { key: `${playback.index}:${next.state.turn}`, cardId: next.impactCardId, before: step?.state } : undefined,
+    /** A Lasting Hex card about to go off: its card, the cursed units per impact, and when to launch. */
+    nextHexVolley: playback && next?.impactCardId && hexVolley?.some((wave) => wave.length)
+      ? { key: `${playback.index}:${next.state.turn}`, cardId: next.impactCardId, waves: hexVolley,
+        delay: Math.max(0, beatMs(playback.steps, playback.index) - HEX_SHOT_FLIGHT_MS) }
+      : undefined,
     /** Heroes moving right now, each with its animation style. */
     acting: playback ? actingAt(playback.steps, playback.index) : NOBODY_ACTING,
     /** How the attack on screen right now lands (it colours your hits). */
     attackType: step?.attackType ?? null,
-    bossImpact: step?.skyChargeBeat === 2 ? { sound: 'tempestSkyBreaker', gain: .91 } as const : bossImpactOf(step),
+    bossImpact: step?.skyChargeBeat === 2 ? { sound: 'tempestSkyBreaker', gain: .91 } as Cue : bossImpactOf(step),
     /** The beat on screen, when its move has a sound of its own to start. */
     cueBeat: isMikhaelDescent || beatCueOf(step) ? step : undefined,
     isMikhaelDescent,

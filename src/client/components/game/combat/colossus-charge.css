@@ -1,0 +1,30 @@
+.colossus-charge-stage {
+  position: relative;
+  container-type: size;
+}
+.colossus-charge-reel {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: min(100cqw, 96cqh);
+  aspect-ratio: 576 / 600;
+  transform: translateX(-50%);
+  pointer-events: none;
+  background: var(--colossus-charge-poses) 0 0 / 600% 100% no-repeat;
+  animation: colossus-charge-poses var(--colossus-charge-ms) steps(1, end) both;
+}
+.colossus-charge-stage:has(> .colossus-charge-reel) > .colossus-static { visibility: hidden; }
+
+/* 120 ms neutral, then crouch, two steps, and plant. Impact uses the original slam. */
+@keyframes colossus-charge-poses {
+  0% { background-position-x: 0%; }
+  14.634% { background-position-x: 20%; }
+  34.146% { background-position-x: 40%; }
+  54.878% { background-position-x: 60%; }
+  74.390%, 100% { background-position-x: 80%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .colossus-charge-reel { display: none; }
+  .colossus-charge-stage:has(> .colossus-charge-reel) > .colossus-static { visibility: visible; }
+}

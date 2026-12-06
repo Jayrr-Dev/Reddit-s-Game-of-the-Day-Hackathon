@@ -19,8 +19,11 @@ export const BossEntrance = ({
   onSkip: () => void;
 }) => {
   const { hasFallSounds } = bossIntroOf(boss.heroId);
-  const { epithet, line, voice, durationMs = BOSS_ENTRANCE_MS, landingMs = BOSS_LANDING_MS } = bossEntranceOf(boss.heroId);
+  const { epithet, line, voice, captions, durationMs = BOSS_ENTRANCE_MS, landingMs = BOSS_LANDING_MS } = bossEntranceOf(boss.heroId);
   const voiceStartMs = landingMs + VOICE_AFTER_LANDING_MS;
+  const timedCaptions = voice?.captions ?? captions;
+  const captionOffsetMs = voice?.captions ? voiceStartMs : 0;
+  const revealAtMs = voice ? voiceStartMs + voice.durationMs + 100 : captions?.at(-1)?.endMs;
   const introRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!voice) return;
@@ -72,11 +75,12 @@ export const BossEntrance = ({
       style={{ animationDuration: durationMs + 'ms' }}
       className="boss-entrance"
       data-voiced={voice ? true : undefined}
+      data-captioned={captions ? true : undefined}
     >
-      {voice?.captions ? <>
-        {voice.captions.map(caption => (
+      {timedCaptions ? <>
+        {timedCaptions.map(caption => (
           <span key={caption.startMs} className="boss-dialogue boss-dialogue-timed" aria-hidden="true" style={{
-            animationDelay: (voiceStartMs + caption.startMs) + 'ms',
+            animationDelay: (captionOffsetMs + caption.startMs) + 'ms',
             animationDuration: (caption.endMs - caption.startMs) + 'ms',
           }}>{caption.text}</span>
         ))}
@@ -85,8 +89,8 @@ export const BossEntrance = ({
         animationDelay: (voiceStartMs - 140) + 'ms',
         animationDuration: (voice.durationMs + 180) + 'ms',
       } : undefined}>{line}</span>}
-      <span className="boss-entrance-card" style={voice ? {
-        animationDelay: (voiceStartMs + voice.durationMs + 100) + 'ms',
+      <span className="boss-entrance-card" style={revealAtMs !== undefined ? {
+        animationDelay: revealAtMs + 'ms',
         animationDuration: '320ms',
       } : undefined}>
         <span className="boss-epithet">{epithet}</span>

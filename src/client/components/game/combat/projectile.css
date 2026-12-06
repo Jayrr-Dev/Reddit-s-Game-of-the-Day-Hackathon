@@ -1,6 +1,6 @@
 /* The nocked arrow belongs to the archer art. Do not paint the flying
    arrow (or its trail) during the bow's draw, even with a CSS delay. */
-[data-projectile-kind='arrow'] {
+[data-projectile-kind='arrow'], [data-projectile-kind='demonArrow'] {
   opacity: 0;
   animation-fill-mode: forwards;
 }
@@ -57,7 +57,153 @@
   75% { opacity: .6; }
 }
 
+/* HEX BANSHEE: a Hex card's spirit leaves the card large, a translucent
+   dark purple wail, and shrinks as it nears its target, where the Hex
+   flash takes over. Scales from its head (the 100% end, see Projectile). */
+/* BANSHEE PATHS: the outer flight runs straight; this wrapper turns
+   along the path, then strays sideways and back (a bow or a zigzag), so
+   a swarm weaves instead of flying in lines. */
+.banshee-path {
+  position: absolute;
+  /* Turn about the banshee's head (the box's top-left: the drawing sits
+     up-left of it, -translate-x-full -translate-y-1/2). The default centre
+     origin swung the head hundreds of px off course, so banshees vanished
+     mid-screen instead of reaching their target. */
+  transform-origin: 0 0;
+  rotate: var(--shot-angle);
+  animation-delay: inherit;
+  animation-fill-mode: both;
+}
+.banshee-path[data-banshee-path='curve'] { animation-name: banshee-curve; animation-timing-function: ease-in-out; }
+.banshee-path[data-banshee-path='zigzag'] { animation-name: banshee-zigzag; animation-timing-function: linear; }
+
+@keyframes banshee-curve {
+  from, to { translate: 0 0; }
+  50% { translate: 0 var(--banshee-swing); }
+}
+@keyframes banshee-zigzag {
+  from, to { translate: 0 0; }
+  20%, 60% { translate: 0 var(--banshee-swing); }
+  40%, 80% { translate: 0 calc(var(--banshee-swing) * -1); }
+}
+
+.banshee-path[data-banshee-path='routed'] { rotate: none; }
+/* Afterimages: soft and glow-free (cheap for Doom's twenty), blurred into wisps. */
+.banshee-path[data-ghost] .hex-banshee-shot { filter: blur(1.5px); }
+
+/* ROUTED SHOT (fanRouteOf): carried along a curved offset-path, turning
+   with it; the 0x0 box is the banshee's head, so it leads the curve. Eased
+   so it drifts out of its source, then speeds into the target. */
+.animate-routed-shot {
+  offset-rotate: auto;
+  offset-anchor: 0 0;
+  animation-name: routed-shot;
+  animation-timing-function: cubic-bezier(.4, 0, .7, 1);
+  animation-fill-mode: both;
+}
+/* Gone the instant its head touches the target (no lingering while the rest of a swarm lands). */
+@keyframes routed-shot {
+  from { offset-distance: 0%; opacity: 1; }
+  99% { opacity: 1; }
+  to { offset-distance: 100%; opacity: 0; }
+}
+
+
+.hex-banshee-shot {
+  filter: drop-shadow(0 0 4px var(--banshee-ink, #5b1a8f)) drop-shadow(0 0 10px var(--banshee-ink, #5b1a8f));
+  animation: hex-banshee-shrink 360ms ease-in both;
+  animation-delay: inherit;
+}
+
+/* Ends at 0.75x and nearly opaque so it is still clearly there when it
+   hits (shrinking to 0.45x and 70% made Doom's small ones vanish early). */
+/* EMERGE (routed, e.g. Doom): slides out from under the card as a wisp,
+   swells to full size in the open, and tightens as it strikes, so a swarm
+   reads as many spirits rather than one giant smear. */
+.hex-banshee-shot[data-emerge] { animation-name: hex-banshee-emerge; animation-timing-function: ease-in-out; }
+@keyframes hex-banshee-emerge {
+  from { opacity: 0; scale: .25; }
+  25% { opacity: 1; scale: .8; }
+  60% { opacity: 1; scale: calc(.75 * (1 + var(--banshee-depth, 1)) / 2); }
+  to { opacity: .95; scale: calc(.5 * var(--banshee-depth, 1)); }
+}
+
+/* GROW: a banshee drawn out of a unit starts as a wisp and swells as it reaches you. */
+.hex-banshee-shot[data-grow] { animation-name: hex-banshee-grow; animation-timing-function: ease-out; }
+@keyframes hex-banshee-grow {
+  from { opacity: 0; scale: .3; }
+  15% { opacity: 1; scale: .45; }
+  to { opacity: .95; scale: 1.5; }
+}
+
+@keyframes hex-banshee-shrink {
+  from { opacity: 0; scale: 1.9; }
+  12% { opacity: 1; scale: 1.7; }
+  to { opacity: .95; scale: calc(.75 * var(--banshee-depth, 1)); }
+}
+
+/* REAP LIGHTNING (ReapLightning.tsx): additive layers like a real violet
+   bolt. The channel draws from the card to the target over the first
+   40% (dash reveal on pathLength 1), crackles while held, and is gone as the hit lands. */
+.reap-lightning {
+  z-index: 1;
+  mix-blend-mode: screen;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+  animation-name: reap-lightning-life;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+.reap-lightning :is(.reap-lightning-haze, .reap-lightning-glow, .reap-lightning-core) {
+  stroke-dasharray: 1 1;
+  animation-name: reap-lightning-reach;
+  animation-duration: inherit;
+  animation-delay: inherit;
+  animation-fill-mode: both;
+  animation-timing-function: cubic-bezier(.2, .7, .3, 1);
+}
+.reap-lightning-haze { stroke: #7b3cff; stroke-width: 34px; opacity: .55; filter: blur(14px); }
+.reap-lightning-glow { stroke: #7f5cff; stroke-width: 6px; filter: blur(2px) drop-shadow(0 0 10px #6f3cff); }
+.reap-lightning-core { stroke: #f6f0ff; stroke-width: 2.2px; filter: drop-shadow(0 0 3px #c9a8ff); }
+.reap-lightning-forks { stroke: #b49cff; stroke-width: 1.2px; opacity: .8; filter: drop-shadow(0 0 3px #7b3cff);
+  animation-name: reap-lightning-forks; animation-duration: inherit;
+  animation-delay: inherit; animation-fill-mode: both; }
+
+@keyframes reap-lightning-life {
+  from { opacity: 0; }
+  4%, 70% { opacity: 1; }
+  78% { opacity: .55; }
+  86% { opacity: 1; }
+  to { opacity: .2; }
+}
+@keyframes reap-lightning-reach {
+  from { stroke-dashoffset: 1; }
+  40%, to { stroke-dashoffset: 0; }
+}
+@keyframes reap-lightning-forks {
+  from, 30% { opacity: 0; }
+  45%, to { opacity: .8; }
+}
+
+/* HEX PRESSURE WAVE: purple arcs that swell and thin as they roll into
+   the target, like a shove of air (Force Push, Divergence). */
+.hex-wave-shot {
+  filter: drop-shadow(0 0 4px #5b1a8f) drop-shadow(0 0 10px #7b2fc0);
+  animation: hex-wave-swell 280ms ease-out both;
+  animation-delay: inherit;
+}
+
+@keyframes hex-wave-swell {
+  from { opacity: 0; scale: .5 .4; }
+  20% { opacity: 1; }
+  to { opacity: .75; scale: 1.25 1.6; }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .hex-wave-shot { animation: none; }
+  .hex-banshee-shot, .banshee-path { animation: none; }
   .projectile-arrow-smear { display: none; }
   [data-projectile-kind='arrow'] > svg { animation: none; }
   [data-front-on-release] .projectile-arrow-shaft { animation: none; }

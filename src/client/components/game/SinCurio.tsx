@@ -1,0 +1,77 @@
+import { BLACKSMITH_EVENT_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
+import { BlacksmithEvent } from './BlacksmithEvent';
+import { BLACKSMITH_GREETING, SIN_SHOP_GREETINGS } from '../../../shared/game/sinShopDialogue';
+import { getItem } from '../../../shared/game/items';
+import { useEffect, useRef, useState } from 'react';
+import { canBuySinCurio, imbueBoxTargets, sinCurioGold, type RunAction, type RunState } from '../../../shared/game/run';
+import { getCard, type CardId } from '../../../shared/game/cards';
+import { describeCard } from '../../../shared/game/describe';
+import { playHammerBurst, playShopCoinDrop } from '../../lib/gameAudio';
+import { useSinTheme } from '../../lib/mapAudio';
+import { SIN_SCENES } from '../../content/sinScenes';
+import { EncounterChoice, EncounterImage, EncounterScene } from './EncounterScene';
+import { SinShop, sinMerchant } from './SinShop';
+import forge from '../../assets/terrain/blacksmith-interior.webp';
+import { SinRoomArt } from './SinRoomArt';
+
+/** A bought box targets a visible deck copy, rather than waiting to draw an Imbue. */
+function ImbueBoxChoice({ run, cardId, onAction }: { run: RunState; cardId: CardId; onAction: (action: RunAction) => void }) {
+  const [selected, setSelected] = useState<number>();
+  const targets = imbueBoxTargets(run, cardId);
+  return <>
+    <p className="text-sm text-ink">Choose one card to imbue for this run.</p>
+    <p className="text-xs text-ink/80">{describeCard(cardId).filter(line => line !== 'Destroy').join(' / ')}</p>
+    <ul aria-label="Compatible deck cards" className="grid max-h-36 gap-1 overflow-y-auto min-[450px]:grid-cols-2">
+      {targets.map(index => {
+        const target = run.deck[index]!;
+        const existing = run.deckImbues?.[index]?.length ?? 0;
+        return <li key={index}><button type="button" aria-pressed={selected === index}
+          aria-label={getCard(target).name + ', deck card ' + (index + 1) + (existing ? ', ' + existing + ' Imbues' : '')}
+          className={'w-full rounded border p-1.5 text-left text-xs text-ink ' + (selected === index ? 'border-accent bg-accent/20' : 'border-accent/30 bg-surface')}
+          onClick={() => setSelected(index)}>
+          <strong>{getCard(target).name}</strong><small className="ml-1 text-ink/70">#{index + 1}{existing ? ' · ' + existing + ' Imbued' : ''}</small>
+        </button></li>;
+      })}
+    </ul>
+    <EncounterChoice label="Apply Imbue" detail="Press the mark into the card." disabled={selected === undefined || !targets.includes(selected)}
+      onClick={() => {
+        if (selected === undefined) return;
+        playHammerBurst(.72);
+        onAction({ type: 'applyImbueBox', index: selected });
+      }} />
+    <EncounterChoice label="Leave without applying" detail="Leave the mark untouched." onClick={() => onAction({ type: 'sinCurioExit' })} />
+  </>;
+}
+
+export function SinCurio({ run, onAction }: { run: RunState; onAction: (action: RunAction) => void }) {
+  const { phase } = run;
+  const spent = run.sinCurioSpent ?? 0;
+  const previousSpent = useRef(spent);
+  useSinTheme(phase.kind === 'sin-curio' && !phase.blacksmith ? phase.sin : undefined, true);
+  useEffect(() => {
+    // An actual debit confirms a sale; opening a saved shop stays silent.
+    const purchased = spent > previousSpent.current;
+    previousSpent.current = spent;
+    if (purchased) playShopCoinDrop();
+  }, [spent]);
+  if (phase.kind !== 'sin-curio') return null;
+  const scene = SIN_SCENES[phase.sin];
+  const smith = phase.blacksmith;
+  if (smith && (run.conquestVersion ?? 0) >= BLACKSMITH_EVENT_CONQUEST_VERSION) return <BlacksmithEvent run={run} onAction={onAction} runHeader/>;
+  const merchant = smith ? 'sloth' : sinMerchant(phase.sin);
+  const leave = () => onAction({ type: 'sinCurioExit' });
+  if (!merchant) return <EncounterScene title={scene.name} kicker="Sin curio" art={<SinRoomArt sin={phase.sin}/>}>
+    <EncounterChoice label="Leave" detail="Take the road again." onClick={leave}/>
+  </EncounterScene>;
+  const roaming = !smith && merchant === 'sloth';
+  return <SinShop merchant={merchant} runHeader
+    title={smith ? 'Blacksmith' : scene.name}
+    greeting={smith ? BLACKSMITH_GREETING : SIN_SHOP_GREETINGS[merchant]}
+    smith={!!smith} roaming={roaming} art={smith ? <EncounterImage src={forge}/> : <SinRoomArt sin={phase.sin} roaming={roaming}/>}
+    offers={phase.offers} gold={phase.offers.length ? sinCurioGold(run) : undefined}
+    result={smith?.revealed ? 'Revealed: ' + getCard(smith.revealed).name : smith?.applied ? 'Imbued: ' + getCard(smith.applied).name : phase.worldPurchase ? 'Bought: ' + getItem(phase.worldPurchase).name : undefined}
+    canBuy={offer => canBuySinCurio(run, offer)} onBuy={index => onAction({ type: 'sinCurioBuy', index })}
+    onLeave={smith?.revealed ? undefined : leave}>
+    {smith?.revealed ? <ImbueBoxChoice run={run} cardId={smith.revealed} onAction={onAction}/> : undefined}
+  </SinShop>;
+}

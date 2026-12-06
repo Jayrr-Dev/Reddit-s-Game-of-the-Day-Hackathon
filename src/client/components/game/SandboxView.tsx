@@ -1,3 +1,4 @@
+import { combatantBonuses } from '../../../shared/game/combatant';
 // --- ILLUSION TRAINING ---
 import { useEffect, useState, type ReactNode } from 'react';
 import { useGameSettings, type TrainingSettings } from '../../hooks/useGameSettings';
@@ -8,7 +9,7 @@ import { IconButton } from '../ui/IconButton';
 import { DeathScreen } from './DeathScreen';
 import { CombatView } from './CombatView';
 import { BattleCharacterSheet } from './BattleCharacterSheet';
-import { MAP_IMAGES, MAP_NAMES, PRACTICE_TERRAIN_START } from './combat/Backdrop';
+import { MAP_IMAGES, MAP_NAMES, mapIndexOf, PRACTICE_TERRAIN_START } from './combat/Backdrop';
 import { SettingsDialog } from './menu/SettingsDialog';
 import { bossArenaOf, type BossArena } from '../../content/bossArenas';
 import type { HeroId } from '../../../shared/game/heroes';
@@ -46,12 +47,12 @@ export type AtlasTrainingVisit = {
 };
 
 /** Opens configuration or starts an isolated atlas visit for the admin. */
-export const SandboxView = ({ onExit, atlasVisit }: { onExit: () => void; atlasVisit?: AtlasTrainingVisit }) => {
+export const SandboxView = ({ onExit, atlasVisit, onVisitCleared }: { onExit: () => void; atlasVisit?: AtlasTrainingVisit; onVisitCleared?: () => void }) => {
   const access = useUnlocks();
   const canRandomFight = canRollDummies(dummyHeroes(access));
   const {
     combat, pendingHorde, character, round, retry, leaveFight, retries, deckId, deck, activeCustomId,
-    customDecks, saveCustomDeck, pickCustomDeck, act, respec, reshuffle, summon, pickDeck, immortal, setImmortal, infiniteEnergy, setInfiniteEnergy,
+    customDecks, saveCustomDeck, pickCustomDeck, act, respec, reshuffle, summon, pickDeck, grantCard, immortal, setImmortal, infiniteEnergy, setInfiniteEnergy,
   } = useSandbox(access);
   const visit = access === null ? atlasVisit : undefined;
   const trainingSettings = access === null ? {
@@ -59,13 +60,15 @@ export const SandboxView = ({ onExit, atlasVisit }: { onExit: () => void; atlasV
     infiniteEnergy: { checked: infiniteEnergy, onChange: setInfiniteEnergy },
   } : undefined;
   const [selectedMap, setSelectedMap] = useState<number | null>(() => {
-    const index = visit ? MAP_NAMES.findIndex(name => name === visit.map) : -1;
+    const index = visit ? mapIndexOf(visit.map) : -1;
     return index >= 0 ? index : null;
   });
   const [arenaOverride, setArenaOverride] = useState<BossArena | null | undefined>(
     () => visit?.bossArena ? bossArenaOf(visit.heroes) ?? null : visit ? null : undefined,
   );
   useEffect(() => { if (visit) summon(visit.heroes, visit.bossArena); }, [visit, summon]);
+  const clearedVisit = !!visit && !!combat && combat.player.hp > 0 && (pendingHorde !== null || combat.heroes.length === 0 && combat.slain > 0);
+  useEffect(() => { if (clearedVisit) onVisitCleared?.(); }, [clearedVisit, onVisitCleared]);
   const [isConfirmingExit, setIsConfirmingExit] = useState(false);
   const [isDeckOpen, setIsDeckOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
@@ -110,7 +113,7 @@ export const SandboxView = ({ onExit, atlasVisit }: { onExit: () => void; atlasV
         activeCustomId={activeCustomId}
         onPickCustom={pickCustomDeck}
         onSaveCustom={saveCustomDeck}
-        onPickScenario={thenStopPreview((scenario: SandboxScenario, might?: number) => { setArenaOverride(undefined); summon(scenario.heroIds, scenario.startsInPlace, might); })}
+        onPickScenario={thenStopPreview((scenario: SandboxScenario, might?: number, region?: number) => { setArenaOverride(undefined); summon(scenario.heroIds, scenario.startsInPlace, might, scenario.dummyPractice, region); })}
         onPickDeck={pickDeck}
         themePreview={themePreview}
       />
@@ -145,6 +148,7 @@ export const SandboxView = ({ onExit, atlasVisit }: { onExit: () => void; atlasV
               score={0}
               onAction={act}
               trainingSettings={trainingSettings}
+              onTestCard={access === null ? grantCard : undefined}
               onExitBattle={() => setIsConfirmingExit(true)}
             />
           </div>
@@ -166,7 +170,7 @@ export const SandboxView = ({ onExit, atlasVisit }: { onExit: () => void; atlasV
         </>
       )}
       {isProfileOpen && <BattleCharacterSheet training deck={deck} character={character}
-        vitals={combat ? { hp: combat.player.hp, maxHp: combat.player.maxHp, guard: combat.player.guard, energy: combat.energy } : undefined}
+        vitals={combat ? { hp: combat.player.hp, maxHp: combat.player.maxHp, guard: combat.player.guard, energy: combat.energy, maxEnergy: combatantBonuses(combat.player).maxEnergy } : undefined}
         onRespec={respec} onAction={act} onClose={() => setIsProfileOpen(false)} />}
     </div>
   );

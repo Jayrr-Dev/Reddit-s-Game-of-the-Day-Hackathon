@@ -137,9 +137,17 @@ void test('Reach and curses can hit the back row', () => {
   const state = fight(['squire', 'priest'], ['spiteBolt']);
   const priest = unitOf(state, 'priest');
   const after = playCard(state, 0, priest.uid);
-  // 6, +25% for a Range card at its proper range (the back row).
-  assert.equal(unitOf(after, 'priest').hp, priest.hp - 8);
+  assert.equal(unitOf(after, 'priest').hp, priest.hp - 6);
   assert.equal(targetRuleOf('whisperHex'), 'any');
+});
+
+void test('Brushline targets both rows, dealing half damage in Frontline and normal damage in Midline', () => {
+  const state = fight(['squire', 'priest'], ['brushline']);
+  const squire = unitOf(state, 'squire');
+  const priest = unitOf(state, 'priest');
+  const after = playCard({ ...state, energy: 3 }, 0, -1);
+  assert.equal(unitOf(after, 'squire').hp, squire.hp - 4);
+  assert.equal(unitOf(after, 'priest').hp, priest.hp - 7);
 });
 
 void test('Range, Magic and Curse reach across rows', () => {
@@ -149,7 +157,7 @@ void test('Range, Magic and Curse reach across rows', () => {
     assert.equal(reach, !isShort, `${cardId} (${type})`);
   }
   assert.equal(targetRuleOf('cruelSlash'), 'front');
-  assert.equal(targetRuleOf('mourningCurse'), 'any');
+  assert.equal(targetRuleOf('mourningHex'), 'any');
 });
 
 void test('a melee play aimed at the back row lands on the front instead', () => {
@@ -173,8 +181,8 @@ void test('a pull drags an unblocked back-row hero forward', () => {
   assert.ok(canPull(state.heroes, archer));
   const after = playCard(state, 0, archer.uid);
   assert.equal(unitOf(after, 'archer').row, 'front');
-  assert.equal(unitOf(after, 'archer').statuses.hex, 1);
-  assert.equal(unitOf(after, 'archer').hexDamageTaken, 4);
+  assert.equal(unitOf(after, 'archer').statuses.hex, 2);
+  assert.equal(unitOf(after, 'archer').hexDamageTaken, 2);
 });
 
 void test('a pull slides the front row over to make room', () => {
@@ -228,7 +236,9 @@ void test('a push sends a front-row hero back and the field re-forms', () => {
 });
 
 void test('when the front row falls, the back row holds until a Charge', () => {
-  const state = fight(['squire', 'priest'], ['ruin']);
+  const dealt = fight(['squire', 'priest'], ['ruin']);
+  // A wounded Squire, so Ruin fells it whatever the catalog HP.
+  const state = { ...dealt, heroes: dealt.heroes.map((hero) => hero.heroId === 'squire' ? { ...hero, hp: 1 } : hero) };
   const after = playCard(state, 0, unitOf(state, 'squire').uid);
   assert.equal(after.heroes.length, 1);
   assert.equal(unitOf(after, 'priest').row, 'back');
@@ -258,7 +268,7 @@ void test('Charge is free unless it continues a movement streak; the front line 
 
 void test('charging gives Momentum: the next Melee card hits 50% harder, once', () => {
   const felled = playCard(
-    fight(['squire', 'priest'], ['ruin', 'twinDaggers', 'backhand']),
+    fight(['squire', 'priest'], ['ruin', 'twinDaggers', 'strike']),
     0,
     unitOf(fight(['squire', 'priest'], []), 'squire').uid
   );
@@ -295,19 +305,20 @@ void test('Momentum unused by the end of the turn is lost', () => {
   assert.equal(endTurn(charged).player.statuses.momentum, 0);
 });
 
-void test('Defend leads with Guard, Armor or Protection; Guard-first cards are not Buffs', () => {
+void test('Defend leads with Guard, Armor, Protection, or Instinct; Guard-first cards are not Buffs', () => {
   for (const cardId of ALL_CARD_IDS) {
     const { type, effects } = getCard(cardId);
-    const opening = effects[0]?.kind;
-    if (type === 'defend') assert.ok(opening === 'guard' || opening === 'armor' || opening === 'protect', cardId);
-    if (type === 'buff') assert.notEqual(opening, 'guard', cardId);
+    const opening = effects[0];
+    if (type === 'defend') assert.ok(opening?.kind === 'guard' || opening?.kind === 'armor' || opening?.kind === 'protect' ||
+      (opening?.kind === 'buff' && opening.buff === 'instinct'), cardId);
+    if (type === 'buff') assert.notEqual(opening?.kind, 'guard', cardId);
   }
 });
 
 // --- THREE-ROW FLAG OFF (see rows.test.ts for it on) ---
 void test('with the three-row flag off, Longrange is neither printed nor offered', () => {
   assert.equal(hasKeyword('soulLance', 'longRange'), false);
-  assert.equal(hasKeyword('soulLance', 'hold'), true);
+  assert.equal(hasKeyword('soulLance', 'hold'), false);
   assert.equal(isCardInPlay('eagleEye'), false);
   assert.ok(!cardsOfRarity('uncommon').includes('eagleEye'));
   assert.deepEqual(passivesOf({ heroId: 'archer' }), []);

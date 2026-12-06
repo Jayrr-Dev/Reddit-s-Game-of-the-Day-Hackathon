@@ -1,16 +1,17 @@
 import assert from 'node:assert/strict';
+import { GILDED_BOSS_MIGHT } from './gildedBossMight.ts';
 import { test } from 'node:test';
 import { activeRows, formUp } from './battlefield.ts';
 import { areaMapNodes, areaTerrain } from './areaMap.ts';
-import { createHeroUnit } from './combat.ts';
+import { createHeroUnit, sealedTurnsOf } from './combat.ts';
 import { combatantBonuses } from './combatant.ts';
-import { ARCHANGEL_BOSSES, AREA_BOSSES, areaCounts, areaRoomEvent, BATTLE_WAVES, battleTierName, buildAreaBattles, CAMPAIGN_LENGTH, CONQUEST_VERSION, conquestStops, GRANDANGEL_BOSSES, LOCATION_BOSSES, MAX_WAVE_SIZE } from './conquestAreas.ts';
+import { ARCHANGEL_BOSSES, AREA_BOSSES, areaCounts, areaRoomEvent, BATTLE_WAVES, battleTierName, buildAreaBattles, CAMPAIGN_LENGTH, CONQUEST_VERSION, conquestStops, GILDED_BANDS_CONQUEST_VERSION, PR_BATCH_CONQUEST_VERSION, WAVE_TURN_CONQUEST_VERSION, GRANDANGEL_BOSSES, LOCATION_BOSSES, MAX_WAVE_SIZE } from './conquestAreas.ts';
 import { CONQUEST_SCENARIOS } from './conquestScenarios.ts';
 import { CHAMPION_IDS, getHero, REGIONAL_UNIT_IDS } from './heroes.ts';
 import { regionBalanceOf, regionBattleXp } from './regionBalance.ts';
 import { canChooseRegion, regionChoices } from './regionRoutes.ts';
 import { PLAYER_HP_CAP, STOPS_PER_REGION } from './rules.ts';
-import { createRun, isRunAction, isRunOver, optionsFor, runReducer, type RunState } from './run.ts';
+import { createRun, freshWaveTurns, isRunAction, isRunOver, optionsFor, runReducer, type RunState } from './run.ts';
 import { groupUnitsByUnitType, unitRankGroups, unitRankLabel } from './sandbox.ts';
 import { replayForScoreAndUnlocks } from './replayForScore.ts';
 import { restoreLoggedRun, saveLoggedRun } from './runSave.ts';
@@ -33,6 +34,13 @@ function clearWave(run: RunState): RunState {
   const target = { ...hero, ...(hero.heroId === 'archangelMikhael' && { phase: 2 as const }), hp: 1, guard: 0, statuses: { ...hero.statuses, armor: 0 }, row: 'front' as const, col: 1 };
   const ready: RunState = { ...run, phase: { ...run.phase, combat: { ...combat, heroes: [target], energy: 5, hand: ['backhand'] } } };
   return runReducer(ready, { type: 'playCard', handIndex: 0, targetUid: target.uid });
+}
+
+/** This skirmish fixture with the new-wave turn rule switched on (Endless v18 carries the same flag). */
+function freshWaveRun(): RunState {
+  const run: RunState = { ...runReducer(campaign(), { type: 'chooseStop', option: 0 }), currentEndlessWaveTurns: true };
+  assert.ok(freshWaveTurns(run) && !freshWaveTurns(campaign()) && freshWaveTurns({ conquestVersion: WAVE_TURN_CONQUEST_VERSION }));
+  return run;
 }
 
 function clearBattle(run: RunState, choice: 'rest' | 'fight' = 'rest'): RunState {
@@ -108,6 +116,56 @@ void test('reinforcements march in from the back with the same hand, player, and
   assert.equal(won.phase.kind, 'reward');
   assert.equal(won.goldVictories.length, 1);
   assert.equal(won.stats.wavesCleared, BATTLE_WAVES.skirmish);
+});
+
+void test('reinforcements march in from the back on a fresh player turn; they act after it; no reward for a wave', () => {
+  const initial = freshWaveRun();
+  assert.equal(initial.phase.kind, 'combat');
+  assert.equal(initial.phase.combat.heroes[0]?.row, activeRows().at(-1));
+  const advanced = runReducer(initial, { type: 'endTurn' });
+  assert.equal(advanced.phase.kind, 'combat');
+  assert.equal(advanced.phase.combat.player.hp, initial.phase.combat.player.hp);
+  assert.notEqual(advanced.phase.combat.heroes[0]?.row, initial.phase.combat.heroes[0]?.row);
+  const pending = clearWave(advanced);
+  assert.equal(pending.phase.kind, 'combat');
+  assert.equal(pending.area?.wavePending, true);
+  assert.equal(pending.goldVictories.length, 0);
+  assert.equal(runReducer(pending, { type: 'pickCard', offerIndex: null }), pending);
+  const next = runReducer(pending, { type: 'endTurn' });
+  assert.equal(next.area?.wave, 1, 'End Turn brings in the waiting wave');
+  assert.deepEqual(next, runReducer(pending, { type: 'nextBattleWave' }));
+  assert.equal(next.phase.kind, 'combat');
+  assert.equal(next.phase.combat.player.hp, pending.phase.combat.player.hp);
+  assert.equal(next.phase.combat.turn, pending.phase.combat.turn + 1, 'the new wave opens a fresh player turn');
+  assert.ok(next.phase.combat.energy >= combatantBonuses(pending.phase.combat.player).startingEnergy, 'energy refills for the new turn');
+  assert.ok(next.phase.combat.hand.length > 0);
+  assert.ok(!next.phase.combat.waveArrival, 'the new wave acts after the player\'s first turn');
+  const nextUid = pending.phase.combat.nextUid;
+  assert.ok(next.phase.combat.heroes.every(unit => unit.uid >= nextUid));
+  assert.equal(runReducer(next, { type: 'nextBattleWave' }), next);
+  const won = clearBattle(next);
+  assert.equal(won.phase.kind, 'reward');
+  assert.equal(won.goldVictories.length, 1);
+  assert.equal(won.stats.wavesCleared, BATTLE_WAVES.skirmish);
+});
+
+void test('a Channel spell keeps counting into the next wave as if it were the next turn', () => {
+  const initial = freshWaveRun();
+  assert.equal(initial.phase.kind, 'combat');
+  const { combat } = initial.phase;
+  const { copies: _copies, ...uncopied } = combat;
+  const ready: RunState = { ...initial, phase: { ...initial.phase, combat: { ...uncopied, hand: ['crimsonExplosion'], handImbues: [[]], energy: 9 } } };
+  const cast = runReducer(ready, { type: 'playCard', handIndex: 0, targetUid: combat.heroes[0]!.uid });
+  assert.equal(cast.phase.kind, 'combat');
+  const sealed = cast.phase.combat.pendingWaitPlays?.[0];
+  assert.ok(sealed);
+  const pending = clearWave(cast);
+  assert.equal(pending.area?.wavePending, true);
+  const next = runReducer(pending, { type: 'nextBattleWave' });
+  assert.equal(next.phase.kind, 'combat');
+  const carried = next.phase.combat.pendingWaitPlays?.[0];
+  assert.ok(carried);
+  assert.equal(sealedTurnsOf(carried, next.phase.combat.turn), sealedTurnsOf(sealed, combat.turn) + 1);
 });
 
 void test('an End Turn wave clear opens a fresh hand and refills energy on reinforcement arrival', () => {
@@ -426,7 +484,8 @@ void test('V4 uses every mandatory field map, exact capital tuning, and seeded r
     }
     const site = conquestStops(DAY, capital)[0]!.site!;
     const wave = buildAreaBattles(site, DAY, capital, 0).at(-1)!.waves.at(-1);
-    assert.equal(wave?.might, regionBalanceOf(index).bossMight);
+    // V4 runs were issued before the Gilded Lowlands band change, so Cambiel keeps his old might.
+    assert.equal(wave?.might, index === 0 ? GILDED_BOSS_MIGHT.grandangelCambiel.issued : regionBalanceOf(index).bossMight);
   }
   for (const map of newMaps) assert.ok(reached.has(map), 'missing map: ' + map);
   assert.equal(regionChoices(1, 3)[0].map, "King's Road");
@@ -445,4 +504,26 @@ void test('V4 previews the optional secret at stop three and only shows its capi
   const trial = buildAreaBattles(open[1]!.site!, DAY, 5, 1);
   assert.equal(trial.at(-1)?.finish, 'secret-boss');
   assert.equal(conquestStops(DAY, 5, undefined, CONQUEST_VERSION, true, true).length, 1);
+});
+
+void test('new runs meet the Gilded Lowlands bosses at their banded might; older runs keep the issued might', () => {
+  /** Every boss wave might in the first region for one conquest version, by hero. */
+  const bossMights = (version: typeof GILDED_BANDS_CONQUEST_VERSION | typeof PR_BATCH_CONQUEST_VERSION) => {
+    const mights: Record<string, number> = {};
+    for (let stop = 1; stop <= STOPS_PER_REGION; stop++) {
+      for (const [option, entry] of conquestStops(DAY, stop, 0, version, true).entries()) {
+        if (!entry.site) continue;
+        for (const battle of buildAreaBattles(entry.site, DAY, stop, option, version)) {
+          if (battle.finish === 'elite') continue;
+          const wave = battle.waves.at(-1)!;
+          for (const id of wave.heroIds) if (id in GILDED_BOSS_MIGHT && wave.might !== undefined) mights[id] = wave.might;
+        }
+      }
+    }
+    return mights;
+  };
+  const pick = (key: 'issued' | 'banded') =>
+    Object.fromEntries(Object.entries(GILDED_BOSS_MIGHT).map(([id, might]) => [id, might[key]]));
+  assert.deepEqual(bossMights(PR_BATCH_CONQUEST_VERSION), pick('issued'));
+  assert.deepEqual(bossMights(GILDED_BANDS_CONQUEST_VERSION), pick('banded'));
 });

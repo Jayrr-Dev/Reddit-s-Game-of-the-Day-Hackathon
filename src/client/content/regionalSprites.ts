@@ -1,4 +1,5 @@
 import type { HeroId } from '../../shared/game/heroes';
+import { paintedPoseManifest } from './paintedPoseManifest';
 
 const regionalSprites = import.meta.glob('../assets/heroes/regions/*.webp', {
   eager: true,
@@ -13,6 +14,12 @@ export const regionalSpriteOf = (id: HeroId): string | undefined =>
 
 // Canvas ratios from the mounted WebPs. Use the real silhouette aspect to size it on the field.
 const ASPECT_BY_ART: Readonly<Record<string, number>> = {
+  'paladin': 0.5643,
+  'seven-eyed-oracle': 0.5089,
+  'archmage': 0.5000,
+  'sword-prelate': 0.5657,
+  'horned-sentinel': 1.3060,
+  'angel-mage': 0.8657,
   'abbess': 0.797,
   'astral-mage': 0.68,
   'battle-nun': 0.652,
@@ -47,7 +54,7 @@ const ASPECT_BY_ART: Readonly<Record<string, number>> = {
   'hedge-wizard': 0.619,
   'hero-of-the-north': 1.075,
   'hero-of-the-south': 0.908,
-  'mammoth-rider': 0.727,
+  'mammoth-rider': 298 / 436,
   'moon-knight': 0.734,
   'penitent-blade': 0.509,
   'previous-lord-of-wrath': 0.914,
@@ -73,4 +80,7 @@ const ASPECT_BY_ART: Readonly<Record<string, number>> = {
   'wyvern-rider': 0.873
 };
 
-export const regionalAspectOf = (id: HeroId): number | undefined => ASPECT_BY_ART[artNameOf(id)];
+export const regionalAspectOf = (id: HeroId): number | undefined => {
+  const pose = paintedPoseManifest[id];
+  return pose ? pose.idleWidth / pose.idleHeight : ASPECT_BY_ART[artNameOf(id)];
+};

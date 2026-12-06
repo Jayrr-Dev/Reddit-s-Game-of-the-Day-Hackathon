@@ -18,9 +18,9 @@ const ARCS = [
 ] as const;
 
 /** A persistent local crackle, distinct from the Shock damage burst. */
-export const ShockAura = ({ stacks }: { stacks: number }) => {
+export const ShockAura = ({ stacks, tone }: { stacks: number; tone?: 'red' }) => {
   const tier = effectTierOf(stacks);
-  return <svg className="shock-aura" data-shock-tier={tier} aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">
+  return <svg className="shock-aura" data-shock-tier={tier} data-shock-tone={tone} aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">
     {ARCS.slice(0, 3 + tier).map(({ bolt, sparks }) => (
       <g className="shock-aura-arc" key={bolt}>
         <path className="shock-aura-glow" d={bolt} vectorEffect="non-scaling-stroke" />

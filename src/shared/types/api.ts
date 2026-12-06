@@ -1,3 +1,4 @@
+import type { StarterName } from '../game/starters.ts';
 // ===================================================================
 // API CONTRACTS
 // Request and response shapes for every /api route. The client and the
@@ -7,12 +8,14 @@
 
 import type { SinId } from '../game/secretEncounters.ts';
 import type { ConquestVersion } from '../game/conquestAreas.ts';
+import type { BossRecoveryOffer } from '../game/bossRecovery.ts';
 import type { CardId } from '../game/cards.ts';
 import type { CarryCard } from '../game/carryCards.ts';
 import type { PandoraRunEffect } from '../game/pandora.ts';
 import type { ShopReward, ShopOffer, ShopOfferId, ShopRingId, MysteryBoxId } from '../game/ringShop.ts';
 import type { RunAction, RunStats } from '../game/run.ts';
 import type { UnitStatOverride, UnitStatOverrides } from '../game/unitOverrides.ts';
+import type { EndlessPayout } from '../game/endlessPayout.ts';
 
 // --- SHARED SHAPES ---
 /** A single row on the daily leaderboard. */
@@ -20,7 +23,12 @@ export type LeaderboardEntry = {
   rank: number;
   username: string;
   score: number;
+  /** The player's Snoovatar image on Reddit's CDN, when they have one. */
+  avatarUrl?: string;
 };
+
+/** Which daily board a score belongs to: Daily Run counts waves, Story counts points. */
+export type LeaderboardBoard = 'dailyRun' | 'story';
 
 /** The player's streak: consecutive days played, ending today or yesterday. */
 export type StreakSummary = {
@@ -68,6 +76,9 @@ export type SaveUnitStatsResponse = {
 // --- GET /api/profile ---
 // The player's saved build, wins, and item bag.
 export type ProfileResponse = {
+  activeQuestlines?: import('../game/activeQuestlines.ts').ActiveQuestline[];
+  /** Verified completed Story totals. No complete historical totals were available. */
+  lifetimeStats?: import('../game/lifetimeStats.ts').LifetimeStats;
   build: import('../game/playerBuild.ts').PlayerBuild;
   wins: number;
   xpStartWins?: number | undefined;
@@ -96,10 +107,15 @@ export type UseItemResponse = {
 // The Inventory trash: destroys every copy of one item (UseItemRequest body).
 export type DiscardItemResponse = { items: import('../game/items.ts').ItemBag };
 
+// --- POST /api/profile/open-box ---
+// Opens one Pandora's Box from the Inventory bag.
+export type OpenBoxResponse = { reward: ShopReward; items: import('../game/items.ts').ItemBag; gold: number };
+
 // --- POST /api/run/start ---
 // Called when the player begins a run. The first run of the day is the
 // ranked one; any later run is practice and never touches the board.
 export type RingShopResponse = {
+  appleQuest?: import('../game/ringShop.ts').AppleQuestStatus;
   offerDay: string;
   gold: number;
   offers: ShopOffer[];
@@ -110,12 +126,15 @@ export type RingShopResponse = {
   carryCards: CarryCard[];
   nextEffect?: PandoraRunEffect;
   imbueBought: boolean;
+  tomeBought?: boolean;
   owned: ShopRingId[];
+  /** Jewelry offers that can't be bought this stock; Common to Rare pieces can be bought again as copies. */
+  soldOut: ShopRingId[];
 };
 export type BuyRingRequest = { ringId: ShopOfferId; offerDay: string; testVisit?: string; expectedFree?: true };
 export type { ShopReward } from '../game/ringShop.ts';
-export type BuyRingResponse = { status: 'bought' | 'owned' | 'short' | 'stale' | 'retry'; shop: RingShopResponse; reward?: ShopReward };
-export type RunProfile = { id: string; defeatedSins?: SinId[]; wins: number; shopRings?: ShopRingId[]; pandoraEffect?: PandoraRunEffect; cardRules?: 1; progressionVersion?: 2; conquestVersion?: ConquestVersion; vigorVersion?: 1; xpStartWins?: number; bonusXp?: number; carriedCard?: CardId; carriedCards?: CardId[] };
+export type BuyRingResponse = { status: 'bought' | 'owned' | 'short' | 'stale' | 'retry'; shop: RingShopResponse; reward?: ShopReward; paidGold?: number; items?: import('../game/items.ts').ItemBag };
+export type RunProfile = { id: string; startingStashBoon?: true; startingTomes?: number; startingCapacity?: import('../game/capacityUpgrades.ts').CapacityTiers; storyStarter?: StarterName; spoilsFive?: true; defeatedSins?: SinId[]; wins: number; shopRings?: ShopRingId[]; pandoraEffect?: PandoraRunEffect; cardRules?: 1; progressionVersion?: 2; conquestVersion?: ConquestVersion; vigorVersion?: 1; xpStartWins?: number; bonusXp?: number; carriedCard?: CardId; carriedCards?: CardId[] };
 export type StartRunResponse = {
   build?: import('../game/playerBuild.ts').PlayerBuild;
   profile?: RunProfile;
@@ -133,6 +152,8 @@ export type FinishRunRequest = {
 
 export type FinishRunResponse = {
   type: 'runFinish';
+  bossRecovery?: BossRecoveryOffer;
+  sealedHexCard?: CardId;
   score: number;
   stats: RunStats;
   isRanked: boolean;
@@ -141,11 +162,35 @@ export type FinishRunResponse = {
   streak: StreakSummary;
 };
 
+// --- POST /api/endless/progress ---
+/** Gold and XP banked so far, plus the streak after this play counts. */
+export type EndlessProgressResponse = EndlessPayout & { streak: StreakSummary };
+
+// --- POST /api/share/score ---
+// The player chose "Comment my score". The server reads the verified best
+// for the board itself; the client only sends the board and a message.
+export type ShareScoreRequest = {
+  board: LeaderboardBoard;
+  message?: string;
+};
+
+export type ShareScoreResponse = {
+  type: 'scoreComment';
+  permalink: string;
+};
+
+/** True for a known board id. */
+export const isLeaderboardBoard = (value: unknown): value is LeaderboardBoard =>
+  value === 'dailyRun' || value === 'story';
+
 // --- GET /api/leaderboard ---
 export type LeaderboardResponse = {
   type: 'leaderboard';
   dailyKey: string;
+  /** Story Mode board (points). */
   entries: LeaderboardEntry[];
+  /** Daily Run board (waves cleared). */
+  dailyRunEntries: LeaderboardEntry[];
 };
 
 // --- ERRORS ---

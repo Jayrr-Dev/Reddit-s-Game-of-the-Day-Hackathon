@@ -1,7 +1,13 @@
+import { playAcquisitionSound } from '../../../lib/acquisitionAudio';
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { borrowedBenefit, borrowedPrice, type BorrowedPower, type PowerRarity } from '../../../../shared/game/borrowedPowers';
-import { PANDORA_RUN_COPY, pandoraGoldBreakdown } from '../../../../shared/game/pandora';
+import { worldCurseFor } from '../../../../shared/game/worldCurses';
+import { InkCurseSeal } from './InkCurseSeal';
+import { WorldCurseEffects, WorldSeal } from './WorldCurseShowcase';
+import { pandoraRunCopy, pandoraGoldBreakdown } from '../../../../shared/game/pandora';
 import { GoldCoins } from '../profileParts';
+import { getItem } from '../../../../shared/game/items';
+import { WorldItemArt } from '../WorldItemArt';
 import { getCard } from '../../../../shared/game/cards';
 import { CardView } from '../CardView';
 import { PANDORA_BOX_NAME, shopCardRarity } from '../../../../shared/game/ringShop';
@@ -10,6 +16,18 @@ import { playSound } from '../../../lib/gameAudio';
 import { MagicCircle } from '../fx/MagicCircle';
 import { ShopJewelryArt } from './ShopJewelryArt';
 import './ring-counter.css';
+import { LegendaryText } from '../../ui/LegendaryText';
+import { MysteryChest } from './MysteryChest';
+export { MysteryChest };
+
+const CURSE_REVEAL_MARKS = {
+  blood: { stamp: 'M12 2c-3 5-7 9-7 14a7 7 0 0 0 14 0c0-5-4-9-7-14zm-4 14 4 2 4-2', hue: 354, variation: 2 },
+  healing: { stamp: 'M4 6c4-4 7-2 8 0 2-2 6-3 8 0 4 4-4 11-8 15-4-4-12-11-8-15zm5 3 6 6m0-6-6 6', hue: 286, variation: 4 },
+  guard: { stamp: 'M12 3l9 4v6c0 4-4 7-9 9-5-2-9-5-9-9V7zm1 3-4 7h5l-2 7', hue: 197, variation: 5 },
+  fever: { stamp: 'M12 2l7 7-7 13-7-13zM5 9h14m-8 1 4 5-5 2', hue: 27, variation: 1 },
+  shackles: { stamp: 'M8 6l3-3 5 5-3 3m3 2 3 3-5 5-3-3m-3-5 8-8m-3 9-8 8', hue: 48, variation: 3 },
+  opening: { stamp: 'm13 2-8 12h6l-1 8 9-12h-6zM3 6h5m8 13h5', hue: 131, variation: 6 },
+} as const;
 
 const REVEAL_MS = { Common: 3600, Uncommon: 4000, Rare: 4600, Epic: 5250, Legendary: 6200 };
 const LOOT_COUNT = { Common: 14, Uncommon: 22, Rare: 32, Epic: 44, Legendary: 56 };
@@ -67,28 +85,6 @@ function TreasureBurst({ rarity }: { rarity: ChestRarity }) {
   </div>;
 }
 
-/** A two-piece reliquary, shared by the counter and the animated reveal. */
-export function MysteryChest() {
-  const paint = useId();
-  return <svg className="shop-mystery-art" viewBox="0 0 72 64" aria-hidden="true">
-    <defs>
-      <linearGradient id={paint} x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stopColor="#663c51"/><stop offset=".52" stopColor="#342137"/><stop offset="1" stopColor="#130d19"/></linearGradient>
-    </defs>
-    <ellipse cx="36" cy="55" rx="27" ry="5" fill="#100b16" />
-    <path d="M10 31h52l-5 19-21 7-21-7Z" fill={`url(#${paint})`} stroke="#b48b60" strokeWidth="1.3" />
-    <path d="m13 36 7 11 16 6 16-6 7-11M21 36l3 14m27-14-3 14" fill="none" stroke="#a97654" strokeWidth="1.1" />
-    <path d="m36 36 6 6-6 7-6-7Z" fill="#211421" stroke="#bc9869"/><path d="M36 39v6m-2-2h4" stroke="#f0c98d" strokeWidth=".75"/>
-    <path d="M10 34 36 42 62 34" fill="none" stroke="var(--reveal-ink, #f5c27b)" className="shop-chest-seam" />
-    <g className="shop-chest-lid">
-      <path d="m12 32 3-11 13-7h17l12 7 3 11-24 7Z" fill="#754952" stroke="#d8b076" strokeWidth="1.6" />
-      <path d="m14 31 22 6 22-6m-21-15-8 8-4 11m13-19 7 8 3 11" fill="none" stroke="#c79a6b" strokeWidth="1.4" />
-      <path d="m36 17 8 5v7l-8 6-8-6v-7Z" fill="#382036" stroke="#dabc75" strokeWidth=".8" />
-      <path d="m36 20 4 5-4 6-4-6Z" fill="#f2ce88" stroke="#61425c" />
-      <path d="m20 23 6-3m20 0 6 3m-34 5 6 1m24 0 6-1" stroke="#e3ac72" strokeWidth=".8" />
-    </g>
-  </svg>;
-}
-
 /** The illuminated corners stay sharp as the reward panel changes size. */
 function TreasureRewardFrame() {
   return <div className="pandora-reward-frame" aria-hidden="true">
@@ -102,12 +98,17 @@ function TreasureRewardFrame() {
 }
 
 /** Play the full reveal for a reward the server has already granted. */
-export function MysteryReveal({ reward, onClose }: { reward: RevealReward; onClose: () => void }) {
+export function MysteryReveal({ reward, onClose, preview = false }: { reward: RevealReward; onClose: () => void; preview?: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const sounded = useRef(false);
   const continueButton = useRef<HTMLButtonElement>(null);
   const rarity = reward.kind === 'dailyPower' ? POWER_REVEAL_RARITY[reward.power.rarity] : reward.kind === 'jewelry' ? reward.rarity : reward.kind === 'card' ? shopCardRarity(reward.cardId) : reward.kind === 'gold' && reward.change > 0 ? reward.duplicateRarity ?? 'Legendary' : 'Rare';
   const bad = reward.kind === 'dailyPower' ? reward.power.benefit.kind === 'curse' : reward.kind === 'gold' ? reward.change <= 0 : reward.kind === 'run' && reward.effect !== 'lasting-vigor';
+  const worldCurse = reward.kind === 'run' ? worldCurseFor(reward.effect) : undefined;
+  const runMark = reward.kind === 'run' && !worldCurse && reward.effect !== 'lasting-vigor' && reward.effect !== 'half-life-double-gold'
+    ? CURSE_REVEAL_MARKS[reward.effect === 'relic-fever' ? 'fever' : reward.effect === 'gilded-shackles' ? 'shackles' : reward.effect === 'reckless-opening' ? 'opening' : 'blood'] : undefined;
+  const dailyMark = reward.kind === 'dailyPower' && reward.power.benefit.kind === 'curse'
+    ? CURSE_REVEAL_MARKS[reward.power.price?.kind === 'blood' ? 'blood' : reward.power.price?.stat === 'healingPercent' ? 'healing' : 'guard'] : undefined;
   const goldBreakdown = reward.kind === 'gold' && reward.rewardLevel
     ? pandoraGoldBreakdown(reward.rewardLevel, reward.duplicateRarity) : undefined;
   const [shown, setShown] = useState(false);
@@ -123,7 +124,8 @@ export function MysteryReveal({ reward, onClose }: { reward: RevealReward; onClo
       continueButton.current?.focus();
       if (!sounded.current) {
         sounded.current = true;
-        playSound(bad ? 'pandoraCurse' : 'pandoraReward', 1, rarity === 'Legendary' ? .88 : .72);
+        if (bad) playSound('pandoraCurse', 1, rarity === 'Legendary' ? .88 : .72);
+        else playAcquisitionSound(rarity);
       }
       return;
     }
@@ -138,30 +140,34 @@ export function MysteryReveal({ reward, onClose }: { reward: RevealReward; onClo
   return <dialog ref={dialog} className="shop-mystery" aria-label={PANDORA_BOX_NAME + ' reward'} data-daily={reward.kind === 'dailyPower' || undefined} data-rarity={rarity} data-curse={bad || undefined} data-opening={!shown || undefined} style={{ '--opening-time': REVEAL_MS[rarity] + 'ms' } as CSSProperties}
     onCancel={event => { event.preventDefault(); if (shown) onClose(); }}>
     {shown && <TreasureRewardFrame />}
-    <p className="shop-mystery-label">{shown ? reward.kind === 'jewelry' || reward.kind === 'card' ? 'You found' : 'The box has spoken' : PANDORA_BOX_NAME}</p>
+    <p className="shop-mystery-label">{shown ? reward.kind === 'jewelry' || reward.kind === 'card' || reward.kind === 'world' ? 'You found' : 'The box has spoken' : PANDORA_BOX_NAME}</p>
     {shown
       ? <div className="shop-mystery-reward" role="status">
           {reward.kind === 'dailyPower' ? <>
-            <div className="shop-reward-sigil"><MysteryChest /></div>
+            {dailyMark ? <InkCurseSeal {...dailyMark}/> : <div className="shop-reward-sigil"><MysteryChest /></div>}
             <strong>{borrowedBenefit(reward.power)}</strong>
             <span>{bad ? borrowedPrice(reward.power) : rarity + ' blessing · This run only'}</span>
           </> : reward.kind === 'jewelry' ? <>
             <div className="shop-reward-sigil"><ShopJewelryArt offer={reward} /></div>
             <strong>{reward.name}</strong>
-            <span>{reward.rarity} {reward.slot === 'amulet' ? 'Amulet' : 'Ring'}</span>
+            <span><LegendaryText text={`${reward.rarity} ${reward.slot === 'amulet' ? 'Amulet' : 'Ring'}`} /></span>
           </> : reward.kind === 'card' ? <>
             <div className="shop-reward-card" aria-hidden="true" inert><CardView cardId={reward.cardId} /></div>
             <strong>{getCard(reward.cardId).name}</strong>
-            <span>{shopCardRarity(reward.cardId)} Card · Added to Album</span>
+            <span>{shopCardRarity(reward.cardId)} Card{!preview && ' · Added to Album'}</span>
+          </> : reward.kind === 'world' ? <>
+            <div className="shop-reward-sigil"><WorldItemArt item={getItem(reward.item)} className="size-full" /></div>
+            <strong>{getItem(reward.item).name}</strong>
+            {!preview && <span>Added to Inventory</span>}
           </> : reward.kind === 'gold' ? <>
             <div className="shop-reward-sigil"><GoldCoins /></div>
             <strong>{reward.change > 0 ? '+' : ''}{reward.change} Gold</strong>
             {goldBreakdown && <span>{goldBreakdown.base} base + {goldBreakdown.bonus} level bonus ({goldBreakdown.percent}%)</span>}
             <span>{reward.duplicateRarity ? 'Already owned: ' + reward.duplicateRarity + ' reward exchanged for Gold.' : reward.change > 0 ? 'A purse left for the next hand.' : reward.change < 0 ? 'The box took more than its price.' : 'No Gold left for the box to take.'}</span>
           </> : <>
-            <div className="shop-reward-sigil"><MysteryChest /></div>
-            <strong>{PANDORA_RUN_COPY[reward.effect].title}</strong>
-            <span>{PANDORA_RUN_COPY[reward.effect].detail}</span>
+            {worldCurse ? <WorldSeal curse={worldCurse}/> : runMark ? <InkCurseSeal {...runMark}/> : <div className="shop-reward-sigil"><MysteryChest /></div>}
+            <strong>{pandoraRunCopy(reward.effect).title}</strong>
+            {worldCurse ? <WorldCurseEffects curse={worldCurse}/> : <span>{pandoraRunCopy(reward.effect).detail}</span>}
           </>}
         </div>
       : <div className="shop-mystery-opening" aria-hidden="true">

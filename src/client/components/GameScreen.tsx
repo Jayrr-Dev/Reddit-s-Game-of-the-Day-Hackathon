@@ -8,89 +8,129 @@
 
 import { useCallback, useEffect, useState, useRef, type ReactNode } from 'react';
 import { showToast } from '@devvit/web/client';
+import { HELL_RETURN_CONQUEST_VERSION } from '../../shared/game/conquestAreas';
+import { bossRecoveryDeck } from '../../shared/game/bossRecovery';
 import { canAccessStoryMode, DEFAULT_CONQUEST_ENABLED } from '../../shared/game/features';
 import { canChooseRegion, regionOfRun } from '../../shared/game/regionRoutes';
-import { isRunOver, type RunAction } from '../../shared/game/run';
-import type { FinishRunResponse, InitResponse, RingShopResponse, StartRunResponse } from '../../shared/types/api';
+import { canOpenHexBox, isRunOver, type RunAction } from '../../shared/game/run';
+import type { FinishRunResponse, InitResponse, StartRunResponse } from '../../shared/types/api';
 import { useDailyGame } from '../hooks/useDailyGame';
 import { useLeaderboard } from '../hooks/useLeaderboard';
 import { useRun } from '../hooks/useRun';
 import { useRunJourney } from '../hooks/useRunJourney';
 import { useRunSubmission } from '../hooks/useRunSubmission';
 import { playSound } from '../lib/gameAudio';
+import { playAcquisitionSound } from '../lib/acquisitionAudio';
+import { storyCurioFor } from '../../shared/game/storyCurios';
 import { apiClient } from '../lib/apiClient';
 import { PlayerName } from '../lib/playerName';
 import { AccountId } from '../lib/accountId';
 import { IsAdmin } from '../lib/adminRole';
+import { isPlayerViewEnabled, setPlayerViewEnabled } from '../lib/playerView';
 import { journeys } from '../lib/journeys';
 import { MapExpansionScope, mapExpansionScope, readMapHandoff } from '../lib/mapExpansion';
 import { MikhaelEnding } from './game/MikhaelEnding';
+import { MindStoneEncounter } from './game/MindStoneEncounter';
+import { canFindMindStone, canRememberWithIronRing } from '../../shared/game/mindStone';
 import { goldRewardFor } from '../../shared/game/gold';
-import { optionsFor } from '../../shared/game/run';
+import { localRunGoldSeed, optionsFor } from '../../shared/game/run';
 import { ConquestPrelude, RegionCrossroads } from './game/ConquestPrelude';
 import { StarterPicker } from './game/StarterPicker';
 import type { PlayerBuild } from '../../shared/game/playerBuild';
 import { IntroView } from './game/IntroView';
 import { EndlessView } from './game/EndlessView';
+import { HexBoxControl } from './game/HexBoxControl';
 import { ResultsView } from './game/ResultsView';
 import { SandboxView } from './game/SandboxView';
 import { StoryDefeat, VillainRunGame } from './game/VillainRunGame';
+import { Button } from './ui/Button';
+import { ConfirmDialog } from './ui/ConfirmDialog';
 import { Screen } from './ui/Screen';
 
 // --- TYPES ---
 type SessionProps = {
   data: InitResponse;
+  onEnterPlayerView?: () => void;
+  onExitPlayerView?: () => void;
   startRun: (testVisit?: string, bringCards?: string[], starter?: import('../../shared/game/starters').StarterName) => Promise<StartRunResponse>;
   finishRun: (actions: RunAction[], runId?: string) => Promise<FinishRunResponse>;
 };
 
 // --- SESSION ---
 /** One visit to the post: title screen, any number of runs, results. */
-const GameSession = ({ data, startRun, finishRun }: SessionProps) => {
-  const { run, actions, hasProgress, act, restart, profile } = useRun(data.dailyKey, data.accountId);
-  const { entries, refresh } = useLeaderboard();
+const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlayerView }: SessionProps) => {
+  const { run, actions, hasProgress, act, restart, profile } = useRun(data.dailyKey, data.accountId, data.localPreview === true);
+  const { entries, dailyRunEntries, refresh } = useLeaderboard();
+  // Daily Run banks waves while the session stays open, so the home badge follows the server's streak.
+  const [streak, setStreak] = useState(data.streak);
   const mapScope = mapExpansionScope(data.accountId, data.dailyKey, run.attempt, profile?.id);
   const [publicStoryEnabled, setPublicStoryEnabled] = useState(data.conquestEnabled ?? DEFAULT_CONQUEST_ENABLED);
   const conquestEnabled = canAccessStoryMode(publicStoryEnabled, data.isAdmin);
-  const [isPlaying, setIsPlaying] = useState(() => conquestEnabled && hasProgress && !isRunOver(run) && !!readMapHandoff(mapScope));
-  const withMapScope = (content: ReactNode) => <MapExpansionScope.Provider value={mapScope}>{content}</MapExpansionScope.Provider>;
+  const showHellReturn = !!profile?.id && (run.conquestVersion ?? 0) >= HELL_RETURN_CONQUEST_VERSION &&
+    run.phase.kind === 'fallen' && !!run.phase.battlefield && run.phase.battlefield.combat.player.hp <= 0;
+  const mayRecover = !!profile?.id && !run.earnedNextStashBoon && (!!bossRecoveryDeck(run) || !!run.sealedHexCard);
+  const mustSaveRetreat = !!profile?.id && !!run.earnedNextStashBoon;
+  const resultsKey = 'villain-run:results-closed:' + profile?.id;
+  const [isPlaying, setIsPlaying] = useState(() => {
+    if (!conquestEnabled || !hasProgress) return false;
+    if (!isRunOver(run)) return !!readMapHandoff(mapScope);
+    if (mustSaveRetreat) return true;
+    if (!mayRecover && !showHellReturn) return false;
+    try { return !window.sessionStorage.getItem(resultsKey); } catch { return true; }
+  });
+  const [confirmReset, setConfirmReset] = useState(false);
+  const withMapScope = (content: ReactNode) => <MapExpansionScope.Provider value={mapScope}>
+    {content}
+    {data.isAdmin && <Button variant="menu" className="admin-run-reset" disabled={isStarting}
+      onClick={() => setConfirmReset(true)}>Reset run</Button>}
+    {data.isAdmin && confirmReset && <ConfirmDialog title="Reset this run?" confirmLabel="Reset run" cancelLabel="Keep playing"
+      onCancel={() => setConfirmReset(false)} onConfirm={() => { setConfirmReset(false); void handleStart(undefined, undefined, true); }}>
+      <p>The current run will be replaced. Your profile and earned rewards will be kept.</p>
+    </ConfirmDialog>}
+    {profile?.id && canOpenHexBox(run) && <HexBoxControl runId={profile.id} actions={actions} deck={run.deck}
+      blocked={run.deck.flatMap((_, index) => !canOpenHexBox(run, index) ? [index] : [])} found={run.foundHexBox === true} onSeal={act} />}
+  </MapExpansionScope.Provider>;
   const onMainMenu = () => setIsPlaying(false);
   const [choosing, setChoosing] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
   const [isPracticing, setIsPracticing] = useState(false);
   const [endlessOpen, setEndlessOpen] = useState(false);
+  const [openDevOnReturn, setOpenDevOnReturn] = useState(false);
   const [viewedDefeat, setViewedDefeat] = useState(false);
+  const [mindStoneEntry, setMindStoneEntry] = useState<string>();
   const isFallen = run.phase.kind === 'fallen';
   const isFinished = isRunOver(run);
   const canResume = conquestEnabled && hasProgress && !isFinished;
   const canBindOldPrep = !!data.accountId && canResume && !profile && run.stop === 1 &&
     run.phase.kind === 'route' && !actions.some(action => action.type === 'chooseStop');
 
-  const visitKey = 'villain-arc:test-shop:' + (data.accountId ?? 'guest');
-  const [initialShopVisit] = useState(() => {
-    if (!data.isAdmin) return undefined;
-    try { return sessionStorage.getItem(visitKey) ?? undefined; } catch { return undefined; }
-  });
-  const shopTestVisit = useRef<string>(initialShopVisit);
-  const setShopTestVisit = useCallback((visit: string | undefined) => {
-    shopTestVisit.current = visit;
-    try {
-      if (visit) sessionStorage.setItem(visitKey, visit);
-      else sessionStorage.removeItem(visitKey);
-    } catch { /* test shop still works without browser storage */ }
-  }, [visitKey]);
-  const loadTestShop = useCallback(async (): Promise<RingShopResponse> => {
-    const existing = shopTestVisit.current;
-    let result = await apiClient.ringShop(existing);
-    if (existing && !result.testVisit) result = await apiClient.ringShop();
-    if (result.testVisit && shopTestVisit.current === existing) setShopTestVisit(result.testVisit);
-    return result;
-  }, [setShopTestVisit]);
   const latest = useRef(actions);
   useEffect(() => { latest.current = actions; }, [actions]);
   const id = profile?.id;
+  const albumPending = useRef(false);
+  const storyAction = useCallback((action: RunAction) => {
+    if (albumPending.current) return;
+    if (action.type !== 'curioAlbumTransfer') { act(action); return; }
+    if (!id || data.localPreview) { showToast('Transfers require a signed-in Story run.'); return; }
+    albumPending.current = true;
+    void apiClient.transferCurioAlbum({ runId: id, actions: latest.current, transfer: action }).then(result => act(result.action),
+      failure => showToast(failure instanceof Error ? failure.message : 'Could not transfer the card. Try again.'))
+      .finally(() => { albumPending.current = false; });
+  }, [act, data.localPreview, id]);
+  const curio = run.phase.kind === 'area-camp' ? run.phase.storyCurio : undefined;
+  const albumScene = curio && !curio.result && storyCurioFor(curio.id)?.choices.some(option => option.effect.kind === 'albumTransfer') ? curio.id : undefined;
   useEffect(() => {
-    if (!id || !run.goldVictories.length) return;
+    if (!id || !isPlaying || !albumScene || albumPending.current || data.localPreview) return;
+    const prefix = latest.current;
+    let active = true;
+    albumPending.current = true;
+    void apiClient.progress({ runId: id, actions: prefix }).then(result => {
+      if (active && result.albumAction && latest.current === prefix) act(result.albumAction);
+    }).catch(() => {}).finally(() => { albumPending.current = false; });
+    return () => { active = false; };
+  }, [act, albumScene, data.localPreview, id, isPlaying]);
+  useEffect(() => {
+    if (!id || (!run.goldVictories.length && !run.worldShopPurchases?.length && !run.storyCurioWorldItems?.length && !run.shinigamiTradedApple && !run.foundHexBox && !run.consumedAlbumUtilitySlots?.length && !run.capacityQuestClaims?.length)) return;
     let active = true;
     let timer: ReturnType<typeof setTimeout>;
     const save = () => apiClient.progress({ runId: id, actions: latest.current }).catch(() => {
@@ -98,10 +138,10 @@ const GameSession = ({ data, startRun, finishRun }: SessionProps) => {
     });
     void save();
     return () => { active = false; clearTimeout(timer); };
-  }, [id, run.goldVictories.length]);
+  }, [id, run.goldVictories.length, run.worldShopPurchases?.length, run.storyCurioWorldItems?.length, run.shinigamiTradedApple, run.foundHexBox, run.consumedAlbumUtilitySlots?.length, run.capacityQuestClaims?.length]);
   const submit = useCallback((log: RunAction[]) => finishRun(log, id), [finishRun, id]);
   const onSaved = useCallback(() => void refresh(), [refresh]);
-  const { submission, reset } = useRunSubmission({
+  const { submission, reset, retry } = useRunSubmission({
     run,
     actions,
     isActive: isPlaying,
@@ -111,9 +151,10 @@ const GameSession = ({ data, startRun, finishRun }: SessionProps) => {
   useRunJourney(run, isPlaying);
 
   /** Claims the run with the server (ranked or practice), then plays. */
-  const handleStart = async (build?: PlayerBuild, bringCards?: string[]) => {
-    if (!conquestEnabled) return;
-    if (!canResume && !build) {
+  const handleStart = async (build?: PlayerBuild, bringCards?: string[], resetCurrent = false) => {
+    if (!conquestEnabled || isStarting || (resetCurrent && !data.isAdmin)) return;
+    if (mustSaveRetreat && submission.status !== 'saved') { showToast('Save this retreat before starting again.'); return; }
+    if (!resetCurrent && !canResume && !build) {
       playSound('conquestOpen', 1, .8);
       setChoosing(true);
       return;
@@ -121,8 +162,8 @@ const GameSession = ({ data, startRun, finishRun }: SessionProps) => {
     setIsStarting(true);
     setViewedDefeat(false);
     try {
-      if (!canResume || canBindOldPrep) {
-        const started = await startRun(shopTestVisit.current, bringCards, build?.selected ?? run.rewardStarter);
+      if (resetCurrent || !canResume || canBindOldPrep) {
+        const started = await startRun(undefined, bringCards, build?.selected ?? run.rewardStarter);
         if (data.accountId && !started.profile) throw new Error('Could not load your saved character. Try again before starting.');
         restart(started.profile, build ?? started.build);
         playSound('conquestStart', 1, .7);
@@ -140,17 +181,26 @@ const GameSession = ({ data, startRun, finishRun }: SessionProps) => {
     }
   };
 
-  if (endlessOpen) return <EndlessView key={data.dailyKey} data={data}
-    rings={run.character.ringProgress} onBack={() => setEndlessOpen(false)} />;
-  if (conquestEnabled && choosing) return <StarterPicker accountId={data.accountId} starting={isStarting} onBack={()=>setChoosing(false)} onConfirm={(build, bringCard) => void handleStart(build, bringCard)} {...(data.isAdmin && { loadTestShop })} />;
+  if (endlessOpen) return <EndlessView key={data.dailyKey} data={data} onStreak={setStreak}
+    rings={run.character.ringProgress} onBack={() => { setEndlessOpen(false); void refresh(); }} />;
+  if (conquestEnabled && choosing) return <StarterPicker accountId={data.accountId} starting={isStarting} onBack={()=>setChoosing(false)} onConfirm={(build, bringCard) => void handleStart(build, bringCard)} />;
   if (isPracticing)
     return <SandboxView onExit={() => setIsPracticing(false)} />;
   if (!conquestEnabled || !isPlaying) {
     return (
       <IntroView
+        key={data.isAdmin ? "admin" : "player"}
+        {...(onEnterPlayerView && { onEnterPlayerView })}
+        {...(onExitPlayerView && { onExitPlayerView: (openDev = false) => {
+          setOpenDevOnReturn(openDev);
+          onExitPlayerView();
+        } })}
+        openDevOnReturn={data.isAdmin && openDevOnReturn}
+        onDevClosed={() => setOpenDevOnReturn(false)}
         profileRings={run.character.ringProgress}
-        data={data}
+        data={{ ...data, streak }}
         entries={entries}
+        dailyRunEntries={dailyRunEntries}
         canResume={canResume}
         activeRunLevel={canResume && !canBindOldPrep ? run.character.level : undefined}
         isStarting={isStarting}
@@ -160,8 +210,6 @@ const GameSession = ({ data, startRun, finishRun }: SessionProps) => {
         onStart={() => void handleStart()}
         onEndless={() => setEndlessOpen(true)}
         onPractice={() => setIsPracticing(true)}
-        onShopTestVisit={setShopTestVisit}
-        {...(data.isAdmin && { loadTestShop })}
       />
     );
   }
@@ -172,9 +220,20 @@ const GameSession = ({ data, startRun, finishRun }: SessionProps) => {
       onChoose={(option, hellArtifact, approach) => act({ type: 'chooseStop', option, ...(hellArtifact && { hellArtifact }), ...(approach !== undefined && { approach }) })} />);
   }
   if (run.phase.kind === 'sealing') {
-    const gold = id ? goldRewardFor(id, run.stop, 'champion', run.pandoraEffect, run.area?.battle, run.goldVictories.at(-1)?.waves, run.goldVictories.at(-1)?.pushes) : undefined;
-    return <MikhaelEnding gold={gold}
-      onContinue={() => act({ type: 'finishSealing' })} />;
+    const goldSeed = id ?? ((run.conquestVersion ?? 0) >= 5 ? localRunGoldSeed(run) : undefined);
+    const gold = goldSeed ? goldRewardFor(goldSeed, run.stop, 'champion', run.pandoraEffect, run.area?.battle, run.goldVictories.at(-1)?.waves, run.goldVictories.at(-1)?.pushes, run.goldVictories.at(-1)?.bossGoldPenalty, run.goldVictories.at(-1)?.artifactGoldPercent, run.goldVictories.at(-1)?.worldCurseGoldPercent) : undefined;
+    const finish = () => act({ type: 'finishSealing' });
+    const stoneKey = id ?? run.dailyKey + ':' + run.attempt;
+    const hasMindStone = canFindMindStone(run);
+    if (hasMindStone && (mindStoneEntry === stoneKey || run.phase.mindStoneChoice)) {
+      return <MindStoneEncounter hasIronRing={canRememberWithIronRing(run.character)} choice={run.phase.mindStoneChoice}
+        onChoice={choice => {
+          if (choice === 'remember') playAcquisitionSound('Legendary');
+          act({ type: 'mindStoneChoice', choice });
+        }} onContinue={finish}/>;
+    }
+    return <MikhaelEnding gold={gold} bossLoot={run.phase.bossLoot} hasMindStone={hasMindStone}
+      onContinue={hasMindStone ? () => setMindStoneEntry(stoneKey) : finish} />;
   }
   if (run.phase.kind === 'fallen' && run.phase.battlefield && !viewedDefeat)
     return <StoryDefeat run={run} onContinue={() => setViewedDefeat(true)} />;
@@ -182,20 +241,28 @@ const GameSession = ({ data, startRun, finishRun }: SessionProps) => {
     return (
       <ResultsView
         stats={run.stats}
+        stashRetreat={mustSaveRetreat}
+        mayRecover={mayRecover}
+        showHellReturn={showHellReturn}
+        onRetrySave={retry}
         conquered={!isFallen}
         ringDrops={run.ringDrops}
         submission={submission}
         entries={entries}
         onPlayAgain={() => void handleStart()}
-        onBackToMenu={() => setIsPlaying(false)}
+        onBackToMenu={() => {
+          if (mustSaveRetreat && submission.status !== 'saved') { showToast('Save this retreat before leaving.'); return; }
+          try { if (mayRecover || showHellReturn) window.sessionStorage.setItem(resultsKey, '1'); } catch { /* optional */ }
+          setIsPlaying(false);
+        }}
       />
     );
   }
   if (canChooseRegion(run))
-    return <RegionCrossroads key={run.stop} stop={run.stop} campaign={run.conquestVersion ?? false}
+    return withMapScope(<RegionCrossroads key={run.stop} stop={run.stop} campaign={run.conquestVersion ?? false}
       conquered={regionOfRun({ ...run, stop: run.stop - 1 })}
-      onChoose={option => act({ type: 'chooseRegion', option })} />;
-  return withMapScope(<VillainRunGame run={run} runId={id} onAction={act} onMainMenu={onMainMenu} />);
+      onChoose={option => act({ type: 'chooseRegion', option })} />);
+  return withMapScope(<VillainRunGame run={run} runId={id} onAction={storyAction} onMainMenu={onMainMenu} />);
 };
 
 // --- COMPONENT ---
@@ -203,6 +270,8 @@ const GameSession = ({ data, startRun, finishRun }: SessionProps) => {
 export const GameScreen = () => {
   const { state, startRun, finishRun } = useDailyGame();
   const isReady = state.status === 'ready';
+  const [playerView, setPlayerView] = useState(isPlayerViewEnabled);
+  const switchView = (enabled: boolean) => { setPlayerViewEnabled(enabled); setPlayerView(enabled); };
 
   // TELL JOURNEYS THE GAME IS INTERACTIVE (ONCE, AFTER DATA LOADS)
   useEffect(() => {
@@ -212,7 +281,17 @@ export const GameScreen = () => {
   if (state.status === 'loading') return <Screen>Gathering the horde…</Screen>;
   if (state.status === 'error')
     return <Screen>Something went wrong: {state.message}</Screen>;
+  const admin = state.data.isAdmin;
+  const asPlayer = admin && playerView;
+  const data = asPlayer ? { ...state.data, isAdmin: false } : state.data;
   return (
-    <PlayerName.Provider value={state.data.username}><AccountId.Provider value={state.data.accountId}><IsAdmin.Provider value={state.data.isAdmin}><GameSession key={state.data.accountId} data={state.data} startRun={startRun} finishRun={finishRun} /></IsAdmin.Provider></AccountId.Provider></PlayerName.Provider>
+    <PlayerName.Provider value={data.username}>
+      <AccountId.Provider value={data.accountId}>
+        <IsAdmin.Provider value={data.isAdmin}>
+          <GameSession key={data.accountId} data={data} startRun={startRun} finishRun={finishRun}
+            {...(admin && (asPlayer ? { onExitPlayerView: () => switchView(false) } : { onEnterPlayerView: () => switchView(true) }))} />
+        </IsAdmin.Provider>
+      </AccountId.Provider>
+    </PlayerName.Provider>
   );
 };

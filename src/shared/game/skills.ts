@@ -6,7 +6,7 @@ import type { CardType, Combatant, MeleeEdge } from './types.ts';
 export const branchNames = [
   'Movement',
   'Melee',
-  'Magic',
+  'Range',
   'Utility and Buffs',
   'Afflictions',
 ] as const;
@@ -63,7 +63,7 @@ export type SkillEffect = { name: string; description: string };
 export const SKILL_EFFECTS: Readonly<Record<string, SkillEffect>> = {
   '0-0-0': {
     name: 'Endurance',
-    description: 'Consecutive Charge and Back Step moves cost 1 less energy',
+    description: 'Consecutive Charge and Backstep moves cost 1 less energy',
   },
   '0-1-0': {
     name: 'Impact',
@@ -86,8 +86,8 @@ export const SKILL_EFFECTS: Readonly<Record<string, SkillEffect>> = {
     description: 'Melee cards are 30% more likely in card offers',
   },
   '2-0-0': {
-    name: 'Quiver',
-    description: 'Range cards are 30% more likely in card offers',
+    name: 'Range',
+    description: 'Bow, bolt, and Magic cards are 30% more likely in card offers',
   },
   '3-0-0': {
     name: 'Apothecary',
@@ -137,7 +137,7 @@ export const SKILL_EFFECTS: Readonly<Record<string, SkillEffect>> = {
   '4-3-0': {
     name: 'Sixfold Curse',
     description:
-      'Hex bursts deal double damage at multiples of 6. Disrupt 5+ breaks 1 Halo ring or Protection tier once per target each turn.',
+      'Hex bursts deal double damage at multiples of 6. Disrupt 5+ breaks 1 Protection tier once per target each turn.',
   },
   '4-0-0': {
     name: 'Grimoire',
@@ -145,9 +145,8 @@ export const SKILL_EFFECTS: Readonly<Record<string, SkillEffect>> = {
       '30% more affliction offers. First Curse to affect a foe each turn grants Guard: 6 + 4% max HP.',
   },
   '2-1-0': {
-    name: 'Battlemage',
-    description:
-      `Magic cards deal +5% damage per rank to heroes on the ${ROW_LABEL.front} (up to +25%)`,
+    name: 'Overwhelming Power',
+    description: 'Channel scaling increases by 1% per rank (up to 5%)',
   },
   '2-1-1': {
     name: 'Sniper',
@@ -160,17 +159,16 @@ export const SKILL_EFFECTS: Readonly<Record<string, SkillEffect>> = {
   },
   '2-2-0': {
     name: 'Arcane Focus',
-    description: 'Magic cards are +5% more accurate per rank (up to +25%)',
+    description: 'Elemental damage and Burn, Frost, and Shock stacks increase by 5% per rank (up to 25%)',
   },
   '2-3-0': {
-    name: 'Spellpierce',
-    description:
-      'After a Back Step, Magic cards ignore Guard, Armor and Protection for the rest of the turn',
+    name: 'Herald of the Arcane',
+    description: 'Increase Channel by 1',
   },
   '2-3-1': {
     name: 'Volley',
     description:
-      'After a Back Step, Range cards hit 1 more time for the rest of the turn',
+      'After a Backstep, Range cards hit 1 more time for the rest of the turn',
   },
   '3-3-0': {
     name: 'Everlasting',
@@ -178,7 +176,7 @@ export const SKILL_EFFECTS: Readonly<Record<string, SkillEffect>> = {
   },
   '3-3-1': {
     name: 'Overflow',
-    description: 'Utility cards get +1 use and Hold',
+    description: 'Utility cards get +1 use',
   },
   '1-1-0': {
     name: 'Heavy Hands',
@@ -214,7 +212,7 @@ export const SKILL_EFFECTS: Readonly<Record<string, SkillEffect>> = {
   '0-3-1': {
     name: 'Dodge Roll',
     description:
-      'Each Back Step adds 1 Invincible: each stack blocks one attack, including all its hits',
+      'Each Backstep adds 1 Invincible: each stack blocks a damaging attack or status pulse',
   },
 };
 /** Ranks bought in one circle of any path (0 when not taken). */
@@ -242,7 +240,7 @@ export const momentumSkillBonusOf = (
 ): number =>
   picks.filter((p) => p.branch === 0 && p.tier === 1 && p.slot === 0).length *
   BULL_RUSH_PER_RANK;
-/** LIGHT FEET: Reflex dodge added per rank (Back Step line, first circle). */
+/** LIGHT FEET: Reflex dodge added per rank (Backstep line, first circle). */
 export const LIGHT_FEET_PER_RANK = 0.05;
 /** The dodge Reflex gives this unit: the base plus Light Feet's ranks. */
 export const reflexDodgeOf = (unit: {
@@ -268,7 +266,7 @@ export const chargeGuardOf = (picks?: readonly SkillPick[], maxHp = 0): number =
 };
 /** SKIRMISHER: Range damage added per rank at a hero on Midline. */
 export const SKIRMISHER_PER_RANK = 0.05;
-/** Extra Range damage at Midline from Skirmisher (Back Step line, 0 to 0.2). */
+/** Extra Range damage at Midline from Skirmisher (Backstep line, 0 to 0.2). */
 export const lineTwoRangeBonusOf = (picks?: readonly SkillPick[]): number =>
   ranksOf(picks, 2, 1) * SKIRMISHER_PER_RANK;
 /** HEAVY HANDS / KEEN EDGE: damage added per rank to one Melee edge. */
@@ -309,35 +307,35 @@ export const cardChanceBonusOf = (
   picks: readonly SkillPick[] = [],
   type: CardType
 ): number => {
-  const branch = CARD_CHANCE_ENTRIES[type];
+  const branch = type === 'magic' ? 2 : CARD_CHANCE_ENTRIES[type];
   return branch !== undefined && hasSkill(picks, branch, 0, 0)
     ? ENTRY_CARD_CHANCE
     : 0;
 };
-/** BATTLEMAGE (Magic line): extra Magic damage at Frontline, +5% per rank. */
-export const battlemageBonusOf = (picks?: readonly SkillPick[]): number =>
-  ranksIn(picks, 2, 1, 0) * EDGE_DAMAGE_PER_RANK;
+/** OVERWHELMING POWER (Magic line): Channel's per-turn multiplier grows 0.01 per rank, up to 0.05 (x1.25 to x1.30). */
+export const overwhelmingPowerGrowthOf = (picks?: readonly SkillPick[]): number =>
+  Math.min(5, ranksIn(picks, 2, 1, 0)) / 100;
 /** SNIPER (Arrows line): extra Range damage past Frontline, +5% per rank. */
 export const sniperBonusOf = (picks?: readonly SkillPick[]): number =>
   ranksIn(picks, 2, 1, 1) * EDGE_DAMAGE_PER_RANK;
 /** STEADY AIM (Arrows line): extra Range accuracy, +5% per rank. */
 export const rangeAccuracyBonusOf = (picks?: readonly SkillPick[]): number =>
   ranksIn(picks, 2, 2, 1) * EDGE_DAMAGE_PER_RANK;
-/** ARCANE FOCUS (Magic line): extra Magic accuracy, +5% per rank. */
-export const magicAccuracyBonusOf = (picks?: readonly SkillPick[]): number =>
+/** ARCANE FOCUS (Magic line): elemental damage and stacks, +5% per rank. */
+export const arcaneFocusPercentOf = (picks?: readonly SkillPick[]): number =>
+  Math.min(5, ranksIn(picks, 2, 2, 0)) * 5;
+/** Previously issued runs must reproduce their old Magic shot rolls exactly. */
+export const legacyArcaneAccuracyOf = (picks?: readonly SkillPick[]): number =>
   ranksIn(picks, 2, 2, 0) * EDGE_DAMAGE_PER_RANK;
-/** SPELLPIERCE (Magic capstone): Magic hits ignore Guard and Armor. */
-export const magicPiercesOf = (picks?: readonly SkillPick[]): boolean =>
-  hasSkill(picks, 2, 3, 0);
+/** HERALD OF THE ARCANE (Magic capstone): every Channel spell channels 1 turn longer. */
+export const heraldChannelTurnsOf = (picks?: readonly SkillPick[]): number =>
+  hasSkill(picks, 2, 3, 0) ? 1 : 0;
 /**
- * True once the villain has Back Stepped this turn: Reflex comes only
- * from a Back Step and clears when the villain's next turn starts.
+ * True once the villain has Backstepped this turn: Reflex comes only
+ * from a Backstep and clears when the villain's next turn starts.
  */
 const hasBackStepped = (unit: Combatant): boolean => unit.statuses.reflex > 0;
-/** SPELLPIERCE: true while it applies (Magic, after a Back Step). */
-export const isSpellpierceOn = (unit: Combatant, type: CardType): boolean =>
-  type === 'magic' && hasBackStepped(unit) && magicPiercesOf(unit.skillPicks);
-/** VOLLEY (Arrows capstone): after a Back Step, every Range card hits once more. */
+/** VOLLEY (Arrows capstone): after a Backstep, every Range card hits once more. */
 export const volleyHitsOf = (
   hits: number,
   type: CardType,
@@ -357,9 +355,6 @@ export const bonusUsesOf = (
   type: CardType,
   picks?: readonly SkillPick[]
 ): number => (type === 'utility' && hasSkill(picks, 3, 3, 1) ? 1 : 0);
-/** OVERFLOW also gives every Utility card Hold (stays in hand at end of turn). */
-export const utilityHoldsOf = (picks?: readonly SkillPick[]): boolean =>
-  hasSkill(picks, 3, 3, 1);
 /**
  * EMPOWER (Buffs line): stacks a card's buff gives, +5% per rank (up to
  * +25%), rounded to the nearest (halves up). On/off buffs are left alone by the caller.
@@ -439,7 +434,7 @@ export const meleeReachOf = (picks?: readonly SkillPick[], legacyCombatSkills = 
 /** BATTLE RUSH (Charge capstone): energy gained when a play kills. */
 export const rageEnergyOf = (picks?: readonly SkillPick[]): number =>
   hasSkill(picks, 0, 3, 0) ? 1 : 0;
-/** INVINCIBILITY FRAMES (Back Step capstone): Invincible stacks per Back Step. */
+/** INVINCIBILITY FRAMES (Backstep capstone): Invincible stacks per Backstep. */
 export const iFramesOf = (picks?: readonly SkillPick[]): number =>
   hasSkill(picks, 0, 3, 1) ? 1 : 0;
 /** The effect of a circle, if it has one. */

@@ -1,11 +1,12 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { HitPop, PlayerHitPop } from '../../../hooks/useHitPops';
 import { effectTierOf } from '../../../lib/effectScale';
+import { playSound } from '../../../lib/gameAudio';
 import { seeded, spread } from '../../../lib/seeded';
 import './sky-lightning.css';
 
 type Point = { x: number; y: number };
-type Strike = { key: string; seed: number; stacks: number; at: Point };
+type Strike = { key: string; seed: number; stacks: number; at: Point; application?: boolean };
 
 const SKY_START_Y = -48;
 const BOLT_WEIGHTS = [1, 1.43, 1.9, 2.5] as const;
@@ -68,22 +69,29 @@ const boltOf = ({ seed, stacks, at }: Strike) => {
 };
 
 /** Sample actual combat anchors at the moment of each burst. */
-export const SkyLightningLayer = ({ enemies, player }: { enemies: readonly HitPop[]; player: readonly PlayerHitPop[] }) => {
+export const SkyLightningLayer = ({ enemies, player, showShockGains }: { enemies: readonly HitPop[]; player: readonly PlayerHitPop[]; showShockGains?: boolean }) => {
   const layer = useRef<HTMLDivElement>(null);
+  const lastClap = useRef<number | undefined>(undefined);
   // A fresh visual seed per battle. Strike ids add variety without shifting mid-flash.
   const [battleSeed] = useState(() => Math.floor(Math.random() * 100_000));
   const [strikes, setStrikes] = useState<Strike[]>([]);
   useLayoutEffect(() => {
-    const activeEnemies = enemies.filter(pop => pop.kind === 'shockBurst');
+    const latestGain = showShockGains ? enemies.findLast(pop => pop.kind === 'shock') : undefined;
+    const activeEnemies = enemies.filter(pop => pop.kind === 'shockBurst' || pop === latestGain);
     const activePlayer = player.filter(pop => pop.kind === 'shockBurst');
     const arena = layer.current;
     if (!arena || (!activeEnemies.length && !activePlayer.length)) {
       setStrikes(previous => previous.length ? [] : previous);
       return;
     }
+    if (latestGain && latestGain.id !== lastClap.current && !arena.closest('[inert]')) {
+      lastClap.current = latestGain.id;
+      playSound('stormThunderClap', 1, .84);
+    }
     const field = arena.getBoundingClientRect();
     const hp = activePlayer.length ? arena.parentElement?.querySelector('.table-player-health')?.getBoundingClientRect() : undefined;
-    const next = activeEnemies.map(({ id, point, shockStacks, amount }) => ({
+    const next: Strike[] = activeEnemies.map(({ id, point, shockStacks, amount, kind }) => ({
+      ...(kind === 'shock' && { application: true }),
       key: 'enemy-' + id, seed: battleSeed + id * 2, stacks: shockStacks ?? amount,
       at: { x: point.x - field.left, y: point.y - field.top },
     }));
@@ -96,13 +104,13 @@ export const SkyLightningLayer = ({ enemies, player }: { enemies: readonly HitPo
     }
     // Keep a launched bolt pinned to its original point until it fades.
     setStrikes(previous => next.map(strike => previous.find(old => old.key === strike.key) ?? strike));
-  }, [battleSeed, enemies, player]);
+  }, [battleSeed, enemies, player, showShockGains]);
 
   return <div ref={layer} className="sky-lightning-layer" aria-hidden="true">
     {strikes.length > 0 && <svg className="sky-lightning-canvas">
       {strikes.map(strike => {
         const { tier, trunk, forks, sparks, ribbon } = boltOf(strike);
-        return <g key={strike.key} data-sky-lightning={strike.key} data-shock-tier={tier}
+        return <g key={strike.key} data-sky-lightning={strike.key} data-shock-tier={tier} data-lightning-application={strike.application || undefined}
           className="sky-lightning-strike"
           style={{ '--bolt-weight': BOLT_WEIGHTS[tier] } as CSSProperties}>
           <path className="sky-bolt-halo" d={trunk} />

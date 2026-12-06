@@ -40,9 +40,6 @@
     }
   },
   "src/client/components/game/menu/RingCounter.tsx": {
-    "react-hooks/refs": {
-      "count": 1
-    },
     "react-hooks/set-state-in-effect": {
       "count": 1
     }

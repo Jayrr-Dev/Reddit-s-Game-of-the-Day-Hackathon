@@ -1,0 +1,97 @@
+/* SCENE EMBERS: the layer spans the screen and is a size container, so
+   each ember's --rise (in cqh) is a share of the screen height. Two nested
+   motions make them feel like real floating embers:
+   - the <i> rises slowly and evenly while shrinking and fading to nothing
+     (both change linearly over the whole rise, so the burn-out is gradual);
+   - the <b> inside it wanders between two random points on its own period,
+     so each ember drifts unevenly instead of on a rail. */
+.scene-embers {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  container-type: size;
+}
+.scene-embers i {
+  position: absolute;
+  left: var(--x);
+  top: 100%;
+  width: var(--size);
+  aspect-ratio: 1;
+  opacity: 0;
+  animation: scene-ember-rise var(--speed) var(--phase) linear infinite;
+}
+.scene-embers b {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: #fff0a2;
+  box-shadow: 0 0 3px #ffbe4b, 0 0 calc(var(--size) * 3) #f74213;
+  animation: scene-ember-wander var(--wobble) var(--phase) ease-in-out infinite alternate;
+}
+/* RISE AND BURN OUT: a quick fade-in, then a long, even shrink and fade. */
+@keyframes scene-ember-rise {
+  0% { opacity: 0; transform: translate(0, 0) scale(1); }
+  8% { opacity: 0.9; transform: translate(calc(var(--drift) * 0.08), calc(var(--rise) * -0.08)) scale(1); }
+  100% { opacity: 0; transform: translate(var(--drift), calc(var(--rise) * -1)) scale(0.1); }
+}
+/* STEADY EMBERS never burn out: full glow and size until they float off the top. */
+.scene-embers i.is-steady {
+  animation-name: scene-ember-rise-steady;
+}
+@keyframes scene-ember-rise-steady {
+  0% { opacity: 0; transform: translate(0, 0); }
+  6% { opacity: 0.9; }
+  100% { opacity: 0.9; transform: translate(var(--drift), -115cqh); }
+}
+/* WANDER: ease between two random offsets, back and forth. */
+@keyframes scene-ember-wander {
+  0% { transform: translate(var(--wx1), var(--wy1)); }
+  100% { transform: translate(var(--wx2), var(--wy2)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene-embers { display: none; }
+}
+
+/* Combat keeps the home-screen ember art, but with short, small, local drifts. */
+.scene-embers[data-battlefield-embers] { z-index: 35; }
+.scene-embers[data-battlefield-embers] i { top: var(--ember-start); }
+.scene-embers[data-battlefield-embers="burst"] i { animation-iteration-count: 1; }
+
+/* Spell particles use the title-screen drift, but each element reads differently. */
+.scene-embers[data-element="ice"] b {
+  border-radius: 0;
+  background: #f3fcff;
+  clip-path: polygon(50% 0, 63% 37%, 100% 50%, 63% 63%, 50% 100%, 37% 63%, 0 50%, 37% 37%);
+  filter: drop-shadow(0 0 2px #a9eaff);
+}
+.scene-embers[data-element="ice"] i { filter: drop-shadow(0 0 4px #51bbff); }
+.scene-embers[data-element="healing"] b {
+  background: #ecffb4;
+  box-shadow: 0 0 4px #c4fe72, 0 0 calc(var(--size) * 3.7) #43df77;
+}
+.scene-embers[data-element="arcane"] b {
+  border-radius: 22%;
+  rotate: var(--spark-angle);
+  background: #eed2ff;
+  box-shadow: 0 0 4px #cf91ff, 0 0 calc(var(--size) * 3) #9648f1;
+}
+.scene-embers[data-element="lightning"] b {
+  background: #fffbd4;
+  box-shadow: 0 0 4px #ffe863, 0 0 calc(var(--size) * 3.5) #ffa71a;
+}
+.scene-embers[data-element="lightning"] em {
+  position: absolute;
+  inset: -6px;
+  background: #fff075;
+  clip-path: polygon(52% 0, 23% 47%, 46% 44%, 30% 100%, 77% 36%, 55% 40%);
+  rotate: var(--spark-angle);
+  opacity: 0;
+  animation: electric-mote-flicker var(--wobble) var(--phase) linear infinite;
+}
+@keyframes electric-mote-flicker {
+  0%, 18%, 26%, 68%, 74%, 100% { opacity: 0; }
+  22% { opacity: .9; }
+  71% { opacity: .68; }
+}

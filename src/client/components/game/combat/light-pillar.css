@@ -1,0 +1,179 @@
+/* LIGHT PILLAR: circle opens alone (0-30%), laser drops (34-42%), sonic boom, holds, fades.
+   Duration matches PILLAR_MS in LightPillarLayer.tsx. */
+.light-pillar-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 23; /* With the sky lightning: over the field, under the frame and numbers. */
+  pointer-events: none;
+  overflow: hidden;
+}
+/* GROUND UNDER THE UNITS: the clip matters. Without it Chrome drops the tilted circle once its
+   brightness filter kicks in (the projected bounds run off to infinity), so the sigils vanished. */
+.light-pillar-ground { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.light-pillar {
+  --pillar-ms: 2000ms;
+  --beam-width: calc(var(--pillar-width) * .34);
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+.light-pillar[data-area] { --beam-width: calc(var(--pillar-width) * .3); }
+.light-pillar > * { animation-delay: var(--pillar-delay, 0ms); animation-fill-mode: both; animation-duration: var(--pillar-ms); }
+
+/* GROUND CIRCLE */
+.light-pillar-circle {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--pillar-width);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  filter: drop-shadow(0 0 6px var(--pillar-tone));
+  animation-name: light-pillar-circle;
+  animation-timing-function: cubic-bezier(.2, .8, .25, 1);
+}
+@keyframes light-pillar-circle {
+  0% { opacity: 0; scale: .15; }
+  24% { opacity: 1; scale: 1; }
+  40% { opacity: 1; scale: 1.02; filter: brightness(1); }
+  44% { filter: brightness(1.8); }
+  85% { opacity: 1; scale: 1.06; filter: brightness(1.1); }
+  100% { opacity: 0; scale: 1.12; }
+}
+
+/* CORE BEAM: white core, tone glow, falls from the top of the arena. */
+.light-pillar-beam {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: var(--beam-width);
+  height: var(--pillar-height);
+  translate: -50% 0;
+  transform-origin: 50% 0;
+  border-radius: 40% 40% 50% 50% / 4% 4% 10% 10%;
+  background:
+    linear-gradient(90deg, transparent, #fff 30%, #fff 70%, transparent),
+    linear-gradient(90deg, transparent, var(--pillar-tone) 15%, var(--pillar-tone) 85%, transparent);
+  background-size: 52% 100%, 100% 100%;
+  background-position: center, center;
+  background-repeat: no-repeat;
+  box-shadow: 0 0 18px 6px color-mix(in oklab, var(--pillar-tone) 70%, transparent), 0 0 40px 14px color-mix(in oklab, var(--pillar-tone) 35%, transparent);
+  mix-blend-mode: screen;
+  animation-name: light-pillar-beam;
+  animation-timing-function: linear;
+}
+@keyframes light-pillar-beam {
+  0%, 34% { opacity: 0; scale: .5 0; }
+  42% { opacity: 1; scale: 1.3 1; filter: brightness(1.7); }
+  50% { scale: 1 1; filter: brightness(1.15); }
+  60% { scale: .9 1; }
+  70% { scale: 1.05 1; }
+  80% { opacity: 1; scale: .8 1; }
+  100% { opacity: 0; scale: .1 1; }
+}
+
+/* THIN SIDE RAYS: two parallel lines on each side of the beam. */
+.light-pillar-rays {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: calc(var(--beam-width) * 2.6);
+  height: calc(var(--pillar-height) * .9);
+  translate: -50% 0;
+  background:
+    linear-gradient(var(--pillar-tone), var(--pillar-tone)) 0 0 / 2px 100% no-repeat,
+    linear-gradient(#e8f6ff, #e8f6ff) 22% 0 / 2px 100% no-repeat,
+    linear-gradient(#e8f6ff, #e8f6ff) 78% 0 / 2px 100% no-repeat,
+    linear-gradient(var(--pillar-tone), var(--pillar-tone)) 100% 0 / 2px 100% no-repeat;
+  filter: drop-shadow(0 0 4px var(--pillar-tone));
+  mask-image: linear-gradient(transparent, #000 20%, #000);
+  animation-name: light-pillar-rays;
+}
+@keyframes light-pillar-rays {
+  0%, 40% { opacity: 0; scale: .5 1; }
+  48% { opacity: 1; scale: 1 1; }
+  78% { opacity: .9; }
+  100% { opacity: 0; scale: 1.15 1; }
+}
+
+/* GLOWING POOL where the beam meets the ground. */
+.light-pillar-pool {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(var(--pillar-width) * 1.1);
+  height: calc(var(--pillar-width) * .3);
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #fff, color-mix(in oklab, var(--pillar-tone) 80%, white) 45%, transparent);
+  mix-blend-mode: screen;
+  animation-name: light-pillar-pool;
+}
+@keyframes light-pillar-pool {
+  0%, 40% { opacity: 0; scale: .3; }
+  44% { opacity: 1; scale: 1.2; }
+  78% { opacity: .8; scale: 1; }
+  100% { opacity: 0; scale: .9; }
+}
+
+/* SONIC BOOM: a flat shock ring blasts out along the ground as the laser lands. */
+.light-pillar-boom {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(var(--pillar-width) * 1.2);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  box-shadow: 0 0 14px 4px var(--pillar-tone), inset 0 0 14px 4px var(--pillar-tone);
+  transform: perspective(900px) rotateX(68deg);
+  animation-name: light-pillar-boom;
+  animation-timing-function: cubic-bezier(.15, .7, .3, 1);
+}
+.light-pillar[data-area] .light-pillar-boom { border-width: 5px; }
+@keyframes light-pillar-boom {
+  0%, 41% { opacity: 0; scale: .2; }
+  43% { opacity: 1; scale: .5; }
+  62% { opacity: 0; scale: 2.4; }
+  100% { opacity: 0; scale: 2.4; }
+}
+
+/* RISING SPARKLES around the beam. */
+.light-pillar-sparks { position: absolute; left: 0; top: 0; animation-name: light-pillar-fade; }
+.light-pillar-sparks i {
+  --x: calc((var(--spark) - 3.5) * var(--beam-width) * .42);
+  position: absolute;
+  left: var(--x);
+  top: 0;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 6px 2px var(--pillar-tone);
+  opacity: 0;
+  animation: light-pillar-spark calc(var(--pillar-ms) * .5) ease-out both;
+  animation-delay: calc(var(--pillar-delay, 0ms) + var(--pillar-ms) * .42 + var(--spark) * 37ms);
+}
+@keyframes light-pillar-spark {
+  0% { opacity: 0; translate: 0 0; }
+  20% { opacity: 1; }
+  100% { opacity: 0; translate: calc((var(--spark) - 3.5) * 3px) calc(var(--pillar-height) * -.45); }
+}
+@keyframes light-pillar-fade { 0%, 100% { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .light-pillar > *, .light-pillar-sparks i { animation-duration: 1ms; animation-delay: 0ms; }
+  .light-pillar-sparks { display: none; }
+}
+
+/* BIG CHANNEL FLASH: the whole field whites out in the seal's tone as the laser lands. */
+.light-pillar-flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 60%, #fff 0%, color-mix(in srgb, var(--pillar-tone) 55%, #fff) 45%, transparent 100%);
+  mix-blend-mode: screen;
+  animation: light-pillar-flash var(--flash-ms) ease-out both;
+}
+@keyframes light-pillar-flash { from { opacity: .95; } 18% { opacity: .8; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .light-pillar-flash { animation-duration: 1ms; } }

@@ -8,20 +8,25 @@
 // ("BOSS ENTRANCE"), which must match them.
 // ===================================================================
 
+import { KEMOR_TITLE } from '../../shared/game/kemor.ts';
 import type { HeroId } from '../../shared/game/heroes';
 
 // --- TYPES ---
+type EntranceCaption = { text: string; startMs: number; endMs: number };
+
 export type BossEntrance = {
   /** A line under the name on the title card. */
   epithet: string;
   line: string;
   durationMs?: number;
   landingMs?: number;
+  /** Unvoiced dialogue beats, timed from the start of the entrance. */
+  captions?: readonly EntranceCaption[];
   voice?: {
-    cue: 'bossUncVoice' | 'bossRioVoice';
+    cue: 'bossUncVoice' | 'bossRioVoice' | 'bossKemorVoice';
     /** End of the spoken line, not including any non-verbal reaction. */
     durationMs: number;
-    captions?: readonly { text: string; startMs: number; endMs: number }[];
+    captions?: readonly EntranceCaption[];
   };
 };
 
@@ -38,17 +43,44 @@ const DEFAULT_ENTRANCE: BossEntrance = {
 };
 
 const BOSS_ENTRANCES: Partial<Record<HeroId, BossEntrance>> = {
+  kemor: {
+    epithet: KEMOR_TITLE,
+    line: 'Your wrath is admirable. However.... I cannot have Heaven if you choose to destroy it. HEAVEN IS MINE TO CONQUER!',
+    // His name appears after the recording; leave about three seconds before the fade.
+    durationMs: 17400,
+    voice: {
+      cue: 'bossKemorVoice',
+      durationMs: 11311,
+      captions: [
+        { text: 'Your wrath is admirable.', startMs: 0, endMs: 2500 },
+        { text: 'However.... I cannot have Heaven if you choose to destroy it.', startMs: 2650, endMs: 7880 },
+        { text: 'HEAVEN IS MINE TO CONQUER!', startMs: 8030, endMs: 11280 },
+      ],
+    },
+  },
+  colossus: { epithet: 'The Walking Shrine', line: 'You broke the seal. The stone remembers your hand.' },
   holyKing: {
     epithet: 'The Hallowed Crown',
-    line: 'You have come for my throne. Do not mistake the people beneath it for the crown.',
+    line: 'For the good of my kingdom! Begone, foul demon! Your Wraith stops here!',
+    durationMs: 8600,
+    captions: [
+      { text: 'For the good of my kingdom!', startMs: 700, endMs: 2850 },
+      { text: 'Begone, foul demon!', startMs: 3050, endMs: 4800 },
+      { text: 'Your Wraith stops here!', startMs: 5100, endMs: 7100 },
+    ],
   },
   greed: {
-    epithet: 'The Gilded Hoarder',
-    line: 'I would not put a price on that fury. I wonder what it cost you.',
+    epithet: 'The Gold Glutton',
+    line: 'THIEF! Who goes there? This gold is MINE!',
   },
   envy: {
     epithet: 'The Borrowed Face',
-    line: 'I wanted to know what Xatan saw in you. I can feel it now.',
+    line: 'I cannot stand that Xaten favours thee. What makes you so special?',
+    durationMs: 9400,
+    captions: [
+      { text: 'I cannot stand that Xaten favours thee.', startMs: 650, endMs: 4750 },
+      { text: 'What makes you so special?', startMs: 5350, endMs: 8750 },
+    ],
   },
   mageBorneAstra: {
     epithet: 'Oracle of the Silent Choir',
@@ -60,7 +92,12 @@ const BOSS_ENTRANCES: Partial<Record<HeroId, BossEntrance>> = {
   },
   grandangelCambiel: {
     epithet: 'The Gilded Shade',
-    line: 'I would strip off every piece of gold if it bought them time.',
+    line: 'I BEAR WITNESS to the birth of the new lord of sin. Show me the grief and wraith that the Grand Heavens feared!',
+    durationMs: 10500,
+    captions: [
+      { text: 'I BEAR WITNESS to the birth of the new lord of sin.', startMs: 700, endMs: 4400 },
+      { text: 'Show me the grief and wraith that the Grand Heavens feared!', startMs: 4550, endMs: 8250 },
+    ],
   },
   archangelZeruel: {
     epithet: 'Bearer of the Violet Halos',
@@ -68,11 +105,24 @@ const BOSS_ENTRANCES: Partial<Record<HeroId, BossEntrance>> = {
   },
   grandangelRaziel: {
     epithet: 'Keeper of the Unspoken',
-    line: 'The stake has been cold for years. You still smell of smoke.',
+    line: 'You cannot save her, you know? Your vengeance has no purpose but destruction. You can still turn back. Or I WILL MAKE YOU!',
+    durationMs: 12400,
+    captions: [
+      { text: 'You cannot save her, you know?', startMs: 700, endMs: 3250 },
+      { text: 'Your vengeance has no purpose but destruction.', startMs: 3500, endMs: 6700 },
+      { text: 'You can still turn back.', startMs: 6950, endMs: 9100 },
+      { text: 'Or I WILL MAKE YOU!', startMs: 9800, endMs: 11800 },
+    ],
   },
   grandangelGeonosis: {
     epithet: 'Harbinger of Whitefall',
-    line: 'A ruined city makes no sound. I will not hear that silence twice.',
+    line: 'Silent night, holy night. All is calm, all is bright. Sleep in heavenly peace.',
+    durationMs: 11300,
+    captions: [
+      { text: 'Silent night, holy night.', startMs: 750, endMs: 3500 },
+      { text: 'All is calm, all is bright.', startMs: 3800, endMs: 6650 },
+      { text: 'Sleep in heavenly peace.', startMs: 6950, endMs: 10750 },
+    ],
   },
   zadkielOfDominations: {
     epithet: 'Voice of the Divine Edict',
@@ -88,24 +138,58 @@ const BOSS_ENTRANCES: Partial<Record<HeroId, BossEntrance>> = {
   },
   mageBorneAzula: {
     epithet: 'The Sevenfold Oracle',
-    line: 'In every future where I turn away, someone else has to stand here.',
+    line: 'I knew you were coming. I saw the millions of possibilities. This is the one where you FALL.',
+    durationMs: 10800,
+    captions: [
+      { text: 'I knew you were coming. I saw the millions of possibilities.', startMs: 700, endMs: 5550 },
+      { text: 'This is the one where you FALL.', startMs: 6100, endMs: 10100 },
+    ],
   },
+  grandangelApollyon: { epithet: 'The Unanswered Trumpet', line: 'No trumpet for you, demon. The gates have heard enough.' },
+  grandangelSariel: { epithet: 'Blade of the Last Verdict', line: 'Heaven used to ask why. Now it sends me.' },
   lightLordMori: {
     epithet: 'Keeper of the Last Light',
     line: 'My knights put their faith in me. I will not spend their lives to save my own.',
   },
   angelAssassin: { epithet: 'Blade Behind the Veil', line: 'If I can end this unseen, no one else has to draw a blade.' },
-  twinAxeKnight: { epithet: 'The Gilded Headsman', line: 'The crown can lose its throne. My soldiers cannot lose another home.' },
+  twinAxeKnight: {
+    epithet: 'The Gauntlet of Giltgate',
+    line: 'The Destined Calamity has come. I am General Khan, the Gauntlet of Giltgate. I will stop you here with all might. Prepare DEMON.',
+    durationMs: 12700,
+    captions: [
+      { text: 'The Destined Calamity has come.', startMs: 700, endMs: 3450 },
+      { text: 'I am General Khan, the Gauntlet of Giltgate. I will stop you here with all might.', startMs: 3650, endMs: 9600 },
+      { text: 'Prepare DEMON.', startMs: 9850, endMs: 11600 },
+    ],
+  },
   archangelUriel: { epithet: 'Warden of the Crimson Gate', line: 'I will not ask you to forgive them. I am asking you to let these people pass.' },
   archangelMikhael: { epithet: 'Taxiarch', line: 'Thou hast scattered my host. Now stand before its commander.' },
-  sloth: { epithet: 'The Unmoving', line: 'I felt you coming through the stone. The old one never shook me awake.' },
+  sloth: { epithet: 'The Unmoving', line: 'Oh, we.. meet. Show me thy power.' },
   pride: { epithet: 'The Fallen Sovereign', line: 'Seven hundred years. I thought no one could take his seat. Now I feel why it is yours.' },
   lust: { epithet: 'The Veiled Apparition', line: 'I feel what you want. If they all die, will she be any less gone?' },
   gluttony: { epithet: 'The Hollow Hunger', line: 'I can taste it from here. Even I know when a hunger is too big to feed.' },
   holyDragon: { epithet: 'Wyrm of the Last Light', line: 'I kept this flame when your kingdom was ash.', durationMs: 9200, landingMs: 2200, voice: { cue: 'bossUncVoice', durationMs: 4330 } },
   tempestWyrm: { epithet: 'Spear of the Breaking Sky', line: 'They will have the wind at their backs until the last of them is across.', landingMs: 2200 },
-  heroOfTheNorth: { epithet: 'The Last Hearth', line: 'If you mean to put out the last hearth, go through me.' },
-  elfQueen: { epithet: 'Root and Crown', line: 'The roots remember every grave. I will not give them another.' },
+  heroOfTheNorth: {
+    epithet: 'The Last Hearth',
+    line: 'So, that old man has fallen. What a shame. I will not be the next. Raise your blade. I have yet to be defeated.',
+    durationMs: 11300,
+    captions: [
+      { text: 'So, that old man has fallen. What a shame.', startMs: 700, endMs: 4000 },
+      { text: 'I will not be the next.', startMs: 4200, endMs: 6150 },
+      { text: 'Raise your blade. I have yet to be defeated.', startMs: 6400, endMs: 10200 },
+    ],
+  },
+  elfQueen: {
+    epithet: 'Madain of the Forest',
+    line: 'I am Lisan, Queen of the Elves, Madain of the Forest. Beneath these boughs, your conquest ends. Not one more life shall be lost to your ambition.',
+    durationMs: 13700,
+    captions: [
+      { text: 'I am Lisan, Queen of the Elves, Madain of the Forest.', startMs: 650, endMs: 5000 },
+      { text: 'Beneath these boughs, your conquest ends.', startMs: 5350, endMs: 8500 },
+      { text: 'Not one more life shall be lost to your ambition.', startMs: 8850, endMs: 12800 },
+    ],
+  },
   abbess: { epithet: 'Keeper of the Nave', line: 'I have heard what they called her. I am still waiting to hear her name.' },
   dwarfKing: { epithet: 'King Beneath the Forge', line: 'You can take the gate. You will not take the hands that built it.' },
   heroOfTheSouth: { epithet: 'Blade of the Southern Sun', line: 'I heard what they did. The people behind me did not do it.' },

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 40 40">
+<title>Iron Ring</title>
+<defs><linearGradient id="iron" x2=".75" y2="1"><stop stop-color="#d2d2c9"/><stop offset=".35" stop-color="#929792"/><stop offset=".7" stop-color="#474e4e"/><stop offset="1" stop-color="#7a7d72"/></linearGradient></defs>
+<path d="M20 12.7c-7.6 0-12.4 5.6-12.4 12.4S12.4 37 20 37s12.4-5.2 12.4-11.9S27.6 12.7 20 12.7Zm0 4.3c5.1 0 8.2 3.7 8.2 8.1s-3.1 7.5-8.2 7.5-8.2-3.1-8.2-7.5 3.1-8.1 8.2-8.1Z" fill-rule="evenodd" fill="url(#iron)" stroke="#3f4545" stroke-width=".9"/>
+<path d="M9 25c0 4.7 2.6 8.6 6.9 10.1m9.1-1.4 2.9-2.3" fill="none" stroke="#eee8d9" stroke-linecap="round" stroke-width=".6" opacity=".66"/>
+<path d="m13.3 12.6 3-4.6h7.4l3 4.6-2.3 4.8h-8.8z" fill="url(#iron)" stroke="#4b4e47" stroke-width=".9"/>
+<path d="m15.6 12.1 2.2-3h4.4l2.2 3-4.4 5.1z" fill="#b68137" stroke="#714a25" stroke-width=".75"/>
+<path d="m15.6 12.1 2.2-3h4.4l-1 3h-2.4z" fill="#edd494"/>
+<path d="m21.2 12.1 1-3 2.2 3-4.4 5.1z" fill="#805222"/>
+<path d="m17 11.6 1.1-1.7h1.3" fill="none" stroke="#fff9d2" stroke-width=".55" stroke-linecap="round"/>
+</svg>

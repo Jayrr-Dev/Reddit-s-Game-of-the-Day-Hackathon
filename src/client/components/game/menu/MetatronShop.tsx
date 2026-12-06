@@ -1,14 +1,17 @@
 import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { REALM_APPLE, type ShopApple } from '../../../../shared/game/items';
-import type { CarryCard } from '../../../../shared/game/carryCards';
-import type { ShopOffer, ShopRingId } from '../../../../shared/game/ringShop';
+import { type AppleQuestStage, type AppleQuestStatus, type ShopOffer } from '../../../../shared/game/ringShop';
 import shopFrame from '../../../assets/npcs/metatron-shop-cave.webp';
 import { METATRON_ANGEL_LORE } from '../../../content/metatronAngelLore';
+import { APPLE_QUEST_COMPLETE, QUEST_CALLOUT, QUEST_DIALOGUE, REALM_QUEST_COMPLETE } from '../../../content/metatronQuestDialogue';
 import { playSound } from '../../../lib/gameAudio';
+import { Button } from '../../ui/Button';
 import { MenuBackButton } from '../../ui/MenuBackButton';
 import { SpeechBubble } from '../../ui/SpeechBubble';
+import { SPEECH_EXIT_MS, TypedSpeechText, typedSpeechDuration } from '../../ui/TypedSpeechText';
 import { ProgressiveImg, ProgressiveSvgImage } from '../../ui/ProgressiveImage';
 import { RingCounter } from './RingCounter';
+import { ShopHeading } from './ShopChrome';
 import './metatron-shop.css';
 
 const GREETINGS = [
@@ -25,6 +28,11 @@ const GREETINGS = [
   'Ah, the new lord.',
   "How's thy sin?",
 ] as const;
+
+const APPLE_QUEST_LINE = QUEST_DIALOGUE.offered[1];
+const REALM_QUEST_LINE = QUEST_DIALOGUE.realm[1];
+const FIRST_QUEST_AFTER = 'The whole reliquary smells of an orchard. I had forgotten what a room could be.';
+const BOTH_QUESTS_AFTER = 'Some days I miss the light. Most days I miss the fruit. Thou hast made one of those days easier.';
 
 const LEGENDARY_RING_LINES = [
   'The one ring to rule them all',
@@ -57,6 +65,16 @@ const REALM_THANKS = [
 ] as const;
 
 const IDLE_LORE = [
+  "Mikhael weighed the sin. He never put the sinner on the scales.",
+  "When Mikhael called a witness, the pyre was already lit.",
+  "Mikhael always asked for last words. I never heard him wait for them.",
+  "I once asked Mikhael what mercy cost. He asked why I thought I could afford it.",
+  "I sold a ring with two names inside. Heaven had scratched out only one.",
+  "There is a crack in the eastern gate. Two voices found it before the masons did.",
+  "Mind the wax on that letter. The seal is Heaven's. The thumbprint is not.",
+  "The choir left one name out of the hymn. I can still hear where it should go.",
+  "I was told to burn the letters unread. An odd command from men who knew them by heart.",
+  "Some prayers are answered at the wrong window. That is why they barred the windows.",
   'Hell hath no fury like a woman scorned',
   "A pilgrim once called me 'sir.' It seemed a poor reason to interrupt a sale.",
   "Thou standest at the Gateway of Souls. This is the road from Earth. Even the dead stop to browse.",
@@ -70,9 +88,6 @@ const IDLE_LORE = [
 const FIRST_IDLE_MS = 25_000;
 const NEXT_IDLE_MS = 42_000;
 const GREETING_DELAY_MS = 2000;
-const LETTER_START_MS = 200;
-const LETTER_STEP_MS = 42;
-const LETTER_FADE_MS = 220;
 const METATRON_VOICES = ['metatronBreath', 'metatronMurmur', 'metatronUndertone'] as const;
 type MetatronVoice = (typeof METATRON_VOICES)[number];
 
@@ -123,14 +138,12 @@ function MetatronIdle() {
 }
 
 /** Fade each letter without letting a word break across lines. Then dismiss the bubble. */
-function ShopSpeech({ text, isReply, lastVoice, excited }: { text: string; isReply: boolean; lastVoice: RefObject<MetatronVoice | undefined>; excited: boolean }) {
+function ShopSpeech({ text, isReply, lastVoice, excited, onContinue, actionLabel = 'Continue' }: { text: string; isReply: boolean; lastVoice: RefObject<MetatronVoice | undefined>; excited: boolean; onContinue?: (() => void) | undefined; actionLabel?: 'Continue' | 'Confirm' }) {
   const [leaving, setLeaving] = useState(false);
   const [hidden, setHidden] = useState(false);
-  let index = 0;
   useEffect(() => {
-    const characters = text.replace(/\s/g, '').length;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const typeMs = reducedMotion ? 0 : LETTER_START_MS + Math.max(0, characters - 1) * LETTER_STEP_MS + LETTER_FADE_MS;
+    const typeMs = reducedMotion ? 0 : typedSpeechDuration(text);
     const readMs = typeMs + (text.length >= 65 ? 8400 : 6800);
     let stopVoice: (() => void) | undefined;
     const voice = window.setTimeout(() => {
@@ -147,22 +160,23 @@ function ShopSpeech({ text, isReply, lastVoice, excited }: { text: string; isRep
       lastVoice.current = take;
       stopVoice = playSound(take, rate, gain);
     }, 220);
-    const fade = window.setTimeout(() => setLeaving(true), readMs);
-    const remove = window.setTimeout(() => setHidden(true), readMs + 360);
+    const fade = onContinue ? undefined : window.setTimeout(() => setLeaving(true), readMs);
+    const remove = onContinue ? undefined : window.setTimeout(() => setHidden(true), readMs + SPEECH_EXIT_MS);
     return () => { window.clearTimeout(voice); window.clearTimeout(fade); window.clearTimeout(remove); stopVoice?.(); };
-  }, [text, lastVoice, excited]);
+  }, [text, lastVoice, excited, onContinue]);
   if (hidden) return null;
-  return <SpeechBubble className="metatron-greeting" data-purchase={isReply || undefined} data-leaving={leaving || undefined} aria-label={text} aria-hidden={leaving || undefined}>
-    <span aria-hidden="true">{text.split(/(\s+)/).map((word, position) => /^\s+$/.test(word) ? word : <span key={position} className="metatron-word">
-      {Array.from(word, (letter, local) => <span key={local} className="metatron-letter" style={{ animationDelay: LETTER_START_MS + index++ * LETTER_STEP_MS + 'ms' }}>{letter}</span>)}
-    </span>)}</span>
+  return <SpeechBubble className="metatron-greeting" tail="right" data-purchase={isReply || undefined} data-speech-leaving={leaving || undefined} aria-label={text} aria-hidden={leaving || undefined}>
+    <TypedSpeechText text={text} accessible={false} />
+    {onContinue && <Button variant="menu" className="metatron-quest-continue" onClick={onContinue}>{actionLabel}</Button>}
   </SpeechBubble>;
 }
 
-export const MetatronShop = ({ onClose, onTestInventory }: { onClose: () => void; onTestInventory?: (items: ShopRingId[], visit: string, carry: CarryCard[]) => void }) => {
+export const MetatronShop = ({ onClose }: { onClose: () => void }) => {
   const lastVoice = useRef<MetatronVoice>(undefined);
   const lastLegendaryLine = useRef<string>(undefined);
   const [greeting] = useState(() => GREETINGS[Math.floor(Math.random() * GREETINGS.length)]);
+  const [entryQuest, setEntryQuest] = useState<AppleQuestStatus>();
+  const [questDialogue, setQuestDialogue] = useState<{ stage: AppleQuestStage; beat: 0 | 1 | 2 }>();
   const [line, setLine] = useState<number | null>(null);
   const [reaction, setReaction] = useState<{ serial: number; appleLine?: string; saleLine?: string }>({ serial: 0 });
   const [buying, setBuying] = useState(false);
@@ -175,7 +189,7 @@ export const MetatronShop = ({ onClose, onTestInventory }: { onClose: () => void
     return () => window.clearTimeout(timer);
   }, []);
   useEffect(() => {
-    if (buying || idleCount >= idleLore.length) return;
+    if (buying || questDialogue || idleCount >= idleLore.length) return;
     let timer: number | undefined;
     const schedule = () => {
       window.clearTimeout(timer);
@@ -195,7 +209,7 @@ export const MetatronShop = ({ onClose, onTestInventory }: { onClose: () => void
       document.removeEventListener('keydown', schedule);
       document.removeEventListener('visibilitychange', schedule);
     };
-  }, [buying, reaction.serial, idleCount, idleLore.length]);
+  }, [buying, questDialogue, reaction.serial, idleCount, idleLore.length]);
   function greetPurchase(purchase?: Pick<ShopOffer, 'slot' | 'rarity'>) {
     const legendaryRing = purchase?.slot === 'ring' && purchase.rarity === 'Legendary';
     setShowWait(false);
@@ -220,13 +234,34 @@ export const MetatronShop = ({ onClose, onTestInventory }: { onClose: () => void
       return { serial: previous.serial + 1, appleLine: lines[Math.floor(roll * lines.length)]! };
     });
   }
-  const speech = showWait ? idleLore[idleCount - 1] :
-    reaction.appleLine ?? reaction.saleLine ?? (line === null ? greeting : SALE_LINES[line]);
+  function previewQuest(stage?: AppleQuestStage) {
+    setQuestDialogue(stage ? { stage, beat: 0 } : undefined);
+    setShowWait(false);
+    setReaction(previous => ({ serial: previous.serial + 1 }));
+  }
+  function startQuestOffer(stage: AppleQuestStage) {
+    setEntryQuest(stage);
+    previewQuest(stage);
+  }
+  function advanceQuestDialogue() {
+    if (!questDialogue) return;
+    const { stage, beat } = questDialogue;
+    setQuestDialogue(beat === 2 ? undefined : { stage, beat: beat === 0 ? 1 : 2 });
+    setReaction(previous => ({ serial: previous.serial + 1, ...(beat === 2 && { saleLine: '' }) }));
+  }
+  function thankForQuest(stage: AppleQuestStage) {
+    setQuestDialogue(undefined);
+    setEntryQuest(stage === 'realm' ? 'completed' : 'first-completed');
+    setShowWait(false);
+    setReaction(previous => ({ serial: previous.serial + 1, appleLine: stage === 'realm' ? REALM_QUEST_COMPLETE : APPLE_QUEST_COMPLETE }));
+  }
+  const speech = questDialogue ? (questDialogue.beat === 0 ? QUEST_CALLOUT : QUEST_DIALOGUE[questDialogue.stage][questDialogue.beat === 1 ? 0 : 1]) : showWait ? idleLore[idleCount - 1] :
+    reaction.appleLine ?? reaction.saleLine ?? (line === null ? entryQuest === 'offered' ? APPLE_QUEST_LINE : entryQuest === 'realm' ? REALM_QUEST_LINE : entryQuest === 'first-completed' ? FIRST_QUEST_AFTER : entryQuest === 'completed' ? BOTH_QUESTS_AFTER : greeting : SALE_LINES[line]);
   return (
   <section
     role="dialog"
     aria-label="Shop"
-    className="absolute inset-0 z-40 isolate flex flex-col justify-between overflow-hidden bg-[#211826] p-3 animate-rise motion-reduce:animate-none sm:p-4"
+    className="metatron-shop absolute inset-0 z-40 isolate flex flex-col justify-between overflow-hidden bg-[#17121e] p-3 animate-rise motion-reduce:animate-none sm:p-4"
   >
     <div className="metatron-scene-layer">
       <div className="metatron-scene-frame">
@@ -245,20 +280,14 @@ export const MetatronShop = ({ onClose, onTestInventory }: { onClose: () => void
             ))}
           </div>
         </div>
-        {!buying && (greetingReady || reaction.serial > 0 || showWait) && <ShopSpeech key={showWait ? 'wait-' + idleCount : reaction.serial} isReply={reaction.serial > 0 || showWait} text={speech ?? ''} lastVoice={lastVoice} excited={!showWait && !!reaction.appleLine} />}
+        {!buying && !!speech && (greetingReady || reaction.serial > 0 || showWait) && <ShopSpeech key={showWait ? 'wait-' + idleCount : reaction.serial + ':' + (entryQuest ?? '')} isReply={reaction.serial > 0 || showWait} text={speech ?? ''} lastVoice={lastVoice} excited={!questDialogue && !showWait && !!reaction.appleLine} onContinue={questDialogue ? advanceQuestDialogue : undefined} actionLabel={questDialogue?.beat === 2 ? 'Confirm' : 'Continue'} />}
       </div>
     </div>
 
     <MenuBackButton onClick={onClose} disabled={buying} />
-    <header className="metatron-shop-heading w-fit self-end rounded-md bg-[#17111d]/90 px-3 py-2 text-right">
-      <h2 className="font-display text-sm font-black uppercase tracking-widest text-accent">
-        Shop
-      </h2>
-      <p className="text-xs text-ink">Metatron the Fallen Angel</p>
-    </header>
+    <ShopHeading name="Metatron the Fallen Angel" />
 
-    <RingCounter onSale={greetPurchase} onReroll={greetReroll} onBuyingChange={setBuying} {...(onTestInventory && { onTestInventory })} />
+    <RingCounter onSale={greetPurchase} onReroll={greetReroll} onBuyingChange={setBuying} onEntryQuest={setEntryQuest} onQuestComplete={thankForQuest} onQuestTest={previewQuest} onQuestOffered={startQuestOffer} />
   </section>
   );
 };
-

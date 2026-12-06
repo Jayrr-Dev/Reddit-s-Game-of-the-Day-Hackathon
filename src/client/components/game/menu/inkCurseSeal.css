@@ -1,0 +1,4 @@
+.curse-ink-seal {
+  display:block; position:relative; width:6rem; aspect-ratio:1; flex:none;
+  overflow:visible; filter:drop-shadow(0 0 .42rem var(--ink-seal-glow));
+}

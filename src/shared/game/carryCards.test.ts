@@ -1,17 +1,19 @@
 import test from 'node:test';
+import { canHoldCopies } from './jewelryCopies.ts';
 import assert from 'node:assert/strict';
-import { availableCarryCards, changeAlbum, grantAdminAlbumCards, isCarryCardId, isCarrySelection, isTestCarryCardId, seededAdminCarryCards, shopStockKey } from './carryCards.ts';
-import { appleAtVictory } from './gold.ts';
+import { IMBUE_PRICE, availableCarryCards, changeAlbum, grantAdminAlbumCards, isCarryCardId, isCarrySelection, isTestCarryCardId, seededAdminCarryCards, shopStockKey } from './carryCards.ts';
+import { itemAtVictory } from './gold.ts';
 import { PANDORA_DUPLICATE_GOLD } from './pandora.ts';
 import { replayForScoreAndUnlocks } from './replayForScore.ts';
 import { restoreLoggedRun, saveLoggedRun } from './runSave.ts';
 import { starterDeck } from './starters.ts';
 import { getCard, type CardId } from './cards.ts';
 import { startCombat } from './combat.ts';
-import { createRun, runReducer, greedCanTake, type RunState } from './run.ts';
+import { createRun, runReducer, greedCanTake, sinCurioGold, GREED_TOLL, greedOfferIndices, GREED_OFFER_SIZE, type RunState } from './run.ts';
 import { routeOptions } from './kingdom.ts';
+import { GREED_TOLL_CONQUEST_VERSION } from './conquestAreas.ts';
 import { rollOffers } from './rewards.ts';
-import { openedShopBoxes, quoteShopPurchase, recoverCardFromHell, readShopWallet, shopGoldBalance, shopOffers, selectCarryCards } from './ringShop.ts';
+import { cardShopPrice, openedShopBoxes, quoteShopPurchase, recoverCardFromHell, readShopWallet, shopGoldBalance, shopOffers, selectCarryCards } from './ringShop.ts';
 
 const day = '2026-11-27';
 const firstId = 'b4879658-3fed-485f-8039-600f1045a9f8';
@@ -88,7 +90,7 @@ void test('Artifacts appear in the run that receives them and never carry into t
 });
 
 void test('an Imbue destroys its own copy and the exact target keeps its gift in the next battle', () => {
-  const deck: CardId[] = ['keenEdge', 'arcaneBolt', 'arcaneBolt'];
+  const deck: CardId[] = ['keenEdge', 'manaDart', 'manaDart'];
   const base = createRun(day, undefined, 0, 0, [], undefined, 1);
   const plain = startCombat({ hp: 66, maxHp: 66, deck, heroIds: ['squire'], seed: 23, might: 1, copyImbues: {} });
   const targetCopy = 2;
@@ -103,7 +105,7 @@ void test('an Imbue destroys its own copy and the exact target keeps its gift in
   assert.equal(first.phase.combat.copies?.gifts[2]?.length, 1);
   const won = runReducer(first, { type: 'playCard', handIndex: first.phase.combat.copies!.hand.indexOf(targetCopy), targetUid });
   assert.equal(won.phase.kind, 'reward');
-  assert.deepEqual(won.deck, ['arcaneBolt', 'arcaneBolt']);
+  assert.deepEqual(won.deck, ['manaDart', 'manaDart']);
   assert.equal(won.deckImbues?.[0], undefined);
   assert.equal(won.deckImbues?.[1]?.length, 1);
   const second = runReducer(runReducer(won, { type: 'pickCard', offerIndex: null }), {type:'chooseStop',option:0});
@@ -127,6 +129,15 @@ void test('Greed takes the selected copy now, cannot take a brought card, and re
   assert.equal(recoverCardFromHell(banked, firstId, 'arcaneBolt'), undefined);
 });
 
+void test('Greed charges 100 run gold to hold a card in v78 runs and refuses when the player is short', () => {
+  const base = createRun(day, undefined, 0, 0, [], undefined, 1, 'arrowShot');
+  const state: RunState = { ...base, conquestVersion: GREED_TOLL_CONQUEST_VERSION, deck: ['arcaneBolt', 'darkCloak', 'arrowShot'] as CardId[], phase: { kind: 'greed-bargain' } };
+  assert.equal(runReducer({ ...state, storyCurioGold: GREED_TOLL - 1 }, { type: 'greedChoice', cardIndex: 0 }).deck.length, 3);
+  const paid = runReducer({ ...state, storyCurioGold: GREED_TOLL + 20 }, { type: 'greedChoice', cardIndex: 0 });
+  assert.equal(paid.promisedToGreed, 'arcaneBolt');
+  assert.equal(sinCurioGold(paid), 20);
+});
+
 void test('new markets reroll hourly and after a boss without admitting Imbues to regular drops', () => {
   const start = shopStockKey(new Date('2026-11-27T03:00:00Z'), 0);
   assert.equal(shopStockKey(new Date('2026-11-27T03:58:00Z'), 0), start);
@@ -139,10 +150,11 @@ void test('new markets reroll hourly and after a boss without admitting Imbues t
     const offer = shopOffers(stock, true).find(item => item.slot === 'card');
     if (!offer || offer.slot !== 'card') continue;
     kinds.add(getCard(offer.cardId).type);
-    const buy = quoteShopPurchase(200, readShopWallet(), offer, stock, 'entropy');
+    assert.equal(cardShopPrice(offer.rarity, IMBUE_PRICE, offer.cardId), offer.price);
+    const buy = quoteShopPurchase(500, readShopWallet(), offer, stock, 'entropy');
     if (buy.status !== 'buy') throw new Error('Expected shop card');
     const bought = readShopWallet(JSON.stringify(buy.next));
-    assert.equal(shopGoldBalance(200, bought), 200 - offer.price);
+    assert.equal(shopGoldBalance(500, bought), 500 - offer.price);
     assert.deepEqual(openedShopBoxes(stock, bought), []);
     assert.equal(selectCarryCards(bought, ['shop:' + stock])?.[0], offer.cardId);
   }
@@ -153,8 +165,8 @@ void test('new markets reroll hourly and after a boss without admitting Imbues t
   assert.ok(Array.from({ length: 90 }, (_, stop) => routeOptions(day, stop + 3, true))
     .some(options => options.some(option => option.kind === 'greed-bargain')));
   assert.equal(routeOptions(day, 5, true)[0]?.kind, 'champion');
-  assert.equal(appleAtVictory(firstId, 5, 'champion'), undefined);
-  assert.ok(Array.from({ length: 100 }, (_, stop) => appleAtVictory(firstId, stop, 'horde')).some(Boolean));
+  assert.equal(itemAtVictory(firstId, 5, 'champion'), undefined);
+  assert.ok(Array.from({ length: 100 }, (_, stop) => itemAtVictory(firstId, stop, 'horde')).some(Boolean));
 });
 
 void test('all four bag cards are reusable and survive starter selection, save restore, and score replay', () => {
@@ -171,7 +183,8 @@ void test('all four bag cards are reusable and survive starter selection, save r
   const restored = readShopWallet(JSON.stringify({ ...wallet, carry: { 'test:0': oldCard } }));
   assert.deepEqual(selectCarryCards(restored, ['test:0']), [oldCard.cardId]);
   assert.deepEqual(availableCarryCards(restored.carry), [{ id: oldCard.id, source: oldCard.source, cardId: oldCard.cardId }]);
-  const starter = starterDeck('Mage');
+  // Runs issued before Story Polish (conquest version 1 here) only accept the plain class starter.
+  const starter = starterDeck('Mage', false);
   const action = { type: 'starterDeck', name: 'Mage', cards: starter } as const;
   const base = createRun(day, undefined, 0, 0, [], undefined, 1, issued);
   const run = runReducer(base, action);
@@ -184,7 +197,7 @@ void test('all four bag cards are reusable and survive starter selection, save r
   assert.deepEqual(restoreLoggedRun(day, storage).run.deck, run.deck);
 });
 
-void test('a duplicate Pandora jewelry roll pays its rarity in Gold without adding another copy', () => {
+void test('a duplicate Pandora roll adds a copy of Common to Rare jewelry and pays Gold for Epic or Legendary', () => {
   const stock = shopStockKey(new Date('2026-11-27T03:00:00Z'), 0);
   const box = shopOffers(stock, true).find(offer => offer.slot === 'box');
   assert.ok(box);
@@ -197,14 +210,20 @@ void test('a duplicate Pandora jewelry roll pays its rarity in Gold without addi
     const wallet = { ...make, items: draw.next.items };
     const duplicate = quoteShopPurchase(1000, wallet, box, stock, String(i));
     if (duplicate.status !== 'buy' || !('reward' in duplicate)) throw new Error('Missing duplicate payout');
+    seen.add(rarity);
+    if (slot === 'amulet') seen.add('amulet');
+    if (canHoldCopies(draw.reward.id)) {
+      // Common, Uncommon and Rare pieces stack as numbered copies.
+      assert.equal(duplicate.reward.kind, 'jewelry');
+      assert.equal(duplicate.reward.kind === 'jewelry' && duplicate.reward.id, draw.reward.id + '#2');
+      continue;
+    }
     const amt = PANDORA_DUPLICATE_GOLD[rarity];
     assert.deepEqual(duplicate.reward, { kind: 'gold', change: amt, duplicateRarity: rarity });
     assert.deepEqual(duplicate.next.items, wallet.items);
     const restored = readShopWallet(JSON.stringify(duplicate.next));
     assert.equal(shopGoldBalance(1000, restored), shopGoldBalance(1000, wallet) - box.price + amt);
     assert.equal(quoteShopPurchase(1000, restored, box, stock, 'retry').status, 'owned');
-    seen.add(rarity);
-    if (slot === 'amulet') seen.add('amulet');
   }
   assert.deepEqual(seen, new Set([...Object.keys(PANDORA_DUPLICATE_GOLD), 'amulet']));
 });
@@ -242,4 +261,15 @@ void test('an admin shop purchase stays in the same test wallet and can be broug
   if (legacy.status !== 'buy') throw new Error('Expected legacy receipt');
   assert.ok(readShopWallet(JSON.stringify(legacy.next)).carry?.['shop:' + stock]);
   assert.equal(readShopWallet(JSON.stringify(legacy.next), true).carry?.[id]?.cardId, offer.cardId);
+});
+
+void test('Greed offers six takeable copies, the same six each time', () => {
+  const base = createRun(day, undefined, 0, 0, [], undefined, 1, 'arrowShot');
+  const deck = ['arcaneBolt', 'darkCloak', 'arrowShot', 'arcaneBolt', 'darkCloak', 'arcaneBolt', 'darkCloak', 'arcaneBolt', 'darkCloak'] as CardId[];
+  const state = { ...base, deck, phase: { kind: 'greed-bargain' } as const };
+  const offer = greedOfferIndices(state);
+  assert.equal(offer.length, GREED_OFFER_SIZE);
+  assert.ok(offer.every(index => greedCanTake(state, index)));
+  assert.deepEqual(greedOfferIndices(state), offer);
+  assert.equal(greedOfferIndices({ ...state, deck: deck.slice(0, 3) }).length, 2);
 });

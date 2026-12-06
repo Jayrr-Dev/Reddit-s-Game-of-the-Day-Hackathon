@@ -1,0 +1,65 @@
+.stash-dialog[open] {
+  --stash-card-base-width: 6.5rem;
+  --stash-card-base-height: 10rem;
+  --stash-card-readable-width: 5.6rem;
+  position: fixed; inset: 0; margin: auto; width: min(47rem, calc(100% - 1rem));
+  max-height: min(37rem, calc(100% - 1rem)); padding: 0; color: #f4e9d8;
+  background: linear-gradient(155deg,#291e21,#17131b);
+  border: 1px solid #8d6844; border-radius: .65rem; box-shadow: 0 1rem 4rem #07050bd9;
+  display: grid; grid-template-rows: auto minmax(0,1fr) auto; overflow: hidden;
+}
+.stash-dialog::backdrop { background: #08060bcc; }
+.stash-dialog-header, .stash-dialog-actions { display: flex; align-items: center; gap: .5rem; padding: .55rem .9rem; }
+.stash-dialog-header { justify-content: space-between; border-bottom: 1px solid #79604c66; }
+.stash-dialog-header h2 { margin: 0; color: white; font: 800 clamp(1.1rem,4vw,1.6rem)/1 var(--font-display); paint-order: stroke fill; -webkit-text-stroke: 2px #08060a; }
+.stash-close { min-width: 44px; min-height: 44px; display: grid; place-items: center; border: 0; background: none; cursor: pointer; }
+.stash-spread { display: grid; grid-template-columns: minmax(0,1.57fr) minmax(0,1fr); min-height: 0; gap: .65rem; padding: .6rem .9rem; }
+.stash-side { display: grid; grid-template-rows: auto minmax(0,1fr); min-height: 0; min-width: 0; padding: .5rem; border-radius: .45rem; }
+.stash-side--bag { background: radial-gradient(ellipse at top,#674536,#342025 70%); box-shadow: inset 0 0 0 1px #b2805569; }
+.stash-side--stone { background: linear-gradient(150deg,#434052,#252635 65%); box-shadow: inset 0 0 0 1px #a4a2bc60; }
+.stash-side-heading { display: flex; align-items: center; gap: .33rem; margin-bottom: .25rem; min-width: 0; }
+.stash-side-heading img { width: clamp(2rem,7vw,3.3rem); height: clamp(2rem,7vw,3.3rem); object-fit: contain; }
+.stash-side-heading h3 { font: 750 clamp(.9rem,3vw,1.2rem)/1 var(--font-display); margin: 0; }
+.stash-info {
+  width: 1.45rem; height: 1.65rem; flex: none; display: grid; place-items: center;
+  padding: 0; border: 0; background: none; color: #dfcca9; cursor: pointer;
+}
+.stash-info:hover { color: #fff4d6; }
+.stash-side-heading output { margin-inline-start: auto; font-size: .75rem; color: #edd5a9; font-variant-numeric: tabular-nums; }
+.stash-bag-cards, .stash-stone-slots { list-style: none; margin: 0; padding: .25rem; display: grid; gap: .4rem; min-height: 0; align-content: start; overflow-y: auto; overscroll-behavior: contain; }
+.stash-bag-cards, .stash-stone-slots {
+  grid-template-columns: repeat(auto-fill,minmax(min(100%, var(--stash-card-readable-width)), 1fr));
+  gap: .78rem; max-height: min(63dvh,24rem); padding: .66rem .53rem;
+  scrollbar-width: thin; scrollbar-color: #b69a7b transparent;
+}
+.stash-card {
+  position: relative; width: 100%; min-width: 0; aspect-ratio: 13 / 20; display: block;
+  -webkit-user-drag: element; user-select: none; cursor: grab; border: 0; border-radius: .47rem; background: none;
+}
+.stash-card:active { cursor: grabbing; }
+.stash-card:hover { box-shadow: 0 0 0 2px #ffe0a3; }
+.stash-card-face { display: block; container-type: inline-size; pointer-events: none; }
+.stash-card-face > .card-face { width: 100%; height: auto; aspect-ratio: 13 / 20; }
+@supports (zoom: calc(100px / 1px)) {
+  .stash-card-face > .card-face {
+    width: var(--stash-card-base-width); height: var(--stash-card-base-height);
+    zoom: calc(100cqw / var(--stash-card-base-width));
+  }
+}
+.stash-stone-slot { min-width: 0; aspect-ratio: 13 / 20; }
+.stash-stone-slot[data-empty] { border: 1px dashed #a49ab080; border-radius: .33rem; color: #bdb4c8; display: grid; place-items: center; background: #1b1c2b70; }
+.stash-stone-slot[data-empty] span { font-size: 1.2rem; }
+.stash-dialog-actions { justify-content: end; border-top: 1px solid #79604c66; }
+.stash-dialog :is(.stash-close,.stash-info,.stash-card,footer button):focus-visible { outline: 2px solid #ffdc93; outline-offset: 1px; }
+@media (max-width: 465px) {
+  .stash-spread { gap: .3rem; padding: .35rem .5rem; grid-template-columns: minmax(0,1.16fr) minmax(0,1fr); }
+  .stash-dialog-header, .stash-dialog-actions { padding-inline: .55rem; }
+  .stash-side { padding: .33rem; }
+  .stash-bag-cards,.stash-stone-slots { gap: .7rem; max-height: 60dvh; padding-inline: .45rem; justify-content: center; }
+}
+
+@media (max-width: 360px) {
+  .stash-side--stone .stash-side-heading { gap: .18rem; }
+  .stash-side--stone .stash-side-heading img { display: none; }
+  .stash-info { width: 1.25rem; }
+}

@@ -1,3 +1,4 @@
+import { tunedRegionFor } from './regionalEncounterBalance.ts';
 // ===================================================================
 // SANDBOX (TARGET DUMMIES)
 // A practice fight for testing cards, not part of the daily run: a
@@ -7,27 +8,30 @@
 // Pure functions like the rest of the engine; never scored or logged.
 // ===================================================================
 
+import { KEMOR_NAME, KEMOR_TITLE } from './kemor.ts';
 import { trainingTurnDamage } from './combatHistory.ts';
 import { ARCHANGEL_BOSSES, AREA_BOSSES, GRANDANGEL_BOSSES, LOCATION_BOSSES } from './conquestAreas.ts';
+import { REGIONAL_SCENARIOS } from './regionalScenarios.ts';
 import { CONQUEST_SCENARIOS } from './conquestScenarios.ts';
 import { activeRows, advanceHeroes, cellCountOf, isAnchored } from './battlefield.ts';
 import { characterBonuses, syncCharacterCombat, type CharacterState, type Equipment, type TraitNodes, type Traits } from './character.ts';
-import { createHeroUnit, drawCards, combatOutcome, endTurn, finishPlayerTurn, playCard, skipWait, startCombat, startPlayerTurn } from './combat.ts';
-import { CHAMPION_IDS, ELITE_IDS, getHero, GRUNT_IDS, HEROES, UNIT_TYPE_LABELS, UNIT_TYPES, unitTypeOf, type HeroId } from './heroes.ts';
+import { createHeroUnit, drawCards, combatOutcome, handCapacity, endTurn, passivesOf, playCard, skipWait, startCombat, startPlayerTurn } from './combat.ts';
+import { CHAMPION_IDS, ELITE_IDS, getHero, GRUNT_IDS, HEROES, UNIT_TYPE_LABELS, UNIT_TYPES, heroArchetypeOf, unitTypeOf, type HeroId } from './heroes.ts';
 import { move } from './movement.ts';
 import { nextInt, pickWeighted, type RngState } from './rng.ts';
 import { BATTLEFIELD_COLUMNS, BATTLEFIELD_ROWS, PLAYER_MAX_HP } from './rules.ts';
 import { describeHeroMoveList, PASSIVE_INFO, preferredPositionLabel } from './describe.ts';
-import { disarmTrap } from './fieldObjects.ts';
-import type { DisarmTrapAction, MoveAction, PlayCardAction, SkipWaitAction } from './run.ts';
-import type { CardId } from './cards.ts';
+import { activateGolemIntercept, disarmTrap } from './fieldObjects.ts';
+import type { DisarmTrapAction, GolemInterceptAction, MoveAction, PlayCardAction, SkipWaitAction } from './run.ts';
+import { isCardId, isCardInPlay, type CardId } from './cards.ts';
+import { addToHand } from './imbue.ts';
 import { isCustomDeckList, trainingDeckCards, type SandboxDeckId } from './sandboxDecks.ts';
 import type { SkillPick } from './skills.ts';
-import type { CombatState, HeroTier, HeroUnit, UnitType } from './types.ts';
+import type { CombatState, HeroRow, HeroTier, HeroUnit, UnitType } from './types.ts';
 
 // --- TYPES ---
 /** What the sandbox accepts: the combat inputs. */
-export type SandboxAction = PlayCardAction | SkipWaitAction | DisarmTrapAction | { type: 'endTurn' } | MoveAction;
+export type SandboxAction = PlayCardAction | SkipWaitAction | DisarmTrapAction | GolemInterceptAction | { type: 'endTurn' } | MoveAction;
 
 // --- CONSTANTS ---
 /** Practice uses the same base health and Vigor bonuses as a ranked run. */
@@ -63,6 +67,10 @@ export type SandboxScenario = {
    * in), to show a set formation from the first turn.
    */
   startsInPlace?: boolean;
+  adminOnly?: true;
+  /** Explicit region for curated scenario lineups. */
+  region?: number;
+  dummyPractice?: DummyPractice;
   /**
    * The hero the scenario is about, when it isn't the first in heroIds
    * (e.g. Angel Mage stands behind its escorts). Sets its unit type group.
@@ -77,12 +85,37 @@ export type ScenarioGroup = {
   scenarios: readonly SandboxScenario[];
 };
 
-/**
- * Each preset must fit the battlefield; the sandbox tests check that
- * every hero has a spot.
- * Add a scenario by adding an entry here.
- */
+export type DummyPractice = { layout: 'column' | 'field' | HeroRow; hp: 10 | 1000 };
+
+const DUMMY_LAYOUTS = [
+  { id: 'dummyColumn', layout: 'column', label: 'Line', note: 'One dummy per row in the center column.' },
+  { id: 'dummyField', layout: 'field', label: 'Full Field', note: 'One dummy on every tile.' },
+  { id: 'dummyBack', layout: 'horizon', label: 'Backline', note: 'One dummy in the back row.' },
+  { id: 'dummyMid', layout: 'back', label: 'Midline', note: 'One dummy in the middle row.' },
+  { id: 'dummyFront', layout: 'front', label: 'Frontline', note: 'One dummy in the front row.' },
+] as const;
+
+/** Pair each layout with each practice health total. */
+function dummyScenarios(): SandboxScenario[] {
+  return ([1000, 10] as const).flatMap(hp => DUMMY_LAYOUTS.map(({ id, layout, label, note }): SandboxScenario => ({
+    id: hp === 1000 ? id : id + '10',
+    name: 'Punching Dummies: ' + label + ' (' + hp.toLocaleString('en-US') + ' HP)',
+    adminOnly: true, startsInPlace: true, dummyPractice: { hp, layout },
+    blurb: note + ' Stays put. Melee for 1 when in reach.',
+    get heroIds() {
+      const size = layout === 'column' ? activeRows().length : layout === 'field' ? activeRows().length * BATTLEFIELD_COLUMNS : 1;
+      return Array.from({ length: size }, (): HeroId => 'punchingDummy');
+    },
+  })));
+}
+
+/** Presets listed in Illusion Training. Every hero in a lineup must fit the battlefield. */
 export const SANDBOX_SCENARIOS: readonly SandboxScenario[] = [
+  ...dummyScenarios(),
+  { id: 'kemor', name: KEMOR_NAME + ' · ' + KEMOR_TITLE,
+    blurb: 'A winged duelist who takes flight before crashing back down.',
+    heroIds: ['kemor'], startsInPlace: true },
+  ...REGIONAL_SCENARIOS,
   {
     id: 'squireArmy',
     name: 'Squire Army',
@@ -231,7 +264,7 @@ export const SANDBOX_SCENARIOS: readonly SandboxScenario[] = [
   },
   {
     id: 'holyKing',
-    name: 'Holy King',
+    name: 'Holy King Arturus',
     blurb: 'A solo boss who alternates Protection, forced movement, and sword attacks.',
     heroIds: ['holyKing'],
     startsInPlace: true,
@@ -358,7 +391,7 @@ export const scenarioTier = (scenario: SandboxScenario): HeroTier => {
 
 /**
  * Scenarios split into unit type sections (Angels, Dragons, Beasts,
- * Humans, Demi-humans, Seven Sins), keeping list order inside each and dropping empty sections.
+ * Humans, Demi-humans, Demons, Seven Sins), keeping list order inside each and dropping empty sections.
  */
 export const groupScenariosByUnitType = (
   scenarios: readonly SandboxScenario[] = SANDBOX_SCENARIOS
@@ -453,9 +486,9 @@ export const groupUnitsByUnitType = (heroIds: readonly HeroId[] = ALL_HERO_IDS):
  * It starts in its home line, like the scenarios do; the blurb names
  * that line so the Units tab shows where each unit prefers to fight.
  */
-export const soloUnitSummary = (heroId: HeroId, might?: number) => {
+export const soloUnitSummary = (heroId: HeroId, might?: number, region?: number) => {
   const hp = might === undefined ? getHero(heroId).maxHp : createHeroUnit(heroId, 0, might).maxHp;
-  return unitRankLabel(heroId) + ' · ' + hp + ' HP · ' + preferredPositionLabel(heroId);
+  return unitRankLabel(heroId) + ' · ' + hp + ' HP · ' + preferredPositionLabel(heroId, region);
 };
 
 export const soloUnitScenario = (heroId: HeroId): SandboxScenario => {
@@ -463,6 +496,7 @@ export const soloUnitScenario = (heroId: HeroId): SandboxScenario => {
   return {
     id: 'unit:' + heroId,
     name: hero.name,
+    ...(hero.trainingOnly && { adminOnly: true as const }),
     blurb: soloUnitSummary(heroId),
     heroIds: [heroId],
     startsInPlace: true,
@@ -480,22 +514,28 @@ const columnsLabel = (size: number): string => size + (size === 1 ? ' column' : 
  * the hero catalog: rank, kind, HP, line, width, speed, armor (when it
  * has any) and one row per built-in trait.
  */
-export const describeUnitStats = (heroId: HeroId, might?: number): UnitStat[] => {
+export const describeUnitStats = (heroId: HeroId, might?: number, region?: number): UnitStat[] => {
   const hero = getHero(heroId);
-  const traits = (hero.passives ?? []).map((passive) => ({
+  const traits = (hero.archetype === 'sniper' ? passivesOf({ heroId, trainingSniper: true }) : hero.passives ?? []).map((passive) => ({
     label: 'Trait',
     value: PASSIVE_INFO[passive].label,
     info: PASSIVE_INFO[passive].description,
   }));
   return [
     { label: 'Rank', value: unitRankLabel(heroId) },
+    ...(heroArchetypeOf(heroId) === 'sniper' ? [{ label: 'Archetype', value: 'Sniper', info: 'Prefers the Backline and fires with Longrange.' }] : []),
     { label: 'Unit type', value: UNIT_TYPE_LABELS[unitTypeOf(heroId)] },
-    { label: 'HP', value: String(might === undefined ? hero.maxHp : createHeroUnit(heroId, 0, might).maxHp) },
-    { label: 'Preferred line', value: preferredPositionLabel(heroId) },
+    { label: 'HP', value: String(might === undefined && tunedRegionFor(region) === undefined
+      ? hero.maxHp : createHeroUnit(heroId, 0, might ?? 1, false, false, false, false, tunedRegionFor(region)).maxHp) },
+    {
+      label: 'Preferred line', value: preferredPositionLabel(heroId, region),
+      ...(preferredPositionLabel(heroId, region) === 'Midline / Backline' &&
+        { info: 'Equal chance to favor either line when entering the fight.' }),
+    },
     { label: 'Size', value: columnsLabel(hero.size) },
     { label: 'Speed', value: String(hero.speed), info: 'Higher acts **earlier** on the heroes\' turn' },
     ...(hero.armor ? [{ label: 'Armor', value: String(hero.armor) }] : []),
-    { label: 'Moves', value: String(might === undefined ? hero.moves.length + (hero.secondPhase?.moves.length ?? 0) : describeHeroMoveList(heroId, might).length) },
+    { label: 'Moves', value: String(describeHeroMoveList(heroId, might, region).length) },
     ...traits,
   ];
 };
@@ -544,10 +584,14 @@ const sandboxSetup = (
   skillPicks?: readonly SkillPick[]
 ) => {
   if (typeof deckId !== 'string' && !isCustomDeckList(deckId)) throw new RangeError('Invalid custom training deck');
-  const maxHp = characterBonuses(traits, equipment, traitNodes).maxHp;
+  const maxHp = characterBonuses(traits, equipment, traitNodes, false, false, false, 0, false, false, false, true).maxHp;
   return {
     hp: maxHp,
     maxHp,
+    balancedTraitBoard: true,
+    arcaneCharge: true,
+    edgeArms: true,
+    specificArms: true,
     ...(traits && { traits }),
     ...(equipment && { equipment }),
     ...(traitNodes && { traitNodes }),
@@ -556,6 +600,9 @@ const sandboxSetup = (
     heroIds,
     might: 1,
     seed,
+    trainingSniper: true,
+    boltReloads: true,
+    mountedTactics: true as const,
   };
 };
 
@@ -593,6 +640,8 @@ const applyAction = (state: CombatState, action: SandboxAction) => {
         action.targetUids,
         action.imbueIndex
       );
+    case 'golemIntercept':
+      return activateGolemIntercept(state, action.uid);
     case 'disarmTrap':
       return disarmTrap(state, action.uid);
     case 'skipWait':
@@ -634,15 +683,33 @@ export const createSandboxWith = (
   traitNodes?: TraitNodes,
   skillPicks?: readonly SkillPick[],
   storyMight?: number,
+  dummyPractice?: DummyPractice,
+  regionalMoveRegion?: number,
 ): CombatState => {
+  const tuning = tunedRegionFor(regionalMoveRegion);
   const fresh = startCombat({ ...sandboxSetup(heroIds, seed, deckId, traits, equipment, traitNodes, skillPicks),
     ...(storyMight !== undefined && { might: storyMight, campaignRules: true }),
+    ...(regionalMoveRegion !== undefined && { regionalMoveRegion }),
+    ...(tuning !== undefined && { tunedRegion: tuning }),
   });
-  const placed = startsInPlace
-    ? { ...fresh, heroes: walkHome(fresh.heroes) }
-    : fresh;
+  const isDummyLineup = heroIds.length > 0 && heroIds.every(id => id === 'punchingDummy');
+  const placed = isDummyLineup ? { ...fresh, heroes: seatPunchingDummies(fresh.heroes, dummyPractice), waveArrival: false }
+    : startsInPlace ? { ...fresh, heroes: walkHome(fresh.heroes) } : fresh;
   return placed;
 };
+
+/** Seat dummies in the chosen layout and use their exact playtest HP. */
+function seatPunchingDummies(heroes: HeroUnit[], practice?: DummyPractice): HeroUnit[] {
+  const rows = activeRows();
+  const layout = practice?.layout ?? (heroes.length <= 1 ? 'front' : heroes.length > rows.length ? 'field' : 'column');
+  const spread = layout === 'field' || layout === 'column';
+  const width = layout === 'field' ? BATTLEFIELD_COLUMNS : 1;
+  return heroes.map((unit, index) => ({ ...unit,
+    row: spread ? rows[Math.floor(index / width)] ?? unit.row : rows.includes(layout) ? layout : rows.at(-1) ?? 'front',
+    col: layout === 'field' ? index % width : Math.floor(BATTLEFIELD_COLUMNS / 2),
+    hp: practice?.hp ?? unit.hp, maxHp: practice?.hp ?? unit.maxHp,
+  }));
+}
 
 /**
  * Every hero walks in until no one can step nearer home (one step per
@@ -667,10 +734,23 @@ export const stepSandbox = (
   const isCleared = combatOutcome(acted) === 'won';
   // Every uid so far (summons included) is below nextUid.
   if (!isCleared || !canRollDummies(allowed)) return { combat: acted, victory: isCleared };
-  // A status kill during the heroes' turn has already closed the player's turn.
-  const finished = action.type === 'endTurn' ? acted : finishPlayerTurn(acted);
-  return { combat: startPlayerTurn(nextHorde(finished, finished.nextUid - 1, allowed)), victory: true, cleared: acted };
+  const horde = nextHorde(acted, acted.nextUid - 1, allowed);
+  // A clear on the player's turn continues in-place: keep the hand, energy and Rampage Momentum.
+  // A clear during End Turn still opens the next player turn normally.
+  return { combat: action.type === 'endTurn' ? startPlayerTurn(horde) : horde, victory: true, cleared: acted };
 };
+
+/** Add a temporary copy without changing the saved deck or firing on-draw effects. */
+export function grantTrainingCard(combat: CombatState, card: CardId, admin: boolean, sequence: number): CombatState {
+  if (!admin || !isCardId(card) || !isCardInPlay(card) || combatOutcome(combat) !== 'ongoing' ||
+      combat.hand.length >= handCapacity(combat.player)) return combat;
+  // Real copies use nonnegative deck indexes. Temporary copies get their own IDs.
+  const next = combat.copies ? addToHand(combat, card, -1 - sequence) : {
+    ...combat, hand: [...combat.hand, card],
+    handImbues: [...combat.hand.map((_, i) => combat.handImbues[i] ?? []), []],
+  };
+  return combat.handFatigue ? { ...next, handFatigue: [...combat.hand.map((_, i) => combat.handFatigue?.[i] ?? 0), 0] } : next;
+}
 
 /** Toggle local training immunity without changing the player's current HP. */
 export const setTrainingImmortal = (combat: CombatState, enabled: boolean): CombatState => {

@@ -28,6 +28,26 @@ const store = () => {
     key: (i: number) => [...data.keys()][i] ?? null,
   };
 };
+void test('old Vigor logs move hybrid purchases onto the two real paths without losing points', () => {
+  const { left, right } = traitNodeArms('vigor');
+  const trait = 'vigor' as const;
+  const node = (id: number): RunAction => ({ type: 'setTraitNode', trait, node: id, owned: true });
+  const actions = [node(1), node(left[21]!), node(right[21]!), { type: 'saveTraits' } as const];
+  for (const profile of [undefined, { id: 'vigor-migration', wins: 0 }]) {
+    const storage = store();
+    storage.setItem('villain-arc:run:vigor-migration', JSON.stringify({
+      attempt: 0, initialRings: { bossWins: 0, rareSlots: [] }, traitRuleVersion: 5, actions, profile,
+    }));
+    const migrated = restoreLoggedRun('vigor-migration', storage);
+    const selected = [1, left[0]!, right[0]!].sort((a, b) => a - b);
+    assert.equal(migrated.run.character.traits.vigor, 3);
+    assert.deepEqual(traitNodeIds(migrated.run.character.traits, migrated.run.character.traitNodes, trait), selected);
+    assert.deepEqual(migrated.run.character.savedTraitNodes?.vigor, selected);
+    saveLoggedRun(migrated, storage);
+    assert.deepEqual(restoreLoggedRun('vigor-migration', storage), migrated);
+  }
+});
+
 const earn = (
   state: LoggedRun,
   bossWins: number,

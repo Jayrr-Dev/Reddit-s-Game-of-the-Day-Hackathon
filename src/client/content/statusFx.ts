@@ -80,6 +80,7 @@ export const STATUS_FX: Record<FxKind, FxSpec> = {
   /** A miss (Out of Range): nothing lands, so nothing is drawn. */
   miss: { layers: [], hasGlow: false },
   dodge: { layers: [], hasGlow: false },
+  hpPayment: { layers: [], hasGlow: false }, // Drawn only at the HP readout.
   heal: {
     layers: [{ shape: 'plus', motion: 'rise', count: 4, size: 16 }],
     hasGlow: true,
@@ -146,6 +147,14 @@ export const STATUS_FX: Record<FxKind, FxSpec> = {
     layers: [{ shape: 'icon', motion: 'flash', count: 1, size: 42 }],
     hasGlow: true,
   },
+  /** Empower: its buff arrow flashes upward. */
+  empower: {
+    layers: [
+      { shape: 'icon', motion: 'flash', count: 1, size: 44 },
+      { shape: 'chevron', motion: 'rise', count: 2, size: 16 },
+    ],
+    hasGlow: true,
+  },
   /** Instinct (dodge): the dodging figure flashes, chevrons rise. */
   instinct: {
     layers: [
@@ -174,8 +183,8 @@ export const STATUS_FX: Record<FxKind, FxSpec> = {
     layers: [{ shape: 'seal', motion: 'flash', count: 1, size: 72 }],
     hasGlow: true,
   },
-  sear: {
-    layers: [{ shape: 'spark', motion: 'burst', count: 6, size: 8 }],
+  retaliate: {
+    layers: [{ shape: 'seal', motion: 'flash', count: 1, size: 72 }, { shape: 'spark', motion: 'burst', count: 4, size: 8 }],
     hasGlow: true,
   },
   thorns: {
@@ -256,7 +265,7 @@ export const STATUS_FX: Record<FxKind, FxSpec> = {
     hasGlow: true,
   },
   /**
-   * Shock discharging (on the next attack): the bolt flashes, lightning lashes
+   * Shock discharging (when it bursts): the bolt flashes, lightning lashes
    * across the body and sparks fly off.
    */
   shockBurst: {

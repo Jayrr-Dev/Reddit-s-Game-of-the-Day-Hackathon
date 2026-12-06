@@ -1,40 +1,25 @@
 import { useState } from 'react';
-import { MAX_CARRY_CARDS, type CarryCard } from '../../../../shared/game/carryCards';
+import { type CarryCard } from '../../../../shared/game/carryCards';
 import { getCard } from '../../../../shared/game/cards';
-import { apiClient } from '../../../lib/apiClient';
-import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { ModalDialog } from '../../ui/ModalDialog';
 import { Button } from '../../ui/Button';
-import { Glyph } from '../../ui/Glyph';
+import { IconButton } from '../../ui/IconButton';
 import { CardView } from '../CardView';
 import './album.css';
 
-/** Lists the whole permanent card collection, including former archive cards. */
-export function AlbumPanel({ cards, onChange }: {
-  cards: readonly CarryCard[];
-  onChange: (cards: CarryCard[]) => void;
-}) {
-  const [selectedId, setSelectedId] = useState<string>();
-  const [trashing, setTrashing] = useState<CarryCard>();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const [infoOpen, setInfoOpen] = useState(false);
-  const selected = cards.find(card => card.id === selectedId);
+/** Cards per Album page: two rows of three on phones, one row of six when wide. */
+const ALBUM_PAGE_SIZE = 6;
+const PAGE_ARROW_CLASS = 'size-8 disabled:cursor-default disabled:opacity-35';
 
-  const trash = async (id: string) => {
-    setBusy(true);
-    setError('');
-    try {
-      const result = await apiClient.updateAlbum({ type: 'trash', id });
-      onChange(result.carryCards);
-      setSelectedId(undefined);
-    } catch {
-      setError('The Album could not be updated. Try again.');
-    } finally {
-      setBusy(false);
-      setTrashing(undefined);
-    }
-  };
+/** Lists the whole permanent card collection, including former archive cards. */
+export function AlbumPanel({ cards }: { cards: readonly CarryCard[] }) {
+  const [selectedId, setSelectedId] = useState<string>();
+  const [infoOpen, setInfoOpen] = useState(false);
+  const [page, setPage] = useState(0);
+  const pageCount = Math.max(1, Math.ceil(cards.length / ALBUM_PAGE_SIZE));
+  const shownPage = Math.min(page, pageCount - 1);
+  const pageCards = cards.slice(shownPage * ALBUM_PAGE_SIZE, (shownPage + 1) * ALBUM_PAGE_SIZE);
+  const selected = cards.find(card => card.id === selectedId);
 
   return <section className="cs-paper album-panel" aria-label="Card Album">
     <div className="album-heading">
@@ -44,26 +29,24 @@ export function AlbumPanel({ cards, onChange }: {
     </div>
     <div className="cs-compartment">
       <div className="album-slots">
-        {cards.map(card => <div key={card.id} className="album-slot" data-selected={selected?.id === card.id || undefined}>
+        {pageCards.map(card => <div key={card.id} className="album-slot" data-selected={selected?.id === card.id || undefined}>
           <CardView cardId={card.cardId} label={getCard(card.cardId).name}
             selected={selected?.id === card.id} onClick={() => setSelectedId(previous => previous === card.id ? undefined : card.id)} />
         </div>)}
       </div>
+      {pageCount > 1 && <nav className="album-pagination" aria-label="Album pages">
+        <IconButton icon="back" label="Previous page" className={PAGE_ARROW_CLASS}
+          disabled={shownPage === 0} onClick={() => setPage(shownPage - 1)} />
+        <span className="album-page-count" aria-live="polite">{shownPage + 1} / {pageCount}</span>
+        {/* The back glyph turned around reads as "next". */}
+        <IconButton icon="back" label="Next page" className={PAGE_ARROW_CLASS + ' [&_svg]:rotate-180'}
+          disabled={shownPage === pageCount - 1} onClick={() => setPage(shownPage + 1)} />
+      </nav>}
       {cards.length === 0 && <p className="album-empty">No cards in your Album yet.</p>}
-      {cards.length > 0 && <footer className="album-actions">
-        <button type="button" disabled={!selected || busy} onClick={() => setTrashing(selected)}>
-          <Glyph name="trash" /> Trash card
-        </button>
-      </footer>}
-      {error && <p role="alert">{error}</p>}
     </div>
-    {trashing && <ConfirmDialog title={'Trash ' + getCard(trashing.cardId).name + '?'} confirmLabel="Trash" cancelLabel="Keep"
-      onConfirm={() => { if (!busy) void trash(trashing.id); }} onCancel={() => { if (!busy) setTrashing(undefined); }}>
-      This permanently removes the card from your Album.
-    </ConfirmDialog>}
     {infoOpen && <ModalDialog title="Card Album" onDismiss={() => setInfoOpen(false)}
       actions={<Button variant="menu" className="col-span-2" onClick={() => setInfoOpen(false)}>Done</Button>}>
-      <p>Keep as many cards as you like. Before starting Story Mode, use Bring a Card to pack up to {MAX_CARRY_CARDS} copies for the run. Originals stay in your Album unless you trash them.</p>
+      <p>Keep up to two copies of each card, or one if it has Unique. Use Bring a Card to pack cards for Story Mode. Your Bag determines how many you can bring. A packed Utility is spent when used. If a packed card is permanently Destroyed, that exact copy is removed from your Album. Discarding a card or removing it for one fight does not affect the Album.</p>
     </ModalDialog>}
   </section>;
 }

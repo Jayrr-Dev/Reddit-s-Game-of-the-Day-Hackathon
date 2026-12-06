@@ -1,0 +1,5 @@
+.sin-curse-seal { width: 1.85rem; }
+.sin-artifact .sin-curse-seal, .atlas-artifacts .sin-curse-seal { width: 2rem; }
+.hell-gift-preview-item .sin-curse-seal { width: clamp(3.75rem, 16svh, 6rem); }
+.artifact-library-grid .sin-curse-seal { width: 4.65rem; max-width: 100%; }
+:is(.artifact-library-inspection, .atlas-artifact-inspection) .sin-curse-seal { width: min(9rem, 29svh); }

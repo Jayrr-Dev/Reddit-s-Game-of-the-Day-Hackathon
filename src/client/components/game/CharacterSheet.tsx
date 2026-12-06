@@ -1,5 +1,5 @@
 // --- CHARACTER SHEET ---
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { playSound } from '../../lib/gameAudio';
 import { useNewItems } from '../../hooks/useNewItems';
 import { useEquipSounds } from '../../hooks/useEquipSounds';
@@ -11,6 +11,7 @@ import {
   TRAIT_LABELS,
   traitPointsAvailable,
   TRAIT_CAP,
+  armSplitOf,
   xpToNextLevel,
   type CharacterState,
   type EquipmentSlot,
@@ -18,19 +19,22 @@ import {
 } from '../../../shared/game/character';
 import { Glyph, type GlyphName } from '../ui/Glyph';
 import { IconButton } from '../ui/IconButton';
+import { ItemInfoPopover } from '../ui/ItemInfoPopover';
 import { Tooltip } from '../ui/Tooltip';
-import { skillPointsLeft, type SkillPick } from '../../../shared/game/skills';
+import { arcaneFocusPercentOf, skillPointsLeft, type SkillPick } from '../../../shared/game/skills';
 import { SkillTree } from './SkillTree';
 import { TraitSpiral } from './TraitSpiral';
 import { TutorialSpotlight } from './combat/TutorialSpotlight';
-import { ItemEffect, JewelryIcon } from './jewelry';
-import { itemBonusSummary, itemFlavor, itemInk } from './jewelryCopy';
+import { JewelryIcon } from './jewelry';
+import { JewelryInfo } from './JewelryInfo';
+import { itemBonusSummary, itemInk } from './jewelryCopy';
 import { RespecDialog, type RespecItem } from './RespecDialog';
 import './characterSheet.css';
 
 // --- TYPES AND PRESENTATION ---
-export type SheetVitals = { hp: number; maxHp: number; guard?: number; energy?: number };
+export type SheetVitals = { hp: number; maxHp: number; guard?: number; energy?: number; maxEnergy?: number };
 type SheetProps = {
+  initialPage?: 'deck' | 'profile' | 'traits' | undefined;
   levelGuide?: "spend" | "close" | undefined;
   onSkill: (pick: SkillPick, rankUp?: boolean) => void;
   character: CharacterState;
@@ -43,21 +47,25 @@ type SheetProps = {
   onClose: () => void;
   /** When given, a Profile tab comes first and the sheet opens on it. */
   profile?: ReactNode;
+  /** When given, a dedicated Deck tab follows Profile. */
+  deck?: ReactNode;
   /** When given with a profile, an Inventory tab follows the Profile tab. */
   inventory?: ReactNode;
   album?: ReactNode;
   /** When given, Respec asks first and shows the item it spends. */
   respecItem?: RespecItem | undefined;
+  skillRespec?: Parameters<typeof SkillTree>[0]['skillRespec'];
+  allowFreeSkillRefund?: boolean | undefined;
 };
-type SheetPage = 'profile' | 'inventory' | 'album' | 'traits' | 'equipment' | 'skills';
-/** The tab order. Profile and Inventory show only when the sheet is given them. */
+type SheetPage = 'profile' | 'deck' | 'inventory' | 'traits' | 'equipment' | 'skills';
+/** Optional panes are shown only when the sheet receives their content. */
 const SHEET_TABS: ReadonlyArray<{ page: SheetPage; label: string }> = [
+  { page: 'deck', label: 'Deck' },
   { page: 'profile', label: 'Profile' },
   { page: 'skills', label: 'Skill tree' },
   { page: 'traits', label: 'Traits' },
   { page: 'equipment', label: 'Equipment' },
   { page: 'inventory', label: 'Inventory' },
-  { page: 'album', label: 'Album' },
 ];
 type Stat = keyof ReturnType<typeof characterBonuses>;
 const TRAIT_ICONS: Record<TraitId, GlyphName> = {
@@ -73,39 +81,59 @@ const STATS: ReadonlyArray<{ key: Stat; label: string; percent?: boolean }> = [
   { key: 'shieldPercent', label: 'Shield bonus', percent: true },
   { key: 'healingPercent', label: 'Healing bonus', percent: true },
   { key: 'shieldFlat', label: 'Flat shield' },
-  { key: 'meleePercent', label: 'Melee bonus', percent: true },
-  { key: 'meleeFlat', label: 'Flat melee damage' },
+  { key: 'meleePercent', label: 'Melee Damage', percent: true },
+  { key: 'meleeFlat', label: 'Flat Melee Damage' },
+  { key: 'bluntFlat', label: 'Flat blunt damage' },
+  { key: 'bluntPercent', label: 'Blunt damage', percent: true },
+  { key: 'sharpFlat', label: 'Flat sharp damage' },
+  { key: 'sharpPercent', label: 'Sharp damage', percent: true },
   { key: 'rangePercent', label: 'Ranged bonus', percent: true },
   { key: 'rangeFlat', label: 'Flat ranged damage' },
+  { key: 'arrowFlat', label: 'Flat arrow damage' },
+  { key: 'arrowPercent', label: 'Arrow damage', percent: true },
+  { key: 'boltFlat', label: 'Flat bolt damage' },
+  { key: 'boltPercent', label: 'Bolt damage', percent: true },
   { key: 'accuracyPercent', label: 'Accuracy bonus', percent: true },
   { key: 'magicPercent', label: 'Magic bonus', percent: true },
   { key: 'magicFlat', label: 'Flat magic damage' },
+  { key: 'elementalPercent', label: 'Elemental damage', percent: true },
   { key: 'afflictionDamagePercent', label: 'Affliction damage', percent: true },
   { key: 'afflictionFlat', label: 'Affliction stacks' },
+  { key: 'statusFlat', label: 'Status stacks' },
+  { key: 'statusDamagePercent', label: 'Status damage', percent: true },
+  { key: 'curseFlat', label: 'Curse stacks' },
+  { key: 'curseDamagePercent', label: 'Hex damage', percent: true },
+  { key: 'cursePotencyPercent', label: 'Curse potency', percent: true },
   { key: 'startingEnergy', label: 'Starting energy' },
   { key: 'retainEnergy', label: 'Retained energy' },
+  { key: 'cardsPerTurn', label: 'Cards per turn' },
+  { key: 'handSize', label: 'Max hand size' },
   { key: 'maxEnergy', label: 'Max energy' },
 ];
 
-function PlayerStats({ character, vitals, previewRef, onRespec, respecItem }: Pick<SheetProps, 'character' | 'vitals' | 'onRespec' | 'respecItem'> & {
-  previewRef: (element: HTMLDivElement | null) => void;
-}) {
-  const stats = characterBonuses(character.traits, character.equipment, character.traitNodes, character.legacyVigor);
+function PlayerStats({ character, vitals, onRespec, respecItem }: Pick<SheetProps, 'character' | 'vitals' | 'onRespec' | 'respecItem'>) {
+  const stats = characterBonuses(character.traits, character.equipment, character.traitNodes, character.legacyVigor, character.legacyTraitLayout, false, 0, false, character.legacyRetainNodes, character.legacyEnduranceDraw, character.balancedTraitBoard, character.arcaneCharge, armSplitOf(character));
   const [isAskingRespec, setIsAskingRespec] = useState(false);
   /** Refunds every trait point with the paper sound. */
   const respec = () => { playSound('respec', 1, .72); onRespec?.(); };
   const flatAndPercent = (flat: number, percent: number) => '+' + flat + ' / +' + percent + '%';
-  const rows: { label: string; description: string; ink: string; icon: GlyphName; value: string }[] = [
+  const groups = ['Melee', 'Magic', 'Range', 'Curses', 'Status Effects', 'Defense', 'Utility'] as const;
+  const rows: { label: string; description: string; ink: string; icon: GlyphName; value: string; group?: typeof groups[number] }[] = [
     { label: vitals ? 'HP' : 'Max HP', description: vitals ? 'Your current health and its maximum. At 0 HP the run ends.' : 'The most health you can have. At 0 HP the run ends.', icon: 'heart', ink: 'hp', value: vitals ? vitals.hp + ' / ' + vitals.maxHp : String(stats.maxHp) },
     { label: 'Healing bonus', description: 'Extra healing from every heal.', icon: 'heartbeat', ink: 'heal', value: '+' + stats.healingPercent + '%' },
     { label: 'Shield bonus', description: 'Extra **Guard** from shield cards: a flat amount, then a percent.', icon: 'shield', ink: 'guard', value: flatAndPercent(stats.shieldFlat, stats.shieldPercent) },
-    { label: 'Melee', description: 'Extra **Melee** damage: a flat amount, then a percent.', icon: 'sword', ink: 'melee', value: flatAndPercent(stats.meleeFlat, stats.meleePercent) },
-    { label: 'Ranged', description: 'Extra **Ranged** damage: a flat amount, then a percent.', icon: 'bow', ink: 'range', value: flatAndPercent(stats.rangeFlat, stats.rangePercent) },
-    { label: 'Magic', description: 'Extra **Magic** damage: a flat amount, then a percent.', icon: 'swirl', ink: 'magic', value: flatAndPercent(stats.magicFlat, stats.magicPercent) },
+    { label: 'Blunt melee damage', description: 'Boosts only Blunt melee hits from hammers, clubs and similar strikes.', icon: 'battleAxe', ink: 'melee', value: flatAndPercent(stats.meleeFlat + stats.bluntFlat, stats.meleePercent + stats.bluntPercent) },
+    { label: 'Sharp melee damage', description: 'Boosts only Sharp melee hits from blades and similar strikes.', icon: 'sword', ink: 'melee', value: flatAndPercent(stats.meleeFlat + stats.sharpFlat, stats.meleePercent + stats.sharpPercent) },
+    { label: 'Arrow damage', description: 'Boosts arrow attacks.', icon: 'bow', ink: 'range', value: flatAndPercent(stats.rangeFlat + stats.arrowFlat, stats.rangePercent + stats.arrowPercent) },
+    { label: 'Bolt damage', description: 'Boosts bolt attacks, including crossbows, muskets and cannons.', icon: 'targeting', ink: 'range', value: flatAndPercent(stats.rangeFlat + stats.boltFlat, stats.rangePercent + stats.boltPercent) },
+    { label: 'Magic damage', description: character.balancedTraitBoard ? 'Boosts Magic hits, including elemental spells.' : 'Boosts non-elemental Magic hits.', icon: 'swirl', ink: 'magic', value: stats.magicFlat ? flatAndPercent(stats.magicFlat, stats.magicPercent) : '+' + stats.magicPercent + '%' },
+    { label: 'Elemental damage', description: 'Boosts direct Fire, Ice, and Lightning hits. It does not increase affliction stacks or damage.', icon: 'bolt', ink: 'magic', value: '+' + stats.elementalPercent + '%' },
+    { label: 'Arcane Focus', description: 'A separate multiplier for direct Fire, Ice, and Lightning hits.', icon: 'snowflake', ink: 'magic', value: '+' + arcaneFocusPercentOf(character.skillPicks) + '%' },
     { label: 'Accuracy', description: 'Raises the chance each shot lands.', icon: 'eye', ink: 'range', value: '+' + stats.accuracyPercent + '%' },
-    { label: 'Affliction damage', description: 'Extra damage from the afflictions you apply.', icon: 'skull', ink: 'status', value: '+' + stats.afflictionDamagePercent + '%' },
+    { label: 'Status effects', description: 'Boosts Burn, Frost, Shock, Poison and Bleed. Does not boost direct elemental hits.', icon: 'drop', ink: 'status', value: flatAndPercent(stats.afflictionFlat + stats.statusFlat, stats.afflictionDamagePercent + stats.statusDamagePercent) },
+    { group: 'Curses', label: 'Hex damage and Curse stacks', description: character.balancedTraitBoard ? 'Shares extra stacks and damage with Status Effects.' : 'Extra stacks on supported Curses and more damage from Hex. Status Effects are separate.', icon: 'swirl', ink: 'magic', value: flatAndPercent(stats.afflictionFlat + stats.curseFlat, stats.afflictionDamagePercent + stats.curseDamagePercent) },
     { label: 'Affliction stacks', description: 'Extra stacks each time you apply an affliction.', icon: 'skull', ink: 'status', value: '+' + stats.afflictionFlat },
-    { label: vitals?.energy === undefined ? 'Max energy' : 'Energy', description: 'The most energy you can hold to play cards.', icon: 'flask', ink: 'energy', value: vitals?.energy === undefined ? String(stats.maxEnergy) : vitals.energy + ' / ' + stats.maxEnergy },
+    { label: vitals?.energy === undefined ? 'Max energy' : 'Energy', description: 'The most energy you can hold to play cards.', icon: 'flask', ink: 'energy', value: vitals?.energy === undefined ? String(stats.maxEnergy) : vitals.energy + ' / ' + (vitals.maxEnergy ?? stats.maxEnergy) },
     { label: 'Cards per turn', description: 'Cards you draw at the start of each turn.', icon: 'cards', ink: 'draw', value: String(stats.cardsPerTurn) },
     { label: 'Starting energy', description: 'Energy you get at the start of each turn.', icon: 'bolt', ink: 'energy', value: String(stats.startingEnergy) },
     { label: 'Retained energy', description: 'Unspent energy you can carry into your next turn.', icon: 'hourglass', ink: 'energy', value: String(stats.retainEnergy) },
@@ -122,13 +150,18 @@ function PlayerStats({ character, vitals, previewRef, onRespec, respecItem }: Pi
           onCancel={() => setIsAskingRespec(false)}
           onConfirm={() => { setIsAskingRespec(false); respec(); }} />}
       </div>
-      <div className="cs-trait-preview-slot" ref={previewRef} />
       <div className="cs-player-stats-list" role="region" aria-label="Stat values" tabIndex={0}>
-        <dl>{rows.map(({ label, description, ink, icon, value }) => (
+        <div className="cs-stat-groups">{groups.map(group =>
+          <section className="cs-stat-group" key={group} data-group={group.toLowerCase().replace(' ', '-')} aria-label={group}>
+            <h4>{group}</h4>
+            <dl>{rows.filter(({ ink, group: explicit }) => group === (explicit ?? (ink === 'melee' ? 'Melee' : ink === 'magic' ? 'Magic' : ink === 'range' ? 'Range' : ink === 'status' ? 'Status Effects' : ['hp', 'heal', 'guard'].includes(ink) ? 'Defense' : 'Utility')))
+              .map(({ label, description, ink, icon, value }) => (
           <div className="stat-ink" data-stat={ink} key={label}>
             <dt><Glyph name={icon} /><Tooltip content={{ title: label, description }}><span>{label}</span></Tooltip></dt><dd title={value.replace(' / +', ' flat, +')}>{value}</dd>
           </div>
-        ))}</dl>
+            ))}</dl>
+          </section>,
+        )}</div>
       </div>
     </section>
   );
@@ -148,7 +181,6 @@ const Traits = ({
   trait: TraitId;
   onSelectTrait: (trait: TraitId) => void;
 }) => {
-  const [previewHost, setPreviewHost] = useState<HTMLDivElement | null>(null);
   return (
     <>
       <div className="cs-trait-grid" aria-label="Choose a trait">
@@ -167,10 +199,10 @@ const Traits = ({
         ))}
       </div>
       <div className="cs-rank-panel">
-        <TraitSpiral key={trait} character={character} trait={trait} stats={STATS} previewHost={previewHost}
+        <TraitSpiral key={trait} character={character} trait={trait} stats={STATS}
           onSetNode={(node, owned) => onSetTraitNode(trait, node, owned)} onSaveTraits={onSaveTraits} />
       </div>
-      <PlayerStats character={character} vitals={vitals} previewRef={setPreviewHost} onRespec={onRespec} respecItem={respecItem} />
+      <PlayerStats character={character} vitals={vitals} onRespec={onRespec} respecItem={respecItem} />
     </>
   );
 };
@@ -189,15 +221,9 @@ const Equipment = ({
   onEquip,
 }: Pick<SheetProps, 'character' | 'onEquip'>) => {
   const [selected, setSelected] = useState<number | 'amulet'>(0);
-  const [inspected, setInspected] = useState<string | undefined>(character.inventory[0]?.id);
-  const detailId = useId();
-  const detailRef = useRef<HTMLElement>(null);
-  const inspectedItem = character.inventory.find(item => item.id === inspected);
-  /** Reveal the details below the inventory without changing the equipped item. */
-  const inspect = (id: string) => {
-    setInspected(id);
-    requestAnimationFrame(() => detailRef.current?.scrollIntoView({ block: 'nearest' }));
-  };
+  const [inspected, setInspected] = useState<{ id: string; anchor: HTMLElement }>();
+  const inspectedItem = character.inventory.find(item => item.id === inspected?.id);
+  const dismissInfo = () => setInspected(undefined);
   const { rings, amulet } = character.equipment;
   useEquipSounds(character.equipment);
   const nearestRingSlot = (id: string) => {
@@ -226,13 +252,13 @@ const Equipment = ({
   );
   return (
     <div className="cs-equipment">
-      <section className="cs-paper" aria-label="Equipment slots">
-        <h3>Equipment</h3>
+      <section className="cs-paper cs-loadout-case" aria-label="Equipment slots">
+        <h3>Equipped <span className="cs-inventory-count">{rings.filter(Boolean).length + Number(!!amulet)} worn</span></h3>
         <div className="cs-compartment">
           <div className="cs-caption">
             <span>Rings</span>
             <span>
-              {rings.filter(Boolean).length} equipped · {unlockedCount}/
+              {unlockedCount}/
               {rings.length} unlocked
             </span>
           </div>
@@ -255,10 +281,10 @@ const Equipment = ({
                   data-locked={!unlocked && !reserved}
                   data-reserved={reserved}
                   aria-pressed={selected === index}
-                  onClick={() => { setSelected(index); if (id) setInspected(id); }}
+                  onClick={() => setSelected(index)}
                 >
                   {unlocked || reserved ? (
-                    <JewelryIcon slot="ring" />
+                    <JewelryIcon slot="ring" id={id} />
                   ) : (
                     <Glyph name="padlock" className="cs-lock" />
                   )}
@@ -273,9 +299,9 @@ const Equipment = ({
             data-occupied={Boolean(amulet)}
             aria-label="Select amulet slot"
             aria-pressed={selected === 'amulet'}
-            onClick={() => { setSelected('amulet'); if (amulet) setInspected(amulet); }}
+            onClick={() => setSelected('amulet')}
           >
-            <JewelryIcon slot="amulet" />
+            <JewelryIcon slot="amulet" id={amulet} />
             <span>Amulet</span>
             <small>
               {character.inventory.find((item) => item.id === amulet)?.name ??
@@ -286,14 +312,15 @@ const Equipment = ({
             <span>
               <b>{target}</b>
               <small>
-                {selectedItem ? <button type="button" className="cs-inspect-name" aria-label={`Inspect equipped ${selectedItem.name}`}
-                  aria-controls={detailId} onClick={() => inspect(selectedItem.id)}>{selectedItem.name}</button> : locked && ringIndex !== undefined
+                {selectedItem ? selectedItem.name : locked && ringIndex !== undefined
                   ? (starterOnly ? 'Empty' : ringRequirement(character, ringIndex))
                   : 'Empty'}
               </small>
               {starterOnly && <small>Iron Ring only until you defeat the first story region champion.</small>}
             </span>
-            {selectedItem && (
+            {selectedItem && <div className="cs-equipment-actions">
+              <button type="button" className="cs-item-info" aria-haspopup="dialog" aria-expanded={inspected?.id === selectedItem.id} aria-label={`About ${selectedItem.name}`}
+                title={`About ${selectedItem.name}`} onClick={event => setInspected({ id: selectedItem.id, anchor: event.currentTarget })}>i</button>
               <button
                 type="button"
                 data-own-sound
@@ -302,39 +329,41 @@ const Equipment = ({
               >
                 Unequip
               </button>
-            )}
+            </div>}
           </div>
         </div>
       </section>
-      <section className="cs-paper cs-inventory" aria-label="Unequipped inventory">
-        <h3>Inventory <span className="cs-inventory-count">{unworn.length} {unworn.length === 1 ? 'item' : 'items'}</span></h3>
+      <section className="cs-paper cs-inventory cs-loadout-case" aria-label="Unequipped inventory">
+        <h3>Available jewelry <span className="cs-inventory-count">{unworn.length} {unworn.length === 1 ? 'item' : 'items'}</span></h3>
         <div className="cs-compartment">
           {!unworn.length && (
-            <p className="cs-bag-empty">All items equipped.</p>
+            <p className="cs-bag-empty">No unequipped jewelry.</p>
           )}
           {unworn.length > 0 && <div className="cs-inventory-list" tabIndex={0} role="region" aria-label="Inventory items">
           {unworn.map((item) => {
             const destination = item.slot === 'ring' ? nearestRingSlot(item.id) : undefined;
-            const unavailable = item.slot === 'ring' && destination === undefined;
+            const broken = character.equipment.broken?.includes(item.id);
+            const unavailable = broken || (item.slot === 'ring' && destination === undefined);
             const slotName = destination === undefined ? 'amulet slot' : `ring slot ${destination + 1}`;
             return (
             <div className="cs-bag-item" key={item.id}>
-                <button type="button" className="cs-inspect-bag" aria-pressed={item.id === inspected}
-                  aria-controls={detailId} aria-label={`Inspect ${item.name}`} aria-description={`${item.slot}. ${itemBonusSummary(item.id)}`} onClick={() => inspect(item.id)}>
-                  <JewelryIcon slot={item.slot} />
+                <div className="cs-inspect-bag">
+                  <JewelryIcon slot={item.slot} id={item.id} />
                   <span>
                 <b>{item.name}</b>
-                <small><span className="cs-inline-bonus stat-ink" data-stat={itemInk(item.id)}>{itemInk(item.id) && <Glyph name={itemInk(item.id) === 'draw' ? 'cards' : 'bolt'} />}{itemBonusSummary(item.id)}</span></small>
+                <small><span className="cs-inline-bonus stat-ink" data-stat={itemInk(item.id)}>{itemInk(item.id) && <Glyph name={itemInk(item.id) === 'draw' ? 'cards' : 'bolt'} />}{itemBonusSummary(item.id, character.equipment)}</span></small>
                   </span>
-                </button>
+                </div>
+              <button type="button" className="cs-item-info" aria-haspopup="dialog" title={`About ${item.name}`}
+                aria-label={`About ${item.name}`} aria-expanded={inspected?.id === item.id}
+                onClick={event => setInspected({ id: item.id, anchor: event.currentTarget })}>i</button>
               <button
                 type="button"
                 disabled={unavailable}
                 data-own-sound
-                aria-label={unavailable ? `No unlocked slot for ${item.name}` : `Equip ${item.name} in ${slotName}`}
+                aria-label={broken ? `${item.name} is broken for this run` : unavailable ? `No unlocked slot for ${item.name}` : `Equip ${item.name} in ${slotName}`}
                 onClick={() => {
                   setSelected(destination ?? 'amulet');
-                  setInspected(item.id);
                   onEquip(item.slot, item.id, destination);
                 }}
               >
@@ -345,13 +374,9 @@ const Equipment = ({
           </div>}
         </div>
       </section>
-      {inspectedItem && <section ref={detailRef} id={detailId} className="cs-paper cs-item-inspection" aria-label="Item details" aria-live="polite">
-        <h3>{inspectedItem.name}</h3>
-        <div className="cs-compartment">
-          <p className="cs-item-lore">{itemFlavor[inspectedItem.id]}</p>
-          <ItemEffect id={inspectedItem.id} />
-        </div>
-      </section>}
+      {inspectedItem && inspected && <ItemInfoPopover key={inspectedItem.id} title={'About ' + inspectedItem.name} anchor={inspected.anchor} onDismiss={dismissInfo}>
+        <JewelryInfo id={inspectedItem.id} name={inspectedItem.name} slot={inspectedItem.slot} equipment={character.equipment} />
+      </ItemInfoPopover>}
     </div>
   );
 };
@@ -372,13 +397,17 @@ export const CharacterSheet = ({
   onRespec,
   onEquip,
   onClose,
+  initialPage,
   profile,
+  deck,
   inventory,
   album,
   respecItem,
+  skillRespec,
+  allowFreeSkillRefund,
 }: SheetProps) => {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [page, setPage] = useState<SheetPage>(profile ? 'profile' : 'traits');
+  const [page, setPage] = useState<SheetPage>(initialPage === 'traits' ? 'traits' : initialPage === 'profile' && profile ? 'profile' : deck ? 'deck' : profile ? 'profile' : 'traits');
   const [trait, setTrait] = useState<TraitId>('vigor');
   const needed = xpToNextLevel(character.level, character.legacyProgression, character.scaledExperience);
   const { newCount, markSeen } = useNewItems(character.inventory.map((item) => item.id));
@@ -452,9 +481,12 @@ export const CharacterSheet = ({
           <h3><span className="cs-name">{TRAIT_LABELS[trait]}</span> {character.traits[trait]}/{TRAIT_CAP}</h3>
         </div>
       )}
+      <button type="button" className="cs-close" aria-label="Close Character sheet" onClick={onClose}>
+        <svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="m3 3 8 8m0-8-8 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
+      </button>
       </header>
       <div className="cs-pages" aria-label="Character views">
-        {SHEET_TABS.filter(({ page: tab }) => (tab === 'profile' ? profile : tab === 'inventory' ? inventory : tab === 'album' ? album : true)).map(({ page: tab, label }) => (
+        {SHEET_TABS.filter(({ page: tab }) => (tab === 'profile' ? profile : tab === 'deck' ? deck : tab === 'inventory' ? inventory || album : true)).map(({ page: tab, label }) => (
           <button
             key={tab}
             type="button"
@@ -474,10 +506,10 @@ export const CharacterSheet = ({
       <div className="cs-body" key={page} data-page={page}>
         {page === 'profile' ? (
           <div className="cs-profile">{profile}</div>
+        ) : page === 'deck' ? (
+          <div className="cs-profile">{deck}</div>
         ) : page === 'inventory' ? (
-          inventory
-        ) : page === 'album' ? (
-          album
+          <div className="cs-collection">{inventory}{album}</div>
         ) : page === 'traits' ? (
           <Traits
             character={character}
@@ -490,7 +522,7 @@ export const CharacterSheet = ({
             onSaveTraits={onSaveTraits}
           />
         ) : page === 'skills' ? (
-          <SkillTree character={character} onSkill={onSkill} />
+          <SkillTree character={character} onSkill={onSkill} skillRespec={skillRespec} allowFreeRefund={allowFreeSkillRefund} />
         ) : (
           <Equipment character={character} onEquip={onEquip} />
         )}

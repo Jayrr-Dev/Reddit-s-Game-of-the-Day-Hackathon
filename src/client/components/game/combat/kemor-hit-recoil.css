@@ -1,0 +1,15 @@
+/* A short recoil on the sprite, not the lane, spell, or target plate. */
+[data-kemor-hit-recoil][data-enemy-flinch] {
+  transform-origin: 50% 76%;
+  animation: kemor-hit-recoil 220ms cubic-bezier(.19,.7,.3,1);
+}
+
+@keyframes kemor-hit-recoil {
+  0%, 100% { transform: none; }
+  19% { transform: translate(5%, -1%) rotate(3.5deg) scaleY(.97); }
+  50% { transform: translate(-.7%, .2%) rotate(-.8deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-kemor-hit-recoil][data-enemy-flinch] { animation: none; }
+}

@@ -1,3 +1,32 @@
+
+/* Dragonfire: broad, low sheets of flame, staggered by board column. */
+.dragonfire-layer { position: fixed; inset: 0; z-index: 43; pointer-events: none; }
+.dragonfire-lane { position: absolute; transform-origin: 50% 0; transform: translateX(-50%) rotate(var(--dragonfire-angle)); }
+.dragonfire-sheet {
+  position: absolute; inset: auto 0 100%; height: 100%; transform-origin: center bottom;
+  background: radial-gradient(ellipse at 48% 77%, #fff6ac 0%, #ffc247 19%, #ff5316 44%, #b62b12 61%, transparent 75%),
+      linear-gradient(to top, #ff5a19, #eb2d0f 50%, #ffab41);
+  clip-path: polygon(8% 100%, 4% 84%, 17% 70%, 8% 57%, 28% 43%, 19% 30%, 43% 14%, 52% 0%, 63% 18%, 79% 30%, 72% 45%, 92% 55%, 83% 69%, 98% 86%, 88% 100%);
+  opacity: 0; animation: dragonfire-flood 590ms cubic-bezier(.19,.79,.27,1) var(--dragonfire-delay) both;
+}
+.dragonfire-ember {
+  position: absolute; display: block; left: var(--x); bottom: calc(100% + var(--y)); width: var(--size); height: var(--size);
+  background: #ffc763; box-shadow: 0 0 9px 2px #ff7118; opacity: 0;
+  animation: dragonfire-cinder 330ms ease-out calc(var(--dragonfire-delay) + var(--delay)) both;
+}
+@keyframes dragonfire-flood {
+  0% { transform: scale(.42,.05); opacity: 0; }
+  12% { opacity: .94; }
+  58% { transform: scale(1,1); opacity: .92; }
+  78% { transform: scale(.95,1.06); opacity: .58; }
+  100% { transform: scale(.83,1.06); opacity: 0; }
+}
+@keyframes dragonfire-cinder {
+  0% { opacity: 0; transform: translate(0, 15px) scale(.5); }
+  28% { opacity: .95; }
+  100% { opacity: 0; transform: translate(var(--drift), -42px) rotate(94deg) scale(.36); }
+}
+@media (prefers-reduced-motion: reduce) { .dragonfire-layer { display: none; } }
 /* --- DUELING TABLE --- */
 .dueling-table {
   --table-card-scale: 1.10;
@@ -22,7 +51,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr);
   align-items: center;
-  height: 32px;
+  height: var(--table-header-height, 32px);
   font-family: var(--font-georgia);
   color: var(--gold-light);
 }
@@ -49,6 +78,11 @@
   justify-self: end;
   font-size: clamp(9px, 1.4cqw, 12px);
 }
+/* Keep the center plaque clear of Kemor's raised sprite. */
+.table-field-frame:has(:is([data-kemor-air-lane], [data-kemor-hover])) [data-training-location] {
+  visibility: hidden;
+}
+
 .table-location {
   justify-self: center;
   max-width: min(45cqw, 360px);
@@ -66,10 +100,12 @@
   white-space: nowrap;
 }
 /* Let the scene show through the arch cut into the header artwork. */
+.table-field-frame { --table-header-height: 32px; }
 .table-field-frame > .table-header {
   position: absolute;
   inset: 0 0 auto;
 }
+.table-field-frame .atlas-artifacts { top: calc(var(--table-header-height) + .55rem); }
 .table-field-frame .table-tools {
   translate: 0 -3.5px;
   justify-self: end;
@@ -78,9 +114,19 @@
   padding-inline: 4px;
   gap: 4px;
 }
-@container duel (max-width: 470px) {
+/* Below the wide layout the right column grows to fit gold, tools and score,
+   so nothing overlaps or clips on phones. */
+@container duel (max-width: 759px) {
+  /* Both sides share one width (at least the tools' width), so the label stays centred. */
+  .table-field-frame > .table-header {
+    grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+  }
   .table-field-frame .table-tools {
     width: auto;
+  }
+}
+@container duel (max-width: 470px) {
+  .table-field-frame .table-tools {
     gap: 4px;
     padding-inline: 0;
   }
@@ -99,6 +145,26 @@
 }
 .table-header span.font-display {
   order: 2;
+}
+/* Gold leads the tools row, directly left of the character (bag) button
+   (Sam: not off at the far left of the panel). */
+.table-header span.table-gold {
+  order: -1;
+  /* Same brass chip as the buttons, so it stays readable over the ornament. */
+  display: flex;
+  align-items: center;
+  height: 18px;
+  padding-inline: 4px;
+  background: #23130d;
+  border: 1px solid var(--brass);
+  border-radius: 5px;
+}
+@container duel (min-width: 760px) {
+  .table-field-frame .table-tools {
+    width: 100%;
+    justify-content: flex-end;
+    gap: clamp(4px, 0.9cqw, 10px);
+  }
 }
 .table-book svg {
   width: 16px;
@@ -137,7 +203,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .table-player svg.rounded-full {
-    background-image: url('../../../assets/table/portrait-blink.gif');
+    background-image: url('../../../assets/table/portrait-blink.webp');
   }
 }
 .table-player svg.rounded-full > * {
@@ -207,7 +273,6 @@
 .movement-direction svg { width: 75%; height: 75%; fill: currentColor; }
 .movement-direction[data-direction='up'] { --movement-bounce: -6px; }
 .movement-direction[data-direction='down'] { --movement-bounce: 5px; }
-.movement-direction[data-direction='down'] svg { rotate: 180deg; }
 @media (prefers-reduced-motion: no-preference) {
   [data-move]:is(:hover, :focus-visible) .movement-direction {
     animation: movement-direction-bounce 640ms both;
@@ -250,15 +315,37 @@
   width: 100%;
   align-self: end;
 }
-.table-player-health-frame > .table-pips {
+.table-player-resources {
   position: absolute;
-  inset-inline-start: 50%;
+  inset-inline: 0;
   inset-block-end: calc(100% + 2px);
-  translate: -50% 0;
-  width: max-content;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
   z-index: 2;
 }
-.table-player-health-frame > .table-pips[data-inspectable] {
+.table-hand-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  justify-self: start;
+  white-space: nowrap;
+  color: #fff1d6;
+  font: 700 clamp(9px, 1.55cqw, 13px)/1 var(--font-georgia);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 2px #000, 0 0 3px #000;
+}
+.table-hand-count svg {
+  width: clamp(14px, 2.4cqw, 22px);
+  height: auto;
+  filter: drop-shadow(0 1px 1px #0009);
+}
+@container duel (max-width: 470px) {
+  .table-player-resources { display: flex; justify-content: space-between; gap: 2px; }
+  .table-player-resources > .table-pips { min-width: 0; }
+  .table-player-resources > .table-pips span { width: clamp(6px, 2.2cqw, 12px); height: auto; aspect-ratio: 1; }
+}
+.table-player-resources > .table-pips[data-inspectable] {
   pointer-events: auto;
   cursor: pointer;
 }
@@ -285,13 +372,29 @@
   font-size: clamp(8px, calc(var(--table-card-height) * .081), 15px);
   line-height: 1.05;
 }
+.dueling-table [data-card-size='fan'][data-card-id='colossus'] .card-rules { line-height: 1; }
+.dueling-table [data-card-size='fan'][data-card-id='colossus'] .card-window {
+  height: calc(var(--table-card-height) * .28);
+}
+.dueling-table [data-card-size='fan'][data-card-id='chainOfMisfortune'] .card-rules {
+  font-size: clamp(7px, calc(var(--table-card-height) * .068), 13px);
+  line-height: 1;
+}
+.dueling-table [data-card-size='fan'][data-card-id='chainOfMisfortune'] .card-window {
+  height: calc(var(--table-card-height) * .28);
+}
 .dueling-table [data-card-size='fan'] .card-banner {
   font-size: clamp(7.5px, calc(var(--table-card-height) * .078), 14px);
 }
+/* One coin size for hand cards: the coin reads it, and so do the Imbue
+   sockets (CardBadges.tsx) that orbit the coin's rim. */
+.dueling-table [data-card-size='fan'] {
+  --card-coin-size: clamp(17px, calc(var(--table-card-height) * .18), 32px);
+}
 .dueling-table [data-card-size='fan'] [data-card-energy],
 .dueling-table [data-card-energy][data-wait-countdown] {
-  width: clamp(17px, calc(var(--table-card-height) * .18), 32px);
-  height: clamp(17px, calc(var(--table-card-height) * .18), 32px);
+  width: var(--card-coin-size, clamp(17px, calc(var(--table-card-height) * .18), 32px));
+  height: var(--card-coin-size, clamp(17px, calc(var(--table-card-height) * .18), 32px));
   font-size: clamp(10px, calc(var(--table-card-height) * .10), 18px);
 }
 @container duel (min-width: 620px) {
@@ -470,6 +573,9 @@
 }
 .dueling-table [data-card-size='fan'] { height:var(--table-card-height); }
 .dueling-table [data-dragged-card] > [data-card-size='fan'] { width:100%; height:100%; }
+.drag-card-shadow, .drag-card-glow { position:absolute; inset:0; border-radius:8px; z-index:-1; }
+.drag-card-shadow { box-shadow:0 10px 14px rgb(0 0 0 / .7); }
+.drag-card-glow { box-shadow:0 0 26px #4298ff, 0 0 9px #93d3ff; will-change:opacity; }
 .layout-guides { position:absolute; inset:0; z-index:36; pointer-events:none; font: bold 10px/1.2 system-ui; color:white; }
 .layout-guides .guide-line { position:absolute; inset-inline:0; border-top:1px dashed #fff9; }
 .layout-guides .guide-line span { background:#132431e8; margin-left:10px; padding:1px 4px; }
@@ -555,7 +661,7 @@
 .table-player-health-hex-loss::after {
   content:""; position:absolute; inset:0;
   background:linear-gradient(#e0b6ff,var(--color-hex) 55%,#6831a7);
-  transform-origin:left; animation:table-hex-drain 670ms ease-out both;
+  transform-origin:left; animation:table-hex-drain 1100ms ease-out both;
 }
 @keyframes table-hex-drain {
   0%, 18% { transform:scaleX(1); }
@@ -597,6 +703,38 @@
 .table-player-health-ticks {
   position:absolute; inset:0;
   background:repeating-linear-gradient(to right, transparent 0 calc(10% - 1px), #160b0c8a calc(10% - 1px) 10%);
+}
+.table-hp-payment {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  translate: -50% -50%;
+  width: clamp(62px, 10cqw, 94px);
+  aspect-ratio: 1;
+  z-index: 3;
+  pointer-events: none;
+}
+.table-hp-payment-amount {
+  position: absolute;
+  inset-inline-start: calc(50% + clamp(20px, 4.2cqw, 32px));
+  inset-block-start: 50%;
+  translate: 0 -50%;
+  color: #ff5c66;
+  font: 900 clamp(15px, 2.7cqw, 23px)/1 var(--font-georgia);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 1px #21050a, 0 0 3px #21050a, 0 0 6px #21050a;
+  animation: table-hp-payment-amount 680ms ease-out both;
+}
+@keyframes table-hp-payment-amount {
+  from { opacity: 0; transform: translateY(3px) scale(.76); }
+  14% { opacity: 1; transform: translateY(0) scale(1.12); }
+  65% { opacity: 1; }
+  to { opacity: 0; transform: translateY(-13px) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .table-hp-payment-amount { animation: none; }
+}
+.table-hp-payment :is(.bleed-burst-flare, .bleed-burst-ring, .bleed-burst-drop, .bleed-burst-slash) {
+  animation-duration: 680ms;
 }
 .table-player-health-label {
   position:absolute; inset:0; display:grid; place-items:center;
@@ -691,10 +829,12 @@
   -webkit-text-stroke: 2.5px black;
   pointer-events: none;
 }
-/* Remaining turns go below the tile; tier marks stay inside the glyph. */
+/* Remaining turns go below the tile, packed to its far right (rtl fills
+   the columns right to left); tier marks stay inside the glyph. */
 .status-turn-pips {
   position: absolute;
   inset: calc(100% + 2px) 0 auto;
+  direction: rtl;
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 1px 2px;
@@ -709,7 +849,7 @@
 }
 .status-turn-numeric {
   grid-column: 1 / -1;
-  justify-self: center;
+  justify-self: start;
   font: 850 9px/1 var(--font-body);
   paint-order: stroke fill;
   -webkit-text-stroke: 2px black;
@@ -841,6 +981,43 @@
   left: 50%;
   translate: -50% 0;
 }
+.stun-stars {
+  position: relative;
+  width: 3rem;
+  height: 1.25rem;
+  margin-inline: auto;
+  pointer-events: none;
+}
+.stun-star {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: .9rem;
+  height: .9rem;
+  overflow: visible;
+  fill: #ffda76;
+  stroke: #392217;
+  stroke-width: 1.55;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 2px #f5aa40a0);
+  animation: stun-star-orbit 1.5s linear infinite;
+}
+.stun-star:nth-child(2) { animation-delay: -.5s; fill: #fff3b5; }
+.stun-star:nth-child(3) { animation-delay: -1s; }
+@keyframes stun-star-orbit {
+  0%, 100% { transform: translate(45%, -50%) rotate(15deg); opacity: .95; }
+  12.5% { transform: translate(17%, -23%) rotate(27deg) scale(1.08); }
+  25% { transform: translate(-50%, -12%) rotate(15deg) scale(1.16); }
+  37.5% { transform: translate(-117%, -23%) rotate(-12deg) scale(1.08); }
+  50% { transform: translate(-145%, -50%) rotate(-20deg); opacity: .95; }
+  62.5% { transform: translate(-117%, -77%) rotate(-12deg) scale(.83); opacity: .78; }
+  75% { transform: translate(-50%, -88%) rotate(5deg) scale(.67); opacity: .7; }
+  87.5% { transform: translate(17%, -77%) rotate(12deg) scale(.83); opacity: .78; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stun-star { animation: none; transform: translate(-145%, -50%) rotate(-12deg); }
+  .stun-star:nth-child(2) { transform: translate(-50%, -67%); }
+  .stun-star:nth-child(3) { transform: translate(45%, -50%) rotate(12deg); }
+}
 .hero-action-chips {
   display: grid;
   justify-items: center;
@@ -868,6 +1045,7 @@
   paint-order: stroke fill;
   -webkit-text-stroke: 3px black;
 }
+.battlefield-intent-part .chip-icon { position: relative; }
 .battlefield-intent-group { display: flex; align-items: center; }
 .battlefield-intent-range {
   display: inline-flex;
@@ -885,6 +1063,11 @@
 }
 .battlefield-intent-range:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 .battlefield-intent-part .chip-icon > svg { width: .9375rem; height: .9375rem; overflow: visible; }
+.battlefield-intent-part[data-intent-shield] .chip-icon {
+  width: 1.25rem;
+  justify-content: center;
+}
+.battlefield-intent-part[data-intent-shield] .chip-icon > svg { transform: scaleX(1.38); }
 .battlefield-intent-part .chip-icon svg > path {
   stroke: #000;
   stroke-width: 4px;
@@ -1030,8 +1213,8 @@
   text-align: center;
 }
 .history-preview small { display: block; font-size: 10px; }
+.history-preview .history-card-damage { color: #ffb4a8; font-weight: 800; }
 
-.history-thumbnail[data-event='dodge'] { border-color: #78a9d6; color: #a1d5ff; }
 .history-thumbnail[data-enemy-attack] {
   background: #431a23;
   border-color: #c45b60;
@@ -1107,6 +1290,11 @@
   padding: 8px 3px;
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+/* The Change Deck modal body is the only scroll surface here. */
+.training-deck-dialog-entries {
+  overflow: visible;
+  overscroll-behavior: auto;
 }
 /* Scale this catalog independently of the compact Developer Tools grid. */
 .training-picker > .training-entries {
@@ -1191,6 +1379,14 @@
   scrollbar-color: var(--color-edge) transparent;
   scrollbar-gutter: stable;
 }
+.pile-rarity-group + .pile-rarity-group { margin-top: .65rem; }
+.pile-rarity-heading {
+  display: flex; align-items: center; gap: .45rem;
+  margin: 0 0 .7rem; padding: .35rem .4rem; border-bottom: 1px solid var(--color-edge);
+  background: var(--color-surface); font: 800 .72rem var(--font-display);
+  letter-spacing: .08em; text-transform: uppercase;
+}
+.pile-rarity-gem { width: .48rem; height: .48rem; transform: rotate(45deg); border: 1px solid currentColor; }
 .pile-dialog-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 6rem), 1fr));
@@ -1360,12 +1556,7 @@
   --keyword-gap: 0.25rem;
   align-content: start;
   gap: var(--keyword-gap);
-  max-block-size: calc(4 * var(--keyword-row) + 3 * var(--keyword-gap));
-  overflow: hidden auto;
   min-inline-size: 0;
-  touch-action: pan-y;
-  scrollbar-width: thin;
-  scrollbar-color: var(--color-edge) transparent;
 }
 .training-deckset-keywords > span:not(.sr-only) {
   box-sizing: border-box;
@@ -1441,6 +1632,12 @@
 .training-figure-lead { bottom: 5%; }
 .training-figure ~ .training-figure { left: 23%; bottom: 8px; height: 70%; z-index: 0; }
 .training-figure ~ .training-figure:last-child { left: 77%; }
+/* Use the available tile height without cropping the taller Inquisitor. */
+.training-figure[data-training-inquisitor] {
+  aspect-ratio: 660 / 910;
+  height: calc(100% - 6px);
+  bottom: 3px;
+}
 /* A measured boss (content/figureBounds.ts) scaled so its visible
    drawing fills the card by the same margin, centred both ways. --scale
    is the length of one viewBox unit: the larger scale that keeps the
@@ -1656,3 +1853,146 @@
 
 .history-thumbnail[data-event='hexDamage'] { position:relative; color:var(--color-hex,#cd9cff); border-color:currentColor; }
 .history-hex-damage { position:absolute; right:0; bottom:0; padding:.05em .18em; border-radius:3px 0 0 0; background:#241431; color:#f0d5ff; font:800 10px/1 var(--font-ui,system-ui); font-variant-numeric:tabular-nums; }
+
+/* Short starter previews stay centered and wrap on narrow screens. */
+.pile-dialog[data-compact] { width: 29rem; min-width: min(100%, 17rem); max-width: min(100%, 31rem); }
+.pile-dialog[data-compact] .pile-dialog-scroll { scrollbar-gutter: stable both-edges; }
+.pile-dialog[data-compact] .pile-dialog-cards { display: flex; justify-content: center; flex-wrap: wrap; }
+.pile-dialog[data-compact] .pile-dialog-cards > .card-face { flex-basis: min(100%, 7rem); }
+
+/* Charge behind the sprite; the existing whiteout still marks Shatter. */
+.sloth-inertia-backdrop { position: absolute; inset: 0; pointer-events: none; }
+.sloth-inertia-ground {
+  position: absolute;
+  bottom: 15%;
+  left: 50%;
+  width: 118%;
+  transform: translate(-50%, 50%);
+  animation: sloth-inertia-reveal 350ms ease-out both;
+}
+@keyframes sloth-inertia-reveal { from { opacity: 0; } to { opacity: .88; } }
+[data-sloth-inertia-heat] > * {
+  filter: sepia(.30) saturate(1.65) drop-shadow(0 0 .24rem #ff392c) drop-shadow(0 0 .7rem #f02216b3);
+}
+
+[data-sloth-shatter-windup] > * { animation: sloth-shatter-tell 440ms ease-in-out both; }
+@keyframes sloth-shatter-tell {
+  0%, 22% { filter: sepia(.5) saturate(2) brightness(.97) drop-shadow(0 0 .65rem #e52b23); }
+  48% { filter: sepia(.56) saturate(2.4) brightness(1.32) drop-shadow(0 0 .77rem #f44b3d); }
+  79%, 100% { filter: brightness(1.72) saturate(.45) drop-shadow(0 0 .75rem #ffe3d9); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-sloth-shatter-windup] > * {
+    animation: none;
+    filter: brightness(1.15) drop-shadow(0 0 .65rem #f44b3d);
+  }
+}
+
+.sloth-inertia-impact {
+  position: absolute;
+  inset: 0;
+  z-index: 120;
+  pointer-events: none;
+}
+.sloth-inertia-impact::before,
+.sloth-inertia-impact::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+}
+.sloth-inertia-impact::before {
+  inset: 0;
+  background: white;
+  animation: sloth-inertia-whiteout 410ms ease-out both;
+}
+.sloth-inertia-blast-streaks {
+  position: absolute;
+  inset: 0;
+  background: repeating-conic-gradient(from 12deg at 50% 44%, transparent 0deg 26deg, #ffd7ae9e 27deg, transparent 29deg 40deg);
+  mask-image: radial-gradient(ellipse at 50% 44%, transparent 14%, #000 72%);
+  transform-origin: 50% 44%;
+  animation: sloth-inertia-blast-streaks 460ms ease-out both;
+}
+@keyframes sloth-inertia-blast-streaks {
+  from { transform: scale(.48); opacity: .82; }
+  to { transform: scale(1.82); opacity: 0; }
+}
+.sloth-inertia-impact::after {
+  left: 50%;
+  top: 44%;
+  width: min(91%, 64rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, transparent 31%, #fff1d1 41%, white 47%, #ff9564 54%, transparent 69%);
+  animation: sloth-inertia-shockwave 430ms ease-out both;
+}
+@keyframes sloth-inertia-whiteout {
+  from { opacity: .94; }
+  20% { opacity: .56; }
+  to { opacity: 0; }
+}
+@keyframes sloth-inertia-shockwave {
+  from { transform: translate(-50%, -50%) scale(.12, .07); opacity: .95; }
+  to { transform: translate(-50%, -50%) scale(1.9, 1.2); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sloth-inertia-ground { animation: none; }
+  .sloth-inertia-impact::before, .sloth-inertia-blast-streaks { display: none; }
+  .sloth-inertia-impact::after {
+    transform: translate(-50%, -50%) scale(.65, .4);
+    animation: sloth-inertia-still-impact 220ms ease-out both;
+  }
+  @keyframes sloth-inertia-still-impact { from { opacity: .42; } to { opacity: 0; } }
+}
+
+/* MOVE PREVIEW: chevrons over the energy line while a Charge or Backstep card is hovered or
+   dragged, sliding the way you will move (up = Forward, down = Back). */
+.table-move-hint {
+  /* The resources row's right-hand cell, next to the energy pips and clear of the field. */
+  justify-self: start;
+  align-self: end;
+  margin-inline-start: 10px;
+  pointer-events: none;
+}
+.table-move-hint-arrow {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  color: #ffe2a0;
+  font: bold clamp(11px, 1.7cqw, 15px)/1 Georgia, serif;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  /* No pill behind it (Sam): a dark outline keeps the bare text readable on any field. */
+  text-shadow: 0 1px 2px #000, 0 0 6px #000c;
+  animation: table-move-hint-in 180ms ease-out both;
+}
+/* [data-hand], not [data-hand-slot]: the Charge/Backstep movement cards sit in slots -1/-2, which carry no slot attribute. */
+.dueling-table:has([data-hand] [data-move='charge']:hover, [data-dragged-card] [data-move='charge']) [data-move-hint='charge'],
+.dueling-table:has([data-hand] [data-move='backStep']:hover, [data-dragged-card] [data-move='backStep']) [data-move-hint='backStep'] {
+  display: flex;
+}
+.table-move-hint-chevrons { display: flex; flex-direction: column; width: 28px; }
+.table-move-hint-chevrons svg {
+  display: block;
+  width: 100%;
+  margin-block: -2px;
+  fill: none;
+  stroke: #ffd27a;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 3px #ff8a2a);
+  /* Each chevron lights up in turn, so the stack reads as sliding the way you move. */
+  animation: table-move-chevron 720ms ease-in-out infinite;
+  animation-delay: calc((2 - var(--chevron)) * 160ms);
+}
+[data-move-hint='charge'] .table-move-hint-chevrons { animation: table-move-rise 720ms ease-in-out infinite; }
+[data-move-hint='backStep'] .table-move-hint-chevrons { rotate: 180deg; animation: table-move-sink 720ms ease-in-out infinite; }
+[data-move-hint='backStep'] .table-move-hint-chevrons svg { stroke: #9fd0ff; filter: drop-shadow(0 0 3px #3a8aff); }
+@keyframes table-move-chevron { 0%, 100% { opacity: .25; } 40% { opacity: 1; } }
+@keyframes table-move-rise { from { translate: 0 4px; } to { translate: 0 -4px; } }
+@keyframes table-move-sink { from { translate: 0 -4px; } to { translate: 0 4px; } }
+@keyframes table-move-hint-in { from { opacity: 0; scale: .7; } to { opacity: 1; scale: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .table-move-hint-arrow, .table-move-hint-chevrons, .table-move-hint-chevrons svg { animation: none; }
+}

@@ -1,23 +1,45 @@
 import test from 'node:test';
-import { availableCarryCards, isTestCarryCardId, seededAdminCarryCards } from './carryCards.ts';
+import { albumCopyLimit, availableCarryCards, isTestCarryCardId, seededAdminCarryCards } from './carryCards.ts';
 import { ALL_CARD_IDS, STORY_PREVIEW_DECKSET_CARD_IDS, getCard, isCardInPlay } from './cards.ts';
 import assert from 'node:assert/strict';
-import { ADMIN_SHOP_GOLD, MYSTERY_BOX_PRICE, offerTestShopFruit, testShopFruit, testShopStockKey, assignPandoraEffect, claimPandoraBounty, openedShopBoxes, pandoraStock, shopGoldBalance, TEMP_RING_IDS, goldAfterPurchases, quotePurchase, quoteShopPurchase, readPurchases, readShopWallet, shopCardRarity, shopOffers, shopRingIds, selectCarryCards } from './ringShop.ts';
+import { ADMIN_SHOP_GOLD, MYSTERY_BOX_PRICE, cardShopPrice, metatronGoldSpent, offerTestShopFruit, testShopFruit, testShopStockKey, assignPandoraEffect, claimPandoraBounty, openedShopBoxes, pandoraStock, shopGoldBalance, TEMP_RING_IDS, goldAfterPurchases, quotePurchase, quoteShopPurchase, readPurchases, readShopWallet, shopCardRarity, shopOffers, shopRingIds, selectCarryCards } from './ringShop.ts';
 import { createRun, replayRun, runReducer } from './run.ts';
 import { characterBonuses, trainingRingProgress } from './character.ts';
 import { drawPandoraEvent, pandoraGoldBreakdown, readPandoraEvent } from './pandora.ts';
 import { inventoryStacks } from './inventory.ts';
 import { drawPandoraCard, drawPandoraJewelry, PANDORA_CARD_TIERS } from './ringShop.ts';
 import { hashSeed } from './rng.ts';
+import { EQUIPMENT_CATALOG, equipmentItem } from './equipmentCatalog.ts';
 
 const day = '2026-11-27';
+
+void test('utility prices are discounted by twenty percentage points per missing use below three', () => {
+  assert.equal(cardShopPrice('Uncommon', 85, 'bloodPact'), 51);
+  assert.equal(cardShopPrice('Uncommon', 85, 'cutpursesBreath'), 68);
+  assert.equal(cardShopPrice('Common', 85, 'rushPotion'), 85);
+  assert.equal(cardShopPrice('Epic', 85, 'bloodPact'), 150);
+  assert.equal(cardShopPrice('Legendary', 85, 'cutpursesBreath'), 280);
+  assert.equal(cardShopPrice('Uncommon', 85, 'ruin'), 85);
+});
+
+void test('discounted Metatron purchases keep the charged price after reload', () => {
+  const offer = { id: 'imbue-card', name: 'Blood Pact', flavor: '', slot: 'card', cardId: 'bloodPact', rarity: 'Uncommon', price: cardShopPrice('Uncommon', 85, 'bloodPact') } as const;
+  const wallet = { items: {}, boxes: {} };
+  assert.equal(quoteShopPurchase(50, wallet, offer, day, 'discount').status, 'short');
+  const quote = quoteShopPurchase(100, wallet, offer, day, 'discount');
+  assert.equal(quote.status, 'buy');
+  if (quote.status !== 'buy') return;
+  const reloaded = readShopWallet(JSON.stringify(quote.next));
+  assert.equal(shopGoldBalance(100, reloaded), 49);
+  assert.equal(metatronGoldSpent(reloaded), 51);
+});
 
 void test('Pandora jewelry splits into 70% rings and 30% amulets', () => {
   let amulets = 0;
   const samples = 4000;
   for (let i = 0; i < samples; i++) {
     const id = drawPandoraJewelry(hashSeed('jewelry:' + i), hashSeed('tier:' + i), hashSeed('reward:' + i));
-    if (!TEMP_RING_IDS.some(ring => ring === id)) amulets++;
+    if (equipmentItem(id)?.slot === 'amulet' || (!equipmentItem(id) && !TEMP_RING_IDS.some(ring => ring === id))) amulets++;
   }
   assert.ok(Math.abs(amulets / samples - .3) < .03, String(amulets));
 });
@@ -131,7 +153,7 @@ void test('mystery rewards can be ordinary rings, Legendary rings or amulets', (
   }
   assert.ok(found.has('ring:Common') && found.has('ring:Legendary'));
   assert.ok([...found].some(key => key.startsWith('amulet:')));
-  const items = Object.fromEntries([...TEMP_RING_IDS, 'ferryman-token', 'vesper-locket', 'last-lantern'].map(id => [id, 1]));
+  const items = Object.fromEntries([...TEMP_RING_IDS, 'ferryman-token', 'vesper-locket', 'last-lantern', ...EQUIPMENT_CATALOG.map(item => item.id)].map(id => [id, 1]));
   const result = quoteShopPurchase(1000, { items, boxes: {} }, box, day, 'roll');
   assert.equal(result.status, 'buy');
   if (result.status === 'buy' && 'reward' in result) assert.notEqual(result.reward?.kind, 'jewelry');
@@ -248,10 +270,19 @@ void test('Pandora rolls cards about 20% of the time and stores them as reusable
     const alreadyOwn = { ...readShopWallet(), carry: { ['shop:' + day]: {
       id: 'shop:' + day, source: 'shop' as const, cardId: receipt.cardId,
     } } };
-    const dupe = quoteShopPurchase(1000, alreadyOwn, box, day, String(i));
+    const limit = albumCopyLimit(receipt.cardId);
+    if (limit === 2) {
+      const second = quoteShopPurchase(1000, alreadyOwn, box, day, String(i));
+      assert.ok(second.status === 'buy' && 'reward' in second && second.reward.kind === 'card');
+      assert.equal(availableCarryCards(second.next.carry).length, 2);
+    }
+    const full = limit === 1 ? alreadyOwn : { ...alreadyOwn, carry: { ...alreadyOwn.carry,
+      ['shop:2026-11-28']: { id: 'shop:2026-11-28', source: 'shop' as const, cardId: receipt.cardId },
+    } };
+    const dupe = quoteShopPurchase(1000, full, box, day, String(i));
     assert.ok(dupe.status === 'buy' && 'reward' in dupe && dupe.reward?.kind === 'gold');
     assert.equal(dupe.reward.duplicateRarity, shopCardRarity(receipt.cardId));
-    assert.equal(availableCarryCards(dupe.next.carry).length, 1);
+    assert.equal(availableCarryCards(dupe.next.carry).length, limit);
     const practice = quoteShopPurchase(200, readShopWallet(), box, day, String(i), true);
     assert.ok(practice.status === 'buy');
     const [testCard] = availableCarryCards(readShopWallet(JSON.stringify(practice.next)).carry);
@@ -304,7 +335,7 @@ void test('daily Pandora is guaranteed even on boxless stock and never repeats o
   assert.ok(pandoraStock('2026-11-28T00.0', restored, false, day).offers.some(offer => offer.slot === 'box' && offer.price === 0));
 });
 
-void test('free Pandora jewelry, cards and event Gold survive serialization without a ticket debit', () => {
+void test('free Pandora rewards survive serialization without a ticket debit', () => {
   const stock = day + 'T09.0';
   const box = pandoraStock(stock, readShopWallet(), false).offers.find(offer => offer.slot === 'box');
   assert.ok(box);
@@ -320,7 +351,7 @@ void test('free Pandora jewelry, cards and event Gold survive serialization with
     if (reward.kind === 'jewelry') assert.equal(restored.items[reward.id], 0);
     if (reward.kind === 'card') assert.deepEqual(selectCarryCards(restored, ['pandora:' + stock + ':' + box.id]), [reward.cardId]);
   }
-  assert.deepEqual(kinds, new Set(['gold', 'card', 'run', 'jewelry']));
+  assert.deepEqual(kinds, new Set(['gold', 'card', 'run', 'jewelry', 'world']));
 });
 
 void test('a shop purchase and a distinct Pandora reward still add cards to a full-looking Album', () => {

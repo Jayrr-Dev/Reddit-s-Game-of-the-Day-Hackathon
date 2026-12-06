@@ -4,17 +4,17 @@
 // Both stay legible at screen size, independent of the sprite's scale.
 // ===================================================================
 
+import { isKemorHovering } from '../../../../shared/game/kemor';
 import { createPortal } from 'react-dom';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { memo, useLayoutEffect, useRef, useState } from 'react';
 import {
+  ARRIVING_MOVE,
   describeHeroIntent,
-  OUT_OF_RANGE_INFO,
+  OUT_OF_RANGE_INFO, CLOSE_QUARTERS_INFO, LEGACY_OUT_OF_RANGE_DESCRIPTION,
   type MoveIntent,
   type IntentKind,
 } from '../../../../shared/game/describe';
 import {
-  hasLongRangePassive,
-  isOutOfRangeShot,
   passivesOf,
 } from '../../../../shared/game/combat';
 import { getHero } from '../../../../shared/game/heroes';
@@ -35,21 +35,27 @@ export type HeroPlateProps = {
   unit: HeroUnit;
   player: Combatant;
   showName: boolean;
+  formationDelay?: number | undefined;
   /** Every hero on the field (the plan shown depends on them). */
   field: readonly HeroUnit[];
   fieldObjects?: readonly FieldObject[] | undefined;
+  /** True on a fresh wave's arrival turn: heroes walk in and do not attack. */
+  isArriving?: boolean;
 };
 
 // --- SUBCOMPONENTS ---
-/** Only attacks need a number at a glance; the popover keeps full details. */
+/** Attacks and known Guard gains show their values at a glance. */
 function isAttackIntent(kind: IntentKind) {
   return kind === 'attack' || kind === 'range' || kind === 'magic';
 }
+
+const intentValue = (kind: IntentKind, value: string) => isAttackIntent(kind) || kind === 'guard' ? value : '';
 
 /** Use the old intent badge fill as the icon and text color. */
 function intentFill(kind: IntentKind, signature: boolean) {
   if (isAttackIntent(kind)) return '#f08080';
   if (kind === 'heal') return 'var(--color-heal)';
+  if (kind === 'guard') return 'var(--color-guard)';
   return signature ? 'var(--color-accent)' : undefined;
 }
 /**
@@ -66,21 +72,28 @@ const IntentPopoverBody = ({ move }: { move: MoveIntent }) => (
 /**
  * One unframed chip per move. Each effect keeps its original intent color.
  */
-const MoveChip = ({ move, outOfRange }: { move: MoveIntent; outOfRange: boolean }) => {
-  const hasRangeWarning = outOfRange && move.intents.some(({ kind }) => kind === 'range' || kind === 'magic');
+const MoveChip = ({ move, legacy, kemorHover }: { move: MoveIntent; legacy?: boolean; kemorHover?: boolean }) => {
+  const penalty = move.intents.find(intent => intent.rangePenalty)?.rangePenalty;
+  const info = penalty === 'close' ? CLOSE_QUARTERS_INFO : OUT_OF_RANGE_INFO;
   const [lead, ...rest] = move.intents;
   if (!lead) return null;
   const attack = (
     <Chip
       {...INTENT_LOOK[lead.kind]}
       shape="plain"
+      icon={kemorHover && lead.kind === 'soar' ? <svg className="kemor-hover-icon" viewBox="0 0 20 20" role="img"
+                aria-label="Hover. Charge to reach him in melee. Ranged and magic attacks face 25% evasion.">
+                <title>Hover: Charge to reach him in melee. Ranged and magic attacks face 25% evasion.</title>
+                <path d="M10 2l1.2 2.8L14 6l-2.8 1.2L10 10 8.8 7.2 6 6l2.8-1.2L10 2Z" fill="currentColor" />
+                <path d="M2 11c3 0 4.5 3 8 3s5-3 8-3M5 15c2 .3 2.8 2 5 2s3-1.7 5-2" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+              </svg> : undefined}
       fill={intentFill(lead.kind, move.isSignature)}
       disrupted={lead.disrupted}
-      text={isAttackIntent(lead.kind) ? lead.text : ''}
+      text={lead.showValue ? lead.text : intentValue(lead.kind, lead.text)}
       hoverText={isAttackIntent(lead.kind) ? lead.hoverText : undefined}
       extras={rest.map((intent) => ({
         glyph: INTENT_LOOK[intent.kind].glyph,
-        text: isAttackIntent(intent.kind) ? intent.text : '',
+        text: intent.showValue ? intent.text : intentValue(intent.kind, intent.text),
         hoverText: isAttackIntent(intent.kind) ? intent.hoverText : undefined,
         fill: intentFill(intent.kind, false) ?? toneVarOf(INTENT_LOOK[intent.kind]),
         disrupted: intent.disrupted,
@@ -92,12 +105,12 @@ const MoveChip = ({ move, outOfRange }: { move: MoveIntent; outOfRange: boolean 
       }}
     />
   );
-  if (!hasRangeWarning) return attack;
+  if (!penalty) return attack;
   return (
     <div className="battlefield-intent-group">
-      <Tooltip content={{ title: OUT_OF_RANGE_INFO.label, description: OUT_OF_RANGE_INFO.description }} opensOn="click">
-        <button type="button" className="battlefield-intent-range" data-out-of-range="" aria-label={OUT_OF_RANGE_INFO.label}>
-          <Glyph name="eyeOff" className="size-[.9375rem]" />
+      <Tooltip content={{ title: info.label, description: legacy ? LEGACY_OUT_OF_RANGE_DESCRIPTION : info.description }} opensOn="click">
+        <button type="button" className="battlefield-intent-range" data-out-of-range={penalty === 'distance' ? '' : undefined} aria-label={info.label}>
+          <Glyph name={legacy ? "eyeOff" : "longrangeArrow"} className="size-[.9375rem]" />
         </button>
       </Tooltip>
       {attack}
@@ -114,6 +127,7 @@ const IntentChips = ({
   fieldObjects,
   player,
   debuffBonus = 0,
+  isArriving = false,
 }: {
   unit: HeroUnit;
   field: readonly HeroUnit[];
@@ -121,18 +135,30 @@ const IntentChips = ({
   player: Combatant;
   /** The villain's Debilitate share, so attack chips show the real hit. */
   debuffBonus?: number;
+  isArriving?: boolean;
 }) => {
-  const outOfRange = isOutOfRangeShot('range', unit.row, hasLongRangePassive(unit));
+  const moves = isArriving ? [ARRIVING_MOVE] : describeHeroIntent(unit, field, debuffBonus, player, fieldObjects).moves;
   return <div className="hero-action-chips">
-    {describeHeroIntent(unit, field, debuffBonus, player, fieldObjects).moves.map((move, index) => (
-      <MoveChip key={`${move.name}-${index}`} move={move} outOfRange={outOfRange} />
+    {moves.map((move, index) => (
+      <MoveChip key={`${move.name}-${index}`} move={move} legacy={!!player.legacyRangeRules} kemorHover={isKemorHovering(unit)} />
     ))}
   </div>;
 };
 
+/** Decorative orbit; the Stunned intent still provides the accessible status. */
+const StunStars = () => (
+  <div className="stun-stars" aria-hidden="true">
+    {[0, 1, 2].map(index => (
+      <svg key={index} className="stun-star" viewBox="0 0 20 20">
+        <path d="m10 1.8 2.2 5 5.5.6-4 3.7 1.1 5.3-4.8-2.7-4.8 2.7 1.1-5.3-4-3.7 5.5-.6z" />
+      </svg>
+    ))}
+  </div>
+);
+
 // --- COMPONENT ---
 /** Renders one hero's plate, with color-coded names for elites and bosses. */
-export const HeroPlate = ({ unit, field, fieldObjects, player, showName }: HeroPlateProps) => {
+export const HeroPlate = memo(function HeroPlate({ unit, field, fieldObjects, player, showName, formationDelay, isArriving = false }: HeroPlateProps) {
   const anchorRef = useRef<HTMLDivElement>(null);
   const [layer, setLayer] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => {
@@ -158,16 +184,18 @@ export const HeroPlate = ({ unit, field, fieldObjects, player, showName }: HeroP
             {...{ [FLOATING_UID_ATTR]: unit.uid }}
             onClick={(event) => event.stopPropagation()}
             data-hero-kind={unit.heroId}
-            className="hero-plate pointer-events-none absolute top-0 invisible"
+            className={`hero-plate pointer-events-none absolute top-0 invisible ${formationDelay === undefined ? '' : 'formation-plate-arrival'}`}
+            style={formationDelay === undefined ? undefined : { animationDelay: `${formationDelay + 135}ms` }}
           >
             <div className="hero-plate-head">
+              {unit.hp > 0 && (unit.stunTurns ?? 0) > 0 && <StunStars />}
               {showName && <span
                 data-hero-tier={tier}
                 className={`hero-plate-name font-display font-bold text-[11px] uppercase leading-tight tracking-wider ${nameClass}`}
               >
                 {name}{unit.phase === 2 && <span className="ml-1 text-[#ebd2ff]">II</span>}
               </span>}
-              <IntentChips unit={unit} field={field} fieldObjects={fieldObjects} player={player} debuffBonus={debuffPowerOf(player.skillPicks)} />
+              <IntentChips unit={unit} field={field} fieldObjects={fieldObjects} player={player} debuffBonus={debuffPowerOf(player.skillPicks)} isArriving={isArriving} />
             </div>
             <div className="hero-plate-health">
               <EnemyStatuses
@@ -183,4 +211,4 @@ export const HeroPlate = ({ unit, field, fieldObjects, player, showName }: HeroP
         )}
     </>
   );
-};
+});

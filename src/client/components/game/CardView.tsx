@@ -1,3 +1,6 @@
+import { createCombatant } from '../../../shared/game/combatant';
+import { isCardDisabled } from '../../../shared/game/cardAvailability';
+import { CardDisabledIcon } from './CardDisabledIcon';
 import { placeEffectOf } from '../../../shared/game/fieldObjects';
 import { utilityItemArtOf } from '../../content/utilityItemArt';
 // ===================================================================
@@ -24,6 +27,7 @@ import antidoteArt from '../../assets/table/antidote.webp';
 import curseArt from '../../assets/table/beckon.webp';
 import buffArt from '../../assets/table/vanish.webp';
 import defendArt from '../../assets/table/defend.webp';
+import goldenAppleArt from '../../assets/table/golden-apple.svg';
 import healingArt from '../../assets/table/healing-potion.webp';
 import imbueArt from '../../assets/table/imbue.webp';
 import meleeArt from '../../assets/table/melee.webp';
@@ -36,25 +40,34 @@ import witherTheRootsArt from '../../assets/table/regional/wither-the-roots.webp
 import wardbreakerArt from '../../assets/table/regional/wardbreaker.webp';
 import siegeHookArt from '../../assets/table/regional/siege-hook.webp';
 import skyAnchorArt from '../../assets/table/regional/sky-anchor.webp';
+import { imbuedEnergyCost, imbueLimitFor } from '../../../shared/game/imbue';
 import cinderWardArt from '../../assets/table/regional/cinder-ward.webp';
 import starLanceArt from '../../assets/table/regional/star-lance.webp';
 import crownOfCindersArt from '../../assets/table/regional/crown-of-cinders.webp';
 import sunderingBlowArt from '../../assets/table/regional/sundering-blow.webp';
-import { cardCost, getCard, type CardId } from '../../../shared/game/cards';
+import { cardForCombat, cardCost, getCard, type CardId } from '../../../shared/game/cards';
 import { stackedBuffTurnsOf } from '../../../shared/game/skills';
 import { STACKING_BUFF_TURNS } from '../../../shared/game/rules';
 import { MOVEMENTS } from '../../../shared/game/movement';
 import {
   describeCard,
+  describeCardDamagePenalties,
+  type CardDamagePenalty,
   describeCardUse,
+  ALOFT_TARGET_LABEL,
+  BACKLINE_ALOFT_LABEL,
+  describeCardChannel,
   describeCardWait,
+  KEYWORD_INFO,
   describeStackedCardRule,
+  COUNTED_RULE_DESCRIBERS,
   cardConditionOf,
   isCardModifier,
   type StatusInfo,
   IMBUE_INFO,
   DURATION_INFO,
   GLOSSARY,
+  isCurseKeyword,
 } from '../../../shared/game/describe';
 import type {
   CardRarity,
@@ -72,11 +85,14 @@ import {
   EDGE_LOOK,
   ELEMENT_LOOK,
   RARITY_GEM,
+  STATUS_LOOK,
   rarityNameColor,
 } from '../../content/visuals';
 import { Glyph, type GlyphName } from '../ui/Glyph';
+import { cardTargetDetailLabel, cardTargetDetailTerm, cardTargetRows, isCardTargetDetail } from '../../../shared/game/cardTargetCopy';
 import { cardBadgesOf } from '../../content/cardBadges';
-import { Tooltip } from '../ui/Tooltip';
+import { Tooltip, TooltipKeyboardAccess, type TooltipContent } from '../ui/Tooltip';
+import { RichText } from '../ui/RichText';
 import { CardBadges } from './CardBadges';
 import { DamageIcon, damageRuleOf } from '../ui/DamageIcon';
 import { CardRuleIcon } from '../ui/CardRuleIcon';
@@ -106,9 +122,10 @@ export type CardViewProps = {
   isSelected?: boolean;
   /** Gifts this card carries from Imbue cards (shown as badges). */
   imbues?: readonly Imbue[];
-  /** Uses already spent on an Exhaust card ("Uses 2/3" after one). */
+  /** Uses already spent on an Exhaust card ("Uses 2/3" after one of three). */
   usesSpent?: number;
   repeatRemaining?: number | undefined;
+  liveX?: number | undefined;
   /** Glows teal while an Imbue card could imbue it. */
   isImbueTarget?: boolean;
   /** Pulses while the imbue arrow points at it. */
@@ -117,6 +134,8 @@ export type CardViewProps = {
   isFaded?: boolean;
   /** "fan" cards sit in the fanned hand; "offer" cards are full size. */
   size?: CardSize;
+  /** An inert-in-game card face with focusable rule definitions. */
+  isPreview?: boolean;
   onClick?: () => void;
   onDoubleClick?: () => void;
   selected?: boolean;
@@ -178,7 +197,7 @@ const SIZE_LOOK: Record<CardSize, SizeLook> = {
  * Words drawn bold in rules text: every glossary word (longest first,
  * so no word is cut short by a shorter one), plus ALL.
  */
-const BOLD_WORDS = [...Object.keys(GLOSSARY), 'ALL'].sort(
+const BOLD_WORDS = [...Object.keys(GLOSSARY), 'ALL', 'Use'].sort(
   (a, b) => b.length - a.length
 );
 /** Durations ("this turn"), drawn in italics after their gift. */
@@ -205,14 +224,8 @@ const changeClass = (live: string, printed: string | undefined): string => {
   return diff > 0 ? 'text-boosted' : 'text-weakened';
 };
 
-/** The card's outer glow: gold when held, teal when it can be imbued. */
-const glowOf = (
-  glowVar: string,
-  isSelected: boolean,
-  isImbueTarget: boolean
-): string => {
-  if (isSelected)
-    return '0 0 0 2px var(--color-accent), 0 0 16px var(--color-accent)';
+/** The idle card aura stays type-colored, or teal for legal Imbue targets. */
+const glowOf = (glowVar: string, isImbueTarget: boolean): string => {
   if (isImbueTarget)
     return '0 0 0 2px var(--color-imbue), 0 0 14px var(--color-imbue)';
   return `0 0 6px color-mix(in srgb, ${glowVar} 70%, transparent)`;
@@ -221,9 +234,9 @@ const glowOf = (
 // --- SUBCOMPONENTS ---
 /** Short rules can stay on one line; prose should still wrap normally. */
 const isCompactRule = (text: string): boolean => {
-  if (text === 'Momentum:') return true;
+  if (text === 'Momentum:' || /^Energy \d+, Draw \d+$/.test(text)) return true;
   const keyword = text.replace(/ (?:[+\-−]?\d+(?:\.\d+)?(?:%|\/\d+)?|\?|I{1,3}|IV)$/, '');
-  return Object.hasOwn(GLOSSARY, keyword) || ['Accuracy', 'Draw', 'Double Shock'].includes(keyword);
+  return Object.hasOwn(GLOSSARY, keyword) || ['Accuracy', 'Double Shock', 'Double Burn', 'Energy Cost', 'Direct Damage', 'Use'].includes(keyword);
 };
 
 /** Only shrink when the rendered label is wider than its text column. */
@@ -262,18 +275,38 @@ const FittedRuleText = ({ children, text, italic = false }: { children: ReactNod
  * same line without the villain's statuses; both come from the same
  * template, so the Nth number of each lines up for the comparison.
  */
-const RulesLine = ({ text, printed, useInfo = null, card, stackedTurns }: {
+const RulesLine = ({ text, printed, useInfo = null, card, stackedTurns, legacyPerHitBleed, damagePenalties = [] }: {
   text: string;
   printed: string;
   useInfo?: StatusInfo | null;
   card?: ReturnType<typeof getCard>;
   stackedTurns?: number;
+  legacyPerHitBleed?: boolean | undefined;
+  damagePenalties?: readonly CardDamagePenalty[];
 }) => {
   const condition = cardConditionOf(text);
+  // IF SUB-LINE: "If Momentum" hangs under the effect it gates, like a target detail.
+  if (/^If\s+/i.test(text)) return <span className="card-rule-line" data-card-target-detail data-card-if>
+    <span className="card-rule-branch" aria-hidden="true">↳</span>
+    <FittedRuleText text={text} italic>{text}</FittedRuleText>
+  </span>;
   if (condition) {
     return <span className="card-rule-line" data-card-condition={condition.label}>
+      <Glyph name="ruleIf" className="card-rule-if" />
       <FittedRuleText text={text}>
         <Tooltip isInline content={{ title: condition.label, description: condition.description }}>{text}</Tooltip>
+      </FittedRuleText>
+    </span>;
+  }
+  if (isCardTargetDetail(text)) {
+    const label = cardTargetDetailLabel(text);
+    const term = cardTargetDetailTerm(label);
+    const description = term === BACKLINE_ALOFT_LABEL ? 'Targets Backline enemies or enemies with Aloft.'
+      : term === ALOFT_TARGET_LABEL ? 'Targets enemies with Aloft.' : GLOSSARY[term]?.description;
+    return <span className="card-rule-line" data-card-target-detail>
+      <span className="card-rule-branch" aria-hidden="true">↳</span>
+      <FittedRuleText text={label} italic>
+        {description ? <Tooltip isInline content={{ title: label, description }}>{label}</Tooltip> : label}
       </FittedRuleText>
     </span>;
   }
@@ -281,7 +314,7 @@ const RulesLine = ({ text, printed, useInfo = null, card, stackedTurns }: {
     const info = GLOSSARY[text];
     return <span className="card-rule-line" data-card-modifier={text}>
       <FittedRuleText text={text} italic>
-        <Tooltip isInline content={{ title: text, description: info?.description ?? '' }}>{text}</Tooltip>
+        <Tooltip isInline content={{ title: text, description: text === BACKLINE_ALOFT_LABEL ? 'Targets Backline enemies or enemies with Aloft.' : text === ALOFT_TARGET_LABEL && card?.targetsAloft ? 'Targets enemies with Aloft, even if Melee normally cannot reach them.' : card?.backlineOnly && text === 'Backline' ? 'Can only target Backline units.' : info?.description ?? '' }}>{text}</Tooltip>
       </FittedRuleText>
     </span>;
   }
@@ -291,23 +324,48 @@ const RulesLine = ({ text, printed, useInfo = null, card, stackedTurns }: {
   const ruleText = damage?.text ?? effectText;
   const isDamageBuff = ruleText.startsWith('Damage +');
   const printedEffect = printed.startsWith('& ') ? printed.slice(2) : printed;
-  const printedParts = (damageRuleOf(printedEffect, card)?.text ?? printedEffect).split(KEYWORD_PATTERN);
+  const printedRule = damageRuleOf(printedEffect, card)?.text ?? printedEffect;
+  const printedParts = printedRule.split(KEYWORD_PATTERN);
+  const liveDamage = Number(ruleText.match(/\bDamage(?: [A-Z]+)* (\d+)/)?.[1]);
+  const originalDamage = Number(printedRule.match(/\bDamage(?: [A-Z]+)* (\d+)/)?.[1]);
+  const penalties: readonly CardDamagePenalty[] = damage && !isDamageBuff && liveDamage < originalDamage
+    ? (damagePenalties.length ? damagePenalties : [{ kind: 'other', label: 'Reduced', percent: Math.round(100 * (1 - liveDamage / originalDamage)) }]) : [];
+  const damageInfo: TooltipContent | undefined = damage && penalties.length ? {
+    title: damage.title,
+    description: [damage.description, ...penalties.map(({ label, percent }) => label + ' -' + percent + '%')].join('\n'),
+    body: <>
+      <RichText text={damage.description} />
+      {penalties.map(({ kind, label, percent }) => (
+        <div key={kind} className="mt-0.5 flex items-center gap-1 text-hp">
+          <span aria-hidden="true">{'\u21b3'}</span>
+          <Glyph name={kind === 'range' ? 'bow' : kind === 'imbue' ? 'enchantRune' : STATUS_LOOK[kind === 'other' ? 'weaken' : kind].glyph} className="size-[1em] shrink-0" />
+          <strong>{label} -{percent}%</strong>
+        </div>
+      ))}
+    </>,
+  } : damage;
   const stackedInfo = describeStackedCardRule(ruleText, stackedTurns);
+  // CONSUME LINE: "Consume:" stays plain bold; only the consumed curse (Hex) gets its icon and purple.
+  const isConsumeLine = ruleText.startsWith('Consume: ');
   const parts = ruleText.split(KEYWORD_PATTERN).map((part, index) => index % 2 === 1 ? (
-    <MarkedPart key={index} part={part} useInfo={useInfo} damageTitle={damage?.title} waitTurns={card?.waitTurns}
+    <MarkedPart key={index} part={part} useInfo={useInfo} damageInfo={damageInfo} showDamagePenalty={penalties.length > 0 && Number(part) === liveDamage && changeClass(part, printedParts[index]) === 'text-weakened'} waitTurns={card?.waitTurns}
       stackedInfo={stackedInfo}
+      isInlineCurse={isConsumeLine && isCurseKeyword(part)}
+      legacyPerHitBleed={legacyPerHitBleed}
+      countedInfo={COUNTED_RULE_DESCRIBERS[part]?.(ruleText)}
       changeClassName={changeClass(part, printedParts[index])} />
   ) : <Fragment key={index}>{part}</Fragment>);
   return (
     <span className="card-rule-line"
+      data-protection-duration={/^Lasts \d+ turns?$/.test(ruleText) || undefined}
       data-card-shock={/^(?:Double )?Shock\b/.test(ruleText) || undefined}
-      data-card-hex={/^Hex\b/.test(ruleText) || undefined}
+      data-card-hex={isCurseKeyword(ruleText) || undefined}
       data-damage-type={isDamageBuff ? undefined : damage?.kind}>
       <span className="card-rule-icon">
         {isJoinedEffect ? <><span className="sr-only">then </span><Glyph name="ruleThen" className="mr-0.5 inline size-[1em] align-[-0.1em] text-on-parchment" /></>
           : damage ? <DamageIcon kind={damage.kind} isBuff={isDamageBuff} onParchment /> : <CardRuleIcon line={text} onParchment />}
       </span>
-      {isCompactRule(ruleText)
+      {isCompactRule(ruleText) || ruleText === 'Consume All Burn' || /^\d+ Turns?$/.test(ruleText) || (card && groupRulesOf(card) && ruleText.includes(', '))
         ? <FittedRuleText text={ruleText}>{parts}</FittedRuleText>
         : <span className="card-rule-text">{parts}</span>}
     </span>
@@ -323,25 +381,40 @@ const MarkedPart = ({
   part,
   changeClassName,
   useInfo,
-  damageTitle,
+  damageInfo,
+  showDamagePenalty = false,
   waitTurns,
   stackedInfo,
+  countedInfo,
+  legacyPerHitBleed,
+  isInlineCurse = false,
 }: {
   part: string;
   changeClassName: string;
   useInfo: StatusInfo | null;
-  damageTitle?: string | undefined;
+  damageInfo?: TooltipContent | undefined;
+  showDamagePenalty?: boolean;
   waitTurns?: number | undefined;
   stackedInfo?: StatusInfo | undefined;
+  countedInfo?: StatusInfo | undefined;
+  legacyPerHitBleed?: boolean | undefined;
+  /** A curse named mid-line ("Consume: Hex"): its own icon and purple, apart from the line. */
+  isInlineCurse?: boolean;
 }) => {
   if (DURATION_WORDS.includes(part)) return <i className="block whitespace-nowrap">{part}</i>;
-  const bold = <b data-rule-number={/^\d+$/.test(part) || undefined} className={`font-black ${part === 'Burn' ? 'card-burn-label' : ''} ${changeClassName}`}>{part}</b>;
+  const plainBold = <b data-rule-number={/^\d+$/.test(part) || undefined} className={`font-black ${part === 'Burn' ? 'card-burn-label' : ''} ${changeClassName}`}>{part}</b>;
+  const bold = isInlineCurse ? <span className="card-inline-curse"><CardRuleIcon line={part} onParchment />{plainBold}</span> : plainBold;
   const info = part === 'Wait' && waitTurns ? describeCardWait(waitTurns)
+    : part === 'Channel' && waitTurns ? describeCardChannel(waitTurns)
+    : part === 'Longrange' ? { ...KEYWORD_INFO.longRange, label: 'Longrange' }
+    : part === 'Bleed' && legacyPerHitBleed ? { label: 'Bleed', description: 'Each landed **Melee** or **Range** hit adds one third of Bleed as damage (round up). Deal the total after the attack, then lose **1** stack.' }
+    : countedInfo ? countedInfo
     : stackedInfo?.label.startsWith(part + ' ') ? stackedInfo : useInfo?.label === part ? useInfo : GLOSSARY[part];
+  if (showDamagePenalty && damageInfo) return <Tooltip content={damageInfo} isInline>{bold}</Tooltip>;
   if (!info) return bold;
   return (
     <Tooltip
-      content={{ title: part === 'Damage' && damageTitle ? damageTitle : info.label, description: info.description }}
+      content={part === 'Damage' && damageInfo ? damageInfo : { title: info.label, description: info.description }}
       isInline
     >
       {bold}
@@ -356,6 +429,7 @@ const ArtWindow = ({
   look,
   picture,
   blueArt = false,
+  appleFraming,
   showGlyph = true,
   icon,
 }: {
@@ -364,6 +438,7 @@ const ArtWindow = ({
   look: SizeLook;
   picture?: string | undefined;
   blueArt?: boolean;
+  appleFraming?: 'golden' | 'enchanted' | undefined;
   showGlyph?: boolean;
   icon?: ReactNode;
 }) => (
@@ -371,6 +446,7 @@ const ArtWindow = ({
     className={`card-window grid ${look.art} w-full shrink-0 place-items-center rounded-t-full bg-surface-sunken`}
     data-card-illustrated={picture ? '' : undefined}
     data-art-tone={blueArt ? 'blue' : undefined}
+    data-art-framing={appleFraming}
     style={{
       backgroundImage: `radial-gradient(circle at 50% 70%, color-mix(in srgb, ${glowVar} 55%, transparent), transparent 70%)`,
       ...(picture && { '--card-picture': `url("${picture}")` }),
@@ -411,12 +487,21 @@ const ILLUSTRATIONS = import.meta.glob<string>('../../assets/table/illustrations
 
 /** Keep Basic starter art; unfinished cards fall back to their current art. */
 const illustrationOf = (id: CardId): string | undefined => {
+  if (id === 'goldenApple') return goldenAppleArt;
   if (getCard(id).rarity === 'basic') return undefined;
-  const stem = id.replace(/[A-Z]/g, (char) => '-' + char.toLowerCase());
-  return ILLUSTRATIONS['../../assets/table/illustrations/card-illustration-' + stem + '.webp'];
+  const stem = id === 'bloodTithe' ? 'cursed-doll' : id === 'winterTithe' ? 'panic'
+    : id.replace(/[A-Z]/g, (char) => '-' + char.toLowerCase());
+  const replacement = id === 'tyrantsStance' ? 'tyrants-draught' : id === 'sinWrathEpic' ? 'old-wrath-red-verdict'
+    : id === 'sinWrathLegendary' ? 'old-wrath-ruin-unbound' : undefined;
+  const picture = (key: string) => ILLUSTRATIONS['../../assets/table/illustrations/card-illustration-' + key + '.webp'];
+  return (replacement ? picture(replacement) : undefined) ?? picture(stem);
 };
 
-const APPROVED_UTILITY_ILLUSTRATIONS = new Set<CardId>(['purge', 'seethe', 'bloodPact', 'tyrantsStance']);
+const APPROVED_ITEM_ILLUSTRATIONS = new Set<CardId>([
+  'sinGreedEpic', 'sinGreedLegendary', 'sinSlothEpic', 'sinSlothLegendary', 'sinGluttonyEpic', 'sinGluttonyLegendary',
+  'purge', 'seethe', 'bloodPact', 'tyrantsStance', 'antidote', 'ascendance', 'clearMind',
+  'crosswindStep', 'explodingBarrel', 'steadyHand', 'swiftTonic', 'vengeance',
+]);
 
 const TYPE_PICTURES: Readonly<Partial<Record<keyof typeof CARD_LOOK, string>>> = {
   imbue: imbueArt, defend: defendArt, movement: strideArt, curse: curseArt,
@@ -431,13 +516,14 @@ export const CardArtwork = ({ cardId, size = 'offer', showGlyph = true }: {
   const look = CARD_LOOK[card.type];
   const illustration = illustrationOf(cardId);
   const itemArt = utilityItemArtOf(cardId);
-  const customArt = APPROVED_UTILITY_ILLUSTRATIONS.has(cardId) ? illustration ?? itemArt : itemArt ?? illustration;
+  const customArt = APPROVED_ITEM_ILLUSTRATIONS.has(cardId) ? illustration ?? itemArt : itemArt ?? illustration;
   return <ArtWindow
     glyph={(card.edge && EDGE_ART[card.edge]) ?? look.glyph}
     glowVar={look.glowVar}
     look={SIZE_LOOK[size]}
     picture={customArt ?? decksetPictureOf(cardId) ?? CARD_PICTURES[cardId] ?? TYPE_PICTURES[card.type]}
     blueArt={cardId === 'foldingGuard'}
+    appleFraming={cardId === 'goldenApple' ? 'golden' : cardId === 'enchantedGoldenApple' ? 'enchanted' : undefined}
     showGlyph={showGlyph}
   />;
 };
@@ -450,18 +536,22 @@ const TypeRibbon = ({
   typeName,
   element,
   edge,
+  projectile,
   look,
 }: {
   typeName: string;
   element: MagicElement | undefined;
   edge: MeleeEdge | undefined;
+  projectile?: 'arrow' | 'bolt' | 'other';
   look: SizeLook;
 }) => {
   const iconLook = element
     ? ELEMENT_LOOK[element]
     : edge
       ? EDGE_LOOK[edge]
-      : null;
+      : projectile
+        ? { glyph: (projectile === 'bolt' ? 'targeting' : 'arrowhead') as GlyphName, toneClass: '' }
+        : null;
   return (
     <span
       title={typeName === 'Utility' ? 'Utility cards generally grant energy, restore HP, or draw cards.' : undefined}
@@ -498,6 +588,7 @@ const NameBanner = ({
     className={`card-banner relative -mx-[3px] shrink-0 ${frameClass} font-display font-black uppercase leading-none tracking-tight text-ink [text-shadow:0_1px_1px_rgb(0_0_0/0.8)] ${look.name}`}
   >
     <span className="card-banner-label" data-name-gradient={rarity !== undefined && rarity !== 'basic' && rarity !== 'common' || undefined}
+      data-name-shimmer={rarity === 'legendary' || undefined}
       style={rarity ? { color: rarityNameColor(rarity) } : undefined}>{name}</span>
     {gemClass && <RarityGem gemClass={gemClass} className={`absolute bottom-[calc(100%_+_2px)] left-1/2 z-10 -translate-x-1/2 ${look.gem}`} />}
   </span>
@@ -505,6 +596,13 @@ const NameBanner = ({
 
 // --- COMPONENT ---
 /** A formation move occupies a temporary hand slot and spends its live movement cost. */
+/** The movement a card makes (Charge or Backstep), so the table can preview its direction on hover. */
+const cardMoveOf = (card: { effects: readonly { kind: string }[]; keywords: readonly string[] }): MovementId | undefined => {
+  const effectMove = card.effects.find(effect => effect.kind === 'charge' || effect.kind === 'backStep')?.kind as MovementId | undefined;
+  // Charging Bash and friends Charge through their keyword rather than an effect.
+  return effectMove ?? (card.keywords.includes('charge') ? 'charge' : undefined);
+};
+
 export const MovementCard = ({ move, cost, usesRush = false, disabled, blockReason, onPlay }: {
   move: MovementId;
   cost: number;
@@ -520,7 +618,7 @@ export const MovementCard = ({ move, cost, usesRush = false, disabled, blockReas
   const rules = blockReason
     ? [blockReason]
     : move === 'backStep'
-      ? ['Back 1', 'Reflex']
+      ? ['Back 1']
       : ['Forward 1', 'Momentum'];
   return (
     <button type="button" data-card-type="movement" data-card-size="fan" data-move={move}
@@ -538,29 +636,34 @@ export const MovementCard = ({ move, cost, usesRush = false, disabled, blockReas
   );
 };
 
-/** A bold movement arrow, flipped for retreat. */
+/** Use the same down arrow as the Backstep keyword. */
 const MovementDirection = ({ move }: { move: MovementId }) => (
   <span className="movement-direction" data-direction={move === 'backStep' ? 'down' : 'up'} aria-hidden="true">
-    <svg viewBox="0 0 24 24">
+    {move === 'backStep' ? <Glyph name="backstepDown" /> : <svg viewBox="0 0 24 24">
       <path d="M12 2 2 12h5v9h10v-9h5Z" />
-    </svg>
+    </svg>}
   </span>
 );
 
 /** Keep the gold orb and show why a movement costs less or more. */
-const EnergyCost = ({ cost, base, orbClass, usesRush = false }: { cost: number; base: number; orbClass: string; usesRush?: boolean }) => (
+export const EnergyCost = ({ cost, base, orbClass, usesRush = false, inline = false }: { cost: number; base: number; orbClass: string; usesRush?: boolean; inline?: boolean }) => (
   <span data-card-energy="" data-cost-increased={cost > base || undefined} data-rush-discount={usesRush || undefined}
     aria-label={`${cost} energy${usesRush ? ', discounted by Rush' : cost > base ? ', increased cost' : cost < base ? ', discounted cost' : ''}`}
-    className={`absolute z-10 flex ${orbClass} items-center justify-center font-display font-black`}>
+    className={`${inline ? 'relative shrink-0' : 'absolute z-10'} flex ${orbClass} items-center justify-center font-display font-black`}>
     <span className="num-center">{cost}</span>
     {usesRush && <Glyph name="heartbeat" className="card-rush-discount" aria-hidden="true" />}
   </span>
 );
 
+/** Keep secondary keywords together on faces with multiple modifier rows. */
+const groupRulesOf = (def: ReturnType<typeof getCard>) => def.backlineOnly ||
+  def.effects.some(effect => effect.kind === 'strained' && !!effect.turns);
+
 /** Give paired keywords their own rows so both glyphs stay in the left column. */
-const cardRuleRows = (lines: readonly string[]): string[] => lines.flatMap(line => {
-  const momentumLead = 'Momentum: ';
-  if (line.startsWith(momentumLead)) return ['Momentum:', '& ' + line.slice(momentumLead.length)];
+const cardRuleRows = (lines: readonly string[], groupKeywords = false): string[] => lines.flatMap(line => {
+  const condition = line.match(/^(Momentum|Strained(?: \d+)?): (.+)$/);
+  if (condition) return [condition[1] + ':', '& ' + condition[2]];
+  if (groupKeywords || /^Energy \d+, Draw \d+$/.test(line)) return [line];
   const parts = line.split(/, | \u00b7 /);
   return parts.length > 1 && parts.slice(1).every(part => isCompactRule(part))
     ? parts : [line];
@@ -595,50 +698,80 @@ export const CardView = ({
   imbues = [],
   usesSpent = 0,
   repeatRemaining,
+  liveX,
   isImbueTarget = false,
   isImbueAimed = false,
   isFaded = false,
   size = 'offer',
+  isPreview = false,
   onClick,
   onDoubleClick,
   selected,
   label,
 }: CardViewProps) => {
-  const cardDef = getCard(cardId);
+  const cardDef = cardForCombat(cardId, attacker?.legacyEnergyAccuracy);
+  const catalogDisabled = isCardDisabled(cardId, attacker?.legacyStoryPolish);
   const typeLook = CARD_LOOK[cardDef.type];
-  // The card as printed (no statuses), to colour numbers that changed.
-  const rules = cardRuleRows(describeCard(cardId, attacker, target, usesSpent, imbues, repeatRemaining));
-  const printedLines = printedRulesFor(cardRuleRows(describeCard(cardId)), rules);
+  const edge = cardDef.type === 'melee' ? cardDef.edge ?? 'sharp' : undefined;
+  const projectile = cardDef.type === 'range' ? cardDef.projectile ?? 'arrow' : undefined;
+  const ribbonName = edge ? (edge === 'blunt' ? 'Blunt' : 'Sharp')
+    : projectile ? (projectile === 'bolt' ? 'Bolt' : projectile === 'other' ? 'Dart' : 'Arrow') : typeLook.typeName;
+  // Compare against the same permanent progression, without active combat effects.
+  const baseline = attacker && {
+    ...createCombatant(attacker.hp, attacker.maxHp),
+    ...(attacker.traits && { traits: attacker.traits }),
+    ...(attacker.traitNodes && { traitNodes: attacker.traitNodes }),
+    ...(attacker.skillPicks && { skillPicks: attacker.skillPicks }),
+    ...(attacker.balancedTraitBoard && { balancedTraitBoard: attacker.balancedTraitBoard }),
+    ...(attacker.legacyTraitLayout && { legacyTraitLayout: attacker.legacyTraitLayout }),
+    ...(attacker.legacyEnergyAccuracy && { legacyEnergyAccuracy: attacker.legacyEnergyAccuracy }),
+    ...(attacker.legacyElementalScaling && { legacyElementalScaling: attacker.legacyElementalScaling }),
+    ...(attacker.legacyIceSummonDurability && { legacyIceSummonDurability: attacker.legacyIceSummonDurability }),
+    ...(attacker.legacyIceSummonScaling && { legacyIceSummonScaling: attacker.legacyIceSummonScaling }),
+    ...(attacker.legacyFrostSummons && { legacyFrostSummons: attacker.legacyFrostSummons }),
+  };
+  const compactModifiers = cardDef.effects.some(effect => effect.kind === 'strained' && !!effect.turns);
+  const protection = cardDef.effects.find(effect => effect.kind === 'protect');
+  const rules = cardRuleRows(cardTargetRows(describeCard(cardId, attacker, target, usesSpent, imbues, repeatRemaining, liveX), cardDef), groupRulesOf(cardDef));
+  const printedLines = printedRulesFor(cardRuleRows(cardTargetRows(describeCard(cardId, baseline), cardDef), groupRulesOf(cardDef)), rules);
   const useInfo = describeCardUse(cardId, usesSpent, attacker);
+  const damagePenalties = describeCardDamagePenalties(cardId, attacker, target, imbues);
   const look = SIZE_LOOK[size];
-  const glow = glowOf(typeLook.glowVar, isSelected, isImbueTarget);
+  const glow = glowOf(typeLook.glowVar, isImbueTarget);
+  const Surface = isPreview ? 'div' : 'button';
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      onDoubleClick={onDoubleClick}
-      aria-label={label}
+    <TooltipKeyboardAccess.Provider value={isPreview}>
+    <Surface
+      {...(!isPreview ? { type: 'button', onClick, onDoubleClick, disabled: isDisabled, 'aria-pressed': selected ?? (isSelected || undefined) } : {})}
+      aria-label={catalogDisabled ? (label ?? cardDef.name) + ', disabled' : label}
+      data-card-disabled={catalogDisabled || undefined}
+      data-card-highlighted={(isSelected || selected) || undefined}
       data-card-type={cardDef.type}
       data-card-id={cardId}
+      data-move={cardMoveOf(cardDef)}
       data-card-rarity={cardDef.rarity}
       data-dense-rules={rules.length > 3 || undefined}
-        aria-pressed={selected}
+      data-dense-target-rules={rules.length >= 6 && rules.some(isCardTargetDetail) ? (rules.length >= 7 ? 'extra' : 'dense') : undefined}
       data-card-size={size}
-      disabled={isDisabled}
-      title={disabledReason}
+      data-compact-modifiers={compactModifiers || undefined}
+      data-timed-protection={!!protection?.turns || undefined}
+      data-timed-dense={!!cardDef.waitTurns && !!cardDef.lastingTurns && rules.length >= 5 || undefined}
+      data-charge-combo={(cardDef.backlineOnly || cardId === 'nightshadeDance') && rules.length >= 5 ? (rules.length >= 6 ? 'tight' : 'packed') : undefined}
+      title={catalogDisabled ? 'Disabled' : disabledReason}
       className={`${FACE_CLASS} ${look.box} ${typeLook.frameClass} disabled:opacity-40 disabled:saturate-50 ${placeEffectOf(cardDef) ? 'disabled:grayscale' : ''} animate-rise ${isFaded ? 'opacity-40 saturate-50' : ''}`}
-      style={{ boxShadow: `${glow}, 0 6px 10px rgb(0 0 0 / 0.5)` }}
+      style={{ '--card-base-shadow': `${glow}, 0 6px 10px rgb(0 0 0 / 0.5)` } as CSSProperties}
     >
-      {!hideEnergy && <EnergyCost cost={paidCost ?? cardCost(cardId, killsThisTurn, followUpReady) + fatigue}
+      {!hideEnergy && <EnergyCost cost={paidCost ?? imbuedEnergyCost(cardCost(cardId, killsThisTurn, followUpReady), imbues) + fatigue}
         base={cardDef.cost} orbClass={look.orb} />}
       <CardArtwork cardId={cardId} size={size} />
+      {catalogDisabled && <CardDisabledIcon className="card-disabled-icon" aria-hidden="true" /> }
       {isImbueAimed && (
         <span
           aria-hidden
           className="imbue-aim-pulse pointer-events-none absolute inset-0 rounded-lg"
         />
       )}
-      <CardBadges badges={cardBadgesOf(cardId, imbues, attacker)} size={size} />
+      <CardBadges badges={cardBadgesOf(cardId, imbues, attacker)} slots={imbueLimitFor(cardId)} size={size} />
       <NameBanner
         name={cardDef.name}
         frameClass={typeLook.frameClass}
@@ -652,22 +785,28 @@ export const CardView = ({
         {rules.map(
           (line, index) => (
             <RulesLine
-              key={line}
+              key={line + ':' + index}
               text={line}
               printed={printedLines[index] ?? line}
               useInfo={useInfo}
+              damagePenalties={damagePenalties}
               card={cardDef}
-              stackedTurns={STACKING_BUFF_TURNS + stackedBuffTurnsOf(attacker?.skillPicks)}
+              legacyPerHitBleed={attacker?.legacyPerHitBleed}
+              stackedTurns={(protection?.turns ?? STACKING_BUFF_TURNS) + stackedBuffTurnsOf(attacker?.skillPicks)}
             />
           )
         )}
       </span>
       <TypeRibbon
-        typeName={typeLook.typeName}
+        typeName={ribbonName}
         element={cardDef.element}
-        edge={cardDef.edge}
+        edge={edge}
+        {...(projectile && { projectile })}
         look={look}
       />
-    </button>
+      {/* LEGENDARY SHEEN: a soft light sweep across the card while hovered (cardFace.css). */}
+      {cardDef.rarity === 'legendary' && <span className="card-legendary-sheen" aria-hidden="true" />}
+    </Surface>
+    </TooltipKeyboardAccess.Provider>
   );
 };

@@ -41,10 +41,17 @@ import { MikhaelArenaMotion, MikhaelStormSky, MikhaelStormCharge } from './Mikha
 import { MikhaelJudgment, RaptureSky } from './MikhaelJudgment';
 import { useProgressiveImage } from '../../../hooks/useProgressiveImage';
 
-// Each artwork's distant road, gate or clearing, in image percentages.
+import './ambushBackdrop.css';
+
+// The campaign atlas order; old or out-of-range saves use the Lowlands grade.
+const AMBUSH_PALETTES = ['lowlands', 'glacier', 'wilds', 'threefold', 'escarpment', 'astral', 'dawnfire', 'eclipse', 'summit'] as const;
+
+// Each artwork's vanishing point (x) and the line where walkable ground starts (y),
+// in image percentages. y must be the floor line, not a far vista seen through a gate,
+// or the back row stands on the wall (Castle Gates was 42 = the vista; 50 = the wall base).
 const scenes = [
   [scene0, 52, 32, "Village Green"], [scene1, 49, 31, "King’s Road"], [scene2, 53, 39, "Monastery"],
-  [scene3, 53, 42, "Castle Gates"], [scene4, 52, 35, "Royal Court"], [scene5, 50, 30, "Throne Hall"],
+  [scene3, 53, 50, "Castle Gates"], [scene4, 52, 35, "Royal Court"], [scene5, 50, 30, "Throne Hall"],
   [scene6, 51, 33, "Marsh"], [scene7, 54, 34, "Deep Forest"], [scene8, 51, 39, "Mountain Pass"],
   [aqueduct, 53, 38, "Old Aqueduct"], [birchGrove, 55, 27, "Birch Grove"], [volcanicPass, 51, 34, "Volcanic Pass"],
   [elvenForest, 51, 37, "Elven Forest"], [citySquare, 50, 34, "City Square"], [fallenCity, 50, 37, "Fallen City"],
@@ -64,6 +71,10 @@ const scenes = [
 
 export const MAP_IMAGES = scenes.map(([image]) => image);
 export const MAP_NAMES = scenes.map(([, , , name]) => name);
+/** Straight and curly apostrophes name the same map ("King's Road" vs "King’s Road"). */
+const sameMapName = (a: string, b: string) => a.replace(/’/g, "'") === b.replace(/’/g, "'");
+/** The scene index for a map name, or -1 when the map has no scene. */
+export const mapIndexOf = (name: string | undefined) => name === undefined ? -1 : MAP_NAMES.findIndex(known => sameMapName(known, name));
 
 /** Start practice in the elven forest so the new maps can be tested together. */
 export const PRACTICE_TERRAIN_START = scenes.findIndex(([image]) => image === elvenForest);
@@ -80,6 +91,7 @@ const terrainBlur = (layer: keyof typeof TERRAIN_BLUR_PX): string =>
 
 type BackdropProps = {
   terrainIndex: number;
+  ambushRegion?: number | undefined;
   bossArena?: BossArena | undefined;
   depths: Record<HeroRow, number>;
   hasHorizon: boolean;
@@ -90,10 +102,11 @@ type BackdropProps = {
 };
 
 /** Feather each stretch of ground into the one behind it as the camera moves. */
-export const Backdrop = memo(function Backdrop({ terrainIndex, bossArena, depths, hasHorizon, skyChargeBeat, skyTorn, judgmentBeat, judgmentClosing }: BackdropProps) {
+export const Backdrop = memo(function Backdrop({ terrainIndex, ambushRegion, bossArena, depths, hasHorizon, skyChargeBeat, skyTorn, judgmentBeat, judgmentClosing }: BackdropProps) {
   const [scene, vanishingX, horizon] = bossArena
     ? [bossArena.image, bossArena.vanishingX, bossArena.horizon]
     : scenes[terrainIndex % scenes.length] ?? scenes[0];
+  const night = ambushRegion === undefined ? undefined : AMBUSH_PALETTES[ambushRegion] ?? 'lowlands';
   const rows = activeRows();
   const groundStarts: Record<HeroRow, number> = {
     horizon: 18,
@@ -105,6 +118,11 @@ export const Backdrop = memo(function Backdrop({ terrainIndex, bossArena, depths
   /** Placeholder blur while the scene loads, then the layer's depth blur (CSS eases between them). */
   const layerFilter = (layer: keyof typeof TERRAIN_BLUR_PX): string =>
     sceneImage.isPlaceholder ? 'blur(var(--image-placeholder-blur))' : terrainBlur(layer);
+  const litFilter = (layer: keyof typeof TERRAIN_BLUR_PX): string => {
+    const blur = layerFilter(layer);
+    if (!night) return blur;
+    return `${blur === 'none' ? '' : blur + ' '}brightness(var(--night-exposure, .8)) saturate(var(--night-saturation, .8))`;
+  };
   // Bottom-align the image so its recorded horizon lands at 20% of the frame.
   // The Taxiarch's framing keeps the hovering witnesses in view on phones.
   const terrainStyle = bossArena?.motion === 'taxiarch'
@@ -113,18 +131,19 @@ export const Backdrop = memo(function Backdrop({ terrainIndex, bossArena, depths
   const groundMaskStart = (row: HeroRow) => bossArena?.motion === 'taxiarch' ? Math.max(43, groundStarts[row]) : groundStarts[row];
   const layer = 'parallax-layer pointer-events-none absolute -inset-x-8 inset-y-0 ';
   return (
-    <div aria-hidden="true" data-boss-arena={bossArena?.name} className="rapture-framing pointer-events-none absolute inset-0 overflow-hidden">
-      <div className={layer} style={{ ...depthStyle(0.12), ...terrainStyle, filter: layerFilter('sky') }} />
+    <div aria-hidden="true" data-boss-arena={bossArena?.name} data-ambush-region={night} className="rapture-framing pointer-events-none absolute inset-0 overflow-hidden">
+      <div className={layer} style={{ ...depthStyle(0.12), ...terrainStyle, filter: litFilter('sky') }} />
       {!skyTorn && bossArena?.motion === 'taxiarch' && <MikhaelStormSky />}
       {(skyTorn || bossArena?.motion === 'taxiarch') && <RaptureSky open={!!skyTorn} />}
       {[...rows].reverse().map((row) => (
         <div key={row} data-taxiarch-layer={bossArena?.motion === 'taxiarch' ? 'static-foreground' : undefined} className={layer} style={{
           ...depthStyle(depths[row]),
           ...terrainStyle,
-          filter: layerFilter(row),
+          filter: litFilter(row),
           maskImage: `linear-gradient(transparent ${groundMaskStart(row)}%, black ${groundMaskStart(row) + 9}%)`,
         }} />
       ))}
+      {night && <div className="ambush-moonlight" />}
       {!skyTorn && bossArena?.motion === 'taxiarch' && <MikhaelArenaMotion />}
       {judgmentBeat !== undefined && <MikhaelJudgment beat={judgmentBeat} closing={!!judgmentClosing} />}
       {skyChargeBeat !== undefined && <MikhaelStormCharge key={skyChargeBeat} beat={skyChargeBeat} />}

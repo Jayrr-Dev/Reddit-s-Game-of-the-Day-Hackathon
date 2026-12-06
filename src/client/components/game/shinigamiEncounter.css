@@ -1,0 +1,4 @@
+.shinigami-curse-reveal { display: flex; align-items: center; gap: .55rem; text-align: left; }
+.shinigami-curse-reveal .world-curse-seal { flex: none; width: clamp(2rem, 8dvh, 3.5rem); }
+.shinigami-curse-reveal .world-curse-effects { font-size: .72rem; }
+.encounter-scene:has(.shinigami-curse-reveal) .encounter-side { overflow-y: auto; align-content: safe center; }

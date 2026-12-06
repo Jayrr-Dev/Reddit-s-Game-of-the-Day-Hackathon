@@ -1,14 +1,18 @@
 import { playSound } from '../../lib/gameAudio';
 // --- SKILL TREE ---
 import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { RespecDialog, type RespecItem } from './RespecDialog';
 import { SkillGlyph } from './SkillGlyph';
 import { RichText } from '../ui/RichText';
 import { Glyph } from '../ui/Glyph';
+import { FantasyOrnament } from '../ui/FantasyOrnament';
+import '../ui/fantasyFrame.css';
 import type { CharacterState } from '../../../shared/game/character';
 import {
   branchNames,
   tiers,
   skillCap,
+  skillCost,
   skillPointsLeft,
   skillRank,
   skillPurchases,
@@ -29,18 +33,25 @@ type Detail = {
 export function SkillTree({
   character,
   onSkill,
+  skillRespec,
+  allowFreeRefund = true,
 }: {
   character: CharacterState;
+  skillRespec?: { item: RespecItem; pending: boolean; onConfirm: () => void } | undefined;
+  allowFreeRefund?: boolean | undefined;
   onSkill: (pick: SkillPick, rankUp?: boolean) => void;
 }) {
+  const [confirmRespec, setConfirmRespec] = useState(false);
   const [branch, setBranch] = useState<number | null>(null);
   const [detail, setDetail] = useState<Detail | null>(null);
+  const [hover, setHover] = useState<Detail | null>(null);
   const chart = useRef<HTMLDivElement>(null);
   const popover = useRef<HTMLDivElement>(null);
   const headingId = useId();
   const heights = branch === null ? overviewHeights : focusedHeights;
   const picks = character.skillPicks ?? [];
-  const active = detail?.pick;
+  const shown = detail ?? hover;
+  const active = shown?.pick;
   const effect = active ? skillEffectOf(active) : undefined;
   const purchases = active ? skillPurchases(character, active) : undefined;
   const local = picks.filter((p) => p.branch === active?.branch);
@@ -49,8 +60,8 @@ export function SkillTree({
   useLayoutEffect(() => {
     const box = chart.current;
     const tip = popover.current;
-    if (!detail || !box || !tip) return;
-    const { target } = detail;
+    if (!shown || !box || !tip) return;
+    const { target } = shown;
 
     /** Prefer above the node, then below, then a free side; clamp the panel inside the chart. */
     function place() {
@@ -85,17 +96,18 @@ export function SkillTree({
       observer.disconnect();
       box.style.removeProperty('--skill-detail-height');
     };
-  }, [detail]);
+  }, [shown]);
 
   /** Open details, purchasing the path first when the circle is reachable. */
   function activate(pick: SkillPick, target: SVGGElement) {
     playSound('runeClick', 1, 0.72);
     // TWO-CLICK BUY: the first click only selects (shows the tooltip);
     // clicking the selected circle again spends the point.
+    const chosen = detail?.pick;
     const isSelected =
-      active?.branch === pick.branch &&
-      active.tier === pick.tier &&
-      active.slot === pick.slot;
+      chosen?.branch === pick.branch &&
+      chosen.tier === pick.tier &&
+      chosen.slot === pick.slot;
     const ownedRank = skillRank(
       picks.filter((p) => p.branch === pick.branch),
       pick.tier,
@@ -109,7 +121,7 @@ export function SkillTree({
         onSkill(step, true);
     } else if (ownedRank < skillCap(pick.tier) && canRankUp) {
       onSkill(pick, true);
-    } else {
+    } else if (allowFreeRefund) {
       // DOUBLE-CLICK REFUND: an owned circle that can't rank up refunds on
       // the second click, same as its Refund button.
       onSkill(pick);
@@ -119,6 +131,13 @@ export function SkillTree({
 
   return (
     <section className="cs-skill-tree cs-paper" aria-label="Skill tree">
+      {skillRespec && <div className="cs-skill-respec-bar">
+        <button type="button" className="cs-respec" disabled={picks.length === 0 || skillRespec.pending}
+          onClick={() => { setDetail(null); setHover(null); setConfirmRespec(true); }}>Respec</button>
+        {confirmRespec && <RespecDialog target="skill" item={skillRespec.item}
+          onCancel={() => setConfirmRespec(false)}
+          onConfirm={() => { setConfirmRespec(false); skillRespec.onConfirm(); }} />}
+      </div>}
       <div className="cs-branch-picker" role="group" aria-label="Path view">
         {[null, ...branchNames.keys()].map((b) => (
           <button
@@ -128,6 +147,7 @@ export function SkillTree({
             onClick={() => {
               setBranch(b);
               setDetail(null);
+              setHover(null);
             }}
           >
             {b === null ? (
@@ -151,23 +171,23 @@ export function SkillTree({
         ref={chart}
         className="cs-skill-chart" data-detail-open={!!detail}
         onBlur={(e) => {
-          if (!e.currentTarget.contains(e.relatedTarget)) setDetail(null);
+          if (!e.currentTarget.contains(e.relatedTarget)) { setDetail(null); setHover(null); }
         }}
         onKeyDown={(e) => {
-          if (e.key === 'Escape' && detail) {
+          if (e.key === 'Escape' && shown) {
             e.preventDefault();
             e.stopPropagation();
-            setDetail(null);
+            setDetail(null); setHover(null);
           }
         }}
       >
         <svg
           data-skill-map
           className={branch !== null ? 'cs-focused-path' : undefined}
-          viewBox={branch !== null ? '0 -48 265 108' : '-219 -218 438 229'}
+          viewBox={branch !== null ? '0 -48 265 114' : '-219 -218 438 229'}
           role="group"
           aria-label="Skill paths"
-          onClick={() => setDetail(null)}
+          onClick={() => { setDetail(null); setHover(null); }}
         >
           <defs>
             {/* WARM PLATE: the amber wash behind every learned circle. */}
@@ -216,6 +236,7 @@ export function SkillTree({
                       ? skillCap(t) === 1 ? 13 : 10.5
                       : skillCap(t) === 1 ? 10 : 5.5;
                     const plan = skillPurchases(character, pick);
+                    const cost = skillCost(t);
                     const label =
                       (effect ? `${effect.name}. ${effect.description}. ${name}` : name) +
                       ', step ' +
@@ -226,7 +247,7 @@ export function SkillTree({
                       r +
                       '/' +
                       skillCap(t) +
-                      '. ' +
+                      '. ' + cost + (cost === 1 ? ' skill point per rank. ' : ' skill points per rank. ') +
                       plan.message;
                     return (
                       <g
@@ -237,6 +258,9 @@ export function SkillTree({
                         aria-label={label}
                         className="cs-click-node"
                         data-owned={r > 0}
+                        onPointerEnter={e => { if (e.pointerType === 'mouse') setHover({pick,target:e.currentTarget}); }}
+                        onPointerLeave={() => setHover(null)}
+                        onFocus={e => { if (e.currentTarget.matches(':focus-visible')) setHover({pick,target:e.currentTarget}); }}
                         onClick={(e) => {
                           e.stopPropagation();
                           activate(pick, e.currentTarget);
@@ -248,7 +272,6 @@ export function SkillTree({
                           }
                         }}
                       >
-                        <title>{label}</title>
                         <circle
                           cx={node.x}
                           cy={heights[t]}
@@ -286,9 +309,13 @@ export function SkillTree({
                             fontWeight="700"
                             pointerEvents="none"
                           >
-                            {r}/{skillCap(t)}
+                            <tspan x="0">{r}/{skillCap(t)}</tspan><tspan x="0" dy="8" fontSize="6" fill="#784b23">{cost} SP</tspan>
                           </text>
                         )}
+                        {branch === null && <text transform={`translate(${node.x} ${heights[t]}) rotate(${-rotation})`}
+                          y={radius + 5} textAnchor="middle" stroke="none" fill="#694a2e" fontSize="5" fontWeight="750" pointerEvents="none">
+                          {cost} SP
+                        </text>}
                       </g>
                     );
                   })
@@ -297,13 +324,15 @@ export function SkillTree({
             );
           })}
         </svg>
-        {detail && active && (
+        {shown && active && (
           <div
             ref={popover}
-            className="cs-node-detail"
-            role="group"
+            className="cs-node-detail fantasy-float"
+            data-hover={!detail || undefined}
+            role={detail ? 'group' : 'tooltip'}
             aria-labelledby={headingId}
           >
+            <FantasyOrnament />
             <div className="cs-skill-badge" aria-hidden="true">
               <svg viewBox="0 0 24 24"><SkillGlyph pick={active} /></svg>
               {/* LOCK: covers the badge until the circle can be bought; gone once it's available. */}
@@ -317,11 +346,12 @@ export function SkillTree({
                 <span className="cs-node-rank">Rank {rank}/{skillCap(active.tier)}</span>
               </header>
               {effect && <div className="cs-node-effect"><RichText text={effect.description} /></div>}
+              <p className="cs-skill-requirement">Cost per rank: {skillCost(active.tier)} SP</p>
               {rank === 0 && purchases && (
                 <p className="cs-skill-requirement">{purchases.message}</p>
               )}
               {/* ACTIONS: small text buttons in one row; full wording lives in the tooltip/label. */}
-              {rank > 0 && (
+              {detail && rank > 0 && (
                 <div className="cs-node-actions">
                   {rank < skillCap(active.tier) && !!purchases?.steps.length && (
                     <button
@@ -333,7 +363,7 @@ export function SkillTree({
                       Rank up
                     </button>
                   )}
-                  <button
+                  {allowFreeRefund && <button
                     className="cs-refund"
                     type="button"
                     title={planSkillPath(character, active).message}
@@ -344,24 +374,24 @@ export function SkillTree({
                     }}
                   >
                     Refund
-                  </button>
+                  </button>}
                 </div>
               )}
             </div>
-            <button
+            {detail && <button
               className="cs-tip-close"
               type="button"
               aria-label="Close circle details"
-              onClick={() => setDetail(null)}
+              onClick={() => { setDetail(null); setHover(null); }}
             >
               ×
-            </button>
+            </button>}
           </div>
         )}
       </div>
       {/* POINTS LEFT: under the tree, large, so it reads as the budget for it. */}
       <strong className="cs-skill-points" aria-live="polite">
-        {skillPointsLeft(character)} skill points available
+        {skillPointsLeft(character)} {skillPointsLeft(character) === 1 ? 'skill point' : 'skill points'} available
       </strong>
     </section>
   );

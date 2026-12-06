@@ -1,7 +1,10 @@
-import { CONQUEST_VERSION } from '../../shared/game/conquestAreas';
+import { acquisitionCueOf, type AcquisitionCue } from '../lib/acquisition';
+import { isLegendaryGain } from '../lib/acquisitionRarity';
+import { useAcquisitionCue } from './useAcquisitionCue';
+import { CLASS_SPOILS_CONQUEST_VERSION, FIERY_CORRUPTION_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION } from '../../shared/game/conquestAreas';
 import { useCallback, useEffect, useReducer } from 'react';
 import { localBuild } from '../lib/playerBuild';
-import { starterDeck } from '../../shared/game/starters';
+import { starterDeck, validStarter } from '../../shared/game/starters';
 import type { PlayerBuild } from '../../shared/game/playerBuild';
 import { createRun, runReducer, type RunAction } from '../../shared/game/run';
 import {
@@ -27,7 +30,8 @@ const browserStore = (accountId?: string) => {
 
 type RunEvent =
   { type: 'act'; action: RunAction } | { type: 'restart'; state: LoggedRun } | { type: 'resumeView'; state: LoggedRun };
-const loggedRunReducer = (state: LoggedRun, event: RunEvent): LoggedRun => {
+type AudibleRun = LoggedRun & { acquisitionCue?: AcquisitionCue | undefined };
+const loggedRunReducer = (state: AudibleRun, event: RunEvent): AudibleRun => {
   if (event.type === 'restart') return event.state;
   if (event.type === 'resumeView') {
     const next = event.state;
@@ -39,37 +43,42 @@ const loggedRunReducer = (state: LoggedRun, event: RunEvent): LoggedRun => {
   const run = runReducer(state.run, event.action);
   return run === state.run
     ? state
-    : { ...state, run, actions: [...state.actions, event.action] };
+    : { ...state, run, actions: [...state.actions, event.action],
+      acquisitionCue: acquisitionCueOf(state.run, run, event.action, isLegendaryGain) ?? state.acquisitionCue };
 };
 
-export const useRun = (dailyKey: string, accountId?: string) => {
-  const [state, send] = useReducer(loggedRunReducer, dailyKey, (day) =>
-    restoreLoggedRun(day, browserStore(accountId))
+export const useRun = (dailyKey: string, accountId?: string, localMaps = false) => {
+  const [state, send] = useReducer(loggedRunReducer, dailyKey, (day): AudibleRun =>
+    restoreLoggedRun(day, browserStore(accountId), localMaps)
   );
+  useAcquisitionCue(state.acquisitionCue);
   useEffect(() => saveLoggedRun(state, browserStore(accountId)), [state, accountId]);
   useEffect(() => {
     // Reddit can recreate the view. On return, take any actions played in the larger view.
-    const resumeView = () => send({ type: 'resumeView', state: restoreLoggedRun(dailyKey, browserStore(accountId)) });
+    const resumeView = () => send({ type: 'resumeView', state: restoreLoggedRun(dailyKey, browserStore(accountId), localMaps) });
     window.addEventListener('focus', resumeView);
     return () => window.removeEventListener('focus', resumeView);
-  }, [dailyKey, accountId]);
+  }, [dailyKey, accountId, localMaps]);
   const act = useCallback(
-    (action: RunAction) => send({ type: 'act', action }),
-    []
+    (action: RunAction) => send({ type: 'act', action: localMaps && action.type === 'chooseStop' ? { ...action, localBranches: true } : action }),
+    [localMaps]
   );
   const restart = useCallback((profile?: LoggedRun["profile"], build?: PlayerBuild) => {
-    const next = restartLoggedRun(state, browserStore(accountId));
+    const next = restartLoggedRun(state, browserStore(accountId), localMaps);
     if (!next.actions.length && profile) {
       next.profile = profile;
-      next.run = createRun(dailyKey, next.initialRings, next.attempt, profile.wins, profile.shopRings, profile.pandoraEffect, profile.cardRules, profile.carriedCards ?? profile.carriedCard, profile.progressionVersion !== 2, profile.conquestVersion, profile.xpStartWins, profile.vigorVersion !== 1, profile.bonusXp, profile.defeatedSins);
+      next.run = createRun(dailyKey, next.initialRings, next.attempt, profile.wins, profile.shopRings, profile.pandoraEffect, profile.cardRules, profile.carriedCards ?? profile.carriedCard, profile.progressionVersion !== 2, profile.conquestVersion, profile.xpStartWins, profile.vigorVersion !== 1, profile.bonusXp, profile.defeatedSins, localMaps, profile.spoilsFive, profile.id, profile.startingTomes, profile.startingCapacity, profile.startingStashBoon);
     }
     if (!next.actions.length && !profile) {
-      next.run = createRun(dailyKey, next.initialRings, next.attempt, 0, [], undefined, 1, undefined, false, CONQUEST_VERSION, 0);
+      next.run = createRun(dailyKey, next.initialRings, next.attempt, 0, [], undefined, 1, undefined, false, localMaps ? FIERY_CORRUPTION_CONQUEST_VERSION : CLASS_SPOILS_CONQUEST_VERSION, 0, false, 0, [], localMaps);
     }
     if (!next.actions.length) {
       const chosen = build ?? localBuild(accountId);
       const actions:RunAction[] = [...chosen.character];
-      actions.unshift({type:'starterDeck',favorStarter:true,name:chosen.selected,cards:chosen.decks[chosen.selected] ?? starterDeck(chosen.selected)});
+      const upgraded = (next.run.conquestVersion ?? 0) >= STORY_POLISH_CONQUEST_VERSION;
+      const saved = chosen.decks[chosen.selected];
+      const cards = saved && validStarter(chosen.selected, saved, upgraded) ? saved : starterDeck(chosen.selected, upgraded);
+      actions.unshift({type:'starterDeck',favorStarter:true,name:chosen.selected,cards});
       for(const action of actions) {
         const updated=runReducer(next.run,action);
         if(updated!==next.run){ next.run=updated; next.actions = [...next.actions,action]; }
@@ -77,7 +86,7 @@ export const useRun = (dailyKey: string, accountId?: string) => {
     }
     saveLoggedRun(next, browserStore(accountId));
     send({ type: 'restart', state: next });
-  }, [state, accountId, dailyKey]);
+  }, [state, accountId, dailyKey, localMaps]);
   return {
     run: state.run,
     actions: state.actions,

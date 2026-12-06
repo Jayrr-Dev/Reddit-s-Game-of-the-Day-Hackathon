@@ -1,8 +1,14 @@
-import { EXPLORE_RESUPPLY_FRACTION, KEEP_FIGHTING_GOLD_RATE } from '../../../shared/game/battleTiers';
+import { KEEP_FIGHTING_GOLD_RATE } from '../../../shared/game/battleTiers';
 import { REST_FRACTION } from '../../../shared/game/conquestAreas';
 import { healingAmount } from '../../../shared/game/character';
 import type { RunAction, RunState } from '../../../shared/game/run';
 import { Button } from '../ui/Button';
+import { ProgressiveImg } from '../ui/ProgressiveImage';
+import { MAP_IMAGES, mapIndexOf } from './combat/Backdrop';
+import respiteRest from '../../assets/terrain/respite-choice-rest.webp';
+import respiteExplore from '../../assets/terrain/respite-choice-explore.webp';
+import respiteFight from '../../assets/terrain/respite-choice-fight.webp';
+import './battleRespite.css';
 import { OfferView } from './OfferView';
 import { PANDORA_BOX_NAME } from '../../../shared/game/ringShop';
 import { MysteryReveal } from './menu/MysteryReveal';
@@ -26,24 +32,47 @@ export function BattleRespite({ run, endless, onAction, onExit }: {
     <OfferView title="Marching spoils" subtitle="Pick a card to add to your discard pile, or skip." offers={offers} onAction={onAction} />
     {onExit && <Button variant="menu" className="min-w-44" onClick={onExit}>Daily Run menu</Button>}
   </main>;
-  return <main className="run-results results-layout" aria-labelledby="respite-title">
+  const backdrop = MAP_IMAGES[mapIndexOf(area.site.map)] ?? MAP_IMAGES[0];
+  return <main className="run-results results-layout battle-respite" aria-labelledby="respite-title">
+    <div className="battle-respite__scene" aria-hidden="true">
+      <ProgressiveImg className="battle-respite__backdrop" src={backdrop} alt="" />
+      <div className="battle-respite__shade" />
+    </div>
     <header>
       <h1 id="respite-title">Respite</h1>
       <p className="mt-2 text-sm text-ink-muted">Wave {wave} cleared</p>
     </header>
-    <div className="grid w-full max-w-64 gap-2">
-      <Button variant="menu" aria-describedby="respite-rest" onClick={() => onAction({ type: 'battleRespite', choice: 'rest' })}>Rest</Button>
-      <small id="respite-rest">Recover {recover(REST_FRACTION)} HP</small>
-      <Button variant="menu" disabled={endless} aria-describedby="respite-explore" onClick={() => onAction({ type: 'battleRespite', choice: 'explore' })}>Explore</Button>
-      <small id="respite-explore">{endless ? 'Events coming later' : 'Recover ' + recover(EXPLORE_RESUPPLY_FRACTION) + ' HP; chance to find a card'}</small>
-      <Button variant="menuPrimary" aria-describedby="respite-fight" onClick={() => onAction({ type: 'battleRespite', choice: endless ? 'borrow' : 'fight' })}>{endless ? 'Borrowed Power' : 'Keep Fighting'}</Button>
-      <small id="respite-fight">{endless ? 'Choose one of three run-only powers' : '+' + KEEP_FIGHTING_GOLD_RATE * 100 + '% battle Gold; better card odds'}</small>
-      {endless && !area.pandoraOpened && <Button variant="menu" onClick={() => onAction({ type: 'battleRespite', choice: 'pandora' })}>
-        {PANDORA_BOX_NAME}
-      </Button>}
+    <div className="battle-respite__choices" role="group" aria-label="Respite choices">
+      <RespiteChoice title="Rest" tone="rest" art={respiteRest}
+        detail={'Recover ' + recover(REST_FRACTION) + ' HP'} onClick={() => onAction({ type: 'battleRespite', choice: 'rest' })} />
+      <RespiteChoice title="Explore" tone="explore" art={respiteExplore} disabled={endless}
+        detail="Search where the fighting has fallen quiet."
+        onClick={() => onAction({ type: 'battleRespite', choice: 'explore' })} />
+      <RespiteChoice title={endless ? 'Borrowed Power' : 'Keep Fighting'} tone="fight" art={respiteFight}
+        detail={endless ? 'Choose one of three run-only powers' : '+' + KEEP_FIGHTING_GOLD_RATE * 100 + '% battle Gold; better card odds'}
+        onClick={() => onAction({ type: 'battleRespite', choice: endless ? 'borrow' : 'fight' })} />
     </div>
+    {endless && !area.pandoraOpened && <Button variant="menu" onClick={() => onAction({ type: 'battleRespite', choice: 'pandora' })}>
+      {PANDORA_BOX_NAME}
+    </Button>}
     {endless && area.respite?.pandora && <MysteryReveal reward={{ kind: 'dailyPower', power: area.respite.pandora }}
       onClose={() => onAction({ type: 'acceptDailyPandora' })} />}
     {onExit && <Button variant="menu" className="min-w-44" onClick={onExit}>{endless ? 'Daily Run menu' : 'Main menu'}</Button>}
   </main>;
+}
+
+/** The whole illustrated card is a single keyboard- and touch-friendly action. */
+function RespiteChoice({ title, detail, tone, art, disabled, onClick }: {
+  title: string; detail: string; tone: 'rest' | 'explore' | 'fight'; art: string;
+  disabled?: boolean; onClick: () => void;
+}) {
+  return <button type="button" className="battle-respite-card" data-tone={tone} disabled={disabled}
+      aria-label={title} aria-describedby={'respite-choice-' + tone} onClick={onClick}>
+    <ProgressiveImg className="battle-respite-card__art" src={art} alt="" />
+    <span className="battle-respite-card__wash" aria-hidden="true" />
+    <span className="battle-respite-card__copy">
+      <strong>{title}</strong>
+      <small id={'respite-choice-' + tone}>{detail}</small>
+    </span>
+  </button>;
 }

@@ -1,0 +1,60 @@
+/* SOULTRAAK BEAM: circle opens, beam fires through it, then thins away. */
+.soul-beam {
+  position: fixed;
+  z-index: 43;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  rotate: var(--beam-angle);
+  /* The ray is clipped to its flare, so its glow comes from here instead of a box-shadow. */
+  filter: drop-shadow(0 0 10px #49b8ffcc) drop-shadow(0 0 26px #6a3dff88);
+}
+
+/* CIRCLE: grows in, spins, and fades as the beam thins. */
+.soul-beam-circle {
+  position: absolute;
+  width: var(--circle-size);
+  translate: -50% -50%;
+  transform: perspective(600px) rotateY(62deg);
+  filter: drop-shadow(0 0 10px #4cc9ff) drop-shadow(0 0 22px #6a4dff88);
+  animation:
+    soul-beam-circle-open var(--circle-ms) cubic-bezier(.2, .8, .3, 1) both,
+    soul-beam-circle-close var(--fade-ms) ease-in both calc(var(--circle-ms) + var(--travel-ms) + var(--hold-ms));
+}
+@keyframes soul-beam-circle-open { from { opacity: 0; scale: .2; } to { opacity: 1; scale: 1; } }
+@keyframes soul-beam-circle-close { to { opacity: 0; scale: 1.15; } }
+
+/* RAY: violet glow edges around a white-cyan core. It shoots out from the circle,
+   then its height shrinks to 0 so the beam thins away rather than blinking out. */
+.soul-beam-ray {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--beam-length);
+  height: 96px;
+  /* FLARE: narrow at the circle, widening toward the far end. */
+  clip-path: polygon(0 36%, 100% 0, 100% 100%, 0 64%);
+  translate: 0 -50%;
+  transform-origin: 0 50%;
+  border-radius: 999px;
+  background: linear-gradient(to bottom, transparent 0%, #7a4dffaa 14%, #4fc9ff 34%, #4fc9ff 66%, #7a4dffaa 86%, transparent 100%);
+  animation:
+    soul-beam-shoot var(--travel-ms) ease-out both var(--circle-ms),
+    soul-beam-thin var(--fade-ms) cubic-bezier(.5, 0, .9, .6) both calc(var(--circle-ms) + var(--travel-ms) + var(--hold-ms));
+}
+.soul-beam-core {
+  position: absolute;
+  inset: 30% 0;
+  clip-path: polygon(0 45%, 100% 10%, 100% 90%, 0 55%);
+  border-radius: 999px;
+  background: linear-gradient(to right, #ffffff, #e6fbff 70%, #bdf2ffcc);
+  box-shadow: 0 0 8px #ffffff;
+}
+@keyframes soul-beam-shoot { from { scale: 0 1; opacity: 1; } to { scale: 1 1; opacity: 1; } }
+@keyframes soul-beam-thin {
+  from { height: 96px; opacity: 1; }
+  to { height: 0; opacity: .3; }
+}
+
+/* REDUCED MOTION: a brief beam and circle that simply fade. */
+.soul-beam[data-reduced] .soul-beam-circle { animation: soul-beam-circle-close 400ms ease-in both; }

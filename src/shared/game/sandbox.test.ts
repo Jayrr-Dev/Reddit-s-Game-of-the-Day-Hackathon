@@ -6,6 +6,25 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+void test('admin training adds a fresh hand copy without changing the draw or original combat', () => {
+  const opening = createSandboxWith(101, ['squire'], true, ['backhand', 'arcaneBolt']);
+  const fight = { ...opening, handFatigue: opening.hand.map(() => 2) };
+  assert.equal(grantTrainingCard(fight, 'nightshadeDance', false, 0), fight);
+  const first = grantTrainingCard(fight, 'nightshadeDance', true, 0);
+  const second = grantTrainingCard(first, 'nightshadeDance', true, 1);
+  assert.deepEqual(second.hand.slice(-2), ['nightshadeDance', 'nightshadeDance']);
+  assert.equal(second.hand.length, opening.hand.length + 2);
+  assert.equal(second.drawPile, opening.drawPile);
+  assert.equal(second.discardPile, opening.discardPile);
+  assert.equal(second.energy, opening.energy);
+  assert.deepEqual(second.handImbues.slice(-2), [[], []]);
+  assert.deepEqual(second.handFatigue?.slice(-2), [0, 0]);
+  if (second.copies) assert.deepEqual(second.copies.hand.slice(-2), [-1, -2]);
+  const full = { ...fight, hand: Array<typeof fight.hand[number]>(30).fill('backhand') };
+  assert.equal(grantTrainingCard(full, 'nightshadeDance', true, 0), full);
+  assert.equal(grantTrainingCard({ ...fight, heroes: [] }, 'nightshadeDance', true, 0).hand.length, fight.hand.length);
+});
+
 import { FEATURES } from './features.ts';
 import { trainingTurnDamage } from './combatHistory.ts';
 import { characterBonuses, createCharacter } from './character.ts';
@@ -17,7 +36,7 @@ import {
   rollDummies,
   sandboxReducer,
   SANDBOX_HP,
-  stepSandbox, retryTrainingFight, setTrainingImmortal, setTrainingInfiniteEnergy, syncTrainingSkills,
+  grantTrainingCard, stepSandbox, retryTrainingFight, setTrainingImmortal, setTrainingInfiniteEnergy, syncTrainingSkills,
   groupScenariosByUnitType,
   scenarioTier,
   ALL_HERO_IDS,
@@ -29,12 +48,14 @@ import { getHero, unitTypeOf } from './heroes.ts';
 import { applyBurn, bleedOnAttack, burstShock, hexBurn, loseHp, poisonTick, takeHit } from './combatant.ts';
 import { describeHeroMoveList } from './describe.ts';
 import { CARDS_PER_TURN, ENERGY_PER_TURN } from './rules.ts';
-import { getCard, isCardInPlay, type CardId } from './cards.ts';
-import { SANDBOX_DECKS, SANDBOX_DECKSETS, SANDBOX_ELEMENTAL_DECKSETS, sandboxDeckCards, activeTrainingCards, restoreTrainingDecks, saveTrainingDeck } from './sandboxDecks.ts';
-import { canPlayCard, movementBlockReasonOn, movementFailsOn, playCard, startPlayerTurn } from './combat.ts';
+import { ALL_CARD_IDS, getCard, isCardInPlay, type CardId } from './cards.ts';
+import { SANDBOX_DECKS, SANDBOX_DECKSETS, SANDBOX_ELEMENTAL_DECKSETS, PLAYTEST_DECKS, sandboxDeckCards, activeTrainingCards, restoreTrainingDecks, saveTrainingDeck } from './sandboxDecks.ts';
+import { isActiveCard } from './cardAvailability.ts';
+import { canPlayCard, endTurn, forcedMoveResistersOf, movementBlockReasonOn, movementFailsOn, plannedHeroMoves, playCard, startPlayerTurn } from './combat.ts';
 import { canMove, move, movementBlockReason, movementCost, offeredMovement } from './movement.ts';
 import { applyCharacterAction } from './run.ts';
 import type { HeroUnit } from './types.ts';
+import { dummyHeroes, EMPTY_UNLOCKS, isUnitUnlocked } from './unlocks.ts';
 
 // This file checks the two-row field (rows.test.ts covers three rows).
 FEATURES.threeRowField = false;
@@ -45,6 +66,16 @@ const cellNamesOf = (unit: HeroUnit): string[] =>
   cellsOf(unit).map(({ row, col }) => `${row}:${col}`);
 
 // --- TESTS ---
+void test('rarity playtest decks contain exactly one of every playable card of that rarity', () => {
+  for (const [id, rarity] of [['legendaryPlaytest', 'legendary'], ['epicPlaytest', 'epic']] as const) {
+    assert.ok(PLAYTEST_DECKS.some(deck => deck.id === id));
+    const expected = ALL_CARD_IDS.filter(card => isCardInPlay(card) && getCard(card).rarity === rarity);
+    assert.ok(expected.length > 0);
+    assert.deepEqual(sandboxDeckCards(id), expected);
+    assert.deepEqual(activeTrainingCards(restoreTrainingDecks({ deckId: id })), expected);
+  }
+});
+
 void test('every rolled horde fits the field without overlap', () => {
   for (let seed = 1; seed <= 300; seed += 1) {
     const { heroes } = createSandbox(seed);
@@ -69,7 +100,8 @@ void test('training spends energy, blocks unaffordable cards, and refills on a n
 void test('practice starts every selected deck or scenario with its saved traits and bonus health', () => {
   const { traits } = createCharacter();
   const trained = { ...traits, vigor: 3, endurance: 32 };
-  const expectedHp = characterBonuses(trained).maxHp;
+  // Training always uses the balanced trait board.
+  const expectedHp = characterBonuses(trained, undefined, undefined, false, false, false, 0, false, false, false, true).maxHp;
   assert.equal(createSandbox(7).player.hp, SANDBOX_HP);
   for (const fight of [createSandbox(7, 'all', trained), createSandboxWith(7, ['archer'], true, 'fire', trained)]) {
     assert.deepEqual(fight.player.traits, trained);
@@ -83,7 +115,7 @@ void test('clearing the field brings a new horde with higher uids', () => {
   const start = createSandbox(11);
   const oneLeft = {
     ...start,
-    hand: ['dispel' as const],
+    hand: ['dispel' as const, 'backhand' as const],
     heroes: start.heroes
       .slice(0, 1)
       .map((unit) => ({ ...unit, hp: 1, guard: 0 })),
@@ -99,8 +131,9 @@ void test('clearing the field brings a new horde with higher uids', () => {
   assert.equal(cleared?.turn, start.turn);
   assert.equal(stepSandbox(next, { type: 'playCard', handIndex: -1, targetUid: next.heroes[0]!.uid }).victory, false);
   assert.ok(next.heroes.length >= 2);
-  assert.equal(next.turn, start.turn + 1);
-  assert.equal(next.hand.length, CARDS_PER_TURN);
+  assert.equal(next.turn, start.turn);
+  assert.deepEqual(next.hand, ['backhand']);
+  assert.equal(next.energy, cleared?.energy);
   assert.equal(next.player.hp, start.player.hp);
   assert.ok(next.heroes.every((unit) => unit.moveIndex === 0));
   const oldUid = oneLeft.heroes[0]!.uid;
@@ -110,6 +143,27 @@ void test('clearing the field brings a new horde with higher uids', () => {
   assert.equal(arrived.turn, next.turn + 1);
   assert.equal(arrived.player.hp, next.player.hp);
   assert.ok(arrived.heroes.every(unit => unit.moveIndex === 0));
+});
+
+void test('Rampage can clear consecutive training waves without spending another turn', () => {
+  // Siege Blast hits every enemy, so one Rampage kill clears the whole wave.
+  let fight = { ...createSandboxWith(32, ['squire'], true, ['siegeBlast', 'siegeBlast', 'siegeBlast']), energy: 15 };
+  const turn = fight.turn;
+  for (let clear = 0; clear < 2; clear++) {
+    // Keep this test about handoff, not how enemies are arranged on arrival.
+    const enemies = fight.heroes.map((hero, col) => ({ ...hero, row: 'front' as const, col, hp: 1, guard: 0 }));
+    const { combat, cleared, victory } = stepSandbox({ ...fight, heroes: enemies }, {
+      type: 'playCard', handIndex: 0, targetUid: enemies[0]!.uid,
+    }, ['squire']);
+    assert.equal(victory, true);
+    assert.equal(combat.turn, turn);
+    assert.equal(combat.hand.length, 2 - clear);
+    assert.equal(combat.energy, cleared?.energy);
+    assert.ok(combat.slain > fight.slain);
+    assert.ok(combat.player.statuses.momentum > 0);
+    assert.ok(combat.heroes.every(hero => hero.uid >= fight.nextUid));
+    fight = combat;
+  }
 });
 
 void test('a poison clear during the enemy turn deals a fresh hand before the new wave acts', () => {
@@ -177,6 +231,40 @@ void test('every scenario places all its heroes without overlap', () => {
     );
     assert.ok(heroes.every((unit) => unit.col + sizeOf(unit) <= 3));
   }
+});
+
+void test('admin practice dummies hold their formation at both HP totals and deal 1 up close', () => {
+  const previous = FEATURES.threeRowField;
+  try {
+    FEATURES.threeRowField = true;
+    const rows = ['front', 'back', 'horizon'];
+    const layouts = {
+      dummyColumn: rows.map(row => row + ':1'),
+      dummyField: rows.flatMap(row => [0, 1, 2].map(col => row + ':' + col)),
+      dummyBack: ['horizon:1'], dummyMid: ['back:1'], dummyFront: ['front:1'],
+    };
+    for (const [id, tiles] of Object.entries(layouts)) for (const hp of [1000, 10]) {
+      const scenario = SANDBOX_SCENARIOS.find(entry => entry.id === (hp === 1000 ? id : id + '10'))!;
+      assert.ok(scenario.adminOnly);
+      const fight = createSandboxWith(9, scenario.heroIds, scenario.startsInPlace, 'all', undefined, undefined, undefined, undefined, 5, scenario.dummyPractice);
+      assert.deepEqual(fight.heroes.map(unit => unit.row + ':' + unit.col), tiles);
+      assert.ok(fight.heroes.every(unit => unit.hp === hp && unit.maxHp === hp && !unit.inReserve));
+      for (const unit of fight.heroes) {
+        const attacks = plannedHeroMoves(unit, fight.heroes).flatMap(({ move }) => move.effects);
+        assert.deepEqual(attacks, unit.row === 'front' ? [{ kind: 'attack', amount: 1, hits: 1, type: 'melee' }] : []);
+      }
+      const after = endTurn(fight);
+      assert.equal(after.player.hp, fight.player.hp - fight.heroes.filter(unit => unit.row === 'front').length);
+      assert.deepEqual(after.heroes.map(unit => unit.row + ':' + unit.col), tiles);
+    }
+  } finally {
+    FEATURES.threeRowField = previous;
+  }
+  const nonAdmin = { ...EMPTY_UNLOCKS, killedUnits: ['punchingDummy' as const] };
+  assert.equal(isUnitUnlocked(nonAdmin, 'punchingDummy'), false);
+  assert.deepEqual(dummyHeroes(nonAdmin), []);
+  assert.equal(isUnitUnlocked(null, 'punchingDummy'), true);
+  assert.equal(soloUnitScenario('punchingDummy').adminOnly, true);
 });
 
 void test('Squire Army fills every lane with Squires and no overlap', () => {
@@ -251,7 +339,13 @@ void test('test decks hold at least 4 cards in play, except the focused three-ca
     const cards = sandboxDeckCards(deck.id);
     if (deck.id === 'barrelKnockback') assert.deepEqual(new Set(cards), new Set(['bloodPact', 'explodingBarrel', 'ruin']));
     else assert.ok(new Set(cards).size >= 4, deck.id);
-    assert.ok(cards.every(isCardInPlay), deck.id);
+    const questOnly = cards.filter(card => !isCardInPlay(card));
+    if (deck.id === 'metatronAppleTest') assert.deepEqual(new Set(questOnly), new Set(['goldenApple', 'enchantedGoldenApple']));
+    else if (deck.id === 'questRewardsPlaytest') {
+      assert.deepEqual(cards, ALL_CARD_IDS.filter(id => getCard(id).questOnly && isActiveCard(id)));
+      assert.ok(cards.includes('sinWrathEpic') && cards.includes('sinWrathLegendary'));
+      assert.ok(cards.includes('goldenApple') && cards.includes('enchantedGoldenApple'));
+    } else assert.deepEqual(questOnly, [], deck.id);
   }
 });
 
@@ -268,7 +362,7 @@ void test('deckset pools show only real, playable cards and preserve their signa
   for (const id of ['blackArrow', 'barbedVolley', 'retreatingShot', 'rimeArrow'] as const)
     assert.ok(sandboxDeckCards('rangerSet').includes(id), id);
   FEATURES.threeRowField = true;
-  try { assert.ok(sandboxDeckCards('archerSet').includes('eagleEye')); }
+  try { assert.ok(sandboxDeckCards('imbueSet').includes('eagleEye')); }
   finally { FEATURES.threeRowField = false; }
   assert.ok(sandboxDeckCards('meleeSet').includes('battleFury'));
   assert.ok(sandboxDeckCards('magicSet').includes('darkSurge'));
@@ -287,7 +381,7 @@ void test('deckset pools show only real, playable cards and preserve their signa
 void test('elemental decksets include real projectile, melee, and magic cards without changing their playstyle', () => {
   assert.deepEqual(SANDBOX_ELEMENTAL_DECKSETS.map(deck => deck.id), ['fireSet', 'frostSet', 'lightningSet', 'healingSet']);
   for (const [set, projectile, melee, magic] of [
-    ['fireSet', 'emberArrow', 'sear', 'hexfire'],
+    ['fireSet', 'emberArrow', 'sear', 'emberParry'],
     ['frostSet', null, 'rimeSlash', 'frostBolt'],
     ['lightningSet', 'stormArrow', 'serratedSlash', 'forkedBolt'],
     ['healingSet', 'siphonArrow', 'drain', 'siphonBolt'],
@@ -431,15 +525,16 @@ void test('training applies skill picks to new fights, live purchases and refund
 
 void test('scenarios are grouped by unit type, including the Seven Sins', () => {
   const groups = groupScenariosByUnitType();
-  assert.deepEqual(groups.map((group) => group.label), ['Angels', 'Dragons', 'Beasts', 'Humans', 'Demi-humans', 'Seven Sins']);
+  assert.deepEqual(groups.map((group) => group.label), ['Angels', 'Dragons', 'Beasts', 'Humans', 'Demi-humans', 'Demons', 'Seven Sins']);
   // Every scenario lands in exactly one section.
   const grouped = groups.flatMap((group) => group.scenarios.map((scenario) => scenario.id));
   assert.deepEqual([...grouped].sort(), SANDBOX_SCENARIOS.map((scenario) => scenario.id).sort());
-  const idsOf = (label: string) => groups.find((group) => group.label === label)?.scenarios.map((scenario) => scenario.id);
+  const idsOf = (label: string) => groups.find((group) => group.label === label)?.scenarios.map((scenario) => scenario.id).filter(id => !id.startsWith('regional:'));
   assert.deepEqual(idsOf('Dragons'), ['fulgurDragonknight', 'holyDragon', 'tempestWyrm']);
   assert.deepEqual(idsOf('Beasts'), ['wolfPack', 'grandGriffon']);
   // The Mage Borne bosses are Demi-humans, not Humans.
   assert.deepEqual(idsOf('Demi-humans'), ['mageBorneAstra', 'mageBorneAzula']);
+  assert.deepEqual(idsOf('Demons'), ['kemor']);
   // Angel Mage is filed by its lead, not the sentinel standing in front.
   assert.ok(idsOf('Angels')?.includes('angelMage'));
 });
@@ -464,7 +559,7 @@ void test('scenario tier follows its lead hero, so boss and elite names can be c
 
 void test('the Units tab lists every hero once, in unit type sections, weakest rank first', () => {
   const groups = groupUnitsByUnitType();
-  assert.deepEqual(groups.map((group) => group.label), ['Angels', 'Dragons', 'Beasts', 'Humans', 'Demi-humans', 'Seven Sins', 'Stationary', 'Summons']);
+  assert.deepEqual(groups.map((group) => group.label), ['Angels', 'Dragons', 'Beasts', 'Humans', 'Demi-humans', 'Demons', 'Seven Sins', 'Stationary', 'Summons']);
   // Every hero in the catalog lands in exactly one section: Stationary if anchored, else its unit type.
   const listed = groups.flatMap((group) => group.heroIds);
   assert.deepEqual([...listed].sort(), [...ALL_HERO_IDS].sort());
@@ -485,6 +580,7 @@ void test('the Units tab lists every hero once, in unit type sections, weakest r
   const humans = groups.find((group) => group.label === 'Humans')?.heroIds ?? [];
   assert.deepEqual(humans.slice(0, 2), ['squire', 'bard']);
   const demiHumans = groups.find((group) => group.label === 'Demi-humans')?.heroIds ?? [];
+  assert.deepEqual(groups.find(group => group.id === 'demon')?.heroIds, ['kemor']);
   for (const id of ['mageBorneAstra', 'mageBorneAzula', 'elfQueen', 'dwarfKing'] as const)
     assert.ok(demiHumans.includes(id), id);
 });
@@ -501,7 +597,7 @@ void test('a unit info lists every move it cycles, then its second phase', () =>
   for (const heroId of ALL_HERO_IDS) {
     const hero = getHero(heroId);
     const moves = describeHeroMoveList(heroId);
-    assert.equal(moves.length, hero.moves.length + (hero.secondPhase?.moves.length ?? 0), heroId);
+    assert.equal(moves.length, hero.moves.length + Number(!!hero.openingMove) + (hero.secondPhase?.moves.length ?? 0), heroId);
     assert.ok(moves.every((move) => move.intents.length > 0), heroId);
   }
   assert.deepEqual(describeHeroMoveList('squire').map((move) => [move.name, move.intents.map((intent) => intent.text)]), [
@@ -509,6 +605,7 @@ void test('a unit info lists every move it cycles, then its second phase', () =>
     ['Raise Shield', ['4', '3']],
   ]);
   assert.ok(describeHeroMoveList('cervielSword').some((move) => move.name.startsWith('Phase 2 · ')));
+  assert.equal(describeHeroMoveList('kemor').at(-1)?.name, 'Ruthless Sun');
 });
 
 void test('a solo unit names the line it prefers to fight from', () => {
@@ -606,4 +703,12 @@ void test('Immortal training still reports attacks and afflictions without losin
   assert.equal(vulnerable.player.trainingImmortal, undefined);
   assert.equal(takeHit(vulnerable.player, 10, 'magic', true).hp, 40);
   assert.equal(opening.player.trainingImmortal, undefined);
+});
+
+void test('a push on every enemy reports the Anchored Ballista it could not move', () => {
+  const start = createSandboxWith(5, ['ballista', 'squire']);
+  const ballista = start.heroes.find(unit => unit.heroId === 'ballista')!;
+  const state = { ...start, hand: ['forceReap' as const], energy: 3 };
+  // Force Reap aims at no one: it pushes everyone, so the Ballista resists without being targeted.
+  assert.deepEqual(forcedMoveResistersOf(state, 'forceReap', undefined), [ballista.uid]);
 });

@@ -67,3 +67,10 @@
 .shock-aura-arc:nth-child(4) { animation-delay: -.25s; }
 .shock-aura-arc:nth-child(5) { animation-delay: -.82s; }
 .shock-aura-arc:nth-child(6) { animation-delay: -1.44s; }
+
+.shock-aura[data-shock-tone="red"] {
+  filter: drop-shadow(0 0 2px #ff392e) drop-shadow(0 0 6px #ed1816b3);
+}
+.shock-aura[data-shock-tone="red"] .shock-aura-glow { stroke: #ff3b30; }
+.shock-aura[data-shock-tone="red"] .shock-aura-core { stroke: #ffc1b9; }
+.shock-aura[data-shock-tone="red"] .shock-aura-sparks { stroke: #ff7767; }

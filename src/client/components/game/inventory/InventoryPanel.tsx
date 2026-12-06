@@ -7,7 +7,10 @@
 import { useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { stackKey, type InventoryOwner, type InventorySlot } from '../../../../shared/game/inventory';
 import type { BagArea } from '../../../../shared/game/bagLayout';
+import { Button } from '../../ui/Button';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
+import { PANDORA_BOX_ITEM } from '../../../../shared/game/items';
+import { ItemInfoPopover } from '../../ui/ItemInfoPopover';
 import { SlotShell, TrashSlot } from './BagSlots';
 import { slotLook } from './slotLooks';
 import { usePointerDrag } from '../../../hooks/usePointerDrag';
@@ -25,15 +28,17 @@ type Dnd = {
   /** Wraps a tap so the release that ends a drag isn't also a tap. */
   onTap: (tap: () => void) => () => void;
 };
-type PanelProps = BagHandlers & { owner: InventoryOwner };
+/** onOpenBox is only passed where boxes may be opened (Profile, outside a run). */
+type PanelProps = BagHandlers & { owner: InventoryOwner; onOpenBox?: (() => void) | undefined };
 
 // --- BAG AREA ---
 /** One grid of bag cells (the backpack or the belt). */
-const BagGrid = ({ area, actions, dnd, className, children }: {
+const BagGrid = ({ area, actions, dnd, className, onInfo, children }: {
   area: BagArea;
   actions: Actions;
   dnd: Dnd;
   className: string;
+  onInfo: (stack: InventorySlot, anchor: HTMLElement) => void;
   children?: ReactNode;
 }) => (
   <div className={className}>
@@ -50,6 +55,7 @@ const BagGrid = ({ area, actions, dnd, className, children }: {
           label={stack ? `${stack.name}, ${stack.quantity}${stack.kind === 'jewelry' && stack.equipped ? ', equipped' : ''}` : `Empty ${area} slot ${index + 1}`}
           isSelected={!!key && key === (actions.selected && stackKey(actions.selected))}
           onTap={dnd.onTap(() => actions.tap(key))}
+          onInfo={stack ? anchor => onInfo(stack, anchor) : undefined}
         />
       );
     })}
@@ -58,31 +64,24 @@ const BagGrid = ({ area, actions, dnd, className, children }: {
 );
 
 // --- DETAILS ---
-/** Name, kind and full description of the selected stack. */
-const InventoryDetails = ({ stack, notice }: { stack: InventorySlot | undefined; notice: string }) => {
-  const look = stack && slotLook(stack);
-  return (
-    <section className="cs-paper inv-details" aria-label="Item details" aria-live="polite">
-      <h3>{stack ? stack.name : 'Inventory'}</h3>
-      <div className="cs-compartment">
-        {notice && <p className="inv-notice" role="status">{notice}</p>}
-        {look ? (
-          <>
-            <p className="inv-subtitle">{look.subtitle}</p>
-            <div className="inv-detail-body">{look.details}</div>
-          </>
-        ) : (
-          <p className="inv-subtitle">Tap to inspect. Drag to move or trash an item. Equip jewelry in the Equipment tab.</p>
-        )}
-      </div>
-    </section>
-  );
+/** On-demand details leave the bag and collection easy to scan. */
+const InventoryDetails = ({ stack, anchor, onClose, onOpenBox }: { stack: InventorySlot; anchor: HTMLElement; onClose: () => void; onOpenBox?: (() => void) | undefined }) => {
+  const look = slotLook(stack);
+  const canOpen = stack.kind === 'item' && stack.id === PANDORA_BOX_ITEM && stack.quantity > 0 && onOpenBox;
+  return <ItemInfoPopover title={'About ' + stack.name} anchor={anchor} onDismiss={onClose}>
+    {stack.kind === 'jewelry' ? look.details : <div className="item-info-popover-copy">
+      <strong>{stack.name}</strong><p>{look.subtitle}</p>{look.details}
+      {canOpen && <Button variant="menuPrimary" className="mt-2 w-full" onClick={() => { onClose(); onOpenBox(); }}>Open Box</Button>}
+    </div>}
+  </ItemInfoPopover>;
 };
 
 // --- PANEL ---
 /** The whole Inventory tab, read from and saved to the player's profile. */
-export const InventoryPanel = ({ owner, ...handlers }: PanelProps) => {
+export const InventoryPanel = ({ owner, onOpenBox, ...handlers }: PanelProps) => {
   const [trashing, setTrashing] = useState<InventorySlot | undefined>();
+  const [inspected, setInspected] = useState<{ stack: InventorySlot; anchor: HTMLElement }>();
+  const inspect = (stack: InventorySlot, anchor: HTMLElement) => setInspected({ stack, anchor });
   const actions = useBagActions(owner, { ...handlers, onTrash: setTrashing });
   const used = actions.bag.backpack.filter((key) => key !== null).length;
   const { drag, startPress, consumeDrag } = usePointerDrag<string>(BAG_ZONE_ATTRIBUTE, (key, zone) => {
@@ -101,19 +100,21 @@ export const InventoryPanel = ({ owner, ...handlers }: PanelProps) => {
   return (
     <div className="inv-panel" style={{ '--inv-rows': bagRows } as CSSProperties}>
       <section className="cs-paper inv-bag" aria-label="Backpack">
-        <h3>Backpack <span className="cs-inventory-count">{used}/{actions.bag.backpack.length}</span></h3>
+        <h3>Backpack <span className="cs-inventory-count">{used}/{actions.capacity}</span></h3>
         <div className="cs-compartment inv-layout">
-          <BagGrid area="backpack" actions={actions} dnd={dnd} className="inv-backpack" />
-          <BagGrid area="belt" actions={actions} dnd={dnd} className="inv-belt">
+          <BagGrid area="backpack" actions={actions} dnd={dnd} onInfo={inspect} className="inv-backpack" />
+          <BagGrid area="belt" actions={actions} dnd={dnd} onInfo={inspect} className="inv-belt">
             <TrashSlot isOver={dnd.overZone === 'trash'} onTap={dnd.onTap(actions.tapTrash)} />
           </BagGrid>
           <div className="inv-actions">
             <button type="button" onClick={actions.sort}>Sort backpack</button>
             <button type="button" onClick={actions.clear}>Clear</button>
           </div>
+          {used > actions.capacity && <p className="inv-bag-hint">Extra stacks are in overflow rows.</p>}
+          {actions.notice && <p className="inv-notice inv-bag-hint" role="status">{actions.notice}</p>}
         </div>
       </section>
-      <InventoryDetails stack={actions.selected} notice={actions.notice} />
+      {inspected && <InventoryDetails stack={inspected.stack} anchor={inspected.anchor} onOpenBox={onOpenBox} onClose={() => setInspected(undefined)} />}
       {/* DRAG GHOST: the dragged stack's picture follows the pointer. */}
       {drag && dragged && (
         <div className="inv-cell inv-ghost" data-kind={dragged.kind} aria-hidden="true" style={{ left: drag.x, top: drag.y }}>

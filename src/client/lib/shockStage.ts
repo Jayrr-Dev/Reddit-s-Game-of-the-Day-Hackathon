@@ -10,7 +10,7 @@ export type ShockStage = 'full' | 'splash';
 export type ShockCharge = { stage: ShockStage };
 
 // --- HELPERS ---
-/** Any active Shock is ready for the next attack. */
+/** Any active Shock shows the charged bolt icon. */
 export const SHOCK_PRIMED: ShockCharge = { stage: 'full' };
 
 /** The bolt as a Shock bursts: full, splashing. */

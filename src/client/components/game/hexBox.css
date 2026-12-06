@@ -1,0 +1,18 @@
+.hex-box-control {
+  position: fixed;
+  inset: auto 1rem 1rem auto;
+  z-index: 15;
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  border: 1px solid #967264;
+  border-radius: .3rem;
+  padding: .2rem .55rem;
+  color: #f7d7c0;
+  background: #231a20;
+  font-size: .82rem;
+  font-weight: 700;
+}
+.hex-box-control:hover, .hex-box-control:focus-visible { border-color: #fa896f; }
+.hex-box-control strong { margin-inline-start: .25rem; color: #fe967e; }
+.hex-box-deck { display: flex; flex-wrap: wrap; justify-content: center; gap: .55rem; }

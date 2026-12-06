@@ -11,6 +11,7 @@
 // ===================================================================
 
 import { useEffect, useRef, useState } from 'react';
+import { DWARF_CANNON_GRAPESHOT, DWARF_CANNON_PELLETS } from '../../../../shared/game/regionUnits';
 import type { FieldHit } from '../../../../shared/game/fieldObjects';
 import type { MagicElement } from '../../../../shared/game/types';
 import type { HeroAction } from '../../../content/heroLooks';
@@ -18,10 +19,10 @@ import { HERO_UID_ATTR, type Point } from '../../../hooks/useCardDrag';
 import { spread } from '../../../lib/seeded';
 import { HERO_SHOT_RELEASE_MS as SHOT_RELEASE_MS, HERO_SHOT_FLIGHT_MS as SHOT_FLIGHT_MS } from '../../../hooks/useHeroTurn';
 import { POV_ANCHOR_ATTR } from './PovImpact';
-import { Projectile, type ProjectileFlight } from './Projectile';
+import { Projectile, type ProjectileFlight, type ProjectileKind } from './Projectile';
 
 // --- TYPES ---
-type Shot = { id: number; from: Point; to: Point; kind: 'arrow' | 'lightning' | 'spear' | 'bolt' | 'quarrel' | 'musket' | 'throw'; element?: MagicElement; frontOnRelease: boolean };
+type Shot = { id: number; from: Point; to: Point; kind: Exclude<ProjectileKind, 'fireball' | 'demonArrow'>; element?: MagicElement; frontOnRelease: boolean };
 
 /** A hero's shot as a projectile: an arrow, loosed at the release. */
 const asFlight = (shot: Shot): ProjectileFlight => ({
@@ -52,7 +53,8 @@ const shotPath = (
 ): Pick<Shot, 'from' | 'to' | 'frontOnRelease'> | null => {
   const hero = document.querySelector(`[${HERO_UID_ATTR}="${uid}"]`);
   const spriteBow = kind === 'arrow' ? hero?.querySelector('[data-archer-arrow-origin]') : null;
-  const origin = spriteBow ?? hero?.querySelector(kind === 'spear' ? '[data-mikhael-spear-origin]'
+  const muzzle = kind === 'cannonball' || kind === 'grapeshot' ? hero?.querySelector('[data-dwarf-cannon-muzzle]') : null;
+  const origin = spriteBow ?? muzzle ?? hero?.querySelector(kind === 'spear' ? '[data-mikhael-spear-origin]'
     : kind === 'lightning' ? '[data-fulgur-cast-origin]' : '.hero-arrow');
   const from = centreOf(origin ?? null) ?? centreOf(hero);
   const barrier = intercepted && (document.querySelector(`[data-field-unit="${intercepted.uid}"] img`) ??
@@ -87,7 +89,9 @@ const useShots = (acting: ReadonlyMap<number, HeroAction>, fieldHits?: readonly 
       if (action.style === 'range') {
         const spear = document.querySelector('[' + HERO_UID_ATTR + '="' + uid + '"] [data-mikhael-spear-origin]');
         const weapon = regional?.dataset.regionalWeapon;
-        shooting.set(uid, spear ? 'spear' : weapon === 'crossbow' ? 'quarrel' : weapon === 'gun' ? 'musket' : weapon === 'thrown' ? 'throw' : 'arrow');
+        if (regional?.dataset.regionalSprite === 'dwarfCannon') {
+          shooting.set(uid, action.moveName === DWARF_CANNON_GRAPESHOT ? 'grapeshot' : 'cannonball');
+        } else shooting.set(uid, spear ? 'spear' : weapon === 'crossbow' ? 'quarrel' : weapon === 'gun' ? 'musket' : weapon === 'thrown' ? 'throw' : 'arrow');
       }
       else if (action.style === 'magic' &&
         document.querySelector('[' + HERO_UID_ATTR + '="' + uid + '"] [data-fulgur-cast-origin]')) {
@@ -98,12 +102,18 @@ const useShots = (acting: ReadonlyMap<number, HeroAction>, fieldHits?: readonly 
     }
     const fresh = [...shooting]
       .filter(([uid]) => !shootingRef.current.has(uid))
-      .flatMap(([uid, kind]) => {
+      .flatMap<Shot>(([uid, kind]) => {
         const id = nextIdRef.current++;
         const intercept = fieldHits?.find(hit => hit.impact?.kind === 'enemy' && hit.impact.shooterUid === uid);
         const path = shotPath(uid, id, kind, intercept);
         const element = acting.get(uid)?.element;
-        return path ? [{ id, kind, ...(element && { element }), ...path }] : [];
+        if (!path) return [];
+        if (kind !== 'grapeshot') return [{ id, kind, ...(element && { element }), ...path }];
+        return Array.from({ length: DWARF_CANNON_PELLETS }, (_, pellet) => {
+          const fan = pellet - (DWARF_CANNON_PELLETS - 1) / 2;
+          return { ...path, id: pellet === 0 ? id : nextIdRef.current++, kind,
+            to: { x: path.to.x + fan * (intercept ? 8 : 42), y: path.to.y + spread(id + pellet, 3) * 14 } };
+        });
       });
     shootingRef.current = new Set(shooting.keys());
     if (fresh.length === 0) return;

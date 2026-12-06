@@ -9,7 +9,7 @@
   color: var(--color-ink);
   background: var(--color-surface);
 }
-.local-area-header, .local-area-footer {
+.local-area-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -20,11 +20,33 @@
 .local-area-header { justify-content: flex-start; }
 .local-area-header > button { width: 2.5rem; height: 2.5rem; flex: none; }
 .local-area-header > .local-area-settings { margin-left: auto; }
+.local-area-door-trail { pointer-events: none; }
+.local-area-door-trail path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.local-area-door-trail path:first-child { stroke: #65452e80; stroke-width: 5; }
+.local-area-door-trail path:last-child { stroke: #f4d1a3; stroke-width: 2; stroke-dasharray: 3 6; }
+.local-area-door-button {
+  position: absolute; z-index: 2; display: grid; justify-items: center; gap: .18rem;
+  transform: translate(-50%,-50%); min-width: 44px; min-height: 44px; cursor: pointer;
+  color: #f4dcb0; font: 700 .74rem/1.15 var(--font-display);
+}
+.local-area-door-icon {
+  display: grid; place-items: center; width: 36px; height: 36px; color: #f8d799;
+  border: 2px solid #cc9b5d; border-radius: 50%; background: #452e25; box-shadow: 0 0 0 1px #38271c, 0 2px 5px #38271ca0;
+}
+.local-area-door-icon svg { width: 23px; height: 23px; }
+.local-area-door-button > span:last-child { position: absolute; top: calc(50% + 19px); width: max-content; max-width: 7rem; text-align: center; background: #412a22; border-radius: .2rem; padding: .11rem .27rem; }
+.local-area-door-button:hover .local-area-door-icon, .local-area-door-button[aria-expanded='true'] .local-area-door-icon {
+  background: #64402d; box-shadow: 0 0 0 2px #f7d597;
+}
+.local-area-door-button:focus-visible { outline: 2px solid #4c3021; outline-offset: 3px; border-radius: 50%; }
 .local-area-header h1 { font: 700 clamp(1rem, 4vw, 1.45rem)/1.15 Georgia, serif; margin: 0; }
 .local-area-header small, .local-area-inspection { color: var(--color-accent); font-size: .72rem; }
-.local-area-footer { justify-content: flex-end; flex-wrap: wrap; }
-.local-area-footer button { width: auto; padding-inline: .95rem; font-size: .8rem; }
-.local-area-inspection { margin-right: auto; }
+.local-area-action { position: absolute; inset: auto .6rem .6rem auto; z-index: 3; }
+.local-area-action button { width: auto; padding-inline: .95rem; font-size: .8rem; }
+.local-area-inspection { background: #2a1d19e8; border-radius: .2rem; padding: .3rem .5rem; }
+.town-well-target { position:absolute; z-index:3; left:50%; transform:translate(-50%,-50%);
+  width:44px; height:44px; cursor:pointer; border-radius:50%; }
+.town-well-target:hover,.town-well-target:focus-visible { outline:1px solid #ffdb88; background:#dfac3621; }
 .local-area-chart {
   flex: 1;
   position: relative;
@@ -36,11 +58,85 @@
   background: radial-gradient(ellipse at 42% 42%, #ebd2a0, #bf965d);
   box-shadow: inset 0 0 25px #76513280;
 }
-.local-area-map[data-terrain='bridge'] .local-area-chart { background: radial-gradient(ellipse at 42% 42%, #b6baa3, #8f9c87); }
-.local-area-map[data-terrain='woods'] .local-area-chart { background: radial-gradient(ellipse at 42% 42%, #cfcea0, #93946d); }
-.local-area-map[data-terrain='tunnels'] .local-area-chart { background: radial-gradient(ellipse at 42% 42%, #cab69a, #9a7763); }
-.local-area-map[data-terrain='peak'] .local-area-chart { background: radial-gradient(ellipse at 42% 42%, #d7ccc6, #a28a7b); }
+.local-area-map[data-terrain='bridge'] .town-well-target { position:absolute; z-index:3; left:50%; transform:translate(-50%,-50%);
+  width:44px; height:44px; cursor:pointer; border-radius:50%; }
+.town-well-target:hover,.town-well-target:focus-visible { outline:1px solid #ffdb88; background:#dfac3621; }
+.local-area-chart { background: radial-gradient(ellipse at 42% 42%, #b6baa3, #8f9c87); }
+.local-area-map[data-terrain='woods'] .town-well-target { position:absolute; z-index:3; left:50%; transform:translate(-50%,-50%);
+  width:44px; height:44px; cursor:pointer; border-radius:50%; }
+.town-well-target:hover,.town-well-target:focus-visible { outline:1px solid #ffdb88; background:#dfac3621; }
+.local-area-chart { background: radial-gradient(ellipse at 42% 42%, #cfcea0, #93946d); }
+.local-area-map[data-terrain='tunnels'] .town-well-target { position:absolute; z-index:3; left:50%; transform:translate(-50%,-50%);
+  width:44px; height:44px; cursor:pointer; border-radius:50%; }
+.town-well-target:hover,.town-well-target:focus-visible { outline:1px solid #ffdb88; background:#dfac3621; }
+.local-area-chart { background: radial-gradient(ellipse at 42% 42%, #cab69a, #9a7763); }
+.local-area-map[data-terrain='peak'] .town-well-target { position:absolute; z-index:3; left:50%; transform:translate(-50%,-50%);
+  width:44px; height:44px; cursor:pointer; border-radius:50%; }
+.town-well-target:hover,.town-well-target:focus-visible { outline:1px solid #ffdb88; background:#dfac3621; }
+.local-area-chart { background: radial-gradient(ellipse at 42% 42%, #d7ccc6, #a28a7b); }
 .local-area-ink { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* --- ILLUSTRATED RIVER CROSSING --- */
+.river-bridge-plan { overflow: hidden; border-radius: inherit; }
+.river-bridge-plan path { stroke-linecap: round; stroke-linejoin: round; }
+.river-meadow { fill: var(--color-map-meadow); }
+.river-meadow-ink { fill: none; stroke: var(--color-map-foliage); stroke-width: .8; opacity: .2; }
+.river-contour { fill: none; stroke: var(--color-map-foliage); stroke-width: 2; opacity: .38; }
+.river-bank-shadow { fill: var(--color-map-shadow); stroke: var(--color-map-shadow); stroke-width: 22; }
+.river-bank { fill: var(--color-map-bank); stroke: var(--color-map-bank); stroke-width: 18; }
+.river-ripple { fill: none; stroke: var(--color-map-river-foam); opacity: .3; stroke-width: 1; }
+.river-current { fill: none; stroke: var(--color-map-river-foam); stroke-width: 2; opacity: .5; }
+.bridge-approach-edge { fill: none; stroke: var(--color-map-foliage); stroke-width: 61; opacity: .45; }
+.bridge-approach { fill: none; stroke: var(--color-map-bank); stroke-width: 48; }
+.bridge-pier-shadow, .bridge-deck-shadow, .bridge-islet-shadow, .bridge-destination-shadow { fill: var(--color-map-shadow); }
+.bridge-pier { fill: var(--color-map-stone); stroke: var(--color-on-parchment); stroke-width: 2; }
+.bridge-deck { fill: var(--color-map-stone-light); stroke: var(--color-on-parchment); stroke-width: 3; }
+.bridge-paver { fill: none; stroke: var(--color-parchment-burn); stroke-width: 1; opacity: .4; }
+.bridge-land-trail-edge { fill: none; stroke: var(--color-map-shadow); stroke-width: 22; }
+.bridge-land-trail { fill: none; stroke: var(--color-map-bank); stroke-width: 16; }
+.river-bridge-plan g[data-closed] .bridge-land-trail { stroke: var(--color-parchment-burn); stroke-dasharray: 4 7; }
+.bridge-deck-route { fill: none; stroke: var(--color-parchment-burn); stroke-width: 2; stroke-dasharray: 5 7; opacity: .6; }
+.bridge-junction { fill: none; stroke: var(--color-on-parchment); stroke-width: 3; }
+.bridge-rail-shadow { fill: none; stroke: var(--color-map-shadow); stroke-width: 14; }
+.bridge-rail { fill: none; stroke: var(--color-map-stone-light); stroke-width: 9; }
+.bridge-post { fill: var(--color-map-stone); stroke: var(--color-on-parchment); stroke-width: 1.5; }
+.bridge-sideway-shadow { fill: none; stroke: var(--color-map-shadow); stroke-width: 23; }
+.bridge-sideway { fill: none; stroke: var(--color-parchment-burn); stroke-width: 15; stroke-dasharray: 2 2; }
+.river-bridge-plan .bridge-sideway { stroke-linecap: butt; }
+.bridge-islet { fill: var(--color-map-bank); stroke: var(--color-map-foliage); stroke-width: 4; }
+.bridge-destination { fill: var(--color-map-stone-light); stroke: var(--color-on-parchment); stroke-width: 2; }
+.bridge-blocked { fill: none; stroke: var(--color-on-parchment); stroke-width: 4; }
+.river-willow { stroke: var(--color-map-foliage); stroke-width: 3; }
+.river-willow ellipse { fill: var(--color-map-shadow); stroke: none; }
+.river-willow path:first-of-type { fill: none; stroke: var(--color-parchment-burn); stroke-width: 5; }
+.river-willow path:last-of-type { fill: var(--color-map-foliage); stroke: var(--color-map-meadow); stroke-width: 1.5; }
+.river-reeds { fill: none; stroke: var(--color-map-foliage); stroke-width: 2; }
+.river-stones { fill: var(--color-map-stone); stroke: var(--color-map-shadow); stroke-width: 2; }
+.river-bridge-plan g[data-closed] { opacity: .45; }
+/* --- ENGRAVED FLOOR PLANS --- */
+.local-area-floorplan { color: var(--color-parchment-burn); }
+.local-area-floorplan path { stroke-linejoin: round; stroke-linecap: square; }
+.local-area-floorplan .local-area-terrain { opacity: .12; }
+.local-area-passage-wall, .local-area-passage-floor, .local-area-passage-guide { fill: none; }
+.local-area-passage-wall { stroke: var(--color-on-parchment); stroke-width: 22; }
+.local-area-passage-floor { stroke: var(--color-parchment); stroke-width: 17; }
+.local-area-passage-guide { stroke: var(--color-parchment-burn); stroke-width: 1; stroke-dasharray: 2 7; opacity: .5; }
+.local-area-chamber { fill: var(--color-parchment); stroke: var(--color-on-parchment); stroke-width: 4; paint-order: stroke; }
+.local-area-room-detail { fill: none; stroke: currentColor; stroke-width: 2; opacity: .7; }
+.local-area-door { fill: none; stroke: var(--color-parchment); stroke-width: 6; }
+.local-area-floorplan + .local-area-pin .local-area-pin-icon,
+.local-area-map:is([data-terrain='city'], [data-terrain='citadel'], [data-terrain='tunnels']) .local-area-pin-icon {
+  border-radius: 3px;
+  width: 21px;
+  height: 21px;
+}
+/* --- OUTDOOR TRAILS --- */
+.local-area-map:is([data-terrain='road'], [data-terrain='woods'], [data-terrain='peak'], [data-terrain='village']) .local-area-track,
+.local-area-map:is([data-terrain='road'], [data-terrain='woods'], [data-terrain='peak'], [data-terrain='village']) .local-area-approach {
+  stroke-width: 7px;
+  stroke-dasharray: none;
+  stroke: var(--color-parchment-burn);
+  opacity: .65;
+}
 .local-area-terrain, .local-area-track, .local-area-branch { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .local-area-terrain { stroke: #624331; stroke-width: 1.4px; opacity: .37; }
 .local-area-track { stroke: #86543b; stroke-width: 3px; stroke-dasharray: 5 4; }
@@ -54,6 +150,20 @@
 }
 .local-area-approach[data-active] { stroke: #8b4831; stroke-width: 3px; }
 .local-area-pin[data-status='Other route'] { opacity: .48; }
+.local-area-pin[data-visit='boss'] .local-area-pin-icon {
+  color: #f9dba4;
+  background: #6e3030;
+  border-color: #b98753;
+}
+.local-area-pin[data-visit='rest'] .local-area-pin-icon {
+  color: #513915;
+  background: #eac881;
+  border-color: #8b6339;
+}
+.local-area-pin[data-visit='building'] .local-area-pin-icon { color: #294e45; background: #d3d9ae; }
+.map-visit-legend { display: flex; flex-wrap: wrap; gap: .35rem .7rem; }
+.map-visit-legend span, .region-boss-label { display: inline-flex; align-items: center; gap: .26rem; }
+.map-visit-legend svg, .region-boss-label svg { width: 1rem; height: 1rem; flex: none; }
 .local-area-pin {
   display: grid;
   justify-items: center;
@@ -68,7 +178,7 @@
   z-index: 1;
   color: #382719;
 }
-.local-area-pin > span:last-child, .local-area-square {
+.local-area-pin > span:last-of-type, .local-area-square {
   font: bold clamp(.65rem, 2.7vw, .82rem)/1.1 Georgia, serif;
   text-align: center;
   white-space: nowrap;
@@ -86,7 +196,29 @@
 .local-area-pin .atlas-landmark { width: clamp(31px, 11vw, 58px); height: 32px; margin: 0; }
 .local-area-pin[data-status='Available'] .local-area-pin-icon { background: #f9dea1; box-shadow: 0 0 0 3px #9e5b39a8; }
 .local-area-pin[data-status='Visited'], .local-area-pin[data-status='Passed'], .local-area-pin[data-status='Defeated'] { opacity: .68; }
-.local-area-pin:focus-visible, .local-area-pin[aria-pressed='true'] { outline: 2px solid #713d2a; outline-offset: 1px; border-radius: 4px; }
+.local-area-pin:focus-visible { outline: 2px solid #542e22; outline-offset: 3px; border-radius: .36rem; }
+.local-area-pin[aria-pressed='true'] { z-index: 2; }
+.local-area-pin[aria-pressed='true'] .local-area-pin-icon {
+  position: relative; color: #241911; border-color: #6b462b; background: #ffe3a1;
+  box-shadow: 0 0 0 2px #4d3126, 0 0 0 4px #f1c47c, 0 3px 9px #3022188c;
+}
+.local-area-pin[aria-pressed='true'] .local-area-pin-icon::after {
+  content: ''; position: absolute; left: calc(50% - 3px); top: -6px;
+  width: 6px; height: 6px; transform: rotate(45deg); background: #ffe3a1; border: 1px solid #6b462b;
+}
+.local-area-pin[aria-pressed='true'] > span:last-of-type {
+  color: #fae6bf; background: #422a21; border-radius: .22rem; padding: .13rem .28rem; text-shadow: none;
+}
+.local-area-header > button.local-area-help {
+  display: inline-flex; align-items: center; gap: .38rem; width: auto; height: 44px;
+  padding: 0 .4rem; color: #f0d6a3; font: 700 .75rem var(--font-body); cursor: pointer;
+}
+.local-area-help > span:first-child {
+  display: inline-grid; place-items: center; width: 1.15rem; height: 1.15rem;
+  border: 1px solid #ac8459; border-radius: 50%; font: italic 750 .82rem/1 Georgia, serif;
+}
+.local-area-help:hover, .local-area-help[aria-expanded='true'] { color: #ffe9bc; }
+.local-area-help:focus-visible { outline: 2px solid #e4b579; outline-offset: 1px; border-radius: .3rem; }
 .local-area-pin:hover { color: #701f19; }
 .local-area-square { position: absolute; left: 50%; top: 59%; transform: translateX(-50%); opacity: .78; }
 .local-area-result {
@@ -97,7 +229,159 @@
   line-height: 1.3;
 }
 .local-area-result p { margin: .15rem 0; }
+/* --- MUTUALLY EXCLUSIVE ROOM PATHS --- */
+.local-area-fork-hint, .local-area-fork-detail { flex-basis: 100%; font-size: .7rem; line-height: 1.2; }
+.local-area-fork-hint { color: var(--color-ink-muted); }
+.local-area-fork-detail { color: var(--color-ink); }
+.local-area-pin[data-fork] > span:last-of-type { white-space: normal; max-width: min(6rem, 24vw); }
+.local-area-trail { fill: none; stroke: var(--color-parchment-burn); stroke-width: 7; stroke-linecap: round; }
+.local-area-trail[data-closed] { stroke-dasharray: 3 6; opacity: .4; }
+.local-area-shut-door { fill: none; stroke: var(--color-on-parchment); stroke-width: 4; }
+.local-area-pin[data-status='Closed'] { opacity: .55; }
+.local-area-pin[data-status='Closed'] .local-area-pin-icon { background: var(--color-parchment); }
+.local-area-pin[data-status='Closed'] > span:last-of-type { text-decoration: line-through; }
+.local-area-pin > small { font-size: .6rem; color: var(--color-on-parchment); background: var(--color-parchment); }
+/* --- WRAITH'S ANCHORED LOCATION --- */
+.wraith-map-pin { position: absolute; z-index: 3; transform: translate(-50%, -100%); pointer-events: none; display: grid; justify-items: center; width: 42px; filter: drop-shadow(0 2px 2px var(--color-map-shadow)); }
+/* Keep Wraith beside the encounter icon and above its caption. */
+.wraith-map-pin[data-beside] { transform: translate(calc(-50% + clamp(72px, 7cqw, 84px)), calc(-100% + 10px)); }
+@media (max-width: 680px) {
+  .wraith-map-pin[data-beside] { transform: translate(calc(-50% + 53px), calc(-100% + 10px)); }
+  .wraith-map-pin[data-beside] img { width: 32px; height: 32px; }
+}
+.wraith-map-pin img { width: 40px; height: 40px; object-fit: cover; border: 2px solid var(--color-parchment); border-radius: 50%; background: var(--color-surface); }
+.wraith-map-pin > span { width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 7px solid var(--color-parchment); margin-top: -1px; }
+/* --- ANGLED ROOFS AND WINDING VILLAGE STREETS --- */
+.village-plan { --village-roof: var(--color-parchment-burn); overflow: hidden; border-radius: inherit; }
+.village-plan[data-variant='1'] { --village-roof: var(--color-map-foliage); }
+.village-plan[data-variant='2'] { --village-roof: var(--color-map-river-deep); }
+.village-plan path { stroke-linecap: round; stroke-linejoin: round; }
+.village-ground { fill: var(--color-map-meadow); }
+.village-grass { fill: none; stroke: var(--color-map-foliage); stroke-width: .74; opacity: .17; }
+.village-stream-bank { fill: none; stroke: var(--color-map-bank); stroke-width: 30; }
+.village-stream { fill: none; stroke: var(--color-map-river-deep); stroke-width: 19; }
+.village-water-ink { fill: none; stroke: var(--color-map-river-foam); stroke-width: 1.5; opacity: .6; }
+.village-street-shadow { fill: none; stroke: var(--color-map-shadow); stroke-width: 21; }
+.village-street { fill: none; stroke: var(--color-map-bank); stroke-width: 15; }
+.village-wall { fill: var(--color-map-stone-light); stroke: var(--color-on-parchment); stroke-width: 1.6; }
+.village-wall-side { fill: var(--color-map-bank); stroke: var(--color-on-parchment); stroke-width: 1.6; }
+.village-roof { fill: var(--village-roof); stroke: var(--color-on-parchment); stroke-width: 2; }
+.village-roof-edge, .village-timber { fill: none; stroke: var(--color-on-parchment); stroke-width: 2; }
+.village-roof-edge { stroke: var(--color-map-stone-light); stroke-width: 1; opacity: .65; }
+.village-window, .village-door { fill: var(--color-on-parchment); stroke: var(--color-parchment-burn); stroke-width: 1; }
+.village-building-shadow, .village-tree ellipse { fill: var(--color-map-shadow); }
+.village-sign { fill: var(--color-parchment); stroke: var(--color-on-parchment); stroke-width: 2; }
+.village-sign-ink { fill: none; stroke: var(--color-parchment-burn); stroke-width: 2; }
+.village-chimney { fill: var(--color-map-stone); stroke: var(--color-on-parchment); stroke-width: 2; }
+.village-smoke { fill: none; stroke: var(--color-map-stone-light); stroke-width: 5; opacity: .65; }
+.village-anvil { fill: var(--color-on-parchment); stroke: var(--color-map-stone); stroke-width: 2; }
+.village-side-path-edge { fill: none; stroke: var(--color-map-shadow); stroke-width: 9; }
+.village-side-path { fill: none; stroke: var(--color-map-bank); stroke-width: 6; }
+.village-trail-guide { fill: none; stroke: #78503c; stroke-width: 1.5; stroke-dasharray: 3 5; opacity: .84; }
+.village-expedition[data-closed] .village-trail-guide { opacity: .28; }
+.village-road-network .village-trail-guide { stroke: #76503a; stroke-width: 1.65; }
+.village-service-route[data-active] .village-trail-guide, .village-expedition[data-active]:not([data-closed]) .village-trail-guide {
+  stroke: #7f3d24; stroke-width: 2.4; opacity: 1;
+}
+.village-route-emphasis { fill: none; stroke: #f4d8a8; stroke-width: 6; opacity: .9; }
+.local-area-popover-content { padding: .6rem .7rem; }
+.local-area-popover-content > small { color: #deb47c; font-size: .73rem; }
+.local-area-popover-content > p { font-size: .83rem; line-height: 1.4; margin-block: .45rem; }
+.local-area-popover-content > button { margin-top: .35rem; min-height: 44px; width: 100%; }
+.village-plan g[data-closed] { opacity: .35; }
+.village-plan g[data-closed] .village-side-path { stroke-dasharray: 3 7; }
+.village-tree path:first-of-type { fill: none; stroke: var(--color-parchment-burn); stroke-width: 6; }
+.village-tree path:nth-of-type(2) { fill: var(--color-map-foliage); stroke: var(--color-on-parchment); stroke-width: 1; }
+.village-tree path:last-of-type { fill: none; stroke: var(--color-map-meadow); stroke-width: 2; }
+.village-orchard-crown { fill: var(--color-map-foliage); stroke: var(--color-on-parchment); stroke-width: 1; }
+.village-payoff .village-grass { opacity: 1; stroke-width: 2; }
+.local-area-map[data-terrain='village'] .local-area-pin .atlas-landmark { visibility: hidden; }
+.local-area-map[data-terrain='village'] .local-area-square { top: 63%; font-size: .7rem; }
+.local-area-map[data-terrain='village'] .local-area-pin[data-fork] { min-width: 48px; min-height: 48px; }
+.local-area-map[data-terrain='village'] .local-area-pin[data-fork][data-kind='curio'] {
+  transform: translate(-50%, calc(-50% + 27px));
+}
+.local-area-map[data-terrain='village'] .local-area-pin[data-fork] > span:last-of-type {
+  position: absolute;
+  top: calc(50% + 19px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(7rem, 26vw);
+  font-size: clamp(.72rem, 2vw, .88rem);
+}
+.local-area-map[data-terrain='village'] .local-area-pin[data-fork] > small { position: absolute; top: calc(50% + 35px); }
 @media (max-width: 360px) {
-  .local-area-footer { gap: .3rem; }
-  .local-area-footer button { padding-inline: .8rem; }
+  .local-area-action button { padding-inline: .8rem; }
+}
+
+/* --- BRIDGE AND VAULT LANDMARKS --- */
+.bridge-tree ellipse { fill: #253629; opacity: .47; }
+.bridge-tree path:nth-of-type(1) { fill: none; stroke: #695641; stroke-width: 3.5; }
+.bridge-tree path:nth-of-type(2) { fill: #596748; stroke: #3c5140; stroke-width: 1.3; }
+.bridge-tree path:nth-of-type(3) { fill: none; stroke: #9b9d70; opacity: .56; stroke-width: 1.2; }
+.bridge-landmark { stroke: #4c4133; stroke-width: 1.4; }
+.bridge-landmark ellipse { fill: #384433; opacity: .4; stroke: none; }
+.gilded-vault-plan { pointer-events: none; overflow: hidden; border-radius: inherit; }
+.local-area-map[data-gilded-vault] .town-well-target { position:absolute; z-index:3; left:50%; transform:translate(-50%,-50%);
+  width:44px; height:44px; cursor:pointer; border-radius:50%; }
+.town-well-target:hover,.town-well-target:focus-visible { outline:1px solid #ffdb88; background:#dfac3621; }
+.local-area-chart {
+  border-color: #835e3f; background: #191318; box-shadow: inset 0 0 1.25rem #0c090a;
+}
+.local-area-map:is([data-gilded-vault], [data-crossing], [data-outdoor-forward]) .local-area-pin {
+  width: 44px; padding: 0; align-content: center; z-index: 2;
+}
+.local-area-map:is([data-gilded-vault], [data-crossing], [data-outdoor-forward]) .local-area-pin > span:last-of-type {
+  position: absolute; top: calc(50% + 13px); left: 50%; transform: translateX(-50%);
+  width: max-content; max-width: min(7rem, 20vw); text-wrap: balance; white-space: normal;
+  color: #fff1cd; background: #392820; border: 1px solid #a47b51a0; border-radius: .22rem;
+  padding: .12rem .27rem; text-shadow: none; pointer-events: none;
+}
+.local-area-map:is([data-gilded-vault], [data-crossing], [data-outdoor-forward]) .local-area-pin[aria-pressed='true'] { z-index: 3; }
+.local-area-map:is([data-crossing], [data-outdoor-forward]) .local-area-pin[data-status='Closed'] { opacity: .42; }
+.local-area-map:is([data-crossing], [data-outdoor-forward]) .local-area-pin[data-status='Closed'] > small { display: none; }
+.local-area-map[data-crossing] .wraith-map-pin, .local-area-map[data-gilded-vault] .wraith-map-pin { z-index: 4; }
+.outdoor-trail-network [data-closed], .bridge-forward-network [data-closed] { opacity: .28; }
+.outdoor-trail-network [data-closed] .village-side-path, .bridge-forward-network [data-closed] .village-side-path { stroke-dasharray: 2 5; }
+@media (max-width: 500px) {
+  .local-area-map[data-outdoor-forward] .local-area-pin > span:last-of-type { font-size: .63rem; max-width: 19vw; }
+  .local-area-map[data-outdoor-forward] .local-area-pin-icon { width: 20px; height: 20px; }
+  .local-area-map[data-outdoor-forward] .local-area-pin[data-kind='skirmish'] > span:last-of-type { display: none; }
+}
+.local-area-pin[data-visit='shop'] .local-area-pin-icon {
+  color: #f9e2b1; background: #365c50; border-color: #bb9661;
+}
+.local-area-pin[data-visit='shop'] .local-area-pin-icon svg {
+  width: 80%; height: 80%;
+}
+
+/* Full-color transparent art for local map markers. */
+:is(.local-area-pin-icon, .local-area-door-icon) > .map-marker-art {
+  display: block; width: 92%; height: 92%; pointer-events: none;
+}
+.local-area-map[data-village-forward] :is(.local-area-pin-icon, .local-area-door-icon) > .map-marker-art {
+  width: 100%; height: 100%;
+}
+
+.local-area-stop-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-start; gap: .12rem .5rem; }
+.local-area-stop-heading > strong { margin-bottom: 0; }
+.local-area-stop-heading > small { flex: none; color: #deb47c; font-size: .73rem; }
+
+.region-boss-label svg { color: #16110d; stroke-width: 1.9; }
+
+/* Scale the encounter sprite only; keep its baseline, label and node position. */
+.local-area-pin-icon > .local-fight-art { transform: scale(1.5); transform-origin: center bottom; }
+
+/* --- REACHABLE STOPS ---
+   Matches the world map: the stops the player can move to next get a soft blue glow on
+   their icon, later stops sit slightly back, and roads stay plain. */
+.local-area-map[data-route-focus] :is(.local-area-pin, .local-area-door-button, .village-route-terminal):not([data-reachable]) {
+  opacity: .7;
+}
+.local-area-map[data-route-focus] :is(.local-area-pin, .local-area-door-button):not([data-reachable]):is(:hover, :focus-visible, [aria-pressed='true'], [aria-expanded='true']) {
+  opacity: 1;
+}
+.local-area-map[data-route-focus] :is(.local-area-pin, .local-area-door-button)[data-reachable] :is(.area-stop-landmark, .local-area-pin-icon, .local-area-door-icon, .village-stop-art, .atlas-landmark) {
+  filter: drop-shadow(0 0 5px #4f8fe0) drop-shadow(0 0 10px #4f8fe0aa);
 }

@@ -2,6 +2,7 @@
 // Encounter IDs are stable across scenario names, and unlisted encounters
 // keep the regional map. Every boss plays the shared boss theme (mapAudio).
 import { PURGATORY_ARENA_TITLE } from '../../shared/game/conquestAreas';
+import kemorArena from '../assets/terrain/boss/kemor-eclipse.webp';
 import scene0 from '../assets/terrain/boss/zeruel-twin-eclipse-citadel.webp';
 import scene1 from '../assets/terrain/boss/fulgur-thunderbreak-roost.webp';
 import scene2 from '../assets/terrain/boss/cerviel-threefold-sanctum.webp';
@@ -16,6 +17,7 @@ import scene10 from '../assets/terrain/boss/raziel-veiled-scriptorium.webp';
 import scene11 from '../assets/terrain/boss/holy-dragon-sunspire-aerie.webp';
 import scene12 from '../assets/terrain/boss/vael-thunder-gorge-cloud-floor.webp';
 import scene13 from '../assets/terrain/boss/holy-king-crown-basilica.webp';
+import frostwatchArena from '../assets/terrain/boss/frostwatch-north-gate.webp';
 import dawnfireBasilica from '../assets/terrain/boss/dawnfire-basilica.webp';
 import taxiarchArena from '../assets/terrain/boss/mikhael-ruined-citadel.webp';
 
@@ -23,6 +25,8 @@ import slothArena from '../assets/terrain/cave.webp';
 import prideArena from '../assets/terrain/royal-court.webp';
 import lustArena from '../assets/terrain/monastery.webp';
 import gluttonyArena from '../assets/terrain/dungeon.webp';
+import highVigilArena from '../assets/terrain/boss/cerviel-threefold-sanctum.webp';
+import pilgrimsCrownArena from '../assets/terrain/boss/holy-king-crown-basilica.webp';
 
 export type BossArenaAmbience = 'stone' | 'highland' | 'civic';
 export type BossArena = {
@@ -31,12 +35,13 @@ export type BossArena = {
   ambience: BossArenaAmbience;
   vanishingX: number;
   horizon: number;
-  motion?: 'taxiarch';
+  motion?: 'taxiarch' | 'kemor';
   /** Keep grounded actors on the bottom half of this arena's art. */
   groundPlane?: 'half';
 };
 
 export const BOSS_ARENAS: Readonly<Partial<Record<string, BossArena>>> = {
+  kemor: { name: 'Eclipse Basin', image: kemorArena, ambience: 'stone', vanishingX: 50, horizon: 50, motion: 'kemor', groundPlane: 'half' },
   sloth: { name: 'Basalt Hollows', image: slothArena, ambience: 'stone', vanishingX: 50, horizon: 38 },
   pride: { name: 'Hall of Mirrors', image: prideArena, ambience: 'stone', vanishingX: 50, horizon: 38 },
   lust: { name: 'The Veiled Sanctuary', image: lustArena, ambience: 'stone', vanishingX: 50, horizon: 38 },
@@ -46,6 +51,8 @@ export const BOSS_ARENAS: Readonly<Partial<Record<string, BossArena>>> = {
   archangelZeruel: { name: 'Twin Eclipse Citadel', image: scene0, ambience: 'stone', vanishingX: 50, horizon: 38 },
   fulgurDragonknight: { name: 'Thunderbreak Roost', image: scene1, ambience: 'highland', vanishingX: 50, horizon: 33 },
   cervielSword: { name: 'Threefold Sanctum', image: scene2, ambience: 'stone', vanishingX: 50, horizon: 37 },
+  grandangelApollyon: { name: 'High Vigil', image: highVigilArena, ambience: 'stone', vanishingX: 50, horizon: 37 },
+  grandangelSariel: { name: "Pilgrim's Crown", image: pilgrimsCrownArena, ambience: 'stone', vanishingX: 50, horizon: 40 },
   lightLordMori: { name: 'Penitent Court', image: scene3, ambience: 'stone', vanishingX: 50, horizon: 41 },
   mageBorneAzula: { name: 'Astral Archive', image: scene4, ambience: 'stone', vanishingX: 50, horizon: 41 },
   grandangelCherubiel: { name: 'Constellation Vault', image: scene5, ambience: 'highland', vanishingX: 50, horizon: 39 },
@@ -56,6 +63,7 @@ export const BOSS_ARENAS: Readonly<Partial<Record<string, BossArena>>> = {
   grandangelRaziel: { name: 'Veiled Scriptorium', image: scene10, ambience: 'stone', vanishingX: 50, horizon: 41 },
   holyDragon: { name: 'Sunspire Aerie', image: scene11, ambience: 'highland', vanishingX: 50, horizon: 40 },
   tempestWyrm: { name: 'Thunder Gorge', image: scene12, ambience: 'highland', vanishingX: 50, horizon: 43 },
+  heroOfTheNorth: { name: 'Frostwatch North Gate', image: frostwatchArena, ambience: 'highland', vanishingX: 50, horizon: 51 },
   holyKing: { name: 'Crown Basilica', image: scene13, ambience: 'stone', vanishingX: 50, horizon: 40 },
 };
 

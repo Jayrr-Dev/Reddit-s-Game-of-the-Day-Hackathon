@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { endTurn, playCard, startCombat } from './combat.ts';
+import { endTurn, playCard, startCombat, startPlayerTurn } from './combat.ts';
 import { addStatus, takeHit } from './combatant.ts';
 import { decksetPoolOf } from './decksetCatalog.ts';
 import { describeCard } from './describe.ts';
@@ -43,6 +43,66 @@ void test('Guard damage triggers retaliation; a prevented hit spends no charge',
   const blocked = retaliationOnHit(invulnerable, takeHit(invulnerable, 5, 'melee'));
   assert.equal(blocked.damage, 0);
   assert.equal(blocked.defender.statuses.reflect, 1);
+});
+
+void test('Return to the Wound converts all 3 damage to Bleed per attempted hit', () => {
+  const state = fight('archer');
+  const card = 'returnToTheWound';
+  assert.deepEqual(describeCard(card), ['Instinct II', 'Retaliate 3', '& Bleed']);
+  const buffed = playCard({ ...state, hand: [card], energy: 3 }, 0, -1);
+  assert.equal(buffed.player.statuses.instinct, 2);
+  assert.equal(buffed.player.statuses.thorns, 0);
+  assert.equal(buffed.player.statuses.retaliate, 3);
+  const missed = retaliationOnHit(buffed.player, buffed.player);
+  assert.equal(missed.damage, 0);
+  assert.equal(missed.bleed, 3);
+  assert.equal(missed.burn, 0);
+  const next = endTurn(buffed);
+  assert.equal(next.heroes[0]?.statuses.bleed, 9);
+  assert.equal(next.heroes[0]?.hp, 100);
+});
+
+void test('Retaliate damages on a failed attempt but Thorns and its Bleed require a landed hit', () => {
+  const state = fight('archer');
+  const player = { ...state.player, bleedingThorns: true, statuses: { ...state.player.statuses, retaliate: 3, thorns: 3 } };
+  const missed = retaliationOnHit(player, player);
+  assert.equal(missed.damage, 3);
+  assert.equal(missed.bleed, 0);
+  const landed = retaliationOnHit(player, takeHit(player, 4, 'range'));
+  assert.equal(landed.damage, 6);
+  assert.equal(landed.bleed, 3);
+  const protectedPlayer = addStatus(player, 'invincible', 1);
+  const next = endTurn({ ...state, player: protectedPlayer });
+  assert.equal(next.player.hp, 100);
+  assert.equal(next.heroes[0]?.hp, 91, 'returns 3 on all three blocked shots');
+  assert.equal(next.heroes[0]?.statuses.bleed, 0);
+});
+
+void test('The Burn modifier replaces direct damage on a blocked or missed attack', () => {
+  const state = fight('archer');
+  const warded = { ...addStatus(state.player, 'retaliate', 3), retaliateModifiers: [{ affliction: 'burn' as const, amount: 3 }] };
+  const missed = retaliationOnHit(warded, warded);
+  assert.equal(missed.burn, 3);
+  assert.equal(missed.damage, 0);
+  const blocked = endTurn({ ...state, player: addStatus(warded, 'invincible', 1) });
+  assert.equal(blocked.player.hp, 100);
+  assert.ok((blocked.heroes[0]?.burnDamageTaken ?? 0) >= 3);
+});
+
+void test('Burn, Bleed and ordinary retaliation share one buff without converting each other', () => {
+  const battle = fight('archer');
+  const mixed = { ...battle, player: addStatus(battle.player, 'retaliate', 2),
+    energy: 6, hand: ['emberParry', 'returnToTheWound'] as const };
+  const buffed = playCard(playCard({ ...mixed, hand: [...mixed.hand] }, 0, -1), 0, -1);
+  assert.equal(buffed.player.statuses.retaliate, 8);
+  const miss = retaliationOnHit(buffed.player, buffed.player);
+  assert.deepEqual([miss.damage, miss.burn, miss.bleed], [2, 3, 3]);
+  const opened = startPlayerTurn(buffed);
+  const stillActive = retaliationOnHit(opened.player, opened.player);
+  assert.deepEqual([stillActive.damage, stillActive.burn, stillActive.bleed], [2, 3, 3]);
+  const expired = startPlayerTurn(opened);
+  const afterExpiry = retaliationOnHit(expired.player, expired.player);
+  assert.deepEqual([afterExpiry.damage, afterExpiry.burn, afterExpiry.bleed], [2, 0, 0]);
 });
 
 void test('Guard Deckset offers both retaliation cards with their printed values', () => {

@@ -23,12 +23,13 @@ type SlotShellProps = {
   /** True while a dragged stack hovers here. */
   isOver: boolean;
   onTap: () => void;
+  onInfo?: ((anchor: HTMLElement) => void) | undefined;
   /** Starts a drag from this square (only filled squares pass one). */
   onPress?: ((event: PointerEvent) => void) | undefined;
 };
 
 /** One square: the stack's picture under a button, with its quantity badge. */
-export const SlotShell = ({ stack, label, isSelected, placeholder, className = '', zone, isOver, onTap, onPress }: SlotShellProps) => (
+export const SlotShell = ({ stack, label, isSelected, placeholder, className = '', zone, isOver, onTap, onPress, onInfo }: SlotShellProps) => (
   <div className={`inv-cell ${className}`} data-kind={stack?.kind} data-empty={!stack} data-over={isOver}
     data-draggable={!!onPress} {...{ [BAG_ZONE_ATTRIBUTE]: zone }} onPointerDown={onPress}>
     <div className="inv-art" inert aria-hidden="true">{stack ? slotLook(stack).icon : placeholder}</div>
@@ -36,6 +37,9 @@ export const SlotShell = ({ stack, label, isSelected, placeholder, className = '
       {stack && stack.quantity > 1 && <b className="inv-qty">{stack.quantity}</b>}
       {stack?.kind === 'jewelry' && stack.equipped && <b className="inv-worn" title="Equipped">E</b>}
     </button>
+    {stack && onInfo && <button type="button" className="inv-info" aria-haspopup="dialog"
+      aria-label={`About ${stack.name}`} title={`About ${stack.name}`}
+      onPointerDown={event => event.stopPropagation()} onClick={event => onInfo(event.currentTarget)}>i</button>}
   </div>
 );
 

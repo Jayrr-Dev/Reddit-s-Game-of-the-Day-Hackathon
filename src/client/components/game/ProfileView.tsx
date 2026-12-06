@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { STORY_CURIO_PACT_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
+import type { ActiveQuestline } from '../../../shared/game/activeQuestlines';
 import type { CarryCard } from '../../../shared/game/carryCards';
 import { ringInventory, type ShopRingId } from '../../../shared/game/ringShop';
 import type { BagLayout } from '../../../shared/game/bagLayout';
@@ -17,13 +19,15 @@ import {
   starterNames,
   validStarter,
 } from '../../../shared/game/starters';
-import type { InitResponse } from '../../../shared/types/api';
+import type { InitResponse, ShopReward } from '../../../shared/types/api';
+import { MysteryReveal } from './menu/MysteryReveal';
+import { respecBuildSkills } from '../../../shared/game/skillRespec';
 import { getItem, itemQuantity, RESPEC_ITEM } from '../../../shared/game/items';
 import { usePlayerItems } from '../../hooks/usePlayerItems';
 import { apiClient } from '../../lib/apiClient';
 import { localBuild, storeBuild } from '../../lib/playerBuild';
 import { Button } from '../ui/Button';
-import { ProfileDeck, ProfileStrip } from './profileParts';
+import { ProfileDeck, ProfileStrip, ProfileStats, ProfileQuestlines, type StoryTotals } from './profileParts';
 import { AlbumPanel } from './inventory/AlbumPanel';
 import { InventoryPanel } from './inventory/InventoryPanel';
 import type { InventorySlot } from '../../../shared/game/inventory';
@@ -45,6 +49,8 @@ export function ProfileView({
     localBuild(data.accountId)
   );
   const [wins, setWins] = useState(data.lifetimeWins ?? 0);
+  const [activeQuestlines, setActiveQuestlines] = useState<ActiveQuestline[]>([]);
+  const [lifetimeStats, setLifetimeStats] = useState<StoryTotals>();
   const [xpStartWins, setXpStartWins] = useState(data.xpStartWins);
   const [bonusXp, setBonusXp] = useState(data.bonusXp);
   const [shopRings, setShopRings] = useState<ShopRingId[]>([]);
@@ -54,10 +60,14 @@ export function ProfileView({
   const [gold, setGold] = useState(data.gold ?? 0);
   const [loading, setLoading] = useState(!!data.accountId);
   const [saving, setSaving] = useState(false);
+  const [respeccingSkills, setRespeccingSkills] = useState(false);
   const [error, setError] = useState('');
   const [loadError, setLoadError] = useState(false);
   const [retry, setRetry] = useState(0);
   const { items, setItems, spend, discard } = usePlayerItems(data.accountId);
+  // --- PANDORA'S BOX OPENING ---
+  const [boxReward, setBoxReward] = useState<ShopReward>();
+  const [openingBox, setOpeningBox] = useState(false);
   useEffect(() => {
     if (!data.accountId) return;
     let live = true;
@@ -70,6 +80,8 @@ export function ProfileView({
         if (live) {
           setBuild(result.build);
           setWins(result.wins);
+          setLifetimeStats(result.lifetimeStats);
+          setActiveQuestlines(result.activeQuestlines ?? []);
           setXpStartWins(result.xpStartWins);
           setBonusXp(result.bonusXp);
           setGold(result.gold);
@@ -93,7 +105,7 @@ export function ProfileView({
   }, [data.accountId, retry, setItems]);
   const run = build.character.reduce(
     runReducer,
-    createRun(data.dailyKey, rings, 0, wins, shopRings, undefined, undefined, undefined, false, undefined, xpStartWins, false, bonusXp)
+    createRun(data.dailyKey, rings, 0, wins, shopRings, undefined, undefined, undefined, false, STORY_CURIO_PACT_CONQUEST_VERSION, xpStartWins, false, bonusXp)
   );
   const usesTestBag = testJewelry.length > 0;
   const temporary = ringInventory(testJewelry).filter(item => !run.character.inventory.some(real => real.id === item.id));
@@ -107,7 +119,7 @@ export function ProfileView({
     starterNames.some((style) => style === key && validStarter(style, deck))
   );
   async function save() {
-    if (!valid || saving) return;
+    if (!valid || saving || respeccingSkills) return;
     setSaving(true);
     setError('');
     try {
@@ -121,7 +133,7 @@ export function ProfileView({
     }
   }
   function changeCharacter(action: RunAction) {
-    if (!characterEdit(action)) return;
+    if (!characterEdit(action) || action.type === 'skillPath' || respeccingSkills) return;
     if (temporary.length && (action.type === 'equipItem' || (action.type === 'discardItem' && temporary.some(item => item.id === action.itemId)))) {
       setTestActions(previous => [...previous, action]);
       return;
@@ -129,7 +141,7 @@ export function ProfileView({
     setBuild((previous) => {
       const current = previous.character.reduce(
         runReducer,
-        createRun(data.dailyKey, rings, 0, wins, shopRings, undefined, undefined, undefined, false, undefined, xpStartWins, false, bonusXp)
+        createRun(data.dailyKey, rings, 0, wins, shopRings, undefined, undefined, undefined, false, STORY_CURIO_PACT_CONQUEST_VERSION, xpStartWins, false, bonusXp)
       );
       return runReducer(current, action) === current
         ? previous
@@ -147,12 +159,53 @@ export function ProfileView({
       character: previous.character.filter((a) => a.type !== 'setTraitNode' && a.type !== 'saveTraits'),
     }));
   }
+  async function respecSkills() {
+    if (respeccingSkills || saving || !valid || !decksValid) return;
+    setRespeccingSkills(true);
+    setError('');
+    try {
+      const result = data.accountId
+        ? await apiClient.respecSkills(build)
+        : respecBuildSkills(build, items, character);
+      if (!result.build || !result.items) {
+        setError('A Tome of Regret and allocated skills are required.');
+        return;
+      }
+      if (!data.accountId) storeBuild(result.build, undefined, result.items);
+      setBuild(result.build);
+      setItems(result.items);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Could not respec skills. Try again.');
+    } finally {
+      setRespeccingSkills(false);
+    }
+  }
   /** Destroys a trashed stack: consumables on the server, jewelry through the saved build. */
   async function trash(stack: InventorySlot) {
     setError('');
     if (stack.kind === 'jewelry') return changeCharacter({ type: 'discardItem', itemId: stack.id });
     if (stack.kind === 'item' && !(await discard(stack.id)))
       setError(`Could not trash the ${stack.name}. Try again.`);
+  }
+  /** OPEN BOX: the server opens one Pandora's Box from the bag, then the reveal plays. */
+  async function openBox() {
+    if (!data.accountId || openingBox) return;
+    setOpeningBox(true);
+    setError('');
+    try {
+      const result = await apiClient.openPandoraBox();
+      setItems(result.items);
+      setGold(result.gold);
+      setBoxReward(result.reward);
+      // Jewelry and cards land in the shop wallet; reload them quietly for the Equipment and Album tabs.
+      const profile = await apiClient.profile(data.accountId);
+      setShopRings(profile.shopRings);
+      setCarry(profile.carryCards ?? []);
+    } catch {
+      setError("Could not open the Pandora's Box. Try again.");
+    } finally {
+      setOpeningBox(false);
+    }
   }
   const { name: itemName, pluralName, icon } = getItem(RESPEC_ITEM);
   const respecItem = {
@@ -164,6 +217,7 @@ export function ProfileView({
   };
   /** Saves the build when it is valid, then leaves; a failed save keeps the sheet open. */
   async function leave() {
+    if (respeccingSkills) return;
     if (!valid || !decksValid) return onClose();
     await save();
   }
@@ -192,19 +246,21 @@ export function ProfileView({
     );
 
   // --- CHARACTER SHEET, OPENING ON THE PROFILE TAB ---
-  return (
+  return (<>
     <RunCharacterSheet
       character={character}
       onAction={changeCharacter}
       onRespec={() => void respec()}
       respecItem={respecItem}
-      album={<AlbumPanel cards={carry} onChange={setCarry} />}
+      skillRespec={{ item: { ...respecItem, isFree: false }, pending: respeccingSkills || saving || !valid || !decksValid, onConfirm: () => void respecSkills() }}
+      album={<AlbumPanel cards={carry} />}
       inventory={
         <InventoryPanel
           owner={{ character, bag: items }}
           layout={usesTestBag ? testBag ?? build.bag : build.bag}
           onLayout={(bag) => usesTestBag ? setTestBag(bag) : setBuild((previous) => ({ ...previous, bag }))}
           onTrash={(stack) => void trash(stack)}
+          onOpenBox={data.accountId && !usesTestBag ? () => void openBox() : undefined}
         />
       }
       onClose={() => void leave()}
@@ -212,6 +268,8 @@ export function ProfileView({
         <>
           {temporary.length > 0 && <p className="text-xs text-ink-muted">Test jewelry does not transfer to Story Mode. Reopen the Shop to reset.</p>}
           <ProfileStrip username={data.username} wins={wins} gold={gold} bestScore={data.bestScoreToday ?? 0} />
+          <ProfileStats level={character.level} cards={cards.length} totals={lifetimeStats} />
+          <ProfileQuestlines quests={activeQuestlines} items={items} />
           <ProfileDeck title="Starter deck" note="Choose the deck for your next story run." cards={cards}>
             <div className="profile-classes">
               {starterNames.map((style) => (
@@ -231,5 +289,6 @@ export function ProfileView({
         </>
       }
     />
-  );
+    {boxReward && <MysteryReveal reward={boxReward} onClose={() => setBoxReward(undefined)} />}
+  </>);
 }

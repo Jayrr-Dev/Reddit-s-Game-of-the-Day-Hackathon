@@ -72,7 +72,6 @@ const effectBadgeOf = (effect: ImbuableEffect): BadgeLook => {
     case 'weaken':
     case 'malaise':
     case 'pin':
-    case 'scramble':
     case 'cloak':
     case 'guard':
     case 'wrath':
@@ -80,6 +79,9 @@ const effectBadgeOf = (effect: ImbuableEffect): BadgeLook => {
     case 'move':
     case 'rush':
     case 'armor':
+    case 'strained':
+    case 'manaWell':
+    case 'fatigue':
       return {
         ...STATUS_LOOK[effect.kind],
         count: effect.amount,
@@ -143,14 +145,16 @@ const imbueBadgeOf = (
     gift.kind === 'keyword'
       ? { ...KEYWORD_LOOK[gift.keyword], info: KEYWORD_INFO[gift.keyword],
         ...(gift.keyword === 'piercing' ? { count: gift.pierceCount ?? DEFAULT_PIERCE_COUNT } : {}) }
-      : effectBadgeOf(gift.effect);
+      : gift.kind === 'damageTrade'
+        ? { ...STATUS_LOOK.momentum, info: action('Tempering', 'Lowers Energy cost and direct damage.') }
+        : effectBadgeOf(gift.effect);
   const gives = describeImbueGift(gift, getCard(cardId));
   const { info, ...shown } = look;
   return {
     ...shown,
     key: `imbue-${index}`,
     title: `${IMBUE_INFO.label}: ${info.label}`,
-    description: `**${gives}**\n${info.description}`,
+    description: `${gives.split('\n').map(line => `**${line}**`).join('\n')}\n${info.description}`,
   };
 };
 
@@ -195,3 +199,14 @@ export const cardBadgesOf = (
     return imbueBadgeOf({ gift }, index, cardId);
   }));
 };
+
+/**
+ * The tooltip for an open Imbue socket: what the empty circle is, in
+ * plain words, with the Imbue icon and colour.
+ */
+export const EMPTY_SOCKET_TIP = {
+  title: 'Empty Imbue Slot',
+  description:
+    'Play an **Imbue** card on this card to fill it. Each gift adds an effect to this card for the rest of the run.',
+  look: { glyph: 'enchantRune', toneClass: 'text-imbue' },
+} as const satisfies { title: string; description: string; look: Look };

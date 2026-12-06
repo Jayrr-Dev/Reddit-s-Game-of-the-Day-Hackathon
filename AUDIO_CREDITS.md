@@ -1,5 +1,8 @@
 # Third-party audio credits
 
+Generate all new Villain Run sound effects in ElevenLabs using its highest-quality Sound Effects model. Never ship locally synthesized stand-ins. Preserve existing approved sounds unless asked to replace them.
+
+- Dragonfire breath: [Dragon Breathing Fire (Stereo) by Darren Marlar (marlarhouse)](https://freesound.org/people/marlarhouse/sounds/770004/), CC0. Shortened and levelled for the spell's release.
 - Blade swing: [Knife/sword swing by spycrah](https://freesound.org/people/spycrah/sounds/471097/), Creative Commons Zero (CC0). Edited to isolate and level the swing.
 - Blade contact: [Slash by qubodup](https://freesound.org/people/qubodup/sounds/442903/), Creative Commons Zero (CC0). Filtered and faded for the game.
 - Bow body and contact: [Arrow Loose by saturdaysoundguy](https://freesound.org/people/saturdaysoundguy/sounds/394185/), Creative Commons Zero (CC0). Release and contact were isolated and levelled.
@@ -61,3 +64,7 @@ For all 22 exploration themes, see [Map music credits](MAP_MUSIC_CREDITS.md).
 
 - Conquest victory: creator-supplied ElevenLabs Dark villain victory cue, trimmed and converted to Ogg Vorbis. Plays once after a completed battle.
 - Tempest Wyrm Vael's moves (tempest-spear, tempest-wings, tempest-thunder, tempest-charge, tempest-sky-breaker, tempest-roar): mixed in-house from clips already credited above (the supplied Charge, Chain Lightning, Large Lightning, lightning strike and Griffon flying effects, the boss descent whoosh, the thunder impact, and one unit-death cry dropped an octave for the roar). Pitched, filtered, layered and encoded as Ogg Vorbis. Placeholders that a recorded effect can replace under the same file name.
+
+- Wayside Inn steps and tankard, forge hammer, Wishing Well coin toss, and Benny bucket splash: ElevenLabs Sound Effects v3, saved as 48 kHz WAV then levelled and encoded as Ogg Vorbis.
+
+- Gar Fireforge furnace ambience (`gar-fireforge-fire.ogg`): ElevenLabs Sound Effects v3, generated with Loop enabled at 13.3 seconds. Used variation 1, exported as 48 kHz stereo WAV, level-matched and seam-crossfaded as Ogg Vorbis. The separate score is the existing Dwarf Forge Hall exploration cue.

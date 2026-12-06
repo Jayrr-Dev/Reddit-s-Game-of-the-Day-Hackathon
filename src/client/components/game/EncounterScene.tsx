@@ -1,0 +1,85 @@
+import { GoldAmount } from './GoldAmount';
+import { playQuestAccepted, playSound, type Sound } from '../../lib/gameAudio';
+import { useId, type ReactNode } from 'react';
+import type { CardId } from '../../../shared/game/cards';
+import { CardView } from './CardView';
+import { EventRuleText } from './EventRuleText';
+import { EventOptionIcon } from './EventOptionIcon';
+import { SpeechBubble } from '../ui/SpeechBubble';
+import { TypedSpeechText } from '../ui/TypedSpeechText';
+import { ProgressiveImg } from '../ui/ProgressiveImage';
+import './encounterScene.css';
+import './encounterCenteredChoices.css';
+import { LegendaryText } from '../ui/LegendaryText';
+
+/**
+ * Every event's screen. Its reward (offerCard for a card, or any reward node)
+ * always sits above the kicker and title, the Card Cache layout, so events can't drift apart.
+ */
+export function EncounterScene({ title, kicker = 'Encounter', art, offerCard, reward, description, narration, result, children, fullBleed = false, choiceLayout, centerChoices = false, plainHeading = false, uiPosition }: {
+  title:string; kicker?:string; art:ReactNode; offerCard?:CardId | undefined; reward?:ReactNode; description?:ReactNode; narration?:ReactNode; result?:ReactNode; children?:ReactNode; fullBleed?: boolean; choiceLayout?: 'stack'; centerChoices?: boolean; plainHeading?: boolean; uiPosition?: 'left' | 'center' | 'right' | undefined;
+}) {
+  const titleId = useId();
+  const rewardShown = offerCard ? <CardView cardId={offerCard} size="offer" isPreview /> : reward;
+  return <section className="encounter-scene" data-full-bleed={fullBleed || undefined} data-ui-position={uiPosition} data-card-offer={rewardShown ? '' : undefined} data-plain-heading={plainHeading || undefined} aria-labelledby={titleId}>
+    <div className="encounter-illustration">{art}</div>
+    <div className="encounter-side">
+      <div className="encounter-copy">
+        {rewardShown && <div className="encounter-reward-card" role="group" aria-label="Reward">{rewardShown}</div>}
+        {kicker.trim() && <small><LegendaryText text={kicker} /></small>}
+        <h1 id={titleId}>{title}</h1>
+        {description && <div className="encounter-description">{description}</div>}
+      </div>
+      {(narration || result || children) && <div className="encounter-options" data-choice-layout={choiceLayout} data-center-choices={centerChoices || undefined}>
+        {(narration || typeof result === 'string') && <p className="encounter-narration" aria-live="polite">
+          {narration || <EventRuleText text={result as string}/>}
+        </p>}
+        {result && typeof result !== 'string' && <div className="encounter-result" aria-live="polite">{result}</div>}
+        {children}
+      </div>}
+    </div>
+  </section>;
+}
+export function EncounterImage({ src, alt = '', objectPosition, lighting }: {src:string;alt?:string;objectPosition?:string | undefined;lighting?:'dusk' | undefined}) {
+  return <ProgressiveImg src={src} alt={alt} className="encounter-image" style={objectPosition || lighting ? { objectPosition, ...(lighting === 'dusk' && { filter: 'brightness(.66) saturate(.76) hue-rotate(14deg)' }) } : undefined} />;
+}
+/** Use the same typed fade as the game's shop dialogue. */
+export function EncounterDialogue({ text }: { text: string }) {
+  const line = text.replace(/^["“]|["”]$/g, '');
+  return <SpeechBubble className="encounter-dialogue" tail="left">
+    <TypedSpeechText key={line} text={line} />
+  </SpeechBubble>;
+}
+
+/** Second line for a bespoke event action without replacing its button component. */
+export function EventActionCopy({ title, detail }: { title: ReactNode; detail: string }) {
+  return <span className="event-action-copy"><span>{title}</span><small>{detail}</small></span>;
+}
+
+const INN_ACTION_CUES = {
+  // Sam's enemy footsteps, pitched lower so leaving the firelight doesn't sound like an enemy advancing.
+  campExplore: ['enemyStep', .8, .7],
+  explore: ['innExplore', 1, .72],
+  forge: ['forgeHammer', 1, .69],
+  bucket: ['bucketSplash', 1, .82],
+  drink: ['innDrink', 1, .72],
+  stash: ['equip', .79, .55],
+} as const satisfies Record<string, readonly [Sound, number, number] | undefined>;
+export type EncounterActionCue = keyof typeof INN_ACTION_CUES;
+
+export function EncounterChoice({ label, detail, goldCost, icon, onClick, disabled, autoFocus, actionCue, questAccept = /^accept quest$/i.test(label) }: {
+  label:string; detail?:string; goldCost?:number; icon?:ReactNode; onClick:()=>void; disabled?:boolean; autoFocus?:boolean; questAccept?:boolean; actionCue?: EncounterActionCue | undefined;
+}) {
+  return <button type="button" className="encounter-choice" data-choice-icon data-own-sound={(questAccept || !!actionCue) || undefined}
+    onClick={() => {
+      if (questAccept) playQuestAccepted();
+      else if (actionCue) {
+        const cue = INN_ACTION_CUES[actionCue];
+        if (cue) playSound(cue[0], cue[1], cue[2]);
+      }
+      onClick();
+    }} disabled={disabled} autoFocus={autoFocus}>
+    <span className="encounter-choice-icon" aria-hidden="true">{/^(leave|exit)\b/i.test(label.trim()) ? <EventOptionIcon label={label}/> : icon ?? <EventOptionIcon label={label} {...(detail && { detail })}/>}</span>
+    <strong><EventRuleText text={label}/></strong>{detail && <span className="encounter-choice-detail"><EventRuleText text={detail}/></span>}{goldCost !== undefined && <span className="encounter-choice-detail"><GoldAmount amount={goldCost}/></span>}
+  </button>;
+}
