@@ -1,0 +1,95 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { campaignPreviewsOf } from './campaignUnitPreview.ts';
+import { endTurn, endTurnSteps, plannedHeroMove, playCard, startCombat } from './combat.ts';
+import { buildAreaBattles, conquestStops, isConquestVersion, SIEGE_CLOSE_KNOCKBACK_CONQUEST_VERSION, VACANT_CITY_BOSSES_CONQUEST_VERSION } from './conquestAreas.ts';
+import { getCatalogHero } from './heroes.ts';
+import { ALL_HERO_IDS } from './sandbox.ts';
+import { STOPS_PER_REGION } from './rules.ts';
+import { trainingUnitRegion } from './trainingUnitCatalog.ts';
+import type { CombatState } from './types.ts';
+import { STAG_ANTLER_CHARGE, STAG_LOCK, STAG_REFIT, STAG_SLAM, STAG_SWEEP, STAG_WINDUP, WINTERFALL_BOSS_ID, WINTERFALL_SITE_KEY, WINTERFALL_STAG_CONQUEST_VERSION } from './winterfallStag.ts';
+
+const key = 'winterfall-boss-regression';
+const stop = STOPS_PER_REGION * 2 - 1;
+const winVersion = WINTERFALL_STAG_CONQUEST_VERSION;
+const start = () => startCombat({ deck: ['retreat'], heroIds: [WINTERFALL_BOSS_ID], hp: 400, maxHp: 400, might: 1, seed: 7 });
+const beat = (state: CombatState, name: string) => {
+  const turn = endTurnSteps(state);
+  const action = turn.find(step => step.move?.name === name);
+  assert.ok(action, name);
+  return { action: action.state, next: turn.at(-1)!.state };
+};
+
+void test('Winterfall is the right-hand Glacier March city, keeping its old key while v102 adds a boss finale', () => {
+  assert.ok(isConquestVersion(winVersion));
+  const cityPair = conquestStops(key, stop, 0, winVersion);
+  const frostwatch = cityPair[0]!.site!;
+  assert.equal(frostwatch.name, 'Frostwatch');
+  assert.equal(frostwatch.cityBoss, 'heroOfTheNorth');
+  const site = cityPair[1]!.site!;
+  assert.equal(site.name, WINTERFALL_SITE_KEY);
+  assert.equal(site.cityBoss, WINTERFALL_BOSS_ID);
+  assert.equal(cityPair[1]?.kind, 'horde');
+  assert.equal(site.kind, 'city');
+  assert.equal(site.map, 'Mountain Pass');
+  for (const approach of [undefined, 0, 1] as const) {
+    const battles = buildAreaBattles(site, key, stop, 1, winVersion, approach);
+    const boss = battles.at(-1);
+    assert.equal(boss?.finish, 'location-boss');
+    assert.deepEqual(boss?.waves.at(-1)?.heroIds, [WINTERFALL_BOSS_ID]);
+  }
+  for (const version of [VACANT_CITY_BOSSES_CONQUEST_VERSION, SIEGE_CLOSE_KNOCKBACK_CONQUEST_VERSION] as const) {
+    const legacy = conquestStops(key, stop, 0, version)[1]!.site!;
+    assert.equal(legacy.name, site.name);
+    assert.equal(legacy.cityBoss, undefined);
+    assert.ok(buildAreaBattles(legacy, key, stop, 1, version).every(battle => battle.finish !== 'location-boss'));
+  }
+  assert.equal(conquestStops(key, stop + 1, 0, winVersion)[0]?.kind, 'champion');
+});
+
+void test('Training exposes the real Winterfall boss in Glacier March under the current place label', () => {
+  assert.ok(ALL_HERO_IDS.includes(WINTERFALL_BOSS_ID));
+  assert.equal(getCatalogHero(WINTERFALL_BOSS_ID).tier, 'boss');
+  assert.equal(trainingUnitRegion(WINTERFALL_BOSS_ID), 1);
+  assert.ok(campaignPreviewsOf(WINTERFALL_BOSS_ID).some(preview => preview.kind === 'city' && preview.label.includes('Winterfall')));
+});
+
+void test('each displacement has a defensive or telegraph turn in between; Armor repairs but never stacks past 8', () => {
+  let state = start();
+  assert.equal(state.heroes[0]?.statuses.armor, 3);
+  for (const name of [STAG_ANTLER_CHARGE, STAG_LOCK, STAG_SWEEP, STAG_WINDUP, STAG_SLAM, STAG_REFIT,
+    STAG_ANTLER_CHARGE, STAG_LOCK, STAG_SWEEP, STAG_WINDUP, STAG_SLAM, STAG_REFIT]) {
+    const { action, next } = beat(state, name);
+    const knocks = (action.forcedMovement?.count ?? 0) - (state.forcedMovement?.count ?? 0);
+    if (name === STAG_ANTLER_CHARGE || name === STAG_SWEEP || name === STAG_SLAM) {
+      assert.equal(knocks, 1, name);
+      assert.equal(action.forcedMovement?.distance, name === STAG_ANTLER_CHARGE ? 1 : 2, name);
+      assert.ok(action.player.hp < state.player.hp);
+    } else assert.equal(knocks, 0, name);
+    if (name === STAG_LOCK) assert.ok(action.heroes[0]!.statuses.armor >= 6 && action.heroes[0]!.statuses.brace >= 1);
+    if (name === STAG_WINDUP) assert.equal(action.player.statuses.frost, 3);
+    if (name === STAG_SLAM) {
+      assert.equal(action.player.statuses.frost, 0);
+      assert.equal((action.player.frostShatterDamageTaken ?? 0) - (state.player.frostShatterDamageTaken ?? 0), 6);
+    }
+    if (name === STAG_REFIT) assert.equal(action.heroes[0]?.statuses.armor, 8);
+    assert.ok(action.heroes[0]!.statuses.armor <= 8);
+    state = next;
+  }
+});
+
+void test('retreating after the windup evades the slam without the Stag substituting a charge', () => {
+  const prepared = [0, 1, 2, 3].reduce(state => endTurn(state), start());
+  assert.equal(prepared.heroes[0]?.row, 'front');
+  const backstepped = playCard(prepared, prepared.hand.indexOf('retreat'), -1);
+  assert.equal(backstepped.heroes[0]?.row, 'back');
+  const intent = plannedHeroMove(backstepped.heroes[0]!, backstepped.heroes);
+  assert.equal(intent?.move.name, STAG_SLAM);
+  assert.deepEqual(intent?.move.effects, []);
+  const evaded = beat(backstepped, STAG_SLAM);
+  assert.equal(evaded.action.player.hp, prepared.player.hp);
+  assert.equal(evaded.action.forcedMovement?.count, backstepped.forcedMovement?.count);
+  assert.equal(plannedHeroMove(evaded.next.heroes[0]!, evaded.next.heroes)?.move.name, STAG_REFIT);
+});
+

@@ -642,6 +642,8 @@ export type HeroEffect =
   /** Pin N on the villain: no Charge or Back Step for N turns (enemies can still move it). */
   | { kind: 'pin'; amount: number; basaltCage?: true }
   | { kind: 'basaltLayer' }
+  /** Defensive plating. A capped action raises Armor to this value but never adds to it. */
+  | { kind: 'armor'; amount: number; cap: true }
   | { kind: 'absorbPain' }
   | { kind: 'stoneSleep'; currentHpFraction: number; pulses: number }
   | { kind: 'brace'; amount: number }

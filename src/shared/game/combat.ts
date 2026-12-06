@@ -1,3 +1,4 @@
+import { STAG_ANTLER_CHARGE, STAG_SLAM, STAG_WINDUP, WINTERFALL_BOSS_ID } from './winterfallStag.ts';
 import { advanceStoryCurioMovementWindow, storyCurioModifierPercent, storyCurioOpeningRushAmount, type StoryCurioMovementWindow } from './storyCurioTimedModifiers.ts';
 import type { LegendaryGiftToll } from './hellArtifacts.ts';
 // ===================================================================
@@ -532,6 +533,28 @@ const plannedHeroMoveInFormation = (
   const definition = getHero(unit.heroId);
   const liveMoves = movesForHeroPhase(unit, definition);
   if (liveMoves.length === 0) return null;
+  if (unit.heroId === WINTERFALL_BOSS_ID) {
+    // This boss always keeps its beats. Backing away can make the swing
+    // miss, but it never turns a missed finisher into another charge.
+    const index = unit.moveIndex;
+    const move = liveMoves[index % liveMoves.length]!;
+    const atFront = unit.row === 'front';
+    const advance = { kind: 'advanceSelf', lines: 1 } as const;
+    const canAdvance = !atFront && !isPinned(unit) && advanceHeroBy(heroes, unit, 1)
+      .some(foe => foe.uid === unit.uid && foe.row !== unit.row);
+    if (move.name === STAG_ANTLER_CHARGE) {
+      if (atFront) return { index, move: { ...move, effects: move.effects.filter(effect => effect.kind !== 'advanceSelf') } };
+      if (canMakeMove(move, unit, heroes)) return { index, move };
+      return { index, move: { ...move, effects: canAdvance ? [advance] : [] } };
+    }
+    if (move.name === STAG_WINDUP) return { index, move: { ...move, effects: canAdvance ? [advance, ...move.effects] : move.effects } };
+    if (!canMakeMove(move, unit, heroes)) {
+      // The windup is real telegraphing: at close range the Slam hits;
+      // otherwise it fails without replacing it with another shove.
+      return { index, move: { ...move, effects: canAdvance && move.name !== STAG_SLAM ? [advance] : [] } };
+    }
+    return { index, move };
+  }
   const interrupted = taxiarchInterrupt(unit);
   if (interrupted) return { move: interrupted, index: unit.moveIndex - 1 };
   const moves = unit.taxiarch ? taxiarchMoves(liveMoves, MIKHAEL_FINAL_JUDGMENT) : liveMoves;
@@ -3871,7 +3894,7 @@ export function heroSupportOutput(unit: HeroUnit, effect: HeroEffect) {
         ? scaleByMight(effect.amount, unit.might) : Math.round(unit.maxHp * effect.maxHpFraction));
     case 'heal':
       return heroOutput(unit, scaleByMight(effect.amount, unit.might));
-    case 'weaken': case 'malaise': case 'pin': case 'scramble': case 'fatigue': case 'wrath': case 'might': case 'cloak': case 'brace':
+    case 'weaken': case 'malaise': case 'pin': case 'scramble': case 'fatigue': case 'wrath': case 'might': case 'cloak': case 'brace': case 'armor':
       return heroOutput(unit, effect.amount);
     case 'protect':
       return heroOutput(unit, 1);
@@ -3915,6 +3938,9 @@ const applyHeroEffect = (
       });
     case 'absorbPain':
       return power <= 0 ? state : updateHeroes(state, [actor.uid], unit => addFixedGuard(unit, power));
+    case 'armor':
+      return power > 0 ? updateHeroes(state, [actor.uid], unit => refreshArmor(
+        addStatus(unit, 'armor', Math.max(0, power - unit.statuses.armor)))) : state;
     case 'brace':
       return power > 0 ? updateHeroes(state, [actor.uid], unit => addStatus(unit, 'brace', power)) : state;
     case 'inertiaGather':
@@ -4393,7 +4419,7 @@ const heroActs = (
     if (effect.kind === 'attack' && planned?.move.element) effect = { ...effect, element: planned.move.element };
     firedBolt ||= spendsBolt(freshActor, effect);
     // This shoves the player, so the Colossus's own Heavy cannot absorb its setup.
-    const effectResult = effect.kind === 'knockBack' && planned?.move.colossusCombo === 'setup'
+    const effectResult = effect.kind === 'knockBack' && (planned?.move.colossusCombo === 'setup' || actor.heroId === WINTERFALL_BOSS_ID)
       ? forcePlayerMovement(current, false, effect.lines, true, true)
       : applyHeroEffect(current, freshActor, effect, attackBlock, forecast, judgment || name === TAXIARCH_STORM ? recordAttack : undefined);
     const next = flushEquipmentDraw(effectResult);
