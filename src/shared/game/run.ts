@@ -36,7 +36,7 @@ import { bossPassiveTrade, rollBossEquipment, type BossEquipmentId } from './bos
 import { AZRAELS_REMEMBRANCE } from './equipmentCatalog.ts';
 import { isMindStoneChoice, resolveMindStone, transformIronRing, type MindStoneChoice } from './mindStone.ts';
 import { equipmentItem, equipmentValue } from './equipmentCatalog.ts';
-import { effectiveRunScornRank, scaleRunMaxHp, unscaleRunMaxHp, playerHpCap, progressionFromWins, healingAmount, type RingProgress, allocateTrait, awardCharacterVictory, characterBonuses, createCharacter, discardItem, equipItem, isRingIndex, saveTraits, isTrait, isTraitRank, isTraitNode, isTraitPath, traitPathCap, type TraitPath, setTraitNode, setTraitPathRank, setTraitRank, traitHealth, syncCharacterCombat, type CharacterState, type TraitId, type EquipmentSlot } from './character.ts';
+import { effectiveRunScornRank, scaleRunMaxHp, unscaleRunMaxHp, playerHpCap, progressionFromWins, syncProfileLevel, type ProfileLevelTotals, healingAmount, type RingProgress, allocateTrait, awardCharacterVictory, characterBonuses, createCharacter, discardItem, equipItem, isRingIndex, saveTraits, isTrait, isTraitRank, isTraitNode, isTraitPath, traitPathCap, type TraitPath, setTraitNode, setTraitPathRank, setTraitRank, traitHealth, syncCharacterCombat, type CharacterState, type TraitId, type EquipmentSlot } from './character.ts';
 // ===================================================================
 // RUN (THE CONQUEST)
 // A whole day's run as one pure reducer: runReducer(state, action).
@@ -344,6 +344,8 @@ export type RunAction =
   | { type: 'saveTraits' }
   /** Older runs adopt the v84 first-wave rule from this point on. */
   | { type: 'firstWaveHome' }
+  /** Lifts the run to the profile level (XP earned in other modes counts too). The server checks the totals. */
+  | { type: 'syncLevel'; wins: number; xpStartWins: number; bonusXp: number }
   | { type: 'chooseRegion'; option: RegionChoice }
   | { type: 'chooseStop'; option: number; hellArtifact?: HellArtifactId; approach?: AreaApproach; localBranches?: true }
   | { type: 'nextBattleWave' }
@@ -2705,6 +2707,12 @@ const reduceRunAction = (state: RunState, action: RunAction): RunState => {
     case 'starterDeck':
       return state.stop === 1 && phase.kind === 'route' && !state.sealedHexCard && !state.giftedRunCopies && validStarter(action.name, action.cards, (state.conquestVersion ?? 0) >= STORY_POLISH_CONQUEST_VERSION)
         ? { ...state, ...((action.favorStarter || (state.conquestVersion ?? 0) >= CLASS_SPOILS_CONQUEST_VERSION) && { rewardStarter: action.name }), deck: appendCarriedCards(action.cards, state.carriedCards ?? []), ...(state.carriedCards?.length && { albumUtilitySlots: albumUtilitySlotsFor(action.cards, state.carriedCards, (state.conquestVersion ?? 0) >= HELL_RETURN_CONQUEST_VERSION) }) } : state;
+    case 'syncLevel': {
+      // Level changes only between fights, the same as a normal level-up.
+      if (phase.kind === 'fallen' || phase.kind === 'combat') return state;
+      const character = syncProfileLevel(state.character, action);
+      return character === state.character ? state : { ...state, character };
+    }
     case 'skillPath':
     case 'buySkill':
     case 'saveTraits': {
@@ -2954,6 +2962,12 @@ const isPickList = (value: unknown): boolean =>
     value.every(isIndex));
 
 /** Type guard for one logged action arriving from the network. */
+/** The level sync to log when the profile is ahead of this run, or nothing. */
+export function profileLevelSync(state: RunState, totals: ProfileLevelTotals): RunAction | undefined {
+  const action: RunAction = { type: 'syncLevel', wins: totals.wins, xpStartWins: totals.xpStartWins, bonusXp: totals.bonusXp };
+  return runReducer(state, action) === state ? undefined : action;
+}
+
 export const isRunAction = (value: unknown): value is RunAction => {
   if (typeof value !== 'object' || value === null || !('type' in value))
     return false;
@@ -2976,6 +2990,8 @@ export const isRunAction = (value: unknown): value is RunAction => {
     case 'discardItem': return 'itemId' in value && typeof value.itemId === 'string';
     case 'saveTraits': return true;
     case 'firstWaveHome': return Object.keys(value).length === 1;
+    case 'syncLevel': return 'wins' in value && isIndex(value.wins) && 'xpStartWins' in value && isIndex(value.xpStartWins) &&
+      'bonusXp' in value && Number.isSafeInteger(value.bonusXp);
     case 'chooseRegion':
       return 'option' in value && isRegionChoice(value.option);
     case 'chooseStop':

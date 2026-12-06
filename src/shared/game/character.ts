@@ -431,6 +431,18 @@ export function progressionFromWins(wins: number, legacyProgression = false, xpS
   return progressAt(level, carried + (count - migratedAt) * XP_PER_VICTORY + bonusXp, cap, true);
 }
 
+// --- PROFILE LEVEL SYNC ---
+/** Lifetime totals that decide the one player level (profile and run share it). */
+export type ProfileLevelTotals = { wins: number; xpStartWins: number; bonusXp: number };
+
+/** Raise a run character to the profile level; never lowers it. Old fixed-curve runs keep their own level. */
+export function syncProfileLevel(character: CharacterState, totals: ProfileLevelTotals): CharacterState {
+  if (character.legacyProgression || !character.scaledExperience) return character;
+  const target = progressionFromWins(totals.wins, false, totals.xpStartWins, totals.bonusXp);
+  const isAhead = target.level > character.level || (target.level === character.level && target.xp > character.xp);
+  return isAhead ? { ...character, ...target } : character;
+}
+
 /** Preserve build proportions with integer quotas and stable trait-order ties. */
 function fitLegacyBuild(traits: Traits, spent: number, budget: number): Traits {
   if (spent <= budget) return traits;

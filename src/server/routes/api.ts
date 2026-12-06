@@ -41,7 +41,7 @@ import { isActiveCard } from '../../shared/game/cardAvailability';
 import { isCarryCardId, isCarrySelection, isCarriedDeck, isShopStockKey, isTestCarryCardId } from '../../shared/game/carryCards';
 import { openInventoryBox, turnInMetatronApples, updatePlayerAlbum } from '../core/playerRingShop';
 import { bossRecoveryDeck, bossRecoveryRequest, isBossRecoveryRunId } from '../../shared/game/bossRecovery';
-import { bankHellCard, claimBossRecovery, offerBossRecovery, bindRunItems, creditBattleJewelryDrops, creditPandoraBounty, currentShopStock, recordShopBossClear, buyRing, getRingShop, grantAdminShopGold, readPlayerProgress, recordVictories, retireUsedAlbumUtilities } from '../core/playerRingShop';
+import { bankHellCard, claimBossRecovery, offerBossRecovery, bindRunItems, creditBattleJewelryDrops, creditPandoraBounty, currentShopStock, recordShopBossClear, buyRing, readLevelTotals, getRingShop, grantAdminShopGold, readPlayerProgress, recordVictories, retireUsedAlbumUtilities } from '../core/playerRingShop';
 import { isPandoraRunEffect } from '../../shared/game/pandora';
 import { isAppleQuestStage, isShopOfferId, shopRingIds } from '../../shared/game/ringShop';
 import { goldRewardFor, scoreForVictory, victoryItemReceipts } from '../../shared/game/gold';
@@ -52,6 +52,7 @@ import {
   computeScore,
   isRunAction,
   isRunOver,
+  type RunAction,
 } from '../../shared/game/run';
 import type {
   BuyRingResponse,
@@ -346,6 +347,15 @@ api.post('/run/start', async (c) => {
   }
 });
 
+/** A logged level sync may claim no more wins or XP than the profile holds now (totals only grow). */
+async function levelSyncsAllowed(userId: string, actions: readonly RunAction[], xpStartWins: number | undefined) {
+  const syncs = actions.flatMap(action => action.type === 'syncLevel' ? [action] : []);
+  if (!syncs.length) return true;
+  if (xpStartWins === undefined) return false;
+  const totals = await readLevelTotals(userId);
+  return syncs.every(sync => sync.xpStartWins === xpStartWins && sync.wins <= totals.wins && sync.bonusXp <= totals.bonusXp);
+}
+
 async function verifyProgress(day: string, body: FinishRunRequest, userId: string | undefined, ending = false,
   checkedBaseline?: Readonly<Record<string, unknown>>, dryRun = false) {
   if (!body.runId) return verifyCurioAlbumTransferLog(body.actions, [], curioAlbumActionDigest) && hexBoxLogAllowed(body.actions, undefined, hexBoxActionDigest) ? { run: replayForScore(day, body.actions), testVisit: undefined } : null;
@@ -377,6 +387,7 @@ async function verifyProgress(day: string, body: FinishRunRequest, userId: strin
   }
   const xpStartWins = saved && typeof saved === 'object' && 'xpStartWins' in saved &&
     typeof saved.xpStartWins === 'number' && Number.isSafeInteger(saved.xpStartWins) && saved.xpStartWins >= 0 ? saved.xpStartWins : undefined;
+  if (!await levelSyncsAllowed(userId, body.actions, xpStartWins)) return null;
   const legacyVigor = !(saved && typeof saved === 'object' && 'vigorVersion' in saved && saved.vigorVersion === 1);
   const bonusXp = saved && typeof saved === 'object' && 'bonusXp' in saved &&
     typeof saved.bonusXp === 'number' && Number.isSafeInteger(saved.bonusXp) ? saved.bonusXp : 0;

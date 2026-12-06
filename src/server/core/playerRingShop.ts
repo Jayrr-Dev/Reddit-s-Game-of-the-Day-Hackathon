@@ -45,6 +45,12 @@ async function earnings(id: string) {
     bonusXp: rows.reduce((sum, { score }) => sum + bonusXpFromVictoryScore(score), endless.xp) };
 }
 
+/** Current lifetime wins and bonus XP, the totals behind the one player level. */
+export async function readLevelTotals(id: string) {
+  const { wins, bonusXp } = await earnings(id);
+  return { wins, bonusXp };
+}
+
 /** Fix the migration point at the first read, preserving the old level and XP bar. */
 async function readLevelCurveStart(id: string, wins: number): Promise<number> {
   const key = redisKeys.levelCurveStartWins(id);

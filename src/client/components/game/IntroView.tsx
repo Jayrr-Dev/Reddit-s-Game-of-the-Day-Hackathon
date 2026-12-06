@@ -57,7 +57,6 @@ export type IntroViewProps = {
   entries: LeaderboardEntry[];
   dailyRunEntries: LeaderboardEntry[];
   canResume: boolean;
-  activeRunLevel?: number | undefined;
   isStarting: boolean;
   conquestEnabled: boolean;
   publicStoryEnabled: boolean;
@@ -197,7 +196,6 @@ export const IntroView = ({
   entries,
   dailyRunEntries,
   canResume,
-  activeRunLevel,
   isStarting,
   conquestEnabled,
   publicStoryEnabled,
@@ -253,9 +251,7 @@ export const IntroView = ({
   };
   const { artRef, menuRef, menuOverlap } = useMenuOverlap();
   const freePandora = playerTotals.pandoraFreeDay === getDailyKey();
-  const note = activeRunLevel !== undefined && activeRunLevel !== level
-    ? 'Saved run: Lv ' + activeRunLevel + ' · Profile: Lv ' + level
-    : conquestEnabled ? rankedNote(data, canResume) : null;
+  const note = conquestEnabled ? rankedNote(data, canResume) : null;
   if (sheet === 'profile') return <ProfileView data={data} rings={profileRings} onClose={closeSheet} />;
   if (sheet === 'tutorial') return <FirstFight accountId={data.accountId} onExit={closeSheet} onRules={() => setSheet('rules')} />;
 

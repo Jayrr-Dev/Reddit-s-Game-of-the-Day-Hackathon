@@ -17,6 +17,7 @@ import type { FinishRunResponse, InitResponse, StartRunResponse } from '../../sh
 import { useDailyGame } from '../hooks/useDailyGame';
 import { useLeaderboard } from '../hooks/useLeaderboard';
 import { useRun } from '../hooks/useRun';
+import { useProfileLevelSync } from '../hooks/useProfileLevelSync';
 import { useRunJourney } from '../hooks/useRunJourney';
 import { useRunSubmission } from '../hooks/useRunSubmission';
 import { playSound } from '../lib/gameAudio';
@@ -149,6 +150,7 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
     onSaved,
   });
   useRunJourney(run, isPlaying);
+  useProfileLevelSync(run, act, data.localPreview ? undefined : id, isPlaying);
 
   /** Claims the run with the server (ranked or practice), then plays. */
   const handleStart = async (build?: PlayerBuild, bringCards?: string[], resetCurrent = false) => {
@@ -202,7 +204,6 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
         entries={entries}
         dailyRunEntries={dailyRunEntries}
         canResume={canResume}
-        activeRunLevel={canResume && !canBindOldPrep ? run.character.level : undefined}
         isStarting={isStarting}
         conquestEnabled={conquestEnabled}
         publicStoryEnabled={publicStoryEnabled}
