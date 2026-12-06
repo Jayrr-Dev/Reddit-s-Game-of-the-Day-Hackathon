@@ -63,6 +63,7 @@ import {
   potentialEnemyHpLoss,
   startCombat,
   targetsFor,
+  movementBlockReasonOn,
   soleTargetFor,
   wouldFell,
   autoTargets,
@@ -3623,6 +3624,16 @@ void test('displacement and Hex recasts preserve stacks for each distinct trigge
     assert.equal(after.statuses.hex, count);
     assert.equal(after.hexDamageTaken ?? 0, count);
   }
+});
+
+void test('Force Pull can still target and Hex an enemy already at the Frontline', () => {
+  const battle = knockbackFight('forcePull', 'front');
+  const uid = battle.heroes[0]!.uid;
+  assert.ok(targetsFor(battle, 'forcePull', 0).some(unit => unit.uid === uid));
+  assert.equal(movementBlockReasonOn(battle, 'forcePull', uid), undefined, 'not labelled Resisted');
+  const after = playCard(battle, 0, uid).heroes[0];
+  assert.equal(after?.row, 'front');
+  assert.equal(after?.statuses.hex, 2);
 });
 
 void test('Force Pull resolves Hex before moving the target', () => {

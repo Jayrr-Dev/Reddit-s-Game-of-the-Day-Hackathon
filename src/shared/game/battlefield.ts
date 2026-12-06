@@ -62,7 +62,8 @@ export type UnplacedHero = Omit<HeroUnit, 'row' | 'col'>;
  * - none:     the card needs no target
  * - front:    melee; front row only
  * - any:      Reach or a curse; any hero
- * - pullable: a hero past the front row with room one row nearer, or an
+ * - pullable: a hero already in the front row (the pull just doesn't move
+ *             it), a hero past it with room one row nearer, or an
  *             immovable one past the front row (the pull fails
  *             on it, but the rest of the card still lands)
  * - pushable: a hero short of the last row with room one row farther,
@@ -1215,8 +1216,11 @@ export const legalTargets = (
         return pulled !== undefined && rowDepth(pulled.row) <= meleeDepth;
       });
     case 'pullable':
+      // A grounded enemy already at the Frontline stays a legal target (Sam): the
+      // Pull just doesn't move it, and the card's other effects still land.
       return heroes.filter(unit => !isCloaked(unit) && !unit.taxiarchStar &&
-        ((isImmovable(unit) && rowDepth(combatRowOf(unit)) > 0) || canPull(heroes, unit)));
+        ((!isAloft(unit) && rowDepth(combatRowOf(unit)) === 0) ||
+          (isImmovable(unit) && rowDepth(combatRowOf(unit)) > 0) || canPull(heroes, unit)));
 
     case 'pushable':
       return reachable.filter(

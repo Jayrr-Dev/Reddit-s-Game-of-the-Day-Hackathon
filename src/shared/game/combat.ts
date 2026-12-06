@@ -2120,8 +2120,8 @@ export const movementBlockReasonOn = (state: CombatState, cardId: CardId, uid: n
     if (effect.kind === 'displacement' && !displacementDestinations(field, target).length) return 'Resisted';
     if ((effect.kind !== 'pull' && effect.kind !== 'push') || effect.target === 'all') continue;
     const reason = forcedMoveBlockReason(field, target, effect.kind, effect.rows);
-    // A melee opener needs no Pull if its target is already in striking range.
-    if (reason && !(reason === 'At Frontline' && targetRuleOf(cardId) === 'meleePull')) return reason;
+    // A target already at the Frontline needs no Pull, so it isn't "Resisted".
+    if (reason && !(reason === 'At Frontline' && effect.kind === 'pull')) return reason;
     field = effect.kind === 'pull' ? pullHero(field, uid, effect.rows) : pushHero(field, uid, effect.rows);
     target = field.find(hero => hero.uid === uid) ?? target;
   }
