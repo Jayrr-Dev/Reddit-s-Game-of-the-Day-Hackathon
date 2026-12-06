@@ -569,6 +569,11 @@ export function grantRunStoryCurioModifier(state: RunState, sourceId: string, st
   return next === state.storyCurioModifiers || next.grantedSources.length === 0 ? state : { ...state, storyCurioModifiers: next };
 }
 
+// --- AMBUSH FIGHTS ---
+/** True while the area is fighting a camp or Curio ambush (not Kemor's duel). One rule for the opening strike and the night look. */
+export const isAmbushFight = (area: AreaProgress | undefined): boolean =>
+  !!(area?.restAmbush || (area?.curioAmbush && !area.curioAmbush.duel));
+
 export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
   const battle = area.battles[area.battle]!;
   if ((state.conquestVersion ?? 0) >= MAP_VISITS_CONQUEST_VERSION && bossRestOpensFirst(battle) && !area.separateBossWave) {
@@ -576,7 +581,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
   }
   const first = battle.waves[area.wave]!;
   // AMBUSH: the heroes wait in their ideal lines and strike before your first turn.
-  const ambush = !!(area.restAmbush || area.curioAmbush && !area.curioAmbush.duel) && area.wave === 0;
+  const ambush = isAmbushFight(area) && area.wave === 0;
   // FIRST WAVE (v84): heroes start in their best lines and fight from turn one, no Arriving turn.
   const startsHome = area.wave === 0 && startsFirstWaveHome(state);
   const previous = state.phase.kind === 'combat' && area.wave > 0 && state.area?.battle === area.battle && !area.separateBossWave ? state.phase.combat : undefined;

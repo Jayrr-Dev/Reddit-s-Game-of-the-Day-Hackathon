@@ -5,7 +5,7 @@
 // ===================================================================
 
 import { runTomesLeft } from '../../../shared/game/runTomes';
-import { freshWaveTurns, rewardRerollsLeft, runReducer, sinCurioGold } from '../../../shared/game/run';
+import { freshWaveTurns, isAmbushFight, rewardRerollsLeft, runReducer, sinCurioGold } from '../../../shared/game/run';
 import { HELL_RELICS_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
 import { bossArenaOf, secretBossArenaOf } from '../../content/bossArenas';
 import { playBattleStart, playSound } from '../../lib/gameAudio';
@@ -92,7 +92,7 @@ function fightArenaOf(run: RunState, endless: boolean | undefined) {
   const area = run.area;
   const battle = area?.battles[area.battle];
   if (area?.curioAmbush?.duel === 'kemor') return bossArenaOf(['kemor']);
-  if (area?.restAmbush) return undefined;
+  if (isAmbushFight(area)) return undefined;
   if (endless && battle) return bossArenaOf(battle.waves.at(-1)?.heroIds ?? []);
   if (area?.site.dragon) return bossArenaOf([area.site.dragon]);
   const isNewCampaign = (run.conquestVersion ?? 0) >= 4;
@@ -170,7 +170,7 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, resp
           runQuests={activeRunQuestlines(run)} runStats={run.stats}
           deck={run.deck}
           terrainIndex={mapIndex}
-          {...(area?.restAmbush && { ambushRegion: regionIndexOf(run.stop) })}
+          {...(isAmbushFight(area) && { ambushRegion: regionIndexOf(run.stop) })}
           {...(respiteActive && { respiteActive: true })}
           {...(area && { trainingArenaOverride: arena ?? null })}
           {...(area && { campaignLocation: kemorDuel ? 'Eclipse Basin' : area.site.kind === 'capital' && isLastRegion(run.stop) ? PURGATORY_ARENA_TITLE : area.site.name })}
