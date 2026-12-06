@@ -212,7 +212,7 @@ export const SKILL_EFFECTS: Readonly<Record<string, SkillEffect>> = {
   '0-3-1': {
     name: 'Dodge Roll',
     description:
-      'Each Backstep adds 1 Invincible: each stack blocks one attack, including all its hits',
+      'Each Backstep adds 1 Invincible: each stack blocks a damaging attack or status pulse',
   },
 };
 /** Ranks bought in one circle of any path (0 when not taken). */

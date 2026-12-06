@@ -517,11 +517,12 @@ function settleHpDamage<T extends Combatant>(before: T, after: T, payment = fals
   return guard ? addFixedGuard({ ...resolved, sunclayGuardSpent: true }, guard) : resolved;
 }
 
-/** Takes a hit: guard absorbs first, the rest comes off HP. */
+/** Damage consumes Invincible first, then Guard, then HP. */
 export const takeDamage = <T extends Combatant>(
   target: T,
   amount: number
 ): T => {
+  if (target.hp > 0 && amount > 0 && target.statuses.invincible > 0) return spendInvincible(target);
   const absorbed = Math.min(target.guard, amount);
   const dealt = amount - absorbed;
   return settleHpDamage(target, {
@@ -534,8 +535,9 @@ export const takeDamage = <T extends Combatant>(
 
 /** Status damage uses Guard but does not trigger another on-hit effect. */
 const takeAfflictionDamage = <T extends Combatant>(target: T, amount: number): T => {
-  const absorbed = Math.min(target.guard, amount);
   const hurt = takeDamage(target, amount);
+  const blocked = (hurt.invincibleBlocks ?? 0) > (target.invincibleBlocks ?? 0);
+  const absorbed = blocked ? 0 : Math.min(target.guard, amount);
   return absorbed > 0 ? { ...hurt, afflictionGuardSoaked: (target.afflictionGuardSoaked ?? 0) + absorbed } : hurt;
 };
 
@@ -565,7 +567,7 @@ export const dodge = <T extends Combatant>(target: T): T => ({
   dodgedHits: (target.dodgedHits ?? 0) + 1,
 });
 
-/** Spend one Invincible stack when the next damaging attack connects. */
+/** Spend one Invincible stack to prevent a damaging attack or status pulse. */
 export const spendInvincible = <T extends Combatant>(target: T): T => ({
   ...target,
   invincibleBlocks: (target.invincibleBlocks ?? 0) + (target.statuses.invincible > 0 ? 1 : 0),
@@ -1036,12 +1038,15 @@ export const dispelBuffs = <T extends Combatant>(
   return [unit, next, removed];
 };
 
-/** Loses HP directly, ignoring Guard (for example, Piercing and HP costs). */
-export const loseHp = <T extends Combatant>(target: T, amount: number, payment = false): T => settleHpDamage(target, {
-  ...target,
-  hp: target.trainingImmortal ? target.hp : Math.max(0, target.hp - amount),
-  damageTaken: target.damageTaken + amount,
-}, payment);
+/** Direct damage skips Guard, but only an explicit HP payment skips Invincible. */
+export const loseHp = <T extends Combatant>(target: T, amount: number, payment = false): T => {
+  if (!payment && target.hp > 0 && amount > 0 && target.statuses.invincible > 0) return spendInvincible(target);
+  return settleHpDamage(target, {
+    ...target,
+    hp: target.trainingImmortal ? target.hp : Math.max(0, target.hp - amount),
+    damageTaken: target.damageTaken + amount,
+  }, payment);
+};
 
 /** Restores HP up to max. */
 export const heal = <T extends Combatant>(target: T, amount: number): T => ({
@@ -1149,8 +1154,6 @@ export const hexBurst = <T extends Combatant>(target: T, source?: Combatant): T 
   const hex = target.statuses.hex;
   if (target.hp <= 0 || hex <= 0) return target;
   const damage = hexBurstDamage(target, hex, source);
-  // Hex detonations consume one Invincible stack before touching Guard or HP.
-  if (damage > 0 && target.statuses.invincible > 0) return spendInvincible(target);
   const hit = takeAfflictionDamage(target, damage);
   return {
     ...hit,
@@ -1196,8 +1199,8 @@ export const afterActionLeft = (stacks: number): number =>
 /** Guard absorbs Burn without treating it as a direct hit. */
 export const hurtByBurn = <T extends Combatant>(target: T, amount: number, source?: Combatant): T => {
   const damage = Math.min(target.hp + target.guard, incomingAfflictionDamage(target, amount, source, 0, 'burn'));
-  const loss = Math.max(0, damage - target.guard);
-  return { ...takeAfflictionDamage(target, damage), burnDamageTaken: (target.burnDamageTaken ?? 0) + loss };
+  const hit = takeAfflictionDamage(target, damage);
+  return { ...hit, burnDamageTaken: (target.burnDamageTaken ?? 0) + hit.damageTaken - target.damageTaken };
 };
 
 /** Burn available to Wraith's Flamelance from enemies still on the board. */

@@ -1862,7 +1862,10 @@ const applyCardEffect = (
     case 'place':
       return state; // Placement is resolved as a batch in cardBeats.
     case 'killLowerHp':
-      return updateHeroes(state, [targetUid], unit => canNameLowerHpEnemy(state, unit) ? { ...unit, hp: 0 } : unit);
+      return updateHeroes(state, [targetUid], unit => {
+        if (!canNameLowerHpEnemy(state, unit)) return unit;
+        return unit.statuses.invincible > 0 ? spendInvincible(unit) : { ...unit, hp: 0 };
+      });
     case 'repair':
       return repairFieldSummon(state, targetUid, effect.amount);
     case 'damage':

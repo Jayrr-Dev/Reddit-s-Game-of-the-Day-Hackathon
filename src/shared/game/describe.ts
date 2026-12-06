@@ -434,7 +434,7 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   invincible: {
     label: 'Invincible',
     description:
-      'Blocks all hits and on-hit effects of the next damaging attack that lands. Uses 1 stack per attack, and loses 1 stack each turn.',
+      'Blocks all damage, including Piercing and afflictions. Uses 1 stack per attack or status pulse and loses 1 stack each turn.',
   },
   reflex: {
     label: 'Reflex',
@@ -1992,7 +1992,7 @@ const describeHeroEffect = (
         label: `Knocks you back ${effect.lines} line${effect.lines > 1 ? 's' : ''}`,
       };
     case 'demonBarrier':
-      return { kind: 'protect', text: String(effect.amount), label: 'Takes flight and gains Invincible ' + effect.amount + '. Blocks the next ' + effect.amount + ' hits.' };
+      return { kind: 'protect', text: String(effect.amount), label: 'Takes flight and gains Invincible ' + effect.amount + '. Blocks all damage from the next ' + effect.amount + ' damaging attacks or status pulses.' };
     case 'ruthlessSun':
       return { kind: 'soar', text: effect.stage === 3 ? effect.power + '/3' : effect.power + '/3 · ' + ruthlessSunDamage(effect.power), label: effect.stage === 3
         ? 'Starts at 50% HP and holds for ' + RUTHLESS_SUN_HOLD_TURNS + ' turns. Invincible starts at 4. Breaking all stacks lowers the next ward by 1. At 20% HP or less, releases at current power.'
