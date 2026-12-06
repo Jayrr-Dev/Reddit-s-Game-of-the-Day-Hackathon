@@ -55,5 +55,6 @@ export function MapVisitIcon({ kind }: { kind: MapVisitKind }) {
     <path d="M8 7a4 4 0 1 1 6 3.5c-1.3.75-2 1.5-2 3" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
     <circle cx="12" cy="18.3" r="1.4" fill="currentColor"/>
   </svg>;
+  if (kind === 'reprise') return <Glyph name="hourglass" />;
   return <Glyph name={kind === 'fight' ? 'sword' : kind === 'rest' ? 'flame' : 'altar'} />;
 }
