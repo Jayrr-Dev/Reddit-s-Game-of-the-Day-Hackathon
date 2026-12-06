@@ -9,6 +9,8 @@ export const WINTERFALL_STAG_CONQUEST_VERSION = 102;
 export const STAG_ANTLER_CHARGE = 'Antler Charge';
 export const STAG_SWEEP = 'Winterfall Sweep';
 export const STAG_LOCK = 'Lock the Plates';
+export const STAG_CLAMP = 'Antler Clamp';
+export const stagPlateGuard = (armor: number) => 8 + 2 * armor;
 export const STAG_WINDUP = 'Avalanche Windup';
 export const STAG_SLAM = 'Avalanche Slam';
 export const STAG_IRON_AVALANCHE = 'Iron Avalanche';
@@ -29,6 +31,14 @@ export const ironMightPercent = (currentArmor: number) => currentArmor * IRON_MI
 const blunt = (amount: number): HeroEffect => ({ kind: 'attack', type: 'melee', weapon: 'blunt', amount, hits: 1 });
 const shove = (lines: number): HeroEffect => ({ kind: 'knockBack', lines });
 const guard = (amount: number): HeroEffect => ({ kind: 'guard', who: 'self', amount });
+
+export const STAG_CLAMP_MOVE = { name: STAG_CLAMP, isSignature: true,
+  effects: [blunt(8), { kind: 'pin', amount: 1 }],
+} as const satisfies HeroMove;
+
+export const stagLockMove = (move: HeroMove, armor: number): HeroMove => ({
+  ...move, effects: move.effects.map(effect => effect.kind === 'guard' ? guard(stagPlateGuard(armor)) : effect),
+});
 
 export const WINTERFALL_STAG_MOVES = [
   { name: STAG_ANTLER_CHARGE, isSignature: true, effects: [{ kind: 'advanceSelf', lines: 1 }, blunt(10), shove(1)] },

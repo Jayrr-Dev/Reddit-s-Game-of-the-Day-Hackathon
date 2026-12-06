@@ -12,6 +12,7 @@ type Clip = 'antler-charge' | 'winterfall-sweep' | 'lock-the-plates' | 'avalanch
 const cues: Readonly<Record<string, Clip>> = {
   'Antler Charge': 'antler-charge',
   'Winterfall Sweep': 'winterfall-sweep',
+  'Antler Clamp': 'winterfall-sweep',
   'Lock the Plates': 'lock-the-plates',
   'Iron Refit': 'lock-the-plates',
   'Avalanche Windup': 'avalanche-slam',

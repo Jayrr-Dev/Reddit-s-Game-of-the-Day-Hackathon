@@ -4,13 +4,13 @@ import { campaignPreviewsOf } from './campaignUnitPreview.ts';
 import { endTurn, endTurnSteps, forecastEnemyDamage, heroAttackOf, plannedHeroMove, playCard, startCombat } from './combat.ts';
 import { buildAreaBattles, conquestStops, isConquestVersion, SIEGE_CLOSE_KNOCKBACK_CONQUEST_VERSION, VACANT_CITY_BOSSES_CONQUEST_VERSION } from './conquestAreas.ts';
 import { armorOf, refreshArmor, takeHit } from './combatant.ts';
-import { describeHeroIntent } from './describe.ts';
+import { describeHeroIntent, describeHeroMoveList } from './describe.ts';
 import { getCatalogHero } from './heroes.ts';
 import { ALL_HERO_IDS } from './sandbox.ts';
 import { STOPS_PER_REGION } from './rules.ts';
 import { trainingUnitRegion } from './trainingUnitCatalog.ts';
 import type { CombatState } from './types.ts';
-import { STAG_ANTLER_CHARGE, STAG_IRON_AVALANCHE, STAG_LOCK, STAG_REFIT, STAG_REFIT_ARMOR, STAG_SLAM, STAG_SWEEP, STAG_WINDUP, WINTERFALL_BOSS_ID, WINTERFALL_SITE_KEY, WINTERFALL_STAG_CONQUEST_VERSION } from './winterfallStag.ts';
+import { STAG_ANTLER_CHARGE, STAG_CLAMP, STAG_IRON_AVALANCHE, STAG_LOCK, STAG_REFIT, STAG_REFIT_ARMOR, STAG_SLAM, STAG_SWEEP, STAG_WINDUP, WINTERFALL_BOSS_ID, WINTERFALL_SITE_KEY, WINTERFALL_STAG_CONQUEST_VERSION } from './winterfallStag.ts';
 
 const key = 'winterfall-boss-regression';
 const stop = STOPS_PER_REGION * 2 - 1;
@@ -60,11 +60,11 @@ void test('Training exposes the real Winterfall boss in Glacier March under the 
 void test('each displacement has a defensive or telegraph turn in between; Iron Refit adds permanent Armor each rotation', () => {
   let state = start();
   assert.equal(state.heroes[0]?.statuses.armor, 3);
-  for (const name of [STAG_ANTLER_CHARGE, STAG_LOCK, STAG_SWEEP, STAG_WINDUP, STAG_SLAM, STAG_REFIT,
-    STAG_ANTLER_CHARGE, STAG_LOCK, STAG_SWEEP, STAG_WINDUP, STAG_SLAM, STAG_REFIT]) {
+  for (const name of [STAG_ANTLER_CHARGE, STAG_LOCK, STAG_CLAMP, STAG_WINDUP, STAG_SLAM, STAG_REFIT,
+    STAG_ANTLER_CHARGE, STAG_LOCK, STAG_CLAMP, STAG_WINDUP, STAG_SLAM, STAG_REFIT]) {
     const { action, next } = beat(state, name);
     const knocks = (action.forcedMovement?.count ?? 0) - (state.forcedMovement?.count ?? 0);
-    if (name === STAG_ANTLER_CHARGE || name === STAG_SWEEP || name === STAG_SLAM) {
+    if (name === STAG_ANTLER_CHARGE || name === STAG_SLAM) {
       assert.equal(knocks, 1, name);
       assert.equal(action.forcedMovement?.distance, name === STAG_ANTLER_CHARGE ? 1 : 2, name);
       assert.ok(action.player.hp < state.player.hp);
@@ -209,4 +209,49 @@ void test('a plate-break stun delays the finisher without consuming it', () => {
   const next = turn.at(-1)!.state;
   assert.equal(next.heroes[0]!.stagIronAvalancheUsed, undefined);
   assert.equal(plannedHeroMove(next.heroes[0]!, next.heroes)!.move.name, STAG_IRON_AVALANCHE);
+});
+
+void test('Lock the Plates reads current effective Armor and sets up a visible Antler Clamp that pins on hit', () => {
+  const initial = endTurn(start());
+  const original = initial.heroes[0]!;
+  const stag = { ...original, armorWear: 4, statuses: { ...original.statuses, armor: 20 } };
+  const state = { ...initial, heroes: [stag] };
+  const intent = describeHeroIntent(stag, [stag]);
+  assert.equal(intent.name, STAG_LOCK);
+  assert.ok(intent.intents.some(chip => chip.kind === 'guard' && chip.text === '40'));
+  assert.ok(intent.intents.some(chip => chip.label.includes('Antler Clamp next turn')));
+  assert.ok(describeHeroMoveList(WINTERFALL_BOSS_ID).some(move => move.name === STAG_CLAMP));
+  const { action, next } = beat(state, STAG_LOCK);
+  assert.equal(action.heroes[0]!.guard, 40);
+  assert.equal(action.heroes[0]!.stagClampReady, true);
+  assert.equal(armorOf(action.heroes[0]!), 20);
+  const clamp = plannedHeroMove(next.heroes[0]!, next.heroes)!;
+  assert.equal(clamp.move.name, STAG_CLAMP);
+  assert.ok(clamp.move.effects.some(effect => effect.kind === 'pin' && effect.amount === 1));
+  const landed = beat(next, STAG_CLAMP);
+  assert.ok(landed.action.player.hp < next.player.hp);
+  assert.equal(landed.action.player.statuses.pin, 1);
+  assert.equal(landed.next.heroes[0]!.stagClampReady, undefined);
+  assert.equal(plannedHeroMove(landed.next.heroes[0]!, landed.next.heroes)?.move.name, STAG_WINDUP);
+
+  const escaped = playCard(next, next.hand.indexOf('retreat'), -1);
+  assert.notEqual(escaped.heroes[0]!.row, 'front');
+  const whiff = beat(escaped, STAG_CLAMP);
+  assert.equal(whiff.action.player.hp, escaped.player.hp);
+  assert.equal(whiff.action.player.statuses.pin, 0);
+  assert.equal(whiff.next.heroes[0]!.stagClampReady, undefined);
+});
+
+void test('a plate break consumes the Stun turn and cancels the queued Pin without changing the rest of the rotation', () => {
+  const locked = beat(endTurn(start()), STAG_LOCK).next;
+  const stag = locked.heroes[0]!;
+  const broken = takeHit({ ...stag, armorWear: armorOf(stag) - 1 }, 1, 'melee');
+  assert.equal(broken.stunTurns, 1);
+  const skipped = endTurnSteps({ ...locked, heroes: [broken] });
+  assert.ok(skipped.some(step => step.move?.name === 'Stunned'));
+  assert.ok(!skipped.some(step => step.move?.name === STAG_CLAMP));
+  const next = skipped.at(-1)!.state;
+  assert.equal(next.heroes[0]!.stagClampReady, undefined);
+  assert.equal(plannedHeroMove(next.heroes[0]!, next.heroes)?.move.name, STAG_SWEEP);
+  assert.equal(beat(next, STAG_SWEEP).action.player.statuses.pin, 0);
 });

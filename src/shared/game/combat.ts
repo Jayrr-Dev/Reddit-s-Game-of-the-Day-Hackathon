@@ -1,4 +1,4 @@
-import { ironMightPercent, stagIronAvalancheMove, STAG_ANTLER_CHARGE, STAG_IRON_AVALANCHE_HP, STAG_SLAM, STAG_WINDUP, WINTERFALL_BOSS_ID } from './winterfallStag.ts';
+import { ironMightPercent, stagIronAvalancheMove, stagLockMove, STAG_ANTLER_CHARGE, STAG_CLAMP, STAG_CLAMP_MOVE, STAG_IRON_AVALANCHE_HP, STAG_LOCK, STAG_SLAM, STAG_SWEEP, STAG_WINDUP, WINTERFALL_BOSS_ID } from './winterfallStag.ts';
 import { advanceStoryCurioMovementWindow, storyCurioModifierPercent, storyCurioOpeningRushAmount, type StoryCurioMovementWindow } from './storyCurioTimedModifiers.ts';
 import type { LegendaryGiftToll } from './hellArtifacts.ts';
 // ===================================================================
@@ -539,7 +539,9 @@ const plannedHeroMoveInFormation = (
     const index = unit.moveIndex;
     const listed = liveMoves[index % liveMoves.length]!;
     const ironAvalanche = listed.name === STAG_SLAM && !unit.stagIronAvalancheUsed && unit.hp <= unit.maxHp * STAG_IRON_AVALANCHE_HP;
-    const move = ironAvalanche ? stagIronAvalancheMove(listed, armorOf(unit)) : listed;
+    const move = ironAvalanche ? stagIronAvalancheMove(listed, armorOf(unit))
+      : listed.name === STAG_LOCK ? stagLockMove(listed, armorOf(unit))
+      : listed.name === STAG_SWEEP && unit.stagClampReady ? STAG_CLAMP_MOVE : listed;
     const atFront = unit.row === 'front';
     const advance = { kind: 'advanceSelf', lines: 1 } as const;
     const canAdvance = !atFront && !isPinned(unit) && advanceHeroBy(heroes, unit, 1)
@@ -553,7 +555,7 @@ const plannedHeroMoveInFormation = (
     if (!canMakeMove(move, unit, heroes)) {
       // The windup is real telegraphing: at close range the Slam hits;
       // otherwise it fails without replacing it with another shove.
-      return { index, move: { ...move, effects: canAdvance && listed.name !== STAG_SLAM ? [advance] : [] } };
+      return { index, move: { ...move, effects: canAdvance && listed.name !== STAG_SLAM && move.name !== STAG_CLAMP ? [advance] : [] } };
     }
     return { index, move };
   }
@@ -4461,10 +4463,11 @@ const heroActs = (
     const moved = hasAttack && keepsComboGuard(positioned) && !positioned.bracedTemporaryGuard ? expireGuard(positioned) : positioned;
     const usedMomentum = moved.mountedTactics && moved.statuses.momentum > 0 && effects.some(effect => effect.kind === 'attack' && effect.type === 'melee');
     const landed = afterAction(usedMomentum ? { ...moved, stackedMomentum: undefined, statuses: { ...moved.statuses, momentum: 0 } } : moved);
-    const { boltReloadPending, bowlingReady: _bowlingReady, colossusChargeReady: _colossusChargeReady, ...ready } = isLast ? endOfTurnUpkeep(landed) : landed;
+    const { boltReloadPending, bowlingReady: _bowlingReady, colossusChargeReady: _colossusChargeReady, stagClampReady: _stagClampReady, ...ready } = isLast ? endOfTurnUpkeep(landed) : landed;
     const updated: HeroUnit = {
       ...ready,
       ...(planned?.move.bowlingCombo === 'setup' && { bowlingReady: true as const }),
+      ...(name === STAG_LOCK && { stagClampReady: true as const }),
       ...(planned?.move.colossusCombo === 'setup' && hasLanded && unit.row === 'horizon' && { colossusChargeReady: true as const }),
       ...((firedBolt || (boltReloadPending && name !== 'Reload')) && { boltReloadPending: true as const }),
       ...(isLast && unit.disruptedOutput && { disruptedOutput: 0 }),
@@ -5093,7 +5096,7 @@ const resolveTurnSteps = (raw: CombatState, forecast = false): TurnStep[] => {
       if (poison) { steps.push(poison); current = poison.state; }
       if (combatOutcome(current) !== 'ongoing') return steps;
       current = updateHeroes(current, [uid], unit => {
-        const { stunTurns, inertiaReady, bowlingReady: _bowlingReady, colossusChargeReady: _colossusChargeReady, ...rest } = endOfTurnUpkeep(unit);
+        const { stunTurns, inertiaReady, bowlingReady: _bowlingReady, colossusChargeReady: _colossusChargeReady, stagClampReady: _stagClampReady, ...rest } = endOfTurnUpkeep(unit);
         return {
           ...rest,
           ...(unit.frozenTurns && { frozenTurns: unit.frozenTurns - 1 }),

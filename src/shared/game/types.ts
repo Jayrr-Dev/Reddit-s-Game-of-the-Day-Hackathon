@@ -794,6 +794,8 @@ export type HeroDef = {
 export type HeroUnit = Combatant & {
   /** The Iron Stag spends half his plates once, on his phase finisher. */
   stagIronAvalancheUsed?: true;
+  /** Lock the Plates readies the Stag's next rotational Clamp. */
+  stagClampReady?: true;
   /** A seeded random name shown instead of the unit type (v93+ Story Officers and Elites). */
   nickname?: string;
   ruthlessSun?: import('./kemor.ts').RuthlessSunPhase;
