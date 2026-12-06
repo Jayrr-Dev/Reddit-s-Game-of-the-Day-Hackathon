@@ -63,6 +63,11 @@ export const rosterPosesOf = (id: HeroId) => BY_ID.get(id);
 // Payoff clips have separately drawn anticipation, impact and recovery keys.
 // The intermediate atlas cells are row-major motion interpolation at 28.6 fps.
 const PAYOFFS = {
+  holt: ['holt-break-the-line', 'Break the Line', 384, 384],
+  lysa: ['lysa-marked-volley', 'Marked Volley', 384, 384],
+  ivoryWerewolf: ['ivory-werewolf-blood-hunt', 'Blood Hunt', 384, 384],
+  wolfCentaur: ['wolf-centaur-pack-ambush', 'Pack Ambush', 384, 384],
+  apollyonSeraph: ['apollyon-sixfold-verdict', 'Sixfold Verdict', 384, 384],
   frostTrebuchet: ['frost-trebuchet-glacier-stone', 'Glacier Stone', 512, 512],
   starfallLens: ['starfall-lens-starbeam', 'Starbeam', 512, 512],
   sunMirror: ['sun-mirror-solar-lance', 'Solar Lance', 512, 512],
