@@ -1812,7 +1812,6 @@ export type Intent = {
   kind: IntentKind;
   text: string;
   showValue?: true;
-  cue?: string;
   label: string;
   isSignature?: boolean;
   hoverText?: string;
@@ -2001,7 +2000,7 @@ const describeHeroEffect = (
       const tier = effect.stage === 3 ? effect.power : unit.ruthlessSunPower ?? effect.power;
       const amount = ruthlessSunBurn(tier);
       const burn = describeHeroEffect(unit, { kind: 'burn', amount }, debuffBonus, player);
-      return { ...burn, showValue: true, ...(effect.stage === 3 && { cue: 'Throws next' }),
+      return { ...burn, showValue: true,
         label: effect.stage === 3 ? 'Throws on his next turn. Burn ' + burn.text + '.' : 'Form ' + tier + '. Burn ' + burn.text + ' when thrown.' };
     }
     case 'raptureWindup':

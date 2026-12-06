@@ -226,7 +226,6 @@ void test('the held Sun uses the normal Burn icon with the visible tier amount',
     assert.equal(chip?.kind, 'burn');
     assert.equal(chip?.showValue, true);
     assert.equal(chip?.text, expected);
-    assert.equal(chip?.cue, tier === 3 ? 'Throws next' : undefined);
   }
 });
 

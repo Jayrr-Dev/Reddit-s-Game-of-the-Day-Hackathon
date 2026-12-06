@@ -105,9 +105,6 @@ const MoveChip = ({ move, legacy, kemorHover }: { move: MoveIntent; legacy?: boo
       }}
     />
   );
-  if (lead.cue) return <span className="inline-flex items-center gap-1 whitespace-nowrap">
-    {attack}<span className="text-[10px] font-bold text-accent">{lead.cue}</span>
-  </span>;
   if (!penalty) return attack;
   return (
     <div className="battlefield-intent-group">
