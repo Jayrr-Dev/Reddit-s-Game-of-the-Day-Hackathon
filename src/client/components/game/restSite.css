@@ -10,3 +10,14 @@
 .rest-site-stash button[aria-pressed]:focus-visible { outline: 2px solid #ecd09c; outline-offset: 1px; }
 .rest-site-stash button[aria-pressed]:disabled { opacity: .55; }
 .rest-site-stash button small { font-size: .68rem; color: #d3a9ed; }
+
+/* Hold the boss portrait in the art area, clear of the centered encounter controls. */
+.boss-respite-art { position: absolute; inset: 0; }
+.boss-respite-art__portrait {
+  position: absolute; left: 24%; bottom: 9%; width: min(44%, 42rem); height: min(76%, 46rem);
+  transform: translateX(-50%); pointer-events: none; filter: drop-shadow(0 0 1rem rgb(0 0 0 / 45%));
+}
+.boss-respite-art__portrait > svg, .boss-respite-art__portrait > div { display: block; width: 100%; height: 100%; }
+@media (max-width: 680px) {
+  .boss-respite-art__portrait { left: 45%; bottom: auto; top: 4%; width: 70%; height: 43%; }
+}
