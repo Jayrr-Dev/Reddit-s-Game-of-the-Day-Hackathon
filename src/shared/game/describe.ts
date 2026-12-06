@@ -1660,7 +1660,7 @@ const describeCardFace = (
       : placement.object === 'iceBenny' || placement.object === 'iceGolem'
         ? [...(placement.object === 'iceBenny' || !attacker?.legacyFrostSummons ? [(frostSummonUsesMagic(placement.object, attacker) ? 'Magic Damage ' : 'Ice Slam ') + fieldObjectDamage(placement.object, attacker)] : []),
           ...(!attacker?.legacyFrostSummons ? ['Frost ' + fieldFrostOnHit(placement.object, attacker)] : [])] : [];
-    const bomb = placedBombOf(placement.object);
+    const bomb = placedBombOf(placement.object, attacker?.legacyStormLanternDamage);
     if (bomb) {
       const status = bomb.status[0]!.toUpperCase() + bomb.status.slice(1) + ' ' + elementalStacks(bomb.stacks, bomb.status, attacker);
       const damage = fieldObjectDamage(placement.object, attacker);

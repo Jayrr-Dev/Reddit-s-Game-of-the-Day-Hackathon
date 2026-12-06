@@ -3,12 +3,13 @@ import type { CardDef, CardEffect } from './types.ts';
 export const PLACED_BOMBS = {
   emberCask: { name: 'Ember Cask', triggerHits: 3, onDeath: { kind: 'damage', amount: 13, target: 'line' }, element: 'fire', status: 'burn', stacks: 4 },
   rimeGlobe: { name: 'Rime Globe', triggerHits: 2, onDeath: { kind: 'damage', amount: 8, target: 'adjacent' }, element: 'ice', status: 'frost', stacks: 8 },
-  stormLantern: { name: 'Storm Lantern', triggerHits: 3, onDeath: { kind: 'damage', amount: 0, target: 'adjacent' }, element: 'lightning', status: 'shock', stacks: 3 },
+  stormLantern: { name: 'Storm Lantern', triggerHits: 3, onDeath: { kind: 'damage', amount: 0, target: 'adjacent' }, element: 'lightning', status: 'shock', stacks: 6 },
   sootcapCenser: { name: 'Sootcap Censer', triggerHits: 2, onDeath: { kind: 'damage', amount: 0, target: 'adjacent' }, status: 'weaken', stacks: 4 },
 } as const;
 export type PlacedBombId = keyof typeof PLACED_BOMBS;
 
-export function placedBombOf(id: string) {
+export function placedBombOf(id: string, legacyStormLantern = false) {
+  if (id === 'stormLantern' && legacyStormLantern) return { ...PLACED_BOMBS.stormLantern, stacks: 3 };
   return id === 'emberCask' || id === 'rimeGlobe' || id === 'stormLantern' || id === 'sootcapCenser' ? PLACED_BOMBS[id] : undefined;
 }
 

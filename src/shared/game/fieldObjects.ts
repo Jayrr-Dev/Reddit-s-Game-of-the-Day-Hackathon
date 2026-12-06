@@ -707,7 +707,7 @@ function detonateFieldObject(state: CombatState, object: FieldObject): CombatSta
       { uid: object.uid, slot: object.slot, kind: object.kind }] }, (state.fieldObjects ?? []).filter(item => item.uid !== object.uid));
   }
   const effect = FIELD_OBJECTS[object.kind].onDeath;
-  const bomb = placedBombOf(object.kind);
+  const bomb = placedBombOf(object.kind, state.player.legacyStormLanternDamage);
   const tile = fieldSlotOf(object.slot);
   const blastBands = tile && object.kind === 'cryobomb' ? cryobombBlastBands(tile) : undefined;
   const targets: number[] = [];

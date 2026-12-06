@@ -388,7 +388,7 @@ function PlacedUnit({ object, row, aim, windingUp, attacking, castingIntercept, 
   const { name, onDeath } = FIELD_OBJECTS[object.kind];
   const triggerHits = summonTriggerCapacity(object);
   const hasSeparateHp = object.hp !== undefined;
-  const bomb = placedBombOf(object.kind);
+  const bomb = placedBombOf(object.kind, player?.legacyStormLanternDamage);
   const isCryobomb = object.kind === 'cryobomb';
   const isWall = object.kind === 'iceWall';
   const isGolem = isIceGolem(object.kind);

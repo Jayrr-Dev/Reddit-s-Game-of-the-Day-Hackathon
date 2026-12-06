@@ -77,12 +77,12 @@ void test('the modern Utility bundle does not enter seeded legacy reward tiers',
   }
   assert.ok(sampled.some(id => modern.has(id)), 'new Story has modern Utility options');
 });
-void test('Storm Lantern applies exactly three Shock with no direct damage; old replays retain damage', () => {
+void test('Storm Lantern applies exactly six Shock with no direct damage; old replays retain damage and Shock 3', () => {
   for (const legacy of [false, true]) {
     const scenario = fight('stormLantern');
     const before = legacy ? { ...scenario, player: { ...scenario.player, legacyStormLanternDamage: true as const } } : scenario;
     const rules = describeCard('stormLantern', before.player).join(' ');
-    assert.match(rules, /Shock 3/);
+    assert.ok(rules.includes(legacy ? 'Shock 3' : 'Shock 6'));
     assert.equal(rules.includes('Damage 10'), legacy);
     const slots = openPlacementSlots(before);
     const slot = slots.find(value => value === 3) ?? slots[0]!;
@@ -93,7 +93,7 @@ void test('Storm Lantern applies exactly three Shock with no direct damage; old 
     for (const hero of resolved.heroes) {
       const nearby = targets.includes(hero.uid);
       assert.equal(hero.hp, legacy && nearby ? 50 : 60);
-      assert.deepEqual(hero.statuses, { ...before.heroes.find(unit => unit.uid === hero.uid)!.statuses, shock: nearby ? 3 : 0 });
+      assert.deepEqual(hero.statuses, { ...before.heroes.find(unit => unit.uid === hero.uid)!.statuses, shock: nearby ? (legacy ? 3 : 6) : 0 });
     }
   }
 });
