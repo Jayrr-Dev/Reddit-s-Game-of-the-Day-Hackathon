@@ -126,10 +126,12 @@
   --color-ground-shadow: #000000;
 
   /* --- MAP STOPS --- */
-  /* The silver circle behind an Unknown ("?") map stop. */
-  --color-silver: #b9bec6;
-  --color-silver-edge: #6d737c;
-  --color-silver-ink: #2b2f36;
+  /* The old silver-grey stone disc of an Unknown ("?") map stop. */
+  --color-stone-light: #d9dbd6;
+  --color-stone: #a9aca6;
+  --color-stone-dark: #74776f;
+  --color-stone-edge: #4b4d47;
+  --color-stone-ink: #2c2d29;
 
   /* --- BRAND --- */
   --color-accent: #d4a24c;
