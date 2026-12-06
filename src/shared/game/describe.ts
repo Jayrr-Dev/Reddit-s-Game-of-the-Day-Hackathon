@@ -83,6 +83,7 @@ import {
   hasLongRangePassive,
   isOutOfRangeShot,
   plannedHeroMoves,
+  SIEGE_REPEL,
   heroSupportOutput,
   heroProcOutput,
 } from './combat.ts';
@@ -2181,12 +2182,14 @@ export const describeHeroMoveList = (heroId: HeroId, might?: number, region?: nu
     ...(region !== undefined && { regionalMoveRegion: region }) };
   const home = hero.archetype === 'sniper' ? assignRangedHome(ready, 0) : ready;
   const unit: HeroUnit = { ...home, row: home.rangedHomeRow ?? hero.row, col: 0 };
-  const firstPhase = movesForHeroPhase(unit, hero).map((heroMove) => {
+  const firstPhase = movesForHeroPhase(unit, hero).flatMap((heroMove) => {
     const move = describeMove(unit, heroMove);
-    if (heroMove.closeRangeKnockback) move.intents.push({
-      kind: 'knockBack', text: '1', label: 'Knockback 1 only if this attack hits from Frontline.',
-    });
-    return move;
+    if (!heroMove.closeRangeShove) return [move];
+    const repel = describeMove(unit, SIEGE_REPEL);
+    repel.intents = repel.intents.map(intent => ({
+      ...intent, label: 'Frontline only. Replaces ' + heroMove.name + ' for this turn. ' + intent.label,
+    }));
+    return [move, repel];
   });
   const secondPhase = tunedMoves(unit.tunedRegion, heroId, hero.secondPhase?.moves ?? []).map((heroMove) => {
     const move = describeMove({ ...unit, phase: 2, row: hero.secondPhase?.row ?? unit.row }, heroMove);

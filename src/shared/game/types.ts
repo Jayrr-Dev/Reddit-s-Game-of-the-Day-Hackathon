@@ -708,8 +708,8 @@ export type HeroEffect =
 export type SummonId = 'angelArcher';
 
 export type HeroMove = {
-  /** This siege attack adds Knockback 1 at Frontline, only on a landed hit. */
-  closeRangeKnockback?: true;
+  /** This attack's slot may instead use Repel when the player is on its Frontline. */
+  closeRangeShove?: true;
   /** A dive cannot be selected when the unit has been grounded. */
   requiresAloft?: true;
   bowlingCombo?: 'setup' | 'followUp';
