@@ -2294,6 +2294,28 @@ void test('Poison Dart poisons, Frost Bolt frosts and Serrated Slash shocks', ()
   });
 });
 
+// --- FRONTLINE SWEEPS WITH NOBODY ON THE FRONTLINE ---
+/** Squire on the Midline and Archer on the Backline: the Frontline is empty. */
+const emptyFrontline = (hand: CardId[]): CombatState => {
+  const state = squireAndArcher(hand);
+  const rows = ['back', 'horizon'] as const;
+  return { ...state, energy: 9, heroes: state.heroes.map((unit, i) => ({ ...unit, row: rows[i] ?? unit.row })) };
+};
+
+void test('Serrated Slash still Shocks All Units when its Frontline swing finds nobody', () => {
+  const state = emptyFrontline(['serratedSlash']);
+  const after = playCard(state, 0, state.heroes[0]?.uid ?? -1);
+  assert.deepEqual(after.heroes.map(unit => unit.statuses.shock), [4, 4]);
+});
+
+void test('Warpath Edge pulls the field forward, then cuts whoever reached the Frontline', () => {
+  const state = emptyFrontline(['warpathEdge']);
+  const after = playCard(state, 0, state.heroes[0]?.uid ?? -1);
+  assert.deepEqual(after.heroes.map(unit => unit.row), ['front', 'back']);
+  assert.ok(hpLost(state, after)[0]! > 0, 'the pulled Squire takes the cut');
+  assert.equal(hpLost(state, after)[1], 0, 'the Archer is still out of melee reach');
+});
+
 // --- IMBUE ---
 /** A fight whose deck is all Dark Cloaks, so redraws never muddle a test. */
 const cloakFight = (hand: CardId[]): CombatState =>

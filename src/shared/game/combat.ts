@@ -1195,6 +1195,17 @@ export const removeFallen = (state: CombatState): CombatState => {
 };
 
 /**
+ * SWEEP PAST THE HIT: an ALL affliction on a melee card without Reach covers
+ * All Units while its swing only covers the Frontline, so it is its own area
+ * effect, not a hit rider; it lands even when the swing hits nobody.
+ */
+const isSweepPastHit = (effect: CardEffect, cardDef: CardDef): boolean =>
+  cardDef.type === 'melee' && !cardDef.reach && isAfflictionEffect(effect) &&
+  'target' in effect && effect.target === 'all' &&
+  // All Randomly strikes carry their afflictions to each target they land on.
+  !cardDef.effects.some(other => other.kind === 'damage' && other.allRandomly);
+
+/**
  * Resolves who an effect hits. `one` is the aimed hero (if still alive);
  * `all` is everyone for Reach cards and curses, the front row for melee.
  * Either way only heroes a `type` card can reach (a hero Aloft: see canReach).
@@ -2059,7 +2070,9 @@ const applyCardEffect = (
         after.followUpReady || !movedAnyHero(before, after) ? after : { ...after, followUpReady: true };
       if (effect.target !== 'all') return readyFollowUp(state, pullThroughTraps(state, new Set([targetUid]), effect.rows, onTrap));
       const living = removeFallen(state);
-      const targets = new Set(resolveTargets(living, 'all', targetUid, cardDef.type, !cardDef.reach));
+      // A Pull to ALL reaches every row: limiting it to the Frontline (like a
+      // melee swing) would only "pull" heroes already standing there.
+      const targets = new Set(resolveTargets(living, 'all', targetUid, cardDef.type));
       for (const hero of living.heroes) if (isAloft(hero)) targets.add(hero.uid);
       return readyFollowUp(living, pullThroughTraps(living, targets, effect.rows, onTrap));
     }
@@ -2551,7 +2564,7 @@ const cardBeats = (
   // hit that lands, just like imbued ones (Barbed Volley 2x3, Bleed 2:
   // Bleed 6). A card with no damage lays them once.
   const isOnHitOwn = (effect: CardEffect) =>
-    isProcPerHit && isAfflictionEffect(effect) && !isSelfEffect(effect);
+    isProcPerHit && isAfflictionEffect(effect) && !isSelfEffect(effect) && !isSweepPastHit(effect, cardDef);
   const splitHits = (effect: CardEffect): CardEffect[] =>
     effect.kind === 'random'
       ? Array.from({ length: paid.player.statuses.hitLimit > 0 ? 1 : effect.hits }, () => effect)
@@ -2778,7 +2791,7 @@ const cardBeats = (
       // Dispel and a leading Pull resolve before the attack, not as hit riders.
       const isOnHit = isProcPerHit && effect.kind !== 'damage' && effect.kind !== 'dispel' && effect.kind !== 'displacement' &&
         ((effect.kind !== 'pull' && !(pursuit && effect.kind === 'push')) || hasConnected);
-      if (isOnHit && !hasLanded && !isSelfEffect(effect) && !ridesBlock(effect)) continue;
+      if (isOnHit && !hasLanded && !isSelfEffect(effect) && !ridesBlock(effect) && !isSweepPastHit(effect, cardDef)) continue;
       apply(effect);
       const isLandedHit =
         effect.kind === 'damage' && (aimed === SELF_TARGET_UID
