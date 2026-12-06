@@ -862,11 +862,12 @@ void test('the Siege Bolt hits harder and knocks you back 2 lines', () => {
   assert.equal(siege.travelRows, -2);
 });
 
-void test('Winch Back pulls the player closer only when there is room', () => {
+void test('legacy Winch Back pulls the player closer only when there is room', () => {
   const index = getHero('ballista').moves.findIndex(
     (move) => move.name === 'Winch Back'
   );
-  const state = ballistaFight(index);
+  const fixture = ballistaFight(index);
+  const state: CombatState = { ...fixture, heroes: fixture.heroes.map(unit => ({ ...unit, legacySiegePull: true })) };
   const blocked = endTurn(state);
   assert.equal(blocked.forcedMovement?.distance, 0);
   const pulled = endTurn({
@@ -1172,4 +1173,20 @@ void test('a Charge card announces its one Charge once across its display beats'
   assert.ok(steps.length > 1);
   // The view bursts once per new freeMove object, so the final state must reuse the beats' one.
   assert.equal(charges.size, 1);
+});
+
+void test('aimed Bash and Charging Bash show their actual first hit after Armor', () => {
+  const state = fightAt([['squire', 'front', 1]], ['backhand']);
+  const unit = state.heroes[0]!;
+  const target = { ...unit, statuses: { ...unit.statuses, armor: 3 } };
+  assert.ok(describeCard('backhand', state.player).includes('Damage 6'));
+  assert.ok(describeCard('backhand', state.player, target).includes('Damage 3'));
+  assert.ok(describeCard('chargingBash', state.player, target).includes('Damage 1'));
+  assert.ok(describeCard('backhand', state.player, { ...target, armorWear: 1 }).includes('Damage 4'));
+  assert.ok(describeCard('backhand', state.player, { ...target, statuses: { ...target.statuses, armor: 8 } }).includes('Damage 0'));
+  assert.deepEqual(describeCardDamagePenalties('backhand', state.player, target),
+    [{ kind: 'armor', label: 'Armor', percent: 0, flat: 3 }]);
+  const after = playCard({ ...state, heroes: [target], rng: 7 }, 0, target.uid);
+  assert.equal(target.hp - after.heroes[0]!.hp, 3);
+  assert.deepEqual(describeCard('manaDart', state.player, target), describeCard('manaDart', state.player, unit));
 });

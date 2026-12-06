@@ -43,6 +43,7 @@ const DEFAULT_ENTRANCE: BossEntrance = {
 };
 
 const BOSS_ENTRANCES: Partial<Record<HeroId, BossEntrance>> = {
+  winterfallStag: { epithet: 'Warden of Winterfall', line: 'Winterfall does not yield. Neither shall I.' },
   kemor: {
     epithet: KEMOR_TITLE,
     line: 'Your wrath is admirable. However.... I cannot have Heaven if you choose to destroy it. HEAVEN IS MINE TO CONQUER!',

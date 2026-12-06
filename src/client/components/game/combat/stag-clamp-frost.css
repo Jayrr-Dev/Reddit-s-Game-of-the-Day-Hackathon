@@ -1,0 +1,17 @@
+.stag-clamp-frost {
+  position: absolute; inset: -31% -58%; width: 216%; height: 162%;
+  z-index: 20; overflow: visible; pointer-events: none;
+  filter: drop-shadow(0 0 5px #5ecfff);
+  animation: stag-clamp-frost-cut 480ms ease-out both;
+}
+.stag-clamp-frost__ring { fill: #539ae131; stroke: #afecff; stroke-width: 1.4; transform-origin: 50% 58%; animation: stag-clamp-frost-ring 400ms ease-out both; }
+.stag-clamp-frost__crystals { transform-origin: 50% 70%; animation: stag-clamp-frost-rise 320ms cubic-bezier(.19,.77,.28,1) both; }
+.stag-clamp-frost__crystals polygon { fill: #a8e8ff79; stroke: #e4faff; stroke-width: .68; stroke-linejoin: round; }
+.stag-clamp-frost__crystals path { fill: none; stroke: #fff; stroke-width: .86; stroke-linecap: round; stroke-linejoin: round; }
+@keyframes stag-clamp-frost-cut { 0% { opacity: 0; } 14%, 49% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes stag-clamp-frost-ring { from { transform: scale(.34); opacity: 1; } to { transform: scale(1.25); opacity: .18; } }
+@keyframes stag-clamp-frost-rise { from { transform: scale(.48, .23); } to { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .stag-clamp-frost__ring, .stag-clamp-frost__crystals { animation: none; }
+  .stag-clamp-frost { animation: stag-clamp-frost-cut 450ms linear both; }
+}

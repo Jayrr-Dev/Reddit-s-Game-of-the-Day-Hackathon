@@ -309,6 +309,11 @@ export const humanoidLookOf = (id: HeroId): HeroLook | null => {
 
 // --- CATALOG (HUMANOIDS) ---
 export const HERO_LOOKS: Record<HumanoidId, HeroLook> = {
+  winterfallStag: {
+    headgear: 'hornedHelm', prop: 'warhammer', face: 'helm', skin: SKIN_WARM,
+    robe: tone('#8a4a2d', '#3d2a2c'), gear: tone('#a98a78', '#483939'),
+    accent: '#ca7d4c', armor: 'plate', cape: tone('#653622', '#321e26'), isTwoHanded: true,
+  },
   // IVORY HOST
   swordPrelate: {
     headgear: 'mitre', prop: 'sword', face: 'bare',

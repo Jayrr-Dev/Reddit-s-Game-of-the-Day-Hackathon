@@ -1,3 +1,4 @@
+import { NO_SIEGE_PULL_ENDLESS_VERSION } from './siegePullRules.ts';
 import { applyBorrowedPower, beginAreaBattle, createRun, isRunOver, runReducer, type RunAction, type RunState } from './run.ts';
 import type { CardId } from './cards.ts';
 import type { AreaSite } from './conquestAreas.ts';
@@ -14,13 +15,13 @@ import { combatantBonuses } from './combatant.ts';
 import { drawCards } from './combat.ts';
 import { cardOfferBonus } from './rewards.ts';
 
-/** v19: Uses count across the whole Daily Run (Sam, 2026-12-06). */
-export const ENDLESS_BATTLE_VERSION = 19;
-export type EndlessBattleVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | typeof ENDLESS_BATTLE_VERSION;
+/** v20: Siege units no longer pull the villain. v19 introduced run-wide uses. */
+export const ENDLESS_BATTLE_VERSION = NO_SIEGE_PULL_ENDLESS_VERSION;
+export type EndlessBattleVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | typeof ENDLESS_BATTLE_VERSION;
 
 /** Accept every saved Endless version without upgrading an active run. */
 export function isEndlessBattleVersion(value: unknown): value is EndlessBattleVersion {
-  return value === 1 || value === 2 || value === 3 || value === 4 || value === 5 || value === 6 || value === 7 || value === 8 || value === 9 || value === 10 || value === 11 || value === 12 || value === 13 || value === 14 || value === 15 || value === 16 || value === 17 || value === 18 || value === ENDLESS_BATTLE_VERSION;
+  return value === 1 || value === 2 || value === 3 || value === 4 || value === 5 || value === 6 || value === 7 || value === 8 || value === 9 || value === 10 || value === 11 || value === 12 || value === 13 || value === 14 || value === 15 || value === 16 || value === 17 || value === 18 || value === 19 || value === ENDLESS_BATTLE_VERSION;
 }
 export type EndlessProfile = { wins: number; xpStartWins?: number | undefined; bonusXp?: number | undefined;
   shopRings: ShopRingId[]; rings: RingProgress; edits: RunAction[] };
@@ -80,7 +81,7 @@ export function createEndless(day: string, deck?: readonly CardId[], battleVersi
   const built = endlessBuild(day, battleVersion, profile);
   // Restoring a saved build is not an in-battle respec: fill its final HP before applying starting powers.
   const fresh: RunState = battleVersion !== undefined && battleVersion >= 3
-    ? { ...built, hp: built.maxHp, ...(battleVersion >= 4 && { currentEndlessEnergyAccuracy: true }), ...(battleVersion >= 5 && { currentMountedTactics: true }), ...(battleVersion >= 6 && { currentEndlessStoryPolish: true }), ...(battleVersion >= 7 && { currentEndlessRangeDamage: true }), ...(battleVersion >= 8 && { currentEndlessBoltReload: true }), ...(battleVersion >= 9 && { currentEndlessSixCardDraw: true }), ...(battleVersion >= 11 && { currentEndlessAttackBleed: true }), ...(battleVersion >= 12 && { currentEndlessFrostVulnerability: true }), ...(battleVersion >= 13 && { currentEndlessFrostSummons: true }), ...(battleVersion >= 14 && { currentEndlessMagicIceSummons: true }), ...(battleVersion >= 15 && { currentEndlessIceSummonHp: true }), ...(battleVersion >= 18 && { currentEndlessWaveTurns: true }), ...(battleVersion >= 19 && { runWideUses: true as const }) } : built;
+    ? { ...built, hp: built.maxHp, ...(battleVersion >= 4 && { currentEndlessEnergyAccuracy: true }), ...(battleVersion >= 5 && { currentMountedTactics: true }), ...(battleVersion >= 6 && { currentEndlessStoryPolish: true }), ...(battleVersion >= 7 && { currentEndlessRangeDamage: true }), ...(battleVersion >= 8 && { currentEndlessBoltReload: true }), ...(battleVersion >= 9 && { currentEndlessSixCardDraw: true }), ...(battleVersion >= 11 && { currentEndlessAttackBleed: true }), ...(battleVersion >= 12 && { currentEndlessFrostVulnerability: true }), ...(battleVersion >= 13 && { currentEndlessFrostSummons: true }), ...(battleVersion >= 14 && { currentEndlessMagicIceSummons: true }), ...(battleVersion >= 15 && { currentEndlessIceSummonHp: true }), ...(battleVersion >= 18 && { currentEndlessWaveTurns: true }), ...(battleVersion >= 19 && { runWideUses: true as const }), ...(battleVersion >= NO_SIEGE_PULL_ENDLESS_VERSION && { currentEndlessNoSiegePull: true }) } : built;
   const run = deck ? { ...fresh, deck: [...deck], ...(starterClass && { rewardStarter: starterClass }) } : fresh;
   return battleVersion !== undefined ? startOnslaught(run)
     : runReducer(run, { type: 'chooseStop', option: 0 });

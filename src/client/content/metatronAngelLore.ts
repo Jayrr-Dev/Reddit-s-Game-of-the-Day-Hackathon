@@ -6,6 +6,7 @@ export const METATRON_ANGEL_LORE = {
   wingedLancer: "The lancers used to ask leave of their horses. When Heaven gave them wings, they stopped asking.",
   wingedArcher: "Heaven's archers used to blunt their arrows when they wagered. I see no reason they would do thee the courtesy.",
   angelMage: "An angel mage once stole back an hour for me. Heaven called that theft as well.",
+  judgmentEngine: "I have stood before the Judgment Engine. Its eyes opened one by one. Not one of them looked at the accused.",
   grandangelCerviel: "Cerviel carried a staff when he came to settle quarrels. The clever ones made peace before he set it down.",
   cervielSword: "Cerviel could stand watch in three places. He still took the coldest post himself.",
   cervielBow: "Cerviel took his bow to the farthest tower. He liked to hear the arrow land before he spoke.",

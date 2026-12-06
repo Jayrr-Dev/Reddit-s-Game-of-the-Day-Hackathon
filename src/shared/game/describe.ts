@@ -1,3 +1,8 @@
+import { newRosterTraitNote } from './newRosterComboEffects.ts';
+import { approvedRosterWindup, isApprovedRosterReload } from './approvedRoster.ts';
+import { documentedSignatureMoves } from './existingSignatureCombos.ts';
+import { IRON_MIGHT_NAME, IRON_MIGHT_PER_ARMOR } from './winterfallStag.ts';
+import { stagIronAvalancheMove, stagLockMove, STAG_CLAMP, stagClampMove, STAG_IRON_AVALANCHE, STAG_LOCK, STAG_SLAM, STAG_SWEEP, STAG_WINDUP, WINTERFALL_BOSS_ID } from './winterfallStag.ts';
 import { HELLS_DOMAIN, HELLS_DOMAIN_START_BURN, RUTHLESS_SUN, ruthlessSunBurn } from './kemor.ts';
 import { tunedMoves, tunedRegionFor } from './regionalEncounterBalance.ts';
 import { assignRangedHome, canHoldBackline } from './battlefield.ts';
@@ -30,6 +35,8 @@ import {
   protectionCut,
   tierCut,
   protectedAmount,
+  armoredAmount,
+  armorOf,
   dispellableBuffsOf,
   reapDamage,
   totalAfflictionStacks,
@@ -469,7 +476,7 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   armor: {
     label: 'Armor',
     description:
-      'Each point blocks 1 damage from **Melee** and **Range** hits.\nLoses 1 Armor after each hit. Restores next turn.',
+      'Each point blocks 1 damage from **Melee** and **Range** hits.\nHits that damage HP or Guard wear off 1 Armor. Armor refreshes next turn. If it breaks, only three quarters of the stored Armor returns (rounded up).',
   },
   move: { label: 'Extra Movement', description: 'Your next **Charge** or **Backstep** travels up to this many extra rows.' },
   pin: {
@@ -525,6 +532,7 @@ export const isCurseKeyword = (title: string): boolean =>
 
 /** What each boss passive is called and does (always on). */
 export const PASSIVE_INFO: Record<PassiveId, StatusInfo> = {
+  ironMight: { label: IRON_MIGHT_NAME, description: `Deals **+${IRON_MIGHT_PER_ARMOR}% attack damage** per point of current Armor.` },
   hellsDomain: { label: HELLS_DOMAIN, description: `At the start of Kemor's turn, you gain **Burn ${HELLS_DOMAIN_START_BURN}**. The amount goes up by **1** each turn.` },
   adaptiveStoneskin: { label: 'Adaptive Stoneskin', description: 'Next turn, gain **Guard** equal to **50%** of HP lost this turn.' },
   heavy: { label: 'Heavy 1', description: 'Moves **1** fewer steps when displaced, pulled, or knocked back.' },
@@ -610,7 +618,10 @@ export const describeCardEffect = (
         : base, directDamagePercent);
       const isAimed = target !== undefined && effect.target === 'one';
       const raw = isAimed ? Math.round(cardHitOn(target, perHit, cardDef, attacker?.skillPicks, attacker?.legacyCombatSkills, attacker?.legacyRangeRules) * taxiarchMagicFactor(target, cardDef.type)) : perHit;
-      const amount = isAimed ? protectedAmount(target, raw, ignoresProtection) : raw;
+      const afterProtection = isAimed ? protectedAmount(target, raw, ignoresProtection) : raw;
+      // A multi-hit preview keeps its per-hit base because Armor can wear between hits.
+      const amount = isAimed && !ignoresProtection && effect.hits === 1 && hitsPerPlay(cardDef) === 1
+        ? armoredAmount(target, afterProtection, cardDef.type) : afterProtection;
       return effect.allRandomly ? `Damage ${amount}` : `Damage${areaWord(effect.target, isMelee)} ${amount}${areaSuffix(effect.target, isMelee)}`;
     }
     case 'hex':
@@ -1743,9 +1754,10 @@ const describeCardFace = (
 };
 
 export type CardDamagePenalty = {
-  kind: 'range' | 'weaken' | 'enfeeble' | 'protection' | 'imbue' | 'other';
+  kind: 'range' | 'weaken' | 'enfeeble' | 'protection' | 'armor' | 'imbue' | 'other';
   label: string;
   percent: number;
+  flat?: number;
 };
 
 /** Explain the modifiers already used by an aimed card preview; no combat changes. */
@@ -1768,6 +1780,8 @@ export function describeCardDamagePenalties(cardId: CardId, attacker?: Combatant
   const dispelsProtection = card.effects.slice(0, firstDamage).some(effect => effect.kind === 'dispel' &&
     effect.amount >= dispellableBuffsOf(target, getHero(target.heroId).armor ?? 0).length);
   if (!ignoresProtection && !dispelsProtection) add('protection', STATUS_INFO.protection.label, 1 - protectionCut(target.statuses.protection));
+  if (!ignoresProtection && hitsPerPlay(card) === 1 && (card.type === 'melee' || card.type === 'range') && armorOf(target) > 0)
+    penalties.push({ kind: 'armor', label: STATUS_INFO.armor.label, percent: 0, flat: armorOf(target) });
   return penalties;
 }
 
@@ -1859,6 +1873,12 @@ const describeHeroEffect = (
       return { kind: 'guard', text: String(power), label: 'Gain ' + power + ' Guard.\nGuard equals twice the HP lost this turn.' };
     case 'basaltLayer':
       return { kind: 'guard', text: String(power), label: 'Gain ' + power + ' Guard for 1 turn.\nGuard equals half his missing HP plus HP lost this turn.' };
+    case 'armor':
+      return effect.cap
+        ? { kind: 'buff', text: String(power), label: 'Repair and raise Armor up to ' + power + '.' }
+        : { kind: 'buff', text: '+' + power, label: 'Gain ' + power + ' Armor for the rest of the fight. Armor can stack without a cap.' };
+    case 'stagSpendArmor':
+      return { kind: 'buff', text: '½', label: 'Blunt damage starts at 17 + twice current effective Armor, then Iron Might applies. Spend half of current effective Armor (keeps ' + Math.floor(armorOf(unit) / 2) + ', rounded down).' };
     case 'brace':
       return { kind: 'buff', text: String(power), label: 'Brace ' + power };
     case 'inertiaGather': {
@@ -2097,25 +2117,56 @@ const describeMove = (
   heroMove: HeroMove,
   debuffBonus = 0,
   player?: Combatant
-): MoveIntent => ({
-  name: heroMove.name,
-  isSignature: heroMove.isSignature ?? false,
-  intents: [
-    ...(heroMove.name === 'Reload' && !heroMove.effects.some(effect => effect.kind === 'attack')
-      ? [{ kind: 'reload' as const, text: '', label: 'Reloading. No attack this turn.' }] : []),
-    ...(heroMove.name === OBSTACLE_IDLE_NAME && heroMove.effects.length === 0
-      ? [{ kind: 'hold' as const, text: '', label: 'An obstacle. It never acts, it only shelters the units behind it.' }] : []),
-    ...foldPerHitAfflictions(heroMove.effects)
-    .flatMap((effect) => heroMove.name === RUTHLESS_SUN && effect.kind === 'burn' ? [] : [
-      markDisruptedIntent(describeHeroEffect(unit, effect.kind === 'attack' && heroMove.element ? { ...effect, element: heroMove.element } : effect, debuffBonus, player), heroSupportOutput(unit, effect)),
-      ...perHitIntents(unit, effect),
-    ])
-    .map((intent) => ({
-      ...intent,
-      ...(heroMove.isSignature ? { isSignature: true } : {}),
-    })),
-  ],
-});
+): MoveIntent => {
+  const windup = approvedRosterWindup(unit.heroId, heroMove.name);
+  const traitNote = newRosterTraitNote(unit, heroMove.name);
+  return {
+    name: heroMove.name,
+    isSignature: heroMove.isSignature ?? false,
+    intents: [
+      ...(windup ? [{ kind: 'hold' as const, text: '', label: windup }] : []),
+      ...(traitNote ? [{ kind: 'hold' as const, text: '', label: traitNote }] : []),
+      ...(heroMove.name === 'Blade Fan'
+        ? [{ kind: 'hold' as const, text: '', label: 'Marks your current lane. Move forward or back before Sixfold Verdict; Cloak and Aloft alone do not evade it.' }] : []),
+      ...(heroMove.name === 'Wind Up'
+        ? [{ kind: 'hold' as const, text: '', label: 'Prepares Pinning Bolt for the next enemy turn.' }] : []),
+      ...(heroMove.signatureCombo === 'setup' && heroMove.name === 'Hunting Call'
+        ? [{ kind: 'hold' as const, text: '', label: 'Marks the lane where Hunting Call leaves you. Change lanes before Pack Ambush.' }] : []),
+      ...(heroMove.signatureCombo === 'setup' && heroMove.name === 'Snare'
+        ? [{ kind: 'hold' as const, text: '', label: 'Ranged attacks deal +2 per hit while this mark lasts. Cleanse it or defeat Lysa.' }] : []),
+      ...(heroMove.signatureCombo === 'payoff' && heroMove.effects.length === 0
+        ? [{ kind: 'hold' as const, text: '', label: 'The follow-up cannot reach you.' }] : []),
+      ...((heroMove.name === 'Reload' || isApprovedRosterReload(unit.heroId, heroMove.name)) && !heroMove.effects.some(effect => effect.kind === 'attack')
+        ? [{ kind: 'reload' as const, text: '', label: 'Reloading. No attack this turn.' }] : []),
+      ...(unit.heroId === WINTERFALL_BOSS_ID && heroMove.name === STAG_LOCK
+        ? [{ kind: 'hold' as const, text: '', label: 'Guard equals 8 + twice current effective Armor before repairs. Readies Antler Clamp next turn.' + (unit.legacyStagArmorBreak || unit.legacyArmorBreak ? ' Break his Armor to stun him and cancel it.' : '') }] : []),
+      ...(unit.heroId === WINTERFALL_BOSS_ID && heroMove.name === STAG_CLAMP && heroMove.effects.length > 0
+        ? [{ kind: 'hold' as const, text: '', label: unit.legacyArmorBreak ? 'Follow-up from Lock the Plates. Pins on hit; move out of melee range to avoid it.' : 'Follow-up from Lock the Plates. Pins and applies Frost equal to current effective Armor on hit; move out of melee range to avoid it.' }] : []),
+      ...(unit.heroId === WINTERFALL_BOSS_ID && heroMove.name === STAG_WINDUP
+        ? [{ kind: 'hold' as const, text: '', label: 'Avalanche Slam next turn. Move out of melee range to avoid it.' }] : []),
+      ...(unit.heroId === WINTERFALL_BOSS_ID && heroMove.effects.length === 0
+        ? [{ kind: 'hold' as const, text: '', label: (heroMove.name === STAG_SLAM || heroMove.name === STAG_IRON_AVALANCHE) ? 'You escaped the slam.' : 'Out of reach.' }] : []),
+      ...(heroMove.name === OBSTACLE_IDLE_NAME && heroMove.effects.length === 0
+        ? [{ kind: 'hold' as const, text: '', label: 'An obstacle. It never acts, it only shelters the units behind it.' }] : []),
+      ...foldPerHitAfflictions(heroMove.effects)
+      .flatMap((effect) => heroMove.name === RUTHLESS_SUN && effect.kind === 'burn' ? [] : [
+        markDisruptedIntent(describeHeroEffect(unit, effect.kind === 'attack' && heroMove.element ? { ...effect, element: heroMove.element } : effect, debuffBonus, player), heroSupportOutput(unit, effect)),
+        ...perHitIntents(unit, effect),
+      ])
+      .map((intent) => ({
+        ...intent,
+        ...(heroMove.name === STAG_CLAMP && (intent.kind === 'frost' || intent.kind === 'pin') && { showValue: true as const }),
+        ...(heroMove.isSignature ? { isSignature: true } : {}),
+      })),
+      ...(heroMove.signatureCombo === 'payoff' && heroMove.name === 'Pack Ambush'
+        ? [{ kind: 'hold' as const, text: '', label: 'Avoid by changing lanes. Up to two other wolves in the Frontline join the attack.' }] : []),
+      ...(heroMove.signatureCombo === 'payoff' && heroMove.name === 'Sixfold Verdict'
+        ? [{ kind: 'hold' as const, text: '', label: 'Hits the marked lane, even through Cloak or Aloft. Change lanes to escape.' }] : []),
+      ...(unit.approvedSignatureCombos && unit.heroId === 'dwarfCannon'
+        ? [{ kind: 'hold' as const, text: '', label: 'Powder Backlash: on defeat, loose debris deals 8 Blunt damage to adjacent units on either side. Stay back to avoid it yourself.' }] : []),
+    ],
+  };
+};
 
 /** What a hero with no move it can make does: it steps up. */
 const ADVANCE_MOVE: MoveIntent = {
@@ -2147,14 +2198,15 @@ export const describeHeroIntent = (
   /** The villain's DEBILITATE bonus, so chips match the real hits. */
   debuffBonus = 0,
   player?: Combatant,
-  fieldObjects?: readonly FieldObject[]
+  fieldObjects?: readonly FieldObject[],
+  context?: Parameters<typeof plannedHeroMoves>[3]
 ): { name: string; moves: MoveIntent[]; intents: Intent[] } => {
   if ((unit.stunTurns ?? 0) > 0) {
     const intent: Intent = { kind: 'stun', text: String(unit.stunTurns), label: `Stun ${unit.stunTurns}. Skips its next turn.` };
     return { name: 'Stunned', moves: [{ name: 'Stunned', isSignature: false, intents: [intent] }], intents: [intent] };
   }
   const actor = settleTemporaryGuard(unit);
-  const planned = plannedHeroMoves(actor, heroes, fieldObjects);
+  const planned = plannedHeroMoves(actor, heroes, fieldObjects, context);
   const moves =
     planned.length === 0
       ? [ADVANCE_MOVE]
@@ -2191,7 +2243,15 @@ export const describeHeroMoveList = (heroId: HeroId, might?: number, region?: nu
   const home = hero.archetype === 'sniper' ? assignRangedHome(ready, 0) : ready;
   const unit: HeroUnit = { ...home, row: home.rangedHomeRow ?? hero.row, col: 0 };
   const firstPhase = movesForHeroPhase(unit, hero).flatMap((heroMove) => {
-    const move = describeMove(unit, heroMove);
+    const move = describeMove(unit, heroId === WINTERFALL_BOSS_ID && heroMove.name === STAG_LOCK ? stagLockMove(heroMove, armorOf(unit)) : heroMove);
+    if (heroId === WINTERFALL_BOSS_ID && heroMove.name === STAG_SWEEP) return [move, describeMove(unit, stagClampMove(armorOf(unit)))];
+    if (heroId === WINTERFALL_BOSS_ID && heroMove.name === STAG_SLAM) {
+      const finisher = describeMove(unit, stagIronAvalancheMove(heroMove, armorOf(unit)));
+      finisher.intents = finisher.intents.map(intent => ({ ...intent,
+        label: 'Once per fight at half HP or below, after Avalanche Windup. ' + intent.label,
+      }));
+      return [move, finisher];
+    }
     if (!heroMove.closeRangeShove) return [move];
     const repel = describeMove(unit, SIEGE_REPEL);
     repel.intents = repel.intents.map(intent => ({
@@ -2204,7 +2264,11 @@ export const describeHeroMoveList = (heroId: HeroId, might?: number, region?: nu
     return { ...move, name: SECOND_PHASE_PREFIX + move.name };
   });
   const opening = hero.openingMove ? [describeMove(unit, hero.openingMove)] : [];
-  return [...opening, ...firstPhase, ...secondPhase];
+  const combos = documentedSignatureMoves(unit).map(move => describeMove(unit, move));
+  if (heroId === 'apollyonSeraph' && firstPhase[0]?.name === 'Seal of the Host') {
+    return [...opening, firstPhase[0], ...combos, ...firstPhase.slice(1), ...secondPhase];
+  }
+  return [...opening, ...combos, ...firstPhase, ...secondPhase];
 };
 
 // --- COUNTED RULE TOOLTIPS ---

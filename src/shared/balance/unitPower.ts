@@ -121,6 +121,10 @@ const supportValue = (config: CostCurveConfig, def: HeroDef, effect: HeroEffect)
     case 'shock':
     case 'weaken':
       return afflictionValue(config, { status: effect.kind, amount: effect.amount });
+    case 'armor':
+      return Math.min(villainTurn, (effect.cap ? Math.max(0, effect.amount - (def.armor ?? 0)) : effect.amount) * unit.allyHitsPerMove);
+    case 'stagSpendArmor':
+      return 0; // A cost of the finisher, not a support benefit.
     case 'brace':
       return .15 * villainTurn * effect.amount;
     case 'absorbPain':

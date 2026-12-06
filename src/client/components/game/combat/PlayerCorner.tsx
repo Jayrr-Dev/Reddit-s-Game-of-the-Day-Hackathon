@@ -18,6 +18,7 @@ import { HitStack } from './HitNumbers';
 import { UnitBurn } from './BurnEffect';
 import { ShockAura } from './ShockAura';
 import { FrostAura } from './FrostAura';
+import { StagClampFrost } from './StagClampFrost';
 import { HexAura } from './HexAura';
 import { ScrambleScribble } from './ScrambleScribble';
 import { ImpactOverlay } from './ImpactOverlay';
@@ -30,6 +31,7 @@ export const PlayerCorner = ({
   level,
   lethal,
   hits,
+  stagClampFrost,
   onOpenCharacter,
   onTargetSelf,
   selfTargetLocked,
@@ -39,6 +41,7 @@ export const PlayerCorner = ({
   level: number;
   lethal: boolean;
   hits: readonly PlayerHitPop[];
+  stagClampFrost: boolean;
   onOpenCharacter: () => void;
   onTargetSelf?: (() => void) | undefined;
   selfTargetLocked?: boolean;
@@ -96,6 +99,7 @@ export const PlayerCorner = ({
         {!isDead && player.statuses.shock > 0 && <ShockAura stacks={player.statuses.shock} />}
         <HexAura hex={isDead ? 0 : player.statuses.hex} hitId={hexHitId} />
         <FrostAura frost={player.statuses.frost} />
+        {stagClampFrost && <StagClampFrost />}
         {player.statuses.scramble > 0 && <ScrambleScribble className="left-1/2 -top-[10%] w-[90%]" />}
         {/* HIT MARKS, ARROWS AND GLOWS OVER THE PORTRAIT */}
         <ImpactOverlay pops={hits.filter((hit) => hit.kind !== 'hit' && hit.kind !== 'shockBurst' && hit.kind !== 'momentum' && hit.kind !== 'hpPayment')} />

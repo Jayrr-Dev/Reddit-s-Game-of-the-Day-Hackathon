@@ -1,0 +1,76 @@
+.winterfall-stag-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.winterfall-stag-cell {
+  position: absolute;
+  bottom: .5%;
+  left: 50%;
+  height: min(calc(100% * var(--winterfall-stag-scale, 1)), calc(100vw - 16px));
+  aspect-ratio: 1;
+  transform: translate(-50%, 3.4%);
+  /* Offset the transparent rows below the painted soles. */
+}
+/* Visual size only. The boss keeps the same slot, targets and rules. */
+.dueling-table .winterfall-stag-stage { --winterfall-stag-scale: 1.5; }
+
+.winterfall-stag-idle, .winterfall-stag-atlas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.winterfall-stag-idle[data-hidden] { visibility: hidden; }
+.winterfall-stag-atlas {
+  position: absolute;
+  inset: 0;
+  background-size: 400% 400%;
+  background-repeat: no-repeat;
+  animation: winterfall-stag-poses var(--stag-action-time) steps(1, end) both;
+}
+.winterfall-stag-atlas[data-hold] { animation: none; background-position: 0 0; }
+@keyframes winterfall-stag-poses {
+  0% { background-position: 0% 0%; }
+  6.25% { background-position: 33.333333% 0%; }
+  12.5% { background-position: 66.666667% 0%; }
+  18.75% { background-position: 100% 0%; }
+  25% { background-position: 0% 33.333333%; }
+  31.25% { background-position: 33.333333% 33.333333%; }
+  37.5% { background-position: 66.666667% 33.333333%; }
+  43.75% { background-position: 100% 33.333333%; }
+  50% { background-position: 0% 66.666667%; }
+  56.25% { background-position: 33.333333% 66.666667%; }
+  62.5% { background-position: 66.666667% 66.666667%; }
+  68.75% { background-position: 100% 66.666667%; }
+  75% { background-position: 0% 100%; }
+  81.25% { background-position: 33.333333% 100%; }
+  87.5% { background-position: 66.666667% 100%; }
+  93.75% { background-position: 100% 100%; }
+  100% { background-position: 100% 100%; }
+}
+/* Key poses supply the stride; the figure travels downstage toward the player. */
+.dueling-table .winterfall-stag-atlas[data-winterfall-cue="Antler Charge"] {
+  animation: winterfall-stag-poses var(--stag-action-time) steps(1, end) both,
+    winterfall-stag-lunge var(--stag-action-time) linear both;
+}
+@keyframes winterfall-stag-lunge {
+  0%, 13% { transform: translateY(0); }
+  31% { transform: translateY(6%); }
+  54%, 62% { transform: translateY(15%); }
+  78% { transform: translateY(8%); }
+  100% { transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dueling-table .winterfall-stag-atlas[data-winterfall-cue="Antler Charge"] {
+    animation: none;
+    background-position: 0 66.666667%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .winterfall-stag-atlas:not([data-hold]) {
+    animation: none;
+    background-position: 0 66.666667%;
+  }
+}

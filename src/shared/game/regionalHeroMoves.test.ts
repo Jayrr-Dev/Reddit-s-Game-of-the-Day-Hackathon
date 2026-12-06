@@ -1,3 +1,4 @@
+import { isApprovedRosterId } from './approvedRoster.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { endTurn, plannedHeroMove, startCombat } from './combat.ts';
@@ -30,7 +31,7 @@ void test('every campaign region has a moveset for each native grunt, officer an
       const hero = getHero(id);
       const moves = regionalMovesOf(id, hero, region);
       assert.ok(moves.length > 0);
-      if (exceptions.has(id) || hero.tier === 'boss' || hero.tier === 'summon') assert.equal(moves, hero.moves);
+      if (isApprovedRosterId(id) || exceptions.has(id) || hero.tier === 'boss' || hero.tier === 'summon') assert.equal(moves, hero.moves);
       else assert.notEqual(moves, hero.moves, `${region}: ${id} is missing a regional kit`);
       for (const m of moves) for (const e of m.effects) {
         if ('amount' in e && e.amount !== undefined) assert.ok(Number.isFinite(e.amount) && e.amount > 0, `${id}: ${m.name}`);

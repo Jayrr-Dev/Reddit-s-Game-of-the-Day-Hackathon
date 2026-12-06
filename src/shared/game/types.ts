@@ -118,7 +118,7 @@ export type Statuses = Record<StatusId, number>;
  * intercept  the Wall: takes the Range hits aimed at the units behind it
  * passable   the Gate: the unit right behind it can Melee through it
  */
-export type PassiveId = 'vigor' | 'longRange' | 'anchored' | 'obstacle' | 'intercept' | 'passable' | 'divineIntervention' | 'heavy' | 'heavy2' | 'adaptiveStoneskin' | 'hellsDomain';
+export type PassiveId = 'vigor' | 'longRange' | 'anchored' | 'obstacle' | 'intercept' | 'passable' | 'divineIntervention' | 'heavy' | 'heavy2' | 'adaptiveStoneskin' | 'hellsDomain' | 'ironMight';
 
 /** Anything with HP that fights: the villain or a hero. */
 export type RetaliateAffliction = 'burn' | 'bleed';
@@ -158,6 +158,9 @@ export type Combatant = {
   /** Every damage trait's arms raise only their own side (Conquest v79+). */
   specificArms?: true;
   legacyPerHitBleed?: true;
+  legacyArmorBreak?: true;
+  legacyStagArmorBreak?: true;
+  legacyHalfArmorRecovery?: true;
   legacyFrostPenalty?: true;
   legacyFrostSummons?: true;
   legacyIceSummonScaling?: true;
@@ -604,7 +607,7 @@ export type HeroHitAffliction =
   'hex' | 'poison' | 'burn' | 'frost' | 'bleed' | 'shock' | 'weaken';
 
 /** One affliction an attack lays on each hit that lands. */
-export type HeroHitProc = { status: HeroHitAffliction; amount: number };
+export type HeroHitProc = { status: HeroHitAffliction; amount: number; fixed?: true };
 
 export type HeroEffect =
   | {
@@ -644,6 +647,9 @@ export type HeroEffect =
   /** Pin N on the villain: no Charge or Back Step for N turns (enemies can still move it). */
   | { kind: 'pin'; amount: number; basaltCage?: true }
   | { kind: 'basaltLayer' }
+  /** Defensive plating. A capped action raises Armor to this value but never adds to it. */
+  | { kind: 'armor'; amount: number; cap?: true }
+  | { kind: 'stagSpendArmor' }
   | { kind: 'absorbPain' }
   | { kind: 'stoneSleep'; currentHpFraction: number; pulses: number }
   | { kind: 'brace'; amount: number }
@@ -657,7 +663,7 @@ export type HeroEffect =
    * (only cards of `cardType` when given: "Fatigue 1 ALL Movement").
    */
   | { kind: 'fatigue'; amount: number; all?: true; cardType?: CardType }
-  | ({ kind: 'guard'; who: 'self' | 'allies' } &
+  | ({ kind: 'guard'; who: 'self' | 'allies'; sameLine?: true } &
       ({ amount: number; maxHpFraction?: never } | { maxHpFraction: number; amount?: never }))
   /** Hide the acting hero from direct targeting until this duration or their next attack. */
   | { kind: 'cloak'; amount: number }
@@ -714,6 +720,7 @@ export type HeroMove = {
   closeRangeShove?: true;
   /** A dive cannot be selected when the unit has been grounded. */
   requiresAloft?: true;
+  signatureCombo?: 'setup' | 'payoff';
   bowlingCombo?: 'setup' | 'followUp';
   colossusCombo?: 'setup' | 'followUp';
   element?: MagicElement;
@@ -791,6 +798,13 @@ export type HeroDef = {
 // --- COMBAT STATE ---
 /** A hero on the field. `uid` tells two Archers apart for targeting. */
 export type HeroUnit = Combatant & {
+  /** Fixed Stars remembers the villain's Line at Align the Stars; Heat Haze rolls once per turn. */
+  rosterMarkedLine?: number | undefined;
+  rosterMirageTurn?: number;
+  /** The Iron Stag spends half his plates once, on his phase finisher. */
+  stagIronAvalancheUsed?: true;
+  /** Lock the Plates readies the Stag's next rotational Clamp. */
+  stagClampReady?: true;
   /** A seeded random name shown instead of the unit type (v93+ Story Officers and Elites). */
   nickname?: string;
   ruthlessSun?: import('./kemor.ts').RuthlessSunPhase;
@@ -821,6 +835,11 @@ export type HeroUnit = Combatant & {
   /** New combat rules require a reload action after a bolt attack. */
   boltReloads?: true;
   siegeCloseKnockback?: true;
+  /** Replay only: older signed Ballistas still pull on Winch Back. */
+  legacySiegePull?: true;
+  approvedSignatureCombos?: true;
+  signatureCombo?: { readyTurn: number; lane: number; spent?: true };
+  bloodHunt?: true;
   boltReloadPending?: true;
   /** Region rules at spawn; absent in older replays and unthemed fights. */
   regionalMoveRegion?: number;
@@ -941,6 +960,7 @@ export type TrainingDamageLog = {
 };
 
 export type CombatState = {
+  lysaHunt?: { ownerUid: number; throughTurn: number; cleanseCount: number };
   storyCurioMovementWindow?: StoryCurioMovementWindow;
   storyCurioRushTurnsOpened?: number;
   albumUtilitySlots?: Record<number, number> | undefined;
@@ -979,6 +999,8 @@ export type CombatState = {
   /** Tracks the player's periodic Burn tick, separate from damage when Burn is applied. */
   playerBurnTickTurn?: number;
   playerBurnFallbackTurn?: number;
+  rosterSiphonBurn?: number | undefined;
+  rosterGlareTurn?: number;
   /** Latest player turns on which the skill paid its once-per-turn Guard. */
   grimoireGuardTurn?: number;
   fleshWoundGuardTurn?: number;

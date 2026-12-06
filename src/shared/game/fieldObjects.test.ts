@@ -504,7 +504,7 @@ void test('Epic Cryobomb triggers exactly once at 4, damaging and frosting its c
 void test('an enemy pulling or knocking the player back leaves allied summons on their current tiles', () => {
   const initial = barrelFight();
   for (const [moveIndex, expected] of [[3, 'charge'], [0, 'backStep']] as const) {
-    const ballista = { ...initial.heroes[0]!, heroId: 'ballista' as const, row: 'horizon' as const, col: 1, moveIndex };
+    const ballista = { ...initial.heroes[0]!, heroId: 'ballista' as const, row: 'horizon' as const, col: 1, moveIndex, legacySiegePull: true as const };
     const archer = { ...initial.heroes[2]!, row: moveIndex === 3 ? 'back' as const : 'front' as const, col: 0 };
     const placed = placeFieldObjects({ ...initial, heroes: [ballista, archer] }, { kind: 'place', count: 1, object: 'cryobomb' }, [3]);
     const steps = endTurnSteps(placed);

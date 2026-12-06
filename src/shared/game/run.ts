@@ -1,4 +1,6 @@
-import { FIRST_WAVE_HOME_CONQUEST_VERSION, STATUS_AMULETS_CONQUEST_VERSION, REST_FINDS_CONQUEST_VERSION, RUN_WIDE_USES_CONQUEST_VERSION, STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION, WAVE_TURN_CONQUEST_VERSION } from './conquestAreas.ts';
+import { NO_SIEGE_PULL_CONQUEST_VERSION } from './siegePullRules.ts';
+import { APPROVED_ROSTER_CONQUEST_VERSION } from './approvedRosterVersion.ts';
+import { ARMOR_THREE_QUARTERS_CONQUEST_VERSION, STAG_ARMOR_BREAK_CONQUEST_VERSION, ARMOR_BREAK_CONQUEST_VERSION, FIRST_WAVE_HOME_CONQUEST_VERSION, STATUS_AMULETS_CONQUEST_VERSION, REST_FINDS_CONQUEST_VERSION, RUN_WIDE_USES_CONQUEST_VERSION, STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION, WAVE_TURN_CONQUEST_VERSION } from './conquestAreas.ts';
 import { consumeStoryCurioOpeningGuardRevive, storyCurioOpeningGuardReviveSource, finishStoryCurioFight, grantStoryCurioModifier, grantStoryCurioOpeningGuard, grantStoryCurioOpeningRush, snapshotStoryCurioFight, storyCurioModifierInRegion, storyCurioOpeningGuardAmount, type StoryCurioModifierDuration, type StoryCurioModifierStat, type StoryCurioTimedModifiers } from './storyCurioTimedModifiers.ts';
 import { MAX_STASH_CAPACITY } from './capacityUpgrades.ts';
 import { MIRROR_REBIRTH_POOL } from './storyCurioPriceOfGoingBack.ts';
@@ -204,6 +206,7 @@ export type RunState = {
   currentEndlessStoryPolish?: true;
   currentEndlessRangeDamage?: true;
   currentEndlessBoltReload?: true;
+  currentEndlessNoSiegePull?: true;
   currentEndlessSixCardDraw?: true;
   /** Endless v18: every new wave opens on a fresh player turn (see freshWaveTurns). */
   currentEndlessWaveTurns?: true;
@@ -621,12 +624,17 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     legacyIceSummonScaling: !state.currentEndlessMagicIceSummons && (state.conquestVersion ?? 0) < MAGIC_ICE_SUMMONS_CONQUEST_VERSION,
     legacyFrostSummons: !state.currentEndlessFrostSummons && (state.conquestVersion ?? 0) < FROST_SUMMONS_CONQUEST_VERSION,
     legacyFrostPenalty: !state.currentEndlessFrostVulnerability && (state.conquestVersion ?? 0) < FROST_VULNERABILITY_CONQUEST_VERSION,
+    legacyArmorBreak: (state.conquestVersion ?? 0) < ARMOR_BREAK_CONQUEST_VERSION,
+    legacyStagArmorBreak: (state.conquestVersion ?? 0) < STAG_ARMOR_BREAK_CONQUEST_VERSION,
+    legacyHalfArmorRecovery: (state.conquestVersion ?? 0) < ARMOR_THREE_QUARTERS_CONQUEST_VERSION,
     legacyPerHitBleed: !state.currentEndlessAttackBleed && (state.conquestVersion ?? 0) < ATTACK_BLEED_CONQUEST_VERSION,
     legacyBaseDraw: !state.currentEndlessSixCardDraw && (state.conquestVersion ?? 0) < SIX_CARD_DRAW_CONQUEST_VERSION,
     boltReloads: !!state.currentEndlessBoltReload || (state.conquestVersion ?? 0) >= BOLT_RELOAD_CONQUEST_VERSION,
     legacyRangeRules: !state.currentEndlessRangeDamage && (state.conquestVersion ?? 0) < RANGE_DAMAGE_CONQUEST_VERSION,
     legacyStoryPolish: !state.currentEndlessStoryPolish && (state.conquestVersion ?? 0) < STORY_POLISH_CONQUEST_VERSION,
     siegeCloseKnockback: (state.conquestVersion ?? 0) >= SIEGE_CLOSE_KNOCKBACK_CONQUEST_VERSION,
+    legacySiegePull: !state.currentEndlessNoSiegePull && (state.conquestVersion ?? 0) < NO_SIEGE_PULL_CONQUEST_VERSION,
+    approvedSignatureCombos: (state.conquestVersion ?? 0) >= APPROVED_ROSTER_CONQUEST_VERSION,
     runWideUses: usesLastAllRun(state),
     ...(rushTurnsOpened !== undefined && { storyCurioRushTurnsOpened: rushTurnsOpened }),
     ...(orderForFight && { curioDrawOrder: orderForFight }),
@@ -716,12 +724,17 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
     legacyIceSummonScaling: (state.conquestVersion ?? 0) < MAGIC_ICE_SUMMONS_CONQUEST_VERSION,
     legacyFrostSummons: (state.conquestVersion ?? 0) < FROST_SUMMONS_CONQUEST_VERSION,
     legacyFrostPenalty: (state.conquestVersion ?? 0) < FROST_VULNERABILITY_CONQUEST_VERSION,
+    legacyArmorBreak: (state.conquestVersion ?? 0) < ARMOR_BREAK_CONQUEST_VERSION,
+    legacyStagArmorBreak: (state.conquestVersion ?? 0) < STAG_ARMOR_BREAK_CONQUEST_VERSION,
+    legacyHalfArmorRecovery: (state.conquestVersion ?? 0) < ARMOR_THREE_QUARTERS_CONQUEST_VERSION,
     legacyPerHitBleed: (state.conquestVersion ?? 0) < ATTACK_BLEED_CONQUEST_VERSION,
     legacyBaseDraw: (state.conquestVersion ?? 0) < SIX_CARD_DRAW_CONQUEST_VERSION,
     boltReloads: (state.conquestVersion ?? 0) >= BOLT_RELOAD_CONQUEST_VERSION,
     legacyRangeRules: (state.conquestVersion ?? 0) < RANGE_DAMAGE_CONQUEST_VERSION,
     legacyStoryPolish: (state.conquestVersion ?? 0) < STORY_POLISH_CONQUEST_VERSION,
     siegeCloseKnockback: (state.conquestVersion ?? 0) >= SIEGE_CLOSE_KNOCKBACK_CONQUEST_VERSION,
+    legacySiegePull: !state.currentEndlessNoSiegePull && (state.conquestVersion ?? 0) < NO_SIEGE_PULL_CONQUEST_VERSION,
+    approvedSignatureCombos: (state.conquestVersion ?? 0) >= APPROVED_ROSTER_CONQUEST_VERSION,
     runWideUses: usesLastAllRun(state),
     legacyEnergyAccuracy: (state.conquestVersion ?? 0) < ENERGY_ACCURACY_CONQUEST_VERSION,
     legacyCombatSkills: (state.conquestVersion ?? 0) < 4,
