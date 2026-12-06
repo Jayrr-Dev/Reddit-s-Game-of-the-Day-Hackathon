@@ -10,7 +10,7 @@ import { Fragment, useId, useLayoutEffect, useRef, useState, type ReactNode } fr
 import { areaMapNodes, areaTerrain, type AreaMapNode, type AreaTerrain } from '../../../shared/game/areaMap';
 import { branchMapNodes, type AreaBranchSeed } from '../../../shared/game/areaBranches';
 import { withLaneGuards } from '../../../shared/game/laneGuards';
-import { battleTierName, ROLLED_MAIN_CURIO_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION, type AreaApproach, type AreaBattle, type AreaSite, type RoomEvent } from '../../../shared/game/conquestAreas';
+import { battleTierName, STORY_POLISH_CONQUEST_VERSION, type AreaApproach, type AreaBattle, type AreaSite, type RoomEvent } from '../../../shared/game/conquestAreas';
 import { Button } from '../ui/Button';
 import { Glyph } from '../ui/Glyph';
 import { ItemInfoPopover } from '../ui/ItemInfoPopover';
@@ -58,7 +58,7 @@ import { WraithMapPin } from './WraithMapPin';
 import { bridgeMapNodes } from '../../../shared/game/bridgeMapGeometry';
 import { VILLAGE_ROUTE_ENTRY, VILLAGE_ROUTE_EXIT, VILLAGE_ROUTE_MARKET, villageRouteLayout } from '../../../shared/game/villageRouteMap';
 import { RoomEncounter } from './VillageInterior';
-import { mainRouteVaultCache, VAULT_CACHE_ID, VAULT_CACHE_ROOM } from '../../../shared/game/vaultCaches';
+import { mainRouteVaultCache, opensFixedMainCache, VAULT_CACHE_ID, VAULT_CACHE_ROOM } from '../../../shared/game/vaultCaches';
 import { OUTDOOR_AREA_EXIT, roadsideCurios } from '../../../shared/game/roadsideCurios';
 import { MAP_VISIT_LABELS, MAP_VISITS_CONQUEST_VERSION, storyFightTier, type MapVisitKind } from '../../../shared/game/mapVisits';
 import { battleNeedsRest, bossRestOpensFirst, CAMPFIRE_ROOM, sharedRestBattle } from '../../../shared/game/restSites';
@@ -334,7 +334,7 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
   const forwardVillage = terrain === 'village' && battles.some(battle => battle.villageStage === 'patrol');
   const cacheIsCurio = (branchSeed?.version ?? 0) >= STORY_POLISH_CONQUEST_VERSION;
   // Older runs open a fixed Card Cache scene at the main-path Curio; newer runs roll it like any other Curio.
-  const fixedCacheScene = (branchSeed?.version ?? 0) < ROLLED_MAIN_CURIO_CONQUEST_VERSION && currentRoom === VAULT_CACHE_ROOM;
+  const fixedCacheScene = opensFixedMainCache(branchSeed, currentRoom);
   const mainCache = branchSeed && mainRouteVaultCache(site, battles, branchSeed.stop, branchSeed.version);
   const branches = branchSeed ? branchMapNodes(originals, site, battles, branchSeed) : originals;
   const restBattle = classified ? sharedRestBattle(site, battles) : undefined;

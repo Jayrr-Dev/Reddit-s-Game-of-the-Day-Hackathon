@@ -1,5 +1,6 @@
 import { areaTerrain, type AreaMapNode } from './areaMap.ts';
-import { STORY_POLISH_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION, type AreaBattle, type AreaSite } from './conquestAreas.ts';
+import { ROLLED_MAIN_CURIO_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION, type AreaBattle, type AreaSite } from './conquestAreas.ts';
+import type { AreaBranchSeed } from './areaBranches.ts';
 
 export const VAULT_CACHE_ROOM = 42;
 export const VAULT_CACHE_ID = 'main-card-cache';
@@ -12,4 +13,18 @@ export function mainRouteVaultCache(site: AreaSite, battles: readonly AreaBattle
   return { id:VAULT_CACHE_ID, kind:'curio', label:(version ?? 0) >= STORY_POLISH_CONQUEST_VERSION ? 'Curio' : 'Card cache', room:VAULT_CACHE_ROOM,
     battle:battles.length - 1, x:village ? 64 : 67, y:village ? 9 : 31,
     destination:{title:(version ?? 0) >= STORY_POLISH_CONQUEST_VERSION ? 'Card Cache' : 'Card cache',detail:(version ?? 0) >= STORY_POLISH_CONQUEST_VERSION ? 'The gold seal breaks at a touch. Someone meant to come back for this.' : 'A card waits inside a gold-marked cache.',reward:'horde'} };
+}
+
+// --- FIXED CACHE RULE ---
+/** True when a run of this Conquest version still opens the fixed Card Cache at the main-path Curio (before v77). */
+export function isFixedMainCacheRun(runVersion: number | undefined): boolean {
+  return (runVersion ?? 0) < ROLLED_MAIN_CURIO_CONQUEST_VERSION;
+}
+
+/**
+ * True when the map should show the fixed Card Cache scene for this room.
+ * Entered areas freeze their fork rules (seed.version) at v53, so this reads the run's own version (rulesVersion).
+ */
+export function opensFixedMainCache(seed: AreaBranchSeed | undefined, room: number | undefined): boolean {
+  return room === VAULT_CACHE_ROOM && isFixedMainCacheRun(seed?.rulesVersion ?? seed?.version);
 }

@@ -4,7 +4,7 @@ import { buildAreaBattles, LATEST_CONQUEST_VERSION, ROLLED_MAIN_CURIO_CONQUEST_V
 import { regionalService } from './mapShops.ts';
 import { createRun, optionsFor, runReducer, type RunState } from './run.ts';
 import { secretUnlocked } from './secretEncounters.ts';
-import { mainRouteVaultCache, VAULT_CACHE_ROOM } from './vaultCaches.ts';
+import { mainRouteVaultCache, opensFixedMainCache, VAULT_CACHE_ROOM } from './vaultCaches.ts';
 
 const key='vault-caches-check';
 const initial=createRun(key,undefined,0,0,[],undefined,1,undefined,false,VAULT_CACHE_CONQUEST_VERSION);
@@ -75,4 +75,10 @@ void test('the main-path Curio closes once the battle\'s Shop, Inn or Blacksmith
     const passed = camp([service.room]);
     assert.equal(runReducer(passed, cache), passed, 'stop ' + stop + ': cache is behind the service');
   }
+});
+void test('an entered area freezes fork rules at v53, but the main-path Curio follows the run version', () => {
+  const frozen={dailyKey:key,stop:1,attempt:0,version:53,rulesVersion:ROLLED_MAIN_CURIO_CONQUEST_VERSION};
+  assert.equal(opensFixedMainCache(frozen,VAULT_CACHE_ROOM),false);
+  assert.equal(opensFixedMainCache({...frozen,rulesVersion:76},VAULT_CACHE_ROOM),true);
+  assert.equal(opensFixedMainCache({...frozen,rulesVersion:76},0),false);
 });
