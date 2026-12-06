@@ -21,12 +21,14 @@ import type { LegendaryGiftToll } from './hellArtifacts.ts';
 import { assignRangedHome } from './battlefield.ts';
 import { usesSniperTactics } from './sniperTactics.ts';
 import { crackHalo, evadeTaxiarchWings, haloWardsCurses, settleTaxiarch, taxiarchBlessing, taxiarchCardHit, taxiarchInterrupt, taxiarchMagicFactor, taxiarchMoves, taxiarchPlayerLine, TAXIARCH_SLING, TAXIARCH_STORM, TAXIARCH_STRIDE, FALLING_STAR } from './mikhaelCampaign.ts';
+import { ASHFALL_DAMAGE_PER_LANE, isKemorHovering, KEMOR_MOVES, ruthlessSunMove, RUTHLESS_SUN_EARLY_HP, RUTHLESS_SUN_HOVER_EVASION, RUTHLESS_SUN_HP, RUTHLESS_SUN_HOLD_TURNS, ruthlessSunPower, ruthlessSunWard } from './kemor.ts';
 import { SUN_TRIAL_BURN } from './secretEncounters.ts';
 import { enterHeroSecondPhase, movesForHeroPhase, spendsBolt, summonedMightOf } from './heroPhases.ts';
 import { legacyArcaneAccuracyOf, afflictsThroughBlocksOf, bonusUsesOf, debuffPowerOf, disruptBonusOf, hasHexSixOf, SIXFOLD_BREACH_MIN, stackedBuffTurnsOf, empoweredStacks, handSizeBonusOf, heraldChannelTurnsOf, overwhelmingPowerGrowthOf, volleyHitsOf, fleshWoundBonusOf, fleshWoundGuardOf, grimoireGuardOf, LUNGE_DAMAGE_BONUS, rangeAccuracyBonusOf, sniperBonusOf, guardBreakBonusOf, hasMomentumCleave, meleeReachOf, lineTwoRangeBonusOf, rageEnergyOf, reflexDodgeOf, type SkillPick } from './skills.ts';
 import { appendCombatHistory, closeTrainingDamageRound, creditCardDamage, damageDealtToHeroes, recordEffects } from './combatHistory.ts';
 import {
   advanceHeroes,
+  activeRows,
   usesHybridFormation,
   advanceHeroBy,
   retreatHeroToMidline,
@@ -598,6 +600,20 @@ const comboFollowUp = (unit: HeroUnit, heroes: readonly HeroUnit[]): PlannedMove
 /** Ranged and magic moves still go past a barrel. Only a blocked melee march can swing at it. */
 export function plannedHeroMove(unit: HeroUnit, heroes: readonly HeroUnit[], objects: readonly FieldObject[] = []): PlannedMove | null {
   if ((unit.frozenTurns ?? 0) > 0 || (unit.stunTurns ?? 0) > 0) return null;
+  if (unit.heroId === 'kemor' && unit.moveIndex === 0 && !unit.demonBarrierCast && unit.ruthlessSun === undefined) {
+    const move = getHero(unit.heroId).openingMove;
+    if (move) return { move, index: -1 };
+  }
+  if (unit.heroId === 'kemor' && unit.hp > 0 && (isKemorHovering(unit) ||
+    (unit.ruthlessSun === undefined && unit.hp <= unit.maxHp * RUTHLESS_SUN_HP))) {
+    const held = unit.ruthlessSunTurns ?? unit.ruthlessSun ?? 0;
+    const holdTurn = held + 1;
+    const move = held >= RUTHLESS_SUN_HOLD_TURNS || unit.hp <= unit.maxHp * RUTHLESS_SUN_EARLY_HP
+      ? ruthlessSunMove(3, ruthlessSunPower(held))
+      : ruthlessSunMove(holdTurn === 1 ? 1 : 2, ruthlessSunPower(holdTurn), holdTurn,
+        ruthlessSunWard(unit.ruthlessSunWardSize, unit.statuses.invincible));
+    return { move, index: unit.moveIndex - 1 };
+  }
   if (unit.inertiaReady) {
     const moves = movesForHeroPhase(unit, getHero(unit.heroId));
     const index = unit.moveIndex;
@@ -625,7 +641,12 @@ export function plannedHeroMove(unit: HeroUnit, heroes: readonly HeroUnit[], obj
       }
     }
   }
-  const normal = plannedHeroMoveInFormation(unit, heroes);
+  const original = plannedHeroMoveInFormation(unit, heroes);
+  // Snapshot the launch lane before Ashfall advances, for both intent and impact.
+  const normal = unit.heroId === "kemor" && original?.move.name === KEMOR_MOVES.land ? {
+    ...original, move: { ...original.move, effects: original.move.effects.map(effect =>
+      effect.kind === "attack" ? { ...effect, amount: effect.amount + ASHFALL_DAMAGE_PER_LANE * rowDepth(unit.row) } : effect) },
+  } : original;
   const taunt = tauntingSummon(unit, objects);
   if (taunt && !normal?.move.effects.some(effect => effect.kind === 'attack' && effect.type !== 'melee')) {
     const close = normal?.move.effects.some(effect => effect.kind === 'attack' && effect.type === 'melee')
@@ -662,7 +683,7 @@ export const isSoaring = (heroMove: HeroMove): boolean =>
 /** A one-turn windup or flight leaves the rest of the enemy's actions for later. */
 const endsHeroActions = (move: HeroMove, actor: HeroUnit): boolean =>
   !!move.bowlingCombo || !!move.colossusCombo || isSoaring(move) || (actor.boltReloadPending && move.name === 'Reload') ||
-  move.effects.some(effect => effect.kind === 'raptureWindup' || effect.kind === 'inertiaGather' || effect.kind === 'inertiaShatter' || effect.kind === 'absorbPain' || spendsBolt(actor, effect));
+  move.effects.some(effect => effect.kind === 'raptureWindup' || effect.kind === 'demonBarrier' || effect.kind === 'ruthlessSun' || effect.kind === 'inertiaGather' || effect.kind === 'inertiaShatter' || effect.kind === 'absorbPain' || spendsBolt(actor, effect));
 
 /** Moves a hero with Vigor makes each heroes' turn. */
 const VIGOR_ACTIONS = 2;
@@ -1236,8 +1257,9 @@ const shotAccuracy = (
   legacyRangeRules = false
 ): number => {
   const rangeChance = legacyDistanceChance(type, combatRowOf(unit), hasLongRange, legacyRangeRules);
-  const isEvaded = isAloft(unit) && ALOFT_EVADING_TYPES.has(type);
-  const chance = rangeChance * (isEvaded ? 1 - ALOFT_EVASION : 1);
+  const flightEvasion = ALOFT_EVADING_TYPES.has(type) ?
+    (isAloft(unit) ? ALOFT_EVASION : isKemorHovering(unit) ? RUTHLESS_SUN_HOVER_EVASION : 0) : 0;
+  const chance = rangeChance * (1 - flightEvasion);
   return (chance + accuracyBonus) * accuracyFactor;
 };
 
@@ -1309,8 +1331,8 @@ const shootHeroes = (
     if (chance < 1) {
       const [roll, rng] = nextFloat(current.rng);
       current = { ...current, rng };
-      // Only the accuracy lost to Aloft can be converted to a graze.
-      const withoutFlight = isAloft(unit) && ALOFT_EVADING_TYPES.has(cardDef.type)
+      // Only the accuracy lost to flight can be converted to a graze.
+      const withoutFlight = (isAloft(unit) || isKemorHovering(unit)) && ALOFT_EVADING_TYPES.has(cardDef.type)
         ? Math.min(1, (legacyDistanceChance(cardDef.type, combatRowOf(unit), false, current.player.legacyRangeRules) + bonusAccuracy))
         : chance;
       grazed = roll >= chance && roll < chance + (withoutFlight - chance) * GRAZE_SHARE_OF_EVASIONS;
@@ -3444,7 +3466,9 @@ function releaseWaitPlay(state: CombatState, spell: PendingWaitPlay, extraCost: 
   const channelPercent = channelPercentOf(spell, state.turn);
   const plan = { ...spell.plan, picks: targetUid === undefined ? picks : [targetUid, ...picks.slice(1)], ...(channelPercent && { channelPercent }) };
   const released = resolvePaidCard(state, paid, spell.cardId, plan, spell.imbues, spell.copy, spell.imbues, reportImpacts, undefined, true);
-  const resolved = creditCardDamage(released, record => 'waitId' in record && record.waitId === spell.id, damageDealtToHeroes(state, released));
+  const credited = creditCardDamage(released, record => 'waitId' in record && record.waitId === spell.id, damageDealtToHeroes(state, released));
+  const fatigue = getCard(spell.cardId).releaseFatigue ?? 0;
+  const resolved = fatigue > 0 ? { ...credited, player: applyDrawFatigue(credited.player, fatigue) } : credited;
   if (!glacier || !resolved.player.equipment) return { ...resolved, equipmentNaturalFrost: false };
   const equipment = resolved.player.equipment;
   const remaining = Math.max(0, (equipment.charges?.['vr-r062'] ?? 2) - 1);
@@ -3914,6 +3938,17 @@ const applyHeroEffect = (
       return summonHeroes(state, actor, effect);
     case 'revive':
       return reviveFallen(state);
+    case 'demonBarrier':
+      return updateHeroes(state, [actor.uid], unit => ({ ...addStatus(unit, 'invincible', effect.amount), demonBarrierCast: true }));
+    case 'ruthlessSun': {
+      const charging = updateHeroes(state, [actor.uid], unit => ({ ...withAloft(unit, 0), ruthlessSun: effect.stage, ruthlessSunPower: effect.power,
+        ...(effect.stage < 3 && { ruthlessSunTurns: effect.holdTurn ?? effect.stage, ruthlessSunWardSize: effect.ward ?? ruthlessSunWard(undefined, 0) }),
+        statuses: { ...unit.statuses, aloft: 0,
+          invincible: effect.stage < 3 ? (effect.ward ?? ruthlessSunWard(undefined, 0)) : unit.statuses.invincible } }));
+      // Back off once. Later stages preserve any ground the player has closed.
+      return actor.ruthlessSun === undefined ? { ...charging, heroes: moveAroundFieldObjects(charging,
+        field => pushHero(field, actor.uid, activeRows().length - 1, false, true)) } : charging;
+    }
     case 'raptureWindup':
       return updateHeroes(state, [actor.uid], unit => ({ ...unit, raptureReady: true }));
     case 'apostlesGate':
@@ -4438,7 +4473,7 @@ function tickLastingPlays(state: CombatState, report?: ReportLastingPulse): Comb
     // and play their pulse sounds (Cursed Doll, Calamity, Panic).
     const pulseCard = getCard(play.cardId);
     const isCurse = pulseCard.type === 'curse' || pulseCard.effects.some(effect => effect.kind === 'hex');
-    if (report && impacts.length && (isCurse || (impacts.length > 1 && hasStaggeredSpellHits(play.cardId)))) report({ cardId: play.cardId, before: current, impacts });
+    if (report && impacts.length && (isCurse || play.cardId === 'cataclysm' || (impacts.length > 1 && hasStaggeredSpellHits(play.cardId)))) report({ cardId: play.cardId, before: current, impacts });
     const pulsed = impacts.at(-1);
     return pulsed ? removeFallen(recordLastingPulse(current, pulsed, play.cardId)) : current;
   }, settled);
@@ -4904,6 +4939,14 @@ const resolveTurnSteps = (raw: CombatState, forecast = false): TurnStep[] => {
   let current = discarded;
   const holdFormation = new Set<number>();
   for (const { uid, heroId } of heroTurnOrder(discarded.heroes.filter(hero => !hero.taxiarchStar))) {
+    if (heroId === 'kemor' && current.heroes.some(unit => unit.uid === uid && unit.ruthlessSun === 3)) {
+      const over = current.heroes.find(unit => unit.uid === uid);
+      // Resume his normal footprint in the Midline if the player never closed the gap.
+      if (over?.row === 'horizon') {
+        current = { ...current, heroes: moveAroundFieldObjects(current, field => advanceHeroBy(field, over, 1)) };
+      }
+      current = updateHeroes(current, [uid], unit => ({ ...unit, ruthlessSun: 4, statuses: { ...unit.statuses, invincible: 0 } }));
+    }
     const halted = current.heroes.find(unit => unit.uid === uid);
     const stunned = (halted?.stunTurns ?? 0) > 0;
     if (stunned || (halted?.frozenTurns ?? 0) > 0) {

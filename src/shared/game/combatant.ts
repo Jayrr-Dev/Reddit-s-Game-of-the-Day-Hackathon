@@ -568,6 +568,7 @@ export const dodge = <T extends Combatant>(target: T): T => ({
 /** Spend one Invincible stack when the next damaging attack connects. */
 export const spendInvincible = <T extends Combatant>(target: T): T => ({
   ...target,
+  invincibleBlocks: (target.invincibleBlocks ?? 0) + (target.statuses.invincible > 0 ? 1 : 0),
   statuses: { ...target.statuses, invincible: Math.max(0, target.statuses.invincible - 1) },
 });
 
@@ -1147,7 +1148,10 @@ export const hexBurstDamage = (target: Combatant, hex: number, source?: Combatan
 export const hexBurst = <T extends Combatant>(target: T, source?: Combatant): T => {
   const hex = target.statuses.hex;
   if (target.hp <= 0 || hex <= 0) return target;
-  const hit = takeAfflictionDamage(target, hexBurstDamage(target, hex, source));
+  const damage = hexBurstDamage(target, hex, source);
+  // Hex detonations consume one Invincible stack before touching Guard or HP.
+  if (damage > 0 && target.statuses.invincible > 0) return spendInvincible(target);
+  const hit = takeAfflictionDamage(target, damage);
   return {
     ...hit,
     hexDamageTaken: (target.hexDamageTaken ?? 0) + hit.damageTaken - target.damageTaken,

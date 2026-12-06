@@ -6,6 +6,7 @@
 // ===================================================================
 
 import type { CSSProperties } from 'react';
+import type { SpellAtmosphereElement } from '../../../hooks/useSpellAtmosphere';
 import './sceneEmbers.css';
 
 // --- CONSTANTS ---
@@ -79,20 +80,22 @@ const EMBERS = buildEmbers();
 
 // --- COMPONENT ---
 /** Draws the ember layer; fills its positioned parent. */
-export const SceneEmbers = () => (
-  <div className="scene-embers" aria-hidden="true">
-    {EMBERS.map((ember, index) => (
+export const SceneEmbers = ({ battlefield, burst = false, element = 'fire' }: { battlefield?: number; burst?: boolean; element?: SpellAtmosphereElement } = {}) => (
+  <div className="scene-embers" data-element={battlefield === undefined ? undefined : element} data-battlefield-embers={battlefield === undefined ? undefined : burst ? 'burst' : 'channel'} aria-hidden="true">
+    {EMBERS.slice(0, battlefield === undefined ? EMBER_COUNT : Math.min(36, 6 + Math.round(battlefield * 4))).map((ember, index) => (
       <i
         key={index}
-        className={ember.isSteady ? 'is-steady' : undefined}
+        className={ember.isSteady && battlefield === undefined ? 'is-steady' : undefined}
         style={
           {
             '--x': `${ember.x}%`,
-            '--size': `${ember.size}px`,
-            '--speed': `${ember.speed}s`,
-            '--phase': `${ember.phase}s`,
+            '--size': `${ember.size * (battlefield === undefined ? 1 : Math.min(1.2, .62 + battlefield * .075))}px`,
+            '--speed': `${battlefield === undefined ? ember.speed : 2.7 + ember.speed * .058}s`,
+            '--phase': `${battlefield === undefined ? ember.phase : burst ? (index % 8) * .073 : ember.phase * .13}s`,
+            '--ember-start': battlefield === undefined ? '100%' : `${64 + (index * 19 % 37)}%`,
             '--drift': `${ember.drift}px`,
             '--rise': `${ember.rise}cqh`,
+            '--spark-angle': (index * 73 % 180 - 90) + 'deg',
             '--wobble': `${ember.wobble}s`,
             '--wx1': `${ember.wander[0]}px`,
             '--wy1': `${ember.wander[1]}px`,
@@ -102,6 +105,7 @@ export const SceneEmbers = () => (
         }
       >
         <b />
+        {battlefield !== undefined && element === 'lightning' && index % 4 === 0 && <em /> }
       </i>
     ))}
   </div>

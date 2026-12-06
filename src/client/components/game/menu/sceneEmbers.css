@@ -53,3 +53,45 @@
 @media (prefers-reduced-motion: reduce) {
   .scene-embers { display: none; }
 }
+
+/* Combat keeps the home-screen ember art, but with short, small, local drifts. */
+.scene-embers[data-battlefield-embers] { z-index: 35; }
+.scene-embers[data-battlefield-embers] i { top: var(--ember-start); }
+.scene-embers[data-battlefield-embers="burst"] i { animation-iteration-count: 1; }
+
+/* Spell particles use the title-screen drift, but each element reads differently. */
+.scene-embers[data-element="ice"] b {
+  border-radius: 0;
+  background: #f3fcff;
+  clip-path: polygon(50% 0, 63% 37%, 100% 50%, 63% 63%, 50% 100%, 37% 63%, 0 50%, 37% 37%);
+  filter: drop-shadow(0 0 2px #a9eaff);
+}
+.scene-embers[data-element="ice"] i { filter: drop-shadow(0 0 4px #51bbff); }
+.scene-embers[data-element="healing"] b {
+  background: #ecffb4;
+  box-shadow: 0 0 4px #c4fe72, 0 0 calc(var(--size) * 3.7) #43df77;
+}
+.scene-embers[data-element="arcane"] b {
+  border-radius: 22%;
+  rotate: var(--spark-angle);
+  background: #eed2ff;
+  box-shadow: 0 0 4px #cf91ff, 0 0 calc(var(--size) * 3) #9648f1;
+}
+.scene-embers[data-element="lightning"] b {
+  background: #fffbd4;
+  box-shadow: 0 0 4px #ffe863, 0 0 calc(var(--size) * 3.5) #ffa71a;
+}
+.scene-embers[data-element="lightning"] em {
+  position: absolute;
+  inset: -6px;
+  background: #fff075;
+  clip-path: polygon(52% 0, 23% 47%, 46% 44%, 30% 100%, 77% 36%, 55% 40%);
+  rotate: var(--spark-angle);
+  opacity: 0;
+  animation: electric-mote-flicker var(--wobble) var(--phase) linear infinite;
+}
+@keyframes electric-mote-flicker {
+  0%, 18%, 26%, 68%, 74%, 100% { opacity: 0; }
+  22% { opacity: .9; }
+  71% { opacity: .68; }
+}

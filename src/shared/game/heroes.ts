@@ -22,7 +22,7 @@ import type {
   UnitType,
 } from './types.ts';
 
-import { KEMOR_MOVES, KEMOR_NAME } from './kemor.ts';
+import { KEMOR_DEMON_BARRIER, KEMOR_MOVES, KEMOR_NAME } from './kemor.ts';
 import { APOSTLES_GATE_NAME, HEAVEN_GATES_NAME } from './heavenGates.ts';
 import { cervielSecondPhase, cervielSummonMoves } from './heroPhases.ts';
 import type { RegionalVariantId } from './regionUnits.ts';
@@ -666,12 +666,13 @@ const BASE_HEROES = {
   ),
   kemor: {
     ...hero(KEMOR_NAME, 'boss', 180, 349, 5, BOSS_COLUMN, [
-      move(KEMOR_MOVES.punch, { ...strike(9), weapon: 'blunt' }),
+      move(KEMOR_MOVES.swipe, { ...strike(9), weapon: 'blunt' }),
       move(KEMOR_MOVES.kick, { ...strike(12), weapon: 'blunt' }, knockBack(1)),
       move(KEMOR_MOVES.soar, soar()),
-      { ...move(KEMOR_MOVES.land, { ...strike(17), weapon: 'blunt' }), requiresAloft: true },
+      { ...move(KEMOR_MOVES.land, { kind: 'advanceSelf', lines: 2 }, { ...strike(17), weapon: 'blunt' }), requiresAloft: true },
       { ...move(KEMOR_MOVES.palm, spell(8), burn(3)), element: 'fire' },
     ]),
+    openingMove: move(KEMOR_DEMON_BARRIER, { kind: 'demonBarrier', amount: 3 }),
     trainingOnly: true, weapon: 'blunt',
   },
   // TRAINING (NOT IN THE HORDE)
@@ -749,7 +750,7 @@ export const getHero = (id: HeroId): HeroDef =>
 
 // --- UNIT TYPES ---
 /** The order unit type sections appear in. */
-export const UNIT_TYPES: readonly UnitType[] = ['angel', 'dragon', 'beast', 'human', 'demiHuman', 'sin'];
+export const UNIT_TYPES: readonly UnitType[] = ['angel', 'dragon', 'beast', 'human', 'demiHuman', 'demon', 'sin'];
 
 /** Section headings for grouping heroes by unit type. */
 export const UNIT_TYPE_LABELS: Readonly<Record<UnitType, string>> = {
@@ -758,6 +759,7 @@ export const UNIT_TYPE_LABELS: Readonly<Record<UnitType, string>> = {
   beast: 'Beasts',
   human: 'Humans',
   demiHuman: 'Demi-humans',
+  demon: 'Demons',
   sin: 'Seven Sins',
 };
 
@@ -831,7 +833,7 @@ const HERO_UNIT_TYPES = {
   ivoryWerewolf: 'beast',
   wolfCentaur: 'beast',
   grandGriffon: 'beast',
-  kemor: 'demiHuman',
+  kemor: 'demon',
 } as const satisfies Record<LegacyHeroId, UnitType>;
 
 /** Looks up what kind of being a hero is. */

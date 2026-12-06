@@ -228,6 +228,7 @@ export const CARD_RELEASE_ORDER = [
   'curaga',
   'spiritBomb',
   'forceReap',
+  'cinderDecree', 'corruptedSun',
 ] as const satisfies readonly CardId[];
 
 // --- RECENT REWORKS ---

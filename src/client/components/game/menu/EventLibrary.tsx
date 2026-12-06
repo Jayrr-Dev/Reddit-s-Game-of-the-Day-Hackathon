@@ -50,7 +50,8 @@ import { currentStoryStockPrices, isWorldStockMerchant, rollRoamingSlothStock, r
 import { hashSeed } from '../../../../shared/game/rng';
 import { HELL_HOSTS, sinFromRoomArt } from '../../../content/sinScenes';
 import { useSinOpeningAmbience } from '../../../lib/sinOpeningAmbience';
-import { LIVE_DEV_EVENTS, UNRELEASED_DEV_EVENTS, EVENT_TYPES, EVENT_TYPE_COPY, isEventDraft, type DevEvent } from './devEvents';
+import { LIVE_DEV_EVENTS, UNRELEASED_DEV_EVENTS, EVENT_TYPE_COPY, isEventDraft, type DevEvent } from './devEvents';
+import { CORRUPTED_EVENTS, devEventSectionOf, groupDevEventsBySection } from './devEventSections';
 import { DEV_EVENT_RARITY_ORDER, orderDevEventsByRarity } from './devEventOrder';
 import { EventDemoThumb, EventMiniGame, type EventDemo } from './EventMiniGame';
 import { EventIcon } from './EventIcon';
@@ -457,10 +458,8 @@ function restoreApprovals(): Set<string> {
 }
 
 function orderedPreviewEntries(rows: readonly DevEvent[], demos: readonly { id: DemoId }[]): PreviewEntry[] {
-  const events = EVENT_TYPES.flatMap(type => {
-    const group = rows.filter(row => row.type === type);
-    return type === 'Region' ? regionalEventGroups(group).flatMap(region => region.events) : group;
-  });
+  const events = groupDevEventsBySection(rows).flatMap(({ type, group }) =>
+    type === 'Region' ? regionalEventGroups(group).flatMap(region => region.events) : group);
   const entries: PreviewEntry[] = [...demos.map(({ id }) => ({ demo: id })), ...events.map(event => ({ event }))];
   return [...new Map(entries.map(entry => [previewKey(entry), entry])).values()];
 }
@@ -494,7 +493,7 @@ export function EventLibrary() {
   const notLive = status === 'not-live';
   const catalog = orderDevEventsByRarity((notLive ? UNRELEASED_DEV_EVENTS : LIVE_DEV_EVENTS).flatMap(bennyPreviewVariants));
   const rows = catalog.filter(event => (tier === 'All' || event.rarity === tier)
-    && [event.title,event.character,event.location,event.type].some(value => value?.toLowerCase().includes(needle)));
+    && [event.title,event.character,event.location,event.type,devEventSectionOf(event)].some(value => value?.toLowerCase().includes(needle)));
   const demos = notLive && tier === 'All' ? DEMOS.filter(entry => entry.title.toLowerCase().includes(needle)) : [];
   const current: PreviewEntry | undefined = demo ? { demo } : active ? { event: active } : undefined;
   if (current) {
@@ -555,13 +554,12 @@ export function EventLibrary() {
       </li>)}</ul>
     </section>}
     {rows.length === 0 && demos.length === 0 && <p>No events match those filters.</p>}
-    {EVENT_TYPES.map(type => {
-      const group = rows.filter(event => event.type === type);
-      if (!group.length) return null;
-      return <section key={type} className="dev-event-group" aria-label={type + ' events'}>
+    {groupDevEventsBySection(rows).map(({ type, group }) => {
+      const corrupted = type === CORRUPTED_EVENTS;
+      return <section key={type} className="dev-event-group" aria-label={corrupted ? type : type + ' events'}>
         {type === 'Global' ? <div className="dev-event-count-heading"><SectionHeading>Global</SectionHeading><EventCounts scope="Global"/></div>
           : <SectionHeading>{type} ({group.length})</SectionHeading>}
-        <p>{EVENT_TYPE_COPY[type]}</p>
+        <p>{type === CORRUPTED_EVENTS ? 'Fiery Corruption discoveries and their triggered encounters.' : EVENT_TYPE_COPY[type]}</p>
         {type === 'Region' ? regionalEventGroups(group).map(({ region, events }) => (
           <section className="dev-event-region" key={region} aria-label={region + ' events'}>
             <div className="dev-event-count-heading"><h4>{region}</h4><EventCounts scope={region}/></div>

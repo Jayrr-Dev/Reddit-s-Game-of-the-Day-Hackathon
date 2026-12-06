@@ -70,3 +70,31 @@ export const buildBurnField = (width: number, height: number, seed: number): Bur
   }
   return { width, height, times };
 };
+
+// --- SHARED REMOVE MASK AND EMBER FRONT ---
+export const PAPER_EMBER_BAND = 0.022;
+const SCORCH_BAND = 0.09;
+
+/** Paints this frame's mask (unburned = opaque) and bands into the two grid canvases. */
+export const paintPaperBurnFrame = (field: BurnField, level: number, mask: ImageData, bands: ImageData): void => {
+  const { times } = field;
+  for (let i = 0; i < times.length; i++) {
+    const d = times[i]! - level;
+    const p = i * 4;
+    mask.data[p + 3] = d < 0 ? 0 : 255;
+    if (d < 0 || d > SCORCH_BAND + 0.08) { bands.data[p + 3] = 0; continue; }
+    if (d < PAPER_EMBER_BAND) {
+      // EMBER LINE: white-yellow at the cut, deepening to orange.
+      const k = d / PAPER_EMBER_BAND;
+      bands.data[p] = 255; bands.data[p + 1] = 230 - 120 * k; bands.data[p + 2] = 140 - 130 * k; bands.data[p + 3] = 255;
+    } else if (d < SCORCH_BAND) {
+      // CHAR: black at the ember, browning toward the paper.
+      const k = (d - PAPER_EMBER_BAND) / (SCORCH_BAND - PAPER_EMBER_BAND);
+      bands.data[p] = 20 + 90 * k; bands.data[p + 1] = 10 + 50 * k; bands.data[p + 2] = 4 + 20 * k; bands.data[p + 3] = 245 - 70 * k;
+    } else {
+      // SCORCH: a faint brown stain ahead of the char.
+      const k = (d - SCORCH_BAND) / 0.08;
+      bands.data[p] = 110; bands.data[p + 1] = 62; bands.data[p + 2] = 24; bands.data[p + 3] = 150 * (1 - k);
+    }
+  }
+};

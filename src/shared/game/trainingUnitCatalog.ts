@@ -4,7 +4,7 @@ import { CAMPAIGN_REGION_NAMES } from './regionBalance.ts';
 import type { HeroArchetype, HeroTier, UnitType } from './types.ts';
 
 const RACE_NAMES = {
-  angel: 'Angel', dragon: 'Dragon', beast: 'Beast', human: 'Human', demiHuman: 'Demi-human', sin: 'Sin',
+  angel: 'Angel', dragon: 'Dragon', beast: 'Beast', human: 'Human', demiHuman: 'Demi-human', demon: 'Demon', sin: 'Sin',
 } satisfies Record<UnitType, string>;
 const RACE_DETAILS: Partial<Record<HeroId, string>> = {
   elfArcher: 'Elf', elfBladedancer: 'Elf', elfQueen: 'Elf',

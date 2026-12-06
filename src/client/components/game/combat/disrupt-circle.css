@@ -53,3 +53,5 @@
   .disrupt-circle[data-disrupt-active] { scale: 1; transition-property: opacity; }
   .disrupt-circle[data-disrupt-active="true"] { animation: none; }
 }
+
+.disrupt-circle[data-disrupt-active][data-disrupt-compact] { width:clamp(42px, 48%, 74px); }

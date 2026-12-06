@@ -401,3 +401,14 @@
   color: #ff8b85;
   filter: drop-shadow(0 1px 1px #18070b) drop-shadow(0 0 2px #18070b);
 }
+
+/* The legendary sun expands inside the art window, not over the rules. */
+@media (prefers-reduced-motion: no-preference) {
+  .card-face[data-card-id='corruptedSun'] .card-window[data-card-illustrated]::before {
+    animation: corrupted-sun-art-grow 3.8s ease-in-out infinite alternate;
+  }
+}
+@keyframes corrupted-sun-art-grow {
+  from { transform: scale(1); }
+  to { transform: scale(1.22); filter: saturate(1.12); }
+}

@@ -168,21 +168,32 @@ void test('a turn-opening Wait preview keeps HP untouched until the spell lands'
 });
 
 
-void test('Cataclysm records one Burn on activation and lasts for one more turn', () => {
+void test('Cataclysm retains its full Channel power across all three Lasting pulses', () => {
   const base = { ...fight(), hand: ['cataclysm' as const], energy: 6 };
   const cast = playCard(base, 0, -1);
-  const waiting = endTurn(cast);
+  const waiting = nextTurn(cast);
   assert.equal(waiting.heroes[0]?.statuses.burn, 0);
-  const opened = endTurn(waiting);
-  // Two turns channeled: the opening Burn 15 grows 50% (rounded).
-  assert.equal(opened.heroes[0]?.statuses.burn, 23);
-  const entries = opened.playHistory?.filter(entry => 'event' in entry && entry.event === 'status' && entry.status === 'burn');
-  assert.equal(entries?.length, 1);
-  assert.equal(entries?.[0]?.turn, cast.turn + 2);
-  const secondPulse = nextTurn(opened);
-  assert.equal(secondPulse.heroes[0]?.statuses.burn, 46);
-  assert.equal(nextTurn(secondPulse).heroes[0]?.statuses.burn, 46);
-  assert.equal(nextTurn(secondPulse).lastingPlays?.length, 0);
+  const opened = nextTurn(waiting);
+  const chargedBurn = opened.heroes[0]!.statuses.burn;
+  assert.equal(chargedBurn, 23);
+  const pulses: string[] = [];
+  const second = startPlayerTurn(finishPlayerTurn(opened), undefined, pulse => pulses.push(pulse.cardId));
+  const third = startPlayerTurn(finishPlayerTurn(second), undefined, pulse => pulses.push(pulse.cardId));
+  const expired = startPlayerTurn(finishPlayerTurn(third), undefined, pulse => pulses.push(pulse.cardId));
+  assert.deepEqual(pulses, ['cataclysm', 'cataclysm'], 'both repeats are reported for meteor playback');
+  assert.equal(second.heroes[0]?.statuses.burn, 2 * chargedBurn);
+  assert.equal(third.heroes[0]?.statuses.burn, 3 * chargedBurn);
+  assert.equal(expired.heroes[0]?.statuses.burn, 3 * chargedBurn);
+  assert.equal(expired.lastingPlays?.length, 0);
+});
+
+void test('Cataclysm also keeps its weaker Burn when released early', () => {
+  const base = { ...fight(), hand: ['cataclysm' as const], energy: 10 };
+  const cast = playCard(base, 0, -1);
+  const released = skipWait(cast, cast.pendingWaitPlays![0]!.id);
+  assert.equal(released.heroes[0]?.statuses.burn, 15);
+  assert.equal(nextTurn(released).heroes[0]?.statuses.burn, 30);
+  assert.equal(nextTurn(nextTurn(released)).heroes[0]?.statuses.burn, 45);
 });
 
 // --- CHANNEL ---

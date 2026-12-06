@@ -1,8 +1,10 @@
 // FUNERAL STAR IMPACT
 // One BIG meteor for the whole cast, after Sam's references: it slams in at an angle, a fire
 // column bursts back up along its trail, a white-hot ring flashes across the ground, a crown of
-// molten spray and rubble flies out, and it leaves a crater (FuneralCrater) for the rest of the fight.
+// molten spray and rubble flies out, and it leaves a temporary crater (FuneralCrater).
 import { useEffect, useState, type CSSProperties } from 'react';
+import { getCard } from '../../../../shared/game/cards';
+import { sealedTurnsOf, type PendingWaitPlay } from '../../../../shared/game/combat';
 import type { Point } from '../../../hooks/useCardDrag';
 import { playSound } from '../../../lib/gameAudio';
 import { shakeElement } from '../../../lib/screenShake';
@@ -25,7 +27,7 @@ const CROWN_SPIKES = [[-78, .5], [-62, .75], [-48, .62], [-34, .92], [-20, .7], 
 const RUBBLE = [[-.62, -.42, .07], [-.44, -.6, .05], [-.28, -.34, .06], [-.12, -.7, .04], [.1, -.55, .06], [.3, -.66, .05], [.46, -.38, .07], [.6, -.5, .045], [-.52, -.2, .04], [.54, -.22, .05]] as const;
 
 /** The blast itself, centred on the landing point. */
-function MeteorBlast({ size }: { size: number }) {
+export function MeteorBlast({ size }: { size: number }) {
   return (
     <div className="funeral-blast" style={{ '--blast': size + 'px' } as CSSProperties}>
       <span className="funeral-blast-glow" />
@@ -41,6 +43,20 @@ function MeteorBlast({ size }: { size: number }) {
       <span className="funeral-blast-core" />
     </div>
   );
+}
+
+// --- CHARGING SKY ---
+const FUNERAL_STAR_CARD = 'funeralStar';
+
+export function FuneralStarChannelGlow({ pending, turn, releasedLevel }: {
+  pending: readonly PendingWaitPlay[] | undefined; turn: number; releasedLevel: number | undefined;
+}) {
+  const spell = pending?.find(play => play.cardId === FUNERAL_STAR_CARD);
+  if (!spell && releasedLevel === undefined) return null;
+  const max = getCard(FUNERAL_STAR_CARD).waitTurns ?? 1;
+  const level = releasedLevel ?? (spell ? sealedTurnsOf(spell, turn) : 0);
+  const progress = Math.min(1, Math.max(0, level / max));
+  return <span className="funeral-channel-glow" style={{ '--funeral-heat': .15 + .85 * progress } as CSSProperties} aria-hidden="true" />;
 }
 
 // --- IMPACT ---

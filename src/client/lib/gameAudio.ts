@@ -17,6 +17,8 @@ import tempestSpearUrl from '../assets/audio/tempest-spear.ogg';
 import tempestWingsUrl from '../assets/audio/tempest-wings.ogg';
 import tempestThunderUrl from '../assets/audio/tempest-thunder.ogg';
 import tempestChargeUrl from '../assets/audio/tempest-charge.ogg';
+import kemorSunAmbienceUrl from '../assets/audio/kemor-ruthless-sun-ambience.ogg';
+import kemorSunSurgeUrl from '../assets/audio/kemor-ruthless-sun-surge.ogg';
 // Final Judgment's big laser: Sam's laser boom (2026-12-04), replacing mikhael-rapture-laser-user.ogg.
 import mikhaelRaptureBeamUrl from '../assets/audio/mikhael-rapture-laser-boom.ogg';
 import mikhaelRaptureShockwaveUrl from '../assets/audio/mikhael-rapture-shockwave-user.ogg';
@@ -173,7 +175,7 @@ for (const channel of ['music', 'sfx'] as const) {
       volumes[channel] = Math.max(0, Math.min(100, Number(saved)));
   } catch { /* Session values work without storage. */ }
 }
-const sounds = { innExplore: innExploreUrl, innDrink: innDrinkUrl, forgeHammer: forgeHammerUrl, forgeHammering1: forgeHammering1Url, forgeHammering2: forgeHammering2Url, forgeHammering3: forgeHammering3Url, bucketSplash: bucketSplashUrl, wellCoin: wellCoinUrl,  dragonfire: dragonfireUrl, barrelExplosion: barrelExplosionUrl, mikhaelSpearImpact: mikhaelSpearImpactUrl, mikhaelRaptureBeam: mikhaelRaptureBeamUrl, mikhaelRaptureShockwave: mikhaelRaptureShockwaveUrl, gateLaunch: gateLaunchUrl, gateImpact: gateFireImpactUrl, meteorExplosion: meteorExplosionUrl, mikhaelSwordLight: mikhaelSwordLightUrl, cleansePowerUp: mikhaelSwordLightUrl, mikhaelAttackDescent: mikhaelAttackDescentUrl, mikhaelSealReveal: mikhaelSealRevealUrl, enemyMajorBuff: enemyMajorBuffUrl, pandoraReward: pandoraRewardUrl, armorCling2: armorCling2Url, armorCling4: armorCling4Url, doorOpen: doorOpenUrl, cannonFire: cannonFireUrl, musketFire: musketFireUrl, battleStart: battleStartUrl, bossBattleStart: bossBattleStartUrl, hellGiftAccept: hellGiftAcceptUrl, heroLevelUp: heroLevelUpUrl, artifactReveal: artifactRevealUrl, pandoraCurse: pandoraCurseUrl, metatronDelight: metatronDelightUrl, metatronMurmur: metatronMurmurUrl, metatronBreath: metatronBreathUrl, metatronUndertone: metatronUndertoneUrl, cervielCrack: cervielCrackUrl, cervielSeal: cervielSealUrl, cervielBlade: cervielBladeUrl, tempestSpear: tempestSpearUrl, tempestWings: tempestWingsUrl, tempestThunder: tempestThunderUrl, tempestCharge: tempestChargeUrl, tempestSkyBreaker: tempestSkyBreakerUrl, tempestRoar: tempestRoarUrl, draw: drawUrl, discard: discardUrl, menu: menuUrl, conquestOpen: conquestOpenUrl, conquestStart: conquestStartUrl, levelUp: levelUpUrl, victory: victoryUrl, runeClick: runeClickUrl, equip: equipUrl, shopCoinDrop: shopCoinDropUrl, unequip: unequipUrl, blunt: bluntUrl, legendaryFind: legendaryFindUrl, boltRelease: boltReleaseUrl, magicBlock: magicBlockUrl, hammerSwing: hammerSwingUrl, axeChop: axeChopUrl, swordSlashA: swordSlashAUrl, swordSlashB: swordSlashBUrl, swordKatana: swordKatanaUrl, swordParry: swordParryUrl, arrow: arrowUrl, siegeArrow: siegeArrowUrl, respec: respecUrl, swiftArrow: swiftArrowUrl, cardClick: cardClickUrl, hoverTick: hoverTickUrl, targetPick: targetPickUrl, cardHover: cardHoverUrl, turnEnd: turnEndUrl, bluntImpact: bluntImpactUrl, guardSet: guardUrl, armorUp: armorUpUrl, heal: healUrl, buffMinor: buffMinorUrl, buffMajor: buffMajorUrl, utilityCue: utilityCueUrl, arcane: arcaneUrl, curse: curseUrl, cloakVanish: cloakVanishUrl, defensiveSpell: defensiveSpellUrl, invincibleBlock: invincibleBlockUrl, reapCast: reapCastUrl, doomCast: doomCastUrl, doomWail: doomWailUrl, dollSmile: dollSmileUrl, soulDrain: soulDrainUrl, dollPulse: dollPulseUrl, hexTrigger: hexTriggerUrl, guard: guardShieldImpactUrl, enemyGuard: enemyGuardImpactUrl, move: moveUrl, potion: potionUrl, imbue: buffMinorUrl, grave: graveUrl, pushSlide: knockbackUrl, shuffle: shuffleUrl, remove: removeUrl, reward: rewardUrl, bladeHit: bladeHitUrl, arrowHit: arrowHitUrl, shotMiss: shotMissUrl, poison: poisonUrl, bleedBite: bleedBiteUrl, magicFire: magicFireUrl, fireCrashA: fireCrashMixAUrl, fireCrashB: fireCrashMixBUrl, burnTickA: burnTickMixAUrl, burnTickB: burnTickMixBUrl, burnTickC: burnTickMixCUrl, burnTickD: burnTickMixDUrl, magicIce: magicIceUrl, magicIceHit: magicIceHitUrl, frostShatter: frostShatterUrl, magicLightning: magicLightningUrl, magicLightningHit: magicLightningHitUrl, stormThunderClap: stormThunderClapUrl, shock: shockUrl, shockBurst: shockBurstUrl, magicArcaneHit: magicArcaneHitUrl, charge: chargeUrl, rush: rushUrl, backstep: backstepUrl, enemyStep: enemyFootstepsUrl, slothFootstep: slothFootstepUrl, bossDescent: bossDescentUrl, bossTouchdown: bossTouchdownUrl, bossUncVoice: bossUncVoiceUrl, bossRioVoice: bossRioVoiceUrl, deathScreen: deathScreenUrl, playerDeath: playerDeathUrl, uncUltimate: uncUltimateUrl, griffonTakeoff: griffonTakeoffUrl, griffonDive: griffonDiveUrl, griffonDiveWhoosh: griffonDiveWhooshUrl, deathHumanLowA, deathHumanLowB, deathHumanMidA, deathHumanMidB, deathHumanGritA, deathHumanGritB, deathHumanBreathA, deathHumanBreathB, deathBossSol, deathBossRio };
+const sounds = { kemorSunSurge: kemorSunSurgeUrl, innExplore: innExploreUrl, innDrink: innDrinkUrl, forgeHammer: forgeHammerUrl, forgeHammering1: forgeHammering1Url, forgeHammering2: forgeHammering2Url, forgeHammering3: forgeHammering3Url, bucketSplash: bucketSplashUrl, wellCoin: wellCoinUrl,  dragonfire: dragonfireUrl, barrelExplosion: barrelExplosionUrl, mikhaelSpearImpact: mikhaelSpearImpactUrl, mikhaelRaptureBeam: mikhaelRaptureBeamUrl, mikhaelRaptureShockwave: mikhaelRaptureShockwaveUrl, gateLaunch: gateLaunchUrl, gateImpact: gateFireImpactUrl, meteorExplosion: meteorExplosionUrl, mikhaelSwordLight: mikhaelSwordLightUrl, cleansePowerUp: mikhaelSwordLightUrl, mikhaelAttackDescent: mikhaelAttackDescentUrl, mikhaelSealReveal: mikhaelSealRevealUrl, enemyMajorBuff: enemyMajorBuffUrl, pandoraReward: pandoraRewardUrl, armorCling2: armorCling2Url, armorCling4: armorCling4Url, doorOpen: doorOpenUrl, cannonFire: cannonFireUrl, musketFire: musketFireUrl, battleStart: battleStartUrl, bossBattleStart: bossBattleStartUrl, hellGiftAccept: hellGiftAcceptUrl, heroLevelUp: heroLevelUpUrl, artifactReveal: artifactRevealUrl, pandoraCurse: pandoraCurseUrl, metatronDelight: metatronDelightUrl, metatronMurmur: metatronMurmurUrl, metatronBreath: metatronBreathUrl, metatronUndertone: metatronUndertoneUrl, cervielCrack: cervielCrackUrl, cervielSeal: cervielSealUrl, cervielBlade: cervielBladeUrl, tempestSpear: tempestSpearUrl, tempestWings: tempestWingsUrl, tempestThunder: tempestThunderUrl, tempestCharge: tempestChargeUrl, tempestSkyBreaker: tempestSkyBreakerUrl, tempestRoar: tempestRoarUrl, draw: drawUrl, discard: discardUrl, menu: menuUrl, conquestOpen: conquestOpenUrl, conquestStart: conquestStartUrl, levelUp: levelUpUrl, victory: victoryUrl, runeClick: runeClickUrl, equip: equipUrl, shopCoinDrop: shopCoinDropUrl, unequip: unequipUrl, blunt: bluntUrl, legendaryFind: legendaryFindUrl, boltRelease: boltReleaseUrl, magicBlock: magicBlockUrl, hammerSwing: hammerSwingUrl, axeChop: axeChopUrl, swordSlashA: swordSlashAUrl, swordSlashB: swordSlashBUrl, swordKatana: swordKatanaUrl, swordParry: swordParryUrl, arrow: arrowUrl, siegeArrow: siegeArrowUrl, respec: respecUrl, swiftArrow: swiftArrowUrl, cardClick: cardClickUrl, hoverTick: hoverTickUrl, targetPick: targetPickUrl, cardHover: cardHoverUrl, turnEnd: turnEndUrl, bluntImpact: bluntImpactUrl, guardSet: guardUrl, armorUp: armorUpUrl, heal: healUrl, buffMinor: buffMinorUrl, buffMajor: buffMajorUrl, utilityCue: utilityCueUrl, arcane: arcaneUrl, curse: curseUrl, cloakVanish: cloakVanishUrl, defensiveSpell: defensiveSpellUrl, invincibleBlock: invincibleBlockUrl, reapCast: reapCastUrl, doomCast: doomCastUrl, doomWail: doomWailUrl, dollSmile: dollSmileUrl, soulDrain: soulDrainUrl, dollPulse: dollPulseUrl, hexTrigger: hexTriggerUrl, guard: guardShieldImpactUrl, enemyGuard: enemyGuardImpactUrl, move: moveUrl, potion: potionUrl, imbue: buffMinorUrl, grave: graveUrl, pushSlide: knockbackUrl, shuffle: shuffleUrl, remove: removeUrl, reward: rewardUrl, bladeHit: bladeHitUrl, arrowHit: arrowHitUrl, shotMiss: shotMissUrl, poison: poisonUrl, bleedBite: bleedBiteUrl, magicFire: magicFireUrl, fireCrashA: fireCrashMixAUrl, fireCrashB: fireCrashMixBUrl, burnTickA: burnTickMixAUrl, burnTickB: burnTickMixBUrl, burnTickC: burnTickMixCUrl, burnTickD: burnTickMixDUrl, magicIce: magicIceUrl, magicIceHit: magicIceHitUrl, frostShatter: frostShatterUrl, magicLightning: magicLightningUrl, magicLightningHit: magicLightningHitUrl, stormThunderClap: stormThunderClapUrl, shock: shockUrl, shockBurst: shockBurstUrl, magicArcaneHit: magicArcaneHitUrl, charge: chargeUrl, rush: rushUrl, backstep: backstepUrl, enemyStep: enemyFootstepsUrl, slothFootstep: slothFootstepUrl, bossDescent: bossDescentUrl, bossTouchdown: bossTouchdownUrl, bossUncVoice: bossUncVoiceUrl, bossRioVoice: bossRioVoiceUrl, deathScreen: deathScreenUrl, playerDeath: playerDeathUrl, uncUltimate: uncUltimateUrl, griffonTakeoff: griffonTakeoffUrl, griffonDive: griffonDiveUrl, griffonDiveWhoosh: griffonDiveWhooshUrl, deathHumanLowA, deathHumanLowB, deathHumanMidA, deathHumanMidB, deathHumanGritA, deathHumanGritB, deathHumanBreathA, deathHumanBreathB, deathBossSol, deathBossRio };
 export type Sound = keyof typeof sounds;
 
 // --- SOUND LIBRARY: EFFECTS ---
@@ -396,6 +398,66 @@ export function playSlothChargeRumble() {
     audio.pause();
     audio.removeAttribute('src');
     audio.load();
+  };
+}
+
+function createKemorSunBed(url: string, gains: readonly number[], rate = 1) {
+  const audio = new Audio(url);
+  audio.playbackRate = rate;
+  audio.loop = true;
+  audio.preload = 'none';
+  audio.volume = 0;
+  let frame = 0;
+  let level = 0;
+  const sync = () => {
+    cancelAnimationFrame(frame);
+    const target = document.hidden ? 0 : (gains[level] ?? 0) * (getVolume('sfx') / 100) ** 2;
+    if (document.hidden) {
+      audio.volume = 0;
+      audio.pause();
+      return;
+    }
+    if (target > 0 && audio.paused) void audio.play().catch(() => {});
+    if (target === 0 && audio.paused) return;
+    const start = audio.volume;
+    const startedAt = performance.now();
+    const step = (now: number) => {
+      const progress = Math.min(1, (now - startedAt) / (target > start ? 230 : 440));
+      audio.volume = start + (target - start) * progress;
+      if (progress < 1) frame = requestAnimationFrame(step);
+      else if (target === 0) {
+        audio.pause();
+        if (level === 0) audio.currentTime = 0;
+      }
+    };
+    frame = requestAnimationFrame(step);
+  };
+  const unsubscribe = subscribeVolume(sync);
+  document.addEventListener('visibilitychange', sync);
+  return {
+    setLevel(next: number) {
+      if (level === next) return;
+      level = next;
+      sync();
+    },
+    dispose() {
+      cancelAnimationFrame(frame);
+      unsubscribe();
+      document.removeEventListener('visibilitychange', sync);
+      audio.pause();
+      audio.removeAttribute('src');
+      audio.load();
+    }
+  };
+}
+
+/** Fire through the charge, reinforced with the ElevenLabs low rumble at full power. */
+export function createKemorSunAmbience() {
+  const fire = createKemorSunBed(kemorSunAmbienceUrl, [0, .2, .4, .66]);
+  const rumble = createKemorSunBed(slothRumbleUrl, [0, 0, 0, .29], .88);
+  return {
+    setLevel(level: number) { fire.setLevel(level); rumble.setLevel(level); },
+    dispose() { fire.dispose(); rumble.dispose(); },
   };
 }
 

@@ -9,6 +9,7 @@
 // state the engine (and the server's replay) ends on.
 // ===================================================================
 
+import { RUTHLESS_SUN, RUTHLESS_SUN_REVEAL_MS, RUTHLESS_SUN_WINDUP_MS } from '../../shared/game/kemor';
 import { newCryobombs, type FieldExplosion } from '../../shared/game/fieldObjects';
 import { CRYOBOMB_WINDUP_MS } from '../lib/cryobombMotion';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -28,7 +29,8 @@ import {
   type HeroAction,
 } from '../content/heroLooks';
 
-import { DEMON_ARROW_FALL_MS, demonArrowTarget, LASTING_IMPACT_MS, waitReleaseHoldMs } from '../lib/waitMotion';
+import { CATACLYSM_CARD } from '../lib/meteorShower';
+import { DEMON_ARROW_FALL_MS, demonArrowTarget, LASTING_IMPACT_MS, waitMotion, waitReleaseHoldMs } from '../lib/waitMotion';
 import { COLOSSUS_CHARGE_MS } from '../content/colossusMotion';
 import { HEX_SHOT_FLIGHT_MS } from '../lib/combatFx';
 import { hexVolleyWaves, laysHex, type HexHit } from '../lib/hexVolley';
@@ -91,7 +93,12 @@ const beatMs = (steps: readonly Beat[], index: number): number => {
     const { spell, state } = step.waitCast;
     return waitReleaseHoldMs(spell.cardId, waitLandingTargets(state, spell).length, sealedTurnsOf(spell, state.turn));
   }
+  if (next?.impactCardId === CATACLYSM_CARD && step?.impactCardId !== CATACLYSM_CARD) return waitMotion(CATACLYSM_CARD).flight;
   if (step?.impactCardId) return LASTING_IMPACT_MS;
+  if (step?.isCharge && step.move?.name === RUTHLESS_SUN) {
+    const sun = step.move.effects.find(effect => effect.kind === 'ruthlessSun');
+    return RUTHLESS_SUN_WINDUP_MS + (sun?.power === 3 ? RUTHLESS_SUN_REVEAL_MS : 0);
+  }
   if (step?.isCharge && step.move?.effects.some(effect => effect.kind === 'inertiaShatter')) return 440;
   if (step?.bowlingRollBeat === 'tuck') return 220;
   if (step?.bowlingRollBeat === 'roll') return 510;
@@ -238,6 +245,12 @@ const withSignatureCharges = (steps: readonly TurnStep[]): Beat[] =>
       return [{ ...volley, attackType: null, state: before.state, isCharge: true }, volley];
     }
     if (!step.move?.isSignature) return [step];
+    if (step.move.name === RUTHLESS_SUN) {
+      const sun = step.move.effects.find(effect => effect.kind === 'ruthlessSun');
+      const heroes = before.state.heroes.map(unit => unit.uid === step.actorUid
+        ? { ...unit, ruthlessSun: unit.ruthlessSun ?? 1, ruthlessSunPower: sun?.power ?? 3 } : unit);
+      return [{ ...step, attackType: null, isCharge: true, state: { ...before.state, heroes } }, step];
+    }
     const charge: Beat = {
       ...step,
       attackType: null,
@@ -279,8 +292,13 @@ const moveCueOf = (
 };
 
 /** The sound to play as a beat begins: a charge-up, or the move itself. */
-export const beatCueOf = (step: Beat | undefined): Cue | undefined =>
-  moveCueOf(step, step?.isCharge ? 'charge' : 'start');
+export const beatCueOf = (step: Beat | undefined): Cue | undefined => {
+  const sun = step?.move?.effects.find(effect => effect.kind === 'ruthlessSun');
+  if (sun && (sun.stage < 3 || step?.isCharge)) {
+    return { sound: 'kemorSunSurge', gain: [.53, .7, .88][sun.power - 1]!, rate: [1, .96, .9][sun.power - 1]! };
+  }
+  return moveCueOf(step, step?.isCharge ? 'charge' : 'start');
+};
 
 /** The sound a boss's move makes on contact, in place of the usual hit. */
 const bossImpactOf = (step: Beat | undefined): Cue | undefined =>
@@ -370,7 +388,7 @@ export const useHeroTurn = (
       : undefined,
     /** A Lasting card about to go off on this turn (its pulse sound plays once per pulse). */
     nextLastingPulse: playback && next?.impactCardId && next.impactCardId !== step?.impactCardId
-      ? { key: `${playback.index}:${next.state.turn}`, cardId: next.impactCardId } : undefined,
+      ? { key: `${playback.index}:${next.state.turn}`, cardId: next.impactCardId, before: step?.state } : undefined,
     /** A Lasting Hex card about to go off: its card, the cursed units per impact, and when to launch. */
     nextHexVolley: playback && next?.impactCardId && hexVolley?.some((wave) => wave.length)
       ? { key: `${playback.index}:${next.state.turn}`, cardId: next.impactCardId, waves: hexVolley,
@@ -380,7 +398,7 @@ export const useHeroTurn = (
     acting: playback ? actingAt(playback.steps, playback.index) : NOBODY_ACTING,
     /** How the attack on screen right now lands (it colours your hits). */
     attackType: step?.attackType ?? null,
-    bossImpact: step?.skyChargeBeat === 2 ? { sound: 'tempestSkyBreaker', gain: .91 } as const : bossImpactOf(step),
+    bossImpact: step?.skyChargeBeat === 2 ? { sound: 'tempestSkyBreaker', gain: .91 } as Cue : bossImpactOf(step),
     /** The beat on screen, when its move has a sound of its own to start. */
     cueBeat: isMikhaelDescent || beatCueOf(step) ? step : undefined,
     isMikhaelDescent,

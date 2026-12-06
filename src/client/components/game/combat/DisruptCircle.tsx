@@ -13,12 +13,12 @@ const CURSE_MARKS = {
 export type CurseMark = keyof typeof CURSE_MARKS;
 
 /** An ink-black seal with broken rings and a thin edge that reads on dark arenas. */
-export const DisruptCircle = ({ active, stamp, variation = 0, mark = 'disrupt' }: { active?: boolean; stamp?: string; variation?: number; mark?: CurseMark }) => {
+export const DisruptCircle = ({ active, stamp, variation = 0, compact = false, mark = 'disrupt' }: { active?: boolean; stamp?: string; variation?: number; compact?: boolean; mark?: CurseMark }) => {
   const shadow = useId();
   const seal = useId();
   return (
     <svg viewBox="0 0 120 120" className="disrupt-circle" data-disrupt-circle data-curse-mark={mark}
-      data-disrupt-active={active} data-disrupt-stamp={stamp !== undefined || undefined} aria-hidden="true">
+      data-disrupt-compact={compact || undefined} data-disrupt-active={active} data-disrupt-stamp={stamp !== undefined || undefined} aria-hidden="true">
       <defs>
         <radialGradient id={shadow}>
           <stop stopColor="#110e13" stopOpacity=".2" />

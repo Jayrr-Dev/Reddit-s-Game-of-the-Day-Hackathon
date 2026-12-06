@@ -525,7 +525,7 @@ void test('training applies skill picks to new fights, live purchases and refund
 
 void test('scenarios are grouped by unit type, including the Seven Sins', () => {
   const groups = groupScenariosByUnitType();
-  assert.deepEqual(groups.map((group) => group.label), ['Angels', 'Dragons', 'Beasts', 'Humans', 'Demi-humans', 'Seven Sins']);
+  assert.deepEqual(groups.map((group) => group.label), ['Angels', 'Dragons', 'Beasts', 'Humans', 'Demi-humans', 'Demons', 'Seven Sins']);
   // Every scenario lands in exactly one section.
   const grouped = groups.flatMap((group) => group.scenarios.map((scenario) => scenario.id));
   assert.deepEqual([...grouped].sort(), SANDBOX_SCENARIOS.map((scenario) => scenario.id).sort());
@@ -533,7 +533,8 @@ void test('scenarios are grouped by unit type, including the Seven Sins', () => 
   assert.deepEqual(idsOf('Dragons'), ['fulgurDragonknight', 'holyDragon', 'tempestWyrm']);
   assert.deepEqual(idsOf('Beasts'), ['wolfPack', 'grandGriffon']);
   // The Mage Borne bosses are Demi-humans, not Humans.
-  assert.deepEqual(idsOf('Demi-humans'), ['kemor', 'mageBorneAstra', 'mageBorneAzula']);
+  assert.deepEqual(idsOf('Demi-humans'), ['mageBorneAstra', 'mageBorneAzula']);
+  assert.deepEqual(idsOf('Demons'), ['kemor']);
   // Angel Mage is filed by its lead, not the sentinel standing in front.
   assert.ok(idsOf('Angels')?.includes('angelMage'));
 });
@@ -558,7 +559,7 @@ void test('scenario tier follows its lead hero, so boss and elite names can be c
 
 void test('the Units tab lists every hero once, in unit type sections, weakest rank first', () => {
   const groups = groupUnitsByUnitType();
-  assert.deepEqual(groups.map((group) => group.label), ['Angels', 'Dragons', 'Beasts', 'Humans', 'Demi-humans', 'Seven Sins', 'Stationary', 'Summons']);
+  assert.deepEqual(groups.map((group) => group.label), ['Angels', 'Dragons', 'Beasts', 'Humans', 'Demi-humans', 'Demons', 'Seven Sins', 'Stationary', 'Summons']);
   // Every hero in the catalog lands in exactly one section: Stationary if anchored, else its unit type.
   const listed = groups.flatMap((group) => group.heroIds);
   assert.deepEqual([...listed].sort(), [...ALL_HERO_IDS].sort());
@@ -579,6 +580,7 @@ void test('the Units tab lists every hero once, in unit type sections, weakest r
   const humans = groups.find((group) => group.label === 'Humans')?.heroIds ?? [];
   assert.deepEqual(humans.slice(0, 2), ['squire', 'bard']);
   const demiHumans = groups.find((group) => group.label === 'Demi-humans')?.heroIds ?? [];
+  assert.deepEqual(groups.find(group => group.id === 'demon')?.heroIds, ['kemor']);
   for (const id of ['mageBorneAstra', 'mageBorneAzula', 'elfQueen', 'dwarfKing'] as const)
     assert.ok(demiHumans.includes(id), id);
 });
@@ -595,7 +597,7 @@ void test('a unit info lists every move it cycles, then its second phase', () =>
   for (const heroId of ALL_HERO_IDS) {
     const hero = getHero(heroId);
     const moves = describeHeroMoveList(heroId);
-    assert.equal(moves.length, hero.moves.length + (hero.secondPhase?.moves.length ?? 0), heroId);
+    assert.equal(moves.length, hero.moves.length + Number(!!hero.openingMove) + (hero.secondPhase?.moves.length ?? 0) + (heroId === 'kemor' ? 1 : 0), heroId);
     assert.ok(moves.every((move) => move.intents.length > 0), heroId);
   }
   assert.deepEqual(describeHeroMoveList('squire').map((move) => [move.name, move.intents.map((intent) => intent.text)]), [
@@ -603,6 +605,7 @@ void test('a unit info lists every move it cycles, then its second phase', () =>
     ['Raise Shield', ['4', '3']],
   ]);
   assert.ok(describeHeroMoveList('cervielSword').some((move) => move.name.startsWith('Phase 2 · ')));
+  assert.equal(describeHeroMoveList('kemor').at(-1)?.name, 'Ruthless Sun');
 });
 
 void test('a solo unit names the line it prefers to fight from', () => {

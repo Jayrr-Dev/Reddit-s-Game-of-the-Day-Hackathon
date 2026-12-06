@@ -1,3 +1,4 @@
+import { RUTHLESS_SUN, type KemorIdleStance, type RuthlessSunPhase, type RuthlessSunPower } from '../../../../shared/game/kemor';
 import { ColossusFigure } from './ColossusFigure';
 import { MammothRiderFigure } from './MammothRiderFigure';
 // ===================================================================
@@ -68,6 +69,8 @@ import wyvernFlightAtlas from '../../../assets/heroes/regions/wyvern-flight-atla
 
 // --- TYPES ---
 export type HeroFigureProps = {
+  kemorStance?: KemorIdleStance | undefined;
+  kemorSun?: { phase: RuthlessSunPhase; ward: number; power?: RuthlessSunPower | undefined } | undefined;
   heroId: HeroId;
   size: HeroSize;
   phase?: 2 | undefined;
@@ -1609,7 +1612,7 @@ const PunchingDummyFigure = () => (
  */
 const LegacyFigure = (props: HeroFigureProps & { heroId: LegacyHeroId }) => {
   const { heroId } = props;
-  if (heroId === 'kemor') return <KemorFigure aloft={props.aloft === true} move={props.action?.moveName} />;
+  if (heroId === 'kemor') return <KemorFigure move={props.action?.moveName} stance={props.kemorStance} sun={props.kemorSun} launching={props.action?.moveName === RUTHLESS_SUN && props.action.isCharging === true} />;
   if (heroId === 'colossus') return <ColossusFigure attacking={props.action?.style === 'melee'} charging={props.action?.colossusCharging === true} />;
   if (heroId === 'punchingDummy') return <PunchingDummyFigure />;
   if (heroId === 'archer' || heroId === 'lysa' || heroId === 'wingedArcher') {

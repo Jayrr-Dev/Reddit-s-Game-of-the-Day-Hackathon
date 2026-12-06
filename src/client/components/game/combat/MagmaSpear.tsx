@@ -1,10 +1,10 @@
 // MAGMA SPEAR
 // Wraith's Flamelance throws a jagged obsidian spear split by glowing magma cracks. A fire
 // tail streams behind it, a molten streak lingers on its path, every target it pierces
-// splashes magma, and the screen flashes on the first hit (the engine's damage frame).
+// erupts locally as the tip passes through, with no screen-wide flash.
 import { useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { playSound } from '../../../lib/gameAudio';
-import { MAGMA_SPEAR_FLIGHT_MS, type SpearPlan, type SpearPoint } from '../../../lib/magmaSpear';
+import { type SpearPlan, type SpearHit } from '../../../lib/magmaSpear';
 import './magma-spear.css';
 
 // --- TIMING ---
@@ -39,13 +39,15 @@ function SpearArt() {
 }
 
 // --- IMPACT ---
-/** A magma splash with obsidian shards where the spear passes through a target. */
-function MagmaImpact({ point, atMs }: { point: SpearPoint; atMs: number }) {
+/** A local explosion centered on the target on its own hit beat. */
+function MagmaImpact({ point, atMs, reduced }: SpearHit & { reduced: boolean }) {
   const style = { left: point.x, top: point.y, '--hit-ms': atMs + 'ms' } as CSSProperties;
   return (
-    <div className="magma-impact" style={style} aria-hidden="true">
+    <div className="magma-impact" style={style} data-reduced={reduced || undefined} aria-hidden="true">
+      <span className="magma-impact-ring" />
+      <span className="magma-impact-burst" />
       <span className="magma-impact-splash" />
-      {[-150, -110, -70, -30, 20, 60].map(angle => (
+      {!reduced && [-165, -121, -80, -36, -5, 39, 78, 124, 163].map(angle => (
         <span key={angle} className="magma-impact-shard" style={{ '--shard-angle': angle + 'deg' } as CSSProperties} />
       ))}
     </div>
@@ -58,9 +60,9 @@ const offsetOf = (plan: SpearPlan, ms: number) => Math.min(1, ms / Math.max(1, p
 
 /** Keyframes that walk the spear through its planned poses, each with its own easing (wind-up, throw, hit-stop, coast). */
 function flightKeyframes(plan: SpearPlan): Keyframe[] {
-  return plan.poses.map((pose, index) => ({
+  return plan.poses.map(pose => ({
     translate: `${pose.x}px ${pose.y}px`, rotate: pose.angleDeg + 'deg', offset: offsetOf(plan, pose.atMs),
-    easing: pose.easing, opacity: index === plan.poses.length - 1 ? 0 : 1,
+    easing: pose.easing,
   }));
 }
 
@@ -112,7 +114,7 @@ export function MagmaSpear({ plan, reduced, onDone }: { plan: SpearPlan; reduced
     return () => { crashes.forEach(window.clearTimeout); window.clearTimeout(finish); };
   }, [plan, onDone]);
   const style = {
-    '--first-hit-ms': (plan.hits[0]?.atMs ?? MAGMA_SPEAR_FLIGHT_MS) + 'ms',
+    '--spear-exit-ms': plan.durationMs + 'ms',
   } as CSSProperties;
   return (
     <>
@@ -124,8 +126,7 @@ export function MagmaSpear({ plan, reduced, onDone }: { plan: SpearPlan; reduced
           <SpearArt />
         </div>
       </div>
-      {plan.hits.map(hit => <MagmaImpact key={hit.atMs} {...hit} />)}
-      {!reduced && <div className="magma-flash" style={style} aria-hidden="true" />}
+      {plan.hits.map((hit, index) => <MagmaImpact key={index} {...hit} reduced={reduced} />)}
     </>
   );
 }

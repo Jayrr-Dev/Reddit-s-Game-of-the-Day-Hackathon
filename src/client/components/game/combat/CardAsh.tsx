@@ -15,7 +15,7 @@ import { createPortal } from 'react-dom';
 import type { CardId } from '../../../../shared/game/cards';
 import type { Imbue } from '../../../../shared/game/types';
 import type { CardBox } from '../../../hooks/useCardDrag';
-import { buildBurnField, type BurnField } from '../../../lib/paperBurn';
+import { buildBurnField, paintPaperBurnFrame, PAPER_EMBER_BAND, type BurnField } from '../../../lib/paperBurn';
 import { CardView } from '../CardView';
 import './card-ash.css';
 
@@ -30,9 +30,6 @@ const BURN_MS = 1500;
 const CUE_MS = 1900;
 /** Burn-field cells per card pixel (a coarse grid, smoothed by scaling). */
 const CELL_PX = 2;
-/** Band widths in burn time: the glowing ember line, then scorch beyond it. */
-const EMBER_BAND = 0.022;
-const SCORCH_BAND = 0.09;
 /** The threshold's final value: past the last cell plus the bands. */
 const BURN_END = 1.05;
 
@@ -40,36 +37,12 @@ const BURN_END = 1.05;
 /** Eases the burn: it catches slowly, then runs. */
 const burnLevel = (t: number): number => BURN_END * (t * t * (1.6 - 0.6 * t));
 
-/** Paints this frame's mask (unburned = opaque) and bands into the two grid canvases. */
-const paintFrame = (field: BurnField, level: number, mask: ImageData, bands: ImageData): void => {
-  const { times } = field;
-  for (let i = 0; i < times.length; i++) {
-    const d = times[i]! - level;
-    const p = i * 4;
-    mask.data[p + 3] = d < 0 ? 0 : 255;
-    if (d < 0 || d > SCORCH_BAND + 0.08) { bands.data[p + 3] = 0; continue; }
-    if (d < EMBER_BAND) {
-      // EMBER LINE: white-yellow at the cut, deepening to orange.
-      const k = d / EMBER_BAND;
-      bands.data[p] = 255; bands.data[p + 1] = 230 - 120 * k; bands.data[p + 2] = 140 - 130 * k; bands.data[p + 3] = 255;
-    } else if (d < SCORCH_BAND) {
-      // CHAR: black at the ember, browning toward the paper.
-      const k = (d - EMBER_BAND) / (SCORCH_BAND - EMBER_BAND);
-      bands.data[p] = 20 + 90 * k; bands.data[p + 1] = 10 + 50 * k; bands.data[p + 2] = 4 + 20 * k; bands.data[p + 3] = 245 - 70 * k;
-    } else {
-      // SCORCH: a faint brown stain ahead of the char.
-      const k = (d - SCORCH_BAND) / 0.08;
-      bands.data[p] = 110; bands.data[p + 1] = 62; bands.data[p + 2] = 24; bands.data[p + 3] = 150 * (1 - k);
-    }
-  }
-};
-
 /** A few new sparks at random cells on the ember line. */
 const spawnSparks = (field: BurnField, level: number, sparks: Spark[], scaleX: number, scaleY: number): void => {
   for (let tries = 0; tries < 60; tries++) {
     const i = Math.floor(Math.random() * field.times.length);
     const d = field.times[i]! - level;
-    if (d < 0 || d > EMBER_BAND) continue;
+    if (d < 0 || d > PAPER_EMBER_BAND) continue;
     const x = (i % field.width) * scaleX;
     const y = Math.floor(i / field.width) * scaleY;
     const roll = Math.random();
@@ -148,7 +121,7 @@ export function CardAsh({ cue, onEnd }: { cue: CardAshCue; onEnd: (id: number) =
       const level = burnLevel(t);
       const dt = now - last;
       last = now;
-      paintFrame(field, level, mask, bands);
+      paintPaperBurnFrame(field, level, mask, bands);
       maskCtx.putImageData(mask, 0, 0);
       bandsCtx.putImageData(bands, 0, 0);
       setMaskUrl(maskCanvas.toDataURL());

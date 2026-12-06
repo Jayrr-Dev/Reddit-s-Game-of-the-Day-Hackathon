@@ -137,6 +137,7 @@ export type CardTraits = {
   hpCost?: number;
   hpCostPercent?: number;
   castFatigue?: number;
+  releaseFatigue?: number;
   momentumBonus?: CardDef['momentumBonus'];
   repeatAfterPlay?: CardDef['repeatAfterPlay'];
   targets?: number;
@@ -185,7 +186,7 @@ const card = (
   cost: number,
   rarity: CardRarity,
   effects: CardEffect[],
-  { keywords = [], targets = 1, pool, element, elementOnHitAmount, edge, projectile, uses, fixedUses, costReductionPerKill, requiredKillsInOneHit, pierceCount, backlineOnly, targetsAloft, waitTurns, lastingTurns, lastingAfflictionDamagePercent, hpCost, hpCostPercent, castFatigue, momentumBonus, repeatAfterPlay, retired, trainingOnly, questOnly }: CardTraits = {}
+  { keywords = [], targets = 1, pool, element, elementOnHitAmount, edge, projectile, uses, fixedUses, costReductionPerKill, requiredKillsInOneHit, pierceCount, backlineOnly, targetsAloft, waitTurns, lastingTurns, lastingAfflictionDamagePercent, hpCost, hpCostPercent, castFatigue, releaseFatigue, momentumBonus, repeatAfterPlay, retired, trainingOnly, questOnly }: CardTraits = {}
 ): CardDef => ({
   name,
   type,
@@ -203,6 +204,7 @@ const card = (
   ...((hpCost || (!hpCostPercent && type === 'imbue' && rarity === 'epic' && !effects.some(effect => effect.kind === 'imbue' && effect.gift.kind === 'damageTrade'))) && { hpCost: hpCost ?? 2 }),
   ...(hpCostPercent && { hpCostPercent }),
   ...(castFatigue && { castFatigue }),
+  ...(releaseFatigue && { releaseFatigue }),
   ...(momentumBonus && { momentumBonus }),
   ...(repeatAfterPlay && { repeatAfterPlay }),
   ...(element ? { element } : {}),
@@ -235,6 +237,13 @@ export const CARDS = {
   sedgeSaint: card('Sedge Saint', 'utility', 2, 'epic', [{ kind: 'place', count: 1, object: 'sedgeSaint' }], { ...ONE_USE, questOnly: true }),
   brambleFamiliar: card('Bramble Familiar', 'utility', 3, 'legendary', [{ kind: 'place', count: 1, object: 'brambleFamiliar' }], { ...ONE_USE, uses: 3, questOnly: true }),
   lanternWhelp: card('Lantern Whelp', 'utility', 3, 'legendary', [{ kind: 'place', count: 1, object: 'lanternWhelp' }], { ...ONE_USE, questOnly: true }),
+  cinderDecree: card('Cinder Decree', 'magic', 4, 'epic', [
+    { kind: 'damage', amount: 32, hits: 1, target: 'all' },
+    { kind: 'burn', amount: 10, target: 'all' },
+  ], { element: 'fire', elementOnHitAmount: 0, questOnly: true, keywords: ['unique'] }),
+  corruptedSun: card('Corrupted Sun', 'magic', 4, 'legendary', [
+    { kind: 'burn', amount: 5, target: 'all' },
+  ], { element: 'fire', lastingTurns: 20, questOnly: true, keywords: ['unique'] }),
   colossus: card('Kuromori Colossus', 'utility', 3, 'legendary', [{ kind: 'place', count: 1, object: 'colossus' }], { ...ONE_USE, questOnly: true, keywords: ['exhaust', 'unique'] }),
   chapelSentinel: card('Chapel Sentinel', 'utility', 2, 'epic', [{ kind: 'place', count: 1, object: 'chapelSentinel' }], { ...ONE_USE, questOnly: true }),
   cinderHound: card('Cinder Hound', 'utility', 2, 'epic', [{ kind: 'place', count: 1, object: 'cinderHound' }], { ...ONE_USE, questOnly: true }),
@@ -508,7 +517,7 @@ export const CARDS = {
   ),
   // MAGIC SET IDENTITY: Channel spells fuel more spells (Dark Surge pays per active Channel).
   darkSurge: card('Dark Surge', 'magic', 1, 'common', [{ kind: 'energy', amount: 1, perActiveChannel: true }]),
-  crimsonExplosion: card('Crimson Explosion', 'magic', 5, 'legendary', [{ kind: 'burn', amount: 50, target: 'all' }], { ...FIRE, waitTurns: 5, castFatigue: 3 }),
+  crimsonExplosion: card('Crimson Explosion', 'magic', 5, 'legendary', [{ kind: 'burn', amount: 50, target: 'all' }], { ...FIRE, waitTurns: 5, releaseFatigue: 5 }),
   fallenDown: card('Fallen Down', 'magic', 5, 'epic', [{ kind: 'damage', amount: 60, hits: 1, target: 'one' }], { waitTurns: 5, castFatigue: 3 }),
   hexagonalMatrix: card('Hexagonal Matrix', 'magic', 3, 'epic', [{ kind: 'buff', buff: 'invincible', amount: 1, perActiveChannel: true }]),
   deadeye: card('Deadeye', 'buff', 1, 'common', [buff('hone', 3)], REMOVES),
@@ -677,7 +686,7 @@ export const CARDS = {
     {
       ...FIRE,
       waitTurns: 2,
-      lastingTurns: 2,
+      lastingTurns: 3,
     }
   ),
   vengeance: card('Brittle Vengeance', 'utility', 2, 'rare', [wrath(3)], ONE_USE),
