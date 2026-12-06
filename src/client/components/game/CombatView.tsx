@@ -26,7 +26,7 @@ import { startHexClimb } from '../../lib/hexClimb';
 import { equipmentHandOwner, equipmentHandUsesSpent } from '../../../shared/game/combat';
 import './combat/dueling-table.css';
 import { trainingTurnDamage } from '../../../shared/game/combatHistory';
-import { combatantBonuses, didTakeCriticalHit, invincibleImpactOf, isCloaked } from '../../../shared/game/combatant';
+import { armorOf, combatantBonuses, didTakeCriticalHit, invincibleImpactOf, isCloaked } from '../../../shared/game/combatant';
 import { createKemorSunAmbience, getVolume, impactGain, playAfflictionBurst, playArmorCling, playCardSound, playCombatImpact, playCurseEchoes, playFireCue, playLastingPulseSound, playSoulDrain, holdPanicAmbience, playKnockbackImpact, playSlothChargeRumble, playSwordSwing, playUnitDeath, playSound, subscribeVolume, usesShockCue } from '../../lib/gameAudio';
 import { useSpellAtmosphere } from '../../hooks/useSpellAtmosphere';
 import { useMapAudio, type createBattleMusicContinuity } from '../../lib/mapAudio';
@@ -651,7 +651,9 @@ export const CombatView = ({
     if (combat.player.statuses.rush > before.player.statuses.rush) playSound('rush', 1, .82);
     const enemyGains = enemyGainCues(before.heroes, combat.heroes);
     const stagArmoredUp = combat.heroes.some(unit => unit.heroId === 'winterfallStag' && before.heroes.some(old =>
-      old.uid === unit.uid && unit.statuses.armor > old.statuses.armor));
+      old.uid === unit.uid && (unit.statuses.armor > old.statuses.armor ||
+        ((heroTurn.acting.get(unit.uid)?.moveName === 'Lock the Plates' || heroTurn.acting.get(unit.uid)?.moveName === 'Iron Refit') &&
+          armorOf(unit) > armorOf(old)))));
     if (combat.player.guard > before.player.guard) playSound('guardSet', 1, .8);
     else if (enemyGains.guard && !stagArmoredUp) playSound('guardSet', 1, .75);
     if (stagArmoredUp) playSound('armorUp', .84, .99);
