@@ -7,6 +7,8 @@
 // ridge spills past it on every side (overflow visible) to meet the edges.
 // ===================================================================
 
+import type { CSSProperties } from 'react';
+import './titleCast.css';
 import { FIGURE_BOUNDS } from '../../../content/figureBounds';
 import { BODY_HEIGHT, BODY_WIDTH } from '../../../lib/heroFigure';
 import envyArt from '../../../assets/heroes/envy.webp';
@@ -137,6 +139,21 @@ const placeSide = (sins: readonly SinId[], direction: 1 | -1) => {
 /** Every Sin's place in the line-up: [x of the feet, sin]. */
 const LINEUP = [...placeSide(LINEUP_LEFT, -1), ...placeSide(LINEUP_RIGHT, 1)];
 
+// --- BREATHING ---
+/**
+ * Each Sin breathes at its own pace and phase so the line-up never moves in
+ * unison (in sync it reads as one mechanical bob). Bigger Sins breathe slower.
+ * The motion itself lives in titleCast.css; these only offset its timing.
+ */
+const SIN_BREATH: Record<SinId, CSSProperties> = {
+  sloth: { '--breath-speed': '6.4s', '--breath-delay': '-1.1s' },
+  pride: { '--breath-speed': '4.6s', '--breath-delay': '-3.2s' },
+  lust: { '--breath-speed': '4.1s', '--breath-delay': '-0.4s' },
+  greed: { '--breath-speed': '5.3s', '--breath-delay': '-2.5s' },
+  gluttony: { '--breath-speed': '4.9s', '--breath-delay': '-4.0s' },
+  envy: { '--breath-speed': '3.7s', '--breath-delay': '-1.8s' },
+} as Record<SinId, CSSProperties>;
+
 // --- SUBCOMPONENTS ---
 /**
  * One Sin as a flat silhouette: its combat sprite, placed in the figure box
@@ -153,18 +170,21 @@ const SinSilhouette = ({ x, sin }: { x: number; sin: SinId }) => {
   const feetY = ridgeY(x) + FEET_SINK + (EXTRA_SINK[sin] ?? 0);
   const scale = sinScale(sin);
   return (
-    <g
-      transform={`translate(${x} ${feetY}) scale(${scale}) translate(${-footX} ${-footY})`}
-    >
-      <image
-        href={art}
-        x={0}
-        y={inset / 2}
-        width={BODY_WIDTH[bounds.size]}
-        height={BODY_HEIGHT - inset}
-        preserveAspectRatio="xMidYMax meet"
-        filter={`url(#${SILHOUETTE_ID})`}
-      />
+    <g transform={`translate(${x} ${feetY}) scale(${scale})`}>
+      {/* Breathing pivots on the feet: this group's origin is the foot point. */}
+      <g className="title-sin-breath" style={SIN_BREATH[sin]}>
+        <g transform={`translate(${-footX} ${-footY})`}>
+          <image
+            href={art}
+            x={0}
+            y={inset / 2}
+            width={BODY_WIDTH[bounds.size]}
+            height={BODY_HEIGHT - inset}
+            preserveAspectRatio="xMidYMax meet"
+            filter={`url(#${SILHOUETTE_ID})`}
+          />
+        </g>
+      </g>
     </g>
   );
 };
