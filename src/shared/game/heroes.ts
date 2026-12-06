@@ -673,7 +673,7 @@ const BASE_HEROES = {
       { ...move(KEMOR_MOVES.land, { kind: 'advanceSelf', lines: 2 }, { ...strike(17), weapon: 'blunt' }), requiresAloft: true },
       { ...move(KEMOR_MOVES.palm, spell(8), burn(3)), element: 'fire' },
     ]),
-    trainingOnly: true, weapon: 'blunt',
+    passives: ['hellsDomain'], trainingOnly: true, weapon: 'blunt',
   },
   // TRAINING (NOT IN THE HORDE)
   punchingDummy: { ...hero('Punching Dummy', 'grunt', 1000, 34, 0, FRONT, [move('Tap', strike(1))]), trainingOnly: true, weapon: 'none' },

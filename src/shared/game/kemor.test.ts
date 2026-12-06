@@ -6,7 +6,7 @@ import { getHero, unitTypeOf } from './heroes.ts';
 import { canReach, legalTargets } from './battlefield.ts';
 import { moveFree } from './movement.ts';
 import { dispelBuffs, takeHit } from './combatant.ts';
-import { hasKemorReleasedSun, kemorIdleStance, KEMOR_DEMON_BARRIER, KEMOR_MOVES, KEMOR_NAME, KEMOR_ROTATION_LENGTH, KEMOR_TITLE, queuesEarlyRuthlessSun, RUTHLESS_SUN, ruthlessSunBurn, RUTHLESS_SUN_HOVER_EVASION } from './kemor.ts';
+import { HELLS_DOMAIN, hasKemorReleasedSun, kemorIdleStance, KEMOR_DEMON_BARRIER, KEMOR_MOVES, KEMOR_NAME, KEMOR_ROTATION_LENGTH, KEMOR_TITLE, queuesEarlyRuthlessSun, RUTHLESS_SUN, ruthlessSunBurn, RUTHLESS_SUN_HOVER_EVASION } from './kemor.ts';
 import { createSandboxWith, SANDBOX_SCENARIOS } from './sandbox.ts';
 
 const battle = () => {
@@ -39,7 +39,9 @@ void test('Kemor casts Demon Barrier while Aloft, then queues Ashfall', () => {
   assert.equal(kemor.statuses.invincible, 3);
   assert.ok(kemor.statuses.aloft > 0);
   assert.equal(plannedHeroMoves(kemor, next.heroes)[0]?.move.name, KEMOR_MOVES.land);
-  assert.equal(state.player.hp, next.player.hp);
+  const barrier = endTurnSteps({ ...state, heroes: [airborne] });
+  const at = barrier.findIndex(beat => beat.move?.name === KEMOR_DEMON_BARRIER);
+  assert.equal(barrier[at]?.state.player.hp, barrier[at - 1]?.state.player.hp);
 });
 
 void test('Dispel removes every Invincible stack as one buff', () => {
@@ -111,7 +113,6 @@ void test('Ruthless Sun starts at half HP, trades Aloft for Hover at range, and 
   assert.equal(canReach(base, 'melee'), false);
   let state = { ...setup, heroes: [{ ...base, hp: 90 }] as typeof setup.heroes };
   for (const stage of [1, 2, 3, 4, 5] as const) {
-    const hp = state.player.hp;
     const steps = endTurnSteps(state);
     const cast = steps.filter(step => step.move?.name === RUTHLESS_SUN);
     assert.equal(cast.length, 1);
@@ -125,7 +126,8 @@ void test('Ruthless Sun starts at half HP, trades Aloft for Hover at range, and 
     assert.equal(actor.statuses.aloft, 0);
     assert.equal(actor.statuses.invincible, stage === 5 ? 0 : 5 - stage);
     assert.equal(actor.moveIndex, original.moveIndex);
-    assert.equal(hp - state.player.hp, stage === 5 ? 2 * ruthlessSunBurn(3) : 0);
+    const at = steps.indexOf(cast[0]!);
+    assert.equal(steps[at - 1]!.state.player.hp - cast[0]!.state.player.hp, stage === 5 ? ruthlessSunBurn(3) : 0);
     if (stage <= 4) {
       if (stage === 1) {
         assert.notEqual(actor.row, 'front');
@@ -174,8 +176,9 @@ void test('Ruthless Sun releases at its current power at or below 20% HP', () =>
     assert.equal(casts.length, 1);
     assert.equal(casts[0]!.attackType, null);
     assert.deepEqual(casts[0]!.move?.effects.map(effect => effect.kind), ['ruthlessSun', 'burn']);
-    assert.equal(setup.player.hp - steps.at(-1)!.state.player.hp, 2 * burn);
-    assert.equal(casts[0]!.state.player.statuses.burn, burn);
+    const beforeCast = steps[steps.indexOf(casts[0]!) - 1]!.state.player;
+    assert.equal(beforeCast.hp - casts[0]!.state.player.hp, burn);
+    assert.equal(casts[0]!.state.player.statuses.burn - beforeCast.statuses.burn, burn);
     assert.equal(steps.at(-1)!.state.heroes[0]!.ruthlessSun, 3);
   }
 });
@@ -189,9 +192,10 @@ void test('Ashfall scales from the takeoff lane and shows the same damage in its
     const plan = plannedHeroMoves(boss, active.heroes)[0]?.move;
     assert.equal(plan?.name, KEMOR_MOVES.land);
     assert.equal(plan?.effects.find(effect => effect.kind === 'attack')?.amount, expected);
-    const landed = endTurnSteps(active).find(step => step.move?.name === KEMOR_MOVES.land && step.attackType === 'melee');
-    assert.ok(landed);
-    assert.equal(state.player.hp - landed.state.player.hp, expected);
+    const steps = endTurnSteps(active);
+    const at = steps.findIndex(step => step.move?.name === KEMOR_MOVES.land && step.attackType === 'melee');
+    assert.ok(at > 0);
+    assert.equal(steps[at - 1]!.state.player.hp - steps[at]!.state.player.hp, expected);
   }
 });
 
@@ -217,4 +221,18 @@ void test('crossing 20% HP queues Ruthless Sun until End Turn', () => {
   assert.equal(afterHit.player.hp, hand.player.hp);
   assert.equal(afterHit.player.statuses.burn, 0);
   assert.ok(endTurnSteps(afterHit).some(beat => beat.move?.name === RUTHLESS_SUN && beat.state.player.statuses.burn > 0));
+});
+
+void test("Hell's Domain applies Burn 1, 2, 3 and 4 once per enemy turn, even while Aloft", () => {
+  let state = battle();
+  for (const amount of [1, 2, 3, 4]) {
+    const beats = endTurnSteps(state);
+    const pulses = beats.filter(beat => beat.move?.name === HELLS_DOMAIN);
+    assert.equal(pulses.length, 1);
+    const pulse = pulses[0]!;
+    const before = beats[beats.indexOf(pulse) - 1]!.state;
+    assert.equal(pulse.state.player.statuses.burn - before.player.statuses.burn, amount);
+    assert.equal(pulse.state.heroes[0]!.hellsDomainBurn, amount);
+    state = beats.at(-1)!.state;
+  }
 });

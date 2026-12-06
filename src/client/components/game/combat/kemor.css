@@ -284,3 +284,14 @@
 
 /* Palm cels start lower in the atlas. Register the crown and soles to idle. */
 .kemor-figure__part[data-kemor-palm] { aspect-ratio:512 / 499; }
+
+
+/* Hell's Domain rolls heat across the ground without recoloring the sky. */
+.kemor-arena__domain-flare {
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 50% 20%, #ba270736, transparent 85%);
+  mix-blend-mode: screen;
+  animation: kemor-domain-flare .68s ease-out both;
+}
+@keyframes kemor-domain-flare { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .kemor-arena__domain-flare { animation: none; opacity: .18; } }

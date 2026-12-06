@@ -4,6 +4,7 @@ export const KEMOR_NAME = 'K̴̮̇emor̶';
 export const KEMOR_TITLE = 'Prince of the Corruption';
 export const KEMOR_INTRO_POSE = 'Point to the Eclipse';
 export const KEMOR_DEMON_BARRIER = 'Demon Barrier';
+export const HELLS_DOMAIN = "Hell's Domain";
 export const KEMOR_MOVES = {
   swipe: 'Raking Claw',
   kick: 'Hellstep',
