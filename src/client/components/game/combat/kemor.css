@@ -257,7 +257,15 @@
 .kemor-defeat__drop { position:absolute; inset:0; z-index:1; }
 .kemor-defeat[data-kemor-defeat="air"] .kemor-defeat__drop { --defeat-lift:-44%; animation:kemor-defeat-drop 245ms cubic-bezier(.55,.05,.92,.48) both; }
 .kemor-defeat[data-kemor-defeat="hover"] .kemor-defeat__drop { --defeat-lift:-13%; animation:kemor-defeat-drop 245ms cubic-bezier(.55,.05,.92,.48) both; }
-.kemor-defeat__cel { position:absolute; left:50%; bottom:-1%; height:100%; width:auto; aspect-ratio:1; translate:-50% 0; animation:kemor-defeat-exit 460ms calc(var(--defeat-rift-at) + 65ms) ease-in both; }
+.kemor-defeat__cel {
+  position:absolute; left:50%; bottom:-1%; height:100%; width:auto;
+  aspect-ratio:1; translate:-50% 0;
+  /* This pivot sits at the rift's midpoint, not at his feet. */
+  transform-box:border-box; transform-origin:50% 44%;
+  animation:
+    kemor-defeat-silhouette 500ms calc(var(--defeat-rift-at) - 400ms) ease-in both,
+    kemor-defeat-pull 490ms calc(var(--defeat-rift-at) + 135ms) cubic-bezier(.43,.05,.83,.7) both;
+}
 .kemor-defeat__rift, .kemor-defeat__impact { position:absolute; z-index:1; left:50%; translate:-50% 0; border-radius:50%; opacity:0; }
 .kemor-defeat__rift {
   z-index:0; bottom:4%; width:175%; height:102%;
@@ -287,6 +295,15 @@
 .kemor-defeat__impact { bottom:1%; width:140%; height:18%; background:radial-gradient(ellipse, #ffad5d2e 22%, #ffd08178 42%, transparent 63%); animation:kemor-defeat-impact 440ms 245ms ease-out both; }
 @keyframes kemor-defeat-drop { from { translate:0 var(--defeat-lift); } to { translate:0 0; } }
 @keyframes kemor-defeat-exit { 0%,22% { opacity:1; } 66%,100% { opacity:0; } }
+@keyframes kemor-defeat-silhouette {
+  from { filter:brightness(1); } to { filter:brightness(0); }
+}
+@keyframes kemor-defeat-pull {
+  0% { opacity:1; transform:scale(1); }
+  62% { opacity:1; transform:scale(.34,.44); }
+  85% { opacity:.75; transform:scale(.12,.18); }
+  100% { opacity:0; transform:scale(.025); }
+}
 @keyframes kemor-defeat-rift {
   0% { opacity:0; scale:.03 .69; }
   24% { opacity:.93; scale:1 1; }
@@ -304,7 +321,7 @@
   .kemor-sun-orb[data-size="3"] .kemor-sun-surface, [data-kemor-sun-rumble], .kemor-defeat[data-kemor-defeat] .kemor-defeat__drop { animation:none; }
   .kemor-defeat__rift-edge, .kemor-defeat__shock-ring, .kemor-defeat__sparks, .kemor-defeat__impact { display:none; }
   .kemor-defeat__rift { animation:kemor-defeat-exit 200ms both; }
-  .kemor-defeat__cel { animation:kemor-defeat-exit 200ms both; }
+  .kemor-defeat__cel { filter:brightness(0); animation:kemor-defeat-exit 200ms both; }
 }
 
 .kemor-ashfall-pressure { position:absolute; left:50%; bottom:0%; translate:-50% 35%; width:150%; height:20%; border-radius:50%; opacity:0;
@@ -344,18 +361,11 @@
   top:11%; height:63%; opacity:.40; background:#39232e;
   animation:kemor-storm-drift 47s linear -15s infinite reverse;
 }
-.kemor-storm svg { position:absolute; inset:0; width:100%; height:100%; opacity:.38; }
-.kemor-storm path {
-  fill:none; stroke:#ffc0c9; stroke-width:1.25; stroke-linejoin:round;
-  vector-effect:non-scaling-stroke; filter:drop-shadow(0 0 3px #ff2046);
-  animation:kemor-storm-current 6.5s ease-in-out infinite alternate;
-}
 @keyframes kemor-storm-drift { to { transform:translateX(-50%); } }
-@keyframes kemor-storm-current { from { opacity:.2; } to { opacity:.85; } }
 /* Avoid painting the whole screen red when Hell's Domain ticks. */
 [data-kemor-battle] .pov-burn__air { display:none; }
 [data-kemor-battle] .pov-burn__rim { opacity:.22; animation-duration:480ms; --burn-peak:.25; }
 [data-kemor-battle] .pov-burning__heat { opacity:.3; }
 @media (prefers-reduced-motion:reduce) {
-  .kemor-storm__cloud, .kemor-storm path { animation:none; }
+  .kemor-storm__cloud { animation:none; }
 }

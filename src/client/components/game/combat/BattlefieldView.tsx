@@ -268,9 +268,6 @@ export const BattlefieldView = memo(function BattlefieldView({
           </div>
           {kemorStorm && <div className="kemor-storm" aria-hidden="true">
             <i className="kemor-storm__cloud" /><i className="kemor-storm__cloud" />
-            <svg viewBox="0 0 1000 280" preserveAspectRatio="none">
-              <path d="M162 0l-24 30 27 14-47 37 11 13-47 35m83-85 28 6-11 23M835 0l-17 32 43 20-21 23 33 28-9 23m-3-74 34-9 14 23" />
-            </svg>
           </div>}
           {taxiarch?.taxiarch && <TaxiarchTactics unit={taxiarch} playerLine={taxiarchLine ?? Math.max(0, Math.min(2, -travelRows))} />}
           <div aria-hidden="true" data-cerviel-dark={cervielDark ? '' : undefined}
