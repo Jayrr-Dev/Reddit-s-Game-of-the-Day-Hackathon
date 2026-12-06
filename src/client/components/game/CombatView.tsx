@@ -186,8 +186,6 @@ export type CombatViewProps = {
   reinforcementWave?: boolean;
   respiteActive?: boolean;
   wavePending?: boolean;
-  /** The wave fell mid-turn: End Turn (and only End Turn) brings in the next one. */
-  waveAwaitsEndTurn?: boolean;
   character: CharacterState;
   onRespec?: (() => void) | undefined;
   /** Story runs only: Tomes of Regret left for an in-run respec. */
@@ -426,7 +424,6 @@ export const CombatView = ({
   reinforcementWave = false,
   respiteActive = false,
   wavePending = false,
-  waveAwaitsEndTurn = false,
   tutorialCue, levelGuide, onPileClosed, onCharacterOpened, onCharacterClosed, allowCombatAction,
 }: CombatViewProps) => {
   // While the heroes' turn plays out, draw its beats instead of the
@@ -1052,10 +1049,6 @@ export const CombatView = ({
       if (allowCombatAction && !allowCombatAction(action)) return;
       // AMBUSH: nothing but the heroes' opening strike (an end turn) until it has played.
       if (realCombat.ambushStrike && action.type !== 'endTurn') return;
-      if (waveAwaitsEndTurn && action.type === 'endTurn' && !isAnimating && !isShooting) {
-        playSound('turnEnd', 1, .77);
-        return onAction(action);
-      }
       if (fieldLocked && (action.type === 'playCard' || action.type === 'skipWait' || action.type === 'disarmTrap' || action.type === 'move' || action.type === 'endTurn')) return;
       if (action.type === 'skipWait') {
         if (isAnimating || isShooting) return;
@@ -1185,7 +1178,7 @@ export const CombatView = ({
       onAction(action);
     },
     [
-      allowCombatAction, fieldLocked, waveAwaitsEndTurn, playHeroTurn, isAnimating, isShooting,
+      allowCombatAction, fieldLocked, playHeroTurn, isAnimating, isShooting,
       playCardHits,
       onAction,
       realCombat,
