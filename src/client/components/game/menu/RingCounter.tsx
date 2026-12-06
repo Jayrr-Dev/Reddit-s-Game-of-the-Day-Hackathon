@@ -20,7 +20,7 @@ import { APPLE_QUEST_COUNT, REALM_APPLE_QUEST_COUNT, completeMetatronAppleQuest,
 import { MysteryChest, MysteryReveal } from './MysteryReveal';
 import { ShopJewelryArt } from './ShopJewelryArt';
 
-import { ShopCardBack } from './ShopCardBack';
+import { CardBack } from '../../ui/CardBack';
 
 export function RingCounter({ onSale, onReroll, onBuyingChange, onEntryQuest, onQuestComplete, onQuestTest, onQuestOffered }: { onSale: (purchase?: Pick<ShopOffer, 'slot' | 'rarity'>) => void; onReroll: (item: ShopApple) => void; onBuyingChange: (buying: boolean) => void; onEntryQuest: (status?: AppleQuestStatus) => void; onQuestComplete: (stage: AppleQuestStage) => void; onQuestTest: (stage?: AppleQuestStage) => void; onQuestOffered: (stage: AppleQuestStage) => void }) {
   const account = useAccountId();
@@ -297,7 +297,7 @@ export function RingCounter({ onSale, onReroll, onBuyingChange, onEntryQuest, on
                 <button type="button" className="ring-counter-disc" data-card={offer.slot === 'card' || undefined} aria-expanded={inspecting} aria-controls={inspecting ? detailsId : undefined} data-shop-inspect
                   aria-label={'Inspect ' + offer.name} onClick={() => { setNote(''); setSelected(previous => previous === offer.id ? undefined : offer.id); }}>
                   {free && <span className="pandora-free-ribbon" aria-hidden="true">Free</span>}
-                  {offer.slot === 'box' ? <MysteryChest /> : offer.slot === 'card' ? <ShopCardBack /> : offer.slot === 'world' ? <WorldItemArt item={getItem(offer.id)} className="shop-item-art" /> : <ShopJewelryArt offer={offer} />}
+                  {offer.slot === 'box' ? <MysteryChest /> : offer.slot === 'card' ? <CardBack className="shop-card-back" /> : offer.slot === 'world' ? <WorldItemArt item={getItem(offer.id)} className="shop-item-art" /> : <ShopJewelryArt offer={offer} />}
                 </button>
                 {inspecting && offer.slot === 'card' && <div className="shop-full-card fantasy-float" id={detailsId} data-shop-inspect>
                   <FantasyOrnament />

@@ -4,10 +4,12 @@
 // and more card edges peek out behind it as the pile grows, so you can
 // read how full it is at a glance. An empty pile keeps its solid face and shows zero.
 // Used for the draw pile (right), the discard and Remove piles (left). Tapping
-// it opens the pile to see its cards (PileDialog).
+// it opens the pile to see its cards (PileDialog). Every card is the
+// shared CardBack, dimmer for the discard and Remove piles.
 // ===================================================================
 
 import { PILE_ATTR } from '../../../hooks/useCardFlights';
+import { CardBack, type CardBackTone } from '../../ui/CardBack';
 import { Tooltip } from '../../ui/Tooltip';
 import type { PileId } from './PileDialog';
 
@@ -16,8 +18,8 @@ export type PileStackProps = {
   count: number;
   /** Tooltip and screen-reader name, e.g. "Cards left to draw". */
   label: string;
-  /** Tailwind background class for the cards. */
-  toneClass: string;
+  /** How lit the card backs are (live deck, spent discard, removed). */
+  tone: CardBackTone;
   /** Which way the back cards fan out, so the two piles mirror. */
   side: 'left' | 'right';
   /** Which pile this is (cards fly to and from it). */
@@ -43,7 +45,7 @@ const backCardsFor = (count: number): number =>
 export const PileStack = ({
   count,
   label,
-  toneClass,
+  tone,
   side,
   pile,
   onOpen,
@@ -66,17 +68,20 @@ export const PileStack = ({
             <span
               key={depth}
               aria-hidden="true"
-              className={`absolute inset-0 ${CARD_CLASS} ${toneClass} ring-1 ring-accent/40 brightness-75`}
+              className={`absolute inset-0 ${CARD_CLASS} brightness-75`}
               style={{
                 transform: `translate(${shiftX * depth}px, ${-LAYER_SHIFT_PX * depth}px)`,
               }}
-            />
+            >
+              <CardBack tone={tone} />
+            </span>
           );
         })}
         <span
-          className={`relative grid place-items-center font-display text-xs font-black ${CARD_CLASS} ${toneClass} text-ink border border-accent/70 shadow-sm`}
+          className={`relative grid place-items-center font-display text-xs font-black ${CARD_CLASS} text-ink shadow-sm`}
         >
-          <span className="num-center">{count}</span>
+          <CardBack tone={tone} className="absolute inset-0" />
+          <span className="num-center relative [text-shadow:0_0_3px_var(--color-surface-sunken),0_1px_2px_var(--color-surface-sunken)]">{count}</span>
         </span>
       </button>
     </Tooltip>

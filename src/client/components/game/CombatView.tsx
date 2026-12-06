@@ -360,7 +360,7 @@ const PlayerBar = ({
         <PileStack
           count={combat.discardPile.length}
           label="Cards in the discard pile"
-          toneClass="bg-surface-raised"
+          tone="discard"
           side="left"
           pile="discard"
           onOpen={() => onOpenPile('discard')}
@@ -368,7 +368,7 @@ const PlayerBar = ({
         <PileStack
           count={combat.removedPile.length}
           label="Cards removed from play this fight"
-          toneClass="bg-surface-sunken"
+          tone="removed"
           side="left"
           pile="removed"
           onOpen={() => onOpenPile('removed')}

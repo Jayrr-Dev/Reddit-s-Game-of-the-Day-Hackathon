@@ -7,6 +7,7 @@
 
 import type { CSSProperties } from 'react';
 import type { CardFlight } from '../../../hooks/useCardFlights';
+import { CardBack } from '../../ui/CardBack';
 
 // --- HELPERS ---
 /** Places a back on its start and hands CSS the trip (see card-flight). */
@@ -30,9 +31,11 @@ export const CardFlights = ({
     {flights.map((flight) => (
       <span
         key={flight.id}
-        className="absolute -ml-3 -mt-4 h-8 w-6 rounded-sm bg-deck opacity-0 ring-1 ring-accent/60 shadow-[0_2px_6px_rgb(0_0_0/0.5)] animate-card-flight"
+        className="absolute -ml-3 -mt-4 h-8 w-6 rounded-sm opacity-0 shadow-[0_2px_6px_rgb(0_0_0/0.5)] animate-card-flight"
         style={flightStyle(flight)}
-      />
+      >
+        <CardBack />
+      </span>
     ))}
   </div>
 );

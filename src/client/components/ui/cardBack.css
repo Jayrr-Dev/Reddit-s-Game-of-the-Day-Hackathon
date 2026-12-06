@@ -1,0 +1,44 @@
+/* CARD BACK (CardBack.tsx): one face-down card design for the whole game.
+   Colours come from the --color-card-back-* tokens in index.css. */
+.card-back {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.card-back-stop-core {
+  stop-color: var(--color-card-back-core);
+}
+.card-back-stop-edge {
+  stop-color: var(--color-card-back-edge);
+}
+.card-back-paper {
+  stroke: var(--color-accent);
+  stroke-width: 2;
+}
+.card-back-line {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+.card-back-horns {
+  stroke-width: 1.6;
+}
+.card-back-diamond {
+  fill: var(--color-card-back-edge);
+  stroke: var(--color-accent);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.card-back-gold {
+  fill: var(--color-accent);
+}
+
+/* TONES: the live deck burns bright; spent and removed cards go dim. */
+.card-back-discard {
+  filter: brightness(0.8) saturate(0.75);
+}
+.card-back-removed {
+  filter: brightness(0.55) saturate(0.3);
+}

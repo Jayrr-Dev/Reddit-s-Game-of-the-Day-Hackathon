@@ -200,6 +200,9 @@
   --color-card-buff: #b4581a;
   /* The deck and the End Turn button keep the old night blue. */
   --color-deck: #2c4675;
+  /* Card back (CardBack): a hellfire red glowing out of a near-black edge. */
+  --color-card-back-core: #7a1a2c;
+  --color-card-back-edge: #22070f;
   --color-card-curse: #5a2a86;
   /* Utility: a deep bottle green (consumables, like the Heal tone). */
   --color-card-utility: #2a7550;

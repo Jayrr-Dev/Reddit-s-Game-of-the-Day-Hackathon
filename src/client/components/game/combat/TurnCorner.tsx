@@ -25,7 +25,7 @@ export const TurnCorner = ({
     <PileStack
       count={drawCount}
       label="Cards left to draw"
-      toneClass="bg-deck"
+      tone="deck"
       side="right"
       pile="draw"
       onOpen={onOpenDraw}

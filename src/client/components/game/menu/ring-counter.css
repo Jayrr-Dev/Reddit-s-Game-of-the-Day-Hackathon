@@ -55,10 +55,7 @@
 .ring-counter-disc[data-card]:hover, .ring-counter-disc[data-card][aria-expanded='true'] {
   filter: drop-shadow(0 0 6px var(--item-rim));
 }
-.shop-card-back { width: 76%; height: 100%; max-height: 100%; filter: drop-shadow(0 2px 3px #100a16b0); }
-.shop-card-back-paper { fill: var(--color-surface-raised); stroke: var(--color-accent); stroke-width: 2; }
-.shop-card-back-ink { fill: none; stroke: var(--color-accent); stroke-width: 1.1; }
-.shop-card-back-seal { fill: var(--color-accent); }
+.card-back.shop-card-back { width: auto; height: 100%; max-height: 100%; aspect-ratio: 54 / 80; filter: drop-shadow(0 2px 3px #100a16b0); }
 .shop-full-card {
   position: absolute; z-index: 5; bottom: calc(100% + .5rem); left: 50%;
   transform: translateX(-50%); pointer-events: auto; padding: .16rem;
