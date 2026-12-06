@@ -62,12 +62,13 @@ import cityGateArt from '../../../assets/heroes/city-gate.webp';
 import cityBlockageArt from '../../../assets/heroes/city-blockage.webp';
 import cityWallArt from '../../../assets/heroes/city-wall.webp';
 import cityWallRuinArt from '../../../assets/heroes/city-wall-ruin.webp';
+import cityGateRuinArt from '../../../assets/heroes/city-gate-ruin.webp';
 import type {
   CreatureId,
   HeroAction,
   HeroMood,
 } from '../../../content/heroLooks';
-import type { HeroSize } from '../../../../shared/game/types';
+import type { HeroSize, ObstacleRuin } from '../../../../shared/game/types';
 import {
   ART_WIDTH,
   art,
@@ -689,6 +690,8 @@ const WALL_DRAW_SPAN = 11.15;
 /** Each obstacle's art, its width / height, and how many of its own cells wide it is drawn. */
 const OBSTACLE_ART = {
   gate: { href: cityGateArt, aspect: 420 / 390, span: 1.4 },
+  // A smashed Gate: pillars, splintered door stubs and fallen planks, on the Gate's scale.
+  gateRuin: { href: cityGateRuinArt, aspect: 420 / 390, span: 1.4 },
   blockage: { href: cityBlockageArt, aspect: 430 / 358, span: 1.4 },
   // The Wall fills the whole Frontline: its art runs the full width of the battlefield (Sam).
   wall: { href: cityWallArt, aspect: 5350 / 376, span: WALL_DRAW_SPAN },
@@ -704,12 +707,15 @@ const CityObstacle = ({ kind, size }: { kind: keyof typeof OBSTACLE_ART; size: H
   return <ProgressiveSvgImage href={href} x={(BODY_WIDTH[size] - width) / 2} y={BODY_HEIGHT - height} width={width} height={height} />;
 };
 
-/** A broken Wall's ruin: still scenery, drawn where the Wall stood. */
-export const WallRuinFigure = () => (
-  <svg viewBox={`0 0 ${BODY_WIDTH[3]} ${BODY_HEIGHT}`} className="h-full w-full overflow-visible" aria-hidden="true">
-    <CityObstacle kind="wallRuin" size={3} />
-  </svg>
-);
+/** A broken Wall's or Gate's ruin: still scenery, drawn where it stood. */
+export const RuinFigure = ({ of }: { of: ObstacleRuin['heroId'] }) => {
+  const size = of === 'wall' ? 3 : 1;
+  return (
+    <svg viewBox={`0 0 ${BODY_WIDTH[size]} ${BODY_HEIGHT}`} className="h-full w-full overflow-visible" aria-hidden="true">
+      <CityObstacle kind={of === 'wall' ? 'wallRuin' : 'gateRuin'} size={size} />
+    </svg>
+  );
+};
 
 /** The original Penitent concept art, positioned to show its halo and keep the robe above the shadow. */
 const LightLordMori = () => (

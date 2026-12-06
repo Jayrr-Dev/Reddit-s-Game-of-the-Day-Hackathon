@@ -741,6 +741,9 @@ export type UnitType = 'angel' | 'dragon' | 'beast' | 'human' | 'demiHuman' | 'd
  * The Horizon is where a new horde marches in from, and Out of Range.
  */
 export type HeroRow = 'front' | 'back' | 'horizon';
+
+/** Where a broken Wall or Gate fell: its ruin stays there as scenery until the villain Charges past. */
+export type ObstacleRuin = { heroId: 'wall' | 'gate'; row: HeroRow; col: number };
 /** How many columns a hero fills: grunts 1, elites 2, champions 3. */
 export type HeroSize = 1 | 1.5 | 2 | 3;
 export type HeroDef = {
@@ -1038,8 +1041,8 @@ export type CombatState = {
   turn: number;
   /** Heroes defeated so far in this fight. */
   slain: number;
-  /** A broken Wall's ruin still stands in the Frontline until the villain Charges past it (knockback never clears it). */
-  wallRuin?: boolean;
+  /** Broken Walls and Gates leave ruins where they stood until the villain Charges past them (knockback never clears them). */
+  ruins?: readonly ObstacleRuin[];
   killsThisTurn?: number;
   rng: RngState;
   /** Net rows the villain has travelled toward the enemy since combat began. */

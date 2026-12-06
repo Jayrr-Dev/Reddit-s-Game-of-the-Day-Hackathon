@@ -35,6 +35,7 @@ import type {
   HeroRow,
   HeroSize,
   HeroUnit,
+  ObstacleRuin,
 } from '../../../../shared/game/types';
 import {
   HERO_AFFLICTION_BOX_ATTR,
@@ -68,7 +69,7 @@ import { ScrambleScribble } from './ScrambleScribble';
 import { FrostTintFilter } from './FrostTintFilter';
 import { useReplayOnHit } from '../../../hooks/useReplayOnHit';
 import { HeroFigure } from './HeroFigure';
-import { WallRuinFigure } from './CreatureFigure';
+import { RuinFigure } from './CreatureFigure';
 import { createHeroUnit } from '../../../../shared/game/combat';
 import { hasGlacierClip } from './glacierClips';
 import { hasPaintedRegionalPose } from './PaintedRegionalPose';
@@ -490,23 +491,23 @@ const BossDeath = ({ unit, field, burnHitId, compactBurn }: DeathProps) => {
   );
 };
 
-/** Enlarge the foot-anchored figure within its lane, with extra legibility at distance. */
-// --- WALL RUIN ---
-/** A stand-in Wall in the Frontline, only used to place its ruin where the Wall stood. */
-const RUIN_SPOT: HeroUnit = { ...createHeroUnit('wall', -1, 1), row: 'front', col: 0 };
-
-/** The ruin a broken Wall leaves in the Frontline until the villain Charges past it. */
-export function WallRuinOnField({ field }: { field: readonly HeroUnit[] }) {
+// --- RUINS ---
+/** The ruin a broken Wall or Gate leaves where it stood until the villain Charges past it. */
+export function RuinOnField({ ruin, field }: { ruin: ObstacleRuin; field: readonly HeroUnit[] }) {
+  // A stand-in of the broken obstacle, only used to place the ruin in its old spot.
+  const spot: HeroUnit = { ...createHeroUnit(ruin.heroId, -1, 1), row: ruin.row, col: ruin.col };
   return (
-    <div className="pointer-events-none absolute" style={boxStyle(RUIN_SPOT, field)} aria-hidden="true" data-wall-ruin="">
+    <div className="pointer-events-none absolute" style={boxStyle(spot, field)} aria-hidden="true" data-ruin={ruin.heroId}>
       <div className="relative h-full w-full [container-type:size]">
-        <div className="absolute bottom-0 left-1/2 -translate-x-1/2" style={bodyStyleOf(RUIN_SPOT, 3)}>
-          <WallRuinFigure />
+        <div className="absolute bottom-0 left-1/2 -translate-x-1/2" style={bodyStyleOf(spot, ruin.heroId === 'wall' ? 3 : 1)}>
+          <RuinFigure of={ruin.heroId} />
         </div>
       </div>
     </div>
   );
 }
+
+/** Enlarge the foot-anchored figure within its lane, with extra legibility at distance. */
 
 const bodyStyleOf = (unit: HeroUnit, size: HeroSize): CSSProperties => {
   const rowScale = { front: 1.28, back: 1.45, horizon: 1.65 }[unit.row];

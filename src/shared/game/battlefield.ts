@@ -51,6 +51,7 @@ import type {
   HeroRow,
   HeroSize,
   HeroUnit,
+  ObstacleRuin,
 } from './types.ts';
 
 // --- TYPES ---
@@ -152,6 +153,10 @@ export const isPinned = (unit: { statuses?: Pick<HeroUnit['statuses'], 'pin'> })
 /** True for a city obstacle (Wall, Gate, Blockage): it never acts or moves. */
 export const isObstacle = (unit: Pick<HeroUnit, 'heroId'>): boolean =>
   getHero(unit.heroId).passives?.includes('obstacle') ?? false;
+
+/** The ruin a broken Wall or Gate leaves where it stood; other units leave none. */
+export const ruinOf = (unit: HeroUnit): ObstacleRuin[] =>
+  unit.heroId === 'wall' || unit.heroId === 'gate' ? [{ heroId: unit.heroId, row: unit.row, col: unit.col }] : [];
 
 /** True for an obstacle with Intercept (the Wall): Range shots at the units behind it hit it instead. */
 export const isInterceptor = (unit: Pick<HeroUnit, 'heroId'>): boolean =>
@@ -592,10 +597,11 @@ const nearestDepth = (heroes: readonly HeroUnit[]): number =>
  * grounded heroes, except Anchored ones. When only Anchored or Pinned
  * grounded heroes remain, they move too, so the villain can always
  * close in on the last one (a lone Ballista on Backline would otherwise
- * be out of Melee reach for good).
+ * be out of Melee reach for good). Walls, Gates and Blockages never
+ * move: they stay put when the villain Back Steps or is knocked back.
  */
 const fieldMovers = (heroes: readonly HeroUnit[]): HeroUnit[] => {
-  const grounded = heroes.filter(unit => !unit.isFieldObject && !isAloft(unit));
+  const grounded = heroes.filter(unit => !unit.isFieldObject && !isAloft(unit) && !isObstacle(unit));
   const unanchored = grounded.filter(unit => !isAnchored(unit) && !isPinned(unit));
   return unanchored.length > 0 ? unanchored : grounded;
 };

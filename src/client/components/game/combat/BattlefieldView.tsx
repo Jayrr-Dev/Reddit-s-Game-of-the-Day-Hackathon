@@ -15,7 +15,7 @@ import { bossIntroOf } from '../../../content/bossIntros';
 import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { activeRows, drawColumnOf, rowDepth, sizeOf } from '../../../../shared/game/battlefield';
 import { BATTLEFIELD_COLUMNS } from '../../../../shared/game/rules';
-import type { Combatant, HeroRow, HeroUnit } from '../../../../shared/game/types';
+import type { Combatant, HeroRow, HeroUnit, ObstacleRuin } from '../../../../shared/game/types';
 import { weatherOf } from '../../../content/fieldWeather';
 import { isBoss, type HeroAction } from '../../../content/heroLooks';
 import { FieldWeather } from './FieldWeather';
@@ -37,7 +37,7 @@ import { HERO_LAYOUT_ATTR, usePlateSpacing } from '../../../hooks/usePlateSpacin
 
 import { DENSE_FIRE_TARGETS } from '../../../lib/effectScale';
 import { useBarrelRelief } from '../../../hooks/useBarrelRelief';
-import { HeroOnField, WallRuinOnField } from './HeroOnField';
+import { HeroOnField, RuinOnField } from './HeroOnField';
 import { BattlefieldObjects, CryobombGround, TrapBurstLayer } from './BattlefieldObjects';
 import { fieldUnitAnchors, type FieldExplosion, type FieldHit, type FieldObject } from '../../../../shared/game/fieldObjects';
 import { RaptureWhiteout } from './MikhaelJudgment';
@@ -67,8 +67,8 @@ export type BattlefieldViewProps = {
   judgmentBeat?: number | undefined;
   judgmentClosing?: boolean;
   travelRows: number;
-  /** A broken Wall leaves its ruin in the Frontline until the villain Charges past it. */
-  wallRuin: boolean;
+  /** Broken Walls and Gates leave ruins where they stood until the villain Charges past them. */
+  ruins: readonly ObstacleRuin[];
   taxiarchLine?: number | undefined;
   focusUid: number | null;
   selectedUid: number | null;
@@ -175,7 +175,7 @@ export const BattlefieldView = memo(function BattlefieldView({
   judgmentBeat,
   judgmentClosing,
   travelRows,
-  wallRuin,
+  ruins,
   taxiarchLine,
   focusUid,
   selectedUid,
@@ -290,7 +290,7 @@ export const BattlefieldView = memo(function BattlefieldView({
         {spellAtmosphere?.map(layer => <SceneEmbers
           key={layer.element + ':' + (layer.burstId ?? 'channel')} battlefield={layer.strength}
           burst={layer.burstId !== undefined} element={layer.element} />)}
-        {wallRuin && <RowLayer row="front"><WallRuinOnField field={heroes} /></RowLayer>}
+        {ruins.map(ruin => <RowLayer key={`ruin:${ruin.heroId}:${ruin.row}:${ruin.col}`} row={ruin.row}><RuinOnField ruin={ruin} field={heroes} /></RowLayer>)}
         {[
           ...heroes.map(unit => ({ unit, isDying: false, beforeDeath: false })),
           ...hitPause.map(unit => ({ unit, isDying: false, beforeDeath: true })),

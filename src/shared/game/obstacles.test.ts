@@ -72,6 +72,14 @@ void test('obstacles crumble with the last defender and never count as kills', (
   assert.equal(broken.slain, state.slain);
 });
 
+void test('obstacles stay put when the villain Back Steps, even alone', () => {
+  const solo = startCombat({ hp: 500, maxHp: 500, deck: ['backhand'], heroIds: ['wall'], seed: 4, might: 1, formation: 'home' });
+  const wall = byId(solo, 'wall');
+  assert.deepEqual(byId(moveFree(solo, 'backStep'), 'wall'), wall);
+  const state = walledFight();
+  assert.deepEqual(byId(moveFree(state, 'backStep'), 'wall'), byId(state, 'wall'));
+});
+
 void test('a lone obstacle (solo training) stands until it is broken', () => {
   const solo = startCombat({ hp: 500, maxHp: 500, deck: ['backhand'], heroIds: ['gate'], seed: 4, might: 1, formation: 'home' });
   assert.equal(removeFallen(solo).heroes.length, 1);
@@ -79,17 +87,20 @@ void test('a lone obstacle (solo training) stands until it is broken', () => {
   assert.equal(removeFallen(chipped).heroes.length, 1);
 });
 
-void test('a broken Wall leaves a ruin until the villain Charges past it', () => {
+void test('a broken Wall or Gate leaves a ruin where it stood until the villain Charges past', () => {
+  const gated = gatedFight();
+  const gateBroken = removeFallen({ ...gated, heroes: gated.heroes.map(unit => unit.heroId === 'gate' ? { ...unit, hp: 0 } : unit) });
+  assert.deepEqual(gateBroken.ruins, [{ heroId: 'gate', row: 'front', col: 0 }]);
   const state = walledFight();
   const broken = removeFallen({ ...state, heroes: state.heroes.map(unit => unit.heroId === 'wall' ? { ...unit, hp: 0 } : unit) });
-  assert.equal(broken.wallRuin, true);
+  assert.deepEqual(broken.ruins, [{ heroId: 'wall', row: 'front', col: 0 }]);
   // Back Step (like knockback) leaves the ruin standing; only a Charge clears it.
-  assert.equal(moveFree(broken, 'backStep').wallRuin, true);
+  assert.equal(moveFree(broken, 'backStep').ruins?.length, 1);
   const charged = moveFree(broken, 'charge');
   assert.notDeepEqual(charged, broken);
-  assert.equal(charged.wallRuin, false);
+  assert.deepEqual(charged.ruins, []);
   const lastStand = removeFallen({ ...state, heroes: state.heroes.map(unit => unit.heroId === 'wall' ? unit : { ...unit, hp: 0 }) });
-  assert.equal(lastStand.wallRuin, undefined);
+  assert.equal(lastStand.ruins, undefined);
 });
 
 // --- REGION HP ---
