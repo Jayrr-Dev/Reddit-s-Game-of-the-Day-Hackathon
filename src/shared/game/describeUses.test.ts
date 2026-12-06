@@ -16,10 +16,10 @@ void test('every Use card puts its final-use behavior in the tooltip only', () =
 void test('Uses tooltip matches three-use Apples, three-use potions, and spent uses', () => {
   assert.ok(describeCard('goldenApple').some(line => /\bUses 3\/3/.test(line)));
   assert.equal(describeCardUse('goldenApple')?.label, 'Uses');
-  assert.match(describeCardUse('goldenApple')?.description ?? '', /destroys\*\* this copy for the run/);
+  assert.match(describeCardUse('goldenApple')?.description ?? '', /destroys\*\* this copy for the rest of the run/);
   assert.match(describeCardUse('goldenApple')?.description ?? '', /\*\*3\*\* plays left/);
   assert.ok(describeCard('healingPotion').some(line => line.includes('Uses 3/3')));
-  assert.match(describeCardUse('healingPotion')?.description ?? '', /destroys\*\* this copy for the run/);
+  assert.match(describeCardUse('healingPotion')?.description ?? '', /destroys\*\* this copy for the rest of the run/);
   assert.ok(describeCard('rushPotion').some(line => line.includes('Uses 3/3')));
   assert.match(describeCardUse('rushPotion')?.description ?? '', /\*\*3\*\* plays left/);
   assert.ok(describeCard('rushPotion', undefined, undefined, 1).some(line => line.includes('Uses 2/3')));
@@ -27,7 +27,8 @@ void test('Uses tooltip matches three-use Apples, three-use potions, and spent u
   assert.match(describeCardUse('rushPotion', 2)?.description ?? '', /\*\*1\*\* play left/);
   assert.equal(describeCardUse('arcaneBolt'), null);
   assert.match(describeCardUse('goldenApple')?.description ?? '', /this run/);
-  assert.match(describeCardUse('rushPotion')?.description ?? '', /this fight/);
+  assert.match(describeCardUse('rushPotion')?.description ?? '', /this run/, 'no live fighter: today\'s run-wide rule');
+  assert.match(describeCardUse('rushPotion', 0, createCombatant(50, 50))?.description ?? '', /this fight/, 'a pre-v91 fighter still resets each fight');
 });
 
 void test('Uses tooltip matches the bonus use from Overflow', () => {

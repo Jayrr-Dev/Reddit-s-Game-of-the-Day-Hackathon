@@ -22,7 +22,7 @@ const lastIndexOf = (run: RunState, card: CardId) => run.deck.lastIndexOf(card);
 
 // --- GATING ---
 void test('both Sin trades are Rare Global events issued from v90', () => {
-  assert.equal(LATEST_CONQUEST_VERSION, SIN_CARD_TRADES_CONQUEST_VERSION);
+  assert.ok(LATEST_CONQUEST_VERSION >= SIN_CARD_TRADES_CONQUEST_VERSION);
   for (const id of [GLUTTONY_FEAST_CURIO_ID, GREED_BUYOUT_CURIO_ID]) {
     const event = storyCurioFor(id)!;
     assert.equal(event.rarity, 'Rare');

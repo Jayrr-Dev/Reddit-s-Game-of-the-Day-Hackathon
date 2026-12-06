@@ -796,7 +796,7 @@ export const KEYWORD_INFO: Record<CardKeyword, StatusInfo> = {
   },
   exhaust: {
     label: 'Uses',
-    description: 'Limited plays per fight\nThe final use **destroys** this copy for the fight.'
+    description: 'Limited plays per run\nThe final use **destroys** this copy for the rest of the run.'
   },
   charge: {
     label: 'Charge',
@@ -1301,16 +1301,17 @@ const useCountLabel = (cardId: CardId, usesSpent: number, attacker?: Combatant):
 export const describeCardUse = (
   cardId: CardId,
   usesSpent = 0,
-  attacker?: Pick<Combatant, 'skillPicks' | 'legacyCombatSkills' | 'equipmentUsesCard' | 'legacyStoryPolish'>
+  attacker?: Pick<Combatant, 'skillPicks' | 'legacyCombatSkills' | 'equipmentUsesCard' | 'legacyStoryPolish' | 'runWideUses'>
 ): StatusInfo | null => {
   const uses = usesForCard(cardId, attacker);
   if (uses === null) return null;
   const left = remainingUses(uses, usesSpent);
-  const runLimited = hasRunUses(cardId, attacker?.legacyStoryPolish) || (attacker?.legacyCombatSkills && !getCard(cardId).fixedUses);
+  // No live combatant (deck views, card inspection) means today's rule: Uses last the whole run.
+  const runLimited = hasRunUses(cardId, attacker?.legacyStoryPolish, attacker ? attacker.runWideUses : true) || (attacker?.legacyCombatSkills && !getCard(cardId).fixedUses);
   return {
     label: useLabel(cardId, uses),
     description: runLimited
-      ? `**${left}** ${left === 1 ? 'play' : 'plays'} left this run\nThe final use **destroys** this copy for the run.`
+      ? `**${left}** ${left === 1 ? 'play' : 'plays'} left this run\nThe final use **destroys** this copy for the rest of the run.`
       : `**${left}** ${left === 1 ? 'play' : 'plays'} left this fight\nThe final use **destroys** this copy for the fight.`,
   };
 };

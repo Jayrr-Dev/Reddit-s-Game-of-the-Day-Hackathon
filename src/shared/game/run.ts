@@ -1,4 +1,4 @@
-import { FIRST_WAVE_HOME_CONQUEST_VERSION, REST_FINDS_CONQUEST_VERSION, STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION, WAVE_TURN_CONQUEST_VERSION } from './conquestAreas.ts';
+import { FIRST_WAVE_HOME_CONQUEST_VERSION, REST_FINDS_CONQUEST_VERSION, RUN_WIDE_USES_CONQUEST_VERSION, STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION, WAVE_TURN_CONQUEST_VERSION } from './conquestAreas.ts';
 import { consumeStoryCurioOpeningGuardRevive, storyCurioOpeningGuardReviveSource, finishStoryCurioFight, grantStoryCurioModifier, grantStoryCurioOpeningGuard, grantStoryCurioOpeningRush, snapshotStoryCurioFight, storyCurioModifierInRegion, storyCurioOpeningGuardAmount, type StoryCurioModifierDuration, type StoryCurioModifierStat, type StoryCurioTimedModifiers } from './storyCurioTimedModifiers.ts';
 import { MAX_STASH_CAPACITY } from './capacityUpgrades.ts';
 import { MIRROR_REBIRTH_POOL } from './storyCurioPriceOfGoingBack.ts';
@@ -208,6 +208,8 @@ export type RunState = {
   currentEndlessWaveTurns?: true;
   /** An older run opted into v84's first-wave rule mid-run (logged action, so replays match). */
   firstWaveHome?: true;
+  /** Adopted run-wide Uses mid-run (runs issued at v91+ have it by version). */
+  runWideUses?: true;
   currentEndlessAttackBleed?: true;
   currentEndlessFrostVulnerability?: true;
   currentEndlessFrostSummons?: true;
@@ -360,6 +362,7 @@ export type RunAction =
   | { type: 'respec'; target: RespecTarget }
   /** Older runs adopt the v84 first-wave rule from this point on. */
   | { type: 'firstWaveHome' }
+  | { type: 'runWideUses' }
   /** Lifts the run to the profile level (XP earned in other modes counts too). The server checks the totals. */
   | { type: 'syncLevel'; wins: number; xpStartWins: number; bonusXp: number }
   | { type: 'chooseRegion'; option: RegionChoice }
@@ -620,6 +623,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     boltReloads: !!state.currentEndlessBoltReload || (state.conquestVersion ?? 0) >= BOLT_RELOAD_CONQUEST_VERSION,
     legacyRangeRules: !state.currentEndlessRangeDamage && (state.conquestVersion ?? 0) < RANGE_DAMAGE_CONQUEST_VERSION,
     legacyStoryPolish: !state.currentEndlessStoryPolish && (state.conquestVersion ?? 0) < STORY_POLISH_CONQUEST_VERSION,
+    runWideUses: usesLastAllRun(state),
     ...(rushTurnsOpened !== undefined && { storyCurioRushTurnsOpened: rushTurnsOpened }),
     ...(orderForFight && { curioDrawOrder: orderForFight }),
     worldCursePreviousWave: previous,
@@ -712,6 +716,7 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
     boltReloads: (state.conquestVersion ?? 0) >= BOLT_RELOAD_CONQUEST_VERSION,
     legacyRangeRules: (state.conquestVersion ?? 0) < RANGE_DAMAGE_CONQUEST_VERSION,
     legacyStoryPolish: (state.conquestVersion ?? 0) < STORY_POLISH_CONQUEST_VERSION,
+    runWideUses: usesLastAllRun(state),
     legacyEnergyAccuracy: (state.conquestVersion ?? 0) < ENERGY_ACCURACY_CONQUEST_VERSION,
     legacyCombatSkills: (state.conquestVersion ?? 0) < 4,
     legacyInquisitor: (state.conquestVersion ?? 0) < INQUISITOR_KIT_CONQUEST_VERSION,
@@ -889,7 +894,7 @@ const settleCombat = (
     } : ambush.phase;
     return { ...state, area: ambush.area, phase, hp: combat.player.hp,
       ...(kemorWon && { kemorDefeated: true as const }),
-      stats, character: rewarded, deck: prizeCard ? [...deck, prizeCard] : deck, ...remapGiftedCopies(state, survivors), ...(deckImbues && { deckImbues }), usesSpent: combat.player.legacyCombatSkills ? combat.usesSpent : runUsesSpent(combat.usesSpent, combat.player.legacyStoryPolish) };
+      stats, character: rewarded, deck: prizeCard ? [...deck, prizeCard] : deck, ...remapGiftedCopies(state, survivors), ...(deckImbues && { deckImbues }), usesSpent: combat.player.legacyCombatSkills ? combat.usesSpent : runUsesSpent(combat.usesSpent, combat.player.legacyStoryPolish, combat.player.runWideUses) };
   }
   if (area?.branchCombat) {
     const { branchCombat, ...progress } = area;
@@ -897,7 +902,7 @@ const settleCombat = (
       battles: area.battles.slice(0, -1), branchWon: { battle: branchCombat.battle, room: branchCombat.room,
         ...(branchCombat.manualCurio && { visitManually: true as const }) } };
     const resumed = { ...state, area: restored, phase: branchCombat.camp, hp: combat.player.hp,
-      stats, character, deck, ...remapGiftedCopies(state, survivors), ...(deckImbues && { deckImbues }), usesSpent: combat.player.legacyCombatSkills ? combat.usesSpent : runUsesSpent(combat.usesSpent, combat.player.legacyStoryPolish) };
+      stats, character, deck, ...remapGiftedCopies(state, survivors), ...(deckImbues && { deckImbues }), usesSpent: combat.player.legacyCombatSkills ? combat.usesSpent : runUsesSpent(combat.usesSpent, combat.player.legacyStoryPolish, combat.player.runWideUses) };
     const { event: _previousEvent, ...map } = branchCombat.camp;
     const visit: TrialReturn['visit'] = branchCombat.manualCurio ? undefined : { type: 'areaCamp', choice: 'explore', room: branchCombat.room, ...(branchCombat.chooseReward && {chooseReward:true}),
       ...(branchCombat.eventLibrary && {eventLibrary:true}), ...(branchCombat.shopMap && {shopMap:true}), ...(branchCombat.worldStock && {worldStock:true}), ...(branchCombat.curatedEvents && {curatedEvents:true}), ...(branchCombat.currentShopStock && {currentShopStock:true}), ...(branchCombat.discountLimitedUses && {discountLimitedUses:true}) };
@@ -925,7 +930,7 @@ const settleCombat = (
   const aftermath = secretVictory && secretAftermath(secretIndex, (state.conquestVersion ?? 0) >= DAWNFIRE_PRIDE_CONQUEST_VERSION);
   if (area?.site.kind === 'secret' && battle?.finish !== 'secret-boss' && area.battle + 1 < area.battles.length) {
     return beginAreaBattle({ ...state, hp: combat.player.hp, deck: rewardedDeck, stats, ...remapGiftedCopies(state, survivors),
-      ...(deckImbues && { deckImbues }), usesSpent: combat.player.legacyCombatSkills ? combat.usesSpent : runUsesSpent(combat.usesSpent, combat.player.legacyStoryPolish),
+      ...(deckImbues && { deckImbues }), usesSpent: combat.player.legacyCombatSkills ? combat.usesSpent : runUsesSpent(combat.usesSpent, combat.player.legacyStoryPolish, combat.player.runWideUses),
     }, { ...area, battle: area.battle + 1, wave: 0, wavePending: false });
   }
   const rewardSeed = stopSeed(state.dailyKey, rewardKey, state.stop);
@@ -991,7 +996,7 @@ const settleCombat = (
     deck: bonusImbue ? [...rewardedDeck, bonusImbue] : rewardedDeck,
     ...remapGiftedCopies(state, survivors),
     ...(deckImbues && { deckImbues }),
-    usesSpent: combat.player.legacyCombatSkills ? combat.usesSpent : runUsesSpent(combat.usesSpent, combat.player.legacyStoryPolish),
+    usesSpent: combat.player.legacyCombatSkills ? combat.usesSpent : runUsesSpent(combat.usesSpent, combat.player.legacyStoryPolish, combat.player.runWideUses),
     stats,
     goldVictories: [...state.goldVictories, receipt],
     phase: isFinale && !bossCardRarity ? { kind: 'sealing', source: 'champion', ...(bossLoot && { bossLoot: bossLoot.id }) }
@@ -1112,7 +1117,7 @@ function acceptNextWave(state: RunState): RunState {
       ...(pendingWaitPlays && { phase: { ...phase, combat: { ...combat, pendingWaitPlays } } }),
       ...remapGiftedCopies(state, survivors),
       ...(copies && { deckImbues: remapImbues(copies.gifts, survivors) }),
-      usesSpent: runUsesSpent(combat.usesSpent, combat.player.legacyStoryPolish),
+      usesSpent: runUsesSpent(combat.usesSpent, combat.player.legacyStoryPolish, combat.player.runWideUses),
       stats: tallyFight(state.stats, combat, true, false, 1),
     }, { ...progress, wave: next });
   }
@@ -1286,7 +1291,7 @@ function restAfterBossApproach(state: RunState, area: AreaProgress, combat: Comb
   return openRestSite({ ...state, area: { ...progress, wave, separateBossWave: true, ...(combat.storyCurioRushTurnsOpened !== undefined && { storyCurioRushTurnsOpened: combat.storyCurioRushTurnsOpened }) }, hp: combat.player.hp, deck,
     ...remapGiftedCopies(state, survivors),
     ...(copies && { deckImbues: remapImbues(copies.gifts, survivors) }),
-    usesSpent: combat.player.legacyCombatSkills ? combat.usesSpent : runUsesSpent(combat.usesSpent, combat.player.legacyStoryPolish),
+    usesSpent: combat.player.legacyCombatSkills ? combat.usesSpent : runUsesSpent(combat.usesSpent, combat.player.legacyStoryPolish, combat.player.runWideUses),
     stats: tallyFight(state.stats, combat, true, false, wave),
   }, { kind: 'rest-site', style: 'campfire' });
 }
@@ -2789,6 +2794,7 @@ function settleEndTurn(state: RunState, phase: Extract<RunPhase, { kind: 'combat
 /** Applies one action. Actions that don't fit the current phase are ignored. */
 const reduceRunAction = (state: RunState, action: RunAction): RunState => {
   if (action.type === 'firstWaveHome') return adoptFirstWaveHome(state);
+  if (action.type === 'runWideUses') return usesLastAllRun(state) ? state : { ...state, runWideUses: true };
   const { phase } = state;
   if (phase.kind === 'conquered') return state;
   if (action.type === 'mindStoneChoice') return resolveMindStone(state, action.choice);
@@ -3034,6 +3040,10 @@ function adoptFirstWaveHome(state: RunState): RunState {
 export const startsFirstWaveHome = (state: Pick<RunState, 'conquestVersion' | 'firstWaveHome'>): boolean =>
   (state.conquestVersion ?? 0) >= FIRST_WAVE_HOME_CONQUEST_VERSION || state.firstWaveHome === true;
 
+/** True when Uses count across the whole run: issued at v91+, or adopted with the logged 'runWideUses' action. */
+export const usesLastAllRun = (state: Pick<RunState, 'conquestVersion' | 'runWideUses'>): boolean =>
+  (state.conquestVersion ?? 0) >= RUN_WIDE_USES_CONQUEST_VERSION || state.runWideUses === true;
+
 // --- REPLAY AND SCORE ---
 
 /** Rebuilds a run from its action log (how the server verifies scores). */
@@ -3102,6 +3112,7 @@ export const isRunAction = (value: unknown): value is RunAction => {
     case 'saveTraits': return true;
     case 'respec': return 'target' in value && (value.target === 'traits' || value.target === 'skills');
     case 'firstWaveHome': return Object.keys(value).length === 1;
+    case 'runWideUses': return Object.keys(value).length === 1;
     case 'syncLevel': return 'wins' in value && isIndex(value.wins) && 'xpStartWins' in value && isIndex(value.xpStartWins) &&
       'bonusXp' in value && Number.isSafeInteger(value.bonusXp);
     case 'chooseRegion':

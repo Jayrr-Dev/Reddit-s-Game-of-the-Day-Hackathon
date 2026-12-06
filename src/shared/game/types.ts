@@ -140,6 +140,8 @@ export type Combatant = {
   /** Existing run logs keep their original Energy cap and accuracy crit rolls. */
   legacyEnergyAccuracy?: true;
   /** Preserve legacy traps, potion exhaustion and Cyclone behavior for issued replays. */
+  /** Uses count across the whole run; the last use destroys the copy for the run (Sam, 2026-12-06). */
+  runWideUses?: true;
   legacyStoryPolish?: true;
   legacyRangeRules?: true;
   legacyBaseDraw?: true;
@@ -558,7 +560,7 @@ export type CardDef = {
   element?: MagicElement;
   /** A Melee card's edge (cosmetic: ribbon icon and hit effect). */
   edge?: MeleeEdge;
-  /** A card's own number of uses per fight (default EXHAUST_USES). */
+  /** A card's own number of uses per run (default EXHAUST_USES; see uses.ts). */
   uses?: number;
   /** The printed number cannot be raised by an extra-use skill. */
   fixedUses?: true;
@@ -1001,7 +1003,7 @@ export type CombatState = {
   removedPile: CardId[];
   /** Destroyed cards the run drops permanently after the fight. */
   exhausted: CardId[];
-  /** Uses spent on a card's current copy this fight (see uses.ts). */
+  /** Uses spent on a card's current copy, carried across the run under run-wide Uses (see uses.ts). */
   usesSpent: UsesSpent;
   /** What each card in hand is imbued with, slot for slot with `hand`. */
   handImbues: Imbue[][];

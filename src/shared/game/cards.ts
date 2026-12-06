@@ -145,7 +145,7 @@ export type CardTraits = {
   elementOnHitAmount?: number;
   /** A Melee card's edge: Sharp or Blunt (cosmetic). */
   edge?: MeleeEdge;
-  /** A card's own number of uses per fight (default EXHAUST_USES). */
+  /** A card's own number of uses per run (default EXHAUST_USES; see uses.ts). */
   uses?: number;
   fixedUses?: true;
   lastingAfflictionDamagePercent?: number;
@@ -155,7 +155,7 @@ export type CardTraits = {
   questOnly?: true;
 };
 const REMOVES: CardTraits = { keywords: ['remove'] };
-/** Limited uses per fight; the last play destroys the card for that battle. */
+/** Limited uses per run; the last play destroys the copy for the rest of the run. */
 const EXHAUSTS: CardTraits = { keywords: ['exhaust'] };
 const ONE_USE: CardTraits = { ...EXHAUSTS, uses: 1, fixedUses: true };
 const FIRE: CardTraits = { element: 'fire' };

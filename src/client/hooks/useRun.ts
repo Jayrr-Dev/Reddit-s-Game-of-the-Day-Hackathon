@@ -6,7 +6,7 @@ import { useCallback, useEffect, useReducer } from 'react';
 import { localBuild } from '../lib/playerBuild';
 import { starterDeck, validStarter } from '../../shared/game/starters';
 import type { PlayerBuild } from '../../shared/game/playerBuild';
-import { createRun, runReducer, startsFirstWaveHome, type RunAction } from '../../shared/game/run';
+import { createRun, runReducer, startsFirstWaveHome, usesLastAllRun, type RunAction } from '../../shared/game/run';
 import {
   restartLoggedRun,
   restoreLoggedRun,
@@ -66,6 +66,11 @@ export const useRun = (dailyKey: string, accountId?: string, localMaps = false) 
   useEffect(() => {
     if (needsFirstWaveHome) send({ type: 'act', action: { type: 'firstWaveHome' } });
   }, [needsFirstWaveHome]);
+  // RUN-WIDE USES (Sam, 2026-12-06): runs issued before v91 count Uses across the run from now on.
+  const needsRunWideUses = state.actions.length > 0 && !usesLastAllRun(state.run);
+  useEffect(() => {
+    if (needsRunWideUses) send({ type: 'act', action: { type: 'runWideUses' } });
+  }, [needsRunWideUses]);
   const act = useCallback(
     (action: RunAction) => send({ type: 'act', action: localMaps && action.type === 'chooseStop' ? { ...action, localBranches: true } : action }),
     [localMaps]

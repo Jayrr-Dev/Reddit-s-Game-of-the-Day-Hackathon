@@ -15,6 +15,9 @@ import {
 } from './run.ts';
 import { playBotRun } from './testBot.ts';
 import type { RunState } from './run.ts';
+import type { CardId } from './cards.ts';
+import { startCombat } from './combat.ts';
+import { describeCardUse } from './describe.ts';
 import type { CombatState } from './types.ts';
 
 const DAY = '2026-11-23';
@@ -161,6 +164,74 @@ void test('a limited-use card resets its uses for a fresh fight', () => {
   ).find(state => state.phase.kind === 'combat');
   assert.ok(next?.phase.kind === 'combat');
   assert.equal(next.phase.combat.usesSpent.rushPotion, undefined);
+});
+
+// --- RUN-WIDE USES (Sam, 2026-12-06): uses count across the whole run ---
+/** The same first fight under run-wide Uses: adopted with the logged action, as a live run would. */
+const runWideFight = (hand: CombatState['hand'], spent = 0): RunState => {
+  const adopted = runReducer(createRun(DAY), { type: 'runWideUses' });
+  const run = runReducer(adopted, { type: 'chooseStop', option: 0 });
+  if (run.phase.kind !== 'combat') throw new Error('no fight');
+  const { combat } = run.phase;
+  const [hero] = combat.heroes;
+  if (!hero) throw new Error('no hero');
+  const usesSpent = spent ? { rushPotion: spent } : {};
+  // Modern combat rules (this old route run would otherwise use the pre-v4 ones).
+  const { legacyCombatSkills: _legacy, ...player } = combat.player;
+  assert.equal(player.runWideUses, true, 'the adopted run hands the flag to its fight');
+  return { ...run, deck: [...run.deck, 'rushPotion'], usesSpent,
+    phase: { ...run.phase, combat: { ...combat, player, usesSpent, heroes: [{ ...hero, hp: 1, row: 'front' as const }], hand, energy: 5 } } };
+};
+
+/** The next fight after a win, skipping the card reward. */
+const nextFight = (won: RunState): RunState => {
+  const route = runReducer(won, { type: 'pickCard', offerIndex: null });
+  if (route.phase.kind !== 'route') throw new Error('no route');
+  const next = route.phase.options.map((_, option) => runReducer(route, { type: 'chooseStop', option }))
+    .find(state => state.phase.kind === 'combat');
+  if (!next) throw new Error('no next fight');
+  return next;
+};
+
+void test('run-wide Uses: a spent use carries into the next fight', () => {
+  const run = runWideFight(['rushPotion', 'backhand']);
+  const won = winWith(run, true);
+  assert.equal(won.phase.kind, 'reward');
+  assert.deepEqual(won.deck, run.deck, 'one use spent: still in the deck');
+  assert.equal(won.usesSpent.rushPotion, 1);
+  const next = nextFight(won);
+  assert.ok(next.phase.kind === 'combat');
+  assert.equal(next.phase.combat.usesSpent.rushPotion, 1, 'the next fight starts at 1/3 spent');
+});
+
+void test('run-wide Uses: the final use destroys the copy for the rest of the run', () => {
+  const run = runWideFight(['rushPotion', 'backhand'], 2);
+  const won = winWith(run, true);
+  assert.equal(won.phase.kind, 'reward');
+  assert.equal(won.deck.filter(id => id === 'rushPotion').length, run.deck.filter(id => id === 'rushPotion').length - 1);
+  assert.equal(won.usesSpent.rushPotion, undefined, 'the next copy starts fresh');
+  const next = nextFight(won);
+  assert.ok(next.phase.kind === 'combat');
+  assert.deepEqual(next.deck, won.deck, 'the destroyed copy stays gone');
+});
+
+void test('run-wide Uses: a fight starts with every spent use, not only consumables', () => {
+  const setup = { hp: 30, maxHp: 66, deck: ['rushPotion', 'purge'] as CardId[], heroIds: ['squire'] as const, seed: 3, might: 1, usesSpent: { rushPotion: 1, purge: 2 } };
+  assert.deepEqual(startCombat({ ...setup, runWideUses: true }).usesSpent, { rushPotion: 1, purge: 2 });
+  assert.deepEqual(startCombat(setup).usesSpent, {}, 'older runs keep per-fight uses');
+});
+
+void test('run-wide Uses: the tooltip says the run, not the fight', () => {
+  const text = describeCardUse('rushPotion', 1, { runWideUses: true })?.description ?? '';
+  assert.match(text, /left this run/);
+  assert.match(text, /for the rest of the run/);
+});
+
+void test('run-wide Uses: the opt-in action is valid and idempotent', () => {
+  assert.ok(isRunAction({ type: 'runWideUses' }));
+  assert.equal(isRunAction({ type: 'runWideUses', extra: 1 }), false);
+  const once = runReducer(createRun(DAY), { type: 'runWideUses' });
+  assert.equal(runReducer(once, { type: 'runWideUses' }), once);
 });
 
 void test('a card on its last use is removed for the fight but restored to the run deck', () => {
