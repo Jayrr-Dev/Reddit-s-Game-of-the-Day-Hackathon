@@ -78,6 +78,11 @@
   justify-self: end;
   font-size: clamp(9px, 1.4cqw, 12px);
 }
+/* Keep the center plaque clear of Kemor's raised sprite. */
+.table-field-frame:has(:is([data-kemor-air-lane], [data-kemor-hover])) [data-training-location] {
+  visibility: hidden;
+}
+
 .table-location {
   justify-self: center;
   max-width: min(45cqw, 360px);
