@@ -7,8 +7,8 @@ import { XP_PER_VICTORY } from './rules.ts';
 import { BATTLE_TRIAL_DROP_BONUS_PERCENT, BATTLE_TRIAL_EQUIPMENT_WEIGHT, type BattleTrial } from '../constants/battleTrials.ts';
 
 export type GoldEncounter = Extract<StopKind, 'horde' | 'elite' | 'champion'>;
-/** A Challenge, Gauntlet or Siege win and the lane it guarded (two lanes of one area are separate receipts). */
-export type TrialVictory = { kind: BattleTrial; lane: number };
+/** A side fight and the lane it guarded (two lanes of one area are separate receipts). */
+export type TrialVictory = { kind: BattleTrial | 'skirmish'; lane: number };
 export type GoldVictory = { stop: number; encounter: GoldEncounter; battle?: number; trial?: TrialVictory; waves?: number; pushes?: number; xp?: number; bossGoldPenalty?: number; artifactGoldPercent?: number; worldCurseGoldPercent?: number };
 
 export const GOLD_RANGES = {
@@ -91,8 +91,9 @@ export const battleReceiptId = (runId: string, stop: number, battle?: number, tr
 
 /** The drop weights, in tenths; a trial win raises Equipment's weight. */
 function dropWeights(trial?: TrialVictory) {
-  if (!trial) return { table: WEIGHT_TABLE, total: WEIGHT_TOTAL };
-  const table = WEIGHT_TABLE.map(entry => entry.item === BATTLE_JEWELRY ? { ...entry, tenths: BATTLE_TRIAL_EQUIPMENT_WEIGHT[trial.kind] * 10 } : entry);
+  if (!trial || trial.kind === 'skirmish') return { table: WEIGHT_TABLE, total: WEIGHT_TOTAL };
+  const trialKind = trial.kind;
+  const table = WEIGHT_TABLE.map(entry => entry.item === BATTLE_JEWELRY ? { ...entry, tenths: BATTLE_TRIAL_EQUIPMENT_WEIGHT[trialKind] * 10 } : entry);
   return { table, total: table.reduce((sum, { tenths }) => sum + tenths, 0) };
 }
 
@@ -110,7 +111,7 @@ export function itemAtVictory(runId: string, stop: number, encounter: GoldEncoun
   const key = battleReceiptId(runId, stop, battle, trial);
   const [roll] = nextInt(hashSeed(`villain-run:item-roll:${key}`), CHANCE_BASIS);
   // A trial adds flat points on top of the rising chance.
-  const chance = Math.min(100, battleDropChance(misses) + (trial ? BATTLE_TRIAL_DROP_BONUS_PERCENT[trial.kind] : 0));
+  const chance = Math.min(100, battleDropChance(misses) + (trial && trial.kind !== 'skirmish' ? BATTLE_TRIAL_DROP_BONUS_PERCENT[trial.kind] : 0));
   return roll < Math.round(chance * 100) ? pickDropItem(key, trial) : undefined;
 }
 

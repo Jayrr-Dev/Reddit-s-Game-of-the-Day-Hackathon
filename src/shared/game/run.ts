@@ -105,7 +105,7 @@ import type { CombatState, CopyImbues, MovementId, UsesSpent } from './types.ts'
 import { DISABLED_CARD_IDS } from './cardAvailability.ts';
 import { deckWithout, runUsesSpent } from './uses.ts';
 import { battleNeedsRest, bossRestOpensFirst, CAMPFIRE_ROOM, sharedRestBattle, restHealPercent, REST_AMBUSH_PERCENT, REST_ITEM_FIND_PERCENT, restStashDeckFloor, restStashCapacity, PILGRIM_HEARTH, REST_AMULET_FIND_PERCENT, type RestSiteStyle, type StashedCard } from './restSites.ts';
-import { buildBranchSkirmish } from './conquestAreas.ts';
+import { buildBranchSkirmish, SKIRMISH_SPOILS_CONQUEST_VERSION } from './conquestAreas.ts';
 import type { BattleTrial } from '../constants/battleTrials.ts';
 import { withUnitNicknames } from './unitNicknames.ts';
 import { HEAVEN_SERVICE_RELICS, STORY_CURIO_RELICS, type StoryCurioRelicId } from './storyCurioRelics.ts';
@@ -135,7 +135,7 @@ export type RunStats = {
 export type DraftPick = 0 | 1 | 2;
 /** A Mile Marker waiting for the player to pick one of its drafted event ids. */
 type CurioDraftScene = { room: number; options: readonly string[] };
-/** Where a Challenge, Gauntlet or Siege win goes after its card pick: back to the lane's stop. */
+/** Where a lane fight goes after its card pick: back to the lane's stop. */
 type TrialReturn = { camp: CampPhase; visit?: Extract<RunAction, { type: 'areaCamp' }> };
 type CampPhase = { kind: 'area-camp'; explored: number; event?: RoomEvent & { result?: string; cardOffer?: CardId }; visited?: readonly number[]; matchGirlScene?: { result?: string; card?: 'finalMatch' }; shinigamiScene?: 'offer' | 'stolen' | 'traded'; storyCurio?: StoryCurioScene; curioDraft?: CurioDraftScene };
 export type StoryCurioScene = { id: string; holyRelicReveal?: { choice: 0 | 1 | 2; hp: number; curse: WorldCurseId }; equipmentReveal?: { choice: 0 | 1 | 2; offers: readonly string[] }; chain?: StoryCurioChainRef; result?: { choice: 0 | 1 | 2; hp: number; gold: number; orderedCopies?: number; scornRanks?: number; maxHpGrowth?: number; riskNarration?: string; riskCardOffer?: CardId; offeringCards?: readonly CardId[]; equipment?: string; relic?: StoryCurioRelicId; goldWager?: { stake: number; gross: number }; openingRush?: { amount: number; turns: number }; openingGuard?: { amount: number; fights: number; revive?: true }; blessed?: true; lethalRevive?: true; worldItem?: CurioWorldItemGrant; timedModifier?: ResolvedTimedModifier; artifact?: StoryCurioArtifactId; card?: CardId; curse?: WorldCurseId } };
@@ -146,7 +146,7 @@ type RestPhase = { kind: 'rest-site'; style: RestSiteStyle; questApproach?: 'exp
 export type RunPhase =
   | { kind: 'route'; options: Stop[] }
   | { kind: 'combat'; stop: Stop; combat: CombatState }
-  | { kind: 'reward'; offers: CardId[]; goldEarned?: number; source?: 'horde' | 'elite' | 'champion'; rerolled?: boolean; rerollLimit?: number; rerollsUsed?: number; previousOffers?: CardId[]; leveledUp?: boolean; levelsGained?: number; bonusImbue?: CardId; foundCards?: CardId[]; secretAftermath?: string; bossLoot?: BossEquipmentId; bossCardRarity?: BossCardRarity; sealsKingdom?: true; trial?: BattleTrial; trialReturn?: TrialReturn }
+  | { kind: 'reward'; offers: CardId[]; goldEarned?: number; source?: 'horde' | 'elite' | 'champion'; rerolled?: boolean; rerollLimit?: number; rerollsUsed?: number; previousOffers?: CardId[]; leveledUp?: boolean; levelsGained?: number; bonusImbue?: CardId; foundCards?: CardId[]; secretAftermath?: string; bossLoot?: BossEquipmentId; bossCardRarity?: BossCardRarity; sealsKingdom?: true; trial?: BattleTrial; trialReturn?: TrialReturn; skirmishRoom?: number }
   | { kind: 'grave' }
   | { kind: 'sin-curio'; sin: SinCurioScene; offers: (SinCurioOffer | null)[]; explored: number; visited?: readonly number[];
       worldPurchase?: SinWorldItemId;
@@ -920,8 +920,9 @@ const settleCombat = (
     const { event: _previousEvent, ...map } = branchCombat.camp;
     const visit: TrialReturn['visit'] = branchCombat.manualCurio ? undefined : { type: 'areaCamp', choice: 'explore', room: branchCombat.room, ...(branchCombat.chooseReward && {chooseReward:true}),
       ...(branchCombat.eventLibrary && {eventLibrary:true}), ...(branchCombat.shopMap && {shopMap:true}), ...(branchCombat.worldStock && {worldStock:true}), ...(branchCombat.curatedEvents && {curatedEvents:true}), ...(branchCombat.currentShopStock && {currentShopStock:true}), ...(branchCombat.discountLimitedUses && {discountLimitedUses:true}) };
-    // BATTLE TRIALS: a Challenge, Gauntlet or Siege pays Gold and a card pick first, then returns to the lane's stop.
-    if (battle?.trial) return trialSpoils(resumed, battle.trial, branchCombat, { camp: visit ? branchCombat.camp : map, ...(visit && { visit }) },
+    // Side fights pay before opening the destination. Preserve already-issued runs' no-spoils Skirmish.
+    if (battle && (battle.trial || (state.conquestVersion ?? 0) >= SKIRMISH_SPOILS_CONQUEST_VERSION))
+      return laneSpoils(resumed, battle.trial, branchCombat, { camp: visit ? branchCombat.camp : map, ...(visit && { visit }) },
       { waves: battle.waves.length, campaignXp, levelsGained });
     if (!visit) return { ...resumed, phase: map };
     return visitAreaCamp(resumed, visit);
@@ -1031,19 +1032,19 @@ const settleCombat = (
 type TrialWin = { waves: number; campaignXp: number | undefined; levelsGained: number };
 
 /**
- * The reward screen after a Challenge, Gauntlet or Siege: Elite Gold (x2 for
+ * A plain Skirmish pays normal Gold and card odds. A trial pays Elite Gold (x2 for
  * a 10-wave Siege), a card pick at the trial's rarity odds, and a receipt
- * whose trial raises the battle-drop chance and Equipment's share.
+ * whose trial raises the battle-drop chance and Equipment's share. A Skirmish has a distinct lane receipt with normal drop odds.
  * `state` is already back on the area map; picking a card returns to the lane.
  */
-function trialSpoils(state: RunState, trial: BattleTrial, lane: { battle: number; room: number }, trialReturn: TrialReturn, win: TrialWin): RunState {
+function laneSpoils(state: RunState, trial: BattleTrial | undefined, lane: { battle: number; room: number }, trialReturn: TrialReturn, win: TrialWin): RunState {
   const region = regionIndexOf(state.stop);
   const classSpoils = (state.conquestVersion ?? 0) >= CLASS_SPOILS_CONQUEST_VERSION;
   const spoils = hellGiftRewardBonuses(state.artifacts, (state.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION);
   const curses = combineWorldCurseRules(state.pandoraEffect, state.matchGirlCurse, state.blackNoteCurse, ...(state.storyCurioCurses ?? []));
   const offerBonus = cardOfferBonus(state.character.equipment) + (spoils.cardChoices ?? 0) + (curses?.cardChoices ?? 0);
-  const rewardSeed = stopSeed(state.dailyKey, 'reward:trial:' + lane.battle + ':' + lane.room, state.stop);
-  const { offers, rareOffset } = rollStoryPreviewSpoils(rewardSeed, trial, region, {
+  const rewardSeed = stopSeed(state.dailyKey, 'reward:' + (trial ? 'trial:' : 'skirmish:') + lane.battle + ':' + lane.room, state.stop);
+  const { offers, rareOffset } = rollStoryPreviewSpoils(rewardSeed, trial ?? 'horde', region, {
     exclude: legacyUtilityExclusions(state), starter: classSpoils ? undefined : state.rewardStarter, classMatch: classSpoils ? state.rewardStarter : undefined,
     omitImbues: classSpoils, skillPicks: state.character.skillPicks, deck: runOwnedCards(state), specialImbues: !!state.deckImbues,
     ...(spoils.legendaryPoints && { legendaryPoints: spoils.legendaryPoints }),
@@ -1051,14 +1052,16 @@ function trialSpoils(state: RunState, trial: BattleTrial, lane: { battle: number
     regionalRarity: (state.conquestVersion ?? 0) >= REGIONAL_SPOILS_CONQUEST_VERSION, rareOffset: rareOffsetOf(state),
   });
   const worldCurseGoldPercent = combineWorldCurseRules(state.matchGirlCurse, state.blackNoteCurse, ...(state.storyCurioCurses ?? []))?.battleGoldPercent;
-  const receipt: GoldVictory = { stop: state.stop, encounter: 'elite', battle: lane.battle, trial: { kind: trial, lane: lane.room },
+  const receipt: GoldVictory = { stop: state.stop, encounter: trial ? 'elite' : 'horde', battle: lane.battle,
+    trial: { kind: trial ?? 'skirmish', lane: lane.room },
     ...(battleRewardMultiplier(win.waves) > 1 && { waves: win.waves }), ...(win.campaignXp !== undefined && { xp: win.campaignXp }),
     ...(spoils.battleGoldPercent && { artifactGoldPercent: spoils.battleGoldPercent }), ...(worldCurseGoldPercent && { worldCurseGoldPercent }) };
   const goldEarned = goldRewardFor(localRunGoldSeed(state), receipt.stop, receipt.encounter, state.pandoraEffect,
     receipt.battle, receipt.waves, undefined, undefined, receipt.artifactGoldPercent, receipt.worldCurseGoldPercent);
   const rerollLimit = classSpoils ? Math.max(0, 1 + equipmentValue(state.character.equipment, 'rewardRerolls')) : undefined;
   return { ...state, ...(rareOffset !== undefined && { rareOffset }), goldVictories: [...state.goldVictories, receipt],
-    phase: { kind: 'reward', offers, goldEarned, source: 'elite', trial, trialReturn, leveledUp: win.levelsGained > 0,
+    phase: { kind: 'reward', offers, goldEarned, source: receipt.encounter, trialReturn, leveledUp: win.levelsGained > 0,
+      ...(trial ? { trial } : { skirmishRoom: lane.room }),
       ...(win.levelsGained > 1 && { levelsGained: win.levelsGained }), ...(rerollLimit !== undefined && { rerollLimit }) } };
 }
 
@@ -1071,7 +1074,7 @@ const takeOffer = (
   offers: CardId[],
   offerIndex: number | null
 ): RunState => {
-  if (offerIndex !== null && offers[offerIndex] === undefined && state.phase.kind === 'reward' && state.phase.bossCardRarity) return state;
+  if (offerIndex !== null && offers[offerIndex] === undefined && state.phase.kind === 'reward' && (state.phase.bossCardRarity || state.phase.skirmishRoom !== undefined)) return state;
   const picked = offerIndex === null ? undefined : offers[offerIndex];
   const canAdd = picked !== undefined && !runOwnsUnique(state, state.deck, picked);
   const deck = canAdd ? [...state.deck, picked] : state.deck;
@@ -2972,7 +2975,9 @@ const reduceRunAction = (state: RunState, action: RunAction): RunState => {
       if (phase.kind !== 'reward' || !rewardRerollsLeft(phase)) return state;
       const battle = state.area?.battles[state.area.battle];
       const rerollsUsed = phase.rerollsUsed ?? 0;
-      const rerollKey = phase.trial && state.area ? 'reward-reroll:trial:' + state.area.battle + ':' + (phase.trialReturn?.visit?.room ?? '')
+      const rerollKey = phase.skirmishRoom !== undefined && state.area
+        ? 'reward-reroll:skirmish:' + state.area.battle + ':' + phase.skirmishRoom
+        : phase.trial && state.area ? 'reward-reroll:trial:' + state.area.battle + ':' + (phase.trialReturn?.visit?.room ?? '')
         : state.area ? 'reward-reroll:area:' + state.area.battle : 'reward-reroll';
       const rewardSeed = stopSeed(state.dailyKey, rerollsUsed ? rerollKey + ':' + rerollsUsed : rerollKey, state.stop);
       const excluded = [...(phase.previousOffers ?? []), ...phase.offers];
@@ -2982,7 +2987,7 @@ const reduceRunAction = (state: RunState, action: RunAction): RunState => {
       const classSpoils = (state.conquestVersion ?? 0) >= CLASS_SPOILS_CONQUEST_VERSION;
       const classMatch = classSpoils ? state.rewardStarter : undefined;
       const storySpoils = (state.conquestVersion ?? 0) >= 4 && battle?.finish !== 'endless-boss'
-        ? rollStoryPreviewSpoils(rewardSeed, phase.trial ?? previewRewardSource(source, battle), regionIndexOf(state.stop), {
+        ? rollStoryPreviewSpoils(rewardSeed, phase.trial ?? (phase.skirmishRoom !== undefined ? 'horde' : previewRewardSource(source, battle)), regionIndexOf(state.stop), {
             exclude: [...excluded, ...legacyUtilityExclusions(state)], starter: classSpoils ? undefined : state.rewardStarter, classMatch, omitImbues: classSpoils, skillPicks: state.character.skillPicks,
             deck: runOwnedCards(state), specialImbues: !!state.deckImbues, ...(spoils.legendaryPoints && { legendaryPoints: spoils.legendaryPoints }),
             offerCount: (!classSpoils && state.spoilsFive ? 5 : OFFER_SIZE) + offerBonus,
