@@ -33,7 +33,7 @@ function AttackPose({ clip }: { clip: PoseClip }) {
   }, [clip, columns, rows]);
   return (
     <div className="flex size-full items-end justify-center" style={{ containerType: 'size' }} aria-hidden="true">
-      <div ref={sprite} className="pointer-events-none shrink-0 select-none"
+      <div ref={sprite} data-roster-pose={clip.pose} className="pointer-events-none shrink-0 select-none"
         style={{
           aspectRatio: clip.width / clip.height,
           width: `min(${100 * (clip.span ?? 1)}cqw, ${100 * clip.width / clip.height}cqh)`,
