@@ -6,12 +6,16 @@
 }
 .winterfall-stag-cell {
   position: absolute;
-  bottom: -2.9%;
+  bottom: .5%;
   left: 50%;
-  height: 100%;
+  height: min(calc(100% * var(--winterfall-stag-scale, 1)), calc(100vw - 16px));
   aspect-ratio: 1;
-  transform: translateX(-50%);
+  transform: translate(-50%, 3.4%);
+  /* Offset the transparent rows below the painted soles. */
 }
+/* Visual size only. The boss keeps the same slot, targets and rules. */
+.dueling-table .winterfall-stag-stage { --winterfall-stag-scale: 1.5; }
+
 .winterfall-stag-idle, .winterfall-stag-atlas {
   display: block;
   width: 100%;

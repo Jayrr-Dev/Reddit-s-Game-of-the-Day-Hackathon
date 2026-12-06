@@ -93,3 +93,25 @@ void test('retreating after the windup evades the slam without the Stag substitu
   assert.equal(plannedHeroMove(evaded.next.heroes[0]!, evaded.next.heroes)?.move.name, STAG_REFIT);
 });
 
+
+void test('Antler Charge closes from midline and keeps its ground after shoving the player', () => {
+  const initial = start();
+  const state = { ...initial, heroes: initial.heroes.map(unit => ({ ...unit, row: 'back' as const })) };
+  const { action, next } = beat(state, STAG_ANTLER_CHARGE);
+  assert.equal(action.heroes[0]?.row, 'front');
+  assert.equal(next.heroes[0]?.row, 'front');
+  assert.equal(next.forcedMovement?.distance, 1);
+  assert.equal(next.travelRows, (state.travelRows ?? 0) - 1);
+  assert.ok(next.player.hp < state.player.hp);
+});
+
+void test('Antler Charge does not ignore a Pin inflicted by the player', () => {
+  const initial = start();
+  const state = { ...initial, heroes: initial.heroes.map(unit => ({ ...unit, row: 'back' as const,
+    statuses: { ...unit.statuses, pin: 2 },
+  })) };
+  const next = endTurn(state);
+  assert.equal(next.heroes[0]?.row, 'back');
+  assert.equal(next.player.hp, state.player.hp);
+  assert.equal(next.forcedMovement?.count, state.forcedMovement?.count);
+});

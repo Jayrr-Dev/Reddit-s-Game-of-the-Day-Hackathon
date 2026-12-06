@@ -4117,12 +4117,20 @@ const applyHeroEffect = (
 };
 
 /** Forced movement changes the shared relative formation and grants no movement buffs. */
-const forcePlayerMovement = (state: CombatState, pulling: boolean, lines: number, shatters = !pulling, ignoreEnemyHeavy = false): CombatState => {
+const forcePlayerMovement = (state: CombatState, pulling: boolean, lines: number, shatters = !pulling, ignoreEnemyHeavy = false, followThroughUid?: number): CombatState => {
   // PIN only stops the villain moving itself: enemies can still knock it around.
   const player = shatters ? shatterFrost(state.player, undefined, 0, lines) : state.player;
   // The displacement targets the player, not the allies they placed on the board.
-  const heroes = moveAroundFieldObjects(state, field => pulling ? stepForward(field, lines) : fallBack(field, lines, undefined, ignoreEnemyHeavy));
-  const distance = Math.max(0, ...heroes.map((unit, i) => Math.abs(rowDepth(unit.row) - rowDepth(state.heroes[i]!.row))));
+  const shifted = moveAroundFieldObjects(state, field => pulling ? stepForward(field, lines) : fallBack(field, lines, undefined, ignoreEnemyHeavy));
+  const distance = Math.max(0, ...shifted.map((unit, i) => Math.abs(rowDepth(unit.row) - rowDepth(state.heroes[i]!.row))));
+  // Keep the victim's full displacement, but let a charging attacker follow
+  // through rather than being carried backward by its own hit.
+  const charging = followThroughUid === undefined ? undefined : state.heroes.find(unit => unit.uid === followThroughUid);
+  const followed = shifted.find(unit => unit.uid === followThroughUid);
+  const returnLanes = charging && followed ? rowDepth(followed.row) - rowDepth(charging.row) : 0;
+  const heroes = followed && returnLanes > 0
+    ? moveAroundFieldObjects({ ...state, heroes: shifted }, field => advanceHeroBy(field, followed, returnLanes))
+    : shifted;
   return {
     ...state, heroes,
     player: distance > 0 ? hexBurst(player) : player,
@@ -4420,7 +4428,8 @@ const heroActs = (
     firedBolt ||= spendsBolt(freshActor, effect);
     // This shoves the player, so the Colossus's own Heavy cannot absorb its setup.
     const effectResult = effect.kind === 'knockBack' && (planned?.move.colossusCombo === 'setup' || actor.heroId === WINTERFALL_BOSS_ID)
-      ? forcePlayerMovement(current, false, effect.lines, true, true)
+      ? forcePlayerMovement(current, false, effect.lines, true, true,
+        actor.heroId === WINTERFALL_BOSS_ID && name === STAG_ANTLER_CHARGE ? uid : undefined)
       : applyHeroEffect(current, freshActor, effect, attackBlock, forecast, judgment || name === TAXIARCH_STORM ? recordAttack : undefined);
     const next = flushEquipmentDraw(effectResult);
     if (effect.kind === 'advanceSelf') afterAdvance?.(next);
