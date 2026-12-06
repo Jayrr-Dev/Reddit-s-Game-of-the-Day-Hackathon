@@ -217,12 +217,13 @@ void test('Bull Rush: each rank adds 5% to the Momentum bonus', () => {
   assert.equal(attackDamage(100, maxed, 'melee', true), 250);
 });
 
-void test('Light Feet: each rank adds 5% to the Reflex dodge', () => {
+void test('Light Feet: Reflex dodge comes only from its ranks, 5% each', () => {
   const rank = { branch: 0, tier: 1, slot: 1 };
-  assert.equal(reflexDodgeOf({}), 0.25);
+  assert.equal(reflexDodgeOf({}), 0);
+  assert.equal(reflexDodgeOf({ skillPicks: [rank] }), 0.05);
   assert.equal(
     reflexDodgeOf({ skillPicks: [rank, rank, rank, rank, rank] }),
-    0.5
+    0.25
   );
 });
 

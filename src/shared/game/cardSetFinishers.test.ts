@@ -1041,7 +1041,8 @@ void test('Nightshade Dance rolls each of nine strikes independently across all 
   assert.equal(capped.heroes.reduce((sum, h) => sum + front.hp - h.hp, 0), 9);
   assert.ok(capped.heroes.filter(h => h.hp === front.hp && h.statuses.poison === 0).length >= 2);
   assert.ok(capped.heroes.every(h => h.statuses.poison === (front.hp - h.hp) * 2));
-  const dodger = { ...back, statuses: { ...back.statuses, reflex: 1 } };
+  // Reflex dodges only with Light Feet ranks (5 ranks = 25%).
+  const dodger = { ...back, skillPicks: Array.from({ length: 5 }, () => ({ branch: 0, tier: 1, slot: 1 })), statuses: { ...back.statuses, reflex: 1 } };
   const againstDodge = Array.from({ length: 80 }, (_, i) => playCard({ ...ready, rng: i * 7919 + 1, heroes: [front, dodger] }, 0, -1));
   assert.ok(againstDodge.some(state => state.heroes.reduce((sum, h) => sum + 100 - h.hp, 0) < 9), 'the fixture includes a confirmed evade');
   for (const state of againstDodge) {

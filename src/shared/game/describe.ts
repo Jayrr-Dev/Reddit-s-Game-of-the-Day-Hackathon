@@ -13,7 +13,7 @@ import { FIELD_OBJECTS, placeEffectOf, type FieldObject, fieldObjectDamage, fiel
 // the UI can never disagree with the rules.
 // ===================================================================
 
-import { disruptBonusOf } from './skills.ts';
+import { disruptBonusOf, LIGHT_FEET_PER_RANK } from './skills.ts';
 import { taxiarchMagicFactor } from './mikhaelCampaign.ts';
 import { healingAmount } from './character.ts';
 import { combatRowOf, preferredRow, targetRuleOf, usesHybridFormation } from './battlefield.ts';
@@ -67,7 +67,6 @@ import {
   empowerPercent,
   DIVINE_INTERVENTION_TURNS,
   MALAISE_TURNS,
-  REFLEX_DODGE,
   CHANNEL_GROWTH_LABEL,
   WAIT_SKIP_ENERGY_PER_TURN,
 } from './rules.ts';
@@ -438,7 +437,7 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   },
   reflex: {
     label: 'Reflex',
-    description: `+${Math.round(REFLEX_DODGE * 100)}% dodge for one enemy turn. Does not stack with itself.`,
+    description: `From Light Feet: a Backstep gives +${Math.round(LIGHT_FEET_PER_RANK * 100)}% dodge per rank until your next turn. Does not stack with itself.`,
   },
   instinct: {
     label: 'Instinct',

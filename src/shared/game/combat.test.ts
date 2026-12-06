@@ -4152,6 +4152,25 @@ void test('Archmage and High Priestess Maren can each dispel one player buff on 
   }
 });
 
+/** LIGHT FEET: the skill circle that turns Backstep into a Reflex dodge. */
+const LIGHT_FEET = { branch: 0, tier: 1, slot: 1 };
+/** A unit with all 5 Light Feet ranks, so Reflex gives the full 25% dodge. */
+const withLightFeet = <T extends object>(unit: T): T => ({ ...unit, skillPicks: Array.from({ length: 5 }, () => LIGHT_FEET) });
+
+void test('Back Step grants Reflex only with Light Feet: 5% dodge per rank', () => {
+  const base = fightWith(['retreat']);
+  const lightFeet = (ranks: number) => ({ ...base, waveArrival: false,
+    player: { ...base.player, skillPicks: Array.from({ length: ranks }, () => LIGHT_FEET) } });
+  for (const ranks of [1, 3, 5]) {
+    const fight = lightFeet(ranks);
+    for (const moved of [move(fight, 'backStep'), moveFree(fight, 'backStep')]) {
+      assert.equal(moved.player.statuses.reflex, 1, `rank ${ranks}`);
+      assert.ok(Math.abs(dodgeChanceAgainst(moved.player) - ranks * .05) < 1e-9, `rank ${ranks}`);
+    }
+  }
+  assert.equal(move(lightFeet(2), 'charge').player.statuses.reflex, 0, 'Charge never grants Reflex');
+});
+
 void test('Back Step moves back without granting Reflex or touching Instinct', () => {
   const base = fightWith(['retreat']);
   const fight = { ...base, waveArrival: false, player: { ...base.player, instinctTurns: 1,
@@ -4165,7 +4184,7 @@ void test('Back Step moves back without granting Reflex or touching Instinct', (
     assert.equal(twice.heroes[0]!.row, 'horizon');
     assert.equal(moveFree(twice, 'backStep'), twice, 'a failed Back Step changes nothing');
   }
-  const unit = base.player;
+  const unit = withLightFeet(base.player);
   const reflex = addStatus(addStatus(unit, 'reflex', 1), 'reflex', 1);
   assert.equal(reflex.statuses.reflex, 1);
   assert.equal(dodgeChanceAgainst(reflex), .25);
@@ -4192,7 +4211,7 @@ void test('Attacks can miss, graze for half damage, or hit for full damage', () 
   const flying = griffonAloft();
   const counts = { miss: 0, graze: 0, full: 0 };
   for (let seed = 0; seed < 100; seed++) {
-    const player = { ...flying.player, statuses: { ...flying.player.statuses, instinct: 4, reflex: 1 } };
+    const player = withLightFeet({ ...flying.player, statuses: { ...flying.player.statuses, instinct: 4, reflex: 1 } });
     const after = endTurnSteps({ ...flying, rng: seed, player }).find(step => step.move?.name === 'Heavenly Dive')!.state.player;
     if (after.grazesTaken) {
       assert.equal(player.hp - after.hp, 17);
@@ -4210,7 +4229,7 @@ void test('enemy hit chance previews dodge, but Homing skips dodge', () => {
   assert.ok(actor);
   const distant = { ...actor, row: 'horizon' as const };
   const attack = { kind: 'attack', type: 'range', amount: 3, hits: 2 } as const;
-  const reflex = addStatus(fight.player, 'reflex', 1);
+  const reflex = addStatus(withLightFeet(fight.player), 'reflex', 1);
   assert.equal(heroAttackHitChance(distant, attack, fight.player), 1);
   assert.equal(heroAttackHitChance(distant, attack, reflex), .75);
   assert.equal(heroAttackHitChance(distant, { ...attack, isHoming: true }, reflex), 1);
@@ -4222,13 +4241,13 @@ void test('enemy Longrange from the Backline adds 50% Accuracy against dodge', (
   const actor = fight.heroes[0];
   assert.ok(actor);
   const attack = { kind: 'attack', type: 'range', amount: 3, hits: 1, longshot: true } as const;
-  const reflex = addStatus(fight.player, 'reflex', 1);
+  const reflex = addStatus(withLightFeet(fight.player), 'reflex', 1);
   assert.equal(heroAttackHitChance({ ...actor, row: 'horizon' }, attack, reflex), 1);
   assert.equal(heroAttackHitChance({ ...actor, row: 'back' }, attack, reflex), .75);
 });
 
 void test('bonus Accuracy directly subtracts dodge without a global 95 percent cap', () => {
-  const target = addStatus(createCombatant(100, 100), 'reflex', 1);
+  const target = addStatus(withLightFeet(createCombatant(100, 100)), 'reflex', 1);
   assert.equal(dodgeChanceAgainst(target, .10), .15);
   assert.equal(dodgeChanceAgainst(target, .25), 0);
   assert.equal(dodgeChanceAgainst(target, .50), 0);
@@ -4236,7 +4255,7 @@ void test('bonus Accuracy directly subtracts dodge without a global 95 percent c
   assert.equal(dodgeChanceAgainst(combined, 0), 1);
   assert.ok(Math.abs(dodgeChanceAgainst(combined, .30) - .90) < 1e-9);
   const state = fightWith(['arcaneBolt']);
-  const foe = { ...state.heroes[0]!, statuses: { ...state.heroes[0]!.statuses, reflex: 1 } };
+  const foe = withLightFeet({ ...state.heroes[0]!, statuses: { ...state.heroes[0]!.statuses, reflex: 1 } });
   assert.equal(aimHitChance(state, 0, foe), .75);
   assert.equal(aimHitChance({ ...state, player: addStatus(state.player, 'sharpshooter', 1) }, 0, foe), 1);
 });

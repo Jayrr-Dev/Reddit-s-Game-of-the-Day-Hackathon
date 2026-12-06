@@ -1,6 +1,6 @@
 // --- SKILL POINTS ---
 import type { CharacterState } from './character.ts';
-import { REFLEX_DODGE, ROW_LABEL } from './rules.ts';
+import { ROW_LABEL } from './rules.ts';
 import type { CardType, Combatant, MeleeEdge } from './types.ts';
 
 export const branchNames = [
@@ -71,7 +71,7 @@ export const SKILL_EFFECTS: Readonly<Record<string, SkillEffect>> = {
   },
   '0-1-1': {
     name: 'Light Feet',
-    description: '+5% Reflex dodge per rank (up to +25%)',
+    description: 'Adds Reflex: each Backstep gives +5% dodge per rank until your next turn (up to +25%)',
   },
   '0-2-0': {
     name: 'Tank',
@@ -242,15 +242,13 @@ export const momentumSkillBonusOf = (
   BULL_RUSH_PER_RANK;
 /** LIGHT FEET: Reflex dodge added per rank (Backstep line, first circle). */
 export const LIGHT_FEET_PER_RANK = 0.05;
-/** The dodge Reflex gives this unit: the base plus Light Feet's ranks. */
+/** Light Feet ranks bought (0 to 5): any rank makes Backstep grant Reflex. */
+export const lightFeetRanksOf = (picks: readonly SkillPick[] = []): number =>
+  picks.filter((p) => p.branch === 0 && p.tier === 1 && p.slot === 1).length;
+/** The dodge Reflex gives this unit: only Light Feet's ranks, 5% each. */
 export const reflexDodgeOf = (unit: {
   skillPicks?: readonly SkillPick[];
-}): number =>
-  REFLEX_DODGE +
-  (unit.skillPicks ?? []).filter(
-    (p) => p.branch === 0 && p.tier === 1 && p.slot === 1
-  ).length *
-    LIGHT_FEET_PER_RANK;
+}): number => lightFeetRanksOf(unit.skillPicks) * LIGHT_FEET_PER_RANK;
 /** Ranks bought in one circle (0 when not taken). */
 const ranksOf = (
   picks: readonly SkillPick[] = [],
@@ -331,8 +329,8 @@ export const legacyArcaneAccuracyOf = (picks?: readonly SkillPick[]): number =>
 export const heraldChannelTurnsOf = (picks?: readonly SkillPick[]): number =>
   hasSkill(picks, 2, 3, 0) ? 1 : 0;
 /**
- * True once the villain has Backstepped this turn: Reflex comes only
- * from a Backstep and clears when the villain's next turn starts.
+ * True once the villain has Backstepped this turn with Light Feet: Reflex
+ * comes only from that and clears when the villain's next turn starts.
  */
 const hasBackStepped = (unit: Combatant): boolean => unit.statuses.reflex > 0;
 /** VOLLEY (Arrows capstone): after a Backstep, every Range card hits once more. */

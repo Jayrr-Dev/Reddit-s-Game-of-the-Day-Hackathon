@@ -16,7 +16,7 @@
 import { equipmentValue } from './equipmentCatalog.ts';
 import { taxiarchPlayerLine } from './mikhaelCampaign.ts';
 import { appendCombatHistory, recordEffects } from './combatHistory.ts';
-import { chargeGuardOf, iFramesOf, movementDiscountOf } from './skills.ts';
+import { chargeGuardOf, iFramesOf, lightFeetRanksOf, movementDiscountOf } from './skills.ts';
 import { addGuard, thawAfterPlayerAction, revealActionCloak } from './combatant.ts';
 import { hasFrontlineTrap, isTrap, summonTravel, summonsFitFormation, moveAroundFieldObjects, nearestSummonDepth, shiftSummonsWithFormation } from './fieldObjects.ts';
 import { activeRows, aloftApproachOf, fallBack, isAloft, isDeep, rowDepth, stepForward } from './battlefield.ts';
@@ -46,7 +46,7 @@ export type MovementDef = {
   /** How the heroes' places change when the villain moves. */
   reshape: (heroes: HeroUnit[], extraRows?: number) => HeroUnit[];
   /**
-   * The bonus for a successful move. Momentum and Reflex do not stack.
+   * The bonus for a successful move. Backstep's Reflex comes from Light Feet (skillGrant).
    */
   grants?: { status: StatusId; amount: number };
 };
@@ -278,14 +278,21 @@ const skillGrant = (state: CombatState, moveId: MovementId): CombatState => {
   const guard =
     moveId === 'charge' ? chargeGuardOf(state.player.skillPicks, state.player.legacyCombatSkills ? 0 : state.player.maxHp) : 0;
   if (guard) return { ...state, player: addGuard(state.player, guard) };
-  const stacks = moveId === 'backStep' ? iFramesOf(state.player.skillPicks) : 0;
-  if (!stacks) return state;
+  if (moveId !== 'backStep') return state;
+  // BACKSTEP SKILLS: Invincibility Frames stack Invincible; Light Feet grants Reflex (dodge set by its ranks).
+  const stacks = iFramesOf(state.player.skillPicks);
+  const hasLightFeet = lightFeetRanksOf(state.player.skillPicks) > 0;
+  if (!stacks && !hasLightFeet) return state;
   const { statuses } = state.player;
   return {
     ...state,
     player: {
       ...state.player,
-      statuses: { ...statuses, invincible: statuses.invincible + stacks },
+      statuses: {
+        ...statuses,
+        invincible: statuses.invincible + stacks,
+        reflex: hasLightFeet ? 1 : statuses.reflex,
+      },
     },
   };
 };

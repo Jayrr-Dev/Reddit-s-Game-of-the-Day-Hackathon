@@ -316,8 +316,6 @@ export const DIVINE_PROTECTION_CUT = .95;
 export const STACKING_BUFF_TURNS = 2;
 /** Bonus affliction damage in percentage points, by Empower tier. */
 export const empowerPercent = (tier = 0): number => Math.min(TIERED_MAX_TIER, Math.max(0, tier)) * 10;
-/** Flat dodge bonus from a successful Back Step; does not stack with itself. */
-export const REFLEX_DODGE = 0.25;
 /** Malaise duration from natural Tier IV expiry, not the explicit Malaise N keyword. */
 export const MALAISE_TURNS = 1;
 /**
