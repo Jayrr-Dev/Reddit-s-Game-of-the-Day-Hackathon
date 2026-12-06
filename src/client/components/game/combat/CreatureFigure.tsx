@@ -682,21 +682,20 @@ const Ballista = () => {
 };
 
 // --- CITY OBSTACLES ---
-/** How many cells wide an obstacle is drawn: a touch wider than its cell, so rows of them read as a barrier. */
-const OBSTACLE_DRAW_SPAN = 1.4;
-/** Each obstacle's art and its width / height, to stand it on the ground. */
+/** Each obstacle's art, its width / height, and how many of its own cells wide it is drawn. */
 const OBSTACLE_ART = {
-  gate: { href: cityGateArt, aspect: 420 / 390 },
-  blockage: { href: cityBlockageArt, aspect: 430 / 358 },
-  wall: { href: cityWallArt, aspect: 430 / 334 },
+  gate: { href: cityGateArt, aspect: 420 / 390, span: 1.4 },
+  blockage: { href: cityBlockageArt, aspect: 430 / 358, span: 1.4 },
+  // The Wall fills the whole Frontline, so its art is drawn wide enough to cover all three lanes.
+  wall: { href: cityWallArt, aspect: 1150 / 376, span: 1.7 },
 } as const;
 
-/** A Wall, Gate or Blockage: its painted art, base on the ground, centred on its cell. */
-const CityObstacle = ({ kind }: { kind: keyof typeof OBSTACLE_ART }) => {
-  const { href, aspect } = OBSTACLE_ART[kind];
-  const width = BODY_WIDTH[1] * OBSTACLE_DRAW_SPAN;
+/** A Wall, Gate or Blockage: its painted art, base on the ground, centred on its cells. */
+const CityObstacle = ({ kind, size }: { kind: keyof typeof OBSTACLE_ART; size: HeroSize }) => {
+  const { href, aspect, span } = OBSTACLE_ART[kind];
+  const width = BODY_WIDTH[size] * span;
   const height = width / aspect;
-  return <ProgressiveSvgImage href={href} x={(BODY_WIDTH[1] - width) / 2} y={BODY_HEIGHT - height} width={width} height={height} />;
+  return <ProgressiveSvgImage href={href} x={(BODY_WIDTH[size] - width) / 2} y={BODY_HEIGHT - height} width={width} height={height} />;
 };
 
 /** The original Penitent concept art, positioned to show its halo and keep the robe above the shadow. */
@@ -756,9 +755,9 @@ const CREATURE_DRAWINGS: Record<
   angelArcher: AngelArcher,
   grandGriffon: GrandGriffon,
   ballista: Ballista,
-  gate: () => <CityObstacle kind="gate" />,
-  blockage: () => <CityObstacle kind="blockage" />,
-  wall: () => <CityObstacle kind="wall" />,
+  gate: ({ size }) => <CityObstacle kind="gate" size={size} />,
+  blockage: ({ size }) => <CityObstacle kind="blockage" size={size} />,
+  wall: ({ size }) => <CityObstacle kind="wall" size={size} />,
   ivoryWerewolf: IvoryWerewolf,
   wolfCentaur: WolfCentaur,
   angelMage: AngelMage,

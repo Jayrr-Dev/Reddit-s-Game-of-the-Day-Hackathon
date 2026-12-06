@@ -275,9 +275,11 @@ const BASE_HEROES = {
   // never act and only shelter the units behind them until they are broken.
   // Their maxHp here is the Gilded Lowlands value; obstacles.ts scales it
   // with each region's grunts.
-  gate: armored(hero('Gate', 'grunt', OBSTACLE_BASE_HP.gate, 30, 0, FRONT, [OBSTACLE_IDLE], ['obstacle', 'anchored']), 1),
+  // A Gate is one lane wide and lets the unit right behind it strike past it (Sam).
+  gate: armored(hero('Gate', 'grunt', OBSTACLE_BASE_HP.gate, 30, 0, FRONT, [OBSTACLE_IDLE], ['obstacle', 'passable', 'anchored']), 1),
   blockage: hero('Blockage', 'grunt', OBSTACLE_BASE_HP.blockage, 25, 0, FRONT, [OBSTACLE_IDLE], ['obstacle', 'anchored']),
-  wall: armored(hero('Wall', 'grunt', OBSTACLE_BASE_HP.wall, 220, 0, FRONT, [OBSTACLE_IDLE], ['obstacle', 'anchored']), 2),
+  // The Wall spans the whole Frontline (Sam) and Intercepts Range shots at the units behind it.
+  wall: armored(hero('Wall', 'grunt', OBSTACLE_BASE_HP.wall, 220, 0, { row: 'front', size: 3 }, [OBSTACLE_IDLE], ['obstacle', 'intercept', 'anchored']), 2),
 
   // NAMED OFFICERS (ALSO THE GUARDIANS OF LEGACY RUNS)
   holt: hero('Sergeant Holt', 'officer', 78, 20, 5, CHAMPION, [

@@ -549,6 +549,14 @@ export const PASSIVE_INFO: Record<PassiveId, StatusInfo> = {
     label: 'Obstacle',
     description: 'Never acts. **Melee** and **Range** cannot target the units behind it.',
   },
+  intercept: {
+    label: 'Intercept',
+    description: 'Takes the **Range** hits aimed at the units behind it. Does not stop Magic.',
+  },
+  passable: {
+    label: 'Gate',
+    description: 'The unit right behind it can **Melee** through it, as if it stood in the Frontline.',
+  },
 };
 
 // --- CARD TEXT ---

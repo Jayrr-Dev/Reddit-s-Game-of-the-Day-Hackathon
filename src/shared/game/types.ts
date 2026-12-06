@@ -115,8 +115,10 @@ export type Statuses = Record<StatusId, number>;
  * anchored   resists forced movement (the Ballista)
  * longRange  Longrange: shots from the Backline get +25% damage, +50% accuracy
  * obstacle   a Wall, Gate or Blockage: never acts, never moves, shelters the units behind it
+ * intercept  the Wall: takes the Range hits aimed at the units behind it
+ * passable   the Gate: the unit right behind it can Melee through it
  */
-export type PassiveId = 'vigor' | 'longRange' | 'anchored' | 'obstacle' | 'divineIntervention' | 'heavy' | 'heavy2' | 'adaptiveStoneskin' | 'hellsDomain';
+export type PassiveId = 'vigor' | 'longRange' | 'anchored' | 'obstacle' | 'intercept' | 'passable' | 'divineIntervention' | 'heavy' | 'heavy2' | 'adaptiveStoneskin' | 'hellsDomain';
 
 /** Anything with HP that fights: the villain or a hero. */
 export type RetaliateAffliction = 'burn' | 'bleed';

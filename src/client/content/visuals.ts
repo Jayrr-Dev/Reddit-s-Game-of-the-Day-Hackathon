@@ -129,6 +129,8 @@ export const PASSIVE_LOOK: Record<PassiveId, Look & { text: string }> = {
   longRange: { glyph: 'longrangeArrow', toneClass: 'text-range', text: '' },
   anchored: { glyph: 'anchor', toneClass: 'text-ink', text: '' },
   obstacle: { glyph: 'shield', toneClass: 'text-ink', text: '' },
+  intercept: { glyph: 'shield', toneClass: 'text-range', text: '' },
+  passable: { glyph: 'march', toneClass: 'text-ink', text: '' },
 };
 
 // --- HERO INTENTS ---
