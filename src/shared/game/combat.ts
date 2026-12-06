@@ -1,4 +1,4 @@
-import { approvedSignatureMove } from './existingSignatureCombos.ts';
+import { approvedSignatureMove, cannonBacklashDamage } from './existingSignatureCombos.ts';
 import { advanceStoryCurioMovementWindow, storyCurioModifierPercent, storyCurioOpeningRushAmount, type StoryCurioMovementWindow } from './storyCurioTimedModifiers.ts';
 import type { LegendaryGiftToll } from './hellArtifacts.ts';
 // ===================================================================
@@ -648,7 +648,7 @@ export function plannedHeroMove(unit: HeroUnit, heroes: readonly HeroUnit[], obj
       }
     }
   }
-  const signature = approvedSignatureMove(unit, context);
+  const signature = approvedSignatureMove(unit, heroes, context);
   if (signature) return { move: signature, index: unit.moveIndex - 1 };
   const scheduled = plannedHeroMoveInFormation(unit, heroes);
   // Repel spends the attack's scheduled turn. It never adds a second action
@@ -1207,6 +1207,19 @@ export const removeFallen = (state: CombatState): CombatState => {
   const fallen = departed.filter(unit => !unit.taxiarchStar && !getHero(unit.heroId).survivesDefeat);
   // A broken obstacle drops rubble, not a body: it never counts as a kill.
   const slainNow = fallen.filter(unit => !isObstacle(unit)).length;
+  // An adjacent Dwarf Cannon drops a last pulse of fantasy debris on defeat.
+  // This is not another enemy action and has no targeting, movement, or status riders.
+  for (const unit of fallen) {
+    const damage = cannonBacklashDamage(unit);
+    if (damage <= 0 || state.player.hp <= 0) continue;
+    const before = state.player;
+    const player = takeHit(before, damage, 'melee', false, 'blunt', unit);
+    state = { ...state, player, playHistory: appendCombatHistory(state.playHistory, {
+      heroId: unit.heroId, turn: state.turn, attackName: 'Powder Backlash', attackType: 'melee',
+      hpLost: before.hp - player.hp, guardLost: Math.max(0, before.guard - player.guard),
+      ...simulatedDamage(before, player),
+    }) };
+  }
   const killEnergy = state.player.worldCurse?.killEnergy;
   if (slainNow > 0 && killEnergy && !state.worldCurseFlags?.kill && state.player.hp > 0) {
     state = gainEnergy({ ...state, worldCurseFlags: { ...state.worldCurseFlags, kill: true } }, killEnergy, combatantBonuses(state.player).maxEnergy);

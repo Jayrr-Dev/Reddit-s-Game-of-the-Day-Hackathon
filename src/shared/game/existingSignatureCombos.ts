@@ -37,7 +37,10 @@ const COMBOS: Readonly<Record<string, Combo>> = {
 };
 
 /** Single scripted opener: neither step consumes or replaces a normal rotation slot. */
-export function approvedSignatureMove(actor: HeroUnit, context?: { travelRows?: number; turn: number }) {
+export const cannonBacklashDamage = (actor: HeroUnit) =>
+  actor.approvedSignatureCombos && actor.heroId === 'dwarfCannon' && actor.row === 'front' ? 6 : 0;
+
+export function approvedSignatureMove(actor: HeroUnit, heroes: readonly HeroUnit[], context?: { travelRows?: number; turn: number }) {
   if (!actor.approvedSignatureCombos || actor.signatureCombo?.spent) return;
   const combo = COMBOS[actor.heroId];
   if (!combo) return;
@@ -49,8 +52,19 @@ export function approvedSignatureMove(actor: HeroUnit, context?: { travelRows?: 
   const expired = context && context.turn !== ready.readyTurn;
   const avoided = !!(context && combo.lane && (context.travelRows ?? 0) !== ready.lane);
   const outOfReach = combo.melee && actor.row !== 'front';
-  return {
-    ...combo.payoff, signatureCombo: 'payoff' as const,
-    ...(expired || avoided || outOfReach ? { effects: [] } : {}),
-  };
+  const wolves = actor.heroId === 'wolfCentaur' ? heroes.filter(unit =>
+    unit.uid !== actor.uid && unit.hp > 0 && !unit.inReserve && unit.row === 'front' &&
+    (unit.heroId === 'ivoryWerewolf' || unit.heroId === 'wolfCentaur')).length : 0;
+  const effects = expired || avoided || outOfReach ? [] : actor.heroId === 'wolfCentaur'
+    ? [attack('melee', 10, 1 + Math.min(2, wolves))]
+    : combo.payoff.effects;
+  return { ...combo.payoff, signatureCombo: 'payoff' as const, effects };
+}
+
+export function documentedSignatureMoves(actor: HeroUnit): HeroMove[] {
+  const combo = COMBOS[actor.heroId];
+  return !combo ? [] : [
+    { ...combo.setup, signatureCombo: 'setup' },
+    { ...combo.payoff, signatureCombo: 'payoff' },
+  ];
 }

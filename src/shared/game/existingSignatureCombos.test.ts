@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { endTurn, endTurnSteps, plannedHeroMove, startCombat } from './combat.ts';
+import { endTurn, endTurnSteps, plannedHeroMove, removeFallen, startCombat } from './combat.ts';
 import { describeHeroIntent } from './describe.ts';
 import { getHero, type HeroId } from './heroes.ts';
 import type { CombatState, HeroRow } from './types.ts';
@@ -91,4 +91,33 @@ void test('Ballista winds up, fires a pin without shove, and retains Siege Bolt 
 void test('new combos never enter older signed combat settings', () => {
   const old = fight(['holt'], ['front'], false);
   assert.equal(plannedHeroMove(old.heroes[0]!, old.heroes)?.move.name, 'Rally');
+});
+
+void test('adjacent wolves strengthen Pack Ambush and reservists do not join', () => {
+  const ready = endTurn(fight(['wolfCentaur', 'ivoryWerewolf'], ['front', 'front']));
+  const wolf = ready.heroes.find(unit => unit.heroId === 'wolfCentaur')!;
+  const attackOf = (state: CombatState) => plannedHeroMove(wolf, state.heroes, state.fieldObjects, state)?.move.effects.find(effect => effect.kind === 'attack');
+  assert.equal(attackOf(ready)?.hits, 2);
+  const retired = { ...ready, heroes: ready.heroes.map(unit => unit.heroId === 'ivoryWerewolf' ? { ...unit, inReserve: true as const } : unit) };
+  assert.equal(attackOf(retired)?.hits, 1);
+});
+
+void test('Dwarf Cannon Powder Backlash warns in intent, is adjacent only, triggers once, and respects Guard', () => {
+  const adjacent = fight(['dwarfCannon']);
+  assert.match(intent(adjacent).intents.find(intent => intent.kind === 'hold')!.label, /powder backlash/i);
+  const destroyed = (state: CombatState) => removeFallen({ ...state, heroes: state.heroes.map(unit => ({ ...unit, hp: 0 })) });
+  const after = destroyed(adjacent);
+  assert.equal(after.player.hp, adjacent.player.hp - 6);
+  assert.ok(after.playHistory?.some(entry => 'attackName' in entry && entry.attackName === 'Powder Backlash'));
+  assert.equal(removeFallen(after).player.hp, after.player.hp);
+  const guarded = destroyed({ ...adjacent, player: { ...adjacent.player, guard: 20 } });
+  assert.equal(guarded.player.hp, adjacent.player.hp);
+  assert.ok(guarded.player.guard < 20);
+  const shielded = destroyed({ ...adjacent, player: { ...adjacent.player, statuses: { ...adjacent.player.statuses, invincible: 1 } } });
+  assert.equal(shielded.player.hp, adjacent.player.hp);
+  assert.equal(shielded.player.statuses.invincible, 0);
+  const ranged = fight(['dwarfCannon'], ['back']);
+  assert.equal(destroyed(ranged).player.hp, ranged.player.hp);
+  const older = fight(['dwarfCannon'], ['front'], false);
+  assert.equal(destroyed(older).player.hp, older.player.hp);
 });

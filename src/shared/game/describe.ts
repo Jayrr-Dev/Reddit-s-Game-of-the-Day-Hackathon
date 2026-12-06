@@ -1,4 +1,5 @@
 import { approvedRosterWindup, isApprovedRosterReload } from './approvedRoster.ts';
+import { documentedSignatureMoves } from './existingSignatureCombos.ts';
 import { HELLS_DOMAIN, HELLS_DOMAIN_START_BURN, RUTHLESS_SUN, ruthlessSunBurn } from './kemor.ts';
 import { tunedMoves, tunedRegionFor } from './regionalEncounterBalance.ts';
 import { assignRangedHome, canHoldBackline } from './battlefield.ts';
@@ -2090,6 +2091,41 @@ const describeMove = (
   heroMove: HeroMove,
   debuffBonus = 0,
   player?: Combatant
+): MoveIntent => ({
+  name: heroMove.name,
+  isSignature: heroMove.isSignature ?? false,
+  intents: [
+    ...(heroMove.name === 'Blade Fan'
+      ? [{ kind: 'hold' as const, text: '', label: 'Marks your current lane. Move forward or back before Sixfold Verdict; Cloak and Aloft alone do not evade it.' }] : []),
+    ...(heroMove.name === 'Wind Up'
+      ? [{ kind: 'hold' as const, text: '', label: 'Prepares Pinning Bolt for the next enemy turn.' }] : []),
+    ...(heroMove.signatureCombo === 'setup' && heroMove.name === 'Hunting Call'
+      ? [{ kind: 'hold' as const, text: '', label: 'Marks the lane where Hunting Call leaves you. Change lanes before Pack Ambush.' }] : []),
+    ...(heroMove.signatureCombo === 'setup' && heroMove.name === 'Snare'
+      ? [{ kind: 'hold' as const, text: '', label: 'Ranged attacks deal +2 per hit while this mark lasts. Cleanse it or defeat Lysa.' }] : []),
+    ...(heroMove.signatureCombo === 'payoff' && heroMove.name === 'Pack Ambush'
+      ? [{ kind: 'hold' as const, text: '', label: 'Avoid by changing lanes. Up to two other wolves in the Frontline join the attack.' }] : []),
+    ...(heroMove.signatureCombo === 'payoff' && heroMove.name === 'Sixfold Verdict'
+      ? [{ kind: 'hold' as const, text: '', label: 'Hits the marked lane, even through Cloak or Aloft. Change lanes to escape.' }] : []),
+    ...(unit.approvedSignatureCombos && unit.heroId === 'dwarfCannon'
+      ? [{ kind: 'hold' as const, text: '', label: 'Powder Backlash: when defeated in the Frontline, loose debris deals 6 Blunt damage. Defeat it from farther back to avoid the blast.' }] : []),
+    ...(heroMove.signatureCombo === 'payoff' && heroMove.effects.length === 0
+      ? [{ kind: 'hold' as const, text: '', label: 'The follow-up cannot reach you.' }] : []),
+    ...((heroMove.name === 'Reload' || isApprovedRosterReload(unit.heroId, heroMove.name)) && !heroMove.effects.some(effect => effect.kind === 'attack')
+      ? [{ kind: 'reload' as const, text: '', label: 'Reloading. No attack this turn.' }] : []),
+    ...(heroMove.name === OBSTACLE_IDLE_NAME && heroMove.effects.length === 0
+      ? [{ kind: 'hold' as const, text: '', label: 'An obstacle. It never acts, it only shelters the units behind it.' }] : []),
+    ...foldPerHitAfflictions(heroMove.effects)
+    .flatMap((effect) => heroMove.name === RUTHLESS_SUN && effect.kind === 'burn' ? [] : [
+      markDisruptedIntent(describeHeroEffect(unit, effect.kind === 'attack' && heroMove.element ? { ...effect, element: heroMove.element } : effect, debuffBonus, player), heroSupportOutput(unit, effect)),
+      ...perHitIntents(unit, effect),
+    ])
+    .map((intent) => ({
+      ...intent,
+      ...(heroMove.isSignature ? { isSignature: true } : {}),
+    })),
+  ],
+});
 
 /** What a hero with no move it can make does: it steps up. */
 const ADVANCE_MOVE: MoveIntent = {
@@ -2121,14 +2157,15 @@ export const describeHeroIntent = (
   /** The villain's DEBILITATE bonus, so chips match the real hits. */
   debuffBonus = 0,
   player?: Combatant,
-  fieldObjects?: readonly FieldObject[]
+  fieldObjects?: readonly FieldObject[],
+  context?: Parameters<typeof plannedHeroMoves>[3]
 ): { name: string; moves: MoveIntent[]; intents: Intent[] } => {
   if ((unit.stunTurns ?? 0) > 0) {
     const intent: Intent = { kind: 'stun', text: String(unit.stunTurns), label: `Stun ${unit.stunTurns}. Skips its next turn.` };
     return { name: 'Stunned', moves: [{ name: 'Stunned', isSignature: false, intents: [intent] }], intents: [intent] };
   }
   const actor = settleTemporaryGuard(unit);
-  const planned = plannedHeroMoves(actor, heroes, fieldObjects);
+  const planned = plannedHeroMoves(actor, heroes, fieldObjects, context);
   const moves =
     planned.length === 0
       ? [ADVANCE_MOVE]
@@ -2178,7 +2215,8 @@ export const describeHeroMoveList = (heroId: HeroId, might?: number, region?: nu
     return { ...move, name: SECOND_PHASE_PREFIX + move.name };
   });
   const opening = hero.openingMove ? [describeMove(unit, hero.openingMove)] : [];
-  return [...opening, ...firstPhase, ...secondPhase];
+  const combos = documentedSignatureMoves(unit).map(move => describeMove(unit, move));
+  return [...opening, ...combos, ...firstPhase, ...secondPhase];
 };
 
 // --- COUNTED RULE TOOLTIPS ---
