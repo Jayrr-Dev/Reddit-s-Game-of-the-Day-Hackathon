@@ -17,7 +17,7 @@ const settle = (state: CombatState, turns: number) => {
   return state;
 };
 
-void test('Gravenote names just one strictly lower current-HP enemy, never compares max HP, and never enters ordinary loot', () => {
+void test('Gravenote can name a visible living enemy regardless of its HP, and does not enter ordinary loot', () => {
   const state = fixture();
   const [named, equal, larger, other] = state.heroes;
   assert.ok(named && equal && larger && other);
@@ -26,12 +26,17 @@ void test('Gravenote names just one strictly lower current-HP enemy, never compa
   assert.equal(getCard('blackNote').waitTurns, 8);
   assert.deepEqual(describeCard('blackNote'), ['Kill if foe HP is below yours.', 'Uses 3/3, Wait 8']);
   assert.ok(!cardsOfRarity('legendary').includes('blackNote'));
-  assert.deepEqual(targetsFor(state, 'blackNote').map(unit => unit.uid), [named.uid, other.uid]);
+  assert.deepEqual(targetsFor(state, 'blackNote').map(unit => unit.uid), [named.uid, equal.uid, larger.uid, other.uid]);
   assert.ok(canPlayCard(state, 0));
   assert.ok(!canPlayCardOnSelf(state, 0));
-  assert.equal(playCard(state, 0, equal.uid), state);
-  assert.equal(playCard(state, 0, larger.uid), state);
-  assert.ok(!canPlayCard({ ...state, heroes: [equal, larger] }, 0));
+  assert.ok(canPlayCard({ ...state, heroes: [equal, larger] }, 0));
+  for (const target of [equal, larger]) {
+    const queued = playCard(state, 0, target.uid);
+    assert.deepEqual(queued.pendingWaitPlays?.[0]?.plan.picks, [target.uid]);
+    assert.equal(queued.heroes.find(unit => unit.uid === target.uid)?.hp, target.hp);
+    assert.deepEqual(targetsFor({ ...state, heroes: [{ ...target, statuses: { ...target.statuses, cloak: 3 } }] }, 'blackNote'), []);
+    assert.deepEqual(targetsFor({ ...state, heroes: [{ ...target, inReserve: true }] }, 'blackNote'), []);
+  }
 });
 
 void test('Gravenote waits eight turns then kills through Guard and Protection with normal fallen accounting', () => {
@@ -71,7 +76,62 @@ void test('Gravenote returns to the deck twice and only enters Remove on its thi
   }
 });
 
-void test('Gravenote does not jump to another enemy when the named target dies, reaches your current HP, or cannot be aimed at', () => {
+void test('Gravenote checks both current HP values at release, even if neither qualified at cast time', () => {
+  const state = fixture();
+  const high = state.heroes[2]!;
+  const queued = playCard(state, 0, high.uid);
+  const seven = settle(queued, 7);
+  assert.equal(seven.heroes.find(unit => unit.uid === high.uid)?.hp, 71);
+
+  for (const changed of [
+    { ...seven, heroes: seven.heroes.map(unit => unit.uid === high.uid ? { ...unit, hp: 69 } : unit) },
+    { ...seven, player: { ...seven.player, hp: 72 } },
+  ]) {
+    const resolved = settle(changed, 1);
+    assert.equal(resolved.heroes.some(unit => unit.uid === high.uid), false);
+    assert.equal(resolved.slain, state.slain + 1);
+    assert.equal(resolved.usesSpent.blackNote, 1);
+  }
+  for (const unchangedOrEqual of [
+    seven,
+    { ...seven, heroes: seven.heroes.map(unit => unit.uid === high.uid ? { ...unit, hp: 70 } : unit) },
+    { ...seven, player: { ...seven.player, hp: 71 } },
+  ]) {
+    const resolved = settle(unchangedOrEqual, 1);
+    assert.equal(resolved.heroes.find(unit => unit.uid === high.uid)?.hp,
+      unchangedOrEqual.heroes.find(unit => unit.uid === high.uid)?.hp);
+    assert.equal(resolved.slain, state.slain);
+    assert.equal(resolved.usesSpent.blackNote, 1);
+    assert.equal(resolved.pendingWaitPlays?.length, 0);
+  }
+});
+
+void test('manual release uses the same HP check, original target, and normal Invincible rules', () => {
+  const state = fixture();
+  const target = state.heroes[2]!;
+  const queued = { ...playCard(state, 0, target.uid), trainingInfiniteEnergy: true as const };
+  const spell = queued.pendingWaitPlays?.[0];
+  assert.ok(spell);
+  assert.deepEqual(waitLandingTargets(queued, spell), [target.uid]);
+  assert.equal(skipWait(queued, spell.id, state.heroes[0]!.uid), queued);
+  const withWard = { ...queued, heroes: queued.heroes.map(unit => unit.uid === target.uid ?
+    { ...unit, statuses: { ...unit.statuses, invincible: 1 } } : unit) };
+  const premature = skipWait(withWard, spell.id, target.uid);
+  assert.equal(premature.heroes.find(unit => unit.uid === target.uid)?.hp, target.hp);
+  assert.equal(premature.heroes.find(unit => unit.uid === target.uid)?.statuses.invincible, 1);
+  assert.equal(premature.pendingWaitPlays?.length, 0);
+  assert.equal(premature.usesSpent.blackNote, 1);
+
+  const healed = { ...withWard, player: { ...withWard.player, hp: 72 } };
+  const blocked = skipWait(healed, spell.id, target.uid);
+  assert.equal(blocked.heroes.find(unit => unit.uid === target.uid)?.hp, target.hp);
+  assert.equal(blocked.heroes.find(unit => unit.uid === target.uid)?.statuses.invincible, 0);
+  const unwarded = { ...queued, player: healed.player };
+  const executed = skipWait(unwarded, spell.id, target.uid);
+  assert.equal(executed.heroes.some(unit => unit.uid === target.uid), false);
+});
+
+void test('Gravenote never changes targets when the chosen foe vanishes, heals, or is untargetable', () => {
   const state = fixture();
   const uid = state.heroes[0]!.uid;
   const other = state.heroes[3]!.uid;
@@ -85,7 +145,8 @@ void test('Gravenote does not jump to another enemy when the named target dies, 
     { ...queued, heroes: queued.heroes.map(unit => unit.uid === uid ? { ...unit, hp: 70 } : unit) },
     { ...queued, heroes: queued.heroes.map(unit => unit.uid === uid ? { ...unit, statuses: { ...unit.statuses, cloak: 3 } } : unit) },
   ]) {
-    assert.deepEqual(waitLandingTargets(invalid, spell), []);
+    const victim = invalid.heroes.find(unit => unit.uid === uid);
+    assert.deepEqual(waitLandingTargets(invalid, spell), victim && victim.statuses.cloak <= 0 ? [uid] : []);
     const ready = { ...invalid, turn: spell.resolvesOnTurn - 1 };
     const resolved = startPlayerTurn(finishPlayerTurn(ready));
     assert.equal(resolved.heroes.find(unit => unit.uid === other)?.hp, 60);

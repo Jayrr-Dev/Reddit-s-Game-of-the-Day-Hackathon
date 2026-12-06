@@ -867,16 +867,17 @@ function shuffleTargets(state: CombatState, firstUid?: number): HeroUnit[] {
   return units.filter((unit, i) => units.some((other, j) => i !== j && !!shufflePair(field, unit, other)));
 }
 
-const namesLowerHpEnemy = (card: CardDef): boolean => card.effects.some(effect => effect.kind === 'killLowerHp');
-const canNameLowerHpEnemy = (state: CombatState, unit: HeroUnit): boolean =>
-  unit.hp > 0 && !unit.inReserve && !unit.taxiarchStar && !isCloaked(unit) && unit.hp < state.player.hp;
+const namesExecutionTarget = (card: CardDef): boolean => card.effects.some(effect => effect.kind === 'killLowerHp');
+// A name can be written before the victim is weak enough to execute.
+const canNameExecutionTarget = (unit: HeroUnit): boolean =>
+  unit.hp > 0 && !unit.inReserve && !unit.taxiarchStar && !isCloaked(unit);
 
 /** Heroes this card may be aimed at now (every hero for untargeted cards). */
 const targetsInPosition = (state: CombatState, cardId: CardId): HeroUnit[] => {
   const card = getCard(cardId);
   if (card.effects.some(effect => effect.kind === 'repair')) return [];
   if (hasShuffle(card)) return shuffleTargets(state);
-  if (namesLowerHpEnemy(card)) return state.heroes.filter(unit => canNameLowerHpEnemy(state, unit));
+  if (namesExecutionTarget(card)) return state.heroes.filter(canNameExecutionTarget);
   const groundOnly = card.keywords.includes('line') || card.effects.some(effect => effect.kind === 'damage' && effect.cryobombGrid);
   const heroes = state.heroes.filter(unit => !groundOnly || !isAloft(unit));
   return legalTargets(heroes, targetRuleOf(cardId), card.type,
@@ -1898,7 +1899,8 @@ const applyCardEffect = (
       return state; // Placement is resolved as a batch in cardBeats.
     case 'killLowerHp':
       return updateHeroes(state, [targetUid], unit => {
-        if (!canNameLowerHpEnemy(state, unit)) return unit;
+        // Wait evaluates both units' live HP at release, not when the name was chosen.
+        if (!canNameExecutionTarget(unit) || unit.hp >= state.player.hp) return unit;
         return unit.statuses.invincible > 0 ? spendInvincible(unit) : { ...unit, hp: 0 };
       });
     case 'repair':
@@ -2648,7 +2650,7 @@ const cardBeats = (
     const allied = !placement && paid.fieldObjects?.some(unit => unit.uid === requested);
     // A card that opens with a Charge aims from where that Charge will put it (Wraith's Advance).
     const aimFrom = leadsWithCharge && pick === 0 ? positionForCard(current, cardId) : current;
-    const aimed = requested === SELF_TARGET_UID || allied || placement || pursuit || namesLowerHpEnemy(cardDef) ? requested : aimCard(aimFrom, cardId, requested);
+    const aimed = requested === SELF_TARGET_UID || allied || placement || pursuit || namesExecutionTarget(cardDef) ? requested : aimCard(aimFrom, cardId, requested);
     // A HIT FOR 0 PROCS NOTHING: until one of this pick's hits lands
     // (HP or Guard lost), its effects on heroes (Burn, Knockback ...)
     // are skipped; effects on the villain (Guard, Draw) still apply.
@@ -3045,7 +3047,7 @@ const planPlay = (
   if (imbueAim && !targetsInPosition(positioned, cardId).length) return null;
   if (shuffles && (picks.length !== cardPicksRequired(positioned, cardId) || picks[0] !== targetUid ||
       !shuffleTargets(positioned, picks.length === 2 ? picks[0] : undefined).some(unit => unit.uid === picks.at(-1)))) return null;
-  if ((cardTargetRestriction(card) || card.keywords.includes('line') || namesLowerHpEnemy(card)) && targetRuleOf(cardId) !== 'none' && picks.some(uid => !targetsInPosition(positioned, cardId).some(unit => unit.uid === uid))) return null;
+  if ((cardTargetRestriction(card) || card.keywords.includes('line') || namesExecutionTarget(card)) && targetRuleOf(cardId) !== 'none' && picks.some(uid => !targetsInPosition(positioned, cardId).some(unit => unit.uid === uid))) return null;
   const legalAllies = alliedTargetsInPosition(positioned, cardId);
   if (card.effects.some(effect => effect.kind === 'repair') && picks.some(uid => !legalAllies.some(unit => unit.uid === uid))) return null;
   if (!placement && picks.some(uid => state.fieldObjects?.some(unit => unit.uid === uid) &&
@@ -3409,13 +3411,13 @@ export function waitSkipCost(state: CombatState, spell: PendingWaitPlay): number
 /** The same legal preview used for a manually aimed, already-paid spell. */
 export function waitTargetsFor(state: CombatState, spell: PendingWaitPlay): HeroUnit[] {
   const targets = aimedTargetsInPosition(positionAfterCharges(state, spell.cardId, spell.plan.hasCharge), spell.cardId);
-  return namesLowerHpEnemy(getCard(spell.cardId)) ? targets.filter(unit => unit.uid === spell.plan.picks[0]) : targets;
+  return namesExecutionTarget(getCard(spell.cardId)) ? targets.filter(unit => unit.uid === spell.plan.picks[0]) : targets;
 }
 
 /** Select the landing point(s) for presentation, including an engine fallback aim. */
 export function waitLandingTargets(state: CombatState, spell: PendingWaitPlay, override?: number): number[] {
   if (placeEffectOf(getCard(spell.cardId))) return [];
-  if (namesLowerHpEnemy(getCard(spell.cardId))) return waitTargetsFor(state, spell).map(unit => unit.uid);
+  if (namesExecutionTarget(getCard(spell.cardId))) return waitTargetsFor(state, spell).map(unit => unit.uid);
   const positioned = positionAfterCharges(state, spell.cardId, spell.plan.hasCharge);
   if (targetRuleOf(spell.cardId) === 'none') {
     return cardAreaTargets(positioned.heroes, spell.cardId).map(unit => unit.uid);
@@ -3452,7 +3454,7 @@ function waitPlacementPicks(state: CombatState, spell: PendingWaitPlay): readonl
 
 /** Used by the UI and engine before a sealed card can release. */
 export function canReleaseWaitPlay(state: CombatState, spell: PendingWaitPlay): boolean {
-  return waitPlacementPicks(state, spell) !== null && (!namesLowerHpEnemy(getCard(spell.cardId)) || waitTargetsFor(state, spell).length > 0);
+  return waitPlacementPicks(state, spell) !== null && (!namesExecutionTarget(getCard(spell.cardId)) || waitTargetsFor(state, spell).length > 0);
 }
 
 /**
@@ -3550,7 +3552,7 @@ export function skipWait(state: CombatState, waitId: string, targetUid?: number,
   if (combatOutcome(state) !== 'ongoing') return state;
   const spell = state.pendingWaitPlays?.find(queued => queued.id === waitId);
   if (!spell || (spell.resolvesOnTurn <= state.turn && !placeEffectOf(getCard(spell.cardId)))) return state;
-  if (namesLowerHpEnemy(getCard(spell.cardId)) && !waitTargetsFor(state, spell).length) return state;
+  if (namesExecutionTarget(getCard(spell.cardId)) && !waitTargetsFor(state, spell).length) return state;
   if (targetUid !== undefined && (targetRuleOf(spell.cardId) === 'none' ||
     !waitTargetsFor(state, spell).some(unit => unit.uid === targetUid))) return state;
   const cost = waitSkipCost(state, spell);
