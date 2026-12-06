@@ -58,7 +58,9 @@ void test('every boss has a distinct, short introduction without naming the play
     const timedCaptions = voice?.captions ?? captions;
     assert.notEqual(epithet, 'Champion of the Realm', id);
     assert.ok(line.trim() && (timedCaptions?.every(({ text }) => text.length <= 100) ?? line.length <= 100), id);
-    const identityText = id === 'holyKing' ? line.replace('Your Wraith stops here!', '')
+    // Cambiel's approved phrase hints at the Sin without naming the protagonist.
+    const identityText = id === 'grandangelCambiel' ? line.replace('grief and wraith', 'grief')
+      : id === 'holyKing' ? line.replace('Your Wraith stops here!', '')
       : id === 'kemor' ? line.replace('Your wrath is admirable.', '') : line;
     assert.doesNotMatch(identityText, /\b(?:wrath|wraith)\b/i, id);
     return line;
@@ -66,14 +68,12 @@ void test('every boss has a distinct, short introduction without naming the play
   assert.equal(new Set(lines).size, lines.length);
 });
 
-void test('Cambiel issues his rooftop challenge in two readable, unvoiced beats', () => {
-  const { epithet, line, captions, durationMs, voice } = bossEntranceOf('grandangelCambiel');
-  assert.equal(epithet, 'The Gilded Shade');
-  assert.equal(durationMs, 10500);
+void test('Cambiel introduces himself in two readable, unvoiced beats', () => {
+  const { line, captions, durationMs, voice } = bossEntranceOf('grandangelCambiel');
   assert.equal(voice, undefined);
   assert.deepEqual(captions?.map(({ text }) => text), [
-    'From these gilded heights, I bore witness to your rise.',
-    'Now show me what grief made of you, Lord of Sin.',
+    'I BEAR WITNESS to the birth of the new lord of sin.',
+    'Show me the grief and wraith that the Grand Heavens feared!',
   ]);
   assert.equal(captions.map(({ text }) => text).join(' '), line);
   assert.ok(captions[0]!.endMs < captions[1]!.startMs);

@@ -92,11 +92,11 @@ const BOSS_ENTRANCES: Partial<Record<HeroId, BossEntrance>> = {
   },
   grandangelCambiel: {
     epithet: 'The Gilded Shade',
-    line: 'From these gilded heights, I bore witness to your rise. Now show me what grief made of you, Lord of Sin.',
+    line: 'I BEAR WITNESS to the birth of the new lord of sin. Show me the grief and wraith that the Grand Heavens feared!',
     durationMs: 10500,
     captions: [
-      { text: 'From these gilded heights, I bore witness to your rise.', startMs: 700, endMs: 4400 },
-      { text: 'Now show me what grief made of you, Lord of Sin.', startMs: 4550, endMs: 8250 },
+      { text: 'I BEAR WITNESS to the birth of the new lord of sin.', startMs: 700, endMs: 4400 },
+      { text: 'Show me the grief and wraith that the Grand Heavens feared!', startMs: 4550, endMs: 8250 },
     ],
   },
   archangelZeruel: {
