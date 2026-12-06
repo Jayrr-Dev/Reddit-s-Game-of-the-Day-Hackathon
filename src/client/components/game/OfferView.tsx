@@ -28,7 +28,7 @@ function FoundJewelry({ id }: { id: ShopRingId }) {
     <h3>Equipment Found</h3>
     <div className="spoils-item-art"><ShopJewelryArt offer={piece} /></div>
     <strong>{piece.name}</strong>
-    <p>Added to your jewelry collection. Pieces you already own are not added again.</p>
+    <p>Added to your jewelry collection.</p>
   </aside>;
 }
 
