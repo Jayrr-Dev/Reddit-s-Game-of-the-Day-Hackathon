@@ -1,7 +1,7 @@
 import { acquisitionCueOf, type AcquisitionCue } from '../lib/acquisition';
 import { isLegendaryGain } from '../lib/acquisitionRarity';
 import { useAcquisitionCue } from './useAcquisitionCue';
-import { CLASS_SPOILS_CONQUEST_VERSION, FIRST_WAVE_HOME_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION } from '../../shared/game/conquestAreas';
+import { CLASS_SPOILS_CONQUEST_VERSION, LATEST_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION } from '../../shared/game/conquestAreas';
 import { useCallback, useEffect, useReducer } from 'react';
 import { localBuild } from '../lib/playerBuild';
 import { starterDeck, validStarter } from '../../shared/game/starters';
@@ -77,7 +77,7 @@ export const useRun = (dailyKey: string, accountId?: string, localMaps = false) 
       next.run = createRun(dailyKey, next.initialRings, next.attempt, profile.wins, profile.shopRings, profile.pandoraEffect, profile.cardRules, profile.carriedCards ?? profile.carriedCard, profile.progressionVersion !== 2, profile.conquestVersion, profile.xpStartWins, profile.vigorVersion !== 1, profile.bonusXp, profile.defeatedSins, localMaps, profile.spoilsFive, profile.id, profile.startingTomes, profile.startingCapacity, profile.startingStashBoon);
     }
     if (!next.actions.length && !profile) {
-      next.run = createRun(dailyKey, next.initialRings, next.attempt, 0, [], undefined, 1, undefined, false, localMaps ? FIRST_WAVE_HOME_CONQUEST_VERSION : CLASS_SPOILS_CONQUEST_VERSION, 0, false, 0, [], localMaps);
+      next.run = createRun(dailyKey, next.initialRings, next.attempt, 0, [], undefined, 1, undefined, false, localMaps ? LATEST_CONQUEST_VERSION : CLASS_SPOILS_CONQUEST_VERSION, 0, false, 0, [], localMaps);
     }
     if (!next.actions.length) {
       const chosen = build ?? localBuild(accountId);

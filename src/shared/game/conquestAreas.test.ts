@@ -5,7 +5,7 @@ import { activeRows, formUp } from './battlefield.ts';
 import { areaMapNodes, areaTerrain } from './areaMap.ts';
 import { createHeroUnit, sealedTurnsOf } from './combat.ts';
 import { combatantBonuses } from './combatant.ts';
-import { ARCHANGEL_BOSSES, AREA_BOSSES, areaCounts, areaRoomEvent, BATTLE_WAVES, battleTierName, buildAreaBattles, CAMPAIGN_LENGTH, CONQUEST_VERSION, conquestStops, GILDED_BANDS_CONQUEST_VERSION, PR_BATCH_CONQUEST_VERSION, WAVE_TURN_CONQUEST_VERSION, GRANDANGEL_BOSSES, LOCATION_BOSSES, MAX_WAVE_SIZE } from './conquestAreas.ts';
+import { ARCHANGEL_BOSSES, AREA_BOSSES, areaCounts, areaRoomEvent, BATTLE_WAVES, battleTierName, buildAreaBattles, CAMPAIGN_LENGTH, COLOSSUS_CURIO_CONQUEST_VERSION, CONQUEST_VERSION, conquestStops, FIRST_WAVE_HOME_CONQUEST_VERSION, issuedLocalRunVersion, LATEST_CONQUEST_VERSION, localRunId, REST_FINDS_CONQUEST_VERSION, GILDED_BANDS_CONQUEST_VERSION, PR_BATCH_CONQUEST_VERSION, WAVE_TURN_CONQUEST_VERSION, GRANDANGEL_BOSSES, LOCATION_BOSSES, MAX_WAVE_SIZE } from './conquestAreas.ts';
 import { CONQUEST_SCENARIOS } from './conquestScenarios.ts';
 import { CHAMPION_IDS, getHero, REGIONAL_UNIT_IDS } from './heroes.ts';
 import { regionBalanceOf, regionBattleXp } from './regionBalance.ts';
@@ -526,4 +526,13 @@ void test('new runs meet the Gilded Lowlands bosses at their banded might; older
     Object.fromEntries(Object.entries(GILDED_BOSS_MIGHT).map(([id, might]) => [id, might[key]]));
   assert.deepEqual(bossMights(PR_BATCH_CONQUEST_VERSION), pick('issued'));
   assert.deepEqual(bossMights(GILDED_BANDS_CONQUEST_VERSION), pick('banded'));
+});
+
+void test('local preview runs are issued the latest rules, so Rest Site finds and the first-wave rule show up locally', () => {
+  const id = localRunId(LATEST_CONQUEST_VERSION, 'abc');
+  assert.equal(issuedLocalRunVersion(id), LATEST_CONQUEST_VERSION);
+  assert.ok(LATEST_CONQUEST_VERSION >= REST_FINDS_CONQUEST_VERSION && LATEST_CONQUEST_VERSION >= FIRST_WAVE_HOME_CONQUEST_VERSION);
+  assert.equal(issuedLocalRunVersion(localRunId(COLOSSUS_CURIO_CONQUEST_VERSION, 'abc')), COLOSSUS_CURIO_CONQUEST_VERSION, 'older local runs keep their rules');
+  assert.equal(issuedLocalRunVersion('local-tactics-v54:abc'), undefined, 'pre-v74 ids still go through the prefix list');
+  assert.equal(issuedLocalRunVersion('local-tactics-v999:abc'), undefined);
 });
