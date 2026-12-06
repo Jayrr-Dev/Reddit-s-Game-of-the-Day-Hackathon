@@ -156,6 +156,7 @@ export type Combatant = {
   /** Every damage trait's arms raise only their own side (Conquest v79+). */
   specificArms?: true;
   legacyPerHitBleed?: true;
+  legacyArmorBreak?: true;
   legacyFrostPenalty?: true;
   legacyFrostSummons?: true;
   legacyIceSummonScaling?: true;

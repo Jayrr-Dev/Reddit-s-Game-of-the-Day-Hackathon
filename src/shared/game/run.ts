@@ -1,4 +1,4 @@
-import { FIRST_WAVE_HOME_CONQUEST_VERSION, STATUS_AMULETS_CONQUEST_VERSION, REST_FINDS_CONQUEST_VERSION, RUN_WIDE_USES_CONQUEST_VERSION, STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION, WAVE_TURN_CONQUEST_VERSION } from './conquestAreas.ts';
+import { ARMOR_BREAK_CONQUEST_VERSION, FIRST_WAVE_HOME_CONQUEST_VERSION, STATUS_AMULETS_CONQUEST_VERSION, REST_FINDS_CONQUEST_VERSION, RUN_WIDE_USES_CONQUEST_VERSION, STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION, WAVE_TURN_CONQUEST_VERSION } from './conquestAreas.ts';
 import { consumeStoryCurioOpeningGuardRevive, storyCurioOpeningGuardReviveSource, finishStoryCurioFight, grantStoryCurioModifier, grantStoryCurioOpeningGuard, grantStoryCurioOpeningRush, snapshotStoryCurioFight, storyCurioModifierInRegion, storyCurioOpeningGuardAmount, type StoryCurioModifierDuration, type StoryCurioModifierStat, type StoryCurioTimedModifiers } from './storyCurioTimedModifiers.ts';
 import { MAX_STASH_CAPACITY } from './capacityUpgrades.ts';
 import { MIRROR_REBIRTH_POOL } from './storyCurioPriceOfGoingBack.ts';
@@ -619,6 +619,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     legacyIceSummonScaling: !state.currentEndlessMagicIceSummons && (state.conquestVersion ?? 0) < MAGIC_ICE_SUMMONS_CONQUEST_VERSION,
     legacyFrostSummons: !state.currentEndlessFrostSummons && (state.conquestVersion ?? 0) < FROST_SUMMONS_CONQUEST_VERSION,
     legacyFrostPenalty: !state.currentEndlessFrostVulnerability && (state.conquestVersion ?? 0) < FROST_VULNERABILITY_CONQUEST_VERSION,
+    legacyArmorBreak: (state.conquestVersion ?? 0) < ARMOR_BREAK_CONQUEST_VERSION,
     legacyPerHitBleed: !state.currentEndlessAttackBleed && (state.conquestVersion ?? 0) < ATTACK_BLEED_CONQUEST_VERSION,
     legacyBaseDraw: !state.currentEndlessSixCardDraw && (state.conquestVersion ?? 0) < SIX_CARD_DRAW_CONQUEST_VERSION,
     boltReloads: !!state.currentEndlessBoltReload || (state.conquestVersion ?? 0) >= BOLT_RELOAD_CONQUEST_VERSION,
@@ -714,6 +715,7 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
     legacyIceSummonScaling: (state.conquestVersion ?? 0) < MAGIC_ICE_SUMMONS_CONQUEST_VERSION,
     legacyFrostSummons: (state.conquestVersion ?? 0) < FROST_SUMMONS_CONQUEST_VERSION,
     legacyFrostPenalty: (state.conquestVersion ?? 0) < FROST_VULNERABILITY_CONQUEST_VERSION,
+    legacyArmorBreak: (state.conquestVersion ?? 0) < ARMOR_BREAK_CONQUEST_VERSION,
     legacyPerHitBleed: (state.conquestVersion ?? 0) < ATTACK_BLEED_CONQUEST_VERSION,
     legacyBaseDraw: (state.conquestVersion ?? 0) < SIX_CARD_DRAW_CONQUEST_VERSION,
     boltReloads: (state.conquestVersion ?? 0) >= BOLT_RELOAD_CONQUEST_VERSION,

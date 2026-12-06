@@ -32,10 +32,10 @@ const blunt = (amount: number): HeroEffect => ({ kind: 'attack', type: 'melee', 
 const shove = (lines: number): HeroEffect => ({ kind: 'knockBack', lines });
 const guard = (amount: number): HeroEffect => ({ kind: 'guard', who: 'self', amount });
 
-export const stagClampMove = (armor: number): HeroMove => ({ name: STAG_CLAMP, isSignature: true,
+export const stagClampMove = (armor: number, legacy = false): HeroMove => ({ name: STAG_CLAMP, isSignature: true,
   effects: [{ kind: 'attack', type: 'melee', weapon: 'blunt', amount: 8, hits: 1,
     ...(armor > 0 && { perHit: [{ status: 'frost', amount: armor, fixed: true }] }),
-  }, { kind: 'pin', amount: 1 }],
+  }, { kind: 'pin', amount: legacy ? 1 : 2 }],
 });
 
 export const stagLockMove = (move: HeroMove, armor: number): HeroMove => ({

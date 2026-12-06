@@ -598,17 +598,26 @@ export const takeHit = <T extends Combatant>(
   weapon?: 'blunt' | 'gun',
   source?: Combatant,
 ): T => {
-  const landed = (hit: T): T => target.hp > 0 && (hit.damageTaken > target.damageTaken || hit.guard < target.guard)
-    ? countShockEvent(hit, source) : hit;
   // Invincible blocks Piercing, but Penetrate goes through without spending a stack.
   if (bypass !== 'penetrate' && amount > 0 && target.statuses.invincible > 0)
     return spendInvincible(target);
-  // A landed hit wears Armor after using the pre-hit value for mitigation.
-  const wearsArmor = !source?.legacyPerHitBleed && !target.legacyPerHitBleed && amount > 0 && target.hp > 0 && armorOf(target) > 0;
-  const stagPlatesBreak = wearsArmor && armorOf(target) === 1 && 'heroId' in target && target.heroId === 'winterfallStag';
-  const worn = wearsArmor ? { ...target, armorWear: (target.armorWear ?? 0) + 1,
-    ...(stagPlatesBreak && { stunTurns: Math.max(1, 'stunTurns' in target && typeof target.stunTurns === 'number' ? target.stunTurns : 0) }),
-  } : target;
+  const armor = armorOf(target);
+  const legacy = target.legacyArmorBreak || source?.legacyArmorBreak;
+  const wearsArmor = !source?.legacyPerHitBleed && !target.legacyPerHitBleed && amount > 0 && target.hp > 0 && armor > 0;
+  const wear = (hit: T): T => {
+    const breaks = armor === 1;
+    const stagPlatesBreak = breaks && 'heroId' in target && target.heroId === 'winterfallStag';
+    const remaining = breaks && !legacy ? Math.ceil(hit.statuses.armor / 2) : undefined;
+    return { ...hit,
+      armorWear: remaining ?? (target.armorWear ?? 0) + 1,
+      ...(remaining !== undefined && { statuses: { ...hit.statuses, armor: remaining } }),
+      ...(stagPlatesBreak && { stunTurns: Math.max(1, 'stunTurns' in hit && typeof hit.stunTurns === 'number' ? hit.stunTurns : 0) }),
+    };
+  };
+  // Resolve mitigation with the original Armor. Only real HP or Guard damage wears it in the new rules.
+  const landed = (hit: T): T => target.hp > 0 && (hit.damageTaken > target.damageTaken || hit.guard < target.guard)
+    ? countShockEvent(wearsArmor && !legacy ? wear(hit) : hit, source) : hit;
+  const worn = wearsArmor && legacy ? wear(target) : target;
   // PIERCING: past Protection, Armor and Guard, straight to HP.
   if (bypass) return landed(loseHp(worn, frostDamageReceivedPercent(target) ? protectedAmount(target, amount, true) : amount, false, bypass === 'penetrate'));
   const afterProtection = protectedAmount(target, amount);

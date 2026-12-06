@@ -3316,9 +3316,13 @@ void test('Armor N takes N off each physical hit, never magic', () => {
   assert.equal(takeHit(armored, 5, 'range').hp, 27, 'range: 5 - 2');
   assert.equal(takeHit(armored, 5, 'magic').hp, 25, 'magic ignores it');
   assert.equal(takeHit(armored, 1, 'melee').hp, 30, 'never below 0');
-  const first = takeHit(armored, 1, 'melee');
-  assert.equal(armorOf(first), 1, 'a fully absorbed hit still wears Armor');
-  const second = takeHit(first, 5, 'range');
+  const absorbed = takeHit(armored, 1, 'melee');
+  assert.equal(armorOf(absorbed), 2, 'a fully absorbed hit does not wear Armor');
+  const first = takeHit({ ...absorbed, guard: 10 }, 3, 'melee');
+  assert.equal(first.hp, 30);
+  assert.equal(armorOf(first), 1, 'real Guard damage wears Armor');
+  const unguarded = { ...first, guard: 0 };
+  const second = takeHit(unguarded, 5, 'range');
   assert.equal(second.hp, 26, 'the second hit uses the worn value');
   assert.equal(armorOf(second), 0);
   assert.equal(armorOf(takeHit(armored, 5, 'magic')), 1, 'magic wears Armor without being reduced');
@@ -3326,8 +3330,31 @@ void test('Armor N takes N off each physical hit, never magic', () => {
   const base = fightWith(['darkCloak']);
   const foe = { ...base.heroes[0]!, statuses: { ...base.heroes[0]!.statuses, armor: 3 } };
   const next = startPlayerTurn({ ...base, player: second, heroes: [takeHit(foe, 1, 'melee')] });
-  assert.equal(armorOf(next.player), 2);
+  assert.equal(armorOf(next.player), 1);
   assert.equal(armorOf(next.heroes[0]!), 3);
+});
+
+void test('Breaking Armor halves player and enemy totals rounded up, without ordinary Stun', () => {
+  const base = fightWith(['darkCloak']);
+  for (const total of [1, 8, 9]) {
+    const recovered = Math.ceil(total / 2);
+    for (const unit of [base.player, base.heroes[0]!]) {
+      const worn = { ...unit, statuses: { ...unit.statuses, armor: total }, armorWear: total - 1 };
+      const blocked = takeHit({ ...worn, statuses: { ...worn.statuses, invincible: 1 } }, 5, 'melee');
+      assert.equal(armorOf(blocked), 1);
+      const broken = takeHit(worn, 5, 'melee');
+      assert.equal(armorOf(broken), 0);
+      assert.equal(broken.statuses.armor, recovered);
+      assert.ok(!('stunTurns' in broken));
+      const hitAgain = takeHit(broken, 5, 'melee');
+      assert.equal(hitAgain.statuses.armor, recovered);
+    }
+  }
+  const legacy = { ...base.player, legacyArmorBreak: true as const,
+    statuses: { ...base.player.statuses, armor: 9 }, armorWear: 8 };
+  const historical = takeHit(legacy, 1, 'melee');
+  assert.equal(armorOf(historical), 0, 'older replays still wear Armor on fully absorbed hits');
+  assert.equal(historical.statuses.armor, 9, 'older replays recover their full stored Armor');
 });
 
 void test('Armor counts what it soaks, so the hit number can show it', () => {

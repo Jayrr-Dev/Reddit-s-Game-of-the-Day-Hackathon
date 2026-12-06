@@ -600,7 +600,10 @@ void test('a unit info lists its rotation, conditional alternatives, and second 
     const hero = getHero(heroId);
     const moves = describeHeroMoveList(heroId);
     const conditional = hero.moves.filter(move => move.closeRangeShove).length;
-    assert.equal(moves.length, hero.moves.length + conditional + Number(!!hero.openingMove) + (hero.secondPhase?.moves.length ?? 0), heroId);
+    const stagAlternatives = heroId === 'winterfallStag' ? ['Antler Clamp', 'Iron Avalanche'] : [];
+    assert.equal(moves.length, hero.moves.length + conditional + Number(!!hero.openingMove) +
+      (hero.secondPhase?.moves.length ?? 0) + stagAlternatives.length, heroId);
+    assert.ok(stagAlternatives.every(name => moves.some(move => move.name === name)), heroId);
     assert.equal(moves.filter(move => move.name === 'Repel').length, conditional, heroId);
     assert.ok(moves.every((move) => move.intents.length > 0), heroId);
   }

@@ -473,7 +473,7 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   armor: {
     label: 'Armor',
     description:
-      'Each point blocks 1 damage from **Melee** and **Range** hits.\nLoses 1 Armor after each hit. Restores next turn.',
+      'Each point blocks 1 damage from **Melee** and **Range** hits.\nHits that damage HP or Guard wear off 1 Armor. Armor refreshes next turn. If it breaks, only half of the stored Armor returns (rounded up).',
   },
   move: { label: 'Extra Movement', description: 'Your next **Charge** or **Backstep** travels up to this many extra rows.' },
   pin: {
@@ -2113,7 +2113,7 @@ const describeMove = (
     ...(heroMove.name === 'Reload' && !heroMove.effects.some(effect => effect.kind === 'attack')
       ? [{ kind: 'reload' as const, text: '', label: 'Reloading. No attack this turn.' }] : []),
     ...(unit.heroId === WINTERFALL_BOSS_ID && heroMove.name === STAG_LOCK
-      ? [{ kind: 'hold' as const, text: '', label: 'Guard equals 8 + twice current effective Armor before repairs. Readies Antler Clamp next turn. Break his Armor to cancel it.' }] : []),
+      ? [{ kind: 'hold' as const, text: '', label: 'Guard equals 8 + twice current effective Armor before repairs. Readies Antler Clamp next turn. Break his Armor to stun him and cancel it.' }] : []),
     ...(unit.heroId === WINTERFALL_BOSS_ID && heroMove.name === STAG_CLAMP && heroMove.effects.length > 0
       ? [{ kind: 'hold' as const, text: '', label: 'Follow-up from Lock the Plates. Pins and applies Frost equal to current effective Armor on hit; move out of melee range to avoid it.' }] : []),
     ...(unit.heroId === WINTERFALL_BOSS_ID && heroMove.name === STAG_WINDUP

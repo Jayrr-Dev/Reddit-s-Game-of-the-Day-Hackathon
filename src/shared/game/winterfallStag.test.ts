@@ -92,7 +92,9 @@ void test('each displacement has a defensive or telegraph turn in between; Iron 
 void test('retreating after the windup evades the slam without the Stag substituting a charge', () => {
   const prepared = [0, 1, 2, 3].reduce(state => endTurn(state), start());
   assert.equal(prepared.heroes[0]?.row, 'front');
-  const backstepped = playCard(prepared, prepared.hand.indexOf('retreat'), -1);
+  // Clamp now leaves Pin 2. Isolate the existing range counterplay after the player has cleared Pin.
+  const unpinned = { ...prepared, player: { ...prepared.player, statuses: { ...prepared.player.statuses, pin: 0 } } };
+  const backstepped = playCard(unpinned, unpinned.hand.indexOf('retreat'), -1);
   assert.equal(backstepped.heroes[0]?.row, 'back');
   const intent = plannedHeroMove(backstepped.heroes[0]!, backstepped.heroes);
   assert.equal(intent?.move.name, STAG_SLAM);
@@ -160,21 +162,22 @@ void test('standalone Iron Refit keeps adding Armor even at a three-digit total'
 void test('breaking the Iron Stag plates skips exactly one action and can happen again after repair', () => {
   const initial = start();
   const stag = initial.heroes[0]!;
-  const scarred = takeHit(stag, 1, 'melee');
+  const scarred = takeHit(stag, 5, 'melee');
   assert.equal(armorOf(scarred), 2);
   assert.equal(scarred.stunTurns, undefined);
-  const broken = takeHit(takeHit(scarred, 1, 'melee'), 1, 'melee');
+  const broken = takeHit(takeHit(scarred, 5, 'melee'), 5, 'melee');
   assert.equal(armorOf(broken), 0);
   assert.equal(broken.stunTurns, 1);
-  assert.equal(armorOf(refreshArmor(broken)), 3);
+  assert.equal(armorOf(refreshArmor(broken)), 2);
   const turn = endTurnSteps({ ...initial, heroes: [broken] });
   assert.ok(turn.some(step => step.actorUid === stag.uid && step.move?.name === 'Stunned'));
   assert.ok(!turn.some(step => step.move?.name === STAG_ANTLER_CHARGE));
   const recovered = turn.at(-1)!.state;
   assert.equal(recovered.heroes[0]!.stunTurns, undefined);
+  assert.equal(armorOf(recovered.heroes[0]!), 2);
   assert.ok(beat(recovered, STAG_ANTLER_CHARGE).action.player.hp < recovered.player.hp);
-  const onlyOnePlate = { ...recovered.heroes[0]!, armorWear: 2 };
-  assert.equal(takeHit(onlyOnePlate, 1, 'melee').stunTurns, 1);
+  const onlyOnePlate = { ...recovered.heroes[0]!, armorWear: 1 };
+  assert.equal(takeHit(onlyOnePlate, 5, 'melee').stunTurns, 1);
   assert.equal(takeHit({ ...onlyOnePlate, armorWear: 3 }, 1, 'melee').stunTurns, undefined);
   assert.equal(takeHit({ ...onlyOnePlate, heroId: 'squire' }, 1, 'melee').stunTurns, undefined);
 });
@@ -210,7 +213,7 @@ void test('a plate-break stun delays the finisher without consuming it', () => {
   const initial = start();
   const original = initial.heroes[0]!;
   const stag = { ...original, row: 'front' as const, hp: Math.floor(original.maxHp / 2), moveIndex: 4, armorWear: 2 };
-  const broken = takeHit(stag, 1, 'melee');
+  const broken = takeHit(stag, 5, 'melee');
   assert.equal(broken.stunTurns, 1);
   const turn = endTurnSteps({ ...initial, heroes: [broken] });
   assert.ok(turn.some(step => step.move?.name === 'Stunned'));
@@ -238,10 +241,10 @@ void test('Lock the Plates reads current effective Armor and sets up a visible A
   assert.equal(clamp.move.name, STAG_CLAMP);
   const clampIntent = describeHeroIntent(next.heroes[0]!, next.heroes);
   assert.ok(clampIntent.intents.some(chip => chip.kind === 'frost' && chip.text === '20' && chip.showValue));
-  assert.ok(clamp.move.effects.some(effect => effect.kind === 'pin' && effect.amount === 1));
+  assert.ok(clamp.move.effects.some(effect => effect.kind === 'pin' && effect.amount === 2));
   const landed = beat(next, STAG_CLAMP);
   assert.ok(landed.action.player.hp < next.player.hp);
-  assert.equal(landed.action.player.statuses.pin, 1);
+  assert.equal(landed.action.player.statuses.pin, 2);
   assert.equal(landed.action.player.statuses.frost, 20);
   assert.equal(landed.next.heroes[0]!.stagClampReady, undefined);
   assert.equal(plannedHeroMove(landed.next.heroes[0]!, landed.next.heroes)?.move.name, STAG_WINDUP);
@@ -258,7 +261,7 @@ void test('Lock the Plates reads current effective Armor and sets up a visible A
 void test('a plate break consumes the Stun turn and cancels the queued Pin without changing the rest of the rotation', () => {
   const locked = beat(endTurn(start()), STAG_LOCK).next;
   const stag = locked.heroes[0]!;
-  const broken = takeHit({ ...stag, armorWear: armorOf(stag) - 1 }, 1, 'melee');
+  const broken = takeHit({ ...stag, armorWear: armorOf(stag) - 1 }, 5, 'melee');
   assert.equal(broken.stunTurns, 1);
   const skipped = endTurnSteps({ ...locked, heroes: [broken] });
   assert.ok(skipped.some(step => step.move?.name === 'Stunned'));
@@ -286,5 +289,5 @@ void test('Clamp Frost equals worn Armor, ignores Might scaling, and shares the 
   const wornOut = { ...stag, armorWear: 32 };
   const noFrost = beat({ ...setup, heroes: [wornOut] }, STAG_CLAMP).action;
   assert.equal(noFrost.player.statuses.frost, 0);
-  assert.equal(noFrost.player.statuses.pin, 1);
+  assert.equal(noFrost.player.statuses.pin, 2);
 });
