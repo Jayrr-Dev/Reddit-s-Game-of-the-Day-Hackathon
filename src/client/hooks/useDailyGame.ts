@@ -6,6 +6,7 @@
 // ===================================================================
 
 import { useCallback, useEffect, useState } from 'react';
+import type { LocalRecoveryBaseline } from '../../shared/game/runSave';
 import type { RunAction } from '../../shared/game/run';
 import type { FinishRunResponse, InitResponse } from '../../shared/types/api';
 import { setUnitOverrides } from '../../shared/game/unitOverrides';
@@ -67,8 +68,8 @@ export const useDailyGame = () => {
 
   /** Sends the finished run's log and merges the server's answer. */
   const finishRun = useCallback(
-    async (actions: RunAction[], runId?: string): Promise<FinishRunResponse> => {
-      const result = await apiClient.finishRun({ actions, ...(runId && {runId}) });
+    async (actions: RunAction[], runId?: string, localRecovery?: LocalRecoveryBaseline): Promise<FinishRunResponse> => {
+      const result = await apiClient.finishRun({ actions, ...(runId && { runId }), ...(localRecovery && { localRecovery }) });
       setState((previous) =>
         previous.status === 'ready'
           ? { status: 'ready', data: mergeFinish(previous.data, result) }
