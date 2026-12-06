@@ -60,7 +60,7 @@ import { RoomEncounter } from './VillageInterior';
 import { mainRouteVaultCache, VAULT_CACHE_ID, VAULT_CACHE_ROOM } from '../../../shared/game/vaultCaches';
 import { OUTDOOR_AREA_EXIT, roadsideCurios } from '../../../shared/game/roadsideCurios';
 import { MAP_VISIT_LABELS, MAP_VISITS_CONQUEST_VERSION, storyFightTier, type MapVisitKind } from '../../../shared/game/mapVisits';
-import { battleNeedsRest, CAMPFIRE_ROOM, sharedRestBattle } from '../../../shared/game/restSites';
+import { battleNeedsRest, bossRestOpensFirst, CAMPFIRE_ROOM, sharedRestBattle } from '../../../shared/game/restSites';
 import { MapVisitIcon } from './MapVisitIcon';
 import { routeSoFar } from '../../../shared/game/routeSoFar';
 import { BLACKSMITH_BOX_NAME } from '../../../shared/game/sinCurios';
@@ -412,7 +412,12 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
   const doorStart = door?.kind === 'next' ? nextEncounter : routePassage ? selected : encounter;
   const doorTrail = !nextFightAction && !village && doorStart && door && (door.kind === 'next' || (cityScene && door.kind === 'enter')) ? 'M' + nodePoint(doorStart) + ' Q' + nodePoint({ x: doorPoint.x, y: doorStart.y }) + ' ' + nodePoint(doorPoint)
       : undefined;
+  // --- BOSS REST SITE ---
+  // The boss's Rest Site has no room of its own: facing a single-wave boss opens it first, so it shares the boss door.
+  const isBossRestEntry = (node: AreaMapNode) => node.id.startsWith('boss-rest-') && door?.kind === 'next' && !lockedPatrol &&
+    nextEncounter?.battle === node.battle && bossRestOpensFirst(battles[node.battle]);
   const status = (node: AreaMapNode) => {
+    if (isBossRestEntry(node)) return 'Available';
     if (node.id.startsWith('boss-rest-')) return (clearedThrough ?? interaction?.battle ?? -1) >= node.battle ? 'Passed' : 'Before Boss';
     if (!interaction && node.kind === 'battle' && clearedThrough !== undefined && node.battle <= clearedThrough) return 'Defeated';
     if (!interaction) return onApproach && node.kind === 'battle' && node.approach !== undefined ? 'Available' : 'Preview';
@@ -607,6 +612,7 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
           </header>
           {status(detailNode) === 'Other route' ? <p>You entered through the other route. This path is closed for this visit.</p>
           : classified && visitKind(detailNode,battles) === 'rest' ? <p>{(detailNode.room === 0 || detailNode.room === REGIONAL_INN_ROOM) ? 'Rest to recover 50% max HP, explore, or open your stash.'
+            : detailNode.id.startsWith('boss-rest-') && !bossRestOpensFirst(battles[detailNode.battle]) ? 'Defeat the boss’s escorts to reach this Rest Site, then face the boss.'
             : 'Rest to recover 33% max HP, explore, or open your stash.'}</p>
           : classified && visitKind(detailNode,battles) === 'boss' ? <p>Boss Fight. You will get a Rest Site before you face the boss.</p>
           : classified && detailNode.kind === 'building' && (detailNode.room === 1 || detailNode.room === REGIONAL_SMITH_ROOM) ? <p>Buy Imbue cards or an {BLACKSMITH_BOX_NAME}.</p>
@@ -632,6 +638,9 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
             setDetails(undefined);
             enterArea(door);
           }}>{door.label}</Button>}
+          {door && isBossRestEntry(detailNode) && <Button variant="menuPrimary" onClick={() => { setDetails(undefined); playDoorFor('Enter Rest Site'); door.onProceed(); }}>
+            Enter Rest Site
+          </Button>}
           {interaction && detailNode.room !== undefined && status(detailNode) === 'Available' &&
             <Button variant="menuPrimary" onClick={() => { setDetails(undefined); playDoorFor(visitLabel); interaction.onVisit(detailNode.room!); }}>
               {visitLabel}

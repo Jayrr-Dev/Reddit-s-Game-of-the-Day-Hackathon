@@ -101,7 +101,7 @@ import {
 import type { CombatState, CopyImbues, MovementId, UsesSpent } from './types.ts';
 import { DISABLED_CARD_IDS } from './cardAvailability.ts';
 import { deckWithout, runUsesSpent } from './uses.ts';
-import { battleNeedsRest, CAMPFIRE_ROOM, sharedRestBattle, restHealPercent, REST_AMBUSH_PERCENT, restStashDeckFloor, restStashCapacity, PILGRIM_HEARTH, REST_AMULET_FIND_PERCENT, type RestSiteStyle, type StashedCard } from './restSites.ts';
+import { battleNeedsRest, bossRestOpensFirst, CAMPFIRE_ROOM, sharedRestBattle, restHealPercent, REST_AMBUSH_PERCENT, restStashDeckFloor, restStashCapacity, PILGRIM_HEARTH, REST_AMULET_FIND_PERCENT, type RestSiteStyle, type StashedCard } from './restSites.ts';
 import { buildBranchSkirmish } from './conquestAreas.ts';
 import { HEAVEN_SERVICE_RELICS, STORY_CURIO_RELICS, type StoryCurioRelicId } from './storyCurioRelics.ts';
 import { draftCurioEvents, drawCurioEvent, recordCurioEvent } from './eventLibrary.ts';
@@ -509,8 +509,7 @@ export function grantRunStoryCurioModifier(state: RunState, sourceId: string, st
 
 export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
   const battle = area.battles[area.battle]!;
-  if ((state.conquestVersion ?? 0) >= MAP_VISITS_CONQUEST_VERSION && battleNeedsRest(battle) &&
-      battle.waves.length === 1 && !area.separateBossWave) {
+  if ((state.conquestVersion ?? 0) >= MAP_VISITS_CONQUEST_VERSION && bossRestOpensFirst(battle) && !area.separateBossWave) {
     return openRestSite({ ...state, area: { ...area, separateBossWave: true } }, { kind: 'rest-site', style: 'campfire' });
   }
   const first = battle.waves[area.wave]!;

@@ -7,6 +7,7 @@ import { preferredRow } from './battlefield.ts';
 import { buildAreaBattles, conquestStops, HOLLOW_WATCH_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, type AreaBattle, type AreaSite, type ConquestVersion } from './conquestAreas.ts';
 import { nextInt } from './rng.ts';
 import { stopSeed } from './kingdom.ts';
+import { bossRestOpensFirst } from './restSites.ts';
 import { beginAreaBattle, createRun, isRunAction, runReducer, type RunState } from './run.ts';
 import { CAMPFIRE_ROOM, PILGRIM_HEARTH, REST_AMBUSH_PERCENT, REST_AMULET_FIND_PERCENT, sharedRestBattle, battleNeedsRest } from './restSites.ts';
 import type { Imbue } from './types.ts';
@@ -294,4 +295,12 @@ void test('finishing the inn stash commits the selected copy and exits in one re
   assert.equal(after.restStash?.[0]?.id, inn.deck[1]);
   assert.equal(runReducer(inn, { ...saved, indices: [] }), inn);
   assert.equal(runReducer(inn, { type: 'restSite', choice: 'stash', indices: [1] }).phase.kind, 'rest-site');
+});
+
+void test('the boss Rest Site opens on entry only when the boss fight is a single wave', () => {
+  const boss = { finish: 'location-boss', waves: [[]] } as unknown as AreaBattle;
+  assert.equal(bossRestOpensFirst(boss), true);
+  assert.equal(bossRestOpensFirst({ ...boss, waves: [[], []] } as unknown as AreaBattle), false);
+  assert.equal(bossRestOpensFirst({ ...boss, finish: 'elite' } as unknown as AreaBattle), false);
+  assert.equal(bossRestOpensFirst(undefined), false);
 });
