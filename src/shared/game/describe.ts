@@ -1663,7 +1663,8 @@ const describeCardFace = (
     const bomb = placedBombOf(placement.object);
     if (bomb) {
       const status = bomb.status[0]!.toUpperCase() + bomb.status.slice(1) + ' ' + elementalStacks(bomb.stacks, bomb.status, attacker);
-      const blast = bomb.onDeath.amount > 0 ? 'Damage ' + fieldObjectDamage(placement.object, attacker) + ', ' + status : status;
+      const damage = fieldObjectDamage(placement.object, attacker);
+      const blast = damage > 0 ? 'Damage ' + damage + ', ' + status : status;
       return [`${PLACE_INFO.label} ${placement.count}, ${TRIGGER_INFO.label} ${item.triggerHits}`, blast,
         bomb.onDeath.target === 'line' ? '& This line' : '& Nearby', ...uses];
     }

@@ -432,7 +432,9 @@ const ArtWindow = ({
   appleFraming,
   showGlyph = true,
   icon,
+  blank = false,
 }: {
+  blank?: boolean;
   glyph: GlyphName;
   glowVar: string;
   look: SizeLook;
@@ -452,10 +454,10 @@ const ArtWindow = ({
       ...(picture && { '--card-picture': `url("${picture}")` }),
     } as CSSProperties}
   >
-    {icon ?? ((!picture || showGlyph) && <Glyph
+    {!blank && (icon ?? ((!picture || showGlyph) && <Glyph
       name={glyph}
       className={`${look.glyph} text-ink drop-shadow-[0_1px_1px_rgb(0_0_0/0.8)]`}
-    />)}
+    />))}
   </span>
 );
 
@@ -516,12 +518,14 @@ export const CardArtwork = ({ cardId, size = 'offer', showGlyph = true }: {
   const look = CARD_LOOK[card.type];
   const illustration = illustrationOf(cardId);
   const itemArt = utilityItemArtOf(cardId);
+  const blank = cardId === 'stormLantern';
   const customArt = APPROVED_ITEM_ILLUSTRATIONS.has(cardId) ? illustration ?? itemArt : itemArt ?? illustration;
   return <ArtWindow
     glyph={(card.edge && EDGE_ART[card.edge]) ?? look.glyph}
     glowVar={look.glowVar}
     look={SIZE_LOOK[size]}
-    picture={customArt ?? decksetPictureOf(cardId) ?? CARD_PICTURES[cardId] ?? TYPE_PICTURES[card.type]}
+    blank={blank}
+    picture={blank ? undefined : customArt ?? decksetPictureOf(cardId) ?? CARD_PICTURES[cardId] ?? TYPE_PICTURES[card.type]}
     blueArt={cardId === 'foldingGuard'}
     appleFraming={cardId === 'goldenApple' ? 'golden' : cardId === 'enchantedGoldenApple' ? 'enchanted' : undefined}
     showGlyph={showGlyph}

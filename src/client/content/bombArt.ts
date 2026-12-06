@@ -14,6 +14,7 @@ const illustrations: Readonly<Partial<Record<string, readonly [string, string]>>
 };
 
 export function bombArtOf(id: string, isCard = false): string | undefined {
+  if (isCard && id === 'stormLantern') return;
   const entry = illustrations[id];
   if (!entry) return;
   const [art, tint] = entry;

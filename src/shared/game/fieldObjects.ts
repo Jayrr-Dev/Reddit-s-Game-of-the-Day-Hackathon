@@ -583,7 +583,8 @@ export function fieldFrostOnHit(kind: FieldObject['kind'], player?: Combatant): 
 /** Resolve the same per-hit Magic and Wrath scaling for summon intents and combat. */
 export function fieldObjectDamage(kind: FieldObject['kind'], player?: Combatant): number {
   const definition = FIELD_OBJECTS[kind];
-  const base = oldIceSummonAttack(kind, player)?.damage ?? ('turnAttack' in definition ? definition.turnAttack.amount : definition.onDeath?.amount ?? 0);
+  const base = kind === 'stormLantern' && player?.legacyStormLanternDamage ? 10
+    : oldIceSummonAttack(kind, player)?.damage ?? ('turnAttack' in definition ? definition.turnAttack.amount : definition.onDeath?.amount ?? 0);
   const bomb = placedBombOf(kind);
   const element = kind === 'cinderHound' || kind === 'lanternWhelp' ? 'fire'
     : kind === 'cryobomb' || (isFrostSummon(kind) && !frostSummonUsesMagic(kind, player)) ? 'ice'
