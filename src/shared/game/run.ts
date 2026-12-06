@@ -1129,15 +1129,27 @@ function acceptNextWave(state: RunState): RunState {
       const moved = copy === undefined || !copies ? -1 : survivors.indexOf(copy);
       return moved >= 0 ? { ...spell, copy: moved } : spell;
     });
-    return beginAreaBattle({ ...state, hp: combat.player.hp, deck,
+    return settleArrivedWave(beginAreaBattle({ ...state, hp: combat.player.hp, deck,
       ...(pendingWaitPlays && { phase: { ...phase, combat: { ...combat, pendingWaitPlays } } }),
       ...remapGiftedCopies(state, survivors),
       ...(copies && { deckImbues: remapImbues(copies.gifts, survivors) }),
       usesSpent: runUsesSpent(combat.usesSpent, combat.player.legacyStoryPolish, combat.player.runWideUses),
       stats: tallyFight(state.stats, combat, true, false, 1),
-    }, { ...progress, wave: next });
+    }, { ...progress, wave: next }));
   }
   return spawnReinforcements(state, area, phase, next);
+}
+
+/**
+ * Settles a reset wave that is already over when it arrives. Channel spells
+ * carried across the break land on its first turn and can wipe it before the
+ * player acts; without this the fight sat on an empty field with no way on.
+ */
+function settleArrivedWave(state: RunState): RunState {
+  if (state.phase.kind !== 'combat' || combatOutcome(state.phase.combat) === 'ongoing') return state;
+  const { stop, combat } = state.phase;
+  // A fresh copy, so settleCombat treats it as a change rather than the standing combat.
+  return settleCombat(state, stop, { ...combat });
 }
 
 /**

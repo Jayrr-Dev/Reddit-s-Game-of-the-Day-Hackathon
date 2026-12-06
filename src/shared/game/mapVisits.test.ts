@@ -73,6 +73,33 @@ void test('a Channel spell keeps counting across a story wave reset as if it wer
   assert.ok(![...hand, ...drawPile, ...discardPile].includes('crimsonExplosion'), 'the sealed copy is not drawn again');
 });
 
+void test('a wave killed on arrival by a carried Channel spell still ends, so the fight moves on', () => {
+  // Sealed spells due on the new wave's first turn can wipe it before the player acts (persona playtest softlock).
+  const threeWaves: AreaBattle = { ...battle, waves: [wave, wave, wave] };
+  const base = makeRun(['fallenDown', 'backhand', 'arrowShot']);
+  const run: RunState = { ...base, conquestVersion: WAVE_TURN_CONQUEST_VERSION, area: { ...base.area!, battles: [threeWaves] } };
+  const started = beginAreaBattle(run, run.area!);
+  assert.equal(started.phase.kind, 'combat');
+  const { combat } = started.phase;
+  const ready: RunState = { ...started, phase: { ...started.phase, combat: { ...combat, turn: 3, energy: 9 } } };
+  const cast = runReducer(ready, { type: 'playCard', handIndex: combat.hand.indexOf('fallenDown'), targetUid: combat.heroes[0]!.uid });
+  assert.equal(cast.phase.kind, 'combat');
+  const sealed = cast.phase.combat.pendingWaitPlays?.[0];
+  assert.ok(sealed);
+  // Due on the turn the next wave opens, and the wave it was aimed at is already gone.
+  const due = { ...sealed, resolvesOnTurn: 4 };
+  const prior: RunState = { ...cast, area: { ...cast.area!, wavePending: true },
+    phase: { ...cast.phase, combat: { ...cast.phase.combat, heroes: [], pendingWaitPlays: [due] } } };
+  const arrived = runReducer(prior, { type: 'nextBattleWave' });
+  assert.equal(arrived.phase.kind, 'combat');
+  assert.equal(arrived.phase.combat.heroes.length, 0, 'the carried spell wiped the arriving wave');
+  assert.equal(arrived.area?.wavePending, true, 'the cleared wave waits for the next one instead of locking the fight');
+  const third = runReducer(arrived, { type: 'nextBattleWave' });
+  assert.equal(third.phase.kind, 'combat');
+  assert.equal(third.area?.wave, 2);
+  assert.ok(third.phase.combat.heroes.length > 0);
+});
+
 void test('the Blacksmith box imbues only one exact copy outside combat and charges gold once', () => {
   const stock = rollBlacksmithStock(21, () => true, false, false);
   assert.equal(stock.length, 5);
