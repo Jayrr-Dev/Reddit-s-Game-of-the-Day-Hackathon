@@ -43,6 +43,7 @@ const DEFAULT_ENTRANCE: BossEntrance = {
 };
 
 const BOSS_ENTRANCES: Partial<Record<HeroId, BossEntrance>> = {
+  angelknightYulael: { epithet: 'Oathkeeper of Starvault', line: 'The stars bear witness. You go no farther.' },
   winterfallStag: { epithet: 'Warden of Winterfall', line: 'Winterfall does not yield. Neither shall I.' },
   kemor: {
     epithet: KEMOR_TITLE,

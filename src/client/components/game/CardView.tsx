@@ -615,21 +615,18 @@ export const MovementCard = ({ move, cost, usesRush = false, disabled, blockReas
   const frame = CARD_LOOK.movement;
   const action = MOVEMENT_LOOK[move];
   const baseCost = MOVEMENTS[move].baseCost;
-  const rules = blockReason
-    ? [blockReason]
-    : move === 'backStep'
-      ? ['Back 1']
-      : ['Forward 1', 'Momentum'];
+  const rules = move === 'backStep' ? ['Back 1'] : ['Forward 1', 'Momentum'];
   return (
     <button type="button" data-card-type="movement" data-card-size="fan" data-move={move}
-      disabled={disabled} onClick={onPlay}
+      disabled={disabled} title={blockReason ?? undefined} onClick={onPlay}
       className={`${FACE_CLASS} ${look.box} ${frame.frameClass}`}>
       <EnergyCost cost={cost} base={baseCost} orbClass={look.orb} usesRush={usesRush} />
       <ArtWindow glyph={action.glyph} glowVar={frame.glowVar} look={look}
         icon={<MovementDirection move={move} />} />
-      <NameBanner name={<Tooltip isInline content={{ title: action.label, description: blockReason ?? action.description }}>{action.label}</Tooltip>} frameClass={frame.frameClass} gemClass={null} look={look} />
+      <NameBanner name={<Tooltip isInline content={{ title: action.label, description: blockReason ?? action.description, ...(blockReason ? { body: blockReason } : {}) }}>{action.label}</Tooltip>} frameClass={frame.frameClass} gemClass={null} look={look} />
       <span className={`card-rules flex w-full min-h-0 flex-1 flex-col justify-center rounded-b-sm bg-parchment text-on-parchment ${look.rules}`}>
-        {rules.map(line => <RulesLine key={line} text={line} printed={line} />)}
+        {blockReason ? <span className="card-rule-text text-center whitespace-normal">{blockReason}</span>
+          : rules.map(line => <RulesLine key={line} text={line} printed={line} />)}
       </span>
       <TypeRibbon typeName={frame.typeName} element={undefined} edge={undefined} look={look} />
     </button>

@@ -235,6 +235,8 @@ export type Combatant = {
   ruthlessSunWardRemaining?: number;
   /** Armor points worn down by hits this round. */
   armorWear?: number;
+  yulaelParryTurns?: number;
+  yulaelStepDodgeTurns?: number;
   /** Hits and afflictions dodged (Instinct), for the "Dodge" pop. */
   dodgedHits?: number;
   /** HP Bleed has cost in the fight, for the bleed number on a hit. */
@@ -652,6 +654,7 @@ export type HeroEffect =
   | { kind: 'stagSpendArmor' }
   | { kind: 'absorbPain' }
   | { kind: 'stoneSleep'; currentHpFraction: number; pulses: number }
+  | { kind: 'angelParry' }
   | { kind: 'brace'; amount: number }
   | { kind: 'inertiaGather' }
   | { kind: 'inertiaShatter'; burnPercent: number; knockback: number }
@@ -721,6 +724,7 @@ export type HeroMove = {
   /** A dive cannot be selected when the unit has been grounded. */
   requiresAloft?: true;
   signatureCombo?: 'setup' | 'payoff';
+  yulaelBank?: import('./angelknightYulael.ts').YulaelSide;
   bowlingCombo?: 'setup' | 'followUp';
   colossusCombo?: 'setup' | 'followUp';
   element?: MagicElement;
@@ -801,6 +805,11 @@ export type HeroDef = {
 // --- COMBAT STATE ---
 /** A hero on the field. `uid` tells two Archers apart for targeting. */
 export type HeroUnit = Combatant & {
+  yulaelCombo?: import('./angelknightYulael.ts').YulaelComboState;
+  yulaelParryUsed?: true;
+  yulaelFlank?: import('./angelknightYulael.ts').YulaelSide;
+  yulaelBackstepSide?: import('./angelknightYulael.ts').YulaelSide | undefined;
+  yulaelScrambledMove?: true | undefined;
   /** Fixed Stars remembers the villain's Line at Align the Stars; Heat Haze rolls once per turn. */
   rosterMarkedLine?: number | undefined;
   rosterMirageTurn?: number;

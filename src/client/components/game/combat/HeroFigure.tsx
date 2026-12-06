@@ -59,6 +59,8 @@ import { RegionalAttack } from './RegionalAttack';
 import { SerisBattleFigure } from './SerisBattleFigure';
 import { HoltBattleFigure } from './HoltBattleFigure';
 import { KemorFigure } from './KemorFigure';
+import { YulaelAttackPlayback } from './YulaelAttackPlayback';
+import './yulael-parry.css';
 import { WinterfallStagFigure } from './WinterfallStagFigure';
 import { BrannocBattleFigure } from './BrannocBattleFigure';
 import { RegionalWeaponRig } from './RegionalWeaponRig';
@@ -68,6 +70,7 @@ import { DwarfCannonMuzzle } from './DwarfCannonMuzzle';
 import { PaintedRegionalPose } from './PaintedRegionalPose';
 import { glacierClipOf } from './glacierClips';
 import { HeroOfTheNorthPose } from './HeroOfTheNorthPose';
+import yulaelFlightAtlas from '../../../assets/heroes/regions/angelknight-yulael-flight.webp';
 import wyvernFlightAtlas from '../../../assets/heroes/regions/wyvern-flight-atlas.webp';
 
 // --- TYPES ---
@@ -78,6 +81,7 @@ export type HeroFigureProps = {
   size: HeroSize;
   phase?: 2 | undefined;
   aloft?: boolean;
+  angelParryActive?: boolean;
   /** The attack playing right now, if any. */
   action?: HeroAction | null;
   /** How the hero feels right now (shown on a bare face). */
@@ -1632,6 +1636,20 @@ const LegacyFigure = (props: HeroFigureProps & { heroId: LegacyHeroId }) => {
 const RegionalSprite = ({ src, props }: { src: string; props: HeroFigureProps }) => {
   const [failed, setFailed] = useState(false);
   if (failed) return <LegacyFigure {...props} heroId={heroVisualTemplateOf(props.heroId)} />;
+  if (props.heroId === 'angelknightYulael') return (
+    <div className="regional-figure" data-regional-sprite={props.heroId} data-angel-parry={props.angelParryActive || undefined}>
+      {/* Keep the atlas resident so the first Ascent never flashes the fallback. */}
+      <YulaelAttackPlayback action={props.action}>
+        <div data-yulael-flight="" hidden={!props.aloft} aria-hidden="true" style={{ backgroundImage: 'url("' + yulaelFlightAtlas + '")' }} />
+        <img hidden={props.aloft} aria-hidden="true" alt="" className="pointer-events-none size-full select-none object-contain object-bottom"
+          draggable={false} src={src} onError={() => setFailed(true)} />
+        {props.angelParryActive && !props.aloft && <img alt="" aria-hidden="true" draggable={false} src={src}
+          className="angel-parry-armor pointer-events-none absolute inset-0 size-full select-none object-contain object-bottom" />}
+      </YulaelAttackPlayback>
+      {props.angelParryActive && <span className="angel-parry-glints" aria-hidden="true"><i /><i /><i /><i /><i /></span>}
+      {props.action && <RegionalAttack key={props.action.moveName} action={props.action} weapon={heroWeaponOf(props.heroId)} />}
+    </div>
+  );
   const rosterClip = rosterPosesOf(props.heroId);
   if (rosterClip) return (
     <div className="regional-figure" data-regional-sprite={props.heroId}>

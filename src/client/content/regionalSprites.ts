@@ -20,6 +20,7 @@ const ASPECT_BY_ART: Readonly<Record<string, number>> = {
   'archmage': 0.5000,
   'sword-prelate': 0.5657,
   'horned-sentinel': 1.3060,
+  'angelknight-yulael': 1199 / 1312,
   'angel-mage': 0.8657,
   'abbess': 0.797,
   'astral-mage': 0.68,

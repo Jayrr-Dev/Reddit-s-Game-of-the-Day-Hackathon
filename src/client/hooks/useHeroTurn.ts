@@ -10,6 +10,8 @@
 // ===================================================================
 
 import { HELLS_DOMAIN, KEMOR_ASHFALL_LAND_MS, KEMOR_MOVES, RUTHLESS_SUN, RUTHLESS_SUN_REVEAL_MS, RUTHLESS_SUN_WINDUP_MS } from '../../shared/game/kemor';
+import { YULAEL_ASCENT, YULAEL_BOSS_ID, YULAEL_VERDICT } from '../../shared/game/angelknightYulael';
+import { yulaelAttackMs } from '../content/yulaelAttackMotion';
 import { STAG_CLAMP, WINTERFALL_BOSS_ID } from '../../shared/game/winterfallStag';
 import { newCryobombs, type FieldExplosion } from '../../shared/game/fieldObjects';
 import { CRYOBOMB_WINDUP_MS } from '../lib/cryobombMotion';
@@ -134,8 +136,13 @@ const beatMs = (steps: readonly Beat[], index: number): number => {
   if (step.move?.name === KEMOR_MOVES.land) return Math.max(HERO_ATTACK_MS, KEMOR_ASHFALL_LAND_MS + 180);
   if (step.mammothCharge) return MAMMOTH_CHARGE_MS;
   if (step.colossusChargeBeat === 'advance') return COLOSSUS_CHARGE_MS;
-  if (step.isCharge) return SIGNATURE_CHARGE_MS;
   const actor = step.state.heroes.find((unit) => unit.uid === step.actorUid);
+  if (actor?.heroId === YULAEL_BOSS_ID) {
+    if (step.isCharge) return step.move?.name === YULAEL_VERDICT ? 460 : 250;
+    if (step.move?.name === YULAEL_ASCENT) return 700;
+    return yulaelAttackMs(step.move?.name);
+  }
+  if (step.isCharge) return SIGNATURE_CHARGE_MS;
   if (actor?.heroId === 'archangelMikhael' && actor.phase !== 2 && step.attackType === 'melee') return MIKHAEL_SWORD_DURATION_MS;
   return next && next.actorUid !== null ? HERO_STAGGER_MS : HERO_ATTACK_MS;
 };

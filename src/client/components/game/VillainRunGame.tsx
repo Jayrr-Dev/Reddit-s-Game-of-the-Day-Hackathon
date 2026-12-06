@@ -1,4 +1,4 @@
-import { locationDisplayName } from '../../lib/locationDisplayName';
+import { campaignLocationOf } from '../../lib/locationDisplayName';
 // ===================================================================
 // VILLAIN RUN GAME
 // Picks the view for the run's current phase. Every view reports player
@@ -63,8 +63,8 @@ import { ATLAS_REGIONS } from './AtlasRegions';
 import { WorldMapExitDialog } from './WorldMapExitDialog';
 import { RunHud } from './RunHud';
 import { GoldAmount } from './GoldAmount';
-import { battleTierName, isLastRegion, MAP_VISITS_CONQUEST_VERSION, PURGATORY_ARENA_TITLE } from '../../../shared/game/conquestAreas';
-import { storyFightTier } from '../../../shared/game/mapVisits';
+import { MAP_VISITS_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
+import { combatBattleTitle } from '../../lib/combatBattleTitle';
 import { endlessClearedWaves, endlessWaveNumber } from '../../../shared/game/endless';
 import { battleRewardMultiplier } from '../../../shared/game/battleTiers';
 import { XP_PER_VICTORY } from '../../../shared/game/rules';
@@ -133,14 +133,13 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, resp
     case 'combat': {
       const area = run.area;
       const battle = area?.battles[area.battle];
-      const wave = area ? battle?.waves[area.wave] : undefined;
       const regionTitle = 'Wave ' + run.stop + ' · ' + regionOfRun(run);
       const storyResets = (run.conquestVersion ?? 0) >= MAP_VISITS_CONQUEST_VERSION && battle?.finish === 'elite' && area?.site.kind !== 'secret';
-      const battleTitle = area && battle ? ((storyResets ? storyFightTier(battle.waves.length) : battleTierName(battle.waves.length)) ?? 'Battle ' + (area.battle + 1) + '/' + area.battles.length)
-        + ' · Wave ' + (area.wave + 1) + '/' + battle.waves.length : regionTitle;
+      const battleTitle = area && battle ? combatBattleTitle(battle, area.battle, area.battles.length, area.wave, storyResets) : regionTitle;
       const mapIndex = area ? mapIndexOf(area.site.map)
         : routeLocation(run.stop, phase.stop.optionIndex ?? 0, phase.stop.kind, chosenRegion(run)).terrain;
       const kemorDuel = area?.curioAmbush?.duel === 'kemor';
+      const campaignLocation = campaignLocationOf(run.stop, area);
       const arena = fightArenaOf(run, endless);
       return (
         <CombatView
@@ -162,8 +161,8 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, resp
           {...(isAmbushFight(area) && { ambushRegion: regionIndexOf(run.stop) })}
           {...(respiteActive && { respiteActive: true })}
           {...(area && { trainingArenaOverride: arena ?? null })}
-          {...(area && { campaignLocation: kemorDuel ? 'Eclipse Basin' : area.site.kind === 'capital' && isLastRegion(run.stop) ? PURGATORY_ARENA_TITLE : locationDisplayName(area.site.name) })}
-          where={kemorDuel ? 'The Gate Beneath Noon' : phase.combat.surviveUntilTurn !== undefined ? 'Sun Trial · Survive ' + Math.max(0, phase.combat.surviveUntilTurn - phase.combat.turn) + ' more turns' : endless ? 'Daily Run · Wave ' + endlessWaveNumber(run) : wave && area?.wave !== 0 ? battleTitle + ' · ' + wave.name : battleTitle}
+          {...(campaignLocation && { campaignLocation })}
+          where={kemorDuel ? 'The Gate Beneath Noon' : phase.combat.surviveUntilTurn !== undefined ? 'Sun Trial · Survive ' + Math.max(0, phase.combat.surviveUntilTurn - phase.combat.turn) + ' more turns' : endless ? 'Daily Run · Wave ' + endlessWaveNumber(run) : battleTitle}
           score={endless ? endlessClearedWaves(run) : computeScore(run.stats)}
           runGold={endless ? undefined : sinCurioGold(run)}
           {...(endless && { scoreUnit: 'cleared' })}
@@ -398,6 +397,7 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
           onMapBack: mapBack.onBack, mapBackLabel: mapBack.label,
           mapToolsRef: setMapToolbar,
         })}
+        {...(run.phase.kind === 'reward' && !endless && { location: campaignLocationOf(run.stop, run.area) })}
         {...(endless && onMainMenu && { onReturnFromEndless: onMainMenu })} />}
       <div className="run-map-content">
       <main inert={!!openAtlas || explorationFade.busy} data-route-board={run.phase.kind === 'route' || undefined} className={['area-camp','rest-site','sin-curio','greed-bargain'].includes(run.phase.kind)

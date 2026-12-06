@@ -40,6 +40,12 @@ void test('Hex highlights its own part of a mixed hit, never neighboring damage'
   assert.deepEqual(healthLossSpan(before, after, 15, 30), { start: 45, end: 60 });
 });
 
+void test('Bleed bursts at the HP it removes after the triggering hit', () => {
+  const before = { hp: 52, maxHp: 100 };
+  assert.deepEqual(healthLossSpan(before, { ...before, hp: 30 }, 12, 10), { start: 30, end: 42 });
+  assert.deepEqual(healthLossSpan(before, { ...before, hp: 42 }, 0, 10), { start: 42, end: 42 });
+});
+
 void test('Immortal practice shows a strike without marking HP lost', () => {
   const hp = { hp: 50, maxHp: 100 };
   assert.deepEqual(healthLossSpan(hp, hp, 12, 8), { start: 50, end: 50 });

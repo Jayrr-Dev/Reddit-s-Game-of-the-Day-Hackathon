@@ -1,5 +1,5 @@
 import { CAPACITY_UPGRADES, type CapacityUpgrade, type CapacityUpgradeId } from './capacityUpgrades.ts';
-import { CAPACITY_GOALS_CONQUEST_VERSION, INN_DRINK_CONQUEST_VERSION, RUN_GEAR_QUEST_CONQUEST_VERSION, WORLD_CAPACITY_CONQUEST_VERSION } from './conquestAreas.ts';
+import { CAPACITY_GOALS_CONQUEST_VERSION, GUARANTEED_INN_DRINK_CONQUEST_VERSION, INN_DRINK_CONQUEST_VERSION, RUN_GEAR_QUEST_CONQUEST_VERSION, WORLD_CAPACITY_CONQUEST_VERSION } from './conquestAreas.ts';
 import { equipmentItem } from './equipmentCatalog.ts';
 import { stopSeed } from './kingdom.ts';
 import { nextInt } from './rng.ts';
@@ -127,7 +127,8 @@ export function capacityQuestVisit(run: RunState) {
   const unfinished = open.length + (run.startingCapacity.externalActive ?? 0) +
     Number(run.envyQuest?.acceptedWith !== undefined && !run.envyQuest.completed) +
     Number(run.redTrail?.acceptedAt !== undefined && !run.redTrail.key);
-  if (!quest || nextInt(stopSeed(run.dailyKey, 'capacity-quest:' + run.attempt + ':' + visit, run.stop), 100)[0] >= capacityOfferChance(approach === 'drink' ? 'drink' : place, unfinished)) return;
+  const guaranteedDrink = approach === 'drink' && (run.conquestVersion ?? 0) >= GUARANTEED_INN_DRINK_CONQUEST_VERSION;
+  if (!quest || (!guaranteedDrink && nextInt(stopSeed(run.dailyKey, 'capacity-quest:' + run.attempt + ':' + visit, run.stop), 100)[0] >= capacityOfferChance(approach === 'drink' ? 'drink' : place, unfinished))) return;
   return { ...quest, visit, place, objective: capacityQuestObjective(quest.item, legacy, capacityQuestMetric(run, quest.item.upgrade), runGearQuest(run)), stage: 'offer' as const };
 }
 

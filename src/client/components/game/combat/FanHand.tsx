@@ -21,7 +21,7 @@ import { prefersReducedMotion } from '../../../lib/motion';
 import { hasPlacementRoom, minimumPlacementCount, placeEffectOf } from '../../../../shared/game/fieldObjects';
 import { buffLockedByMalaise, canPlayCard, canReleaseWaitPlay, handCardCost, canPlayCardOnSelf, positionForCard, soleTargetFor, waitSkipCost, channelPercentOf, liveCardX } from '../../../../shared/game/combat';
 import { cardImbuesAt } from '../../../../shared/game/imbue';
-import { canMove, movementBlockReason, movementCost, movementUsesRush, offeredMovements } from '../../../../shared/game/movement';
+import { canMove, movementBlockReason, movementCost, movementUsesRush, offeredMovements, PINNED_REASON } from '../../../../shared/game/movement';
 import { getCard } from '../../../../shared/game/cards';
 import type { CombatState } from '../../../../shared/game/types';
 import { lastingPulsesLeft, repeatsRemaining } from '../../../../shared/game/combat';
@@ -305,6 +305,7 @@ export const FanHand = memo(function FanHand({
         const lackOfSpace = place && !hasPlacementRoom(combat, place);
         const neededTiles = place ? minimumPlacementCount(place) : 0;
         const malaiseLocked = imbueSlots.length === 0 && buffLockedByMalaise(combat, cardId);
+        const pinnedMovement = imbueSlots.length === 0 && combat.player.statuses.pin > 0 && getCard(cardId).type === 'movement' && !canPlayCard(combat, index);
         return (
           <HandSlot
             key={keys[index]}
@@ -340,7 +341,7 @@ export const FanHand = memo(function FanHand({
               isDisabled={
                 imbueSlots.length === 0 && !canPlayCard(combat, index) && !canPlayCardOnSelf(combat, index)
               }
-              disabledReason={malaiseLocked ? 'Malaise: Buff cards are locked' : lackOfSpace ? `Needs ${neededTiles} open ${neededTiles === 1 ? 'tile' : 'tiles'}` : undefined}
+              disabledReason={malaiseLocked ? 'Malaise: Buff cards are locked' : pinnedMovement ? PINNED_REASON : lackOfSpace ? `Needs ${neededTiles} open ${neededTiles === 1 ? 'tile' : 'tiles'}` : undefined}
               onClick={() => handlers.current.onTapCard(index)}
             />
           </HandSlot>

@@ -1,3 +1,4 @@
+import { YULAEL_NAME, YULAEL_MOVES } from './angelknightYulael.ts';
 import { BALLISTA_WINCH_BACK } from './siegePullRules.ts';
 import { WINTERFALL_BOSS_NAME, WINTERFALL_STAG_MOVES } from './winterfallStag.ts';
 // ===================================================================
@@ -255,6 +256,7 @@ const BASE_HEROES = {
 
   // A one-cell siege engine resists forced movement. Its bolts never fall short
   // (Longrange: it hits from Backline too). Every attack is one bolt: no volleys.
+  angelknightYulael: armored(hero(YULAEL_NAME, 'boss', 250, 55, 6, WIDE_FRONT, [...YULAEL_MOVES], ['heavy2', 'vigor']), 4),
   winterfallStag: armored(hero(WINTERFALL_BOSS_NAME, 'boss', 112, 23, 4, WIDE_FRONT, [...WINTERFALL_STAG_MOVES], ['heavy2', 'ironMight']), 3),
   ballista: hero(
     'Ballista',
@@ -711,7 +713,7 @@ export { LEGACY_REGIONAL_UNIT_IDS };
 export const REGIONAL_UNIT_IDS: readonly Readonly<Record<Exclude<HeroArchetype, 'sniper'>, readonly HeroId[]>>[] = regionalUnitIds;
 
 const LEGACY_ARCHETYPES: Record<LegacyHeroId, HeroArchetype> = {
-  winterfallStag: 'tank', kemor: 'fighter', colossus: 'tank', punchingDummy: 'tank', squire: 'fighter', bard: 'support', archer: 'ranged', priest: 'support', shieldmaiden: 'tank', rogue: 'assassin',
+  angelknightYulael: 'fighter', winterfallStag: 'tank', kemor: 'fighter', colossus: 'tank', punchingDummy: 'tank', squire: 'fighter', bard: 'support', archer: 'ranged', priest: 'support', shieldmaiden: 'tank', rogue: 'assassin',
   angelArcher: 'support', paladin: 'tank', archmage: 'mage', ballista: 'ranged', holt: 'fighter', lysa: 'ranged',
   maren: 'support', brannoc: 'tank', seris: 'assassin', valen: 'mage', wingedArcher: 'ranged', swordPrelate: 'mage',
   hornedSentinel: 'tank', stormLancer: 'fighter', sevenEyedOracle: 'mage', holyKing: 'tank', ivoryWerewolf: 'assassin',
@@ -793,6 +795,7 @@ export const UNIT_TYPE_LABELS: Readonly<Record<UnitType, string>> = {
 const HERO_UNIT_TYPES = {
   // Humans: the kingdom's soldiers, champions, knights and mages.
   winterfallStag: 'human',
+  angelknightYulael: 'angel',
   colossus: 'demiHuman', punchingDummy: 'human',
   squire: 'human',
   bard: 'human',

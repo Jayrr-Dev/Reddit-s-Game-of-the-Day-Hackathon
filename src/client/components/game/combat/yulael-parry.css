@@ -1,0 +1,58 @@
+/* Keep the original sprite and pose frames. A brighter copy catches a moving
+   strip of light across the helm, breastplate, and greaves, not the wing tips. */
+[data-angel-parry] > img:not(.angel-parry-armor),
+[data-angel-parry] > :is([data-yulael-flight], [data-yulael-attack]) {
+  filter: drop-shadow(0 0 5px #bce4ffc4) drop-shadow(0 0 11px #82bbfc91);
+}
+.angel-parry-armor,
+[data-angel-parry] > :is([data-yulael-flight], [data-yulael-attack])::after {
+  pointer-events: none;
+  filter: brightness(1.95) saturate(.78) contrast(1.12);
+  clip-path: polygon(39% 11%, 61% 11%, 70% 25%, 76% 56%, 75% 88%, 69% 100%, 31% 100%, 29% 85%, 28% 55%, 32% 26%);
+  mask-image: linear-gradient(135deg, transparent 35%, #0009 45%, #000 50%, #0009 55%, transparent 65%);
+  mask-size: 245% 245%;
+  animation: angel-parry-armor-pass 1.8s ease-in-out infinite;
+}
+[data-angel-parry] > :is([data-yulael-flight], [data-yulael-attack])::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  /* Inherit the current atlas cell (CSS wingbeats or WAAPI attack). */
+  background: inherit;
+}
+.angel-parry-glints {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.angel-parry-glints i {
+  position: absolute;
+  width: clamp(7px, 7%, 15px);
+  aspect-ratio: 1;
+  background: #f6fcff;
+  clip-path: polygon(50% 0, 59% 40%, 100% 50%, 59% 60%, 50% 100%, 41% 60%, 0 50%, 41% 40%);
+  opacity: 0;
+  animation: angel-parry-glint 1.8s ease-out infinite;
+}
+.angel-parry-glints i:nth-child(1) { left: 49%; top: 18%; animation-delay: .15s; }
+.angel-parry-glints i:nth-child(2) { left: 36%; top: 29%; animation-delay: .32s; }
+.angel-parry-glints i:nth-child(3) { left: 56%; top: 33%; animation-delay: .49s; }
+.angel-parry-glints i:nth-child(4) { left: 65%; top: 49%; animation-delay: .65s; }
+.angel-parry-glints i:nth-child(5) { left: 57%; top: 72%; animation-delay: .84s; }
+@keyframes angel-parry-armor-pass {
+  0%, 100% { mask-position: 100% 100%; }
+  68%, 99% { mask-position: 0 0; }
+}
+@keyframes angel-parry-glint {
+  0%, 30%, 100% { opacity: 0; transform: scale(.45); }
+  8% { opacity: .98; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .angel-parry-armor,
+  [data-angel-parry] > :is([data-yulael-flight], [data-yulael-attack])::after {
+    animation: none;
+    mask-position: center;
+    opacity: .42;
+  }
+  .angel-parry-glints { display: none; }
+}

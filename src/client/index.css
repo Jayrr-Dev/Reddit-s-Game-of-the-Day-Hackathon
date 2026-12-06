@@ -2353,6 +2353,29 @@ textarea,
   [data-wyvern-flight] { animation: none; }
 }
 
+/* Four painted cels, registered to the same helmet and feet. */
+[data-yulael-flight] {
+  position: absolute;
+  bottom: -11%;
+  left: 50%;
+  translate: -50% 0;
+  height: 123%;
+  aspect-ratio: 1;
+  background-repeat: no-repeat;
+  background-size: 200% 200%;
+  background-position: 100% 0;
+  animation: yulael-wingbeats 870ms steps(1, end) infinite;
+}
+@keyframes yulael-wingbeats {
+  0%, 100% { background-position: 0 0; }
+  27% { background-position: 100% 0; }
+  44% { background-position: 0 100%; }
+  65% { background-position: 100% 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-yulael-flight] { animation: none; }
+}
+
 /* Mikhael's authored flight, camera cues and shadow use his original coordinate system. */
 [data-mikhael-phase] .hero-flight {
   translate: 0 calc(var(--unit-lift) * -100%);
