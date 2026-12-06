@@ -9,7 +9,7 @@
 // Moves without a row keep the shared sounds (blade, arrow, impact).
 // ===================================================================
 
-import { KEMOR_MOVES } from '../../shared/game/kemor';
+import { KEMOR_MOVES } from '../../shared/game/kemor.ts';
 import type { HeroId } from '../../shared/game/heroes';
 import type { Sound } from '../lib/gameAudio';
 

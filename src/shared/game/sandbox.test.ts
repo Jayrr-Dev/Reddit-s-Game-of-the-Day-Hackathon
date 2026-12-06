@@ -597,7 +597,7 @@ void test('a unit info lists every move it cycles, then its second phase', () =>
   for (const heroId of ALL_HERO_IDS) {
     const hero = getHero(heroId);
     const moves = describeHeroMoveList(heroId);
-    assert.equal(moves.length, hero.moves.length + (hero.secondPhase?.moves.length ?? 0) + (heroId === 'kemor' ? 1 : 0), heroId);
+    assert.equal(moves.length, hero.moves.length + Number(!!hero.openingMove) + (hero.secondPhase?.moves.length ?? 0) + (heroId === 'kemor' ? 1 : 0), heroId);
     assert.ok(moves.every((move) => move.intents.length > 0), heroId);
   }
   assert.deepEqual(describeHeroMoveList('squire').map((move) => [move.name, move.intents.map((intent) => intent.text)]), [
