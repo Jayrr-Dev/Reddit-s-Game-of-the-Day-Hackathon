@@ -1,3 +1,4 @@
+import { IRON_MIGHT_NAME, IRON_MIGHT_PER_ARMOR } from './winterfallStag.ts';
 import { STAG_SLAM, STAG_WINDUP, WINTERFALL_BOSS_ID } from './winterfallStag.ts';
 import { HELLS_DOMAIN, HELLS_DOMAIN_START_BURN, RUTHLESS_SUN, ruthlessSunBurn } from './kemor.ts';
 import { tunedMoves, tunedRegionFor } from './regionalEncounterBalance.ts';
@@ -528,6 +529,7 @@ export const isCurseKeyword = (title: string): boolean =>
 
 /** What each boss passive is called and does (always on). */
 export const PASSIVE_INFO: Record<PassiveId, StatusInfo> = {
+  ironMight: { label: IRON_MIGHT_NAME, description: `Deals **+${IRON_MIGHT_PER_ARMOR}% attack damage** per point of current Armor.` },
   hellsDomain: { label: HELLS_DOMAIN, description: `At the start of Kemor's turn, you gain **Burn ${HELLS_DOMAIN_START_BURN}**. The amount goes up by **1** each turn.` },
   adaptiveStoneskin: { label: 'Adaptive Stoneskin', description: 'Next turn, gain **Guard** equal to **50%** of HP lost this turn.' },
   heavy: { label: 'Heavy 1', description: 'Moves **1** fewer steps when displaced, pulled, or knocked back.' },

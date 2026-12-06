@@ -254,7 +254,7 @@ const BASE_HEROES = {
 
   // A one-cell siege engine resists forced movement. Its bolts never fall short
   // (Longrange: it hits from Backline too). Every attack is one bolt: no volleys.
-  winterfallStag: armored(hero(WINTERFALL_BOSS_NAME, 'boss', 112, 23, 4, WIDE_FRONT, [...WINTERFALL_STAG_MOVES], ['heavy2']), 3),
+  winterfallStag: armored(hero(WINTERFALL_BOSS_NAME, 'boss', 112, 23, 4, WIDE_FRONT, [...WINTERFALL_STAG_MOVES], ['heavy2', 'ironMight']), 3),
   ballista: hero(
     'Ballista',
     'elite',

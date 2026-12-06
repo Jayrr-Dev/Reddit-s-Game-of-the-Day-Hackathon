@@ -1,4 +1,4 @@
-import { STAG_ANTLER_CHARGE, STAG_SLAM, STAG_WINDUP, WINTERFALL_BOSS_ID } from './winterfallStag.ts';
+import { ironMightPercent, STAG_ANTLER_CHARGE, STAG_SLAM, STAG_WINDUP, WINTERFALL_BOSS_ID } from './winterfallStag.ts';
 import { advanceStoryCurioMovementWindow, storyCurioModifierPercent, storyCurioOpeningRushAmount, type StoryCurioMovementWindow } from './storyCurioTimedModifiers.ts';
 import type { LegendaryGiftToll } from './hellArtifacts.ts';
 // ===================================================================
@@ -855,7 +855,9 @@ export const heroAttackOf = (
     ? rowDepth(unit.row) > 0 ? LONG_RANGE_DAMAGE_FACTOR : 1
     : heroLongRangeFromBackline(unit, effect) ? 1 + LONGRANGE_DAMAGE_BONUS
       : rangeRowDamageFactor(unit.row, !!effect.longshot || hasLongRangePassive(unit));
-  const { original, amount } = heroOutput(unit, factor === 1 ? perHit : longRangeHit(perHit, factor));
+  const ranged = factor === 1 ? perHit : longRangeHit(perHit, factor);
+  const ironMight = unit.heroId === WINTERFALL_BOSS_ID ? ironMightPercent(armorOf(unit)) : 0;
+  const { original, amount } = heroOutput(unit, ironMight ? Math.round(ranged * (100 + ironMight) / 100) : ranged);
   return { type: effect.type, perHit: amount, original };
 };
 

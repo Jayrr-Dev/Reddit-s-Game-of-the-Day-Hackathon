@@ -650,8 +650,11 @@ export const CombatView = ({
     }
     if (combat.player.statuses.rush > before.player.statuses.rush) playSound('rush', 1, .82);
     const enemyGains = enemyGainCues(before.heroes, combat.heroes);
+    const stagArmoredUp = combat.heroes.some(unit => unit.heroId === 'winterfallStag' && before.heroes.some(old =>
+      old.uid === unit.uid && unit.statuses.armor > old.statuses.armor));
     if (combat.player.guard > before.player.guard) playSound('guardSet', 1, .8);
-    else if (enemyGains.guard) playSound('guardSet', 1, .75);
+    else if (enemyGains.guard && !stagArmoredUp) playSound('guardSet', 1, .75);
+    if (stagArmoredUp) playSound('armorUp', .84, .99);
     if (enemyGains.major) playSound('enemyMajorBuff', 1, .66);
     if (combat.player.statuses.armor > before.player.statuses.armor) playSound('armorUp', 1, .85);
     if (combat.player.hp > before.player.hp || (combat.player.consumeHeals ?? 0) > (before.player.consumeHeals ?? 0)) playSound('heal', 1, .82);

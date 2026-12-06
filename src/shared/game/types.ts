@@ -116,7 +116,7 @@ export type Statuses = Record<StatusId, number>;
  * longRange  Longrange: shots from the Backline get +25% damage, +50% accuracy
  * obstacle   a Wall, Gate or Blockage: never acts, never moves, shelters the units behind it
  */
-export type PassiveId = 'vigor' | 'longRange' | 'anchored' | 'obstacle' | 'divineIntervention' | 'heavy' | 'heavy2' | 'adaptiveStoneskin' | 'hellsDomain';
+export type PassiveId = 'vigor' | 'longRange' | 'anchored' | 'obstacle' | 'divineIntervention' | 'heavy' | 'heavy2' | 'adaptiveStoneskin' | 'hellsDomain' | 'ironMight';
 
 /** Anything with HP that fights: the villain or a hero. */
 export type RetaliateAffliction = 'burn' | 'bleed';

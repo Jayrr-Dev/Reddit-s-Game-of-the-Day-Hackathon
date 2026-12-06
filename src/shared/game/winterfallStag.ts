@@ -12,6 +12,9 @@ export const STAG_LOCK = 'Lock the Plates';
 export const STAG_WINDUP = 'Avalanche Windup';
 export const STAG_SLAM = 'Avalanche Slam';
 export const STAG_REFIT = 'Iron Refit';
+export const IRON_MIGHT_NAME = 'Iron Might';
+export const IRON_MIGHT_PER_ARMOR = 5;
+export const ironMightPercent = (currentArmor: number) => currentArmor * IRON_MIGHT_PER_ARMOR;
 
 const blunt = (amount: number): HeroEffect => ({ kind: 'attack', type: 'melee', weapon: 'blunt', amount, hits: 1 });
 const shove = (lines: number): HeroEffect => ({ kind: 'knockBack', lines });

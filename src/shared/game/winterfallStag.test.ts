@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { campaignPreviewsOf } from './campaignUnitPreview.ts';
-import { endTurn, endTurnSteps, plannedHeroMove, playCard, startCombat } from './combat.ts';
+import { endTurn, endTurnSteps, heroAttackOf, plannedHeroMove, playCard, startCombat } from './combat.ts';
 import { buildAreaBattles, conquestStops, isConquestVersion, SIEGE_CLOSE_KNOCKBACK_CONQUEST_VERSION, VACANT_CITY_BOSSES_CONQUEST_VERSION } from './conquestAreas.ts';
 import { getCatalogHero } from './heroes.ts';
 import { ALL_HERO_IDS } from './sandbox.ts';
@@ -114,4 +114,19 @@ void test('Antler Charge does not ignore a Pin inflicted by the player', () => {
   assert.equal(next.heroes[0]?.row, 'back');
   assert.equal(next.player.hp, state.player.hp);
   assert.equal(next.forcedMovement?.count, state.forcedMovement?.count);
+});
+
+void test('Iron Might adds 5% attack damage per effective Armor to intent and the actual hit', () => {
+  const initial = start();
+  const stag = initial.heroes[0]!;
+  const strike = { kind: 'attack', type: 'melee', weapon: 'blunt', hits: 1, amount: 10 } as const;
+  for (const [armor, armorWear, expected] of [[0, 0, 10], [3, 0, 12], [8, 0, 14], [8, 4, 12], [8, 8, 10]] as const) {
+    const armored = { ...stag, statuses: { ...stag.statuses, armor }, armorWear };
+    assert.equal(heroAttackOf(armored, strike).perHit, expected);
+    const state = { ...initial, heroes: [armored] };
+    const { action } = beat(state, STAG_ANTLER_CHARGE);
+    assert.equal(state.player.hp - action.player.hp, expected);
+    assert.equal(action.forcedMovement?.distance, 1);
+  }
+  assert.equal(heroAttackOf({ ...stag, heroId: 'squire', statuses: { ...stag.statuses, armor: 8 } }, strike).perHit, 10);
 });

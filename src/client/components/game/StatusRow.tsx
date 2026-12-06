@@ -1,4 +1,5 @@
 import { armorOf, momentumMultiplierOf } from '../../../shared/game/combatant';
+import { ironMightPercent } from '../../../shared/game/winterfallStag';
 // ===================================================================
 // STATUS ROW
 // A boss's passives (gold), then Guard and any active statuses on a
@@ -173,7 +174,8 @@ const passiveChipsOf = (passives: readonly PassiveId[], combatant: HeroUnit): St
   passives.map((id) => ({
     key: id,
     ...PASSIVE_LOOK[id],
-    text: id === 'hellsDomain' ? String(nextHellsDomainBurn(combatant.hellsDomainBurn)) : PASSIVE_LOOK[id].text,
+    text: id === 'hellsDomain' ? String(nextHellsDomainBurn(combatant.hellsDomainBurn))
+      : id === 'ironMight' ? '+' + ironMightPercent(armorOf(combatant)) + '%' : PASSIVE_LOOK[id].text,
     fill: toneVarOf(PASSIVE_LOOK[id]),
     title: PASSIVE_INFO[id].label,
     description: PASSIVE_INFO[id].description,
