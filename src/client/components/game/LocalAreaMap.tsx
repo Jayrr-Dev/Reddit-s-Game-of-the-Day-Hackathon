@@ -63,6 +63,7 @@ import { MAP_VISIT_LABELS, MAP_VISITS_CONQUEST_VERSION, storyFightTier, type Map
 import { battleNeedsRest, bossRestOpensFirst, CAMPFIRE_ROOM, sharedRestBattle } from '../../../shared/game/restSites';
 import { MapVisitIcon } from './MapVisitIcon';
 import { routeSoFar } from '../../../shared/game/routeSoFar';
+import { nextStops, pointKey } from '../../../shared/game/nextStops';
 import { BLACKSMITH_BOX_NAME } from '../../../shared/game/sinCurios';
 
 type Interaction = { battle: number; approach?: AreaApproach; visited: readonly number[]; travelledRooms?: Readonly<Record<number, readonly number[]>> | undefined; onVisit: (room: number) => void };
@@ -455,12 +456,16 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
     ? routeSoFar(graph.edges.map(edge => ({...edge, target: edge.to})), VILLAGE_ROUTE_ENTRY, trailStops)
     : outdoorLayout ? routeSoFar(outdoorLayout.edges, {x:50,y:93}, trailStops) : undefined;
   // --- REACHABLE STOPS ---
-  // Where the player can go next: any stop the visit rules open, plus the next encounter when its door is open.
-  const isReachable = (node: AreaMapNode) => Boolean(interaction) && (status(node) === 'Available' ||
+  // Only the first unvisited stop on each road from the player is next; later stops stay faded until then.
+  const passed = (node: AreaMapNode) => ['Visited', 'Defeated', 'Passed'].includes(status(node));
+  const frontier = interaction && currentNode && outdoorLayout ? nextStops(outdoorLayout.edges, currentNode,
+    [...nodes.filter(node => node !== currentNode && !passed(node)), permanentExit]) : undefined;
+  // With every road walked, the doors are what remains.
+  const onFrontier = (point: { x: number; y: number }) => !frontier || frontier.has(pointKey(point)) || frontier.size === 0;
+  const isReachable = (node: AreaMapNode) => Boolean(interaction) && onFrontier(node) && (status(node) === 'Available' ||
     (door?.kind === 'next' && node === nextEncounter && !lockedPatrol));
-  // Trace each reachable stop's lane from where the player stands, so the roads glow too.
-  const reachableTrail = interaction && currentNode && outdoorLayout ? new Set(nodes.filter(isReachable)
-    .flatMap(stop => [...routeSoFar(outdoorLayout.edges, currentNode, [stop])])) : undefined;
+  const doorReachable = Boolean(interaction && door && !lockedPatrol) && (door?.kind !== 'exit' || onFrontier(permanentExit));
+  const reachableTrail = frontier ? new Set(nodes.filter(isReachable).flatMap(stop => frontier.get(pointKey(stop)) ?? [])) : undefined;
   // The destination and its guard share one visit. Winning opens the destination.
   const isCurioStop = (node: AreaMapNode) => node.kind === 'curio' && node.label === 'Curio';
   const isCurioRoute = (node: AreaMapNode) => isCurioStop(node) || (node.kind === 'skirmish' &&
@@ -566,7 +571,7 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
         <path d={doorTrail} vectorEffect="non-scaling-stroke" />
         <path d={doorTrail} vectorEffect="non-scaling-stroke" />
       </svg>}
-      {!nextFightAction && (door || onApproach) && <button type="button" className="local-area-door-button" data-passage={door?.kind} data-reachable={(interaction && door && !lockedPatrol) || undefined} data-village-patrol={door?.kind === 'next' && nextEncounter?.label === 'Village Patrol' || undefined} aria-haspopup="dialog"
+      {!nextFightAction && (door || onApproach) && <button type="button" className="local-area-door-button" data-passage={door?.kind} data-reachable={doorReachable || undefined} data-village-patrol={door?.kind === 'next' && nextEncounter?.label === 'Village Patrol' || undefined} aria-haspopup="dialog"
         aria-label={'Door: ' + (door?.label ?? (cityScene ? 'Choose a route' : 'Enter area'))} aria-expanded={!!doorAnchor}
         style={{ left: doorPoint.x + '%', top: village && door?.kind === 'exit' ? `max(${doorPoint.y}%, 42px)` : village && door?.kind === 'next' && nextEncounter?.label === 'Village Patrol' ? `max(${doorPoint.y}%, 78px)` : doorPoint.y + '%' }} onClick={event => {
           const anchor = event.currentTarget;
@@ -616,7 +621,7 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
             : 'Rest to recover 33% max HP, explore, or open your stash.'}</p>
           : classified && visitKind(detailNode,battles) === 'boss' ? <p>Boss Fight. You will get a Rest Site before you face the boss.</p>
           : classified && detailNode.kind === 'building' && (detailNode.room === 1 || detailNode.room === REGIONAL_SMITH_ROOM) ? <p>Buy Imbue cards or an {BLACKSMITH_BOX_NAME}.</p>
-          : detailNode.label === 'Shop' ? <p>{detailNode.skirmish ? 'Win the skirmish first. ' : ''}One of the six Sins has goods for sale here.</p>
+          : detailNode.label === 'Shop' ? <p>{detailNode.skirmish ? 'Win the skirmish first. ' : ''}You feel the presence of another Sin nearby. You may encounter one here. You wonder why they are roaming the world.</p>
           : isCurioRoute(detailNode) || detailNode.kind === 'skirmish' || detailNode.approach !== undefined
             ? <p>{detailNode.kind === 'skirmish' || detailNode.approach !== undefined
               ? status(detailNode) === 'Defeated' ? 'All is quiet again.' : skirmishClue

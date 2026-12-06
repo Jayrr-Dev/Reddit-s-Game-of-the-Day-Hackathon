@@ -401,17 +401,14 @@
   from { filter: drop-shadow(0 0 2px var(--area-reach-core)) drop-shadow(0 0 4px var(--area-reach-glow)); }
   to { filter: drop-shadow(0 0 3px var(--area-reach-core)) drop-shadow(0 0 9px var(--area-reach-glow)); }
 }
-/* Roads to reachable stops: a blue line whose dashes flow toward the destination. */
+/* Roads to reachable stops: a solid glowing blue line over the road. */
 .local-area-reachable-trail { pointer-events: none; }
 .local-area-reachable-trail path {
   fill: none; stroke: var(--area-reach-road); stroke-width: 3.5px; stroke-linecap: round;
-  stroke-dasharray: 7 9; filter: drop-shadow(0 0 3px var(--area-reach-glow));
-  animation: area-reach-flow 1.1s linear infinite;
+  filter: drop-shadow(0 0 3px var(--area-reach-glow));
 }
-@keyframes area-reach-flow { to { stroke-dashoffset: -16; } }
 @media (prefers-reduced-motion: reduce) {
   .local-area-map[data-route-focus] :is(.local-area-pin, .local-area-door-button)[data-reachable] :is(.area-stop-landmark, .local-area-pin-icon, .local-area-door-icon, .village-stop-art, .atlas-landmark) {
     animation: none; filter: drop-shadow(0 0 2px var(--area-reach-core)) drop-shadow(0 0 6px var(--area-reach-glow));
   }
-  .local-area-reachable-trail path { animation: none; }
 }

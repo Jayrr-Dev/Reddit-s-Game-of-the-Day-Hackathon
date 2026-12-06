@@ -85,6 +85,21 @@ const LEVEL_UP_AFTER_VICTORY_MS = 3350;
 
 // --- SUBCOMPONENTS ---
 /** The body for the current phase. */
+// --- FIGHT ARENA ---
+/** The boss stage a fight plays on, or undefined when it uses its area's own map art. */
+function fightArenaOf(run: RunState, endless: boolean | undefined) {
+  const area = run.area;
+  const battle = area?.battles[area.battle];
+  if (area?.restAmbush) return undefined;
+  if (endless && battle) return bossArenaOf(battle.waves.at(-1)?.heroIds ?? []);
+  if (area?.site.dragon) return bossArenaOf([area.site.dragon]);
+  const isNewCampaign = (run.conquestVersion ?? 0) >= 4;
+  const guardian = battle?.finish === 'region-boss' || battle?.finish === 'location-boss' || battle?.finish === 'secret-boss';
+  const guardianArena = isNewCampaign && battle?.finish === 'secret-boss' && area?.site.secretBoss
+    ? secretBossArenaOf(area.site.secretBoss) : isNewCampaign && guardian ? bossArenaOf(battle?.waves.at(-1)?.heroIds ?? []) : undefined;
+  return guardianArena ?? (battle?.waves.some(part => part.heroIds.includes('archangelMikhael')) ? bossArenaOf(['archangelMikhael']) : undefined);
+}
+
 const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, respiteActive }: VillainRunGameProps & { mapToolbar?: HTMLElement | null; respiteActive?: boolean }) => {
   const { phase } = run;
   const [envyReveal, setEnvyReveal] = useState(false);
@@ -135,14 +150,7 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, resp
         + ' · Wave ' + (area.wave + 1) + '/' + battle.waves.length : regionTitle;
       const mapIndex = area ? MAP_NAMES.findIndex(name => name === area.site.map)
         : routeLocation(run.stop, phase.stop.optionIndex ?? 0, phase.stop.kind, chosenRegion(run)).terrain;
-      const finalArena = battle?.waves.some(part => part.heroIds.includes('archangelMikhael'))
-        ? bossArenaOf(['archangelMikhael']) : undefined;
-      const isNewCampaign = (run.conquestVersion ?? 0) >= 4;
-      const guardian = battle?.finish === 'region-boss' || battle?.finish === 'location-boss' || battle?.finish === 'secret-boss';
-      const guardianArena = isNewCampaign && battle?.finish === 'secret-boss' && area?.site.secretBoss
-        ? secretBossArenaOf(area.site.secretBoss) : isNewCampaign && guardian ? bossArenaOf(battle?.waves.at(-1)?.heroIds ?? []) : undefined;
-      const arena = area?.restAmbush ? undefined : endless && battle ? bossArenaOf(battle.waves.at(-1)?.heroIds ?? [])
-        : area?.site.dragon ? bossArenaOf([area.site.dragon]) : guardianArena ?? finalArena;
+      const arena = fightArenaOf(run, endless);
       return (
         <CombatView
           key={run.stop + ':' + (area?.battle ?? 0) + (storyResets ? ':' + (area?.wave ?? 0) : '')}
@@ -341,9 +349,9 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
   const regionArt = useProgressiveImage(atlasImage ?? MAP_IMAGES[index % MAP_IMAGES.length] ?? '');
   const eventArt = run.phase.kind === 'grave' ? herGraveArt : run.phase.kind === 'altar' ? darkAltarArt : undefined;
   const landscape = useProgressiveImage(eventArt ?? '');
-  const rewardArena = run.area && run.area.battles[run.area.battle];
   const rewardMap = run.area ? MAP_IMAGES[MAP_NAMES.findIndex(name => name === run.area?.site.map)] : undefined;
-  const spoilsArt = run.phase.kind === 'reward' ? bossArenaOf(rewardArena?.waves.at(-1)?.heroIds ?? [])?.image ?? rewardMap ?? regionArt.src : undefined;
+  // Spoils sit on the stage the fight was fought on: a boss arena, else the area's own map art.
+  const spoilsArt = run.phase.kind === 'reward' ? fightArenaOf(run, endless)?.image ?? rewardMap ?? regionArt.src : undefined;
 
   function actWithExplorationFade(action: RunAction) {
     if (explorationFade.busy) return;
