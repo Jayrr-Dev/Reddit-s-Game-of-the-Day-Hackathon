@@ -500,6 +500,10 @@
   font: 700 .68rem/1.2 var(--font-body);
 }
 :is(.cs-player-stats, .trait-spiral, .cs-skill-respec-bar) .cs-respec:disabled { opacity: .5; cursor: default; }
+/* RESPEC COST: the Tome icon and count sit after the label, on the button's right. */
+.cs-respec:has(.cs-respec-cost) { display: inline-flex; align-items: center; gap: .3rem; }
+.cs-respec-cost { display: inline-flex; align-items: center; gap: .12rem; padding-left: .3rem; border-left: 1px solid #79573299; }
+.cs-respec-icon { width: 1rem; height: 1rem; }
 /* Let every preview row fit before the stat groups. */
 .cs-player-stats-list::-webkit-scrollbar { display: none; }
 .cs-player-stats-list {

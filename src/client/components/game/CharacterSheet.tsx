@@ -29,6 +29,7 @@ import { JewelryIcon } from './jewelry';
 import { JewelryInfo } from './JewelryInfo';
 import { itemBonusSummary, itemInk } from './jewelryCopy';
 import { RespecDialog, type RespecItem } from './RespecDialog';
+import { RespecButton } from './RespecButton';
 import './characterSheet.css';
 
 // --- TYPES AND PRESENTATION ---
@@ -144,8 +145,8 @@ function PlayerStats({ character, vitals, onRespec, respecItem }: Pick<SheetProp
       <div className="cs-player-stats-head">
         <h3>Player stats</h3>
         {/* RESPEC: refunds every trait point; sits beside the stats it resets. */}
-        {onRespec && <button type="button" className="cs-respec" data-own-sound onClick={() => respecItem ? setIsAskingRespec(true) : respec()}
-          disabled={!TRAITS.some(id => character.traits[id] > 0)}>Respec all</button>}
+        {onRespec && <RespecButton item={respecItem} onClick={() => respecItem ? setIsAskingRespec(true) : respec()}
+          isDisabled={!TRAITS.some(id => character.traits[id] > 0)} />}
         {isAskingRespec && respecItem && <RespecDialog item={respecItem}
           onCancel={() => setIsAskingRespec(false)}
           onConfirm={() => { setIsAskingRespec(false); respec(); }} />}

@@ -2,6 +2,7 @@ import { playSound } from '../../lib/gameAudio';
 // --- SKILL TREE ---
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { RespecDialog, type RespecItem } from './RespecDialog';
+import { RespecButton } from './RespecButton';
 import { SkillGlyph } from './SkillGlyph';
 import { RichText } from '../ui/RichText';
 import { Glyph } from '../ui/Glyph';
@@ -132,8 +133,8 @@ export function SkillTree({
   return (
     <section className="cs-skill-tree cs-paper" aria-label="Skill tree">
       {skillRespec && <div className="cs-skill-respec-bar">
-        <button type="button" className="cs-respec" disabled={picks.length === 0 || skillRespec.pending}
-          onClick={() => { setDetail(null); setHover(null); setConfirmRespec(true); }}>Respec</button>
+        <RespecButton item={skillRespec.item} isDisabled={picks.length === 0 || skillRespec.pending}
+          onClick={() => { setDetail(null); setHover(null); setConfirmRespec(true); }} />
         {confirmRespec && <RespecDialog target="skill" item={skillRespec.item}
           onCancel={() => setConfirmRespec(false)}
           onConfirm={() => { setConfirmRespec(false); skillRespec.onConfirm(); }} />}
