@@ -1,7 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import type { HeroAction } from '../../../content/heroLooks';
 import { HERO_ATTACK_MS } from '../../../hooks/useHeroTurn';
-import idleMotion from '../../../assets/heroes/stag-breathing-idle.webp';
 import './winterfall-stag.css';
 
 const atlases = import.meta.glob('../../../assets/heroes/winterfall-stag/*.webp', {
@@ -24,7 +23,6 @@ const cues: Readonly<Record<string, Clip>> = {
 const atlasFor = (name: Clip) => atlases[`../../../assets/heroes/winterfall-stag/${name}.webp`];
 
 export function WinterfallStagFigure({ src, action }: { src: string; action?: HeroAction | null | undefined }) {
-  const [idleMotionFailed, setIdleMotionFailed] = useState(false);
   const [ready, setReady] = useState<ReadonlySet<string>>(() => new Set());
   useEffect(() => {
     let mounted = true;
@@ -47,11 +45,7 @@ export function WinterfallStagFigure({ src, action }: { src: string; action?: He
   const playing = Boolean(url && ready.has(url));
   return <div className="winterfall-stag-stage" data-winterfall-stag="" aria-hidden="true">
     <div className="winterfall-stag-cell">
-      <picture className="block size-full">
-        {!idleMotionFailed && <source media="(prefers-reduced-motion: no-preference)" type="image/webp" srcSet={idleMotion} />}
-        <img src={src} className="winterfall-stag-idle" draggable={false} alt="" data-hidden={playing || undefined}
-          onError={() => setIdleMotionFailed(true)} />
-      </picture>
+      <img src={src} className="winterfall-stag-idle" draggable={false} alt="" data-hidden={playing || undefined} />
       {playing && <div key={move}
         className="winterfall-stag-atlas" data-winterfall-cue={move} data-hold={move === 'Avalanche Windup' || undefined}
         style={{ backgroundImage: `url("${url}")`, '--stag-action-time': `${HERO_ATTACK_MS}ms` } as CSSProperties} />}
