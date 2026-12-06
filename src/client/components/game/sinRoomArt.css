@@ -46,6 +46,16 @@
   height: 4.5%;
 }
 .sin-room-art[data-sin-room='lust'] .sin-lust-float { animation: none; transform: none; }
+/* Lust breathes in her rooms: a slow chest rise with a faint sway, pivoting on
+   her hem. Uses the individual scale/rotate properties so it stacks on the
+   host's centring transform instead of replacing it. */
+.sin-room-art[data-sin-room='lust']:not([data-sin-tile]) .sin-room-host {
+  transform-origin: 50% 100%; animation: sin-lust-breath 5.6s ease-in-out infinite;
+}
+@keyframes sin-lust-breath {
+  0%, 100% { scale: 1 1; rotate: -.3deg; }
+  50% { scale: 1.006 1.016; rotate: .3deg; }
+}
 .sin-room-art[data-sin-room='pride'][data-sin-backdrop='opening'] .sin-room-shadow {
   width: min(14cqh, 23cqw);
   height: 3.5%;
@@ -136,6 +146,17 @@
 .dev-event-preview .sin-room-shadow, .dev-event-preview .sin-room-host { z-index: 2; }
 .sin-room-sprite[data-sin-staged-idle] { transform-origin: 50% 97%; animation: sin-room-stage-idle 4.8s ease-in-out infinite; }
 @keyframes sin-room-stage-idle { 50% { transform: scale(1.008,1.018); } }
+/* Greed's eyelid sits over the sprite in the same box; it stays open (scaled to
+   nothing at the brow) and drops shut briefly, with a quick double blink. */
+.greed-blink { position: absolute; inset: 0; pointer-events: none; }
+.greed-blink-lid {
+  transform-box: view-box; transform-origin: 445px 117.5px; transform: scaleY(0);
+  animation: greed-blink 6.5s ease-in-out 1.2s infinite;
+}
+@keyframes greed-blink {
+  0%, 88%, 92.5%, 94%, 97.5%, 100% { transform: scaleY(0); }
+  90%, 95.5% { transform: scaleY(1); }
+}
 /* Sin encounters keep the host staged opposite the controls, without splitting the canvas. */
 .encounter-scene:has(.sin-room-art) {
   position: relative; isolation: isolate; display: flex; justify-content: flex-start;
@@ -165,6 +186,8 @@
 }
 @media(prefers-reduced-motion:reduce) {
   .sin-room-sprite[data-sin-staged-idle], .sin-room-host .angel-hover { animation: none; }
+  .sin-room-art[data-sin-room='lust'] .sin-room-host { animation: none; }
+  .greed-blink-lid { animation: none; }
 }
 
 /* Earthside merchant plates keep their authored floor contact through cover cropping. */
