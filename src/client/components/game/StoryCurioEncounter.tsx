@@ -226,7 +226,8 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
   const selectingMirrorKeep = selecting?.effect.kind === 'keepFive';
   // Sin trades read as a meal or a sale, not a plain destruction.
   const sinTradeCopy = selecting?.effect.kind === 'gluttonyFeast' ? 'Choose one card for Gluttony to eat. It will not come back.'
-    : selecting?.effect.kind === 'greedBuyout' ? 'Choose one card to sell to Greed. It will not come back.' : undefined;
+    : selecting?.effect.kind === 'greedBuyout' ? 'Choose one card to sell to Greed. It will not come back.'
+    : selecting?.effect.kind === 'envyCurse' ? 'Choose one card to give Envy. The finer the card, the kinder her Curse.' : undefined;
   const selectingMirrorReset = selecting?.effect.kind === 'mirrorRebirth';
   const stagedWager = selecting?.effect.kind === 'revealedCard' && selecting.effect.excludeWageredCards;
   const selectingAlbum = selecting?.effect.kind === 'albumTransfer' ? selecting.effect : undefined;

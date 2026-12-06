@@ -5,7 +5,7 @@ import { MIRROR_REBIRTH_POOL } from './storyCurioPriceOfGoingBack.ts';
 import { cardHasKeyword } from './imbue.ts';
 import { remapCurioDrawOrder } from './storyCurioDrawOrder.ts';
 import { canGrantCurioEquipmentSalvage, resolveCurioEquipmentSalvage, storyCurioEquipmentStakeChoices, fixedCurioEquipment, rollColossusAmulet, randomStoryCurioLegendaryEquipment, selectedCurioRareRing, selectedCurioPellaRing, storyCurioLegendaryEquipmentOffers, storyCurioPellaRingOffers, storyCurioRareRingOffers, type CurioEquipmentOfferIndex } from './storyCurioEquipment.ts';
-import { gluttonyFeastJewelry, greedBuyoutGold } from './storyCurioSinTrades.ts';
+import { envyCurseFamilies, gluttonyFeastJewelry, greedBuyoutGold } from './storyCurioSinTrades.ts';
 import { curioRiskWeightTotal, hasValidCurioRiskWeights, pickCurioRiskOutcome } from './storyCurioRisk.ts';
 import { assignRangedHome } from './battlefield.ts';
 import { resolveEnvyQuest, type EnvyQuestProgress } from './envyQuest.ts';
@@ -1983,6 +1983,7 @@ export function canChooseStoryCurio(state: RunState, option: StoryCurioChoice) {
   if (option.effect.kind === 'fixedEquipment' && !fixedCurioEquipment(state, option.effect.id)) return false;
   // Gluttony's jewelry needs a free bag slot before he takes the card.
   if (option.effect.kind === 'gluttonyFeast' && !curioBagCanFitNewStack(state)) return false;
+  if (option.effect.kind === 'envyCurse' && !storyCurioCursePool(state, 'any').length) return false;
   if (option.effect.kind === 'legendaryEquipmentOffer' && (state.phase.kind !== 'area-camp' || !state.phase.storyCurio ||
       storyCurioLegendaryEquipmentOffers(state, state.phase.storyCurio.id).length !== 2)) return false;
   if (option.effect.kind === 'pellaRingOffer' && (state.phase.kind !== 'area-camp' || !state.phase.storyCurio ||
@@ -2371,7 +2372,11 @@ export function resolveStoryCurio(
   const goldWager = effect.kind === 'goldWager' ? { stake: goldCost, gross: nextInt(
     stopSeed(state.dailyKey, 'story-curio-gold-wager-v52:' + state.attempt + ':' + storyCurio.id + ':' + choice, state.stop), 100,
   )[0] < effect.chance ? effect.gross : 0 } : undefined;
-  const curseFamily = rolled?.kind === 'curse' ? rolled.family : (option.randomWorldCurse ? 'any' : option.curseFamily) ?? (effect.kind === 'goldWager' && goldWager?.gross === 0 ? effect.missCurse : undefined);
+  // Envy's family follows the rarity of the card she took; a family with nothing left gives way to the next.
+  const envyFamily = effect.kind === 'envyCurse' && deckCopies?.length === 1
+    ? envyCurseFamilies(deckCopies[0]!.card).find(family => storyCurioCursePool(state, family).length) : undefined;
+  if (effect.kind === 'envyCurse' && !envyFamily) return state;
+  const curseFamily = envyFamily ?? (rolled?.kind === 'curse' ? rolled.family : (option.randomWorldCurse ? 'any' : option.curseFamily) ?? (effect.kind === 'goldWager' && goldWager?.gross === 0 ? effect.missCurse : undefined));
   const cursePool = curseFamily ? storyCurioCursePool(state, curseFamily, effect.kind === 'lethalRevive') : [];
   const curse = cursePool.length ? pickOne(stopSeed(state.dailyKey, 'story-curio-pact:' + storyCurio.id + ':' + state.attempt, state.stop), cursePool)[0].id : undefined;
   const scornRanks = effect.kind === 'scornRanks' && hpCost < state.hp ? effectiveRunScornRank(state.character.traits.scorn, effect.amount) - state.character.traits.scorn : 0;

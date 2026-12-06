@@ -1,15 +1,17 @@
 // ===================================================================
-// SIN CARD TRADES (Conquest v90)
+// SIN CARD TRADES (Conquest v90; Envy v92)
 // Two Rare Global Curio events where a Sin takes one card from the deck:
 // - Gluttony eats it and coughs up a piece of jewelry. The rarer the card,
 //   the rarer the jewelry; a Legendary card always pays Epic or better.
 // - Greed buys it for Gold. The rarer the card, the more Gold.
+// - Envy takes it and lays a Curse on you. A poor card earns a Death Curse;
+//   better cards earn the kinder families (Famine, War, then Conquest).
 // Both reuse the Curio deck picker (destroyCopies), so the card is chosen,
 // checked and removed exactly like every other "give up a card" event.
 // ===================================================================
 
 import { getCard, type CardId } from './cards.ts';
-import { SIN_CARD_TRADES_CONQUEST_VERSION } from './conquestAreas.ts';
+import { ENVY_CURSE_TRADE_CONQUEST_VERSION, SIN_CARD_TRADES_CONQUEST_VERSION } from './conquestAreas.ts';
 import { implementedEquipment } from './equipmentCatalog.ts';
 import { nextJewelryId } from './jewelryCopies.ts';
 import { stopSeed } from './kingdom.ts';
@@ -19,10 +21,12 @@ import type { RunState } from './run.ts';
 import { curioBagCanFitNewStack } from './storyCurioWorldItems.ts';
 import type { StoryCurio } from './storyCurios.ts';
 import type { CardRarity } from './types.ts';
+import type { WorldCurseType } from './worldCurses.ts';
 
 // --- IDS ---
 export const GLUTTONY_FEAST_CURIO_ID = 'sin-gluttony-feast';
 export const GREED_BUYOUT_CURIO_ID = 'sin-greed-buyout';
+export const ENVY_CURSE_CURIO_ID = 'sin-envy-curse';
 
 // --- REWARD TABLES (one source of truth for rules, copy and tests) ---
 type TierWeights = readonly (readonly [RingRarity, number])[];
@@ -39,6 +43,14 @@ export const GLUTTONY_FEAST_ODDS: Readonly<Record<CardRarity, TierWeights>> = {
 /** Gold Greed pays by the rarity of the card he buys (close to what a shop asks for it). */
 export const GREED_BUYOUT_GOLD: Readonly<Record<CardRarity, number>> = {
   basic: 15, common: 30, uncommon: 50, rare: 90, epic: 150, legendary: 240,
+};
+
+/**
+ * Curse family Envy lays by the rarity of the card she takes. Death is the harshest
+ * family (and the most common world roll); Conquest is the rarest and kindest.
+ */
+export const ENVY_CURSE_FAMILY: Readonly<Record<CardRarity, WorldCurseType>> = {
+  basic: 'Death', common: 'Death', uncommon: 'Famine', rare: 'War', epic: 'Conquest', legendary: 'Conquest',
 };
 
 // --- GLUTTONY: JEWELRY FOR A CARD ---
@@ -78,6 +90,15 @@ export function gluttonyFeastJewelry(run: RunState, eventId: string, card: CardI
 
 // --- GREED: GOLD FOR A CARD ---
 export const greedBuyoutGold = (card: CardId): number => GREED_BUYOUT_GOLD[getCard(card).rarity];
+
+// --- ENVY: A CURSE FOR A CARD ---
+/** Harsh to kind, so a family with nothing left falls to the next kinder one, then harsher ones. */
+const HARSH_TO_KIND: readonly WorldCurseType[] = ['Death', 'Famine', 'War', 'Conquest'];
+/** Families to try, in order, for the card Envy takes. The reducer picks the first with a curse left. */
+export function envyCurseFamilies(card: CardId): readonly WorldCurseType[] {
+  const rank = HARSH_TO_KIND.indexOf(ENVY_CURSE_FAMILY[getCard(card).rarity]);
+  return [...HARSH_TO_KIND.slice(rank), ...HARSH_TO_KIND.slice(0, rank).reverse()];
+}
 
 // --- COPY HELPERS ---
 const RARITY_LABEL: Readonly<Record<CardRarity, string>> = {
@@ -124,4 +145,23 @@ export const GREED_BUYOUT_CURIO = {
   }],
 } as const satisfies StoryCurio;
 
-export const SIN_CARD_TRADE_CURIOS = [GLUTTONY_FEAST_CURIO, GREED_BUYOUT_CURIO] as const;
+export const ENVY_CURSE_CURIO = {
+  id: ENVY_CURSE_CURIO_ID,
+  title: 'Envy Wants What You Have',
+  rarity: 'Rare',
+  art: 'roadside',
+  sin: 'envy',
+  // Its own version: v90/v91 runs may already be live, and a new event would change their Curio rolls.
+  since: ENVY_CURSE_TRADE_CONQUEST_VERSION,
+  speaker: { name: 'Envy', opening: 'Give me something I want. Something cheap gets you something cruel. Something fine, and I might be kind.' },
+  description: 'Envy blocks the road, turning a Curse seal over in her fingers. Her eyes never leave your deck.',
+  choices: [{
+    label: 'Give Her a Card',
+    detail: 'She takes one card from your deck and lays a Curse on you. Starter or Common: Death. Uncommon: Famine. Rare: War. Epic or Legendary: Conquest.',
+    destroyCopies: { count: 1, eligibility: 'eligible' },
+    effect: { kind: 'envyCurse' },
+    outcome: 'She holds the card to her chest. Something settles on your shoulders.',
+  }],
+} as const satisfies StoryCurio;
+
+export const SIN_CARD_TRADE_CURIOS = [GLUTTONY_FEAST_CURIO, GREED_BUYOUT_CURIO, ENVY_CURSE_CURIO] as const;
