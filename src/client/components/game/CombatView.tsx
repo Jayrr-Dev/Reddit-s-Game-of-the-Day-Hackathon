@@ -24,7 +24,7 @@ import { startHexClimb } from '../../lib/hexClimb';
 import { equipmentHandOwner, equipmentHandUsesSpent } from '../../../shared/game/combat';
 import './combat/dueling-table.css';
 import { trainingTurnDamage } from '../../../shared/game/combatHistory';
-import { combatantBonuses, didTakeCriticalHit, isCloaked } from '../../../shared/game/combatant';
+import { combatantBonuses, didTakeCriticalHit, invincibleImpactOf, isCloaked } from '../../../shared/game/combatant';
 import { createKemorSunAmbience, getVolume, impactGain, playAfflictionBurst, playArmorCling, playCardSound, playCombatImpact, playCurseEchoes, playFireCue, playLastingPulseSound, playSoulDrain, holdPanicAmbience, playKnockbackImpact, playSlothChargeRumble, playSwordSwing, playUnitDeath, playSound, subscribeVolume, usesShockCue } from '../../lib/gameAudio';
 import { useSpellAtmosphere } from '../../hooks/useSpellAtmosphere';
 import { useMapAudio, type createBattleMusicContinuity } from '../../lib/mapAudio';
@@ -739,13 +739,12 @@ export const CombatView = ({
     const before = previousInvincibleFrame.current;
     previousInvincibleFrame.current = combat;
     if (viewRef.current?.closest("[inert]")) return;
-    const selfBlocked = (combat.player.invincibleBlocks ?? 0) > (before.player.invincibleBlocks ?? 0);
-    const enemyBlocked = combat.heroes.some(unit => {
-      const old = before.heroes.find(prior => prior.uid === unit.uid);
-      return old && (unit.invincibleBlocks ?? 0) > (old.invincibleBlocks ?? 0);
-    });
-    if (!selfBlocked && !enemyBlocked) return;
-    const cue = () => playSound('invincibleBlock', 1, .88);
+    const selfBlocked = invincibleImpactOf(before.player, combat.player);
+    const enemyImpacts = combat.heroes.map(unit =>
+      invincibleImpactOf(before.heroes.find(prior => prior.uid === unit.uid), unit));
+    if (!selfBlocked && !enemyImpacts.some(Boolean)) return;
+    const sound = selfBlocked === 'break' || enemyImpacts.includes('break') ? 'invincibleBreak' : 'invincibleBlock';
+    const cue = () => playSound(sound, 1, .88);
     // Outgoing card beats arrive at contact. Incoming projectiles may still be in flight.
     if (selfBlocked && incomingImpactDelay > 0) {
       const pending = incomingAttackTimers.current;

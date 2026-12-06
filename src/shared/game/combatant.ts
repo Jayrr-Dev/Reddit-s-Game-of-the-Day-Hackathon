@@ -567,6 +567,14 @@ export const dodge = <T extends Combatant>(target: T): T => ({
   dodgedHits: (target.dodgedHits ?? 0) + 1,
 });
 
+// Charge loss alone can be expiration or Dispel; only a registered impact makes a cue.
+export const invincibleImpactOf = (before: Combatant | undefined, after: Combatant): 'block' | 'break' | undefined => {
+  if (!before) return undefined;
+  const hits = (after.invincibleBlocks ?? 0) - (before.invincibleBlocks ?? 0);
+  if (hits <= 0) return undefined;
+  return after.statuses.invincible === 0 && hits >= before.statuses.invincible ? 'break' : 'block';
+};
+
 /** Spend one Invincible stack to prevent a damaging attack or status pulse. */
 export const spendInvincible = <T extends Combatant>(target: T): T => ({
   ...target,

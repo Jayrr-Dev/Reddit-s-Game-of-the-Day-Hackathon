@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { applyBurn, bleedOnAttack, burnTick, burstShock, createCombatant, hexBurst, loseHp, poisonTick, shatterFrost, takeDamage, takeHit } from './combatant.ts';
+import { applyBurn, bleedOnAttack, burnTick, burstShock, createCombatant, hexBurst, invincibleImpactOf, loseHp, poisonTick, shatterFrost, takeDamage, takeHit } from './combatant.ts';
 
 const warded = () => {
   const unit = createCombatant(50, 50);
@@ -25,6 +25,17 @@ void test('Invincible blocks direct and piercing damage and every damaging affli
   }
   assert.equal(hits[4]?.burnDamageTaken, 0);
   assert.equal(hits[5]?.burnDamageTaken, 0);
+});
+
+void test('Invincible distinguishes blocked hits, the last bubble breaking, and silent loss', () => {
+  const ward = warded();
+  const stacked = { ...ward, statuses: { ...ward.statuses, invincible: 2 } };
+  const blocked = takeDamage(stacked, 20);
+  const broken = takeDamage(blocked, 20);
+  assert.equal(invincibleImpactOf(stacked, blocked), 'block');
+  assert.equal(invincibleImpactOf(blocked, broken), 'break');
+  assert.equal(invincibleImpactOf(ward, { ...ward, statuses: { ...ward.statuses, invincible: 0 } }), undefined);
+  assert.equal(invincibleImpactOf(broken, takeDamage(broken, 20)), undefined);
 });
 
 void test('Invincible is not consumed by zero damage or an explicit HP payment', () => {
