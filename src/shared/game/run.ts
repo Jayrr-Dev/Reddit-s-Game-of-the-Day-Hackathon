@@ -1,3 +1,4 @@
+import { APPROVED_ROSTER_CONQUEST_VERSION } from './approvedRosterVersion.ts';
 import { FIRST_WAVE_HOME_CONQUEST_VERSION, STATUS_AMULETS_CONQUEST_VERSION, REST_FINDS_CONQUEST_VERSION, RUN_WIDE_USES_CONQUEST_VERSION, STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION, WAVE_TURN_CONQUEST_VERSION } from './conquestAreas.ts';
 import { consumeStoryCurioOpeningGuardRevive, storyCurioOpeningGuardReviveSource, finishStoryCurioFight, grantStoryCurioModifier, grantStoryCurioOpeningGuard, grantStoryCurioOpeningRush, snapshotStoryCurioFight, storyCurioModifierInRegion, storyCurioOpeningGuardAmount, type StoryCurioModifierDuration, type StoryCurioModifierStat, type StoryCurioTimedModifiers } from './storyCurioTimedModifiers.ts';
 import { MAX_STASH_CAPACITY } from './capacityUpgrades.ts';
@@ -625,6 +626,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     legacyRangeRules: !state.currentEndlessRangeDamage && (state.conquestVersion ?? 0) < RANGE_DAMAGE_CONQUEST_VERSION,
     legacyStoryPolish: !state.currentEndlessStoryPolish && (state.conquestVersion ?? 0) < STORY_POLISH_CONQUEST_VERSION,
     siegeCloseKnockback: (state.conquestVersion ?? 0) >= SIEGE_CLOSE_KNOCKBACK_CONQUEST_VERSION,
+    approvedSignatureCombos: (state.conquestVersion ?? 0) >= APPROVED_ROSTER_CONQUEST_VERSION,
     runWideUses: usesLastAllRun(state),
     ...(rushTurnsOpened !== undefined && { storyCurioRushTurnsOpened: rushTurnsOpened }),
     ...(orderForFight && { curioDrawOrder: orderForFight }),
@@ -720,6 +722,7 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
     legacyRangeRules: (state.conquestVersion ?? 0) < RANGE_DAMAGE_CONQUEST_VERSION,
     legacyStoryPolish: (state.conquestVersion ?? 0) < STORY_POLISH_CONQUEST_VERSION,
     siegeCloseKnockback: (state.conquestVersion ?? 0) >= SIEGE_CLOSE_KNOCKBACK_CONQUEST_VERSION,
+    approvedSignatureCombos: (state.conquestVersion ?? 0) >= APPROVED_ROSTER_CONQUEST_VERSION,
     runWideUses: usesLastAllRun(state),
     legacyEnergyAccuracy: (state.conquestVersion ?? 0) < ENERGY_ACCURACY_CONQUEST_VERSION,
     legacyCombatSkills: (state.conquestVersion ?? 0) < 4,

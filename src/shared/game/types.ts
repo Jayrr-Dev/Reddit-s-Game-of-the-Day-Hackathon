@@ -655,7 +655,7 @@ export type HeroEffect =
    * (only cards of `cardType` when given: "Fatigue 1 ALL Movement").
    */
   | { kind: 'fatigue'; amount: number; all?: true; cardType?: CardType }
-  | ({ kind: 'guard'; who: 'self' | 'allies' } &
+  | ({ kind: 'guard'; who: 'self' | 'allies'; sameLine?: true } &
       ({ amount: number; maxHpFraction?: never } | { maxHpFraction: number; amount?: never }))
   /** Hide the acting hero from direct targeting until this duration or their next attack. */
   | { kind: 'cloak'; amount: number }
@@ -712,6 +712,7 @@ export type HeroMove = {
   closeRangeShove?: true;
   /** A dive cannot be selected when the unit has been grounded. */
   requiresAloft?: true;
+  signatureCombo?: 'setup' | 'payoff';
   bowlingCombo?: 'setup' | 'followUp';
   colossusCombo?: 'setup' | 'followUp';
   element?: MagicElement;
@@ -819,6 +820,9 @@ export type HeroUnit = Combatant & {
   /** New combat rules require a reload action after a bolt attack. */
   boltReloads?: true;
   siegeCloseKnockback?: true;
+  approvedSignatureCombos?: true;
+  signatureCombo?: { readyTurn: number; lane: number; spent?: true };
+  bloodHunt?: true;
   boltReloadPending?: true;
   /** Region rules at spawn; absent in older replays and unthemed fights. */
   regionalMoveRegion?: number;
@@ -939,6 +943,7 @@ export type TrainingDamageLog = {
 };
 
 export type CombatState = {
+  lysaHunt?: { ownerUid: number; throughTurn: number; cleanseCount: number };
   storyCurioMovementWindow?: StoryCurioMovementWindow;
   storyCurioRushTurnsOpened?: number;
   albumUtilitySlots?: Record<number, number> | undefined;

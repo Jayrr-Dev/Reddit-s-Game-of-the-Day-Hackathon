@@ -1,3 +1,4 @@
+import { approvedSignatureMove } from './existingSignatureCombos.ts';
 import { advanceStoryCurioMovementWindow, storyCurioModifierPercent, storyCurioOpeningRushAmount, type StoryCurioMovementWindow } from './storyCurioTimedModifiers.ts';
 import type { LegendaryGiftToll } from './hellArtifacts.ts';
 // ===================================================================
@@ -249,6 +250,7 @@ export type CombatSetup = {
   trainingSniper?: boolean;
   boltReloads?: boolean;
   siegeCloseKnockback?: boolean;
+  approvedSignatureCombos?: boolean;
   legendaryGiftDrawPenalty?: 0 | 1;
   /** The accepted Legendary gift's drawback, kept so the fight's artifact panel can name it. */
   legendaryGiftToll?: LegendaryGiftToll | undefined;
@@ -402,7 +404,7 @@ export const startCombat = (setup: CombatSetup): CombatState => {
     heroes: formUp(
       setup.heroIds.map((id, index) =>
         assignRangedHome({ ...(setup.legacyFrostPenalty && { legacyFrostPenalty: true as const }), ...withRegionObstacleHp(createHeroUnit(id, index + 1, setup.might, false, setup.legacyInquisitor, setup.legacyFormation, setup.legacyUnitStats, setup.tunedRegion), setup.regionalMoveRegion), ...(setup.regionalMoveRegion !== undefined && { regionalMoveRegion: setup.regionalMoveRegion }),
-          ...(setup.mountedTactics && { mountedTactics: true as const }), ...(setup.boltReloads && { boltReloads: true as const }), ...(setup.siegeCloseKnockback && { siegeCloseKnockback: true as const }), ...(setup.trainingSniper && getHero(id).archetype === 'sniper' && { trainingSniper: true as const }) }, setup.seed)
+          ...(setup.mountedTactics && { mountedTactics: true as const }), ...(setup.boltReloads && { boltReloads: true as const }), ...(setup.siegeCloseKnockback && { siegeCloseKnockback: true as const }), ...(setup.approvedSignatureCombos && { approvedSignatureCombos: true as const }), ...(setup.trainingSniper && getHero(id).archetype === 'sniper' && { trainingSniper: true as const }) }, setup.seed)
       ),
       setup.formation,
       [],
@@ -607,7 +609,7 @@ const comboFollowUp = (unit: HeroUnit, heroes: readonly HeroUnit[]): PlannedMove
 };
 
 /** Ranged and magic moves still go past a barrel. Only a blocked melee march can swing at it. */
-export function plannedHeroMove(unit: HeroUnit, heroes: readonly HeroUnit[], objects: readonly FieldObject[] = []): PlannedMove | null {
+export function plannedHeroMove(unit: HeroUnit, heroes: readonly HeroUnit[], objects: readonly FieldObject[] = [], context?: Pick<CombatState, 'travelRows' | 'turn'>): PlannedMove | null {
   if ((unit.frozenTurns ?? 0) > 0 || (unit.stunTurns ?? 0) > 0) return null;
   if (unit.heroId === 'kemor' && unit.hp > 0 && (isKemorHovering(unit) ||
     (unit.ruthlessSun === undefined && unit.hp <= unit.maxHp * RUTHLESS_SUN_HP))) {
@@ -646,6 +648,8 @@ export function plannedHeroMove(unit: HeroUnit, heroes: readonly HeroUnit[], obj
       }
     }
   }
+  const signature = approvedSignatureMove(unit, context);
+  if (signature) return { move: signature, index: unit.moveIndex - 1 };
   const scheduled = plannedHeroMoveInFormation(unit, heroes);
   // Repel spends the attack's scheduled turn. It never adds a second action
   // or overrides a distinct reload, support action or pre-authored shove.
@@ -694,7 +698,7 @@ export const isSoaring = (heroMove: HeroMove): boolean =>
 
 /** A one-turn windup or flight leaves the rest of the enemy's actions for later. */
 const endsHeroActions = (move: HeroMove, actor: HeroUnit): boolean =>
-  !!move.bowlingCombo || !!move.colossusCombo || isSoaring(move) || (actor.boltReloadPending && move.name === 'Reload') ||
+  !!move.signatureCombo || !!move.bowlingCombo || !!move.colossusCombo || isSoaring(move) || (actor.boltReloadPending && move.name === 'Reload') ||
   move.effects.some(effect => effect.kind === 'raptureWindup' || effect.kind === 'demonBarrier' || effect.kind === 'ruthlessSun' || effect.kind === 'inertiaGather' || effect.kind === 'inertiaShatter' || effect.kind === 'absorbPain' || spendsBolt(actor, effect));
 
 /** Moves a hero with Vigor makes each heroes' turn. */
@@ -722,13 +726,13 @@ export const actionsOf = (unit: Pick<HeroUnit, 'heroId'>): number =>
 export const plannedHeroMoves = (
   unit: HeroUnit,
   heroes: readonly HeroUnit[],
-  objects: readonly FieldObject[] = []
+  objects: readonly FieldObject[] = [], context?: Pick<CombatState, 'travelRows' | 'turn'>
 ): PlannedMove[] => {
   const planned: PlannedMove[] = [];
   let cursor = unit;
   // Imperative on purpose: each pick starts after the one before it.
   for (let action = 0; action < actionsOf(unit); action += 1) {
-    const next = plannedHeroMove(cursor, heroes, objects);
+    const next = plannedHeroMove(cursor, heroes, objects, context);
     if (!next) break;
     planned.push(next);
     if (endsHeroActions(next.move, cursor)) break;
@@ -3963,7 +3967,7 @@ const applyHeroEffect = (
     case 'guard':
       return updateHeroes(
         state,
-        heroTargets(state, actor.uid, effect.who),
+        effect.sameLine ? state.heroes.filter(unit => unit.hp > 0 && unit.row === actor.row && !unit.isFieldObject).map(unit => unit.uid) : heroTargets(state, actor.uid, effect.who),
         (unit) => addGuard(unit, power)
       );
     case 'wrath':
@@ -4213,7 +4217,11 @@ const heroShoots = (
   const { type, perHit: baseHit } = gateHit === undefined
     ? heroAttackOf(actor, effect, debuffPowerOf(state.player.skillPicks), state.player.legacyRangeRules)
     : { type: 'magic' as const, perHit: gateHit.amount };
-  const perHit = Math.round(baseHit * (100 + (pandoraTrade(state.pandoraEffect).enemyAttackPercent ?? 0)) / 100);
+  const hunt = state.lysaHunt;
+  const marked = type === 'range' && hunt && hunt.throughTurn >= state.turn &&
+    state.player.statuses.weaken > 0 && (state.player.cleanseCasts ?? 0) === hunt.cleanseCount &&
+    state.heroes.some(unit => unit.uid === hunt.ownerUid && !isDefeated(unit));
+  const perHit = Math.round((baseHit + (marked && baseHit > 0 ? 2 : 0)) * (100 + (pandoraTrade(state.pandoraEffect).enemyAttackPercent ?? 0)) / 100);
   const shotChance = gateHit === undefined ? legacyDistanceChance(type, actor.row, !!effect.longshot || hasLongRangePassive(actor), state.player.legacyRangeRules) : 1;
   const isBurn = effect.damageKind === 'burn';
   const dealHit = (player: Combatant, amount: number): Combatant =>
@@ -4344,7 +4352,7 @@ const heroActs = (
 ): CombatState => {
   const actor = state.heroes.find((unit) => unit.uid === uid);
   if (!actor || isDefeated(state.player)) return state;
-  const planned = plannedHeroMove(actor, state.heroes, state.fieldObjects);
+  const planned = plannedHeroMove(actor, state.heroes, state.fieldObjects, state);
   if (planned?.fieldTargetUid !== undefined) return hitBlockingBarrel(state, actor, planned, isLast);
 
   // A move's afflictions ride its attack: one proc per landed hit.
@@ -4375,7 +4383,7 @@ const heroActs = (
     }
     const freshActor = current.heroes.find((unit) => unit.uid === uid);
     if (!freshActor || isDefeated(freshActor) || isDefeated(current.player) ||
-        (isCloaked(current.player) && isDirectHeroTarget(effect))) {
+        (isCloaked(current.player) && isDirectHeroTarget(effect) && name !== 'Sixfold Verdict')) {
       if (effect.kind === 'attack' && recordAttack) {
         for (let hit = 0; hit < (judgment ? effect.hits : 1); hit++) recordAttack(current);
       }
@@ -4420,6 +4428,9 @@ const heroActs = (
     const { boltReloadPending, bowlingReady: _bowlingReady, colossusChargeReady: _colossusChargeReady, ...ready } = isLast ? endOfTurnUpkeep(landed) : landed;
     const updated: HeroUnit = {
       ...ready,
+      ...(planned?.move.signatureCombo === 'setup' && { signatureCombo: { readyTurn: state.turn + 1, lane: acted.travelRows ?? 0 } }),
+      ...(planned?.move.signatureCombo === 'payoff' && unit.signatureCombo && { signatureCombo: { ...unit.signatureCombo, spent: true as const } }),
+      ...(planned?.move.signatureCombo === 'setup' && actor.heroId === 'ivoryWerewolf' && acted.player.statuses.bleed > state.player.statuses.bleed && { bloodHunt: true as const }),
       ...(planned?.move.bowlingCombo === 'setup' && { bowlingReady: true as const }),
       ...(planned?.move.colossusCombo === 'setup' && hasLanded && unit.row === 'horizon' && { colossusChargeReady: true as const }),
       ...((firedBolt || (boltReloadPending && name !== 'Reload')) && { boltReloadPending: true as const }),
@@ -4430,15 +4441,22 @@ const heroActs = (
     };
     return settleTaxiarch(updated, name, state.turn, line);
   });
+  const drained = Math.max(0, acted.player.hp - afterBleed.hp);
+  const wolf = settled.heroes.find(unit => unit.bloodHunt && !isDefeated(unit));
+  const sated = drained && wolf ? updateHeroes(settled, [wolf.uid], unit => heal(unit, drained)) : settled;
+  const armed = planned?.move.signatureCombo === 'setup' && actor.heroId === 'lysa' &&
+    acted.player.statuses.weaken > state.player.statuses.weaken
+    ? { ...sated, lysaHunt: { ownerUid: uid, throughTurn: state.turn + 1, cleanseCount: acted.player.cleanseCasts ?? 0 } }
+    : sated;
   const sling = actor.taxiarch && name === TAXIARCH_SLING;
   const withStar: CombatState = sling ? {
-    ...settled, nextUid: settled.nextUid + 1,
-    heroes: [...settled.heroes, {
+    ...armed, nextUid: armed.nextUid + 1,
+    heroes: [...armed.heroes, {
       ...(settled.player.legacyFrostPenalty && { legacyFrostPenalty: true as const }),
       ...createHeroUnit('zeruelRedSun', settled.nextUid, actor.might, true),
       row: 'horizon', col: actor.col === 1 ? 2 : 1, taxiarchStar: { ownerUid: uid },
     }],
-  } : settled;
+  } : armed;
   // SCRAMBLE 2+: still scrambled after its turn, so its next move re-rolls too.
   const stillScrambled = (withStar.heroes.find((unit) => unit.uid === uid)?.statuses.scramble ?? 0) > 0;
   const landed = triggerEnteredTraps(acted, withStar);
@@ -4881,7 +4899,7 @@ export const pendingPlayerHexDamage = (state: CombatState): number => forecastEn
 function interceptThreatsFor(state: CombatState): HeroUnit[] {
   return state.heroes.filter(hero => {
     if (hero.inReserve || isDefeated(hero)) return false;
-    const planned = plannedHeroMove(hero, state.heroes, state.fieldObjects);
+    const planned = plannedHeroMove(hero, state.heroes, state.fieldObjects, state);
     return planned?.fieldTargetUid === undefined && !!planned?.move.effects.some(effect =>
       effect.kind === 'attack' && (effect.type === 'magic' ||
         (effect.type === 'range' && !interceptingFieldObject(state, hero))));
@@ -5092,7 +5110,7 @@ const resolveTurnSteps = (raw: CombatState, forecast = false): TurnStep[] => {
       }
       const actor = current.heroes.find((unit) => unit.uid === uid);
       if (!actor) break;
-      const planned = plannedHeroMove(actor, current.heroes, current.fieldObjects);
+      const planned = plannedHeroMove(actor, current.heroes, current.fieldObjects, current);
       const hasMove = planned !== null;
       // Out of moves early, or flying up: this is its last action
       // (upkeep runs now).
