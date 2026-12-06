@@ -4,7 +4,7 @@ import type { CardId } from './cards.ts';
 import { equipItem } from './character.ts';
 import { createHeroUnit } from './combat.ts';
 import { preferredRow } from './battlefield.ts';
-import { buildAreaBattles, conquestStops, HOLLOW_WATCH_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, REST_FINDS_CONQUEST_VERSION, type AreaBattle, type AreaSite, type ConquestVersion } from './conquestAreas.ts';
+import { buildAreaBattles, conquestStops, FIRST_WAVE_HOME_CONQUEST_VERSION, HOLLOW_WATCH_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, REST_FINDS_CONQUEST_VERSION, type AreaBattle, type AreaSite, type ConquestVersion } from './conquestAreas.ts';
 import { nextInt } from './rng.ts';
 import { stopSeed } from './kingdom.ts';
 import { bossRestOpensFirst } from './restSites.ts';
@@ -327,4 +327,29 @@ void test('rest exploration never finds nothing: it is an ambush, an event, or a
     equipmentTaken = true;
   }
   assert.ok(equipmentTaken);
+});
+
+// --- FIRST WAVE IN PLACE (Sam, 2026-12-06) ---
+void test('from v84 a fight\'s first wave starts in its best lines with no Arriving turn; later waves still arrive', () => {
+  const waves = [{ name: 'Line', heroIds: ['squire', 'archer'] }, { name: 'Line 2', heroIds: ['squire'] }] as const;
+  const battle: AreaBattle = { ...ELITE, finish: 'elite', waves: [...waves] };
+  const start = (version: ConquestVersion) => {
+    const run = runAt(ROAD, version);
+    const begun = beginAreaBattle(run, { ...run.area, battles: [battle] });
+    assert.equal(begun.phase.kind, 'combat');
+    if (begun.phase.kind !== 'combat') throw new Error('no fight');
+    return begun.phase.combat;
+  };
+  const current = start(FIRST_WAVE_HOME_CONQUEST_VERSION);
+  assert.equal(current.waveArrival, false);
+  assert.equal(current.ambushStrike, undefined, 'no free strike, just no Arriving turn');
+  assert.ok(current.heroes.every(unit => unit.row === preferredRow(unit)), 'every unit stands in its home line');
+  assert.equal(start(REST_FINDS_CONQUEST_VERSION).waveArrival, true, 'older runs keep the Arriving turn');
+  const later = (version: ConquestVersion) => {
+    const run = runAt(ROAD, version);
+    const second = beginAreaBattle(run, { ...run.area, wave: 1, battles: [battle] });
+    return second.phase.kind === 'combat' ? second.phase.combat : undefined;
+  };
+  assert.deepEqual(later(FIRST_WAVE_HOME_CONQUEST_VERSION)?.heroes, later(REST_FINDS_CONQUEST_VERSION)?.heroes, 'later waves enter as before');
+  assert.equal(later(FIRST_WAVE_HOME_CONQUEST_VERSION)?.waveArrival, later(REST_FINDS_CONQUEST_VERSION)?.waveArrival);
 });
