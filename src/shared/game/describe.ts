@@ -2109,12 +2109,6 @@ const describeMove = (
         ? [{ kind: 'hold' as const, text: '', label: 'Marks the lane where Hunting Call leaves you. Change lanes before Pack Ambush.' }] : []),
       ...(heroMove.signatureCombo === 'setup' && heroMove.name === 'Snare'
         ? [{ kind: 'hold' as const, text: '', label: 'Ranged attacks deal +2 per hit while this mark lasts. Cleanse it or defeat Lysa.' }] : []),
-      ...(heroMove.signatureCombo === 'payoff' && heroMove.name === 'Pack Ambush'
-        ? [{ kind: 'hold' as const, text: '', label: 'Avoid by changing lanes. Up to two other wolves in the Frontline join the attack.' }] : []),
-      ...(heroMove.signatureCombo === 'payoff' && heroMove.name === 'Sixfold Verdict'
-        ? [{ kind: 'hold' as const, text: '', label: 'Hits the marked lane, even through Cloak or Aloft. Change lanes to escape.' }] : []),
-      ...(unit.approvedSignatureCombos && unit.heroId === 'dwarfCannon'
-        ? [{ kind: 'hold' as const, text: '', label: 'Powder Backlash: when defeated in the Frontline, loose debris deals 6 Blunt damage. Defeat it from farther back to avoid the blast.' }] : []),
       ...(heroMove.signatureCombo === 'payoff' && heroMove.effects.length === 0
         ? [{ kind: 'hold' as const, text: '', label: 'The follow-up cannot reach you.' }] : []),
       ...((heroMove.name === 'Reload' || isApprovedRosterReload(unit.heroId, heroMove.name)) && !heroMove.effects.some(effect => effect.kind === 'attack')
@@ -2130,6 +2124,12 @@ const describeMove = (
         ...intent,
         ...(heroMove.isSignature ? { isSignature: true } : {}),
       })),
+      ...(heroMove.signatureCombo === 'payoff' && heroMove.name === 'Pack Ambush'
+        ? [{ kind: 'hold' as const, text: '', label: 'Avoid by changing lanes. Up to two other wolves in the Frontline join the attack.' }] : []),
+      ...(heroMove.signatureCombo === 'payoff' && heroMove.name === 'Sixfold Verdict'
+        ? [{ kind: 'hold' as const, text: '', label: 'Hits the marked lane, even through Cloak or Aloft. Change lanes to escape.' }] : []),
+      ...(unit.approvedSignatureCombos && unit.heroId === 'dwarfCannon'
+        ? [{ kind: 'hold' as const, text: '', label: 'Powder Backlash: when defeated in the Frontline, loose debris deals 6 Blunt damage. Defeat it from farther back to avoid the blast.' }] : []),
     ],
   };
 };
