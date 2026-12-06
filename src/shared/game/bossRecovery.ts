@@ -36,13 +36,17 @@ export function readBossRecovery(value: unknown): BossRecoveryHistory {
   return entries;
 }
 
-/** New runs must face a region boss before a real battle death can recover a card. */
+/** Recover a surviving acquired card after beating any Story boss and then dying in combat. */
 export function bossRecoveryDeck(run: RunState): readonly CardId[] | undefined {
   if (run.phase.kind !== 'fallen') return;
   const field = run.phase.battlefield;
   if (!field || field.combat.player.hp > 0) return;
-  if ((run.conquestVersion ?? 0) >= HELL_RETURN_CONQUEST_VERSION)
-    return run.facedRegionBoss ? run.deck.filter((card, index) => !RECOVERY_STARTERS.has(card) && !field.combat.copies?.destroyed.includes(index) && !isRunOnlyGiftCopy(run, index)) : undefined;
+  if ((run.conquestVersion ?? 0) >= HELL_RETURN_CONQUEST_VERSION) {
+    if (!run.wonRecoveryBoss) return;
+    const cards = run.deck.filter((card, index) => !RECOVERY_STARTERS.has(card) &&
+      !field.combat.copies?.destroyed.includes(index) && !isRunOnlyGiftCopy(run, index));
+    return cards.length ? cards : undefined;
+  }
   const areaBattle = run.area?.battles[run.area.battle];
   if (areaBattle ? areaBattle.finish === 'elite' : field.stop.kind !== 'champion') return;
   if (field.combat.heroes.some(hero => hero.hp > 0 && getHero(hero.heroId).tier === 'boss'))
