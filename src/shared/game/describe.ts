@@ -2091,10 +2091,13 @@ const describeMove = (
   heroMove: HeroMove,
   debuffBonus = 0,
   player?: Combatant
-): MoveIntent => ({
+): MoveIntent => {
+  const windup = approvedRosterWindup(unit.heroId, heroMove.name);
+  return {
   name: heroMove.name,
   isSignature: heroMove.isSignature ?? false,
   intents: [
+    ...(windup ? [{ kind: 'hold' as const, text: '', label: windup }] : []),
     ...(heroMove.name === 'Blade Fan'
       ? [{ kind: 'hold' as const, text: '', label: 'Marks your current lane. Move forward or back before Sixfold Verdict; Cloak and Aloft alone do not evade it.' }] : []),
     ...(heroMove.name === 'Wind Up'
@@ -2125,7 +2128,8 @@ const describeMove = (
       ...(heroMove.isSignature ? { isSignature: true } : {}),
     })),
   ],
-});
+  };
+};
 
 /** What a hero with no move it can make does: it steps up. */
 const ADVANCE_MOVE: MoveIntent = {
