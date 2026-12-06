@@ -5,7 +5,8 @@ import { isBoss } from '../content/heroLooks';
 import { prefersReducedMotion } from '../lib/motion';
 
 export const FORMATION_STEP_MS = 55;
-export const FORMATION_SETTLE_MS = 390;
+/** Matches .formation-unit-arrival in wavePresentation.css. */
+export const FORMATION_SETTLE_MS = 560;
 
 // Sequence one initiative-ready formation by depth and lane. A wave is
 // already authoritative in the reducer; this clock never changes combat state.

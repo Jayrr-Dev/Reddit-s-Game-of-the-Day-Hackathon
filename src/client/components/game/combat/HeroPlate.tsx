@@ -30,6 +30,10 @@ import type { FieldObject } from '../../../../shared/game/fieldObjects';
 import { EnemyHealthShield } from './EnemyHealthShield';
 import { MoveEffect } from '../MoveEffect';
 
+// --- CONSTANTS ---
+/** A marching unit's HP plate fades in once the body has mostly landed. */
+const FORMATION_PLATE_LAG_MS = 360;
+
 // --- TYPES ---
 export type HeroPlateProps = {
   unit: HeroUnit;
@@ -185,7 +189,7 @@ export const HeroPlate = memo(function HeroPlate({ unit, field, fieldObjects, pl
             onClick={(event) => event.stopPropagation()}
             data-hero-kind={unit.heroId}
             className={`hero-plate pointer-events-none absolute top-0 invisible ${formationDelay === undefined ? '' : 'formation-plate-arrival'}`}
-            style={formationDelay === undefined ? undefined : { animationDelay: `${formationDelay + 135}ms` }}
+            style={formationDelay === undefined ? undefined : { animationDelay: `${formationDelay + FORMATION_PLATE_LAG_MS}ms` }}
           >
             <div className="hero-plate-head">
               {unit.hp > 0 && (unit.stunTurns ?? 0) > 0 && <StunStars />}

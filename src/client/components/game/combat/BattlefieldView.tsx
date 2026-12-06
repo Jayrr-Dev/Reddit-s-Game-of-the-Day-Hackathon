@@ -195,6 +195,8 @@ export const BattlefieldView = memo(function BattlefieldView({
     if (waveArrivalKey === undefined || !arrivalDelays.size) return;
     const node = waveCamera.current;
     const step = window.setTimeout(() => playSound('enemyStep', .92, .54), 75);
+    // War drums under the footsteps announce the new wave.
+    playSound('waveDrums', 1, .62);
     const cue = !prefersReducedMotion() ? node?.animate([{ translate: '0 0' }, { translate: '1px 2px', offset: .27 },
       { translate: '-1px -1px', offset: .57 }, { translate: '0 0' }], { duration: 260, easing: 'ease-out' }) : undefined;
     return () => { window.clearTimeout(step); cue?.cancel(); };

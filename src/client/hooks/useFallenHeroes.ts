@@ -25,6 +25,11 @@ const REINFORCEMENT_BREATH_MS = 140;
  * next wave, horde or the victory screen), so a wipe reads as a moment.
  */
 export const CLEARED_FIELD_HOLD_MS = 1400;
+/**
+ * The least time a cleared field holds before the next wave or horde marches
+ * in. Shorter than the victory hold: the march-in and banner carry the beat.
+ */
+const NEXT_WAVE_HOLD_MS = 760;
 /** Stand-in death length when the player asked for less motion. */
 const REDUCED_MOTION_DEATH_MS = 200;
 /** Let the blast's damage number read before the model starts to fall. */
@@ -61,12 +66,13 @@ const deathMsOf = (unit: HeroUnit): number =>
 /**
  * DEATH HANDOFF
  * How long a cleared field waits before the next wave or horde arrives,
- * so every death plays out in full instead of overlapping the newcomers.
+ * so every death plays out in full instead of overlapping the newcomers,
+ * without a dead pause before the march-in.
  */
 export const deathHandoffMs = (bossFell: boolean): number => {
   if (prefersReducedMotion()) return REDUCED_MOTION_DEATH_MS + REINFORCEMENT_BREATH_MS;
   const deathMs = bossFell ? BOSS_DEATH_MS : HERO_DEATH_MS;
-  return Math.max(CLEARED_FIELD_HOLD_MS, deathMs + REINFORCEMENT_BREATH_MS);
+  return Math.max(NEXT_WAVE_HOLD_MS, deathMs + REINFORCEMENT_BREATH_MS);
 };
 
 /**

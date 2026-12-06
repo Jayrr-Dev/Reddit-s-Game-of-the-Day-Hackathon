@@ -2,15 +2,21 @@
   transition: left 460ms cubic-bezier(.25,.68,.35,1), bottom 460ms cubic-bezier(.25,.68,.35,1),
     width 460ms ease-out, height 460ms ease-out, scale 460ms ease-out, opacity 180ms ease, filter 180ms ease;
 }
-.formation-unit-arrival { animation: formation-step 390ms cubic-bezier(.2,.64,.4,1) backwards; }
+.formation-unit-arrival { animation: formation-step 560ms cubic-bezier(.3,.6,.4,1) backwards; }
 .formation-plate-arrival { animation: formation-readout 205ms ease-out backwards; }
 .formation-fade {
   position: absolute; inset: 0; z-index: 15; pointer-events: none;
   background: #120d14; animation: formation-veil 320ms ease-out both;
 }
+/* MARCH-IN: each unit comes from the far distance (small, higher, faded),
+   bobbing step by step down into its spot. FORMATION_SETTLE_MS matches. */
 @keyframes formation-step {
-  from { opacity: 0; translate: 0 -12%; scale: .86; }
-  36% { opacity: .84; }
+  0% { opacity: 0; translate: 0 -34%; scale: .5; }
+  22% { opacity: 1; translate: 0 -24%; scale: .64; }
+  38% { translate: 0 -22%; }
+  56% { translate: 0 -11%; scale: .82; }
+  70% { translate: 0 -9%; }
+  86% { translate: 0 -1%; scale: .97; }
   to { opacity: 1; translate: 0 0; scale: 1; }
 }
 @keyframes formation-readout { from { opacity: 0; } to { opacity: 1; } }

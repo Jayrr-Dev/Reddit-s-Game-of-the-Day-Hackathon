@@ -58,7 +58,7 @@ import { useBossEntrance } from '../../hooks/useBossEntrance';
 import { useFormationArrival } from '../../hooks/useFormationArrival';
 import { useAutoEndTurn } from '../../hooks/useAutoEndTurn';
 import { useAmbushOpening } from '../../hooks/useAmbushOpening';
-import { AmbushBanner } from './combat/AmbushBanner';
+import { AmbushBanner, WaveBanner } from './combat/FieldBanner';
 import { useCombatControls } from '../../hooks/useCombatControls';
 import { useCardFlights } from '../../hooks/useCardFlights';
 import { useCardHits } from '../../hooks/useCardHits';
@@ -182,6 +182,8 @@ export type CombatViewProps = {
   onCharacterClosed?: () => void;
   manualTurns?: boolean;
   hasFollowingWave?: boolean;
+  /** "Wave 2/5": shown as a later wave marches in. */
+  waveLabel?: string | undefined;
   formationKey?: string | undefined;
   reinforcementWave?: boolean;
   respiteActive?: boolean;
@@ -420,6 +422,7 @@ export const CombatView = ({
   onExitBattle,
   manualTurns,
   hasFollowingWave = false,
+  waveLabel,
   formationKey,
   reinforcementWave = false,
   respiteActive = false,
@@ -431,6 +434,8 @@ export const CombatView = ({
   // Likewise a multi-hit card shows each hit before it is committed.
   const { delays: arrivalDelays, pending: formationPending, hasBoss: formationHasBoss } = useFormationArrival(formationKey, realCombat.heroes);
   const fieldLocked = wavePending || formationPending;
+  // A later, boss-free wave plays the march-in (bosses have their own entrance).
+  const isWaveMarchingIn = reinforcementWave && !formationHasBoss && formationKey !== undefined;
   const heroTurn = useHeroTurn(realCombat, onAction);
   const cardHits = useCardHits(realCombat, onAction, hasFollowingWave);
   const incomingImpactDelay = heroTurn.arrowStep || heroTurn.lightningStep || heroTurn.regionalMagicStep ? HERO_SHOT_RELEASE_MS + HERO_SHOT_FLIGHT_MS
@@ -1376,7 +1381,7 @@ export const CombatView = ({
             pillarDrop={lastCard?.lightPillar && { mode: lastCard.lightPillar, heat: lastCard.channelHeat }}
             arrivalDelays={arrivalDelays}
             formationPending={formationPending}
-            waveArrivalKey={reinforcementWave && !formationHasBoss ? formationKey : undefined}
+            waveArrivalKey={isWaveMarchingIn ? formationKey : undefined}
             isArriving={!!combat.waveArrival}
             bossEntrance={bossEntrance}
             isDragging={drag !== null}
@@ -1410,6 +1415,7 @@ export const CombatView = ({
           <HeroShots acting={heroTurn.acting} fieldHits={heroTurn.interceptedShots} />
           <PlayerShots shots={shots} sweeps={sweeps} dusts={dusts} />
           {wasAmbushed && <AmbushBanner />}
+          {isWaveMarchingIn && waveLabel && <WaveBanner key={formationKey} label={waveLabel} />}
           {burst && (
             <SpeedLines
               key={burst.count}

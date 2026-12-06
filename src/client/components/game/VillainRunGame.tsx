@@ -164,6 +164,7 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, resp
           formationKey={area ? [run.stop, area.battle, area.waveBase ?? 0, area.wave].join(':') : undefined}
           reinforcementWave={!!area && (area.wave > 0 || (area.waveBase ?? 0) > 0)}
           hasFollowingWave={!!(battle && area && area.wave + 1 < battle.waves.length)}
+          waveLabel={battle && area ? 'Wave ' + (area.wave + 1) + '/' + battle.waves.length : undefined}
           wavePending={area?.wavePending === true || !!area?.respite}
           artifacts={run.artifacts}
           curioArtifacts={runCurioArtifacts(run)}
