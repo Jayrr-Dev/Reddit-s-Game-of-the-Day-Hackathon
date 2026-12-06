@@ -160,7 +160,7 @@ export const buffedAmount = (unit: Combatant, amount: number): number =>
 
 export const typeBonus = (attacker: Combatant, type?: CardType): number => {
   const buff = damageBuffOf(type);
-  return buff ? attacker.statuses[buff] : 0;
+  return buff ? attacker.statuses[buff] + (buff === 'surge' ? attacker.lastingSurge ?? 0 : 0) : 0;
 };
 
 export const usesLegacyArcaneFocus = (attacker?: Combatant): boolean =>

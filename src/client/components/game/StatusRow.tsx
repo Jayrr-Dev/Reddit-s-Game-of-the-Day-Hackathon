@@ -1,4 +1,4 @@
-import { armorOf, momentumMultiplierOf } from '../../../shared/game/combatant';
+import { armorOf, momentumMultiplierOf, typeBonus } from '../../../shared/game/combatant';
 // ===================================================================
 // STATUS ROW
 // A boss's passives (gold), then Guard and any active statuses on a
@@ -322,7 +322,7 @@ const statusChipsOf = (
     : STATUS_ORDER;
   const statuses = order.flatMap((id): StatusChip[] => {
     const fatigueNow = id === 'fatigue' ? combatant.fatigueDrawLoss ?? 0 : 0;
-    const total = (id === 'armor' ? armorOf(combatant) : combatant.statuses[id]) + (id === 'wrath' ? (combatant.fieldWrath ?? 0) + equipmentValue(combatant.equipment, 'passiveWrath') : fatigueNow);
+    const total = (id === 'armor' ? armorOf(combatant) : id === 'surge' ? typeBonus(combatant, 'magic') : combatant.statuses[id]) + (id === 'wrath' ? (combatant.fieldWrath ?? 0) + equipmentValue(combatant.equipment, 'passiveWrath') : fatigueNow);
     if (!total) return [];
     const handModifier = id === 'momentum' || id === 'sharpshooter' ||
       id === 'weaken' || id === 'reflex' || isTieredStatus(id);

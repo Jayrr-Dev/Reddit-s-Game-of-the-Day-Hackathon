@@ -1565,6 +1565,7 @@ export const describeCardRules = (
     if (effect.kind === 'reap' && !target) return [line, effect.consumeBleed ? effect.multiplier + ' damage per stack' : reapHintLine(effect.multiplier)];
     return [line];
   });
+  if (cardDef.lastingSurge) lines.push('Surge ' + cardDef.lastingSurge + ' while active');
   if (cardDef.lastingAfflictionDamagePercent) lines.push('+' + cardDef.lastingAfflictionDamagePercent + '% Affliction Damage');
   if (cardDef.requiredKillsInOneHit) lines.unshift(`Kill ${cardDef.requiredKillsInOneHit} in one blow this fight`);
   if (cardId === 'followUp') lines.splice(0, lines.length, 'Move +1', '↳ Free after moving an enemy');

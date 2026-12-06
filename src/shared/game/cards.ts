@@ -149,6 +149,7 @@ export type CardTraits = {
   uses?: number;
   fixedUses?: true;
   lastingAfflictionDamagePercent?: number;
+  lastingSurge?: number;
   /** Out of the pool (see CardDef.retired). */
   retired?: boolean;
   trainingOnly?: true;
@@ -186,7 +187,7 @@ const card = (
   cost: number,
   rarity: CardRarity,
   effects: CardEffect[],
-  { keywords = [], targets = 1, pool, element, elementOnHitAmount, edge, projectile, uses, fixedUses, costReductionPerKill, requiredKillsInOneHit, pierceCount, backlineOnly, targetsAloft, waitTurns, lastingTurns, lastingAfflictionDamagePercent, hpCost, hpCostPercent, castFatigue, releaseFatigue, momentumBonus, repeatAfterPlay, retired, trainingOnly, questOnly }: CardTraits = {}
+  { keywords = [], targets = 1, pool, element, elementOnHitAmount, edge, projectile, uses, fixedUses, costReductionPerKill, requiredKillsInOneHit, pierceCount, backlineOnly, targetsAloft, waitTurns, lastingTurns, lastingAfflictionDamagePercent, lastingSurge, hpCost, hpCostPercent, castFatigue, releaseFatigue, momentumBonus, repeatAfterPlay, retired, trainingOnly, questOnly }: CardTraits = {}
 ): CardDef => ({
   name,
   type,
@@ -201,6 +202,7 @@ const card = (
   ...(waitTurns && { waitTurns }),
   ...(lastingTurns && { lastingTurns }),
   ...(lastingTurns && lastingAfflictionDamagePercent && { lastingAfflictionDamagePercent }),
+  ...(lastingTurns && lastingSurge && { lastingSurge }),
   ...((hpCost || (!hpCostPercent && type === 'imbue' && rarity === 'epic' && !effects.some(effect => effect.kind === 'imbue' && effect.gift.kind === 'damageTrade'))) && { hpCost: hpCost ?? 2 }),
   ...(hpCostPercent && { hpCostPercent }),
   ...(castFatigue && { castFatigue }),

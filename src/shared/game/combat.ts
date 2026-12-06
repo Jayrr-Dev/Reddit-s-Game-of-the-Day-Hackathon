@@ -3385,7 +3385,7 @@ function resolvePaidCard(
   ] : cycled.lastingPlays;
   return recordEffects(state, {
     ...cycled,
-    player: syncLastingAfflictionPower(moved.player, lastingPlays),
+    player: syncLastingAuras(moved.player, lastingPlays),
     ...(lastingPlays && { lastingPlays }),
     ...(extraLasting && { equipmentCounters: { ...cycled.equipmentCounters, lastingFight: 1 } }),
   });
@@ -4537,11 +4537,12 @@ function finishLastingPlay(state: CombatState, play: LastingPlay): CombatState {
     : pileThePlayed(stowPlayedImbues(state, play.cardId, play.imbues), play.cardId, play.imbues, play.copy);
 }
 
-function syncLastingAfflictionPower(player: Combatant, plays?: readonly LastingPlay[]): Combatant {
+function syncLastingAuras(player: Combatant, plays?: readonly LastingPlay[]): Combatant {
   const percent = (plays ?? []).reduce((sum, play) => sum + (getCard(play.cardId).lastingAfflictionDamagePercent ?? 0), 0);
-  if (percent === (player.lastingAfflictionDamagePercent ?? 0)) return player;
-  const { lastingAfflictionDamagePercent: _expired, ...rest } = player;
-  return percent ? { ...rest, lastingAfflictionDamagePercent: percent } : rest;
+  const surge = (plays ?? []).reduce((sum, play) => sum + (getCard(play.cardId).lastingSurge ?? 0), 0);
+  if (percent === (player.lastingAfflictionDamagePercent ?? 0) && surge === (player.lastingSurge ?? 0)) return player;
+  const { lastingAfflictionDamagePercent: _expired, lastingSurge: _surge, ...rest } = player;
+  return { ...rest, ...(percent ? { lastingAfflictionDamagePercent: percent } : {}), ...(surge ? { lastingSurge: surge } : {}) };
 }
 
 /** Pulse active effects once at turn start, before resolving Wait cards. */
@@ -4549,9 +4550,10 @@ function tickLastingPlays(state: CombatState, report?: ReportLastingPulse): Comb
   if (!state.lastingPlays?.length) return state;
   const active = state.lastingPlays.filter(play => play.expiresOnTurn > state.turn);
   const expired = state.lastingPlays.filter(play => play.expiresOnTurn <= state.turn);
-  const settled = expired.reduce(finishLastingPlay, { ...state, lastingPlays: active, player: syncLastingAfflictionPower(state.player, active) });
+  const settled = expired.reduce(finishLastingPlay, { ...state, lastingPlays: active, player: syncLastingAuras(state.player, active) });
   return active.reduce<CombatState>((current, play) => {
     if (combatOutcome(current) !== 'ongoing') return current;
+    if (getCard(play.cardId).lastingSurge && !getCard(play.cardId).effects.length) return current;
     const impacts = cardBeats(current, play.cardId, play.plan).states;
     // Curse cards always report their pulse, so the view can send banshees
     // and play their pulse sounds (Cursed Doll, Calamity, Panic).

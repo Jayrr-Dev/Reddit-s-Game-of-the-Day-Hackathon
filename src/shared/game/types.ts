@@ -293,6 +293,8 @@ export type Combatant = {
   /** Flat Accuracy in percentage points; not a run modifier or a card's printed keyword. */
   turnAccuracy?: number;
   lastingAfflictionDamagePercent?: number;
+  /** Flat Surge provided only while a Lasting card is active. */
+  lastingSurge?: number;
   /** Enemy turns remaining for Enfeeble. */
   enfeebleTurns?: number;
 };
@@ -542,6 +544,8 @@ export type CardDef = {
   /** Increases outgoing affliction damage only while this Lasting card is active. */
   shrineDamagePercent?: number;
   lastingAfflictionDamagePercent?: number;
+  /** Flat Surge provided only while a Lasting card is active. */
+  lastingSurge?: number;
   /** Extra targets behind the primary when this card has Piercing. */
   pierceCount?: number;
   costReductionPerKill?: number;

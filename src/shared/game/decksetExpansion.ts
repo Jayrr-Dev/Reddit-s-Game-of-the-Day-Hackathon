@@ -133,7 +133,7 @@ export function createDecksetExpansion(define: Define) {
   };
   const magicSet = {
     wraithspark: define('Wraithspark', 'magic', 0, 'common', [{ kind: 'damage', amount: 6, hits: 1, target: 'one' }]),
-    sigilShard: define('Sigil Shard', 'magic', 2, 'common', [{ kind: 'damage', amount: 47, hits: 1, target: 'one' }], { waitTurns: 1 }),
+    sigilShard: define('Sigil Shard', 'buff', 2, 'common', [], { lastingTurns: 4, lastingSurge: 3 }),
     veilCinder: define('Veil Cinder', 'magic', 1, 'common', [{ kind: 'damage', amount: 9, hits: 1, target: 'one' }, { kind: 'guard', amount: 3 }]),
     ashSigil: define('Obliteration Beam', 'magic', 3, 'common', [{ kind: 'damage', amount: 57, hits: 1, target: 'one' }], { waitTurns: 2 }),
     riftSeed: define('Arcane Shell', 'magic', 1, 'common', [{ kind: 'guard', amount: 10 }], { waitTurns: 3 }),
