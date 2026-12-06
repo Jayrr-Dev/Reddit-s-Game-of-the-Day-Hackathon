@@ -14,7 +14,7 @@
 // Each hit's damage number pops on top of its mark (not by the
 // portrait) and floats off left, up or right at random.
 // A hit your Guard took whole only shades the edges a faint black.
-// A heal or buff you gain opens its magic circle here (PovGainCircle).
+// Magic buffs open a circle here. Healing feedback stays on the player HUD.
 // Hero arrows fly at the centre too (POV_ANCHOR_ATTR, see HeroShots).
 // PERFORMANCE: transform and opacity animations only; each mark is
 // mounted when its blow lands and leaves with its pop.
@@ -257,8 +257,8 @@ export const PovImpact = ({
     (pop.kind === 'hit' || pop.kind === 'shockBurst' || pop.kind === 'bleedBite'));
   const burnFlare = landed.findLast(pop => pop.tick === 'burn' && pop.raptureBeat === undefined && pop.amount > 0);
   const poisonFlare = hits.findLast(pop => pop.tick === 'poison' && (pop.hpLossFraction ?? 0) > 0);
-  // A heal and a buff from one card open one after the other, not on top of each other.
-  const gains = hits.filter(pop => gainCircleOf(pop) || physicalGainOf(pop));
+  // Heal feedback belongs to the player portrait and HP bar, not the enemy line.
+  const gains = hits.filter(pop => pop.kind !== 'heal' && (gainCircleOf(pop) || physicalGainOf(pop)));
 
   // A bolt can land in the same update as Burn; track its recoil separately.
   useEffect(() => {

@@ -63,8 +63,8 @@ import { ATLAS_REGIONS } from './AtlasRegions';
 import { WorldMapExitDialog } from './WorldMapExitDialog';
 import { RunHud } from './RunHud';
 import { GoldAmount } from './GoldAmount';
-import { battleTierName, MAP_VISITS_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
-import { storyFightTier } from '../../../shared/game/mapVisits';
+import { MAP_VISITS_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
+import { combatBattleTitle } from '../../lib/combatBattleTitle';
 import { endlessClearedWaves, endlessWaveNumber } from '../../../shared/game/endless';
 import { battleRewardMultiplier } from '../../../shared/game/battleTiers';
 import { XP_PER_VICTORY } from '../../../shared/game/rules';
@@ -136,8 +136,7 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, resp
       const wave = area ? battle?.waves[area.wave] : undefined;
       const regionTitle = 'Wave ' + run.stop + ' · ' + regionOfRun(run);
       const storyResets = (run.conquestVersion ?? 0) >= MAP_VISITS_CONQUEST_VERSION && battle?.finish === 'elite' && area?.site.kind !== 'secret';
-      const battleTitle = area && battle ? ((storyResets ? storyFightTier(battle.waves.length) : battleTierName(battle.waves.length)) ?? 'Battle ' + (area.battle + 1) + '/' + area.battles.length)
-        + ' · Wave ' + (area.wave + 1) + '/' + battle.waves.length : regionTitle;
+      const battleTitle = area && battle ? combatBattleTitle(battle, area.battle, area.battles.length, area.wave, storyResets) : regionTitle;
       const mapIndex = area ? mapIndexOf(area.site.map)
         : routeLocation(run.stop, phase.stop.optionIndex ?? 0, phase.stop.kind, chosenRegion(run)).terrain;
       const kemorDuel = area?.curioAmbush?.duel === 'kemor';
