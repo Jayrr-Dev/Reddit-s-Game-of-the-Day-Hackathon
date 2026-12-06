@@ -1,9 +1,12 @@
 .item-info-popover[popover] {
   position: fixed; inset: auto; margin: 0; padding: .25rem;
   overflow: auto; overscroll-behavior: contain; max-width: calc(100vw - 1rem);
+  /* Still scrolls when content is tall, but never draws a scrollbar beside the frame (Sam, 2026-12-06). */
+  scrollbar-width: none;
   --float-edge: #aa834d;
   color: #f5dfb6;
 }
+.item-info-popover[popover]::-webkit-scrollbar { display: none; }
 .item-info-popover > :not(.fantasy-ornament) { position: relative; }
 .item-info-popover .equipment-library-item { width: 100%; }
 .item-info-popover-copy { padding: .35rem .52rem; font-size: .78rem; }

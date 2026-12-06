@@ -146,9 +146,9 @@ export function laneTrialOf(stop: number, version: number, rng: RngState): Battl
 // --- MAP COPY ---
 /** What each trial promises on the map, before the player commits. */
 const TRIAL_CLUES: Readonly<Record<BattleTrial, string>> = {
-  challenge: 'Challenge · 1 wave. An Officer or Elite leads, alone or with guards. Better card and equipment spoils.',
-  gauntlet: 'Gauntlet · 5 waves. The last wave always has an Officer or Elite. Better card and equipment spoils.',
-  siege: 'Siege · 10 waves. An Elite leads wave 5 and an Officer wave 10. The best spoils outside a boss.',
+  challenge: 'A captain bars the trail and dares you to pass. One wave: an Officer or Elite, perhaps with a few loyal blades. Win, and better cards and gear are yours.',
+  gauntlet: 'Squad after squad holds the road, and a commander waits behind the last. Break all five waves for richer cards and gear.',
+  siege: 'The garrison has dug in for a long fight. Ten waves: an Elite leads the fifth, an Officer the tenth. Outlast them for the finest spoils short of a boss.',
 };
 /** The map detail line for a trial lane. */
 export const battleTrialClue = (trial: BattleTrial): string => TRIAL_CLUES[trial];
