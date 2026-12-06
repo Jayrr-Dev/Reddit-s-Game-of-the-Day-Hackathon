@@ -81,7 +81,8 @@ export function outdoorRouteLayout(originals: readonly AreaMapNode[], bridge: bo
       const margin = choices.length > 3 && index % 2 === 0 ? .08 : 0;
       const room = {...node,x,y:next.y + span * (node === center ? rest ? .7 : .52 : (rest ? .55 : cache ? .42 : .35) + margin)};
       const laneOffset = Math.sign(start.x - x) * Math.min(5, Math.abs(start.x - x) * .22);
-      const guardY = Math.max(next.y + span * (.73 + margin), Math.min(start.y - 3, room.y + 12));
+      // Guards share one flat row (Sam, 2026-12-06), so every lane reads as stop-per-row.
+      const guardY = Math.min(start.y - 3, next.y + span * (rest ? .82 : .73));
       const encounter = guard ? {...guard,x:x + laneOffset,y:guardY} : undefined;
       placed.set(room.id, room);
       if (encounter) placed.set(encounter.id, encounter);

@@ -9,6 +9,7 @@ import { playDoorFor } from '../../lib/gameAudio';
 import { Fragment, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { areaMapNodes, areaTerrain, type AreaMapNode, type AreaTerrain } from '../../../shared/game/areaMap';
 import { branchMapNodes, type AreaBranchSeed } from '../../../shared/game/areaBranches';
+import { withLaneGuards } from '../../../shared/game/laneGuards';
 import { battleTierName, ROLLED_MAIN_CURIO_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION, type AreaApproach, type AreaBattle, type AreaSite, type RoomEvent } from '../../../shared/game/conquestAreas';
 import { Button } from '../ui/Button';
 import { Glyph } from '../ui/Glyph';
@@ -329,13 +330,14 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
     !(service?.room === REGIONAL_INN_ROOM && service.battle === restBattle) &&
     (terrain !== 'village' || route?.battle === restBattle);
   const extraShop = mapShops && serviceSeed ? bonusShop(site, battles, serviceSeed, bonusShopRegion) : undefined;
-  const generated = [...branches.map(node => mainCache && node.fork !== undefined && node.destination?.reward && node.kind === 'curio'
+  // Every lane gets its guard Skirmish from v85, so each map row has a stop on every lane.
+  const generated = withLaneGuards([...branches.map(node => mainCache && node.fork !== undefined && node.destination?.reward && node.kind === 'curio'
     ? { ...node, label:'Side cache' } : node), ...roadsideCurios(site, battles, branchSeed?.version), ...(mainCache && !forwardVillage ? [mainCache] : []), ...(service ? [service] : []),
     ...(showSharedRest ? [{
       id: 'trail-campfire', label: 'Rest Site', battle: restBattle, kind: 'curio' as const, room: CAMPFIRE_ROOM, x: 50, y: 29,
     }] : [])].map(node => node.kind === 'curio' && extraShop?.battle === node.battle && extraShop.room === node.room
       ? { ...node, label: 'Shop' } : node.kind === 'curio' && (node.fork !== undefined || node.id.startsWith('roadside-'))
-      ? { ...node, label: 'Curio' } : node);
+      ? { ...node, label: 'Curio' } : node), site, battles, branchSeed);
   const graph = forwardVillage ? villageRouteLayout(generated) : undefined;
   const committedBuilding = interaction?.visited.find(room => room >= 0 && room < 3);
   const requiredBranch = generated.find(node => node.kind === 'curio' && node.fork !== undefined &&

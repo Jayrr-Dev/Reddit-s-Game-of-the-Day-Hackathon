@@ -69,6 +69,7 @@ import { roadsideCurios } from './roadsideCurios.ts';
 import { oneWayOutdoorRoutes, outdoorSideRouteClosed } from './outdoorRoutes.ts';
 import { mainRouteVaultCache, VAULT_CACHE_GOAL } from './vaultCaches.ts';
 import { areaBranches, branchClosed, villageLane } from './areaBranches.ts';
+import { laneGuard } from './laneGuards.ts';
 import { BATTLE_WAVES, battleRewardMultiplier, EXPLORE_RESUPPLY_FRACTION } from './battleTiers.ts';
 import { regionBattleXp } from './regionBalance.ts';
 import { buildEndlessWaves } from './endlessWaves.ts';
@@ -1546,9 +1547,12 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
                 offers: rollBlacksmithStock(seed, card => imbueBoxTargets(state, card).length > 0, tomes, currentShopStock === true) } };
     }
     const branch = branches.find(candidate => candidate.room === roomIndex);
-    if (branch?.skirmish && !(area.branchWon?.battle === area.battle && area.branchWon.room === roomIndex)) {
+    // LANE GUARD: a seeded fork's own Skirmish, else the even-lane guard every side lane gets from v85.
+    const guard = branch?.skirmish ?? laneGuard(area.site, area.battles, area.battle, roomIndex, {
+        dailyKey: state.dailyKey, stop: state.stop, attempt: state.attempt, version: area.branchRules ?? state.conquestVersion });
+    if (guard && !(area.branchWon?.battle === area.battle && area.branchWon.room === roomIndex)) {
         return beginAreaBattle(state, { ...area, battle: area.battles.length, wave: 0,
-            battles: [...area.battles, branch.skirmish],
+            battles: [...area.battles, guard],
             branchCombat: { battle: area.battle, wave: area.wave, room: roomIndex, ...(chooseReward && { chooseReward: true }),
                 ...(manualCurio && !(extraShop?.battle === area.battle && extraShop.room === roomIndex) && { manualCurio: true }),
                 ...(eventLibrary && { eventLibrary: true }), ...(shopMap && { shopMap: true }), ...(worldStock && { worldStock: true }), ...(curatedEvents && { curatedEvents: true }), ...(currentShopStock && { currentShopStock: true }), ...(discountLimitedUses && { discountLimitedUses: true }), camp: phase },
@@ -1592,7 +1596,7 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
     }
     const slothEligible = specialCurio && area.site.kind === 'field' && !area.site.cityBoss;
     // Rising odds: one roll on the Sloth seed picks Sloth, an ambush, or the normal event draw.
-    const risingOdds = (state.conquestVersion ?? 0) >= CURIO_AMBUSH_CONQUEST_VERSION && specialCurio && !branch?.skirmish;
+    const risingOdds = (state.conquestVersion ?? 0) >= CURIO_AMBUSH_CONQUEST_VERSION && specialCurio && !guard;
     const beforeCurioRoll = state;
     const misses = curioMissesIn(state.curioOdds, region);
     const outcome = risingOdds ? rollCurioOutcome(nextInt(slothSeed, 100)[0], misses, slothEligible) : undefined;
