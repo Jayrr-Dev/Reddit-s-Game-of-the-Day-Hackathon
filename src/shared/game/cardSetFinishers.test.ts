@@ -28,7 +28,7 @@ void test('the weaker Utility offers gain distinct bonuses without changing pric
   ] as const;
   for (const [id, rule, cost] of entries) {
     assert.equal(getCard(id).cost, cost);
-    assert.equal(usesOf(id), 1);
+    assert.equal(usesOf(id), 3);
     assert.ok(describeCard(id).some(line => line.includes(rule)), `${id} should show ${rule}`);
   }
 
@@ -135,22 +135,23 @@ void test('Imbue cards cost at least one Energy and show Destroy as the bottom l
   assert.equal(playCard({ ...ready, energy: 1 }, 0, ready.heroes[0]!.uid, undefined, 1).energy, 0);
 });
 
-void test('Steady Hand is Epic and can be used twice to draw three cards without Cleanse', () => {
+void test('Steady Hand is Epic and can be used three times to draw three cards without Cleanse', () => {
   const id = 'steadyHand';
   const card = getCard(id);
   assert.equal(card.rarity, 'epic');
   assert.deepEqual(card.effects, [{ kind: 'draw', amount: 3 }]);
   const printed = describeCard(id).join(' ');
   assert.match(printed, /Draw 3/);
-  assert.ok(printed.includes('Uses 2/2'));
+  assert.ok(printed.includes('Uses 3/3'));
   const ready = loadHand([id]);
   const first = playCard(ready, 0, -1);
   assert.equal(first.usesSpent?.[id], 1);
-  assert.match(describeCard(id, undefined, undefined, first.usesSpent?.[id]).join(' '), /Uses 1\/2/);
+  assert.match(describeCard(id, undefined, undefined, first.usesSpent?.[id]).join(' '), /Uses 2\/3/);
   assert.ok(!first.removedPile.includes(id));
   const second = playCard({ ...first, hand: [id] }, 0, -1);
   assert.equal(second.energy, 8);
-  assert.ok(second.removedPile.includes(id));
+  assert.ok(!second.removedPile.includes(id));
+  assert.ok(playCard({ ...second, hand: [id] }, 0, -1).removedPile.includes(id));
 });
 
 void test('Call Banshees waits two turns then rolls three Hex 1 applications at no energy cost', () => {
@@ -455,7 +456,7 @@ void test('Angel Heart Elixir heals 10% of max HP on cast and on the next nine t
   const low = { ...ready, player: { ...ready.player, hp: 30, maxHp: 200 } };
   assert.equal(getCard(id).name, 'Angel Heart Elixir');
   assert.equal(getCard(id).type, 'utility');
-  assert.deepEqual(describeCard(id), ['Heal 10% HP', 'Lasting 10, Use 1/1']);
+  assert.deepEqual(describeCard(id), ['Heal 10% HP', 'Lasting 10, Uses 3/3']);
   let current = playCard(low, 0, 0);
   assert.equal(current.energy, low.energy - 1);
   assert.equal(current.player.hp, 50);
@@ -468,7 +469,8 @@ void test('Angel Heart Elixir heals 10% of max HP on cast and on the next nine t
   }
   const expired = startPlayerTurn({ ...current, player: { ...current.player, hp: 30 } });
   assert.equal(expired.player.hp, 30);
-  assert.ok(expired.removedPile.includes(id));
+  // Uses 3/3: the first cast leaves two more, so the card stays in the run.
+  assert.equal(expired.removedPile.includes(id), false);
   assert.equal(expired.lastingPlays?.length, 0);
 });
 
@@ -1346,10 +1348,10 @@ void test('Funeral Star costs 5 and lands Burn 30 (+95% from Channel 3) only aft
   assert.deepEqual(next.removedPile, ['funeralStar']);
 });
 
-void test('Cutpurse’s Breath grants Energy 2 twice before leaving the fight', () => {
+void test('Cutpurse’s Breath grants Energy 2 three times before leaving the fight', () => {
   const id = 'cutpursesBreath';
   const fight = { ...loadHand([id]), energy: 0, drawPile: ['backhand'] satisfies CardId[] };
-  assert.match(describeCard(id).join(' '), /Uses 2\/2/);
+  assert.match(describeCard(id).join(' '), /Uses 3\/3/);
   const first = playCard(fight, 0, 0);
   assert.equal(first.slain, fight.slain);
   assert.equal(first.energy, 2);
@@ -1357,23 +1359,28 @@ void test('Cutpurse’s Breath grants Energy 2 twice before leaving the fight', 
   assert.deepEqual(first.drawPile, ['backhand']);
   assert.ok(first.discardPile.includes(id));
   assert.ok(!first.removedPile.includes(id));
-  assert.match(describeCard(id, undefined, undefined, first.usesSpent[id]).join(' '), /Uses 1\/2/);
+  assert.match(describeCard(id, undefined, undefined, first.usesSpent[id]).join(' '), /Uses 2\/3/);
   const second = playCard({ ...first, hand: [id] }, 0, 0);
   assert.equal(second.energy, 4);
-  assert.deepEqual(second.removedPile, [id]);
-  assert.ok(!second.exhausted.includes(id));
+  const third = playCard({ ...second, hand: [id], energy: 0 }, 0, 0);
+  assert.equal(third.energy, 2);
+  assert.deepEqual(third.removedPile, [id]);
+  assert.ok(!third.exhausted.includes(id));
 });
 
-void test('all Utility cards show Uses, and the five added single-use items leave only the current fight', () => {
+void test('all Utility cards show at least 3 Uses, and the five added limited items leave only the current fight', () => {
   const ids = ALL_CARD_IDS.filter(id => getCard(id).type === 'utility' && !getCard(id).retired);
   for (const id of ids) {
-    assert.ok((usesOf(id) ?? 0) > 0, id);
+    assert.ok((usesOf(id) ?? 0) >= 3, id);
     assert.match(describeCard(id).join(' '), /Uses? [1-9]\d*\/[1-9]\d*/, id);
   }
   const newlyLimited = ['thawingSalve', 'fieldRation', 'clearMind', 'sinGreedEpic', 'sinGreedLegendary'] as const;
   for (const id of newlyLimited) {
-    assert.equal(usesOf(id, 3), 1, id);
-    const played = playCard(loadHand([id]), 0, -1);
+    assert.equal(usesOf(id, 3), 3, id);
+    const ready = loadHand([id]);
+    const once = playCard(ready, 0, -1);
+    const twice = playCard({ ...once, hand: [id] }, 0, -1);
+    const played = playCard({ ...twice, hand: [id] }, 0, -1);
     assert.deepEqual(played.removedPile, [id]);
     assert.deepEqual(played.exhausted, []);
   }

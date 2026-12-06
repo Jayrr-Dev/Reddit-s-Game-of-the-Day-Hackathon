@@ -62,7 +62,7 @@ void test('the Sin Card Set has distinct Epic and Legendary rewards that do not 
       assert.equal(card.keywords.includes('exhaust'), utility, draft.card);
       assert.equal(card.uses, utility ? 1 : undefined, draft.card);
       const rules = describeCard(draft.card).join(' ');
-      if (utility) assert.match(rules, /Uses? 1\/1/, draft.card);
+      if (utility) assert.match(rules, /Uses 3\/3/, draft.card);
       else assert.doesNotMatch(rules, /Uses? \d+\/\d+/, draft.card);
       assert.equal(isCardInPlay(draft.card), false);
       assert.ok(!cardsOfRarity(getCard(draft.card).rarity).includes(draft.card));

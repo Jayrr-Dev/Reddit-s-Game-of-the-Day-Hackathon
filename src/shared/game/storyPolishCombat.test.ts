@@ -9,7 +9,8 @@ import { createRun, runReducer, type RunState } from './run.ts';
 void test('a consumed quest Apple leaves the victory deck while the other copy survives', () => {
   const deck: CardId[] = ['goldenApple', 'goldenApple', 'manaDart'];
   const base = createRun('2026-12-04', undefined, 0, 0, [], undefined, 1, undefined, false, STORY_POLISH_CONQUEST_VERSION);
-  const combat = startCombat({ hp: 30, maxHp: 66, deck, heroIds: ['squire'], seed: 23, might: 1, albumUtilitySlots: { 1: 4 } });
+  const fresh = startCombat({ hp: 30, maxHp: 66, deck, heroIds: ['squire'], seed: 23, might: 1, albumUtilitySlots: { 1: 4 } });
+  const combat = { ...fresh, usesSpent: { goldenApple: 2 } };
   const initial: RunState = { ...base, deck, phase: { kind: 'combat', combat: { ...combat, heroes: combat.heroes.map(hero => ({ ...hero, hp: 1 })) }, stop: { kind: 'horde', heroIds: ['squire'] } } };
   const appleIndex = combat.copies!.hand.indexOf(1);
   assert.ok(appleIndex >= 0);

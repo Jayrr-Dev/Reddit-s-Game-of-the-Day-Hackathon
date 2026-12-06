@@ -104,7 +104,7 @@ export const botAction = (state: RunState): RunAction => {
     case 'grave':
       return { type: 'graveChoice', choice: 'mourn' };
     case 'rest-site':
-      return { type: 'restSite', choice: phase.outcome?.cardOffer ? 'takeCard' : phase.outcome ? 'continue' : 'rest' };
+      return { type: 'restSite', choice: phase.outcome?.cardOffer ? 'takeCard' : phase.outcome?.equipmentOffer ? 'takeItem' : phase.outcome ? 'continue' : 'rest' };
     case 'area-camp':
       return { type: 'areaCamp', choice: 'rest' };
     case 'sealing':

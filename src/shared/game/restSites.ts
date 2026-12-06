@@ -26,6 +26,8 @@ export const INN_OPTION_DETAILS = {
   stash: 'Set cards aside until the next rest.',
 } as const;
 export const REST_AMBUSH_PERCENT = 20;
+/** Share of non-ambush explores that find an item even when an event is available (v83+). */
+export const REST_ITEM_FIND_PERCENT = 30;
 export const CAMPFIRE_ROOM = 44;
 export const PILGRIM_HEARTH = 'vr-a034';
 export const REST_AMULET_FIND_PERCENT = 20;

@@ -12,24 +12,24 @@ const potions = [
   ['starheartElixir', 'legendary', 'Energy 2'],
 ] as const;
 
-void test('regeneration potions are real Utility offers with Lasting 3 and one use per fight', () => {
+void test('regeneration potions are real Utility offers with Lasting 3 and three uses per fight', () => {
   for (const [id, rarity, rule] of potions) {
     const card = getCard(id);
     assert.equal(card.type, 'utility');
     assert.equal(card.rarity, rarity);
     assert.ok(cardsOfRarity(rarity).includes(id));
-    assert.equal(usesOf(id), 1);
+    assert.equal(usesOf(id), 3);
     const lines = describeCard(id);
     assert.ok(lines.includes(rule));
     assert.ok(lines.some(line => line.includes('Lasting 3')));
-    assert.ok(lines.some(line => line.includes('Use 1/1')));
+    assert.ok(lines.some(line => line.includes('Uses 3/3')));
   }
 });
 
 void test('potions pulse three times in all and stop without returning to the deck', () => {
   for (const [id] of potions) {
     const setup = startCombat({ hp: 30, maxHp: 70, deck: [], heroIds: ['squire'], might: 1, seed: 6 });
-    const ready = { ...setup, hand: [id] as CardId[], energy: 2 };
+    const ready = { ...setup, hand: [id] as CardId[], energy: 2, usesSpent: { [id]: 2 } };
     const played = playCard(ready, 0, -1);
     const next = startPlayerTurn(played);
     const third = startPlayerTurn(next);

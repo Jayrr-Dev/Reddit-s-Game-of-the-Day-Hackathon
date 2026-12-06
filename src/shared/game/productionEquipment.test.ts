@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { usesOf } from './uses.ts';
 import assert from 'node:assert/strict';
 import { ALL_CARD_IDS, CARDS, getCard, type CardId } from './cards.ts';
 import { createCharacter, characterBonuses, discardItem, equipItem, restoreCharacter, syncCharacterCombat } from './character.ts';
@@ -248,7 +249,7 @@ void test('Frost Sacristan combines with Trigger gear without resetting either o
 void test('Keepsake enhances only the selected physical copy and previews its own Uses counter', () => {
   const id=ALL_CARD_IDS.find(id=>{const c=getCard(id);return (c.uses??0)>=2&&c.keywords.includes('exhaust')&&!c.effects.some(effect=>effect.kind==='place')&&!c.keywords.includes('unique')&&!c.keywords.includes('remove')&&!c.waitTurns;});
   assert.ok(id);
-  const baseUses=getCard(id).uses!;
+  const baseUses=usesOf(id)!;
   const seed=startCombat({hp:100,maxHp:100,heroIds:['squire'],deck:[id,id],might:5,seed:17,equipment:{rings:['vr-r044'],amulet:null}});
   assert.equal(seed.player.equipmentUsesCopy,0);
   let enhanced=seed,ordinary=seed;

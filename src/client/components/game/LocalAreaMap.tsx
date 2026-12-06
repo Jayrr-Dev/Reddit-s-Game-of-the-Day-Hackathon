@@ -64,6 +64,7 @@ import { battleNeedsRest, bossRestOpensFirst, CAMPFIRE_ROOM, sharedRestBattle } 
 import { MapVisitIcon } from './MapVisitIcon';
 import { routeSoFar } from '../../../shared/game/routeSoFar';
 import { nextStops, pointKey } from '../../../shared/game/nextStops';
+import { nextFightOpensFromStop } from '../../../shared/game/mapDoors';
 import { BLACKSMITH_BOX_NAME } from '../../../shared/game/sinCurios';
 
 type Interaction = { battle: number; approach?: AreaApproach; visited: readonly number[]; travelledRooms?: Readonly<Record<number, readonly number[]>> | undefined; onVisit: (room: number) => void };
@@ -405,7 +406,7 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
   const cityBossAction = approachCity && cityScene && door?.kind === 'next' && nextEncounter &&
     visitKind(nextEncounter, battles) === 'boss' ? nextEncounter : undefined;
   // Outside villages the next fight is entered from its own map stop, not from a separate door beside it.
-  const nextFightAction = cityBossAction ?? (!village && door?.kind === 'next' && nextEncounter ? nextEncounter : undefined);
+  const nextFightAction = cityBossAction ?? (nextEncounter && nextFightOpensFromStop(terrain, door?.kind, true) ? nextEncounter : undefined);
   const doorPoint = village ? door?.kind === 'exit' ? permanentExit : door?.kind === 'next' && nextEncounter ? nextEncounter : VILLAGE_ROUTE_ENTRY
     : door?.kind === 'exit' ? showPermanentExit ? permanentExit : { x: 50, y: 10 }
     : door?.kind === 'next' && nextEncounter ? { x: nextEncounter.x > 68 ? nextEncounter.x - 13 : nextEncounter.x + 13, y: nextEncounter.y }

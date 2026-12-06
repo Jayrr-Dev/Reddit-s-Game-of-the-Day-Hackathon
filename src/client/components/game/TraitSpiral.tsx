@@ -127,7 +127,7 @@ const HybridHalves = ({ stats, showIcon }: { stats: readonly [Stat, Stat]; showI
 );
 
 // --- SAVE TRAITS BUTTON ---
-/** Top-left of the canvas: asks first, then locks every spent node in; shows Saved once nothing is new. */
+/** Bottom centre of the canvas: asks first, then locks every spent node in; shows Saved once nothing is new. */
 const SaveTraitsButton = ({ unsaved, onSave }: { unsaved: number; onSave: () => void }) => {
   const [isConfirming, setIsConfirming] = useState(false);
   const isAllSaved = unsaved === 0;
@@ -161,7 +161,6 @@ export const TraitSpiral = ({ trait, character, stats, onSetNode, onSaveTraits }
   const [preview, setPreview] = useState<number | null>(null);
   const popover = useRef<HTMLDivElement>(null);
   const [portalHost, setPortalHost] = useState<Element>();
-  const [receipt, setReceipt] = useState('');
   const spiral = useRef<HTMLElement>(null);
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const detailsId = useId();
@@ -268,7 +267,6 @@ export const TraitSpiral = ({ trait, character, stats, onSetNode, onSaveTraits }
       <strong className="trait-spiral-title" role="status">
         {traitPointsAvailable(character)} {traitPointsAvailable(character) === 1 ? 'point' : 'points'} available
       </strong>
-      {onSaveTraits && <SaveTraitsButton unsaved={unsavedTraitNodeCount(character)} onSave={() => { setPreview(null); onSaveTraits(); setReceipt('Traits saved. Respec to change them.'); }} />}
       <div className="trait-compact">
         {(['left', 'right', 'mixed'] as const).map((arm, i) => {
           const path = arms[arm];
@@ -282,7 +280,6 @@ export const TraitSpiral = ({ trait, character, stats, onSetNode, onSaveTraits }
           const change = (id: number, add: boolean) => {
             setPreview(null);
             onSetNode(id, add);
-            setReceipt((add ? 'Spent ' : 'Refunded ') + pointsOf(costOf([id])));
           };
           return <div key={arm} className="trait-compact-row">
             <strong>{label}</strong>
@@ -330,14 +327,12 @@ export const TraitSpiral = ({ trait, character, stats, onSetNode, onSaveTraits }
             onClick={(event) => {
               setPortalHost(event.currentTarget.closest('dialog[open]') ?? document.body);
               setSelected(i);
-              setReceipt('');
               if (preview !== i || blocked) {
                 setPreview(i);
                 return;
               }
               for (const id of steps) onSetNode(id, !filled);
               setPreview(null);
-              setReceipt((filled ? 'Refunded ' : 'Spent ') + pointsOf(cost));
             }}
             onKeyDown={event => browse(event, i)}>
             <span className={'trait-spiral-disc' + (gain ? ' stat-ink' : '')}
@@ -355,7 +350,10 @@ export const TraitSpiral = ({ trait, character, stats, onSetNode, onSaveTraits }
         <span>{action(active.id)}</span>
         {active.changes.length ? active.changes.map(stat => <span key={stat.key}>{stat.label} <b>+{stat.delta}{stat.percent ? '%' : ''}</b></span>) : <span>No stat bonus</span>}
       </div>, portalHost)}
-      <p className="trait-arm-hint" aria-live="polite">{receipt || <span className="trait-desktop-hint">Click a node to preview. Click it again to confirm.</span>}</p>
+      {/* SAVE: sits in the bottom row of the canvas in place of the old spend receipt. */}
+      {onSaveTraits
+        ? <div className="trait-save-row"><SaveTraitsButton unsaved={unsavedTraitNodeCount(character)} onSave={() => { setPreview(null); onSaveTraits(); }} /></div>
+        : <p className="trait-arm-hint"><span className="trait-desktop-hint">Click a node to preview. Click it again to confirm.</span></p>}
     </section>
   );
 };

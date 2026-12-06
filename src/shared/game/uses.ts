@@ -7,7 +7,7 @@
 // ===================================================================
 
 import { getCard, type CardId } from './cards.ts';
-import { EXHAUST_USES } from './rules.ts';
+import { EXHAUST_USES, MIN_UTILITY_USES } from './rules.ts';
 import type { UsesSpent } from './types.ts';
 
 // --- READS ---
@@ -15,8 +15,11 @@ import type { UsesSpent } from './types.ts';
 export const usesOf = (cardId: CardId, bonusUses = 0, equipmentUses = 0): number | null => {
   const cardDef = getCard(cardId);
   if (!cardDef.keywords.includes('exhaust')) return null;
+  // Every Utility card gets at least 3 uses (Sam, 2026-12-06), whatever its entry prints.
+  const printed = cardDef.uses ?? EXHAUST_USES;
+  const base = cardDef.type === 'utility' ? Math.max(printed, MIN_UTILITY_USES) : printed;
   // bonusUses: extra plays from the skill tree (Overflow on Utility).
-  return (cardDef.uses ?? EXHAUST_USES) + (cardDef.fixedUses ? 0 : bonusUses) + equipmentUses;
+  return base + (cardDef.fixedUses ? 0 : bonusUses) + equipmentUses;
 };
 
 /** Uses already spent on this card's current copy. */

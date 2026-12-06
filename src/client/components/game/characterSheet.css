@@ -610,7 +610,6 @@
   .trait-compact-rank { text-align: center; min-width: 2.3rem; font-size: .78rem; font-variant-numeric: tabular-nums; }
   .trait-compact > small { text-align: center; font-size: .68rem; }
   .trait-spiral .trait-arm-hint:has(.trait-desktop-hint) { display: none; }
-  .trait-spiral:has(.trait-save) .trait-spiral-title { min-height: 30px; padding-inline: 4rem .2rem; }
 }
 @container character-frame (width >= 54rem) and (height >= 30rem) {
   .cs-body[data-page='traits'] > .cs-trait-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
