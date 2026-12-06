@@ -8,6 +8,7 @@ export const KEMOR_MOVES = {
   swipe: 'Raking Claw',
   kick: 'Hellstep',
   soar: 'Black Wings',
+  barrier: KEMOR_DEMON_BARRIER,
   land: 'Ashfall',
   palm: 'Ember Palm',
 } as const;
@@ -32,8 +33,7 @@ export const RUTHLESS_SUN_EARLY_HP = .2;
 /** Queue the low-HP release for the next enemy turn, never for a hit in the player phase. */
 export const queuesEarlyRuthlessSun = (unit: HeroUnit): boolean => unit.heroId === 'kemor' &&
   unit.hp > 0 && unit.hp <= unit.maxHp * RUTHLESS_SUN_EARLY_HP &&
-  (unit.ruthlessSun === undefined || unit.ruthlessSun < 3) &&
-  (unit.demonBarrierCast === true || unit.moveIndex > 0 || unit.ruthlessSun !== undefined);
+  (unit.ruthlessSun === undefined || unit.ruthlessSun < 3);
 export type RuthlessSunPower = 1 | 2 | 3;
 export const ruthlessSunBurn = (power: RuthlessSunPower): number => 6 * 2 ** (power - 1);
 export const RUTHLESS_SUN_HOLD_TURNS = 4;

@@ -1993,7 +1993,7 @@ const describeHeroEffect = (
         label: `Knocks you back ${effect.lines} line${effect.lines > 1 ? 's' : ''}`,
       };
     case 'demonBarrier':
-      return { kind: 'protect', text: String(effect.amount), label: 'Takes flight and gains Invincible ' + effect.amount + '. Blocks all damage from the next ' + effect.amount + ' damaging attacks or status pulses.' };
+      return { kind: 'protect', text: String(effect.amount), label: 'While Aloft, gains Invincible ' + effect.amount + '. Blocks all damage from the next ' + effect.amount + ' damaging attacks or status pulses.' };
     case 'ruthlessSun': {
       // This is a preview of the orb that is visibly held, not the upcoming tier.
       const tier = unit.ruthlessSunPower ?? effect.power;

@@ -600,10 +600,6 @@ const comboFollowUp = (unit: HeroUnit, heroes: readonly HeroUnit[]): PlannedMove
 /** Ranged and magic moves still go past a barrel. Only a blocked melee march can swing at it. */
 export function plannedHeroMove(unit: HeroUnit, heroes: readonly HeroUnit[], objects: readonly FieldObject[] = []): PlannedMove | null {
   if ((unit.frozenTurns ?? 0) > 0 || (unit.stunTurns ?? 0) > 0) return null;
-  if (unit.heroId === 'kemor' && unit.moveIndex === 0 && !unit.demonBarrierCast && unit.ruthlessSun === undefined) {
-    const move = getHero(unit.heroId).openingMove;
-    if (move) return { move, index: -1 };
-  }
   if (unit.heroId === 'kemor' && unit.hp > 0 && (isKemorHovering(unit) ||
     (unit.ruthlessSun === undefined && unit.hp <= unit.maxHp * RUTHLESS_SUN_HP))) {
     const held = unit.ruthlessSunTurns ?? unit.ruthlessSun ?? 0;
@@ -3942,7 +3938,7 @@ const applyHeroEffect = (
     case 'revive':
       return reviveFallen(state);
     case 'demonBarrier':
-      return updateHeroes(state, [actor.uid], unit => ({ ...addStatus(withAloft(unit, Math.max(2, unit.statuses.aloft)), 'invincible', effect.amount), demonBarrierCast: true }));
+      return updateHeroes(state, [actor.uid], unit => ({ ...addStatus(unit, 'invincible', effect.amount), demonBarrierCast: true }));
     case 'ruthlessSun': {
       const charging = updateHeroes(state, [actor.uid], unit => ({ ...withAloft(unit, 0), ruthlessSun: effect.stage, ruthlessSunPower: effect.power,
         ...(effect.stage < 3 && { ruthlessSunTurns: effect.holdTurn ?? effect.stage, ruthlessSunWardSize: effect.ward ?? ruthlessSunWard(undefined, 0) }),
@@ -4331,7 +4327,7 @@ const heroActs = (
   }, hasAttack ? updateHeroes(state, [uid], revealCloak) : state);
 
   const afterBleed = acted.player.hp > 0 ? bleedOnAttack(acted.player, state.player.statuses.bleed, actor, attackBlock.bleedHits) : acted.player;
-  const isDiving = planned !== null && isAloft(actor) && !effects.some(effect => effect.kind === 'heavenGates' || effect.kind === 'raptureWindup');
+  const isDiving = planned !== null && isAloft(actor) && !effects.some(effect => effect.kind === 'heavenGates' || effect.kind === 'raptureWindup' || effect.kind === 'demonBarrier');
   const settled = updateHeroes({ ...acted, player: afterBleed }, [uid], (unit) => {
     // FROST AND SHOCK RUN AFTER EVERY ACTION, UPKEEP AFTER THE LAST ONE
     const positioned = isDiving ? withAloft(unit, 0) : unit;
