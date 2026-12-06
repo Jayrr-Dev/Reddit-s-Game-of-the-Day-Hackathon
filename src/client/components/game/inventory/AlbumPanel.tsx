@@ -10,6 +10,15 @@ import './album.css';
 /** Cards per Album page: two rows of three on phones, one row of six when wide. */
 const ALBUM_PAGE_SIZE = 6;
 const PAGE_ARROW_CLASS = 'size-8 disabled:cursor-default disabled:opacity-35';
+/* ALBUM HELP RULES: short bullet lines for the "About the Album" dialog. Bold term first, plain rule after. */
+const ALBUM_RULES = [
+  { term: '2 copies', text: 'of each card max (1 if Unique).' },
+  { term: 'Bring a Card', text: 'packs Album cards into Story Mode.' },
+  { term: 'Bag size', text: 'sets how many you can pack.' },
+  { term: 'Utility', text: 'cards you pack are used up when played.' },
+  { term: 'Destroyed', text: 'for good removes that copy from your Album.' },
+  { term: 'Discard', text: 'or removed for one fight? Your Album keeps it.' },
+] as const;
 
 /** Lists the whole permanent card collection, including former archive cards. */
 export function AlbumPanel({ cards }: { cards: readonly CarryCard[] }) {
@@ -46,7 +55,8 @@ export function AlbumPanel({ cards }: { cards: readonly CarryCard[] }) {
     </div>
     {infoOpen && <ModalDialog title="Card Album" onDismiss={() => setInfoOpen(false)}
       actions={<Button variant="menu" className="col-span-2" onClick={() => setInfoOpen(false)}>Done</Button>}>
-      <p>Keep up to two copies of each card, or one if it has Unique. Use Bring a Card to pack cards for Story Mode. Your Bag determines how many you can bring. A packed Utility is spent when used. If a packed card is permanently Destroyed, that exact copy is removed from your Album. Discarding a card or removing it for one fight does not affect the Album.</p>
-    </ModalDialog>}
+      <ul className="grid list-disc gap-1.5 pl-5 text-left">
+        {ALBUM_RULES.map(rule => <li key={rule.term}><strong className="text-ink">{rule.term}</strong> {rule.text}</li>)}
+      </ul>    </ModalDialog>}
   </section>;
 }
