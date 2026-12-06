@@ -2535,6 +2535,10 @@ textarea,
 .text-hex .status-aura[data-state='primed'] .status-aura-rest {
   opacity: 0.3;
 }
+/* Keep the Hex brand readable without covering oversized sprites. */
+[data-compact-hex-brand] { max-width: 72px; }
+.text-hex[data-compact-hex-brand] .status-aura[data-state="primed"] .status-aura-rest { opacity: .16; }
+.hex-seal-burst[data-compact-hex-brand] { filter: drop-shadow(0 0 4px var(--hex-burst-ink)) opacity(.56); }
 /* HEX DETONATION: the seal flares a dark purple in fine lines, then swells
    outward and fades. */
 .hex-seal-burst, .hex-application-flash { --hex-burst-ink: #5b1a8f; }

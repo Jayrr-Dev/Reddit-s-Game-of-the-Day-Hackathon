@@ -1,13 +1,18 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { endTurnSteps, plannedHeroMoves } from './combat.ts';
-import { getHero } from './heroes.ts';
-import { KEMOR_MOVES, KEMOR_NAME, KEMOR_SUN_REVEAL_INDEX, KEMOR_TITLE } from './kemor.ts';
+import { endTurnSteps, plannedHeroMoves, playCard, shotHitChance } from './combat.ts';
+import { describeHeroMoveList } from './describe.ts';
+import { getHero, unitTypeOf } from './heroes.ts';
+import { canReach, legalTargets } from './battlefield.ts';
+import { moveFree } from './movement.ts';
+import { dispelBuffs, takeHit } from './combatant.ts';
+import { hasKemorReleasedSun, kemorIdleStance, KEMOR_DEMON_BARRIER, KEMOR_MOVES, KEMOR_NAME, KEMOR_ROTATION_LENGTH, KEMOR_TITLE, RUTHLESS_SUN, RUTHLESS_SUN_DAMAGE, RUTHLESS_SUN_HOVER_EVASION } from './kemor.ts';
 import { createSandboxWith, SANDBOX_SCENARIOS } from './sandbox.ts';
 
-const battle = () => {
+const battle = (afterOpening = true) => {
   const state = createSandboxWith(19, ['kemor'], true, ['backhand']);
-  return { ...state, player: { ...state.player, hp: 200, maxHp: 200 } };
+  return { ...state, heroes: afterOpening ? state.heroes.map(unit => ({ ...unit, demonBarrierCast: true as const })) : state.heroes,
+    player: { ...state.player, hp: 200, maxHp: 200 } };
 };
 void test('Kemor is a named solo Illusion Training boss and does not require admin access', () => {
   const scenario = SANDBOX_SCENARIOS.find(entry => entry.id === 'kemor');
@@ -15,12 +20,39 @@ void test('Kemor is a named solo Illusion Training boss and does not require adm
   assert.deepEqual(scenario?.heroIds, ['kemor']);
   assert.equal(scenario?.adminOnly, undefined);
   assert.equal(getHero('kemor').trainingOnly, true);
+  assert.equal(unitTypeOf('kemor'), 'demon');
   const state = battle();
   assert.equal(state.heroes[0]?.row, 'front');
   assert.equal(state.heroes[0]?.maxHp, 180);
 });
 
-void test('Kemor punches, kicks, takes flight, lands, and casts without a passive flight loop', () => {
+void test('Demon Barrier opens the fight once and grants three Invincible stacks', () => {
+  const state = battle(false);
+  assert.equal(describeHeroMoveList('kemor')[0]?.name, KEMOR_DEMON_BARRIER);
+  assert.equal(plannedHeroMoves(state.heroes[0]!, state.heroes)[0]?.move.name, KEMOR_DEMON_BARRIER);
+  const next = endTurnSteps(state).at(-1)!.state;
+  const kemor = next.heroes[0]!;
+  assert.equal(kemor.statuses.invincible, 3);
+  assert.equal(kemor.demonBarrierCast, true);
+  assert.equal(plannedHeroMoves(kemor, next.heroes)[0]?.move.name, KEMOR_MOVES.swipe);
+  assert.equal(state.player.hp, next.player.hp);
+});
+
+void test('Dispel removes every Invincible stack as one buff', () => {
+  const start = createSandboxWith(19, ['kemor'], true, ['dispel']);
+  const afterOpening = endTurnSteps(start).at(-1)!.state;
+  const kemor = afterOpening.heroes[0]!;
+  assert.equal(kemor.statuses.invincible, 3);
+  const target = playCard(afterOpening, 0, kemor.uid).heroes[0]!;
+  assert.equal(target.statuses.invincible, 0);
+  assert.ok(target.hp < kemor.hp);
+  const player = { ...afterOpening.player, statuses: { ...afterOpening.player.statuses, invincible: 3 } };
+  const [cleared, , removed] = dispelBuffs(player, 1, afterOpening.rng);
+  assert.deepEqual(removed, ['invincible']);
+  assert.equal(cleared.statuses.invincible, 0);
+});
+
+void test('Kemor swipes, kicks, takes flight, lands, and casts without a passive flight loop', () => {
   let state = battle();
   for (const name of Object.values(KEMOR_MOVES)) {
     const actor = state.heroes[0]!;
@@ -30,11 +62,129 @@ void test('Kemor punches, kicks, takes flight, lands, and casts without a passiv
     state = steps.at(-1)!.state;
     assert.equal(state.heroes[0]!.statuses.aloft > 0, name === KEMOR_MOVES.soar);
   }
-  assert.equal(state.heroes[0]!.moveIndex, KEMOR_SUN_REVEAL_INDEX);
+  assert.equal(state.heroes[0]!.moveIndex, KEMOR_ROTATION_LENGTH);
+  assert.equal(hasKemorReleasedSun(state.heroes[0]!), false);
 });
 
 void test('grounding Kemor before his dive makes him skip it', () => {
   const state = battle();
   const grounded = { ...state.heroes[0]!, moveIndex: 3 };
   assert.equal(plannedHeroMoves(grounded, [grounded])[0]?.move.name, KEMOR_MOVES.palm);
+});
+
+
+void test('Ashfall charges two lanes from the horizon and lands on the frontline', () => {
+  const state = battle();
+  const base = state.heroes[0]!;
+  const airborne = { ...base, row: 'horizon' as const, moveIndex: 3, statuses: { ...base.statuses, aloft: 3 } };
+  const start = { ...state, heroes: [airborne] };
+  const ashfall = plannedHeroMoves(airborne, start.heroes)[0]?.move;
+  assert.equal(ashfall?.name, KEMOR_MOVES.land);
+  assert.deepEqual(ashfall?.effects[0], { kind: 'advanceSelf', lines: 2 });
+  const steps = endTurnSteps(start);
+  const landing = steps.find(step => step.move?.name === KEMOR_MOVES.land && step.attackType === 'melee');
+  assert.ok(landing);
+  assert.equal(landing.state.heroes[0]?.row, 'front');
+  assert.equal(landing.state.heroes[0]?.statuses.aloft, 0);
+  assert.ok(landing.state.player.hp < start.player.hp);
+});
+
+
+void test('Kemor holds a different idle stance after the swipe and the dive', () => {
+  assert.equal(kemorIdleStance(0), undefined);
+  assert.equal(kemorIdleStance(1), 'battleReady');
+  assert.equal(kemorIdleStance(2), undefined);
+  assert.equal(kemorIdleStance(4), 'armsCrossed');
+  assert.equal(kemorIdleStance(5), undefined);
+  assert.equal(kemorIdleStance(6), 'battleReady');
+});
+
+void test('Ruthless Sun starts at half HP, trades Aloft for Hover at range, and fires once after four held turns', () => {
+  const setup = battle();
+  const original = setup.heroes[0]!;
+  const base = { ...original, hp: 91, row: 'horizon' as const, statuses: { ...original.statuses, aloft: 3 } };
+  assert.notEqual(plannedHeroMoves(base, [base])[0]?.move.name, RUTHLESS_SUN);
+  assert.equal(canReach(base, 'melee'), false);
+  let state = { ...setup, heroes: [{ ...base, hp: 90 }] as typeof setup.heroes };
+  for (const stage of [1, 2, 3, 4, 5] as const) {
+    const hp = state.player.hp;
+    const steps = endTurnSteps(state);
+    const cast = steps.filter(step => step.move?.name === RUTHLESS_SUN);
+    assert.equal(cast.length, 1);
+    assert.equal(cast[0]!.attackType, stage === 5 ? 'magic' : null);
+    state = steps.at(-1)!.state;
+    const actor = state.heroes[0]!;
+    assert.equal(actor.ruthlessSun, stage === 5 ? 3 : stage === 1 ? 1 : 2);
+    assert.equal(actor.ruthlessSunTurns, Math.min(stage, 4));
+    assert.equal(actor.ruthlessSunPower, Math.min(stage, 3));
+    assert.equal(hasKemorReleasedSun(actor), stage === 5);
+    assert.equal(actor.statuses.aloft, 0);
+    assert.equal(actor.statuses.invincible, stage === 5 ? 0 : 5 - stage);
+    assert.equal(actor.moveIndex, original.moveIndex);
+    assert.equal(hp - state.player.hp, stage === 5 ? RUTHLESS_SUN_DAMAGE : 0);
+    if (stage <= 4) {
+      if (stage === 1) {
+        assert.notEqual(actor.row, 'front');
+        assert.deepEqual(legalTargets([actor], 'front', 'melee', 1, 2), []);
+        assert.equal(canReach(actor, 'melee'), false);
+        state = moveFree(state, 'charge');
+        if (state.heroes[0]!.row !== 'front') {
+          assert.equal(canReach(state.heroes[0]!, 'melee'), false);
+          state = moveFree(state, 'charge');
+        }
+      }
+      const near = state.heroes[0]!;
+      assert.equal(near.row, 'front');
+      assert.deepEqual(legalTargets([near], 'front', 'melee').map(unit => unit.uid), [near.uid]);
+      assert.equal(shotHitChance('magic', near, false), 1 - RUTHLESS_SUN_HOVER_EVASION);
+      let target = near;
+      for (let hit = 0; hit < 5 - stage; hit++) target = takeHit(target, 4, 'melee');
+      assert.equal(target.hp, actor.hp);
+      assert.equal(target.statuses.invincible, 0);
+      assert.equal(takeHit(target, 4, 'melee').hp, actor.hp - 4);
+      state = { ...state, heroes: [{ ...target, hp: stage === 1 ? 97 : actor.hp }] };
+    }
+  }
+  const after = endTurnSteps(state);
+  assert.equal(after.some(step => step.move?.name === RUTHLESS_SUN), false);
+  assert.equal(after.at(-1)?.state.heroes[0]?.statuses.invincible, 0);
+  assert.equal(hasKemorReleasedSun(after.at(-1)!.state.heroes[0]!), true);
+});
+
+void test('Ruthless Sun does not weaken its ward when only one stack is broken', () => {
+  const state = battle();
+  const hero = { ...state.heroes[0]!, hp: 80, ruthlessSun: 1 as const,
+    ruthlessSunTurns: 1, ruthlessSunWardSize: 4, statuses: { ...state.heroes[0]!.statuses, invincible: 3 } };
+  const charged = endTurnSteps({ ...state, heroes: [hero] }).at(-1)!.state.heroes[0]!;
+  assert.equal(charged.ruthlessSunWardSize, 4);
+  assert.equal(charged.statuses.invincible, 4);
+});
+
+void test('Ruthless Sun releases at its current power at or below 20% HP', () => {
+  const setup = battle();
+  const original = setup.heroes[0]!;
+  for (const [held, hp, damage] of [[0, 36, 36], [1, 36, 36], [2, 35, 72], [3, 36, 144], [4, 37, 144]] as const) {
+    const unit = { ...original, hp, ...(held === 0 ? {} : { ruthlessSun: held === 1 ? 1 as const : 2 as const, ruthlessSunTurns: held }) };
+    const steps = endTurnSteps({ ...setup, heroes: [unit] });
+    const casts = steps.filter(step => step.move?.name === RUTHLESS_SUN);
+    assert.equal(casts.length, 1);
+    assert.equal(casts[0]!.attackType, 'magic');
+    assert.equal(setup.player.hp - steps.at(-1)!.state.player.hp, damage);
+    assert.equal(steps.at(-1)!.state.heroes[0]!.ruthlessSun, 3);
+  }
+});
+
+void test('Ashfall scales from the takeoff lane and shows the same damage in its intent', () => {
+  const state = battle();
+  const base = state.heroes[0]!;
+  for (const [row, expected] of [['back', 22], ['horizon', 27]] as const) {
+    const boss = { ...base, row, moveIndex: 3, statuses: { ...base.statuses, aloft: 3 } };
+    const active = { ...state, heroes: [boss] };
+    const plan = plannedHeroMoves(boss, active.heroes)[0]?.move;
+    assert.equal(plan?.name, KEMOR_MOVES.land);
+    assert.equal(plan?.effects.find(effect => effect.kind === 'attack')?.amount, expected);
+    const landed = endTurnSteps(active).find(step => step.move?.name === KEMOR_MOVES.land && step.attackType === 'melee');
+    assert.ok(landed);
+    assert.equal(state.player.hp - landed.state.player.hp, expected);
+  }
 });

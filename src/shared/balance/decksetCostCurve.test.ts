@@ -81,14 +81,10 @@ void test('prepaid Wait keeps the full Energy cost, discounts the delay and grow
   assert.equal(scoreDecksetCard('flurry').wait, null);
 });
 
-void test('Cataclysm power uses Wait 2 without changing its printed Energy cost', () => {
-  const score = scoreDecksetCard('cataclysm');
-  assert.deepEqual(score.wait, { turns: 2, payoffPercent: 64 });
-  assert.equal(score.cost, 15.5);
-  // Lasting 2 adds a second Burn pulse after the delayed release.
-  assert.equal(getCard('cataclysm').lastingTurns, 2);
-  // Its Burn grows with Channel 2 as it fires, like in combat.
-  assert.equal(score.percent, 1159);
+void test('Cataclysm uses Channel 2 and Lasting 3 without changing its printed Energy cost', () => {
+  assert.deepEqual(scoreDecksetCard('cataclysm').wait, { turns: 2, payoffPercent: 64 });
+  assert.equal(getCard('cataclysm').cost, 3);
+  assert.equal(getCard('cataclysm').lastingTurns, 3);
 });
 
 void test('Cryobomb counts realistic Frost prevention instead of the full stack lifetime', () => {

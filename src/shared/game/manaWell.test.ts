@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { channelBoostedCard, channelPercentOf, finishPlayerTurn, liveCardX, playCard, startCombat, startPlayerTurn } from './combat.ts';
+import { channelBoostedCard, channelPercentOf, finishPlayerTurn, liveCardX, playCard, skipWait, startCombat, startPlayerTurn } from './combat.ts';
 import { guardAmount } from './combatant.ts';
 import { describeCard } from './describe.ts';
 import { getCard, type CardId } from './cards.ts';
@@ -86,7 +86,13 @@ void test('Crimson Explosion is a Legendary 5-cost Fire Channel 5 that Burns eve
   assert.deepEqual(card.effects, [{ kind: 'burn', amount: 50, target: 'all' }]);
   const cast = playCard(fight(['crimsonExplosion'], 5), 0, -1);
   assert.equal(cast.pendingWaitPlays?.length, 1);
-  assert.equal(cast.player.statuses.fatigue, 3);
+  let current = cast;
+  for (let i = 0; i < 5; i++) {
+    assert.equal(current.player.statuses.fatigue, 0);
+    current = nextTurn(current);
+  }
+  assert.equal(current.pendingWaitPlays?.length, 0);
+  assert.equal(current.player.statuses.fatigue, 5);
 });
 
 void test('Fallen Down is a 5-cost Epic Magic Channel 5 for Damage 60 with Fatigue 3 on cast', () => {
@@ -96,10 +102,21 @@ void test('Fallen Down is a 5-cost Epic Magic Channel 5 for Damage 60 with Fatig
 });
 
 void test('cast Fatigue prints as the last card line, below Channel, with no "on cast"', () => {
-  assert.deepEqual(describeCard('crimsonExplosion'), ['Burn 50', 'Channel 5', 'ALL units', 'Fatigue 3']);
+  assert.deepEqual(describeCard('crimsonExplosion'), ['Burn 50', 'Channel 5', 'ALL units', 'Fatigue 5 on release']);
   assert.deepEqual(describeCard('fallenDown'), ['Damage 60', 'Channel 5', 'Fatigue 3']);
 });
 
 void test('Crimson Explosion Burn grows with Channel like other elemental stacks', () => {
   assert.deepEqual(channelBoostedCard(getCard('crimsonExplosion'), 50).effects, [{ kind: 'burn', amount: 75, target: 'all' }]);
+});
+
+void test('Crimson Explosion applies Fatigue 5 once when a Channel is released early', () => {
+  const queued = playCard(fight(['crimsonExplosion'], 10), 0, -1);
+  const spell = queued.pendingWaitPlays?.[0];
+  assert.ok(spell);
+  assert.equal(queued.player.statuses.fatigue, 0);
+  const released = skipWait({ ...queued, energy: 10 }, spell.id);
+  assert.equal(released.pendingWaitPlays?.length, 0);
+  assert.equal(released.player.statuses.fatigue, 5);
+  assert.equal(skipWait(released, spell.id), released);
 });

@@ -33,7 +33,7 @@
   height: calc(var(--blast) * 1.35);
   translate: -50% -100%;
   transform-origin: 50% 100%;
-  rotate: 34deg;
+  rotate: -34deg;
   border-radius: 50% 50% 35% 35% / 30% 30% 20% 20%;
   background: linear-gradient(to top, #ffffff, #fff2b0 18%, #ffb04a 45%, #ff5a1acc 70%, transparent);
   filter: blur(3px) drop-shadow(0 0 20px #ff8a2a);
@@ -93,38 +93,64 @@
 /* REDUCED MOTION: only the glow and the core, no flying parts. */
 [data-reduced] .funeral-blast :is(.funeral-blast-ring, .funeral-blast-column, .funeral-blast-spike, .funeral-blast-rubble) { display: none; }
 
-/* CRATER: a dark pit on the ground plane whose molten rim cools over a few seconds. */
+/* Funeral Star breaks the ground, cools, then leaves only the map again. */
 .funeral-crater {
   position: absolute;
   width: var(--crater);
-  aspect-ratio: 2.6;
+  aspect-ratio: 2.55;
   translate: -50% -50%;
   pointer-events: none;
-  animation: funeral-crater-open 500ms cubic-bezier(.2, .9, .3, 1.1) both;
+  animation: funeral-crater-life var(--crater-duration) linear both;
 }
-.funeral-crater > span { position: absolute; border-radius: 50%; }
-.funeral-crater-scorch {
-  inset: -30% -22%;
-  background: radial-gradient(closest-side, #1a0c08cc, #2a140c88 55%, #3a1a0c33 80%, transparent);
+.funeral-crater-ground { display: block; width: 100%; height: 100%; overflow: visible; }
+.funeral-crater-heat { animation: funeral-crater-cool 4.8s ease-out both; }
+@keyframes funeral-crater-life {
+  0% { scale: .62; opacity: 0; }
+  5%, 72% { scale: 1; opacity: 1; }
+  100% { scale: 1; opacity: 0; }
 }
-.funeral-crater-pit {
-  inset: 8% 6%;
-  background: radial-gradient(ellipse 60% 55% at 50% 60%, #0a0403, #1e0e08 55%, #4a2412 85%, #6a3a1e);
-  box-shadow: inset 0 -6px 14px #000000aa;
+@keyframes funeral-crater-cool { from { opacity: .92; } 42% { opacity: .48; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .funeral-crater { animation-name: funeral-crater-fade; }
+  .funeral-crater-heat { animation: none; opacity: .25; }
 }
-.funeral-crater-rim {
-  inset: 2%;
-  border: 4px solid #ff8a2a;
-  box-shadow: 0 0 16px 4px #ff5a1a, inset 0 0 18px 4px #ff7a1a;
-  animation: funeral-crater-cool 6s ease-out both;
-}
-@keyframes funeral-crater-open { from { scale: .2; opacity: 0; } to { scale: 1; opacity: 1; } }
-/* COOLING: molten orange settles to dark rock with a faint ember glow that never quite dies. */
-@keyframes funeral-crater-cool {
-  from { border-color: #fff2c0; box-shadow: 0 0 26px 8px #ffb04a, inset 0 0 24px 6px #ffd27a; }
-  40% { border-color: #ff8a2a; box-shadow: 0 0 16px 4px #ff5a1a, inset 0 0 18px 4px #ff7a1a; }
-  to { border-color: #5a2a14; box-shadow: 0 0 6px 1px #ff4a0055, inset 0 0 8px 2px #ff4a0044; }
+@keyframes funeral-crater-fade { 0%, 72% { opacity: 1; } to { opacity: 0; } }
+
+/* Smoldering Crimson impact: short flame flickers while the rock cools. */
+.crimson-crater-flames { filter: drop-shadow(0 0 3px #fa3b12); animation: crimson-crater-embers 4.8s ease-out both; }
+.crimson-crater-flame { transform-box: fill-box; transform-origin: center bottom; animation: crimson-crater-flicker .72s ease-in-out infinite alternate; }
+@keyframes crimson-crater-embers { 0%, 44% { opacity: 1; } to { opacity: 0; } }
+@keyframes crimson-crater-flicker { from { transform: scale(.95, .72) skewX(-7deg); } to { transform: scale(1.05, 1) skewX(6deg); } }
+@media (prefers-reduced-motion: reduce) { .crimson-crater-flame { animation: none; } }
+
+/* The same corner that the meteor enters from heats up one step per Channel level. */
+.funeral-channel-glow {
+  position: fixed;
+  inset: 0;
+  z-index: 41;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 54% 48% at -2% -6%, #ffc269b8, #ff6a2473 40%, #e73b1533 67%, transparent 100%),
+    radial-gradient(ellipse 26% 40% at 9% -7%, #ff902564, transparent 100%);
+  opacity: var(--funeral-heat);
+  transition: opacity 420ms ease-out;
 }
 @media (prefers-reduced-motion: reduce) {
-  .funeral-crater, .funeral-crater-rim { animation-duration: 1ms; }
+  .funeral-channel-glow { transition: none; }
+}
+
+/* Cataclysm concentrates its rising red heat across the top of the sky. */
+.cataclysm-sky-glow {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 31vh;
+  z-index: 41;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 115% 106% at 16% -16%, #ff5a39b8, #f12226a0 44%, transparent 91%),
+    radial-gradient(ellipse 119% 98% at 84% -9%, #ff4133ad, #a60d1b85 48%, transparent 90%);
+  transition: opacity 420ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cataclysm-sky-glow { transition: none; }
 }

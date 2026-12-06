@@ -1,16 +1,17 @@
-/* FUNERAL METEOR: dives in from the upper right, speeding up, and lands on its point. */
+/* FUNERAL METEOR: dives in from the upper left, speeding up, and lands on its point. */
 .funeral-meteor {
   position: absolute;
   aspect-ratio: 1;
   /* The rock's centre (viewBox 0,0) sits on the landing point. */
   translate: -23.8% -76.2%;
+  transform-origin: 23.8% 76.2%;
   pointer-events: none;
   filter: drop-shadow(0 0 14px #ffb04a) drop-shadow(0 0 40px #ff5a1a99);
   animation: funeral-meteor-fall var(--meteor-ms) cubic-bezier(.55, 0, .9, .45) both;
 }
 .funeral-meteor-art { display: block; width: 100%; height: 100%; overflow: visible; }
 @keyframes funeral-meteor-fall {
-  from { transform: translate(70vw, -90vh) scale(.55); opacity: 0; }
+  from { transform: translate(-70vw, -90vh) scale(.55); opacity: 0; }
   12% { opacity: 1; }
   to { transform: translate(0, 0) scale(1); opacity: 1; }
 }

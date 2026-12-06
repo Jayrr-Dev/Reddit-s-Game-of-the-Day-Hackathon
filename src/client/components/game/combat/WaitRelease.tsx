@@ -3,6 +3,7 @@ import type { PendingWaitPlay } from '../../../../shared/game/combat';
 import { channelPercentOf, liveGatheredBurn, sealedTurnsOf, SELF_TARGET_UID } from '../../../../shared/game/combat';
 import { getCard } from '../../../../shared/game/cards';
 import type { CombatState } from '../../../../shared/game/types';
+import { CATACLYSM_CARD } from '../../../lib/meteorShower';
 import { FIELD_ATTR, HERO_ANCHOR_ATTR, HERO_UID_ATTR, VILLAIN_ANCHOR_ATTR, type CardBox, type Point } from '../../../hooks/useCardDrag';
 import { playBlackNoteCue, playCardSound, playSound } from '../../../lib/gameAudio';
 import { BLACK_NOTE_SEAL_MS, isBlackNoteCard, waitMotion } from '../../../lib/waitMotion';
@@ -93,7 +94,7 @@ export const WaitRelease = ({ cast, combat, viewRef, onLaunch }: {
     const launch = window.setTimeout(() => {
       if (view.closest('[inert]')) return;
       if (!blackNote) playCardSound(spell.cardId);
-      if (!reduced || spell.cardId === 'funeralStar' || spiritBomb) onLaunch(cast, from.center);
+      if (!reduced || spell.cardId === 'funeralStar' || spell.cardId === CATACLYSM_CARD || spiritBomb) onLaunch(cast, from.center);
     }, spin);
     return () => { animation.cancel(); window.clearTimeout(launch); window.clearTimeout(landing); };
   }, [blackNote, cast, flight, onLaunch, origin, reduced, spin, sealedTarget, spell, spiritBomb, targets, total, viewRef]);

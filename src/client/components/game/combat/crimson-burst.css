@@ -9,20 +9,6 @@
 }
 .crimson-burst > * { position: absolute; left: 0; top: 0; pointer-events: none; }
 
-/* SCORCH: a charred patch that appears on impact and stays until the strike ends. */
-.crimson-burst-scorch {
-  width: calc(var(--burst) * 1.05);
-  aspect-ratio: 3.4;
-  translate: -50% -50%;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, #1a0604ee, #3a0c06aa 55%, #ff4a0022 80%, transparent);
-  animation:
-    crimson-scorch-in 260ms ease-out both var(--strike-ms),
-    crimson-scorch-out var(--fade-ms) ease-in forwards calc(var(--strike-ms) + var(--hold-ms));
-}
-@keyframes crimson-scorch-in { from { opacity: 0; scale: .3; } }
-@keyframes crimson-scorch-out { to { opacity: 0; } }
-
 /* SHOCKWAVE: thin bright rings racing out along the ground (flattened to sit on the field). */
 .crimson-burst-ring {
   width: var(--burst);
@@ -31,11 +17,14 @@
   border-radius: 50%;
   border: 3px solid #ffe2a0;
   box-shadow: 0 0 14px #ff8a2a, inset 0 0 14px #ff8a2a;
-  animation: crimson-ring-out 520ms cubic-bezier(.1, .7, .3, 1) both var(--strike-ms);
+  animation: crimson-ring-out 1200ms cubic-bezier(.1, .62, .3, 1) both var(--strike-ms);
 }
-.crimson-burst-ring-late { border-width: 2px; animation-delay: calc(var(--strike-ms) + 130ms); animation-duration: 700ms; }
+.crimson-burst-ring-late { border-width: 2px; animation-delay: calc(var(--strike-ms) + 130ms); animation-duration: 1600ms; }
+.crimson-burst-ring-aftershock { border: 2px solid #ff9b4f; animation-delay: calc(var(--strike-ms) + 2050ms); animation-duration: 1450ms; }
 @keyframes crimson-ring-out {
-  from { opacity: 1; scale: .08; }
+  from { opacity: 0; scale: .1; }
+  14% { opacity: .92; }
+  38% { opacity: .78; }
   to { opacity: 0; scale: 1.9; }
 }
 
@@ -113,13 +102,14 @@
   filter: brightness(1.9) sepia(.5) saturate(1.8) blur(2px);
   opacity: .9;
   animation:
-    combat-fx-frames 1250ms steps(15, end) both calc(var(--strike-ms) + var(--puff-delay)),
-    crimson-smoke-rise 1250ms ease-out both calc(var(--strike-ms) + var(--puff-delay));
+    combat-fx-frames 2500ms steps(15, end) both calc(var(--strike-ms) + var(--puff-delay)),
+    crimson-smoke-rise 2500ms ease-out both calc(var(--strike-ms) + var(--puff-delay));
 }
 @keyframes crimson-smoke-rise {
   from { opacity: 0; scale: .6 .4; }
   12% { opacity: .9; }
-  to { translate: -50% calc(-50% - var(--burst) * .12); scale: 1.5 .9; }
+  74% { opacity: .42; }
+  to { opacity: 0; translate: -50% calc(-50% - var(--burst) * .12); scale: 1.5 .9; }
 }
 
 /* DEBRIS: chips and embers thrown out on an arc, then dropping back down. */
@@ -140,5 +130,5 @@
   }
 }
 
-/* REDUCED MOTION: only the scorch mark appears. */
-.crimson-sky[data-reduced] .crimson-burst > :not(.crimson-burst-scorch) { display: none; }
+/* REDUCED MOTION: the separate crater remains without blast motion. */
+.crimson-sky[data-reduced] .crimson-burst { display: none; }

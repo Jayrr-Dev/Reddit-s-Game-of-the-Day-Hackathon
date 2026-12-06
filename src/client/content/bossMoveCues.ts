@@ -9,12 +9,13 @@
 // Moves without a row keep the shared sounds (blade, arrow, impact).
 // ===================================================================
 
+import { KEMOR_MOVES } from '../../shared/game/kemor';
 import type { HeroId } from '../../shared/game/heroes';
 import type { Sound } from '../lib/gameAudio';
 
 // --- TYPES ---
 /** One sound and how loud to play it (0..1). */
-export type Cue = { sound: Sound; gain: number; rate?: number };
+export type Cue = { sound: Sound; gain: number; rate?: number; playedAtMove?: true };
 export type MoveMoment = 'charge' | 'start' | 'impact';
 type MoveCues = Partial<Record<MoveMoment, Cue>>;
 
@@ -34,6 +35,10 @@ const BOSS_MOVE_CUES: Partial<Record<HeroId, Record<string, MoveCues>>> = {
       impact: { sound: 'griffonDive', gain: 0.87 },
     },
     "The Taxiarch’s Sentence": { start: { sound: 'charge', gain: 0.86 } },
+  },
+  kemor: {
+    [KEMOR_MOVES.soar]: { start: { sound: 'tempestWings', gain: 0.87 } },
+    [KEMOR_MOVES.land]: { start: { sound: 'griffonDiveWhoosh', gain: .9 }, impact: { sound: 'griffonDiveWhoosh', gain: .9, playedAtMove: true } },
   },
   holyDragon: {
     'Halo of Judgment': { impact: { sound: 'uncUltimate', gain: 0.95 } },

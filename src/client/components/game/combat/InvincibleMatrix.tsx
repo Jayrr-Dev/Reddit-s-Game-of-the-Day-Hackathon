@@ -15,11 +15,6 @@ const SHARD_FLIGHT_VW = 38;
 
 type MatrixMode = 'held' | 'shatter' | 'gone';
 
-// --- BLOCK SOUND ---
-/** Pitches the shimmer steps through, so back-to-back blocks never ring the same note. */
-const BLOCK_PITCHES = [1, 1.12, .9, 1.22, .96, 1.06, .84] as const;
-const BLOCK_GAIN = .8;
-
 /**
  * Track the Invincible stacks: light a cluster for each blocked hit, shatter on the last.
  * A stack lost as the turn changes is the round decay, not a block, so it lights nothing.
@@ -49,13 +44,7 @@ function useMatrixMode(stacks: number, turn: number) {
 /** The full-screen lattice, plus the shatter when it breaks. */
 export function InvincibleMatrix({ stacks, turn }: { stacks: number; turn: number }) {
   const { mode, flashes, casts, finish } = useMatrixMode(stacks, turn);
-  // SOUND: each blocked hit shimmers at the next pitch in the set, with a little random drift.
-  useEffect(() => {
-    if (!flashes) return;
-    const pitch = BLOCK_PITCHES[flashes % BLOCK_PITCHES.length] ?? 1;
-    playSound('invincibleBlock', pitch + (Math.random() - .5) * .04, BLOCK_GAIN);
-  }, [flashes]);
-  // SOUND: the lattice breaking reads like ice shattering, pitched a little higher.
+  // Contact uses the shared Magic Block cue. The lattice breaking reads like ice shattering, pitched a little higher.
   useEffect(() => {
     if (mode === 'shatter') playSound('frostShatter', 1.18, .62);
   }, [mode]);

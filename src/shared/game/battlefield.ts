@@ -28,6 +28,7 @@
 //   - Piercing chains to enemies farther back in the target's column.
 // ===================================================================
 
+import { isKemorHovering } from './kemor.ts';
 import { hashSeed, nextInt } from './rng.ts';
 import { regionalMovesOf } from './regionalHeroMoves.ts';
 import { usesSniperTactics } from './sniperTactics.ts';
@@ -119,11 +120,12 @@ export const drawColumnOf = (
 };
 
 /** The back-row columns (offsets from its own) a front hero also fills. */
-const backColsOf = (unit: Pick<HeroUnit, 'heroId'>): readonly number[] =>
-  getHero(unit.heroId).backCols ?? [];
+const backColsOf = (unit: Pick<HeroUnit, 'heroId' | 'ruthlessSun'>): readonly number[] =>
+  // Hovering Kemor occupies his own row, not the ground strip behind him.
+  isKemorHovering(unit) || unit.ruthlessSun === 3 ? [] : getHero(unit.heroId).backCols ?? [];
 
 /** True for a hero that also fills cells in the row behind its own. */
-export const isDeep = (unit: Pick<HeroUnit, 'heroId'>): boolean =>
+export const isDeep = (unit: Pick<HeroUnit, 'heroId' | 'ruthlessSun'>): boolean =>
   backColsOf(unit).length > 0;
 
 /**
@@ -176,18 +178,19 @@ export const combatRowOf = (unit: Pick<HeroUnit, 'row' | 'statuses' | 'approache
  * a hero Aloft only for Range, Magic and Curse (ALOFT_REACHABLE_TYPES).
  */
 export const canReach = (
-  unit: Pick<HeroUnit, 'statuses' | 'taxiarch' | 'taxiarchStar'>,
+  unit: Pick<HeroUnit, 'row' | 'statuses' | 'taxiarch' | 'taxiarchStar' | 'ruthlessSun'>,
   type: CardType
 ): boolean => unit.taxiarchStar || (unit.taxiarch?.landingCol !== undefined && isAloft(unit))
   ? type === 'range'
-  : !isAloft(unit) || ALOFT_REACHABLE_TYPES.has(type);
+  : isKemorHovering(unit) && type === 'melee' ? unit.row === 'front' :
+    !isAloft(unit) || ALOFT_REACHABLE_TYPES.has(type);
 
 /** One battlefield cell. */
 export type Cell = { row: HeroRow; col: number };
 
 /** Every cell a hero fills where it stands: its row, plus any back reach. */
 export const cellsOf = (
-  unit: Pick<HeroUnit, 'heroId' | 'row' | 'col' | 'isFieldObject'>
+  unit: Pick<HeroUnit, 'heroId' | 'row' | 'col' | 'isFieldObject' | 'ruthlessSun'>
 ): Cell[] => unit.isFieldObject
   ? spanOf(unit.col, 1).filter(col => col >= 0 && col < BATTLEFIELD_COLUMNS).map(col => ({ row: unit.row, col }))
   : [
