@@ -1,3 +1,4 @@
+import { HOSPITALITY_CONQUEST_VERSION } from './hospitality.ts';
 import { CAPACITY_UPGRADES, type CapacityUpgrade, type CapacityUpgradeId } from './capacityUpgrades.ts';
 import { CAPACITY_GOALS_CONQUEST_VERSION, INN_DRINK_CONQUEST_VERSION, RUN_GEAR_QUEST_CONQUEST_VERSION, WORLD_CAPACITY_CONQUEST_VERSION } from './conquestAreas.ts';
 import { equipmentItem } from './equipmentCatalog.ts';
@@ -127,7 +128,9 @@ export function capacityQuestVisit(run: RunState) {
   const unfinished = open.length + (run.startingCapacity.externalActive ?? 0) +
     Number(run.envyQuest?.acceptedWith !== undefined && !run.envyQuest.completed) +
     Number(run.redTrail?.acceptedAt !== undefined && !run.redTrail.key);
-  if (!quest || nextInt(stopSeed(run.dailyKey, 'capacity-quest:' + run.attempt + ':' + visit, run.stop), 100)[0] >= capacityOfferChance(approach === 'drink' ? 'drink' : place, unfinished)) return;
+  const guaranteed = (run.conquestVersion ?? 0) >= HOSPITALITY_CONQUEST_VERSION && (approach === 'drink' || chapel);
+  if (!quest || (!guaranteed && nextInt(stopSeed(run.dailyKey, 'capacity-quest:' + run.attempt + ':' + visit, run.stop), 100)[0] >=
+      capacityOfferChance(approach === 'drink' ? 'drink' : place, unfinished))) return;
   return { ...quest, visit, place, objective: capacityQuestObjective(quest.item, legacy, capacityQuestMetric(run, quest.item.upgrade), runGearQuest(run)), stage: 'offer' as const };
 }
 
@@ -141,11 +144,18 @@ export function resolveCapacityQuest(run: RunState, take: boolean): RunState {
   const quest = capacityQuestVisit(run);
   if (!quest) return run;
   const next: RunState = { ...run, capacityQuestVisits: [...(run.capacityQuestVisits ?? []), quest.visit] };
-  if (quest.stage === 'offer' && next.phase.kind === 'rest-site' && next.phase.questApproach) {
+  const guaranteed = (run.conquestVersion ?? 0) >= HOSPITALITY_CONQUEST_VERSION;
+  if ((quest.stage === 'offer' || guaranteed) && next.phase.kind === 'rest-site' && next.phase.questApproach) {
     const { questApproach: _approach, ...rest } = next.phase;
     next.phase = { ...rest, outcome: take
-      ? { title: 'Quest accepted', detail: quest.title }
+      ? { title: quest.stage === 'offer' ? 'Quest accepted' : 'Quest completed', detail: quest.title }
       : { title: 'A Quiet Corner', detail: 'The stranger leaves without another word.' } };
+  }
+  if (guaranteed && quest.place === 'chapel' && next.phase.kind === 'area-camp') {
+    // The quest is the exploration's outcome. Dismissing it returns to
+    // the map instead of exposing a second reward from the same shrine.
+    const { event: _event, ...camp } = next.phase;
+    next.phase = camp;
   }
   if (!take) return next;
   if (quest.stage === 'offer') return { ...next,

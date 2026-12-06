@@ -1,3 +1,4 @@
+import { HOSPITALITY_CONQUEST_VERSION, HOSPITALITY_CURIOS, type HospitalityPlace } from './hospitality.ts';
 import { FIRST_WAVE_HOME_CONQUEST_VERSION, STATUS_AMULETS_CONQUEST_VERSION, REST_FINDS_CONQUEST_VERSION, RUN_WIDE_USES_CONQUEST_VERSION, STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION, WAVE_TURN_CONQUEST_VERSION } from './conquestAreas.ts';
 import { consumeStoryCurioOpeningGuardRevive, storyCurioOpeningGuardReviveSource, finishStoryCurioFight, grantStoryCurioModifier, grantStoryCurioOpeningGuard, grantStoryCurioOpeningRush, snapshotStoryCurioFight, storyCurioModifierInRegion, storyCurioOpeningGuardAmount, type StoryCurioModifierDuration, type StoryCurioModifierStat, type StoryCurioTimedModifiers } from './storyCurioTimedModifiers.ts';
 import { MAX_STASH_CAPACITY } from './capacityUpgrades.ts';
@@ -1343,6 +1344,17 @@ function restSiteFind(state: RunState, phase: RestPhase, seed: RngState): RunSta
   return { ...state, phase: { ...phase, outcome: { title: 'A card in the ashes', detail: 'Someone left a card behind.', ...(cardOffer && { cardOffer }) } } };
 }
 
+/** Open the service's one optional fallback using ordinary Curio choices/consumption. */
+function openHospitalityCurio(state: RunState, place: HospitalityPlace, camp: CampPhase): RunState {
+  const { event: _priorEvent, ...resume } = camp;
+  const id = HOSPITALITY_CURIOS[place];
+  return {
+    ...state,
+    curioEventsSeen: recordCurioEvent(state.curioEventsSeen ?? [], id),
+    phase: { ...resume, storyCurio: { id } },
+  };
+}
+
 /** Resolve exactly one preparation action; a display-only outcome can then be dismissed. */
 function visitRestSite(state: RunState, action: Extract<RunAction, { type: 'restSite' }>): RunState {
   const { phase, area } = state;
@@ -1373,7 +1385,16 @@ function visitRestSite(state: RunState, action: Extract<RunAction, { type: 'rest
   if ((action.choice === 'explore' || action.choice === 'drink') &&
       phase.style === 'inn' && (state.conquestVersion ?? 0) >= INN_DRINK_CONQUEST_VERSION) {
     const checked: RunState = { ...state, phase: { ...phase, questApproach: action.choice } };
-    if (capacityQuestVisit(checked)?.stage === 'offer') return checked;
+    const quest = capacityQuestVisit(checked);
+    const guaranteed = action.choice === 'drink' && (state.conquestVersion ?? 0) >= HOSPITALITY_CONQUEST_VERSION;
+    if (quest?.stage === 'offer' || (guaranteed && quest?.stage === 'turnIn')) return checked;
+    if (guaranteed) {
+      // Normal Inn starts carry their visited room in resume. Do not
+      // reopen it after declining/finishing the event.
+      const camp: CampPhase = phase.resume ?? { kind: 'area-camp', explored: 0,
+        ...(area.restRoom !== undefined && { visited: [area.restRoom] }) };
+      return openHospitalityCurio(state, 'inn', camp);
+    }
     if (action.choice === 'drink') return outcome('A Quiet Drink', 'The room goes quiet when the last mug is set down.');
   }
   if (action.choice === 'rest') {
@@ -2831,8 +2852,12 @@ const reduceRunAction = (state: RunState, action: RunAction): RunState => {
   if (phase.kind === 'combat' && state.area?.respite && action.type !== 'abandon')
     return resolveRespite(state, state.area, phase, action);
   switch (action.type) {
-    case 'shrineChoice':
-      return resolveShrine(state, action.choice);
+    case 'shrineChoice': {
+      const visited = resolveShrine(state, action.choice);
+      if (action.choice !== 'explore' || visited === state || (visited.conquestVersion ?? 0) < HOSPITALITY_CONQUEST_VERSION ||
+          visited.phase.kind !== 'area-camp' || capacityQuestVisit(visited)) return visited;
+      return openHospitalityCurio(visited, 'shrine', visited.phase);
+    }
     case 'townWish': return makeTownWish(state, action.amount);
     case 'capacityQuest':
       return resolveCapacityQuest(state, action.accept);
