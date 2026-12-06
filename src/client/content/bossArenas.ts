@@ -12,7 +12,7 @@ import scene4 from '../assets/terrain/boss/azula-astral-archive.webp';
 import scene5 from '../assets/terrain/boss/cherubiel-constellation-vault.webp';
 import scene6 from '../assets/terrain/boss/zadkiel-dominion-hall.webp';
 import scene7 from '../assets/terrain/boss/astra-silent-cloister.webp';
-import scene8 from '../assets/terrain/boss/cambiel-gilded-eclipse.webp';
+import cambielGoldenRooftop from '../assets/terrain/boss/cambiel-golden-rooftop.webp';
 import scene9 from '../assets/terrain/boss/geonosis-glacier-chapel.webp';
 import scene10 from '../assets/terrain/boss/raziel-veiled-scriptorium.webp';
 import scene11 from '../assets/terrain/boss/holy-dragon-sunspire-aerie.webp';
@@ -59,7 +59,7 @@ export const BOSS_ARENAS: Readonly<Partial<Record<string, BossArena>>> = {
   grandangelCherubiel: { name: 'Constellation Vault', image: scene5, ambience: 'highland', vanishingX: 50, horizon: 39 },
   zadkielOfDominations: { name: 'Dominion Hall', image: scene6, ambience: 'civic', vanishingX: 50, horizon: 39 },
   mageBorneAstra: { name: 'Silent Cloister', image: scene7, ambience: 'stone', vanishingX: 50, horizon: 40 },
-  grandangelCambiel: { name: 'Gilded Eclipse', image: scene8, ambience: 'highland', vanishingX: 50, horizon: 36 },
+  grandangelCambiel: { name: 'Gilded Eclipse', image: cambielGoldenRooftop, ambience: 'highland', vanishingX: 50, horizon: 36 },
   grandangelGeonosis: { name: 'Glacier Chapel', image: scene9, ambience: 'highland', vanishingX: 50, horizon: 40 },
   grandangelRaziel: { name: 'Veiled Scriptorium', image: scene10, ambience: 'stone', vanishingX: 50, horizon: 41 },
   holyDragon: { name: 'Sunspire Aerie', image: scene11, ambience: 'highland', vanishingX: 50, horizon: 40 },
