@@ -163,7 +163,7 @@ import forestArrivalUrl from '../assets/audio/forest-entry-elevenlabs.ogg';
 import campfireArrivalUrl from '../assets/audio/campfire-entry-elevenlabs.ogg';
 import cannonFireUrl from '../assets/audio/cannon-fire.ogg';
 import musketFireUrl from '../assets/audio/musket-fire.ogg';
-import battleStartUrl from '../assets/audio/battle-start-sword.ogg';
+import battleStartUrl from '../assets/audio/battle-start-steel-ready.ogg';
 import hellGiftAcceptUrl from '../assets/audio/hell-gift-accept.ogg';
 import heroLevelUpUrl from '../assets/audio/hero-level-up.ogg';
 import artifactRevealUrl from '../assets/audio/artifact-reveal.ogg';
@@ -903,7 +903,7 @@ export function playDoorFor(visitLabel: string) {
 const BATTLE_START_DEDUPE_MS = 2500;
 let lastBattleStartAt = -Infinity;
 
-/** Sounds a battle starting: the sword draw, or the boss fanfare for a boss fight. */
+/** Sounds a battle starting: "Steel Ready", or the boss fanfare for a boss fight. */
 export function playBattleStart(boss = false) {
   const now = performance.now();
   if (now - lastBattleStartAt < BATTLE_START_DEDUPE_MS) return;
