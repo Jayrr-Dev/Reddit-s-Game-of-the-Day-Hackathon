@@ -398,7 +398,7 @@ export const useHeroTurn = (
     acting: playback ? actingAt(playback.steps, playback.index) : NOBODY_ACTING,
     /** How the attack on screen right now lands (it colours your hits). */
     attackType: step?.attackType ?? null,
-    bossImpact: step?.skyChargeBeat === 2 ? { sound: 'tempestSkyBreaker', gain: .91 } as const : bossImpactOf(step),
+    bossImpact: step?.skyChargeBeat === 2 ? { sound: 'tempestSkyBreaker', gain: .91 } as Cue : bossImpactOf(step),
     /** The beat on screen, when its move has a sound of its own to start. */
     cueBeat: isMikhaelDescent || beatCueOf(step) ? step : undefined,
     isMikhaelDescent,
