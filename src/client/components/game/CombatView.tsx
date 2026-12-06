@@ -36,7 +36,7 @@ import { isAreaFireSpell, isBarrelFireball } from '../../lib/combatFx';
 import { useEffect, useLayoutEffect, useCallback, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { getCard, type CardId } from '../../../shared/game/cards';
 import { isAloft, rowDepth } from '../../../shared/game/battlefield';
-import { channelPercentOf, liveCardX, sealedTurnsOf, endTurn, handCapacity, movementFailsOn, pendingPlayerBurnDamage, forecastEnemyDamage, plannedSummonSkills, SELF_TARGET_UID, hasStaggeredSpellHits, skipWait, waitLandingTargets, waitSkipCost, playCard } from '../../../shared/game/combat';
+import { channelPercentOf, liveCardX, sealedTurnsOf, endTurn, handCapacity, forcedMoveResistersOf, pendingPlayerBurnDamage, forecastEnemyDamage, plannedSummonSkills, SELF_TARGET_UID, hasStaggeredSpellHits, skipWait, waitLandingTargets, waitSkipCost, playCard } from '../../../shared/game/combat';
 import { cardHasKeyword, cardImbuesAt, imbueEffectOf } from '../../../shared/game/imbue';
 import type { PendingWaitPlay } from '../../../shared/game/combat';
 import type { RunAction, RunStats } from '../../../shared/game/run';
@@ -982,12 +982,11 @@ export const CombatView = ({
         });
         // A blocked forced move shows feedback without stopping the card.
         const { targetUid } = action;
+        // Aimed or caught by an every-enemy Push/Pull: each enemy that won't budge says so.
+        if (cardId) forcedMoveResistersOf(realCombat, cardId, targetUid === SELF_TARGET_UID ? undefined : targetUid).forEach(showMoveFail);
         if (targetUid === SELF_TARGET_UID) {
           if (cardId) playCardSound(cardId);
           return playCardHits(action);
-        }
-        if (cardId && targetUid !== undefined && movementFailsOn(realCombat, cardId, targetUid)) {
-          showMoveFail(targetUid);
         }
         // Range and Magic cards fire first; the hits land on arrival.
         const plan = shotPlanOf(realCombat, action);

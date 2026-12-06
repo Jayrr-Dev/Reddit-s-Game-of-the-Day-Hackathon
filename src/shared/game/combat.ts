@@ -2105,6 +2105,26 @@ export const movementFailsOn = (state: CombatState, cardId: CardId, uid: number)
   movementBlockReasonOn(state, cardId, uid) !== undefined;
 
 /**
+ * Every enemy a card's Push or Pull will fail to move, for the "Resisted" label: the aimed
+ * enemy when its move is blocked, plus any Anchored enemy caught by an every-enemy Push or Pull
+ * (those land on units the player never aimed at, so the aimed check alone missed them).
+ */
+export const forcedMoveResistersOf = (state: CombatState, cardId: CardId, targetUid: number | undefined): number[] => {
+  const card = getCard(cardId);
+  const resisters = new Set<number>();
+  if (targetUid !== undefined && movementFailsOn(state, cardId, targetUid)) resisters.add(targetUid);
+  const sweeps = card.effects.some(effect => (effect.kind === 'push' || effect.kind === 'pull') && effect.target === 'all');
+  if (sweeps) {
+    const caught = resolveTargets(state, 'all', targetUid ?? -1, card.type, !card.reach);
+    for (const uid of caught) {
+      const unit = state.heroes.find(hero => hero.uid === uid);
+      if (unit && isAnchored(unit)) resisters.add(uid);
+    }
+  }
+  return [...resisters];
+};
+
+/**
  * The hero a card actually hits: the requested one when it is a legal
  * target, otherwise the first legal hero. A replayed log can therefore
  * never aim at a ghost or past the front row.

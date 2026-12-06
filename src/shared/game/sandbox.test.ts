@@ -51,7 +51,7 @@ import { CARDS_PER_TURN, ENERGY_PER_TURN } from './rules.ts';
 import { ALL_CARD_IDS, getCard, isCardInPlay, type CardId } from './cards.ts';
 import { SANDBOX_DECKS, SANDBOX_DECKSETS, SANDBOX_ELEMENTAL_DECKSETS, PLAYTEST_DECKS, sandboxDeckCards, activeTrainingCards, restoreTrainingDecks, saveTrainingDeck } from './sandboxDecks.ts';
 import { isActiveCard } from './cardAvailability.ts';
-import { canPlayCard, endTurn, movementBlockReasonOn, movementFailsOn, plannedHeroMoves, playCard, startPlayerTurn } from './combat.ts';
+import { canPlayCard, endTurn, forcedMoveResistersOf, movementBlockReasonOn, movementFailsOn, plannedHeroMoves, playCard, startPlayerTurn } from './combat.ts';
 import { canMove, move, movementBlockReason, movementCost, offeredMovement } from './movement.ts';
 import { applyCharacterAction } from './run.ts';
 import type { HeroUnit } from './types.ts';
@@ -700,4 +700,12 @@ void test('Immortal training still reports attacks and afflictions without losin
   assert.equal(vulnerable.player.trainingImmortal, undefined);
   assert.equal(takeHit(vulnerable.player, 10, 'magic', true).hp, 40);
   assert.equal(opening.player.trainingImmortal, undefined);
+});
+
+void test('a push on every enemy reports the Anchored Ballista it could not move', () => {
+  const start = createSandboxWith(5, ['ballista', 'squire']);
+  const ballista = start.heroes.find(unit => unit.heroId === 'ballista')!;
+  const state = { ...start, hand: ['forceReap' as const], energy: 3 };
+  // Force Reap aims at no one: it pushes everyone, so the Ballista resists without being targeted.
+  assert.deepEqual(forcedMoveResistersOf(state, 'forceReap', undefined), [ballista.uid]);
 });
