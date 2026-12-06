@@ -1,0 +1,38 @@
+.kemor-figure { position: relative; width: 100%; height: 100%; pointer-events: none; }
+.kemor-figure__part { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: auto; height: 100%; overflow: hidden; }
+.kemor-figure__part[data-kemor-pose] { aspect-ratio: 512 / 548; }
+.kemor-figure__part:not([data-kemor-pose]) { aspect-ratio: 1024 / 1495; }
+.kemor-figure__wing { transform-box: view-box; animation: kemor-wingbeat 1050ms infinite; }
+.kemor-figure__wing--left { transform-origin: 40.43% 25.02%; --wing-side: 1; }
+.kemor-figure__wing--right { transform-origin: 59.57% 25.02%; --wing-side: -1; }
+@keyframes kemor-wingbeat {
+  0%, 100% { transform: rotate(calc(3deg * var(--wing-side))); animation-timing-function: cubic-bezier(.4, 0, .3, 1); }
+  37% { transform: rotate(calc(15deg * var(--wing-side))) scaleX(.94); animation-timing-function: cubic-bezier(.25, .15, .67, 1); }
+  63% { transform: rotate(calc(-13deg * var(--wing-side))) scaleX(1.035); animation-timing-function: ease-out; }
+}
+.kemor-arena { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.kemor-arena__plate { position: absolute; inset: 0; height: 100%; width: 100%; object-fit: cover; object-position: center 33.333%; }
+.kemor-arena__clouds {
+  position: absolute; inset: 0;
+  mask-image: linear-gradient(#000 7%, #000 22%, transparent 42%),
+    radial-gradient(ellipse at 50% 33.333%, transparent 11%, #000 26%),
+    linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+  mask-composite: intersect;
+}
+.kemor-arena__clouds .kemor-arena__plate { animation: kemor-cloud-drift 8s ease-in-out infinite; }
+@keyframes kemor-cloud-drift {
+  0%, 100% { transform: translateX(0); }
+  33% { transform: translateX(.95%); }
+  72% { transform: translateX(-.7%); }
+}
+.kemor-arena__sun {
+  position: absolute; inset: 0;
+  clip-path: circle(0% at 50% 33.333%);
+  transition: clip-path 2.7s cubic-bezier(.23,.31,.37,.97);
+}
+.kemor-arena[data-kemor-sun] .kemor-arena__sun { clip-path: circle(105% at 50% 33.333%); }
+@media (prefers-reduced-motion: reduce) {
+  .kemor-figure__wing { animation: none; }
+  .kemor-arena__clouds { display: none; }
+  .kemor-arena__sun { transition: none; }
+}

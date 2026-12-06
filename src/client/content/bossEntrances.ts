@@ -42,6 +42,7 @@ const DEFAULT_ENTRANCE: BossEntrance = {
 };
 
 const BOSS_ENTRANCES: Partial<Record<HeroId, BossEntrance>> = {
+  kemor: { epithet: 'Prince of the Corrupted Sun', line: 'Look up. Even Hell has a sky.' },
   colossus: { epithet: 'The Walking Shrine', line: 'You broke the seal. The stone remembers your hand.' },
   holyKing: {
     epithet: 'The Hallowed Crown',

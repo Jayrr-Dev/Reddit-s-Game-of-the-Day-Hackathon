@@ -470,6 +470,7 @@ const canMakeMove = (
   unit: HeroUnit,
   heroes: readonly HeroUnit[]
 ): boolean =>
+  (!heroMove.requiresAloft || isAloft(unit)) &&
   (heroMove.bowlingCombo !== 'followUp' || unit.bowlingReady === true) &&
   (heroMove.colossusCombo !== 'followUp' || (unit.colossusChargeReady === true && !isPinned(unit))) &&
   heroMove.effects.every((effect) => {

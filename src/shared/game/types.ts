@@ -694,6 +694,8 @@ export type HeroEffect =
 export type SummonId = 'angelArcher';
 
 export type HeroMove = {
+  /** A dive cannot be selected when the unit has been grounded. */
+  requiresAloft?: true;
   bowlingCombo?: 'setup' | 'followUp';
   colossusCombo?: 'setup' | 'followUp';
   element?: MagicElement;
