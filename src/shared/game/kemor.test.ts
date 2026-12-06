@@ -6,7 +6,7 @@ import { getHero, unitTypeOf } from './heroes.ts';
 import { canReach, legalTargets } from './battlefield.ts';
 import { moveFree } from './movement.ts';
 import { dispelBuffs, takeHit } from './combatant.ts';
-import { hasKemorReleasedSun, kemorIdleStance, KEMOR_DEMON_BARRIER, KEMOR_MOVES, KEMOR_NAME, KEMOR_ROTATION_LENGTH, KEMOR_TITLE, RUTHLESS_SUN, ruthlessSunBurn, RUTHLESS_SUN_DAMAGE, RUTHLESS_SUN_HOVER_EVASION } from './kemor.ts';
+import { hasKemorReleasedSun, kemorIdleStance, KEMOR_DEMON_BARRIER, KEMOR_MOVES, KEMOR_NAME, KEMOR_ROTATION_LENGTH, KEMOR_TITLE, queuesEarlyRuthlessSun, RUTHLESS_SUN, ruthlessSunBurn, RUTHLESS_SUN_HOVER_EVASION } from './kemor.ts';
 import { createSandboxWith, SANDBOX_SCENARIOS } from './sandbox.ts';
 
 const battle = (afterOpening = true) => {
@@ -112,7 +112,7 @@ void test('Ruthless Sun starts at half HP, trades Aloft for Hover at range, and 
     const steps = endTurnSteps(state);
     const cast = steps.filter(step => step.move?.name === RUTHLESS_SUN);
     assert.equal(cast.length, 1);
-    assert.equal(cast[0]!.attackType, stage === 5 ? 'magic' : null);
+    assert.equal(cast[0]!.attackType, null);
     state = steps.at(-1)!.state;
     const actor = state.heroes[0]!;
     assert.equal(actor.ruthlessSun, stage === 5 ? 3 : stage === 1 ? 1 : 2);
@@ -122,7 +122,7 @@ void test('Ruthless Sun starts at half HP, trades Aloft for Hover at range, and 
     assert.equal(actor.statuses.aloft, 0);
     assert.equal(actor.statuses.invincible, stage === 5 ? 0 : 5 - stage);
     assert.equal(actor.moveIndex, original.moveIndex);
-    assert.equal(hp - state.player.hp, stage === 5 ? RUTHLESS_SUN_DAMAGE + 2 * ruthlessSunBurn(3) : 0);
+    assert.equal(hp - state.player.hp, stage === 5 ? 2 * ruthlessSunBurn(3) : 0);
     if (stage <= 4) {
       if (stage === 1) {
         assert.notEqual(actor.row, 'front');
@@ -164,13 +164,14 @@ void test('Ruthless Sun does not weaken its ward when only one stack is broken',
 void test('Ruthless Sun releases at its current power at or below 20% HP', () => {
   const setup = battle();
   const original = setup.heroes[0]!;
-  for (const [held, hp, damage, burn] of [[0, 36, 18, 6], [1, 36, 18, 6], [2, 35, 36, 12], [3, 36, 72, 24], [4, 37, 72, 24]] as const) {
+  for (const [held, hp, burn] of [[0, 36, 6], [1, 36, 6], [2, 35, 12], [3, 36, 24], [4, 37, 24]] as const) {
     const unit = { ...original, hp, ...(held === 0 ? {} : { ruthlessSun: held === 1 ? 1 as const : 2 as const, ruthlessSunTurns: held }) };
     const steps = endTurnSteps({ ...setup, heroes: [unit] });
     const casts = steps.filter(step => step.move?.name === RUTHLESS_SUN);
     assert.equal(casts.length, 1);
-    assert.equal(casts[0]!.attackType, 'magic');
-    assert.equal(setup.player.hp - steps.at(-1)!.state.player.hp, damage + 2 * burn);
+    assert.equal(casts[0]!.attackType, null);
+    assert.deepEqual(casts[0]!.move?.effects.map(effect => effect.kind), ['ruthlessSun', 'burn']);
+    assert.equal(setup.player.hp - steps.at(-1)!.state.player.hp, 2 * burn);
     assert.equal(casts[0]!.state.player.statuses.burn, burn);
     assert.equal(steps.at(-1)!.state.heroes[0]!.ruthlessSun, 3);
   }
@@ -191,13 +192,26 @@ void test('Ashfall scales from the takeoff lane and shows the same damage in its
   }
 });
 
-void test('the held Sun uses the normal damage icon with the visible tier damage', () => {
+void test('the held Sun uses the normal Burn icon with the visible tier amount', () => {
   const state = battle();
   const unit = state.heroes[0]!;
-  for (const [tier, expected] of [[1, '18'], [2, '36'], [3, '72']] as const) {
+  for (const [tier, expected] of [[1, '6'], [2, '12'], [3, '24']] as const) {
     const held = { ...unit, hp: 80, ruthlessSun: tier === 1 ? 1 as const : 2 as const, ruthlessSunPower: tier, ruthlessSunTurns: tier };
     const chip = describeHeroIntent(held, [held], 0, state.player).moves[0]?.intents[0];
-    assert.equal(chip?.kind, 'magic');
+    assert.equal(chip?.kind, 'burn');
+    assert.equal(chip?.showValue, true);
     assert.equal(chip?.text, expected);
   }
+});
+
+void test('crossing 20% HP queues Ruthless Sun until End Turn', () => {
+  const state = battle();
+  const boss = { ...state.heroes[0]!, row: 'front' as const, col: 0, hp: 37, ruthlessSun: 1 as const, ruthlessSunTurns: 1, ruthlessSunPower: 1 as const };
+  const hand = { ...state, hand: ['backhand' as const], heroes: [boss], energy: 5 };
+  const afterHit = playCard(hand, 0, boss.uid);
+  assert.ok(queuesEarlyRuthlessSun(afterHit.heroes[0]!));
+  assert.equal(afterHit.heroes[0]!.ruthlessSun, 1);
+  assert.equal(afterHit.player.hp, hand.player.hp);
+  assert.equal(afterHit.player.statuses.burn, 0);
+  assert.ok(endTurnSteps(afterHit).some(beat => beat.move?.name === RUTHLESS_SUN && beat.state.player.statuses.burn > 0));
 });

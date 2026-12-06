@@ -89,11 +89,11 @@ const MoveChip = ({ move, legacy, kemorHover }: { move: MoveIntent; legacy?: boo
               </svg> : undefined}
       fill={intentFill(lead.kind, move.isSignature)}
       disrupted={lead.disrupted}
-      text={intentValue(lead.kind, lead.text)}
+      text={lead.showValue ? lead.text : intentValue(lead.kind, lead.text)}
       hoverText={isAttackIntent(lead.kind) ? lead.hoverText : undefined}
       extras={rest.map((intent) => ({
         glyph: INTENT_LOOK[intent.kind].glyph,
-        text: intentValue(intent.kind, intent.text),
+        text: intent.showValue ? intent.text : intentValue(intent.kind, intent.text),
         hoverText: isAttackIntent(intent.kind) ? intent.hoverText : undefined,
         fill: intentFill(intent.kind, false) ?? toneVarOf(INTENT_LOOK[intent.kind]),
         disrupted: intent.disrupted,

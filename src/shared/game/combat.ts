@@ -21,7 +21,7 @@ import type { LegendaryGiftToll } from './hellArtifacts.ts';
 import { assignRangedHome } from './battlefield.ts';
 import { usesSniperTactics } from './sniperTactics.ts';
 import { crackHalo, evadeTaxiarchWings, haloWardsCurses, settleTaxiarch, taxiarchBlessing, taxiarchCardHit, taxiarchInterrupt, taxiarchMagicFactor, taxiarchMoves, taxiarchPlayerLine, TAXIARCH_SLING, TAXIARCH_STORM, TAXIARCH_STRIDE, FALLING_STAR } from './mikhaelCampaign.ts';
-import { ASHFALL_DAMAGE_PER_LANE, isKemorHovering, KEMOR_MOVES, ruthlessSunMove, RUTHLESS_SUN_EARLY_HP, RUTHLESS_SUN_HOVER_EVASION, RUTHLESS_SUN_HP, RUTHLESS_SUN_HOLD_TURNS, ruthlessSunPower, ruthlessSunWard } from './kemor.ts';
+import { ASHFALL_DAMAGE_PER_LANE, isKemorHovering, KEMOR_MOVES, queuesEarlyRuthlessSun, ruthlessSunMove, RUTHLESS_SUN_HOVER_EVASION, RUTHLESS_SUN_HP, RUTHLESS_SUN_HOLD_TURNS, ruthlessSunPower, ruthlessSunWard } from './kemor.ts';
 import { SUN_TRIAL_BURN } from './secretEncounters.ts';
 import { enterHeroSecondPhase, movesForHeroPhase, spendsBolt, summonedMightOf } from './heroPhases.ts';
 import { legacyArcaneAccuracyOf, afflictsThroughBlocksOf, bonusUsesOf, debuffPowerOf, disruptBonusOf, hasHexSixOf, SIXFOLD_BREACH_MIN, stackedBuffTurnsOf, empoweredStacks, handSizeBonusOf, heraldChannelTurnsOf, overwhelmingPowerGrowthOf, volleyHitsOf, fleshWoundBonusOf, fleshWoundGuardOf, grimoireGuardOf, LUNGE_DAMAGE_BONUS, rangeAccuracyBonusOf, sniperBonusOf, guardBreakBonusOf, hasMomentumCleave, meleeReachOf, lineTwoRangeBonusOf, rageEnergyOf, reflexDodgeOf, type SkillPick } from './skills.ts';
@@ -608,7 +608,7 @@ export function plannedHeroMove(unit: HeroUnit, heroes: readonly HeroUnit[], obj
     (unit.ruthlessSun === undefined && unit.hp <= unit.maxHp * RUTHLESS_SUN_HP))) {
     const held = unit.ruthlessSunTurns ?? unit.ruthlessSun ?? 0;
     const holdTurn = held + 1;
-    const move = held >= RUTHLESS_SUN_HOLD_TURNS || unit.hp <= unit.maxHp * RUTHLESS_SUN_EARLY_HP
+    const move = held >= RUTHLESS_SUN_HOLD_TURNS || queuesEarlyRuthlessSun(unit)
       ? ruthlessSunMove(3, ruthlessSunPower(held))
       : ruthlessSunMove(holdTurn === 1 ? 1 : 2, ruthlessSunPower(holdTurn), holdTurn,
         ruthlessSunWard(unit.ruthlessSunWardSize, unit.statuses.invincible));

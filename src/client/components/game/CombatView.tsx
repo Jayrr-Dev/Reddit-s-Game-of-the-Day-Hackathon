@@ -63,7 +63,7 @@ import { useCombatControls } from '../../hooks/useCombatControls';
 import { useCardFlights } from '../../hooks/useCardFlights';
 import { useCardHits } from '../../hooks/useCardHits';
 import { DWARF_CANNON_GRAPESHOT } from '../../../shared/game/regionUnits';
-import { KEMOR_MOVES, ruthlessSunThrowMs } from '../../../shared/game/kemor';
+import { KEMOR_MOVES, queuesEarlyRuthlessSun, ruthlessSunThrowMs } from '../../../shared/game/kemor';
 import { beatCueOf, GRIFFON_DIVE_LAND_MS, HERO_SHOT_FLIGHT_MS, HERO_SHOT_RELEASE_MS, useHeroTurn } from '../../hooks/useHeroTurn';
 import { useEnemyDustTrail } from '../../hooks/useEnemyDustTrail';
 import { useMoveFailPops } from '../../hooks/useMoveFailPops';
@@ -1186,7 +1186,7 @@ export const CombatView = ({
   // Out of plays: the turn ends itself after a beat (see useAutoEndTurn).
   useAutoEndTurn(
     realCombat,
-    !!realCombat.ambushStrike || !!manualTurns || !autoEnd || !!bossEntrance.entering || fieldLocked || isAnimating || isShooting || isPaused || isSettingsOpen || showCharacter || (testCardsOpen && !!testCardAction),
+    !!realCombat.ambushStrike || !!manualTurns || realCombat.heroes.some(queuesEarlyRuthlessSun) || !autoEnd || !!bossEntrance.entering || fieldLocked || isAnimating || isShooting || isPaused || isSettingsOpen || showCharacter || (testCardsOpen && !!testCardAction),
     controls.endTurn
   );
   // Ambushed: the heroes strike first, after the banner (see useAmbushOpening).

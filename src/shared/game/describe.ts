@@ -1,4 +1,4 @@
-import { ruthlessSunBurn, ruthlessSunDamage, ruthlessSunMove } from './kemor.ts';
+import { RUTHLESS_SUN, ruthlessSunBurn, ruthlessSunMove } from './kemor.ts';
 import { tunedMoves, tunedRegionFor } from './regionalEncounterBalance.ts';
 import { assignRangedHome, canHoldBackline } from './battlefield.ts';
 import { movesForHeroPhase, spendsBolt } from './heroPhases.ts';
@@ -1810,6 +1810,7 @@ const ATTACK_NAME: Record<HeroAttackType, string> = {
 export type Intent = {
   kind: IntentKind;
   text: string;
+  showValue?: true;
   label: string;
   isSignature?: boolean;
   hoverText?: string;
@@ -1996,8 +1997,9 @@ const describeHeroEffect = (
     case 'ruthlessSun': {
       // This is a preview of the orb that is visibly held, not the upcoming tier.
       const tier = unit.ruthlessSunPower ?? effect.power;
-      const damage = describeHeroEffect(unit, { kind: 'attack', type: 'magic', element: 'fire', hits: 1, amount: ruthlessSunDamage(tier) }, debuffBonus, player);
-      return { ...damage, label: 'Tier ' + tier + ' · ' + damage.text + ' Fire damage and Burn ' + ruthlessSunBurn(tier) + ' if released now.' };
+      const amount = ruthlessSunBurn(tier);
+      const burn = describeHeroEffect(unit, { kind: 'burn', amount }, debuffBonus, player);
+      return { ...burn, showValue: true, label: 'Tier ' + tier + ' · Burn ' + burn.text + '. No separate hit.' };
     }
     case 'raptureWindup':
       return { kind: 'summon', text: '1', label: 'The seal fires next enemy turn.' };
@@ -2079,7 +2081,7 @@ const describeMove = (
     ...(heroMove.name === 'Reload' && !heroMove.effects.some(effect => effect.kind === 'attack')
       ? [{ kind: 'reload' as const, text: '', label: 'Reloading. No attack this turn.' }] : []),
     ...foldPerHitAfflictions(heroMove.effects)
-    .flatMap((effect) => effect.kind === 'ruthlessSun' && effect.stage === 3 ? [] : [
+    .flatMap((effect) => heroMove.name === RUTHLESS_SUN && effect.kind === 'burn' ? [] : [
       markDisruptedIntent(describeHeroEffect(unit, effect.kind === 'attack' && heroMove.element ? { ...effect, element: heroMove.element } : effect, debuffBonus, player), heroSupportOutput(unit, effect)),
       ...perHitIntents(unit, effect),
     ])
