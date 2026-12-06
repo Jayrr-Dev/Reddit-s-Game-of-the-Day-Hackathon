@@ -1,9 +1,11 @@
 import { ALL_CARD_IDS, STORY_PREVIEW_DECKSET_CARD_IDS, getCard, isCardId, isCardInPlay, type CardId } from './cards.ts';
-import { hashSeed, pickDistinct, pickWeighted } from './rng.ts';
+import { hashSeed, nextInt, pickDistinct, pickWeighted } from './rng.ts';
 import { keepsUniqueLimit } from './unique.ts';
 import { isStarterName, starterNames, type StarterName } from './starters.ts';
 import type { CardType } from './types.ts';
 import { CLASS_DECKSETS, GENERALIZED_DECKSET_IDS, decksetOwnerOf, type FeaturedDecksetId } from './decksetCatalog.ts';
+import { isActiveCard } from './cardAvailability.ts';
+import { EVENT_DECKSET_CARD_IDS } from './eventDeckset.ts';
 
 // --- DRAFT CONFIGURATION ---
 const LEGACY_DRAFT_SIZE = 11;
@@ -11,7 +13,9 @@ const CLASS_DRAFT_SIZE = 20;
 /** Players pick a short or full draft; checkpoints below are counted on the full 20-card draft. */
 export const DRAFT_SIZES = [10, 20] as const;
 export type DraftSize = typeof DRAFT_SIZES[number];
-export const ENDLESS_DRAFT_REFRESHES = 5;
+/** Refresh tokens per draft: a full 20-card draft gets 10, shorter drafts keep 5. */
+const FULL_DRAFT_REFRESHES = 10;
+const SHORT_DRAFT_REFRESHES = 5;
 export const DRAFT_PANDORA_STAGE = 8;
 export const DRAFT_POWER_STAGES = [10, 20] as const;
 export type DraftPowerStage = typeof DRAFT_POWER_STAGES[number];
@@ -24,7 +28,8 @@ export const ENDLESS_CLASS_TYPES: Record<StarterName, readonly [CardType, CardTy
   Hexer: ['curse', 'buff'],
   Archer: ['range', 'movement'],
 };
-export type DraftOffer = { name?: StarterName; cards: readonly CardId[] };
+/** `general` marks the extra offer drawn from the general pool. */
+export type DraftOffer = { name?: StarterName; cards: readonly CardId[]; general?: true };
 export type EndlessDraft = { number: number; cards: CardId[]; starter?: StarterName;
   cardChoiceBonus?: 1;
   classOfferGuarantee?: true;
@@ -50,6 +55,12 @@ export function draftPandoraAt(draft: DraftLength): number {
 /** Card count at which this draft offers the given starting power (stage names stay 10 and 20). */
 export function draftPowerAt(draft: DraftLength, stage: DraftPowerStage): number {
   return scaledCheckpoint(draft, stage);
+}
+
+/** Refresh tokens this draft starts with. */
+export function endlessDraftRefreshes(draft: DraftLength & { starter?: StarterName | undefined; cards: readonly unknown[] }): number {
+  const fullClassDraft = (draft.starter !== undefined || draft.cards.length === 0) && (draft.size ?? CLASS_DRAFT_SIZE) === CLASS_DRAFT_SIZE;
+  return fullClassDraft ? FULL_DRAFT_REFRESHES : SHORT_DRAFT_REFRESHES;
 }
 
 /** Only the listed draft lengths are valid. */
@@ -89,6 +100,46 @@ export function endlessDraftSize(draft: EndlessDraft): number {
 function isDraftable(id: CardId): boolean {
   const card = getCard(id);
   return isCardInPlay(id) && !card.trainingOnly && !STORY_PREVIEW_DECKSET_CARD_IDS.includes(id) && card.pool !== 'unit' && card.type !== 'imbue';
+}
+
+// --- GENERAL POOL (FOURTH OFFER) ---
+/** Decksets any class can use: Guard, Movement, Healing, Imbue and Utility. Starter (Basic) cards join them. */
+const GENERAL_DRAFT_DECKSETS: readonly FeaturedDecksetId[] = [...GENERALIZED_DECKSET_IDS, 'imbueSet', 'otherSet'];
+/** Percent chances that the general slot draws from a rare pool instead. */
+const EVENT_OFFER_PERCENT = 8;
+const QUEST_OFFER_PERCENT = 5;
+
+/** Playable cards that are not unit-only, training-only or story previews. */
+function isGeneralCandidate(id: CardId): boolean {
+  const card = getCard(id);
+  return isActiveCard(id) && !card.trainingOnly && !STORY_PREVIEW_DECKSET_CARD_IDS.includes(id) && card.pool !== 'unit';
+}
+
+/** Starter, Guard, Movement, Healing, Imbue and Utility cards (Imbues included here on purpose). */
+export const GENERAL_DRAFT_POOL: readonly CardId[] = ALL_CARD_IDS.filter(id => isCardInPlay(id) && isGeneralCandidate(id) &&
+  (getCard(id).rarity === 'basic' || GENERAL_DRAFT_DECKSETS.includes(decksetOwnerOf(id)!)));
+const EVENT_DRAFT_POOL: readonly CardId[] = EVENT_DECKSET_CARD_IDS.filter(isGeneralCandidate);
+const QUEST_DRAFT_POOL: readonly CardId[] = ALL_CARD_IDS.filter(id => getCard(id).questOnly === true && isGeneralCandidate(id));
+
+/** Rare-pick rounds want Rare or better; other rounds want Basic to Uncommon. */
+function fitsRoundRarity(id: CardId, rarePick: boolean): boolean {
+  const { rarity } = getCard(id);
+  return rarePick ? rarity === 'rare' || rarity === 'epic' || rarity === 'legendary' : rarity === 'basic' || rarity === 'common' || rarity === 'uncommon';
+}
+
+/**
+ * One seeded extra offer from the general pool. A roll first picks the source
+ * (Event 8%, Quest reward 5%, otherwise general), then a card of the round's rarity
+ * when the source has one. Refreshes reroll it with their own seed.
+ */
+function generalOffer(seed: number, rarePick: boolean, exclude: readonly CardId[]): CardId | undefined {
+  const [roll, next] = nextInt(hashSeed(seed + ':general-source'), 100);
+  const source = roll < EVENT_OFFER_PERCENT ? EVENT_DRAFT_POOL
+    : roll < EVENT_OFFER_PERCENT + QUEST_OFFER_PERCENT ? QUEST_DRAFT_POOL : GENERAL_DRAFT_POOL;
+  const open = (pool: readonly CardId[]) => pool.filter(id => !exclude.includes(id));
+  const sourceCards = open(source).length ? open(source) : open(GENERAL_DRAFT_POOL);
+  const ofRarity = sourceCards.filter(id => fitsRoundRarity(id, rarePick));
+  return pickDistinct(next, ofRarity.length ? ofRarity : sourceCards, 1)[0][0];
 }
 
 // --- OPENING PACKS ---
@@ -161,8 +212,8 @@ export function isSavedEndlessDraft(value: unknown): value is EndlessDraft {
     (!('starter' in value) || isStarterName(value.starter)) &&
     (!('pandora' in value) || ('starter' in value && value.cards.length >= draftPandoraAt(length) &&
       (value.pandora === 'revealing' || value.pandora === 'opened' || value.pandora === 'deferred'))) &&
-    (!('refreshesUsed' in value) || validCounter(value.refreshesUsed, ENDLESS_DRAFT_REFRESHES)) &&
-    (!('roundRefresh' in value) || validCounter(value.roundRefresh, ENDLESS_DRAFT_REFRESHES)) &&
+    (!('refreshesUsed' in value) || validCounter(value.refreshesUsed, endlessDraftRefreshes({ size, starter: 'starter' in value && isStarterName(value.starter) ? value.starter : undefined, cards: value.cards }))) &&
+    (!('roundRefresh' in value) || validCounter(value.roundRefresh, FULL_DRAFT_REFRESHES)) &&
     (!('cardChoiceBonus' in value) || value.cardChoiceBonus === 1) &&
     (!('classOfferGuarantee' in value) || value.classOfferGuarantee === true) &&
     (!('powerPicks' in value) || validPowerPicks(value.powerPicks)) &&
@@ -213,7 +264,9 @@ export function endlessDraftOffers(day: string, draft: EndlessDraft): DraftOffer
     offers = guaranteeClassOffer(refreshSeed, [...changed, ...unchanged].slice(0, offerCount),
       freshClass.length ? freshClass : classFallback, starter);
   }
-  return offers.map(id => ({ cards: [id] }));
+  // The general slot always comes last, so older saved picks keep their offer indexes.
+  const extra = draft.starter ? generalOffer(hashSeed(seed + ':general:' + (draft.roundRefresh ?? 0)), rarePick, [...draft.cards, ...offers]) : undefined;
+  return [...offers.map((id): DraftOffer => ({ cards: [id] })), ...(extra ? [{ cards: [extra], general: true as const }] : [])];
 }
 
 /** Patch only when the ordinary mixed roll missed both of the chosen class's focus types. */
@@ -251,7 +304,7 @@ function weightedDraftCards(seed: number, available: CardId[], offerCount: numbe
 /** A refresh never changes prior picks or spends a token on an identical offer. */
 export function refreshEndlessDraft(day: string, draft: EndlessDraft): EndlessDraft {
   const used = draft.refreshesUsed ?? 0;
-  if (used >= ENDLESS_DRAFT_REFRESHES || draft.cards.length === 0 ||
+  if (used >= endlessDraftRefreshes(draft) || draft.cards.length === 0 ||
       draft.cards.length >= endlessDraftSize(draft) || pendingDraftPandora(draft) || pendingDraftPower(draft)) return draft;
   const next = { ...draft, refreshesUsed: used + 1, roundRefresh: (draft.roundRefresh ?? 0) + 1,
     ...(draft.starter && { classOfferGuarantee: true as const }) };
