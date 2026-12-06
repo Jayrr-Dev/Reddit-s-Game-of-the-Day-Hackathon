@@ -223,6 +223,8 @@ export type Combatant = {
   armorSoaked?: number;
   /** Real Invincible blocks (not stack expiry), for the impact effect. */
   invincibleBlocks?: number;
+  /** Portion of Invincible supplied by Ruthless Sun; spent before other charges. */
+  ruthlessSunWardRemaining?: number;
   /** Armor points worn down by hits this round. */
   armorWear?: number;
   /** Hits and afflictions dodged (Instinct), for the "Dodge" pop. */

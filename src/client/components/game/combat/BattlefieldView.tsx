@@ -245,6 +245,8 @@ export const BattlefieldView = memo(function BattlefieldView({
   const focused = heroes.find((unit) => unit.uid === focusUid);
   const taxiarch = heroes.find(unit => unit.taxiarch);
 
+  const kemorStorm = heroes.some(unit => unit.heroId === 'kemor' && unit.hp > 0 &&
+    ((unit.hellsDomainBurn ?? 0) > 0 || unit.ruthlessSun !== undefined));
   const backdrop = bossArena?.motion === 'kemor' ? <KemorBackdrop revealed={heroes.some(unit => unit.heroId === 'kemor' && hasKemorReleasedSun(unit))}
     domainBurn={heroes.find(unit => unit.heroId === 'kemor' && unit.hp > 0)?.hellsDomainBurn ?? 0} /> : <Backdrop terrainIndex={terrainIndex} ambushRegion={ambushRegion} bossArena={bossArena} depths={ROW_DEPTH} hasHorizon={activeRows().includes('horizon')} skyChargeBeat={skyChargeBeat} skyTorn={skyTorn}
             judgmentBeat={judgmentBeat} judgmentClosing={judgmentClosing} />;
@@ -260,6 +262,12 @@ export const BattlefieldView = memo(function BattlefieldView({
       <div ref={waveCamera} data-kemor-sun-rumble={shakeClass ? undefined : kemorSunRumble} className={`absolute isolate inset-0 ${shakeClass}`}>
         <div className="field-camera pointer-events-none absolute inset-0" style={{ transformOrigin: bossArena?.motion === 'kemor' ? '50% 50%' : '50% var(--horizon)' }}>
           {corruptedSunActive ? <CorruptedSunBackdrop>{backdrop}</CorruptedSunBackdrop> : backdrop}
+          {kemorStorm && <div className="kemor-storm" aria-hidden="true">
+            <i className="kemor-storm__cloud" /><i className="kemor-storm__cloud" />
+            <svg viewBox="0 0 1000 280" preserveAspectRatio="none">
+              <path d="M162 0l-24 30 27 14-47 37 11 13-47 35m83-85 28 6-11 23M835 0l-17 32 43 20-21 23 33 28-9 23m-3-74 34-9 14 23" />
+            </svg>
+          </div>}
           {taxiarch?.taxiarch && <TaxiarchTactics unit={taxiarch} playerLine={taxiarchLine ?? Math.max(0, Math.min(2, -travelRows))} />}
           <div aria-hidden="true" data-cerviel-dark={cervielDark ? '' : undefined}
             className="pointer-events-none absolute inset-0 bg-[#090611] transition-opacity duration-[1300ms] motion-reduce:transition-none"

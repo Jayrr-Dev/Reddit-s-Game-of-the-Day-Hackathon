@@ -40,10 +40,13 @@ export const queuesEarlyRuthlessSun = (unit: HeroUnit): boolean => unit.heroId =
   (unit.ruthlessSun === undefined || unit.ruthlessSun < 3);
 export type RuthlessSunPower = 1 | 2 | 3;
 export const ruthlessSunBurn = (power: RuthlessSunPower): number => 6 * 2 ** (power - 1);
-export const RUTHLESS_SUN_HOLD_TURNS = 4;
+export const RUTHLESS_SUN_HOLD_TURNS = 3;
 export const RUTHLESS_SUN_WARD_START = 4;
 export const ruthlessSunWard = (lastSize: number | undefined, remaining: number): number =>
   lastSize === undefined ? RUTHLESS_SUN_WARD_START : Math.max(0, lastSize - (remaining === 0 ? 1 : 0));
+// Backward compatibility for a save from before ward charges were tracked separately.
+export const sunWardRemaining = (unit: HeroUnit): number =>
+  Math.min(unit.statuses.invincible, unit.ruthlessSunWardRemaining ?? unit.ruthlessSunWardSize ?? 0);
 export const ruthlessSunPower = (holdTurn: number): RuthlessSunPower =>
   holdTurn >= 3 ? 3 : holdTurn === 2 ? 2 : 1;
 export const RUTHLESS_SUN_HOVER_EVASION = .25;

@@ -190,7 +190,7 @@
   --sun-flare-ms:1.45s; --sun-flare-size:.74;
 }
 .kemor-sun-orb[data-size="3"] {
-  --sun-electric:#ff8b59; --sun-electric-edge:#1c0208; --sun-energy:#ff260ec9;
+  --sun-electric:#ffe1e6; --sun-electric-edge:#ff193b; --sun-energy:#ff214c66;
   --sun-flare-ms:1.05s; --sun-flare-size:.88;
 }
 .kemor-sun-bloom {
@@ -200,8 +200,8 @@
 }
 .kemor-sun-orb[data-size="2"] .kemor-sun-bloom { inset:-59%; }
 .kemor-sun-orb[data-size="3"] .kemor-sun-bloom {
-  inset:-90%;
-  background:radial-gradient(circle closest-side, transparent 22%, #ff9b45ab 36%, #ed442a65 52%, #cf231825 68%, transparent 94%);
+  inset:-47%;
+  background:radial-gradient(circle closest-side, transparent 22%, #fc385b88 36%, #cf173b38 50%, #a912260f 68%, transparent 94%);
 }
 .kemor-sun-plasma { position:absolute; inset:0; width:100%; height:100%; overflow:visible; z-index:2; filter:drop-shadow(0 0 .9px var(--sun-electric)); }
 .kemor-sun-flare {
@@ -210,7 +210,7 @@
   animation:kemor-sun-flare var(--sun-flare-ms) ease-in-out infinite;
 }
 .kemor-sun-filament { stroke:var(--sun-electric); stroke-width:.46; }
-.kemor-sun-orb[data-size="3"] .kemor-sun-filament { stroke:#ffe5b7; stroke-width:.52; }
+.kemor-sun-orb[data-size="3"] .kemor-sun-filament { stroke:#ffe1e6; stroke-width:.60; filter:drop-shadow(0 0 .85px #ff1039); }
 .kemor-sun-pressure {
   position:absolute; inset:11%; border:1.5px solid #ff7e58; border-radius:50%;
   box-shadow:0 0 9px #f82a20; animation:kemor-sun-pressure .92s ease-out both;
@@ -295,3 +295,31 @@
 }
 @keyframes kemor-domain-flare { from { opacity: 1; } to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .kemor-arena__domain-flare { animation: none; opacity: .18; } }
+
+/* Wind rolls charcoal clouds through the arena, not over the HUD. */
+.kemor-storm { position:absolute; inset:0 0 auto; height:58%; overflow:hidden; pointer-events:none; }
+.kemor-storm__cloud {
+  position:absolute; inset:-19% auto auto 0; width:200%; height:88%; opacity:.72;
+  background:#18131f;
+  mask: url('../../../assets/table/storm-mist.webp') 0 center / 50% 100% repeat-x;
+  animation:kemor-storm-drift 32s linear infinite;
+}
+.kemor-storm__cloud + .kemor-storm__cloud {
+  top:11%; height:63%; opacity:.40; background:#39232e;
+  animation:kemor-storm-drift 47s linear -15s infinite reverse;
+}
+.kemor-storm svg { position:absolute; inset:0; width:100%; height:100%; opacity:.38; }
+.kemor-storm path {
+  fill:none; stroke:#ffc0c9; stroke-width:1.25; stroke-linejoin:round;
+  vector-effect:non-scaling-stroke; filter:drop-shadow(0 0 3px #ff2046);
+  animation:kemor-storm-current 6.5s ease-in-out infinite alternate;
+}
+@keyframes kemor-storm-drift { to { transform:translateX(-50%); } }
+@keyframes kemor-storm-current { from { opacity:.2; } to { opacity:.85; } }
+/* Avoid painting the whole screen red when Hell's Domain ticks. */
+[data-kemor-battle] .pov-burn__air { display:none; }
+[data-kemor-battle] .pov-burn__rim { opacity:.22; animation-duration:480ms; --burn-peak:.25; }
+[data-kemor-battle] .pov-burning__heat { opacity:.3; }
+@media (prefers-reduced-motion:reduce) {
+  .kemor-storm__cloud, .kemor-storm path { animation:none; }
+}

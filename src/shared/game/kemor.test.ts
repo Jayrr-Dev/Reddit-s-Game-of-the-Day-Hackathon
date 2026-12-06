@@ -5,7 +5,7 @@ import { describeHeroIntent, describeHeroMoveList } from './describe.ts';
 import { getHero, unitTypeOf } from './heroes.ts';
 import { canReach, legalTargets } from './battlefield.ts';
 import { moveFree } from './movement.ts';
-import { dispelBuffs, takeHit } from './combatant.ts';
+import { addStatus, dispelBuffs, takeHit } from './combatant.ts';
 import { HELLS_DOMAIN, hasKemorReleasedSun, kemorIdleStance, KEMOR_DEMON_BARRIER, KEMOR_MOVES, KEMOR_NAME, KEMOR_ROTATION_LENGTH, KEMOR_TITLE, nextHellsDomainBurn, queuesEarlyRuthlessSun, RUTHLESS_SUN, ruthlessSunBurn, RUTHLESS_SUN_HOVER_EVASION } from './kemor.ts';
 import { createSandboxWith, SANDBOX_SCENARIOS } from './sandbox.ts';
 
@@ -105,30 +105,30 @@ void test('Kemor holds a different idle stance after the swipe and the dive', ()
   assert.equal(kemorIdleStance(KEMOR_ROTATION_LENGTH + 1), 'battleReady');
 });
 
-void test('Ruthless Sun starts at half HP, trades Aloft for Hover at range, and fires once after four held turns', () => {
+void test('Ruthless Sun starts at half HP, trades Aloft for Hover at range, and fires once after three held forms', () => {
   const setup = battle();
   const original = setup.heroes[0]!;
   const base = { ...original, hp: 91, row: 'horizon' as const, statuses: { ...original.statuses, aloft: 3 } };
   assert.notEqual(plannedHeroMoves(base, [base])[0]?.move.name, RUTHLESS_SUN);
   assert.equal(canReach(base, 'melee'), false);
   let state = { ...setup, heroes: [{ ...base, hp: 90 }] as typeof setup.heroes };
-  for (const stage of [1, 2, 3, 4, 5] as const) {
+  for (const stage of [1, 2, 3, 4] as const) {
     const steps = endTurnSteps(state);
     const cast = steps.filter(step => step.move?.name === RUTHLESS_SUN);
     assert.equal(cast.length, 1);
     assert.equal(cast[0]!.attackType, null);
     state = steps.at(-1)!.state;
     const actor = state.heroes[0]!;
-    assert.equal(actor.ruthlessSun, stage === 5 ? 3 : stage === 1 ? 1 : 2);
-    assert.equal(actor.ruthlessSunTurns, Math.min(stage, 4));
+    assert.equal(actor.ruthlessSun, stage === 4 ? 3 : stage === 1 ? 1 : 2);
+    assert.equal(actor.ruthlessSunTurns, Math.min(stage, 3));
     assert.equal(actor.ruthlessSunPower, Math.min(stage, 3));
-    assert.equal(hasKemorReleasedSun(actor), stage === 5);
+    assert.equal(hasKemorReleasedSun(actor), stage === 4);
     assert.equal(actor.statuses.aloft, 0);
-    assert.equal(actor.statuses.invincible, stage === 5 ? 0 : 5 - stage);
+    assert.equal(actor.statuses.invincible, stage === 4 ? 0 : 5 - stage);
     assert.equal(actor.moveIndex, original.moveIndex);
     const at = steps.indexOf(cast[0]!);
-    assert.equal(steps[at - 1]!.state.player.hp - cast[0]!.state.player.hp, stage === 5 ? ruthlessSunBurn(3) : 0);
-    if (stage <= 4) {
+    assert.equal(steps[at - 1]!.state.player.hp - cast[0]!.state.player.hp, stage === 4 ? ruthlessSunBurn(3) : 0);
+    if (stage <= 3) {
       if (stage === 1) {
         assert.notEqual(actor.row, 'front');
         assert.deepEqual(legalTargets([actor], 'front', 'melee', 1, 2), []);
@@ -164,6 +164,24 @@ void test('Ruthless Sun does not weaken its ward when only one stack is broken',
   const charged = endTurnSteps({ ...state, heroes: [hero] }).at(-1)!.state.heroes[0]!;
   assert.equal(charged.ruthlessSunWardSize, 4);
   assert.equal(charged.statuses.invincible, 4);
+});
+
+void test('Ruthless Sun refreshes only its own Invincible ward and leaves other stacks at release', () => {
+  const setup = battle();
+  const boss = addStatus({ ...setup.heroes[0]!, hp: 90 }, 'invincible', 3);
+  const advance = (state: typeof setup) => endTurnSteps(state).at(-1)!.state;
+  let state = advance({ ...setup, heroes: [boss] });
+  assert.equal(state.heroes[0]!.statuses.invincible, 7);
+  const blocked = addStatus(takeHit(state.heroes[0]!, 10, 'melee'), 'invincible', 2);
+  assert.equal(blocked.ruthlessSunWardRemaining, 3);
+  assert.equal(blocked.statuses.invincible, 8);
+  state = advance({ ...state, heroes: [blocked] });
+  assert.equal(state.heroes[0]!.statuses.invincible, 9);
+  state = advance(advance(state));
+  assert.equal(state.heroes[0]!.ruthlessSun, 3);
+  state = advance(state);
+  assert.equal(state.heroes[0]!.statuses.invincible, 5);
+  assert.equal(state.heroes[0]!.ruthlessSunWardRemaining, 0);
 });
 
 void test('Ruthless Sun releases at its current power at or below 20% HP', () => {
@@ -208,6 +226,7 @@ void test('the held Sun uses the normal Burn icon with the visible tier amount',
     assert.equal(chip?.kind, 'burn');
     assert.equal(chip?.showValue, true);
     assert.equal(chip?.text, expected);
+    assert.equal(chip?.cue, tier === 3 ? 'Throws next' : undefined);
   }
 });
 

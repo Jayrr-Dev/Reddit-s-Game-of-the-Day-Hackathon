@@ -21,7 +21,7 @@ import type { LegendaryGiftToll } from './hellArtifacts.ts';
 import { assignRangedHome } from './battlefield.ts';
 import { usesSniperTactics } from './sniperTactics.ts';
 import { crackHalo, evadeTaxiarchWings, haloWardsCurses, settleTaxiarch, taxiarchBlessing, taxiarchCardHit, taxiarchInterrupt, taxiarchMagicFactor, taxiarchMoves, taxiarchPlayerLine, TAXIARCH_SLING, TAXIARCH_STORM, TAXIARCH_STRIDE, FALLING_STAR } from './mikhaelCampaign.ts';
-import { ASHFALL_DAMAGE_PER_LANE, HELLS_DOMAIN, isKemorHovering, KEMOR_MOVES, nextHellsDomainBurn, queuesEarlyRuthlessSun, ruthlessSunMove, RUTHLESS_SUN_HOVER_EVASION, RUTHLESS_SUN_HP, RUTHLESS_SUN_HOLD_TURNS, ruthlessSunPower, ruthlessSunWard } from './kemor.ts';
+import { ASHFALL_DAMAGE_PER_LANE, HELLS_DOMAIN, isKemorHovering, KEMOR_MOVES, nextHellsDomainBurn, queuesEarlyRuthlessSun, ruthlessSunMove, RUTHLESS_SUN_HOVER_EVASION, RUTHLESS_SUN_HP, RUTHLESS_SUN_HOLD_TURNS, ruthlessSunPower, ruthlessSunWard, sunWardRemaining } from './kemor.ts';
 import { SUN_TRIAL_BURN } from './secretEncounters.ts';
 import { enterHeroSecondPhase, movesForHeroPhase, spendsBolt, summonedMightOf } from './heroPhases.ts';
 import { legacyArcaneAccuracyOf, afflictsThroughBlocksOf, bonusUsesOf, debuffPowerOf, disruptBonusOf, hasHexSixOf, SIXFOLD_BREACH_MIN, stackedBuffTurnsOf, empoweredStacks, handSizeBonusOf, heraldChannelTurnsOf, overwhelmingPowerGrowthOf, volleyHitsOf, fleshWoundBonusOf, fleshWoundGuardOf, grimoireGuardOf, LUNGE_DAMAGE_BONUS, rangeAccuracyBonusOf, sniperBonusOf, guardBreakBonusOf, hasMomentumCleave, meleeReachOf, lineTwoRangeBonusOf, rageEnergyOf, reflexDodgeOf, type SkillPick } from './skills.ts';
@@ -607,7 +607,7 @@ export function plannedHeroMove(unit: HeroUnit, heroes: readonly HeroUnit[], obj
     const move = held >= RUTHLESS_SUN_HOLD_TURNS || queuesEarlyRuthlessSun(unit)
       ? ruthlessSunMove(3, ruthlessSunPower(held))
       : ruthlessSunMove(holdTurn === 1 ? 1 : 2, ruthlessSunPower(holdTurn), holdTurn,
-        ruthlessSunWard(unit.ruthlessSunWardSize, unit.statuses.invincible));
+        ruthlessSunWard(unit.ruthlessSunWardSize, sunWardRemaining(unit)));
     return { move, index: unit.moveIndex - 1 };
   }
   if (unit.inertiaReady) {
@@ -3940,10 +3940,19 @@ const applyHeroEffect = (
     case 'demonBarrier':
       return updateHeroes(state, [actor.uid], unit => ({ ...addStatus(unit, 'invincible', effect.amount), demonBarrierCast: true }));
     case 'ruthlessSun': {
-      const charging = updateHeroes(state, [actor.uid], unit => ({ ...withAloft(unit, 0), ruthlessSun: effect.stage, ruthlessSunPower: effect.power,
-        ...(effect.stage < 3 && { ruthlessSunTurns: effect.holdTurn ?? effect.stage, ruthlessSunWardSize: effect.ward ?? ruthlessSunWard(undefined, 0) }),
-        statuses: { ...unit.statuses, aloft: 0,
-          invincible: effect.stage < 3 ? (effect.ward ?? ruthlessSunWard(undefined, 0)) : unit.statuses.invincible } }));
+      const charging = updateHeroes(state, [actor.uid], unit => {
+        const airborne = { ...withAloft(unit, 0), ruthlessSun: effect.stage, ruthlessSunPower: effect.power };
+        if (effect.stage === 3) return airborne;
+        const ward = effect.ward ?? ruthlessSunWard(undefined, 0);
+        const existing = unit.statuses.invincible - sunWardRemaining(unit);
+        return {
+          ...airborne,
+          ruthlessSunTurns: effect.holdTurn ?? effect.stage,
+          ruthlessSunWardSize: ward,
+          ruthlessSunWardRemaining: ward,
+          statuses: { ...airborne.statuses, invincible: existing + ward },
+        };
+      });
       // Back off once. Later stages preserve any ground the player has closed.
       return actor.ruthlessSun === undefined ? { ...charging, heroes: moveAroundFieldObjects(charging,
         field => pushHero(field, actor.uid, activeRows().length - 1, false, true)) } : charging;
@@ -4952,7 +4961,10 @@ const resolveTurnSteps = (raw: CombatState, forecast = false): TurnStep[] => {
       if (over?.row === 'horizon') {
         current = { ...current, heroes: moveAroundFieldObjects(current, field => advanceHeroBy(field, over, 1)) };
       }
-      current = updateHeroes(current, [uid], unit => ({ ...unit, ruthlessSun: 4, statuses: { ...unit.statuses, invincible: 0 } }));
+      current = updateHeroes(current, [uid], unit => ({
+        ...unit, ruthlessSun: 4, ruthlessSunWardRemaining: 0,
+        statuses: { ...unit.statuses, invincible: unit.statuses.invincible - sunWardRemaining(unit) },
+      }));
     }
     const halted = current.heroes.find(unit => unit.uid === uid);
     const stunned = (halted?.stunTurns ?? 0) > 0;

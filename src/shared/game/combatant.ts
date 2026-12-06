@@ -579,6 +579,8 @@ export const invincibleImpactOf = (before: Combatant | undefined, after: Combata
 export const spendInvincible = <T extends Combatant>(target: T): T => ({
   ...target,
   invincibleBlocks: (target.invincibleBlocks ?? 0) + (target.statuses.invincible > 0 ? 1 : 0),
+  ...(target.ruthlessSunWardRemaining !== undefined && target.statuses.invincible > 0 &&
+    { ruthlessSunWardRemaining: Math.max(0, target.ruthlessSunWardRemaining - 1) }),
   statuses: { ...target.statuses, invincible: Math.max(0, target.statuses.invincible - 1) },
 });
 
@@ -976,6 +978,8 @@ const clearSpentStatus = <T extends Combatant>(
 ): T => ({
   ...unit,
   statuses: { ...unit.statuses, [id]: value },
+  ...(id === 'invincible' && unit.ruthlessSunWardRemaining !== undefined &&
+    { ruthlessSunWardRemaining: Math.max(0, unit.ruthlessSunWardRemaining - (unit.statuses.invincible - value)) }),
   ...(!value && id === 'protection'
     ? {
         cardProtectionTurns: 0,
