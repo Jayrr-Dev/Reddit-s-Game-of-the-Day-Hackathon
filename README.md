@@ -1,10 +1,5 @@
 # Villain Run
 
-The [Design Bible](docs/DESIGN_BIBLE.md) sets the rules for controls, readability, cards, encounters, and progression.
-
-The [art style guide](ART_STYLE.md) covers card illustrations, battlefield art, units, and frame assets.
-The [Unit Creation & Animation workflow](docs/BOSS_WORKFLOW.md) covers art approval, motion interpolation, WebP export, encounter setup, and playtest checks. See [Card Balance References](docs/CARD_BALANCE.md) for guidance on balancing card costs and effects. Track open work in the [project to-do](docs/TODO.md).
-
 An entry for **[Reddit's Game of the Day Hackathon](https://redditgameofday2026.devpost.com/)**: a daily game that runs inside a Reddit post, built on Reddit's Developer Platform ([Devvit Web](https://developers.reddit.com/docs/capabilities/devvit-web/devvit_web_overview)).
 
 > **Status:** playable, uploaded as the Devvit app `villain-run`. Villain Run is a daily deckbuilding battler. You are Wraith, the new Lord of Wrath, marching on the kingdom whose heroes burned your lover. Everyone draws from the same seeded Daily Run each day.
@@ -12,6 +7,16 @@ An entry for **[Reddit's Game of the Day Hackathon](https://redditgameofday2026.
 Villain Run is a new project, built from scratch for this hackathon (started Nov 2026) on Reddit's Devvit Web React template. It is not a port.
 
 ---
+
+## How to play
+
+- **Start:** open today's post and tap **Daily Run**. A short rules walkthrough explains combat the first time.
+- **Draft:** pick a class (Warrior, Mage, Hexer or Archer) and a 10 or 20 card draft. Each round offers class packs plus one general card; take 1 card per round. Refreshes reroll an offer, and Pandora's Box and starting powers appear at set points in the draft.
+- **Fight:** the heroes stand on a 3-row battlefield. Each turn you get 3 Energy and draw a hand. Drag a card onto a target (or tap it) to play it. Every hero shows its next move above its head, so read the intents, raise **Guard** before big hits, and use **Charge** and **Back Step** to change range. Melee reaches the front line, ranged and magic reach further, and curses such as **Hex** and **Bleed** tick each turn.
+- **Survive:** waves keep coming and get stronger. The run ends when Wraith falls. Your score is the number of waves you cleared.
+- **Daily:** the date seeds the class packs, waves and rewards, so everyone faces the same run. The server replays your moves to verify each score before it reaches the **Daily Run** leaderboard.
+- **Reddit:** playing on consecutive days builds a streak shown in your user flair, **Comment my score** posts your result in the thread, and each new daily post pins yesterday's top three.
+- **Between runs:** level up your villain in the skill tree and train against unlocked foes in Illusion Training.
 
 ## Local preview
 
@@ -26,15 +31,12 @@ For a playtest that stays put while you edit, run `npm run build:local` and then
 Both ports can run at the same time. Rebuild and restart the stable preview to
 pick up changes to the client and its local test fixtures.
 
-## How to play
+## Project docs
 
-- **Start:** open today's post and tap **Daily Run**. A short rules walkthrough explains combat the first time.
-- **Draft:** pick a class (Warrior, Mage, Hexer or Archer) and a 10 or 20 card draft. Each round offers class packs plus one general card; take 1 card per round. Refreshes reroll an offer, and Pandora's Box and starting powers appear at set points in the draft.
-- **Fight:** the heroes stand on a 3-row battlefield. Each turn you get 3 Energy and draw a hand. Drag a card onto a target (or tap it) to play it. Every hero shows its next move above its head, so read the intents, raise **Guard** before big hits, and use **Charge** and **Back Step** to change range. Melee reaches the front line, ranged and magic reach further, and curses such as **Hex** and **Bleed** tick each turn.
-- **Survive:** waves keep coming and get stronger. The run ends when Wraith falls. Your score is the number of waves you cleared.
-- **Daily:** the date seeds the class packs, waves and rewards, so everyone faces the same run. The server replays your moves to verify each score before it reaches the **Daily Run** leaderboard.
-- **Reddit:** playing on consecutive days builds a streak shown in your user flair, **Comment my score** posts your result in the thread, and each new daily post pins yesterday's top three.
-- **Between runs:** level up your villain in the skill tree and train against unlocked foes in Illusion Training.
+The [Design Bible](docs/DESIGN_BIBLE.md) sets the rules for controls, readability, cards, encounters, and progression.
+
+The [art style guide](ART_STYLE.md) covers card illustrations, battlefield art, units, and frame assets.
+The [Unit Creation & Animation workflow](docs/BOSS_WORKFLOW.md) covers art approval, motion interpolation, WebP export, encounter setup, and playtest checks. See [Card Balance References](docs/CARD_BALANCE.md) for guidance on balancing card costs and effects. Track open work in the [project to-do](docs/TODO.md).
 
 ---
 
