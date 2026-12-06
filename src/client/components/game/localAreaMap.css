@@ -161,8 +161,8 @@
   border-color: #8b6339;
 }
 .local-area-pin[data-visit='building'] .local-area-pin-icon { color: #294e45; background: #d3d9ae; }
-/* Reprise (pre-boss rest): a cool dusk hourglass so it never reads as a roadside campfire. */
-.local-area-pin[data-visit='reprise'] .local-area-pin-icon {
+/* Respite (pre-boss rest): a dusk-purple armchair so it never reads as a roadside campfire. */
+.local-area-pin[data-visit='respite'] .local-area-pin-icon {
   color: #e6defa;
   background: #463b6e;
   border-color: #a493d6;

@@ -103,7 +103,7 @@ const pointLinkId = (a: {x: number; y: number}, b: {x: number; y: number}) => [a
 const nodePoint = (node: { x: number; y: number }) => (node.x * 8) + ' ' + (node.y * 4.2);
 
 /** Keep the map's location art and route geometry separate from visit categories. */
-function visitKind(node: AreaMapNode, battles: readonly AreaBattle[]): Exclude<MapVisitKind, 'reprise'> {
+function visitKind(node: AreaMapNode, battles: readonly AreaBattle[]): Exclude<MapVisitKind, 'respite'> {
   if (node.label === 'Shop') return 'shop';
   if (node.id.startsWith('boss-rest-') || node.room === CAMPFIRE_ROOM || node.room === REGIONAL_INN_ROOM || (node.kind === 'building' && node.room === 0)) return 'rest';
   if (node.kind === 'battle' || node.kind === 'skirmish') return node.approach === undefined &&
@@ -111,9 +111,9 @@ function visitKind(node: AreaMapNode, battles: readonly AreaBattle[]): Exclude<M
   return node.kind;
 }
 
-/** The pin and legend category: the pre-boss rest stop behaves like a Rest Site but shows as a Reprise. */
+/** The pin and legend category: the pre-boss rest stop behaves like a Rest Site but shows as a Respite. */
 function pinVisitKind(node: AreaMapNode, battles: readonly AreaBattle[]): MapVisitKind {
-  return node.id.startsWith('boss-rest-') ? 'reprise' : visitKind(node, battles);
+  return node.id.startsWith('boss-rest-') ? 'respite' : visitKind(node, battles);
 }
 
 /** The stop type an Unknown pin may hide; encounters, bosses, the main cache and secrets always show. */

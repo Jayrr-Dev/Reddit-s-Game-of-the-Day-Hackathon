@@ -38,7 +38,7 @@ export function RestSite({ run, onAction }: RestSiteProps) {
   const stashLimit = restStashCapacity(run);
   const capacity = Math.max(0, Math.min(run.deck.length - deckFloor, stashLimit));
   const heal = Math.floor(restHealPercent(run, style) * (100 - equipmentValue(run.character.equipment, 'healingReductionPercent')) / 100);
-  // The pause before a boss opens with the boss wave split off; it is a Reprise, not a roadside campfire.
+  // The pause before a boss opens with the boss wave split off; it is a Respite, not a roadside campfire.
   const campTitle = area.separateBossWave ? BOSS_REST_LABEL : 'Campfire';
   const art = inn ? <InnIllustration /> : <CampfireIllustration />;
   const healed = outcome?.title === 'Rested' && restStartHp !== undefined ? Math.max(0, run.hp - restStartHp) : 0;

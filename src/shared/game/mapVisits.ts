@@ -3,11 +3,11 @@ import { nextInt, type RngState } from './rng.ts';
 export const MAP_VISITS_CONQUEST_VERSION = 13;
 
 export const MAP_VISIT_LABELS = {
-  boss: 'Boss Fight', fight: 'Fight', curio: 'Curio', shop: 'Shop', building: 'Building', rest: 'Rest Site', reprise: 'Reprise', unknown: 'Unknown',
+  boss: 'Boss Fight', fight: 'Fight', curio: 'Curio', shop: 'Shop', building: 'Building', rest: 'Rest Site', respite: 'Respite', unknown: 'Unknown',
 } as const;
 export type MapVisitKind = keyof typeof MAP_VISIT_LABELS;
-/** The rest stop right before a boss is a Reprise (Sam, 2026-12-06): same rest behaviour, own name and icon. */
-export const BOSS_REST_LABEL = MAP_VISIT_LABELS.reprise;
+/** The rest stop right before a boss is a Respite (Sam, 2026-12-06): same rest behaviour, own name and icon. */
+export const BOSS_REST_LABEL = MAP_VISIT_LABELS.respite;
 
 // --- MILE MARKER ---
 /** A Mile Marker lets the player pick one event out of this many rarity rolls. */
