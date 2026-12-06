@@ -223,9 +223,9 @@ void test('crossing 20% HP queues Ruthless Sun until End Turn', () => {
   assert.ok(endTurnSteps(afterHit).some(beat => beat.move?.name === RUTHLESS_SUN && beat.state.player.statuses.burn > 0));
 });
 
-void test("Hell's Domain applies Burn 1, 2, 3 and 4 once per enemy turn, even while Aloft", () => {
+void test("Hell's Domain applies Burn 5, 6, 7 and 8 once per enemy turn, even while Aloft", () => {
   let state = battle();
-  for (const amount of [1, 2, 3, 4]) {
+  for (const amount of [5, 6, 7, 8]) {
     const beats = endTurnSteps(state);
     const pulses = beats.filter(beat => beat.move?.name === HELLS_DOMAIN);
     assert.equal(pulses.length, 1);
