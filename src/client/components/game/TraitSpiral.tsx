@@ -140,7 +140,8 @@ const SaveTraitsButton = ({ unsaved, onSave }: { unsaved: number; onSave: () => 
       {isConfirming && (
         <ConfirmDialog title="Save traits?" confirmLabel="Save" cancelLabel="Cancel"
           onConfirm={() => { setIsConfirming(false); onSave(); }} onCancel={() => setIsConfirming(false)}>
-          This locks in {points}. You can only change saved traits with a respec.
+          This locks in {points}. You can only change saved traits with a{' '}
+          <span className="trait-save-tome"><Glyph name="regretTome" className="trait-save-tome-icon" />Tome of Regret</span>.
         </ConfirmDialog>
       )}
     </>

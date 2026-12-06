@@ -8,6 +8,8 @@
   position: relative;
 }
 /* SAVE TRAITS: bottom centre of the canvas, styled like Respec all. */
+.trait-save-tome { display: inline-flex; align-items: center; gap: .2em; font-weight: 700; white-space: nowrap; }
+.trait-save-tome-icon { width: 1.25em; height: 1.25em; flex: none; }
 .trait-save-row { display: flex; justify-content: center; margin: .2rem auto; }
 .trait-spiral button.cs-respec.trait-save {
   min-width: 54px;
