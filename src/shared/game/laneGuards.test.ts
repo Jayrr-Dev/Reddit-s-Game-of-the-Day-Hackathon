@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { areaMapNodes } from './areaMap.ts';
-import { buildAreaBattles, EVEN_LANES_CONQUEST_VERSION, FIRST_WAVE_HOME_CONQUEST_VERSION, type AreaSite, type ConquestVersion } from './conquestAreas.ts';
+import { buildAreaBattles, EVEN_LANES_CONQUEST_VERSION, FIRST_WAVE_HOME_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION, type AreaSite, type ConquestVersion } from './conquestAreas.ts';
 import { laneGuard, withLaneGuards } from './laneGuards.ts';
 import { createRun, runReducer, type RunState } from './run.ts';
 import { roadsideCurios } from './roadsideCurios.ts';
@@ -17,7 +17,8 @@ function camp(version: ConquestVersion): RunState {
   const run = createRun(KEY, undefined, 0, 0, [], undefined, 1, undefined, false, version);
   const battles = buildAreaBattles(ROAD, KEY, 1, 0, version);
   return { ...run, hp: 30, phase: { kind: 'area-camp', explored: 0 },
-    area: { site: ROAD, stop: { kind: 'horde', heroIds: [], site: ROAD }, battles, battle: 0, wave: 0 } };
+    // Entering a local map freezes fork rules at Story Polish, as selectRoute does in real runs.
+    area: { site: ROAD, stop: { kind: 'horde', heroIds: [], site: ROAD }, battles, battle: 0, wave: 0, branchRules: STORY_POLISH_CONQUEST_VERSION } };
 }
 
 const choose = (room: number) => ({ type: 'areaCamp', choice: 'explore', room, chooseReward: true } as const);
@@ -37,7 +38,7 @@ void test('shared corridor stops never get a lane guard', () => {
 
 void test('every lane stop on the map shows a Skirmish in front of it', () => {
   const battles = buildAreaBattles(ROAD, KEY, 1, 0, EVEN_LANES_CONQUEST_VERSION);
-  const seed = { dailyKey: KEY, stop: 1, attempt: 0, version: EVEN_LANES_CONQUEST_VERSION };
+  const seed = { dailyKey: KEY, stop: 1, attempt: 0, version: STORY_POLISH_CONQUEST_VERSION, rulesVersion: EVEN_LANES_CONQUEST_VERSION };
   const nodes = withLaneGuards([...areaMapNodes(ROAD, battles), ...roadsideCurios(ROAD, battles, EVEN_LANES_CONQUEST_VERSION)], ROAD, battles, seed);
   const lanes = nodes.filter(node => node.kind === 'curio');
   assert.ok(lanes.length >= 3);

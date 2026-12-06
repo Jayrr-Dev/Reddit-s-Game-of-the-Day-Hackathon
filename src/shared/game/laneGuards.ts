@@ -13,6 +13,11 @@ import { CAMPFIRE_ROOM } from './restSites.ts';
 import { VAULT_CACHE_ROOM } from './vaultCaches.ts';
 
 // --- LANE RULES ---
+/** True for runs issued at v85 or later, whatever fork rules their areas froze. */
+function isEvenLaneRun(seed: AreaBranchSeed): boolean {
+  return ((seed.rulesVersion ?? seed.version) ?? 0) >= EVEN_LANES_CONQUEST_VERSION;
+}
+
 /** Shared corridor stops (cache, campfire, shared services) sit on every route, so they are never lanes. */
 function isSharedCorridorRoom(room: number): boolean {
   return room === VAULT_CACHE_ROOM || room === CAMPFIRE_ROOM || isSharedServiceRoom(room);
@@ -22,7 +27,7 @@ function isSharedCorridorRoom(room: number): boolean {
 function isSpecialDoor(site: AreaSite, battle: AreaBattle, battleIndex: number, room: number, seed: AreaBranchSeed): boolean {
   const count = areaVisitCount(site, battle);
   if (room >= count) return false;
-  const event = areaRoomEvent(seed.dailyKey, seed.stop, site, battleIndex, { ...battle, rooms: count }, room, true, false, seed.version);
+  const event = areaRoomEvent(seed.dailyKey, seed.stop, site, battleIndex, { ...battle, rooms: count }, room, true, false, seed.rulesVersion ?? seed.version);
   return !!event.secret || !!event.greed;
 }
 
@@ -30,7 +35,8 @@ function isSpecialDoor(site: AreaSite, battle: AreaBattle, battleIndex: number, 
 export function laneGuard(site: AreaSite, battles: readonly AreaBattle[], battleIndex: number, room: number, seed: AreaBranchSeed): AreaBattle | undefined {
   const battle = battles[battleIndex];
   if (!battle) return undefined;
-  const evenLanes = (seed.version ?? 0) >= EVEN_LANES_CONQUEST_VERSION && oneWayOutdoorRoutes(site, seed.version);
+  // Entered areas freeze their fork rules (branchRules) at an older version, so gate on the run's own version.
+  const evenLanes = isEvenLaneRun(seed) && oneWayOutdoorRoutes(site, seed.version);
   if (!evenLanes || isSharedCorridorRoom(room) || isSpecialDoor(site, battle, battleIndex, room, seed)) return undefined;
   const rng = stopSeed(seed.dailyKey, 'lane-guard-v1:' + seed.attempt + ':' + site.name + ':' + battleIndex + ':' + room, seed.stop);
   return buildBranchSkirmish(rng, seed.stop, room, true, false);
@@ -39,7 +45,7 @@ export function laneGuard(site: AreaSite, battles: readonly AreaBattle[], battle
 // --- MAP NODES ---
 /** Adds a Skirmish marker in front of every guarded lane stop that does not already show one. */
 export function withLaneGuards(nodes: readonly AreaMapNode[], site: AreaSite, battles: readonly AreaBattle[], seed: AreaBranchSeed | undefined): AreaMapNode[] {
-  if (!seed || (seed.version ?? 0) < EVEN_LANES_CONQUEST_VERSION) return [...nodes];
+  if (!seed || !isEvenLaneRun(seed)) return [...nodes];
   const shown = (node: AreaMapNode) => nodes.some(other => other.kind === 'skirmish' && other.battle === node.battle && other.room === node.room);
   return nodes.flatMap((node): AreaMapNode[] => {
     if ((node.kind !== 'curio' && node.kind !== 'building') || node.room === undefined || shown(node)) return [node];

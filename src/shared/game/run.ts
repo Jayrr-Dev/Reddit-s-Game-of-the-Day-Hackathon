@@ -1479,7 +1479,7 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
         return { ...state, phase: { kind: 'area-camp', explored: phase.explored + 1,
           visited: [...visited, FORGE_LIFT_ROOM], storyCurio: { id: lift.stageId, chain: lift } } };
     }
-    const shopSeed = { dailyKey: state.dailyKey, stop: state.stop, attempt: state.attempt, version: area.branchRules ?? state.conquestVersion,
+    const shopSeed = { dailyKey: state.dailyKey, stop: state.stop, attempt: state.attempt, version: area.branchRules ?? state.conquestVersion, rulesVersion: state.conquestVersion,
       authoredVillage: (state.conquestVersion ?? 0) >= GREED_REWARDS_CONQUEST_VERSION };
     const extraShop = shopMap ? bonusShop(area.site, area.battles, shopSeed, state.bonusShopRegion) : undefined;
     if (choice === 'continue' && area.battles[area.battle]?.villageStage !== 'approach') {
@@ -1496,7 +1496,7 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
     const battle = area.battles[area.battle]!;
     const visited = areaVisitedRooms(phase.explored, phase.visited);
     const branches = areaBranches(area.site, battle, area.battle, {
-        dailyKey: state.dailyKey, stop: state.stop, attempt: state.attempt, version: area.branchRules ?? state.conquestVersion,
+        dailyKey: state.dailyKey, stop: state.stop, attempt: state.attempt, version: area.branchRules ?? state.conquestVersion, rulesVersion: state.conquestVersion,
     });
     const wonRoom = area.branchWon?.visitManually && area.branchWon.battle === area.battle ? area.branchWon.room : undefined;
     const routeVisits = wonRoom === undefined || visited.includes(wonRoom) ? visited : [...visited, wonRoom];
@@ -1556,7 +1556,7 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
     const branch = branches.find(candidate => candidate.room === roomIndex);
     // LANE GUARD: a seeded fork's own Skirmish, else the even-lane guard every side lane gets from v85.
     const guard = branch?.skirmish ?? laneGuard(area.site, area.battles, area.battle, roomIndex, {
-        dailyKey: state.dailyKey, stop: state.stop, attempt: state.attempt, version: area.branchRules ?? state.conquestVersion });
+        dailyKey: state.dailyKey, stop: state.stop, attempt: state.attempt, version: area.branchRules ?? state.conquestVersion, rulesVersion: state.conquestVersion });
     if (guard && !(area.branchWon?.battle === area.battle && area.branchWon.room === roomIndex)) {
         return beginAreaBattle(state, { ...area, battle: area.battles.length, wave: 0,
             battles: [...area.battles, guard],

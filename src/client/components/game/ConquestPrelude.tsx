@@ -350,7 +350,7 @@ export function ConquestMap({
           ? runControls.run.conquestVersion === undefined || runControls.run.conquestVersion < LOCAL_ROUTE_CONQUEST_VERSION
             ? LOCAL_ROUTE_CONQUEST_VERSION : runControls.run.conquestVersion
           : runControls.run.conquestVersion
-        : mapVersion) } })}
+        : mapVersion), rulesVersion: runControls && !exploring ? runControls.run.conquestVersion : mapVersion } })}
     mapHandoff={mapHandoff} branching={branching}
     {...(canTravel && branching && { onApproach: (approach: AreaApproach) => onChoose(active.option, approach) })}
     {...(canTravel && !branching && { passage: { label: 'Enter area', kind: 'enter', onProceed: () => {
