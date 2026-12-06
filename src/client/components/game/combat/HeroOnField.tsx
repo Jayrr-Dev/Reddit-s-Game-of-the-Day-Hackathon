@@ -770,13 +770,14 @@ export const HeroOnField = memo(function HeroOnField({
                     {/* SELECTED: a soft gold glow (dueling-table.css) on its own
                       layer, so its filter never fights the row tint's.
                       Shown only while there is more than one hero. */}
-                    <div className={`h-full w-full origin-bottom ${aim === 'locked' || aim === 'struck' ? 'scale-105' : ''} ${isOutlined ? 'hero-selected' : ''}`}>
+                    <div className={`h-full w-full origin-bottom ${!isStill && (aim === 'locked' || aim === 'struck') ? 'scale-105' : ''} ${isOutlined ? 'hero-selected' : ''}`}>
                     {/* FLINCH: rewound by each new hit (useReplayOnHit), so it
                       plays once per hit without rebuilding the figure */}
                     <div
                       ref={isKemor ? undefined : flinchRef}
                       key={secondPhase ? 'cerviel-phase-two' : 'body'}
-                      data-enemy-flinch={isKemor ? undefined : lastHitId ?? undefined}
+                      // Obstacles take hits without a recoil: stone and timber stand still.
+                      data-enemy-flinch={isKemor || isStill ? undefined : lastHitId ?? undefined}
                       className={`h-full w-full ${unit.statuses.cloak > 0 ? 'opacity-45' : ''}`}
                     >
                       {/* FROST: the sprite turns bluer per stack (FrostTintFilter) */}
