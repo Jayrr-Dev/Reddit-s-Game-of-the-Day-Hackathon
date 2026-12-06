@@ -211,6 +211,7 @@ export function CrimsonExplosionStrike({ circles, isMaxed, flight, reduced, view
   const style = {
     left: box.x, top: box.top, ...skyVariables(box), ...timing,
     '--beam-length': Math.max(80, box.groundY - box.top) + 'px',
+    '--beam-rise': Math.max(64, box.top + 64) + 'px',
     '--beam-width': Math.max(70, box.width * BEAM_FIELD_SHARE) + 'px',
   } as CSSProperties;
   return (
