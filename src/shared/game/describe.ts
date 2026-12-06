@@ -1,3 +1,4 @@
+import { STAG_SLAM, STAG_WINDUP, WINTERFALL_BOSS_ID } from './winterfallStag.ts';
 import { HELLS_DOMAIN, HELLS_DOMAIN_START_BURN, RUTHLESS_SUN, ruthlessSunBurn } from './kemor.ts';
 import { tunedMoves, tunedRegionFor } from './regionalEncounterBalance.ts';
 import { assignRangedHome, canHoldBackline } from './battlefield.ts';
@@ -1851,6 +1852,8 @@ const describeHeroEffect = (
       return { kind: 'guard', text: String(power), label: 'Gain ' + power + ' Guard.\nGuard equals twice the HP lost this turn.' };
     case 'basaltLayer':
       return { kind: 'guard', text: String(power), label: 'Gain ' + power + ' Guard for 1 turn.\nGuard equals half his missing HP plus HP lost this turn.' };
+    case 'armor':
+      return { kind: 'buff', text: String(power), label: 'Repair and raise Armor up to ' + power + '.' };
     case 'brace':
       return { kind: 'buff', text: String(power), label: 'Brace ' + power };
     case 'inertiaGather': {
@@ -2095,6 +2098,10 @@ const describeMove = (
   intents: [
     ...(heroMove.name === 'Reload' && !heroMove.effects.some(effect => effect.kind === 'attack')
       ? [{ kind: 'reload' as const, text: '', label: 'Reloading. No attack this turn.' }] : []),
+    ...(unit.heroId === WINTERFALL_BOSS_ID && heroMove.name === STAG_WINDUP
+      ? [{ kind: 'hold' as const, text: '', label: 'Avalanche Slam next turn. Move out of melee range to avoid it.' }] : []),
+    ...(unit.heroId === WINTERFALL_BOSS_ID && heroMove.effects.length === 0
+      ? [{ kind: 'hold' as const, text: '', label: heroMove.name === STAG_SLAM ? 'You escaped the slam.' : 'Out of reach.' }] : []),
     ...(heroMove.name === OBSTACLE_IDLE_NAME && heroMove.effects.length === 0
       ? [{ kind: 'hold' as const, text: '', label: 'An obstacle. It never acts, it only shelters the units behind it.' }] : []),
     ...foldPerHitAfflictions(heroMove.effects)
