@@ -4,7 +4,7 @@
 // first render and smoothly reveal the full file once it has loaded.
 // ===================================================================
 
-import type { ComponentProps } from 'react';
+import { useState, type ComponentProps } from 'react';
 import { usePlaceholderFade, useProgressiveImage } from '../../hooks/useProgressiveImage';
 import { placeholderFor } from '../../lib/imagePlaceholders';
 
@@ -17,13 +17,22 @@ type ProgressiveSvgImageProps = Omit<ComponentProps<'image'>, 'href'> & { href: 
  * Width/height default to the art's real size so the box keeps its shape
  * while the 20 px placeholder is showing (CSS sizes still win).
  */
-export const ProgressiveImg = ({ src, width, height, className, ...rest }: ProgressiveImgProps) => {
+export const ProgressiveImg = ({ src, width, height, className, onError, style, ...rest }: ProgressiveImgProps) => {
   const image = useProgressiveImage(src ?? '');
   const natural = placeholderFor(src ?? '');
+  // BROKEN IMAGE: hide a file that failed with no placeholder, rather than show the browser's broken-image icon.
+  const [brokenSrc, setBrokenSrc] = useState<string>();
+  const shown = src === undefined ? undefined : image.src;
   return (
     <img
       {...rest}
-      src={src === undefined ? undefined : image.src}
+      style={brokenSrc !== undefined && brokenSrc === shown ? { ...style, visibility: 'hidden' } : style}
+      onError={event => {
+        onError?.(event);
+        // A caller may swap in a fallback src; only hide when the same file is still failing.
+        if (event.currentTarget.getAttribute('src') === shown) setBrokenSrc(shown);
+      }}
+      src={shown}
       width={width ?? natural?.width}
       height={height ?? natural?.height}
       className={className ? `progressive-image ${className}` : 'progressive-image'}

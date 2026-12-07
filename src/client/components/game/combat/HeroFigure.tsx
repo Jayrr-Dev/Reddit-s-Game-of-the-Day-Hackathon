@@ -43,6 +43,7 @@ import {
   headRadiusOf,
 } from '../../../lib/heroFigure';
 import { CreatureFigure } from './CreatureFigure';
+import { SpriteFallback } from './SpriteFallback';
 import { HeroFace } from './HeroFace';
 import { BardSprite } from './BardSprite';
 import { SquireSprite } from './SquireSprite';
@@ -1707,9 +1708,18 @@ const BaseHeroFigure = (props: HeroFigureProps) => {
     : <LegacyFigure {...props} heroId={heroVisualTemplateOf(props.heroId)} />;
 };
 
+/** The vector template a unit falls back to when its raster art cannot load; it never needs a file. */
+const DrawnFallbackFigure = (props: HeroFigureProps) => {
+  const template = heroVisualTemplateOf(props.heroId);
+  if (isCreature(template)) return <CreatureFigure {...props} heroId={template} />;
+  if (template === 'punchingDummy' || template === 'colossus' || template === 'kemor') return <LegacyFigure {...props} heroId={template} />;
+  return <HumanoidFigure {...props} heroId={template} />;
+};
+
 /** A drawn payoff overrides only its named move, never the idle or unrelated attacks. */
 export const HeroFigure = (props: HeroFigureProps) => {
   const clip = rosterPayoffOf(props.heroId);
-  const base = <BaseHeroFigure {...props} />;
+  // MISSING ART: a sprite whose files fail to load shows its drawn template, never an invisible unit.
+  const base = <SpriteFallback key={props.heroId} fallback={<DrawnFallbackFigure {...props} />}><BaseHeroFigure {...props} /></SpriteFallback>;
   return clip ? <RosterPosePlayback clip={clip} action={props.action}>{base}</RosterPosePlayback> : base;
 };

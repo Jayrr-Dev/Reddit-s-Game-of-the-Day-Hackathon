@@ -41,10 +41,16 @@ const markLoaded = (url: string): void => {
   listeners.forEach((listener) => listener());
 };
 
+/** Forget a failed fetch so the next screen that needs the image retries it; keep its placeholder showing. */
+const markFailed = (url: string): void => {
+  pendingLoads.delete(url);
+};
+
 /**
  * Fetch and decode the full image once, however many components ask.
- * A failed load still counts as "done" so the real URL is shown, which
- * behaves exactly like a plain <img> would.
+ * A failed fetch keeps the placeholder (an intentional stand-in, never the
+ * browser's broken-image icon) and is retried the next time it is asked for.
+ * A decode error on an image that did load still counts as loaded.
  */
 export const loadFullImage = (url: string): Promise<void> => {
   if (loadedUrls.has(url)) return Promise.resolve();
@@ -54,7 +60,7 @@ export const loadFullImage = (url: string): Promise<void> => {
   image.src = url;
   const load = image.decode().then(
     () => markLoaded(url),
-    () => markLoaded(url)
+    () => image.complete && image.naturalWidth > 0 ? markLoaded(url) : markFailed(url)
   );
   pendingLoads.set(url, load);
   return load;
