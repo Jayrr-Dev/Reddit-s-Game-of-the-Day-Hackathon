@@ -1,6 +1,6 @@
 // --- SIN SHOP SERVICES ---
 // Paid services some Sins offer beside their stock (Sam, 2026-12-07):
-// - Gluttony eats 1 card from your deck, or every copy of one (Full Feast).
+// - Gluttony eats 1, 2 or 3 cards you choose for 75 / 180 / 300 (v133; before: 1 card, or every copy of one).
 // - Envy consumes 1 random Curse, or sells you a new one (Curses carry benefits too).
 // - Sloth adds 1 random Imbue to a card, or strips the newest Imbue from one.
 // - Pride buys up to 3 pieces of equipment for his armoury, and hands out a random Rare or Epic weapon card.
@@ -15,11 +15,11 @@ import { CHAOS_SMITH_PRICE, SLOT_PRICE, type SinCurioScene } from './sinCurios.t
 import { WORLD_CURSES, worldCurseRules, type WorldCurseId } from './worldCurses.ts';
 
 // --- CONSTANTS ---
-import { SIN_SERVICES_CONQUEST_VERSION } from '../constants/sinServices.ts';
-export { SIN_SERVICES_CONQUEST_VERSION };
+import { GLUTTONY_COURSES_CONQUEST_VERSION, SIN_SERVICES_CONQUEST_VERSION } from '../constants/sinServices.ts';
+export { GLUTTONY_COURSES_CONQUEST_VERSION, SIN_SERVICES_CONQUEST_VERSION };
 
 /** Menu order: within a Sin, cheapest first. */
-export const SIN_SERVICE_IDS = ['devour', 'feast', 'curse', 'cleanse', 'unimbue', 'imbue', 'sellGear', 'bladeRare', 'bladeEpic', 'healLight', 'healMid', 'heal', 'tradeSame', 'tradeUp'] as const;
+export const SIN_SERVICE_IDS = ['devour', 'feast', 'banquet', 'curse', 'cleanse', 'unimbue', 'imbue', 'sellGear', 'bladeRare', 'bladeEpic', 'healLight', 'healMid', 'heal', 'tradeSame', 'tradeUp'] as const;
 export type SinServiceId = (typeof SIN_SERVICE_IDS)[number];
 
 /** What the player points the service at: a deck copy, a piece of equipment, or nothing. */
@@ -58,8 +58,12 @@ export const SIN_SERVICES: Readonly<Record<SinServiceId, SinService>> = {
     detail: 'He tucks a napkin under his chins. He eats 1 card you choose.',
   },
   feast: {
-    id: 'feast', merchant: 'gluttony', label: 'A Full Feast', price: 150, target: 'card', usesPerVisit: 1,
-    detail: 'He clears the whole plate. He eats every copy of 1 card you choose.',
+    id: 'feast', merchant: 'gluttony', label: 'A Full Feast', price: 180, target: 'card', usesPerVisit: 1,
+    detail: 'He loosens his belt a notch. He eats 2 cards you choose.',
+  },
+  banquet: {
+    id: 'banquet', merchant: 'gluttony', label: 'The Endless Banquet', price: 300, target: 'card', usesPerVisit: 1,
+    detail: 'He clears the whole table. He eats 3 cards you choose.',
   },
   cleanse: {
     id: 'cleanse', merchant: 'envy', label: 'Borrowed Crown', price: 150, target: 'none', usesPerVisit: 1,
@@ -111,11 +115,32 @@ export const SIN_SERVICES: Readonly<Record<SinServiceId, SinService>> = {
   },
 };
 
+// --- GLUTTONY'S COURSES ---
+/** Cards each plate eats from v133 (Sam: 1 for 75, 2 for 180, 3 for 300); 'every' is the old Full Feast (all copies of one card). */
+export const GLUTTONY_BITES = { devour: 1, feast: 2, banquet: 3 } as const;
+/** Gluttony's plates as runs before v133 were sold them. */
+const LEGACY_GLUTTONY: Partial<Record<SinServiceId, Pick<SinService, 'price' | 'detail'>>> = {
+  feast: { price: 150, detail: 'He clears the whole plate. He eats every copy of 1 card you choose.' },
+};
+/** How many cards a Gluttony plate eats under a run's rules (undefined for other services). */
+export function gluttonyBites(service: SinServiceId, version: number): number | 'every' | undefined {
+  if (service !== 'devour' && service !== 'feast' && service !== 'banquet') return undefined;
+  if (version >= GLUTTONY_COURSES_CONQUEST_VERSION || service === 'devour') return GLUTTONY_BITES[service];
+  return service === 'feast' ? 'every' : undefined;
+}
+
 // --- QUERIES ---
+/** One service as a run with this version is offered it (price and copy). */
+export function sinServiceFor(id: SinServiceId, version: number): SinService {
+  const legacy = version < GLUTTONY_COURSES_CONQUEST_VERSION ? LEGACY_GLUTTONY[id] : undefined;
+  return legacy ? { ...SIN_SERVICES[id], ...legacy } : SIN_SERVICES[id];
+}
+
 /** Services a Sin's shop offers under a run's rules; Blacksmith visits offer none. */
 export const sinServicesFor = (merchant: SinCurioScene, version: number): SinService[] =>
   version >= SIN_SERVICES_CONQUEST_VERSION
-    ? SIN_SERVICE_IDS.map((id) => SIN_SERVICES[id]).filter((service) => service.merchant === merchant)
+    ? SIN_SERVICE_IDS.map((id) => sinServiceFor(id, version))
+      .filter((service) => service.merchant === merchant && (service.id !== 'banquet' || version >= GLUTTONY_COURSES_CONQUEST_VERSION))
     : [];
 
 export const isSinServiceId = (value: unknown): value is SinServiceId =>

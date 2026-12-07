@@ -60,7 +60,7 @@ export const FIRST_AREA_TRIALS_CONQUEST_VERSION = 119;
 
 // --- WAVES ---
 /** New Sieges use five waves. Existing saves and signed runs keep the ten-wave script. */
-export const FIVE_WAVE_SIEGE_CONQUEST_VERSION = 133;
+export const FIVE_WAVE_SIEGE_CONQUEST_VERSION = 134;
 /** 1-based wave of a legacy Siege that brings the Elite commander. */
 export const SIEGE_ELITE_WAVE = 5;
 /** Percent chance that a Siege's second leader is another Officer (otherwise an Elite) where the region has both. */

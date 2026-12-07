@@ -6,7 +6,7 @@ import { matchesStoryRewardClass } from './rewards.ts';
 import { blacksmithForgeTargets, createRun, sinServiceCardTargets, runReducer, sinCurioGold, type RunState } from './run.ts';
 import { CHAOS_SMITH_PRICE, type SinCurioScene } from './sinCurios.ts';
 import { implementedEquipment } from './equipmentCatalog.ts';
-import { SIN_SERVICES, SIN_SERVICES_CONQUEST_VERSION, baseMaxHpWithout, gearSalePrice, greedTradeRarity, prideBladePool, sinServicesFor } from './sinServices.ts';
+import { GLUTTONY_COURSES_CONQUEST_VERSION, SIN_SERVICES, SIN_SERVICES_CONQUEST_VERSION, baseMaxHpWithout, gearSalePrice, greedTradeRarity, prideBladePool, sinServicesFor } from './sinServices.ts';
 import { WORLD_CURSES, worldCurseRules } from './worldCurses.ts';
 
 // --- FIXTURES ---
@@ -20,15 +20,15 @@ const HP_CURSE = WORLD_CURSES.find((curse) => (worldCurseRules(curse.id)?.maxHpP
 
 // --- OFFERS ---
 void test('each Sin menu holds 2 to 3 options, cheapest first, from v116 only', () => {
-  const ids = (sin: SinCurioScene) => sinServicesFor(sin, SIN_SERVICES_CONQUEST_VERSION).map((service) => service.id);
-  assert.deepEqual(ids('gluttony'), ['devour', 'feast']);
+  const ids = (sin: SinCurioScene) => sinServicesFor(sin, GLUTTONY_COURSES_CONQUEST_VERSION).map((service) => service.id);
+  assert.deepEqual(ids('gluttony'), ['devour', 'feast', 'banquet']);
   assert.deepEqual(ids('envy'), ['curse', 'cleanse']);
   assert.deepEqual(ids('sloth'), ['unimbue', 'imbue']);
   assert.deepEqual(ids('pride'), ['sellGear', 'bladeRare', 'bladeEpic']);
   assert.deepEqual(ids('lust'), ['healLight', 'healMid', 'heal']);
   assert.deepEqual(ids('greed'), ['tradeSame', 'tradeUp']);
   for (const sin of ['gluttony', 'envy', 'sloth', 'pride', 'lust', 'greed'] as const) {
-    const prices = sinServicesFor(sin, SIN_SERVICES_CONQUEST_VERSION).map((service) => service.price);
+    const prices = sinServicesFor(sin, GLUTTONY_COURSES_CONQUEST_VERSION).map((service) => service.price);
     assert.deepEqual(prices, [...prices].sort((a, b) => a - b), sin);
   }
   assert.deepEqual(sinServicesFor('gluttony', ROADSIDE_SINS_CONQUEST_VERSION), []);
@@ -56,13 +56,25 @@ void test('no service without the Gold for it', () => {
   assert.equal(runReducer(run, { type: 'sinService', service: 'devour', index: 0 }), run);
 });
 
-void test('A Full Feast eats every copy of the chosen card', () => {
+void test('Gluttony eats 1, 2 or 3 chosen cards for 75, 180 and 300 from v133', () => {
+  const run = atShop('gluttony', GLUTTONY_COURSES_CONQUEST_VERSION);
+  assert.deepEqual(sinServicesFor('gluttony', GLUTTONY_COURSES_CONQUEST_VERSION).map((service) => service.price), [75, 180, 300]);
+  const eaten = runReducer(run, { type: 'sinService', service: 'banquet', indices: [0, 1, 2] });
+  assert.deepEqual(eaten.deck, run.deck.slice(3));
+  assert.equal(sinCurioGold(eaten), sinCurioGold(run) - 300);
+  // The plate must be exactly full, with distinct copies.
+  assert.equal(runReducer(run, { type: 'sinService', service: 'feast', indices: [0] }), run);
+  assert.equal(runReducer(run, { type: 'sinService', service: 'feast', indices: [0, 0] }), run);
+  assert.equal(runReducer(run, { type: 'sinService', service: 'feast', indices: [0, 1] }).deck.length, run.deck.length - 2);
+});
+
+void test('runs before v133 keep the old Full Feast: every copy of one card for 150, no Banquet', () => {
   const run = atShop('gluttony');
+  assert.deepEqual(sinServicesFor('gluttony', SIN_SERVICES_CONQUEST_VERSION).map((service) => [service.id, service.price]), [['devour', 75], ['feast', 150]]);
   const card = run.deck.find((id, index) => run.deck.indexOf(id) !== index)!;
   const eaten = runReducer(run, { type: 'sinService', service: 'feast', index: run.deck.indexOf(card) });
   assert.ok(!eaten.deck.includes(card));
-  assert.equal(eaten.deck.length, run.deck.filter((id) => id !== card).length);
-  assert.equal(sinCurioGold(eaten), sinCurioGold(run) - SIN_SERVICES.feast.price);
+  assert.equal(sinCurioGold(eaten), sinCurioGold(run) - 150);
 });
 
 // --- PRIDE BLADES ---

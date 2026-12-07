@@ -66,6 +66,9 @@ export const SIN_SERVICE_LINES = {
   feast: {
     done: "All of it. Every last bite.",
   },
+  banquet: {
+    done: "More. No... that will do. For now.",
+  },
   bladeRare: {
     done: "Use it well. Or do not. I shall know either way.",
   },

@@ -324,22 +324,32 @@
   align-items: end;
   z-index: 2;
 }
-/* Draw lives left; spent piles live right. Equal outer tracks center the pips,
-   even when the visible pile widths differ. */
+/* Pin the Energy pips to the HP bar, independent of the taller piles. */
 .table-hand-resources {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: calc(100% + 4px);
+  display: flex;
+  justify-content: center;
+}
+/* Symmetric side tracks keep HP centered between the spent piles and the draw pile. */
+.table-health-tools {
   display: grid;
   width: 100%;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
-  gap: clamp(6px, 1.2cqw, 16px);
-  padding-top: 6px; /* space for the edges of stacked cards */
+  grid-template-columns: minmax(56px, 1fr) minmax(0, min(42cqw, clamp(320px, 32cqw, 480px))) minmax(56px, 1fr);
+  column-gap: 8px;
+  align-items: end;
 }
-.table-draw-counter { justify-self: end; }
 .table-spent-counters {
   display: flex;
-  gap: 9px;
-  justify-self: start;
+  align-items: end;
+  gap: 8px;
+  justify-self: end;
 }
+.table-draw-counter { grid-column: 3; justify-self: start; }
+.table-health-center { position: relative; grid-column: 2; min-width: 0; }
+.table-health-center > .table-player-health-frame { width: 100%; }
+.table-health-center .table-player-resources { inset-block-end: calc(100% + 24px); }
 .table-player-resources > .table-move-hint { grid-column: 3; }
 .table-pips[data-inspectable] {
   pointer-events: auto;
@@ -609,9 +619,8 @@
 .layout-guides .guide-center { position:absolute; top:50%; left:50%; translate:-50% -50%; border:2px solid white; outline:1px solid #16222d; border-radius:50%; width:11px; height:11px; }
 .layout-guides .guide-center span { position:absolute; left:12px; top:-3px; background:#132431e8; padding:1px 4px; }
 
-.table-energy { --hp-raise:8px; }
 .table-player-health-frame {
-  position:relative; align-self:center; width:min(100%,clamp(320px, 32cqw, 480px)); inset-block-end:var(--hp-raise);
+  position:relative; align-self:center; width:min(100%,clamp(320px, 32cqw, 480px));
 }
 .table-player-health {
   position:relative; isolation:isolate; width:100%; height:clamp(13px, min(2.2cqw, 2.7dvh), 21px);

@@ -143,7 +143,8 @@ export function createDecksetExpansion(define: Define) {
     veilCinder: define('Veil Cinder', 'magic', 1, 'common', [{ kind: 'damage', amount: 9, hits: 1, target: 'one' }, { kind: 'guard', amount: 3 }]),
     ashSigil: define('Obliteration Beam', 'magic', 3, 'common', [{ kind: 'damage', amount: 57, hits: 1, target: 'one' }], { waitTurns: 2 }),
     riftSeed: define('Arcane Shell', 'magic', 1, 'common', [{ kind: 'guard', amount: 10 }], { waitTurns: 3 }),
-    candleDebt: define('Candle Debt', 'magic', 2, 'common', [{ kind: 'damage', amount: 44, hits: 1, target: 'one' }]),
+    // CANDLE DEBT: an Energy loan (Sam, 2026-12-07): +3 Energy now, Strained 3 takes it back next turn.
+    candleDebt: define('Candle Debt', 'magic', 0, 'common', [{ kind: 'energy', amount: 3 }, { kind: 'strained', amount: 3 }]),
     graveLantern: define('Grave Lantern', 'magic', 1, 'common', [{ kind: 'damage', amount: 8, hits: 1, target: 'one' }, { kind: 'dispel', amount: 2, target: 'one' }]),
     hourglassBolt: define('Timeskip', 'magic', 0, 'uncommon', [{ kind: 'accelerate', amount: 2 }]),
     threefoldEdict: define('Threefold Edict', 'magic', 3, 'rare', [{ kind: 'damage', amount: 29, hits: 1, target: 'all' }, { kind: 'guard', amount: 4 }], { waitTurns: 1 }),

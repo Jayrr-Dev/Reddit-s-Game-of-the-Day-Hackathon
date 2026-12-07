@@ -75,7 +75,7 @@ export function SinCurio({ run, onAction }: { run: RunState; onAction: (action: 
   // SERVICES: the Sin's paid services sit under the stock; a targeted one swaps the stock for a picker.
   const services = smith ? [] : sinServicesFor(phase.sin, run.conquestVersion ?? 0);
   const lastService = phase.servicesUsed?.at(-1);
-  const runService = (service: SinServiceId, target: { index?: number; itemId?: string } = {}) => {
+  const runService = (service: SinServiceId, target: { index?: number; itemId?: string; indices?: number[] } = {}) => {
     setPicking(undefined);
     onAction({ type: 'sinService', service, ...target });
   };

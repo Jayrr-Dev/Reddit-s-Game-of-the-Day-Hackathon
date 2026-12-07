@@ -1,7 +1,8 @@
+import { useState } from 'react';
 import { getCard } from '../../../shared/game/cards';
 import { equipmentItem } from '../../../shared/game/equipmentCatalog';
 import { canUseSinService, sinServiceCardTargets, sinServiceGearTargets, type RunState } from '../../../shared/game/run';
-import { SIN_SERVICES, gearSalePrice, type SinService, type SinServiceId } from '../../../shared/game/sinServices';
+import { gearSalePrice, gluttonyBites, sinServiceFor, type SinService, type SinServiceId } from '../../../shared/game/sinServices';
 import { Button } from '../ui/Button';
 import { CardView } from './CardView';
 import { EventOptionIcon } from './EventOptionIcon';
@@ -13,7 +14,7 @@ import { EncounterChoice } from './EncounterScene';
 type MenuProps = { run: RunState; services: readonly SinService[]; onChoose: (service: SinService) => void; onBack: () => void };
 type PickerProps = {
   run: RunState; service: SinServiceId; onBack: () => void;
-  onConfirm: (target: { index?: number; itemId?: string }) => void;
+  onConfirm: (target: { index?: number; itemId?: string; indices?: number[] }) => void;
 };
 
 // --- HELPERS ---
@@ -62,7 +63,11 @@ function GearSaleShelf({ run, onSell }: { run: RunState; onSell: (itemId: string
 // --- TARGET PICKER ---
 /** Choose the card copy or piece of equipment a service works on. */
 export function SinServicePicker({ run, service, onBack, onConfirm }: PickerProps) {
-  const { detail, target } = SIN_SERVICES[service];
+  const version = run.conquestVersion ?? 0;
+  const { detail, target } = sinServiceFor(service, version);
+  const bites = gluttonyBites(service, version);
+  if (typeof bites === 'number' && bites > 1) return <CoursePicker run={run} service={service} detail={detail} bites={bites} onBack={onBack}
+    onConfirm={indices => onConfirm({ indices })}/>;
   return <div className="sin-service-picker">
     <p>{detail}</p>
     {target === 'card'
@@ -72,6 +77,27 @@ export function SinServicePicker({ run, service, onBack, onConfirm }: PickerProp
           onClick={() => onConfirm({ index })}/>)}
       </div>
       : <GearSaleShelf run={run} onSell={itemId => onConfirm({ itemId })}/>}
+    <EncounterChoice label="Step back" detail="Choose another service." onClick={onBack}/>
+  </div>;
+}
+
+/** Gluttony's multi-card plates: toggle exactly `bites` copies, then serve them together. */
+function CoursePicker({ run, service, detail, bites, onBack, onConfirm }: {
+  run: RunState; service: SinServiceId; detail: string; bites: number; onBack: () => void; onConfirm: (indices: number[]) => void;
+}) {
+  const [chosen, setChosen] = useState<readonly number[]>([]);
+  const toggle = (index: number) => setChosen(current => current.includes(index)
+    ? current.filter(entry => entry !== index) : current.length < bites ? [...current, index] : current);
+  return <div className="sin-service-picker">
+    <p>{detail}</p>
+    <div className="sin-service-cards" role="group" aria-label={'Choose ' + bites + ' cards'}>
+      {sinServiceCardTargets(run, service).map(index => <CardView key={index} cardId={run.deck[index]!} size="offer"
+        imbues={run.deckImbues?.[index] ?? []} selected={chosen.includes(index)}
+        label={(chosen.includes(index) ? 'Unselect ' : 'Select ') + getCard(run.deck[index]!).name + ', deck position ' + (index + 1)}
+        onClick={() => toggle(index)}/>)}
+    </div>
+    <EncounterChoice label={'Serve the plate (' + chosen.length + '/' + bites + ')'} detail="He eats every card you picked."
+      disabled={chosen.length !== bites} onClick={() => onConfirm([...chosen])}/>
     <EncounterChoice label="Step back" detail="Choose another service." onClick={onBack}/>
   </div>;
 }
