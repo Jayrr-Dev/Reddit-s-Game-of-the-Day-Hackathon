@@ -309,7 +309,7 @@ const TRIAL_ART = {
 const TRIAL_PREVIEW = {
   challenge: { difficulty: 'Moderate', info: 'Defeat an Officer or Elite. Win better cards and gear.', flavor: 'A captain bars the trail and dares you to pass.' },
   gauntlet: { difficulty: 'Hard', info: 'Defeat a commander in the final wave. Win better cards and gear.', flavor: 'Squad after squad holds the road.' },
-  siege: { difficulty: 'Very Hard', info: 'An Elite leads wave 5. Two commanders lead the final wave. Win the best spoils outside boss fights.', flavor: 'The garrison has dug in for a long fight.' },
+  siege: { difficulty: 'Very Hard', info: 'An Elite leads wave 5. Defeat the final commanders. Win the best spoils outside boss fights.', flavor: 'The garrison has dug in for a long fight.' },
 } satisfies Record<BattleTrial, { difficulty: string; info: string; flavor: string }>;
 
 function nodeTrial(node: AreaMapNode, battle: AreaBattle | undefined) {
@@ -685,7 +685,7 @@ export function LocalAreaMap({ site, battles, heading = locationDisplayName(site
           </header>
           {status(detailNode) === 'Other route' ? <p>You entered through the other route. This path is closed for this visit.</p>
           : detailHidden ? <p>{UNKNOWN_STOP_CLUE}</p>
-          : classified && visitKind(detailNode,battles) === 'rest' ? (detailNode.room === 0 || detailNode.room === REGIONAL_INN_ROOM)
+          : classified && !detailIsFight && visitKind(detailNode,battles) === 'rest' ? (detailNode.room === 0 || detailNode.room === REGIONAL_INN_ROOM)
             ? <MapStopCopy info="Rest to heal, drink to look for work, explore, or manage your stash." flavor="A crackling hearth and no questions asked." />
             : <p>{detailNode.id.startsWith('boss-rest-') && !bossRestOpensFirst(battles[detailNode.battle])
               ? "Defeat the boss's escorts to reach this " + BOSS_REST_LABEL + ', then face the boss.'
