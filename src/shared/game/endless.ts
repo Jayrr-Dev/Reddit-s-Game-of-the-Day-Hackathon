@@ -6,7 +6,7 @@ import { buildEndlessWaves } from './endlessWaves.ts';
 import { stopLocation } from './routeLocation.ts';
 import { characterEdit } from './playerBuild.ts';
 import { isRunAction } from './run.ts';
-import { isRingIndex, type RingProgress } from './character.ts';
+import { isRingIndex, withCurrentTraitBoard, type RingProgress } from './character.ts';
 import { shopRingIds, type ShopRingId } from './ringShop.ts';
 import type { StarterName } from './starters.ts';
 import { rollBorrowedPowers, rollDailyPandora } from './borrowedPowers.ts';
@@ -15,13 +15,15 @@ import { combatantBonuses } from './combatant.ts';
 import { drawCards } from './combat.ts';
 import { cardOfferBonus } from './rewards.ts';
 
+/** v21: the Daily Run uses the same trait board as the profile and new Story runs. */
+export const CURRENT_BOARD_ENDLESS_VERSION = 21;
 /** v20: Siege units no longer pull the villain. v19 introduced run-wide uses. */
-export const ENDLESS_BATTLE_VERSION = NO_SIEGE_PULL_ENDLESS_VERSION;
-export type EndlessBattleVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | typeof ENDLESS_BATTLE_VERSION;
+export const ENDLESS_BATTLE_VERSION = CURRENT_BOARD_ENDLESS_VERSION;
+export type EndlessBattleVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | typeof NO_SIEGE_PULL_ENDLESS_VERSION | typeof ENDLESS_BATTLE_VERSION;
 
 /** Accept every saved Endless version without upgrading an active run. */
 export function isEndlessBattleVersion(value: unknown): value is EndlessBattleVersion {
-  return value === 1 || value === 2 || value === 3 || value === 4 || value === 5 || value === 6 || value === 7 || value === 8 || value === 9 || value === 10 || value === 11 || value === 12 || value === 13 || value === 14 || value === 15 || value === 16 || value === 17 || value === 18 || value === 19 || value === ENDLESS_BATTLE_VERSION;
+  return value === 1 || value === 2 || value === 3 || value === 4 || value === 5 || value === 6 || value === 7 || value === 8 || value === 9 || value === 10 || value === 11 || value === 12 || value === 13 || value === 14 || value === 15 || value === 16 || value === 17 || value === 18 || value === 19 || value === NO_SIEGE_PULL_ENDLESS_VERSION || value === ENDLESS_BATTLE_VERSION;
 }
 export type EndlessProfile = { wins: number; xpStartWins?: number | undefined; bonusXp?: number | undefined;
   shopRings: ShopRingId[]; rings: RingProgress; edits: RunAction[] };
@@ -67,7 +69,8 @@ function endlessBuild(day: string, battleVersion?: EndlessBattleVersion, profile
   const starter = createRun(day + ':endless', profile?.rings, 0, profile?.wins ?? 0, profile?.shopRings ?? [],
     undefined, 1, undefined, false, undefined, profile?.xpStartWins, originalVigorHp, profile?.bonusXp);
   const { legacyRetainNodes: _legacyRetainNodes, ...updated } = starter.character;
-  const ready = (battleVersion ?? 0) >= 10 ? { ...starter, character: { ...updated, ...((battleVersion ?? 0) >= 17 && { balancedTraitBoard: true as const }), ...((battleVersion ?? 0) < 16 && { legacyEnduranceDraw: true as const }) } } : starter;
+  const ready = (battleVersion ?? 0) >= CURRENT_BOARD_ENDLESS_VERSION ? { ...starter, character: withCurrentTraitBoard(starter.character) }
+    : (battleVersion ?? 0) >= 10 ? { ...starter, character: { ...updated, ...((battleVersion ?? 0) >= 17 && { balancedTraitBoard: true as const }), ...((battleVersion ?? 0) < 16 && { legacyEnduranceDraw: true as const }) } } : starter;
   return profile?.edits.reduce(runReducer, ready) ?? ready;
 }
 

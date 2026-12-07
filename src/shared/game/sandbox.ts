@@ -14,7 +14,7 @@ import { ARCHANGEL_BOSSES, AREA_BOSSES, GRANDANGEL_BOSSES, LOCATION_BOSSES } fro
 import { REGIONAL_SCENARIOS } from './regionalScenarios.ts';
 import { CONQUEST_SCENARIOS } from './conquestScenarios.ts';
 import { activeRows, advanceHeroes, cellCountOf, isAnchored } from './battlefield.ts';
-import { characterBonuses, syncCharacterCombat, type CharacterState, type Equipment, type TraitNodes, type Traits } from './character.ts';
+import { buildStats, CURRENT_TRAIT_BOARD, syncCharacterCombat, type CharacterState, type Equipment, type TraitNodes, type Traits } from './character.ts';
 import { createHeroUnit, drawCards, combatOutcome, handCapacity, endTurn, passivesOf, playCard, skipWait, startCombat, startPlayerTurn } from './combat.ts';
 import { CHAMPION_IDS, ELITE_IDS, getHero, GRUNT_IDS, HEROES, UNIT_TYPE_LABELS, UNIT_TYPES, heroArchetypeOf, unitTypeOf, type HeroId } from './heroes.ts';
 import { move } from './movement.ts';
@@ -584,7 +584,7 @@ const sandboxSetup = (
   skillPicks?: readonly SkillPick[]
 ) => {
   if (typeof deckId !== 'string' && !isCustomDeckList(deckId)) throw new RangeError('Invalid custom training deck');
-  const maxHp = characterBonuses(traits, equipment, traitNodes, false, false, false, 0, false, false, false, true).maxHp;
+  const maxHp = buildStats({ traits, equipment, traitNodes, ...CURRENT_TRAIT_BOARD }).maxHp;
   return {
     hp: maxHp,
     maxHp,
@@ -788,7 +788,7 @@ export const syncTrainingSkills = (combat: CombatState, character: CharacterStat
 /** Replay the selected encounter and exact deck with the current training build. */
 export const retryTrainingFight = (opening: CombatState, character: CharacterState): CombatState => {
   let combat = syncTrainingSkills(syncCharacterCombat(opening, character), character);
-  const { startingEnergy, cardsPerTurn } = characterBonuses(character.traits, character.equipment, character.traitNodes);
+  const { startingEnergy, cardsPerTurn } = buildStats(character);
   if (combat.hand.length > cardsPerTurn) {
     // Opening cards have no imbues yet. Put excess cards back in their original order.
     combat = { ...combat, hand: combat.hand.slice(0, cardsPerTurn), handImbues: combat.handImbues.slice(0, cardsPerTurn), handFatigue: [],

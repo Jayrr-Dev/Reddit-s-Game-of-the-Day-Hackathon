@@ -5,7 +5,7 @@ import { createHeroUnit, startPlayerTurn } from './combat.ts';
 import { attackDamage, combatantBonuses } from './combatant.ts';
 import { borrowedBenefit, eligiblePowerCopies, rollBorrowedPowers, type BorrowedPower } from './borrowedPowers.ts';
 import { buildEndlessWaves } from './endlessWaves.ts';
-import { canSetTraitNode, progressionFromWins } from './character.ts';
+import { canSetTraitNode, CURRENT_TRAIT_BOARD, progressionFromWins } from './character.ts';
 import { createRun, type RunState } from './run.ts';
 import { ALL_CARD_IDS, STORY_PREVIEW_DECKSET_CARD_IDS, getCard, isCardInPlay } from './cards.ts';
 import { EVENT_DECKSET_CARD_IDS } from './eventDeckset.ts';
@@ -371,7 +371,9 @@ void test('a fresh Endless run fills HP after replaying Vigor edits without chan
   assert.equal(fresh.maxHp, 71);
   const { legacyRetainNodes, ...oldCharacter } = old.character;
   assert.equal(legacyRetainNodes, true);
-  assert.deepEqual(fresh.character, { ...oldCharacter, balancedTraitBoard: true, highestVigorHp: 71 });
+  const { legacyVigor, ...currentBoard } = oldCharacter;
+  assert.equal(legacyVigor, true);
+  assert.deepEqual(fresh.character, { ...currentBoard, ...CURRENT_TRAIT_BOARD, highestVigorHp: 71 });
   const paid = applyBorrowedPower(fresh, { rarity: 'rare', benefit: { kind: 'stat', stat: 'startingEnergy', amount: 1 },
     price: { kind: 'blood', percent: 20 }, seed: 123 });
   assert.equal(paid.phase.kind, 'combat');

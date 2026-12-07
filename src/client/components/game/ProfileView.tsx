@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { STORY_CURIO_PACT_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
 import type { ActiveQuestline } from '../../../shared/game/activeQuestlines';
 import type { CarryCard } from '../../../shared/game/carryCards';
 import { ringInventory, type ShopRingId } from '../../../shared/game/ringShop';
@@ -7,10 +6,10 @@ import type { BagLayout } from '../../../shared/game/bagLayout';
 import { type RingProgress } from '../../../shared/game/character';
 import {
   characterEdit,
+  profileRun,
   type PlayerBuild,
 } from '../../../shared/game/playerBuild';
 import {
-  createRun,
   runReducer,
   type RunAction,
 } from '../../../shared/game/run';
@@ -103,10 +102,7 @@ export function ProfileView({
       live = false;
     };
   }, [data.accountId, retry, setItems]);
-  const run = build.character.reduce(
-    runReducer,
-    createRun(data.dailyKey, rings, 0, wins, shopRings, undefined, undefined, undefined, false, STORY_CURIO_PACT_CONQUEST_VERSION, xpStartWins, false, bonusXp)
-  );
+  const run = profileRun(data.dailyKey, { wins, xpStartWins, bonusXp, shopRings, rings }, build.character);
   const usesTestBag = testJewelry.length > 0;
   const temporary = ringInventory(testJewelry).filter(item => !run.character.inventory.some(real => real.id === item.id));
   const character = temporary.length ? testActions.reduce(runReducer, { ...run, character: {
@@ -139,10 +135,7 @@ export function ProfileView({
       return;
     }
     setBuild((previous) => {
-      const current = previous.character.reduce(
-        runReducer,
-        createRun(data.dailyKey, rings, 0, wins, shopRings, undefined, undefined, undefined, false, STORY_CURIO_PACT_CONQUEST_VERSION, xpStartWins, false, bonusXp)
-      );
+      const current = profileRun(data.dailyKey, { wins, xpStartWins, bonusXp, shopRings, rings }, previous.character);
       return runReducer(current, action) === current
         ? previous
         : { ...previous, character: [...previous.character, action] };

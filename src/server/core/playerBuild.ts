@@ -1,6 +1,5 @@
 import { redis } from '@devvit/web/server';
-import { defaultBuild, isPlayerBuild, type PlayerBuild } from '../../shared/game/playerBuild';
-import { createRun, runReducer } from '../../shared/game/run';
+import { defaultBuild, isPlayerBuild, profileRun, type PlayerBuild } from '../../shared/game/playerBuild';
 import { allowsSkillEdits, respecBuildSkills } from '../../shared/game/skillRespec';
 import type { ShopRingId } from '../../shared/game/ringShop';
 import { getItems } from './playerItems';
@@ -25,9 +24,7 @@ export async function writePlayerBuild(id: string, build: PlayerBuild, reset?: P
     try {
       if (!allowsSkillEdits(await getBuild(id), build)) return { status: 'stale' } as const;
       const result = reset
-        ? respecBuildSkills(build, await getItems(id), build.character.reduce(runReducer,
-            createRun('profile', undefined, 0, reset.wins, reset.shopRings, undefined, undefined, undefined,
-              false, undefined, reset.xpStartWins, false, reset.bonusXp)).character)
+        ? respecBuildSkills(build, await getItems(id), profileRun('profile', reset, build.character).character)
         : { status: 'saved', build } as const;
       if (result.status !== 'saved' && result.status !== 'respec') return result;
       await tx.multi(); pending = true;

@@ -3,7 +3,7 @@ import { nameTraitNodes } from '../../content/traitNodeNames';
 import { createPortal } from 'react-dom';
 import { placeFloating } from '../../lib/floatingPlacement';
 import { playTraitsSaved } from '../../lib/gameAudio';
-import { characterBonuses, TRAIT_CAP, TRAIT_LABELS, traitNodeIds, canSetTraitNode, traitNodeWeight, traitNodeGains, traitNodeArms, isTwoPathTrait, traitNodeCost, traitPointsAvailable, isTraitNodeSaved, armSplitOf, unsavedTraitNodeCount, type CharacterState, type TraitId } from '../../../shared/game/character';
+import { characterBonuses, TRAIT_CAP, TRAIT_LABELS, traitNodeIds, canSetTraitNode, traitNodeWeight, buildNodeGains, traitNodeArms, isTwoPathTrait, traitNodeCost, traitPointsAvailable, isTraitNodeSaved, unsavedTraitNodeCount, type CharacterState, type TraitId } from '../../../shared/game/character';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { Glyph, type GlyphName } from '../ui/Glyph';
 import '../../semanticStats.css';
@@ -166,10 +166,9 @@ export const TraitSpiral = ({ trait, character, stats, onSetNode, onSaveTraits }
   const spiral = useRef<HTMLElement>(null);
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const detailsId = useId();
-  const armSplit = armSplitOf(character);
   const { nodes, curves } = useMemo(() => {
     const rewards = Array.from({ length: TRAIT_CAP }, (_, i) => {
-      const gains = traitNodeGains(trait, i + 1, character.legacyVigor, legacy, character.legacyRetainNodes, character.legacyEnduranceDraw, character.balancedTraitBoard, character.arcaneCharge, armSplit);
+      const gains = buildNodeGains(character, trait, i + 1);
       return { id: i + 1, changes: stats.flatMap(stat => {
         const delta = gains[stat.key] ?? 0;
         return delta > 0 ? [{ ...stat, delta }] : [];
@@ -192,7 +191,7 @@ export const TraitSpiral = ({ trait, character, stats, onSetNode, onSaveTraits }
       return { ...node, hitSize: Math.min(32, nearest * 1.15) / 3.6 + 'cqw' };
     });
     return { nodes: nodes.map(node => ({ ...node, diameter: diameters[node.id - 1]! * scale / 3.6 + 'cqw' })), curves };
-  }, [trait, stats, character.legacyVigor, character.legacyRetainNodes, character.legacyEnduranceDraw, character.balancedTraitBoard, character.arcaneCharge, armSplit, legacy]);
+  }, [trait, stats, character, legacy]);
   const nodeNames = useMemo(() => nameTraitNodes(nodes), [nodes]);
   const activeIndex = preview;
   const active = activeIndex === null ? undefined : nodes[activeIndex];

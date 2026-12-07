@@ -40,7 +40,7 @@ import { bossPassiveTrade, rollBossEquipment, type BossEquipmentId } from './bos
 import { AZRAELS_REMEMBRANCE } from './equipmentCatalog.ts';
 import { isMindStoneChoice, resolveMindStone, transformIronRing, type MindStoneChoice } from './mindStone.ts';
 import { equipmentItem, equipmentValue } from './equipmentCatalog.ts';
-import { effectiveRunScornRank, scaleRunMaxHp, unscaleRunMaxHp, playerHpCap, progressionFromWins, syncProfileLevel, type ProfileLevelTotals, healingAmount, type RingProgress, allocateTrait, awardCharacterVictory, respecSkills, respecTraits, TRAITS, characterBonuses, createCharacter, discardItem, equipItem, isRingIndex, saveTraits, isTrait, isTraitRank, isTraitNode, isTraitPath, traitPathCap, type TraitPath, setTraitNode, setTraitPathRank, setTraitRank, traitHealth, syncCharacterCombat, type CharacterState, type TraitId, type EquipmentSlot } from './character.ts';
+import { effectiveRunScornRank, scaleRunMaxHp, unscaleRunMaxHp, playerHpCap, progressionFromWins, syncProfileLevel, type ProfileLevelTotals, healingAmount, type RingProgress, allocateTrait, awardCharacterVictory, respecSkills, respecTraits, TRAITS, buildStats, createCharacter, discardItem, equipItem, isRingIndex, saveTraits, isTrait, isTraitRank, isTraitNode, isTraitPath, traitPathCap, type TraitPath, setTraitNode, setTraitPathRank, setTraitRank, traitHealth, syncCharacterCombat, type CharacterState, type TraitId, type EquipmentSlot } from './character.ts';
 // ===================================================================
 // RUN (THE CONQUEST)
 // A whole day's run as one pure reducer: runReducer(state, action).
@@ -2695,7 +2695,7 @@ const visitGrave = (state: RunState, choice: GraveChoice): RunState => {
   const normalMaxHp = unscaleRunMaxHp(state.maxHp, runMaxHpPercent);
   return advanceToNextStop({
     ...state,
-    baseMaxHp: (state.baseMaxHp ?? normalMaxHp - characterBonuses(state.character.traits, state.character.equipment, state.character.traitNodes, state.character.legacyVigor, state.character.legacyTraitLayout, false, 0, false, false, false, state.character.balancedTraitBoard).maxHp + PLAYER_MAX_HP)
+    baseMaxHp: (state.baseMaxHp ?? normalMaxHp - buildStats(state.character).maxHp + PLAYER_MAX_HP)
       + Math.min(playerHpCap(state.character.legacyVigor, state.character.balancedTraitBoard) - normalMaxHp, GRAVE_VOW_MAX_HP),
     maxHp: scaleRunMaxHp(Math.min(playerHpCap(state.character.legacyVigor, state.character.balancedTraitBoard), normalMaxHp + GRAVE_VOW_MAX_HP), runMaxHpPercent),
     hp: state.hp + Math.min(playerHpCap(state.character.legacyVigor, state.character.balancedTraitBoard) - normalMaxHp, GRAVE_VOW_MAX_HP),
@@ -2786,7 +2786,7 @@ export const applyCharacterAction = (
 function withTraitCharacter(state: RunState, character: CharacterState): RunState {
   const { phase } = state;
   const credited = state.character.highestVigor ?? state.character.traits.vigor;
-  const baseHp = state.baseMaxHp ?? Math.round(unscaleRunMaxHp(state.maxHp, state.storyCurioMaxHp?.percent) * 100 / (100 - bossPassiveTrade(state.character.equipment, 'maxHpPercent'))) - (state.borrowedHp ?? 0) - characterBonuses(state.character.traits, state.character.equipment, state.character.traitNodes, state.character.legacyVigor, state.character.legacyTraitLayout, false, 0, false, false, false, state.character.balancedTraitBoard).maxHp + PLAYER_MAX_HP;
+  const baseHp = state.baseMaxHp ?? Math.round(unscaleRunMaxHp(state.maxHp, state.storyCurioMaxHp?.percent) * 100 / (100 - bossPassiveTrade(state.character.equipment, 'maxHpPercent'))) - (state.borrowedHp ?? 0) - buildStats(state.character).maxHp + PLAYER_MAX_HP;
   const health = traitHealth(state.hp, state.maxHp, state.character.traits, character, credited, baseHp, state.character.traitNodes, state.character.highestVigorHp, state.borrowedHp, state.character.highestEquipmentHpBonus ?? 0, equipmentValue(state.character.equipment, 'maxHp'), bossPassiveTrade(state.character.equipment, 'maxHpPercent'), state.storyCurioMaxHp?.percent);
   return { ...state, character, baseMaxHp: baseHp, ...health,
     phase: phase.kind === 'combat' ? { ...phase, combat: syncCharacterCombat(phase.combat, character, credited, baseHp, state.character.highestVigorHp, state.borrowedHp, state.storyCurioMaxHp?.percent) } : phase };
@@ -2835,7 +2835,7 @@ function bringHellArtifact(state: RunState, id: HellArtifactId): RunState {
   const normalMaxHp = unscaleRunMaxHp(state.maxHp, runMaxHpPercent);
   const bonus = Math.max(0, Math.min(amount, playerHpCap(state.character.legacyVigor, state.character.balancedTraitBoard) - normalMaxHp));
   const baseMaxHp = state.baseMaxHp ??
-    normalMaxHp - characterBonuses(state.character.traits, state.character.equipment, state.character.traitNodes, state.character.legacyVigor, state.character.legacyTraitLayout, false, 0, false, false, false, state.character.balancedTraitBoard).maxHp + PLAYER_MAX_HP;
+    normalMaxHp - buildStats(state.character).maxHp + PLAYER_MAX_HP;
   return { ...state, artifacts, baseMaxHp: baseMaxHp + bonus, hp: state.hp + bonus, maxHp: scaleRunMaxHp(normalMaxHp + bonus, runMaxHpPercent) };
 }
 

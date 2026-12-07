@@ -65,7 +65,7 @@ const runFixture = (run: RunState) => {
 void test('older signed Story and Daily runs retain the former Winch Back, newly issued versions do not', () => {
   assert.ok(isConquestVersion(NO_SIEGE_PULL_CONQUEST_VERSION));
   assert.ok(isConquestVersion(APPROVED_ROSTER_CONQUEST_VERSION));
-  assert.equal(ENDLESS_BATTLE_VERSION, NO_SIEGE_PULL_ENDLESS_VERSION);
+  assert.ok(ENDLESS_BATTLE_VERSION >= NO_SIEGE_PULL_ENDLESS_VERSION);
   assert.ok(isEndlessBattleVersion(19));
   const story = (version: typeof NO_SIEGE_PULL_CONQUEST_VERSION | typeof APPROVED_ROSTER_CONQUEST_VERSION) =>
     createRun('siege-replay', undefined, 0, 0, [], undefined, 1, undefined, false, version);

@@ -1,4 +1,7 @@
-import { isRunAction, type RunAction } from './run.ts';
+import { createRun, isRunAction, runReducer, type RunAction, type RunState } from './run.ts';
+import { withCurrentTraitBoard, type RingProgress } from './character.ts';
+import { STORY_CURIO_PACT_CONQUEST_VERSION } from './conquestAreas.ts';
+import type { ShopRingId } from './ringShop.ts';
 import {
   isStarterName,
   validStarter,
@@ -46,3 +49,19 @@ export function isPlayerBuild(data: unknown): data is PlayerBuild {
     starterNames.some((name) => name === key && validStarter(name, list))
   );
 }
+
+// --- PROFILE CHARACTER ---
+/** Account totals the profile character is built from. */
+export type ProfileTotals = { wins: number; xpStartWins?: number | undefined; bonusXp?: number | undefined; shopRings: readonly ShopRingId[]; rings?: RingProgress | undefined };
+
+/** The empty profile run every saved build replays onto, on the current trait board. */
+export function profileBaseRun(dailyKey: string, totals: ProfileTotals): RunState {
+  const run = createRun(dailyKey, totals.rings, 0, totals.wins, totals.shopRings, undefined, undefined, undefined, false,
+    STORY_CURIO_PACT_CONQUEST_VERSION, totals.xpStartWins, false, totals.bonusXp ?? 0);
+  // The profile is not an issued run, so it always shows today's board (same as new runs).
+  return { ...run, character: withCurrentTraitBoard(run.character) };
+}
+
+/** Replay saved profile edits; client and server both read the profile through this. */
+export const profileRun = (dailyKey: string, totals: ProfileTotals, edits: readonly RunAction[]): RunState =>
+  edits.reduce(runReducer, profileBaseRun(dailyKey, totals));

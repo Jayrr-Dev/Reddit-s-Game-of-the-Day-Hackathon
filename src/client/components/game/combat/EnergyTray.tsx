@@ -1,7 +1,7 @@
 // --- ENERGY TRAY ---
 import { equipmentValue } from '../../../../shared/game/equipmentCatalog';
-import { characterBonuses, withBorrowedStats, type Equipment, type TraitNodes, type Traits } from '../../../../shared/game/character';
-import type { BorrowedStats } from '../../../../shared/game/borrowedPowers';
+import { combatantBonuses } from '../../../../shared/game/combatant';
+import type { Combatant } from '../../../../shared/game/types';
 import { useGainPops } from '../../../hooks/useGainPops';
 import { Glyph } from '../../ui/Glyph';
 
@@ -41,10 +41,7 @@ export const EnergyTray = ({
   bonusEnergyGained,
   infinite = false,
   reserve,
-  traits,
-  traitNodes,
-  equipment,
-  borrowedStats,
+  player,
 }: {
   inspectable?: boolean;
   energy: number;
@@ -52,12 +49,11 @@ export const EnergyTray = ({
   bonusEnergyGained: number;
   infinite?: boolean;
   reserve: number;
-  traits?: Partial<Traits> | undefined;
-  traitNodes?: TraitNodes | undefined;
-  equipment?: Equipment | undefined;
-  borrowedStats?: BorrowedStats | undefined;
+  /** The villain in combat; energy limits come from the same stats combat uses. */
+  player: Combatant;
 }) => {
-  const { startingEnergy, retainEnergy, maxEnergy } = withBorrowedStats(characterBonuses(traits, equipment, traitNodes), borrowedStats);
+  const { equipment } = player;
+  const { startingEnergy, retainEnergy, maxEnergy } = combatantBonuses(player);
   const { pipCount, litPips, litReserve } = trayFill(energy, reserve, startingEnergy, retainEnergy);
   const gains = useGainPops(bonusEnergyGained);
   const showCount = pipCount + retainEnergy > MAX_VISIBLE_PIPS;
