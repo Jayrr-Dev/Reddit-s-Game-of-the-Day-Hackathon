@@ -750,9 +750,9 @@ export const CARDS = {
   crownOfCinders: card('Crown of Cinders', 'buff', 3, 'epic', [buff('empower', 1)], { lastingTurns: 4, keywords: ['remove'] }),
   sunderingBlow: card('Sundering Blow', 'melee', 5, 'legendary', [hit(45), knockback(2)], { ...BLUNT, keywords: ['charge'] }),
   // CARD SET FINISHERS: each answers a distinct fight pattern.
-  sunspike: card('Angelkiller Bolt', 'range', 4, 'legendary', [hit(100), { kind: 'strained', amount: 2 }], {
+  sunspike: card('Angelkiller Bolt', 'range', 5, 'legendary', [hit(100), { kind: 'strained', amount: 2 }], {
     projectile: 'bolt',
-    pierceCount: 2, keywords: ['piercing', 'longRange'], waitTurns: 1,
+    pierceCount: 2, keywords: ['piercing', 'longRange'],
   }),
   winterbindArrow: card('Demon Army Volley', 'range', 3, 'legendary', [hitRandomly(9, 9)], {
     waitTurns: 1, lastingTurns: 3,

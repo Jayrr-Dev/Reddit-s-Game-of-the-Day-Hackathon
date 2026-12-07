@@ -694,25 +694,24 @@ void test('Heavy Bolt spends one Energy, has 10 base damage and knocks back one 
   assert.equal(after.player.statuses.hone, 0);
 });
 
-void test('Angelkiller Bolt costs 4, pierces two enemies, and applies Strained 2 after Wait 1', () => {
+void test('Angelkiller Bolt costs 5, pierces two enemies, and lands at once with Strained 2', () => {
   const id = 'sunspike';
   const card = getCard(id);
   assert.equal(card.name, 'Angelkiller Bolt');
+  assert.equal(card.cost, 5);
   assert.equal(card.pierceCount, 2);
-  assert.deepEqual(describeCard(id), ['Damage 100', 'Strained 2', 'Piercing 2, Longrange, Wait 1']);
-  const ready = loadHand([id]);
+  assert.deepEqual(describeCard(id), ['Damage 100', 'Strained 2', 'Piercing 2, Longrange']);
+  const ready = { ...loadHand([id]), energy: 5 };
   const front = { ...ready.heroes[0]!, col: 1, hp: 400, maxHp: 400 };
   const mid = { ...front, uid: front.uid + 1, row: 'back' as const };
   const back = { ...front, uid: front.uid + 2, row: 'horizon' as const };
   const outside = { ...back, uid: front.uid + 3, col: 0 };
   const formation = { ...ready, heroes: [front, mid, back, outside] };
   assert.deepEqual(targetsFor(formation, id, 0).map(unit => unit.uid), formation.heroes.map(unit => unit.uid));
-  const sealed = playCard(formation, 0, front.uid);
-  assert.equal(ready.energy - sealed.energy, 4);
-  assert.equal(sealed.pendingWaitPlays?.[0]?.resolvesOnTurn, ready.turn + 1);
-  assert.deepEqual(sealed.heroes.map(unit => unit.hp), [400, 400, 400, 400]);
-  assert.equal(sealed.player.statuses.strained, 0);
-  const after = startPlayerTurn(sealed);
+  // No Wait: the bolt resolves on the play itself.
+  const after = playCard(formation, 0, front.uid);
+  assert.equal(ready.energy - after.energy, 5);
+  assert.equal(after.pendingWaitPlays?.length ?? 0, 0);
   assert.equal(after.player.statuses.strained, 2);
   for (const [i, unit] of [front, mid, back].entries()) {
     const normal = cardHitOn(unit, 100, card);
