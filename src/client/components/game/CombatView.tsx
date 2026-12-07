@@ -369,17 +369,7 @@ const PlayerBar = ({
       </div>
       <div className="table-energy relative flex min-w-0 flex-col items-center gap-1 pb-1">
         <GuardGainPops guard={combat.player.guard} />
-        <div className="table-hand-resources" role="group" aria-label="Energy and draw pile">
-          <div className="table-draw-counter">
-            <PileStack
-              count={combat.drawPile.length}
-              label="Cards left to draw"
-              tone="deck"
-              side="left"
-              pile="draw"
-              onOpen={() => onOpenPile('draw')}
-            />
-          </div>
+        <div className="table-hand-resources">
           <EnergyTray manualPlays={combat.equipmentManualTurn === combat.turn ? combat.equipmentManualCount ?? 0 : 0} inspectable={energyInspectable} energy={combat.energy} energySpent={energySpent} bonusEnergyGained={combat.bonusEnergyGained ?? 0} infinite={!!combat.trainingInfiniteEnergy} reserve={combat.reserve} player={combat.player} />
         </div>
         <div className="table-health-tools">
@@ -403,6 +393,16 @@ const PlayerBar = ({
           </div>
           <PlayerHealthBar {...health} guard={combat.player.guard} incomingDamage={incomingDamage} burnDamage={burnDamage} lethal={lethal} hexDamage={hexDamage} hits={hits} frost={combat.player.statuses.frost}
           />
+          <div className="table-draw-counter">
+            <PileStack
+              count={combat.drawPile.length}
+              label="Cards left to draw"
+              tone="deck"
+              side="right"
+              pile="draw"
+              onOpen={() => onOpenPile('draw')}
+            />
+          </div>
         </div>
       </div>
       <div className="table-turn justify-self-end">

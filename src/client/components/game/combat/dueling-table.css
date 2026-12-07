@@ -324,7 +324,7 @@
   align-items: end;
   z-index: 2;
 }
-/* Keep Energy centered independently of the Draw pile. */
+/* Center the Energy pips above the health-and-piles row. */
 .table-hand-resources {
   display: grid;
   width: 100%;
@@ -333,8 +333,8 @@
   gap: clamp(6px, 1.2cqw, 16px);
   padding-top: 6px; /* space for the edges of stacked cards */
 }
-.table-draw-counter { justify-self: start; }
-/* Symmetric side tracks keep HP centered with room for the spent piles on its left. */
+.table-hand-resources > .table-pips { grid-column: 2; }
+/* Symmetric side tracks keep HP centered between the spent piles and the draw pile. */
 .table-health-tools {
   display: grid;
   width: 100%;
@@ -348,6 +348,7 @@
   gap: 8px;
   justify-self: end;
 }
+.table-draw-counter { grid-column: 3; justify-self: start; }
 .table-health-tools > .table-player-health-frame {
   grid-column: 2;
   align-self: end;
