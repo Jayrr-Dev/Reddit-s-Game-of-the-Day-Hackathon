@@ -269,6 +269,7 @@ export type CombatSetup = {
   paladinKit?: boolean;
   yulaelBleedKit?: boolean;
   yulaelConcentrateKit?: boolean;
+  yulaelStrikeTuning?: boolean;
   legacyRangerSwift?: boolean;
   legendaryGiftDrawPenalty?: 0 | 1;
   /** The accepted Legendary gift's drawback, kept so the fight's artifact panel can name it. */
@@ -444,7 +445,7 @@ export const startCombat = (setup: CombatSetup): CombatState => {
     heroes: formUp(
       setup.heroIds.map((id, index) =>
         assignRangedHome({ ...(setup.legacyStagArmorBreak && id === WINTERFALL_BOSS_ID && { legacyStagArmorBreak: true as const }), ...(setup.legacyArmorBreak && { legacyArmorBreak: true as const }), ...(setup.legacyHalfArmorRecovery && { legacyHalfArmorRecovery: true as const }), ...(setup.legacyFrostPenalty && { legacyFrostPenalty: true as const }), ...(setup.legacyWideUnits && { legacyWideUnits: true as const }), ...withRegionObstacleHp(createHeroUnit(id, index + 1, setup.might, false, setup.legacyInquisitor, setup.legacyFormation, setup.legacyUnitStats, setup.tunedRegion, setup.legacyOfficerScale), setup.regionalMoveRegion), ...(setup.regionalMoveRegion !== undefined && { regionalMoveRegion: setup.regionalMoveRegion }),
-          ...(setup.mountedTactics && { mountedTactics: true as const }), ...(setup.boltReloads && { boltReloads: true as const }), ...(setup.siegeCloseKnockback && { siegeCloseKnockback: true as const }), ...(setup.legacySiegePull && { legacySiegePull: true as const }), ...(setup.approvedSignatureCombos && { approvedSignatureCombos: true as const }), ...(setup.rangerRework && id === 'lysa' && { rangerRework: true as const }), ...(setup.paladinKit && id === 'valen' && { paladinKit: true as const }), ...(setup.yulaelBleedKit && id === YULAEL_BOSS_ID && { yulaelBleedKit: true as const }), ...(setup.yulaelConcentrateKit && id === YULAEL_BOSS_ID && { yulaelConcentrateKit: true as const }), ...(setup.legacyRangerSwift && id === 'lysa' && { legacyRangerSwift: true as const }), ...(setup.trainingSniper && getHero(id).archetype === 'sniper' && { trainingSniper: true as const }) }, setup.seed)
+          ...(setup.mountedTactics && { mountedTactics: true as const }), ...(setup.boltReloads && { boltReloads: true as const }), ...(setup.siegeCloseKnockback && { siegeCloseKnockback: true as const }), ...(setup.legacySiegePull && { legacySiegePull: true as const }), ...(setup.approvedSignatureCombos && { approvedSignatureCombos: true as const }), ...(setup.rangerRework && id === 'lysa' && { rangerRework: true as const }), ...(setup.paladinKit && id === 'valen' && { paladinKit: true as const }), ...(setup.yulaelBleedKit && id === YULAEL_BOSS_ID && { yulaelBleedKit: true as const }), ...(setup.yulaelConcentrateKit && id === YULAEL_BOSS_ID && { yulaelConcentrateKit: true as const }), ...(setup.yulaelStrikeTuning && id === YULAEL_BOSS_ID && { yulaelStrikeTuning: true as const }), ...(setup.legacyRangerSwift && id === 'lysa' && { legacyRangerSwift: true as const }), ...(setup.trainingSniper && getHero(id).archetype === 'sniper' && { trainingSniper: true as const }) }, setup.seed)
       ),
       setup.formation,
       [],
