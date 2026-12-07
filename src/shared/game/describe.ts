@@ -343,6 +343,11 @@ export function describePinRule(line: string): StatusInfo | undefined {
   return { label: 'Pin', description: pinDescription(turns) };
 }
 
+// --- DISTANCE KEYWORD ---
+/** Distance N copy (Sam: "Increased move distance by N"); the glossary passes N. */
+const distanceDescription = (distance: string): string =>
+  'Increased **move** distance by **' + distance + '**';
+
 export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   guard: {
     label: 'Guard',
@@ -486,7 +491,7 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
     description:
       'Each point blocks 1 damage from **Melee** and **Range** hits.\nHits that damage HP or Guard wear off 1 Armor. Armor refreshes next turn. If it breaks, only three quarters of the stored Armor returns (rounded up).',
   },
-  move: { label: 'Extra Movement', description: 'Your next **Charge** or **Backstep** travels up to this many extra rows.' },
+  move: { label: 'Distance', description: distanceDescription('N') },
   pin: {
     label: 'Pin',
     description: pinDescription('N'),
@@ -684,7 +689,6 @@ export const describeCardEffect = (
     case 'wrath':
       return `Wrath ${effect.amount}`;
     case 'move':
-      return `+${effect.amount} next move`;
     case 'brace':
     case 'rush':
     case 'armor':
@@ -976,6 +980,13 @@ export function describeBackstepRule(line: string): StatusInfo | undefined {
   const match = /\bBackstep\b(?:\s+(\d+))?/.exec(line);
   if (!match) return;
   return { label: 'Backstep', description: backstepDescription(match[1] ?? 1) };
+}
+
+/** Use the Distance printed on the card rather than N. */
+export function describeDistanceRule(line: string): StatusInfo | undefined {
+  const distance = /\bDistance (\d+)\b/.exec(line)?.[1];
+  if (distance === undefined) return;
+  return { ...STATUS_INFO.move, description: distanceDescription(distance) };
 }
 
 /** Use the Pull distance printed on the card rather than N. */
@@ -2402,6 +2413,7 @@ export const COUNTED_RULE_DESCRIBERS: Readonly<Record<string, (line: string) => 
   Knockback: describeKnockbackRule,
   Backstep: describeBackstepRule,
   Pull: describePullRule,
+  Distance: describeDistanceRule,
   Charge: describeChargeRule,
   Hit: describeHitRule,
   Guard: describeGuardRule,
