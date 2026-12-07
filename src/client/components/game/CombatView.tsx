@@ -369,26 +369,13 @@ const PlayerBar = ({
       </div>
       <div className="table-energy relative flex min-w-0 flex-col items-center gap-1 pb-1">
         <GuardGainPops guard={combat.player.guard} />
-        <PlayerHealthBar {...health} guard={combat.player.guard} incomingDamage={incomingDamage} burnDamage={burnDamage} lethal={lethal} hexDamage={hexDamage} hits={hits} frost={combat.player.statuses.frost}
-        />
-        <div className="table-hand-resources" role="group" aria-label="Energy and card piles">
-          <div className="table-draw-counter">
-            <PileStack
-              count={combat.drawPile.length}
-              label="Cards left to draw"
-              tone="deck"
-              side="left"
-              pile="draw"
-              onOpen={() => onOpenPile('draw')}
-            />
-          </div>
-          <EnergyTray manualPlays={combat.equipmentManualTurn === combat.turn ? combat.equipmentManualCount ?? 0 : 0} inspectable={energyInspectable} energy={combat.energy} energySpent={energySpent} bonusEnergyGained={combat.bonusEnergyGained ?? 0} infinite={!!combat.trainingInfiniteEnergy} reserve={combat.reserve} player={combat.player} />
+        <div className="table-health-tools">
           <div className="table-spent-counters">
             <PileStack
               count={combat.discardPile.length}
               label="Cards in the discard pile"
               tone="discard"
-              side="right"
+              side="left"
               pile="discard"
               onOpen={() => onOpenPile('discard')}
             />
@@ -396,9 +383,26 @@ const PlayerBar = ({
               count={combat.removedPile.length}
               label="Cards removed from play this fight"
               tone="removed"
-              side="right"
+              side="left"
               pile="removed"
               onOpen={() => onOpenPile('removed')}
+            />
+          </div>
+          <div className="table-health-center">
+            <div className="table-hand-resources">
+          <EnergyTray manualPlays={combat.equipmentManualTurn === combat.turn ? combat.equipmentManualCount ?? 0 : 0} inspectable={energyInspectable} energy={combat.energy} energySpent={energySpent} bonusEnergyGained={combat.bonusEnergyGained ?? 0} infinite={!!combat.trainingInfiniteEnergy} reserve={combat.reserve} player={combat.player} />
+            </div>
+            <PlayerHealthBar {...health} guard={combat.player.guard} incomingDamage={incomingDamage} burnDamage={burnDamage} lethal={lethal} hexDamage={hexDamage} hits={hits} frost={combat.player.statuses.frost}
+            />
+          </div>
+          <div className="table-draw-counter">
+            <PileStack
+              count={combat.drawPile.length}
+              label="Cards left to draw"
+              tone="deck"
+              side="right"
+              pile="draw"
+              onOpen={() => onOpenPile('draw')}
             />
           </div>
         </div>

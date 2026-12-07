@@ -56,6 +56,7 @@ import {
   finishPlayerTurn,
   heroTurnOrder,
   playCard,
+  previewCardPlay,
   playCardSteps,
   startPlayerTurn,
   pendingPlayerHexDamage,
@@ -825,6 +826,12 @@ void test('Bleed totals one half-stack bite per landed physical attack, then los
   const volleyed = play('barbedVolley');
   assert.equal(volleyed.hp, 500 - 3 - 5);
   assert.equal(volleyed.bleedTaken, 5);
+  assert.equal(previewCardPlay(withHand(state, ['barbedVolley']), 0, [uid]).bleedDamage.get(uid), 5);
+  assert.equal(previewCardPlay(withHand(state, ['chaosBolt']), 0, [uid]).bleedDamage.has(uid), false);
+  const alreadyBled = { ...state, heroes: state.heroes.map(unit => ({ ...unit, bleedTaken: 8 })) };
+  assert.equal(previewCardPlay(withHand(alreadyBled, ['barbedVolley']), 0, [uid]).bleedDamage.get(uid), 5, 'exclude earlier bites');
+  const guarded = { ...state, heroes: state.heroes.map(unit => ({ ...unit, guard: 100 })) };
+  assert.equal(previewCardPlay(withHand(guarded, ['barbedVolley']), 0, [uid]).bleedDamage.has(uid), false, 'Guard prevents HP damage');
   // Its own 3 x Bleed 2 land too: 9 + 6, then -1 for the bite.
   assert.equal(volleyed.statuses.bleed, 14);
   const beats = playCardSteps(withHand(state, ['barbedVolley']), 0, uid).slice(0, -1);

@@ -12,6 +12,8 @@
 // ===================================================================
 
 import type { Point } from '../../../hooks/useCardDrag';
+import { STATUS_LOOK } from '../../../content/visuals';
+import { GAME_ICONS } from '../../../content/gameIcons';
 import { EyeOffMark } from '../../ui/Glyph';
 
 // --- TYPES ---
@@ -21,6 +23,7 @@ export type AimModifiers = {
   hitChance?: number;
   critChance?: number;
   critColor?: string;
+  bleedDamage?: number;
 };
 
 export type AimArrowProps = AimModifiers & {
@@ -260,6 +263,25 @@ const ModifierLabel = ({ at, row, color, label }: {
   </text>
 );
 
+/** Projected HP damage from Bleed, not the number of stacks on the enemy. */
+const BleedDamageLabel = ({ at, row, damage }: { at: Point; row: number; damage: number }) => {
+  const label = '+' + damage;
+  const x = Math.max(LABEL_EDGE_PX, Math.min(at.x, window.innerWidth - LABEL_EDGE_PX));
+  const y = at.y + LOCK_RING_RADIUS + LABEL_GAP_PX + row * LABEL_STEP_PX;
+  return (
+    <g data-aim-bleed-damage={damage} className={STATUS_LOOK.bleed.toneClass}>
+      <g transform={'translate(' + (x - 11 - label.length * 4) + ' ' + (y - 7) + ') scale(' + (14 / 512) + ')'}
+        className="drop-shadow-[0_0_1px_black]" data-aim-bleed-icon="">
+        <path d={GAME_ICONS.drop.path} fill="currentColor" />
+      </g>
+      <text x={x + 8} y={y} textAnchor="middle" dominantBaseline="central" fill="currentColor"
+        className="font-display text-sm font-black [paint-order:stroke_fill]" stroke="black" strokeWidth="3" strokeLinejoin="round">
+        {label}
+      </text>
+    </g>
+  );
+};
+
 // --- COMPONENT ---
 /** Renders the tapered arrow, its head and (when live) a ring or skull. */
 export const AimArrow = ({
@@ -273,6 +295,7 @@ export const AimArrow = ({
   hitChance = 1,
   critChance = 0,
   critColor = BONUS_COLOR,
+  bleedDamage = 0,
   retract = 0,
   arc = 'rise',
   hasLockRing = true,
@@ -318,6 +341,7 @@ export const AimArrow = ({
       {isLive && labels.map(({ label, color }, row) => (
         <ModifierLabel key={label} at={to} row={row} color={color} label={label} />
       ))}
+      {isLive && bleedDamage > 0 && <BleedDamageLabel at={to} row={labels.length} damage={bleedDamage} />}
       {isLive && !isLethal && hasLockRing && (
         <>
           <circle
