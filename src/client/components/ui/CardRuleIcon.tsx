@@ -8,6 +8,7 @@ const ICON_CLASS = 'mr-0.5 inline size-[1em] align-[-0.1em]';
 const EXTRA_LOOKS: Readonly<Record<string, Look>> = {
   Place: { glyph: 'targeting', toneClass: 'text-ink' },
   Trigger: { glyph: 'hourglass', toneClass: 'text-ink' },
+  HP: { glyph: 'heart', toneClass: 'text-hp' },
   Repair: { glyph: 'hourglass', toneClass: 'text-heal' },
   Target: { glyph: 'targeting', toneClass: 'text-ink' },
   Hit: { glyph: 'ruleX', toneClass: 'text-ink' },
