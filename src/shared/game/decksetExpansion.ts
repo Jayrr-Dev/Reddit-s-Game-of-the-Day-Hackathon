@@ -99,7 +99,7 @@ export function createDecksetExpansion(define: Define) {
     anvilBrace: define('Anvil Brace', 'defend', 1, 'uncommon', [{ kind: 'guard', amount: 7 }, { kind: 'brace', amount: 1 }, { kind: 'momentum' }]),
     graveyardSwing: define('Graveyard Swing', 'melee', 1, 'uncommon', [{ kind: 'damage', amount: 4, hits: 1, target: 'all' }, { kind: 'push', rows: 1, target: 'all' }], { edge: 'blunt' }),
     ramsFollowthrough: define('Ram\'s Followthrough', 'melee', 4, 'uncommon', [{ kind: 'damage', amount: 9, hits: 1, target: 'one' }, { kind: 'push', rows: 2 }], { targets: 2, edge: 'blunt' }),
-    coalRam: define('Coal Ram', 'melee', 4, 'uncommon', [{ kind: 'push', rows: 2, noImpactDamage: true }, { kind: 'charge' }, { kind: 'damage', amount: 20, hits: 1, target: 'one' }], { edge: 'blunt' }),
+    coalRam: define('Coal Ram', 'melee', 4, 'uncommon', [{ kind: 'push', rows: 2 }, { kind: 'charge' }, { kind: 'damage', amount: 20, hits: 1, target: 'one' }], { edge: 'blunt', frontlineOnly: true }),
     slabDriver: define('Slab Driver', 'melee', 3, 'uncommon', [{ kind: 'damage', amount: 4, hits: 1, target: 'all' }, { kind: 'push', rows: 2, target: 'all', noImpactDamage: true }, { kind: 'momentum' }], { edge: 'blunt' }),
     tombstoneJab: define('Tombstone Jab', 'melee', 2, 'uncommon', [{ kind: 'damage', amount: 9, hits: 1, target: 'one' }, { kind: 'push', rows: 1 }, { kind: 'momentum' }], { edge: 'blunt' }),
     siegeChoir: define('Siege Choir', 'melee', 2, 'rare', [{ kind: 'damage', amount: 8, hits: 1, target: 'one' }, { kind: 'push', rows: 2 }], { edge: 'blunt' }),

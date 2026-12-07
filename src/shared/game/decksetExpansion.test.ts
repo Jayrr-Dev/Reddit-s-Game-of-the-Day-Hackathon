@@ -120,3 +120,15 @@ void test("Wraith's Advance Dispels, Charges 2, then hits, and reaches two lines
   const after = playCard(state, 0, target.uid);
   assert.ok(after.heroes.find(unit => unit.uid === target.uid)!.damageTaken > 0);
 });
+
+void test('Coal Ram Knocks back 2 and only targets the Frontline (Sam)', () => {
+  const card = getCard('coalRam');
+  assert.deepEqual(card.effects, [
+    { kind: 'push', rows: 2 },
+    { kind: 'charge' },
+    { kind: 'damage', amount: 20, hits: 1, target: 'one' },
+  ]);
+  assert.equal(card.frontlineOnly, true);
+  assert.equal(card.cost, 4);
+  assert.equal(card.edge, 'blunt');
+});

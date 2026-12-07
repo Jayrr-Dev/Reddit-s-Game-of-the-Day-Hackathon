@@ -251,7 +251,7 @@ void test('Ember Parry replaces Twin Coals in the Fire set without duplicating i
 // These playtest spreads document the change without hiding outliers or
 // letting them grow unnoticed. The bell curve remains the tuning target.
 const persistentHexSpread: Partial<Record<string, readonly [number, number, number]>> = {
-  bluntSet: [22, 1, 6],
+  bluntSet: [21, 1, 7],
   // Sam doubled every card's Poison (1 becomes 3), so most Poison cards now read past 200%.
   rangerSet: [24, 0, 5],
   rogueSet: [5, 0, 15],

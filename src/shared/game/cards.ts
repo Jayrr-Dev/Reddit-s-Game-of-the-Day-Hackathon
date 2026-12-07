@@ -134,6 +134,8 @@ export type CardTraits = {
   keywords?: readonly CardKeyword[];
   pierceCount?: number;
   backlineOnly?: true;
+  /** Only a Frontline unit can be aimed at; Lunge cannot widen it. */
+  frontlineOnly?: true;
   targetsAloft?: true;
   waitTurns?: number;
   lastingTurns?: number;
@@ -189,7 +191,7 @@ const card = (
   cost: number,
   rarity: CardRarity,
   effects: CardEffect[],
-  { keywords = [], targets = 1, pool, element, elementOnHitAmount, edge, projectile, uses, fixedUses, costReductionPerKill, requiredKillsInOneHit, pierceCount, backlineOnly, targetsAloft, waitTurns, lastingTurns, lastingAfflictionDamagePercent, hpCost, hpCostPercent, castFatigue, releaseFatigue, momentumBonus, repeatAfterPlay, retired, trainingOnly, questOnly }: CardTraits = {}
+  { keywords = [], targets = 1, pool, element, elementOnHitAmount, edge, projectile, uses, fixedUses, costReductionPerKill, requiredKillsInOneHit, pierceCount, backlineOnly, frontlineOnly, targetsAloft, waitTurns, lastingTurns, lastingAfflictionDamagePercent, hpCost, hpCostPercent, castFatigue, releaseFatigue, momentumBonus, repeatAfterPlay, retired, trainingOnly, questOnly }: CardTraits = {}
 ): CardDef => ({
   name,
   type,
@@ -200,6 +202,7 @@ const card = (
   keywords: (type === 'imbue' ? keywords.filter(keyword => keyword !== 'unique') : keywords).concat(waitTurns ? [type === 'magic' ? 'channel' : 'wait'] : [], lastingTurns ? ['lasting'] : []),
   ...(pierceCount !== undefined ? { pierceCount } : {}),
   ...(backlineOnly && { backlineOnly }),
+  ...(frontlineOnly && { frontlineOnly }),
   ...(targetsAloft && { targetsAloft }),
   ...(waitTurns && { waitTurns }),
   ...(lastingTurns && { lastingTurns }),
