@@ -73,42 +73,72 @@ const usePrizeSound = (foundDrop: OfferViewProps['foundDrop']) => {
   }, [hasPrize, legendary]);
 };
 
-/** Shows the offers and a skip button. */
-export const OfferView = ({
-  title,
-  rerolls,
-  subtitle,
-  offers,
-  goldReward,
-  xpReward,
-  unlockedRingSlot,
-  bossLoot,
-  foundDrop,
-  questReward,
-  onAction,
-}: OfferViewProps) => {
-  const [selected, setSelected] = useState<number | null>(null);
-  usePrizeSound(foundDrop);
-  return (
-  <div className={`${rerolls === undefined ? 'run-panel' : 'spoils-offer'} flex flex-col items-center gap-4`}>
-    <header className="offer-heading text-center">
-      <h2 className="font-display text-xl font-bold">{title}</h2>
-      <p className="text-sm text-ink-muted" aria-live="polite">{selected === null ? subtitle : 'Select the highlighted card again to add it.'}</p>
-    </header>
+// --- SPOILS STEPS ---
+type SpoilsHeadingProps = { title: string; subtitle: string };
+
+/** The big title and one-line prompt shared by both spoils steps. */
+const SpoilsHeading = ({ title, subtitle }: SpoilsHeadingProps) => (
+  <header className="offer-heading text-center">
+    <h2 className="font-display text-xl font-bold">{title}</h2>
+    <p className="text-sm text-ink-muted" aria-live="polite">{subtitle}</p>
+  </header>
+);
+
+type RewardTotalsProps = Pick<OfferViewProps, 'goldReward' | 'xpReward'>;
+
+/** Gold and XP earned, in one centred row. */
+const RewardTotals = ({ goldReward, xpReward }: RewardTotalsProps) => {
+  if (goldReward === undefined && xpReward === undefined) return null;
+  return <div className="flex flex-wrap justify-center gap-x-3 gap-y-1 text-accent font-display font-bold">
+    {goldReward !== undefined && <GoldAmount amount={goldReward} gained />}
+    {xpReward !== undefined && <span>+{xpReward} XP</span>}
+  </div>;
+};
+
+/**
+ * True when the victory gave something besides gold and XP. Only then does the
+ * spoils screen open on its own loot step; plain gold rides on the card pick
+ * so ordinary fights stay one click shorter.
+ */
+const hasLootStep = (props: OfferViewProps) => !!(
+  props.foundDrop?.item || props.foundDrop?.jewelry || props.bossLoot
+  || props.questReward || props.unlockedRingSlot !== undefined
+);
+
+type LootStepProps = OfferViewProps & { onNext: () => void };
+
+/** Step 1: everything the fight dropped (gold, XP, items, jewelry), then Next. */
+const LootStep = ({ title, questReward, bossLoot, goldReward, xpReward, unlockedRingSlot, foundDrop, onNext }: LootStepProps) => (
+  <div className="spoils-offer flex flex-col items-center gap-4">
+    <SpoilsHeading title={title} subtitle="Loot from the battle." />
+    <RewardTotals goldReward={goldReward} xpReward={xpReward} />
     {questReward && <figure className="flex flex-col items-center gap-2">
       <CardView cardId={questReward} isPreview />
       <figcaption>Added to your deck</figcaption>
     </figure>}
     <BossDropNotice id={bossLoot} />
-    {(goldReward !== undefined || xpReward !== undefined) && <div className="flex flex-wrap justify-center gap-x-3 gap-y-1 text-accent font-display font-bold">
-      {goldReward !== undefined && <GoldAmount amount={goldReward} gained />}
-      {xpReward !== undefined && <span>+{xpReward} XP</span>}
-    </div>}
     {unlockedRingSlot !== undefined && <RingUnlockNotice slots={[unlockedRingSlot]} />}
-    <div className={rerolls === undefined ? 'flex flex-wrap justify-center gap-3' : 'spoils-content'}>
+    <div className="spoils-content">
       {foundDrop?.item && <FoundWorldItem id={foundDrop.item} />}
       {foundDrop?.jewelry && <FoundJewelry id={foundDrop.jewelry} />}
-      <div className={rerolls === undefined ? 'contents' : 'spoils-cards'}>
+    </div>
+    <div className="offer-actions flex items-center justify-center gap-2">
+      <Button variant="menu" onClick={onNext}>Next</Button>
+    </div>
+  </div>
+);
+
+type CardPickStepProps = OfferViewProps & { showTotals: boolean };
+
+/** Step 2 (or the only step): pick one card, reroll or skip. */
+const CardPickStep = ({ title, rerolls, subtitle, offers, goldReward, xpReward, showTotals, onAction }: CardPickStepProps) => {
+  const [selected, setSelected] = useState<number | null>(null);
+  const isSpoils = rerolls !== undefined;
+  return (
+  <div className={`${isSpoils ? 'spoils-offer' : 'run-panel'} flex flex-col items-center gap-4`}>
+    <SpoilsHeading title={title} subtitle={selected === null ? subtitle : 'Select the highlighted card again to add it.'} />
+    {showTotals && <RewardTotals goldReward={goldReward} xpReward={xpReward} />}
+    <div className={isSpoils ? 'spoils-cards' : 'flex flex-wrap justify-center gap-3'}>
       {offers.map((cardId, offerIndex) => (
         <CardView
           key={`${cardId}-${offerIndex}`}
@@ -117,10 +147,9 @@ export const OfferView = ({
           onClick={() => { if (selected === offerIndex) { onAction({ type: 'pickCard', offerIndex }); } else setSelected(offerIndex); }}
         />
       ))}
-      </div>
     </div>
     <div className="offer-actions flex items-center justify-center gap-2">
-    {rerolls !== undefined && <Button variant="menu" className="whitespace-nowrap" disabled={!rerolls}
+    {isSpoils && <Button variant="menu" className="whitespace-nowrap" disabled={!rerolls}
       onClick={() => { playSound('shuffle'); setSelected(null); onAction({ type: 'rerollReward' }); }}>Reroll ({rerolls})</Button>}
     <Button
       variant="menu" className="max-w-40"
@@ -131,4 +160,18 @@ export const OfferView = ({
     </div>
   </div>
   );
+};
+
+// --- COMPONENT ---
+/**
+ * Spoils in two steps: what the fight dropped first (with a Next button),
+ * then the card pick. A fight that only paid gold and XP skips straight
+ * to the cards and shows the totals there.
+ */
+export const OfferView = (props: OfferViewProps) => {
+  const showsLoot = hasLootStep(props);
+  const [lootSeen, setLootSeen] = useState(false);
+  usePrizeSound(props.foundDrop);
+  if (showsLoot && !lootSeen) return <LootStep {...props} onNext={() => setLootSeen(true)} />;
+  return <CardPickStep {...props} showTotals={!showsLoot} />;
 };
