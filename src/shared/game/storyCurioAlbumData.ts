@@ -22,7 +22,7 @@ export const ALBUM_CURIOS: readonly StoryCurio[] = [{
       destroyCopies: { count: 2, eligibility: 'runOnly' },
       effect: { kind: 'offeringCard', cards: ['graveGlass', 'paperOath', 'cinderMirror'] },
       outcome: 'The first leaves turn to ash. Three others rise through the grooves.' },
-    { label: 'Put a Card in the Album', detail: 'Choose a card to keep beyond this run.',
+    { label: 'Put a Card in the Hell Coffin', detail: 'Choose a card to keep beyond this run.',
       cost: { kind: 'gold', amount: 45 }, effect: { kind: 'albumTransfer' },
       outcome: 'The stone closes around the card, leaving its outline in the dust.' },
   ],

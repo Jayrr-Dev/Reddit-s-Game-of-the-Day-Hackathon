@@ -80,7 +80,7 @@ export function verifyCurioAlbumTransferLog(
 export const curioAlbumTransferReceipt = (runId: string, eventId: string, copy = 0) =>
   'curio-album:' + runId + ':' + eventId + (copy ? ':' + (copy + 1) : '');
 
-/** Append a new receipt only. Existing Album entries are never overwritten, retired, or unsealed here. */
+/** Append a new receipt only. Existing Hell Coffin entries are never overwritten, retired, or unsealed here. */
 export function depositCurioAlbumTransfer(
   wallet: ShopWallet,
   receipt: string,

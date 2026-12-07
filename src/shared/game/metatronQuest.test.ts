@@ -27,7 +27,7 @@ void test('Metatron only rolls after the qualifying paid purchase, at one in fou
   assert.ok(hits >= 200 && hits <= 300);
 });
 
-void test('the 33-Apples quest grants one hidden, single-play Utility card to the Album', () => {
+void test('the 33-Apples quest grants one hidden, single-play Utility card to the Hell Coffin', () => {
   const wallet = readShopWallet(JSON.stringify({ items: {}, boxes: {}, appleQuest: 'offered' }));
   assert.equal(wallet.appleQuest, 'offered');
   assert.equal(completeMetatronAppleQuest(wallet, { [SHOP_APPLE]: 32, [REALM_APPLE]: 10 }, 'offered'), undefined);
@@ -79,7 +79,7 @@ void test('Enchanted Golden Apple heals 25% and refreshes rank IV for four turns
   assert.equal(startPlayerTurn(eaten).player.hp, 75);
 });
 
-void test('Golden Apple rewards cannot drop normally or be copied back to the Album through the Hex Box', () => {
+void test('Golden Apple rewards cannot drop normally or be copied back to the Hell Coffin through the Hex Box', () => {
   const run = createRun('quest-only-apple');
   const deck = ['backhand', 'goldenApple', 'enchantedGoldenApple'] as const;
   for (const id of deck.slice(1)) {

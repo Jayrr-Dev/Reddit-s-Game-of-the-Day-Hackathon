@@ -4,7 +4,7 @@ import { albumUtilitySlotsFor, consumeAlbumUtilities, availableCarryCards, type 
 import { startCombat } from './combat.ts';
 import { createRun, runReducer } from './run.ts';
 
-void test('playing or destroying a carried Utility tracks only its exact Album copy', () => {
+void test('playing or destroying a carried Utility tracks only its exact Hell Coffin copy', () => {
   const deck = ['healingPotion', 'healingPotion', 'healingPotion'] as const;
   const albumUtilitySlots = albumUtilitySlotsFor(deck.slice(0, 1), deck.slice(1));
   assert.deepEqual(albumUtilitySlots, { 1: 0, 2: 1 });

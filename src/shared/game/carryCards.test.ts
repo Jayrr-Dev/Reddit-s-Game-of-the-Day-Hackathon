@@ -19,7 +19,7 @@ const day = '2026-11-27';
 const firstId = 'b4879658-3fed-485f-8039-600f1045a9f8';
 const nextId = '4c9d180d-5955-4c68-bcd2-92995619e472';
 
-void test('one obsolete Album receipt cannot block the profile or change the saved balance', () => {
+void test('one obsolete Hell Coffin receipt cannot block the profile or change the saved balance', () => {
   const shopId = 'shop:' + day;
   const bad = { id: shopId, cardId: 'retiredCardExample', source: 'shop' };
   const wallet = readShopWallet(JSON.stringify({ items: {}, boxes: {}, carry: {
@@ -33,7 +33,7 @@ void test('one obsolete Album receipt cannot block the profile or change the sav
   assert.equal(shopGoldBalance(200, readShopWallet(JSON.stringify(updated))), 115);
 });
 
-void test('Album keeps a fifth card selectable and tombstones trash without refunding it', () => {
+void test('Hell Coffin keeps a fifth card selectable and tombstones trash without refunding it', () => {
   const extra = 'shop:' + day;
   const initial = { ...readShopWallet(), carry: { ...seededAdminCarryCards(), [extra]: { id: extra, cardId: 'wardingBolt', source: 'shop' } } } as const;
   assert.deepEqual(selectCarryCards(initial, [extra]), ['wardingBolt']);
@@ -50,7 +50,7 @@ void test('Album keeps a fifth card selectable and tombstones trash without refu
   assert.equal(changeAlbum(reloaded.carry!, { type: 'trash', id: extra }), undefined);
 });
 
-void test('admin samples and visit cards become normal reusable Album receipts without a charge', () => {
+void test('admin samples and visit cards become normal reusable Hell Coffin receipts without a charge', () => {
   const legacyId = 'test-pandora:' + day + ':mystery-box-5';
   const visit = { ...seededAdminCarryCards(), [legacyId]: { id: legacyId, cardId: 'mourningCurse', source: 'test' } } as const;
   const carry = grantAdminAlbumCards({}, visit);

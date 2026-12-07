@@ -118,7 +118,7 @@ export function RingCounter({ onSale, onReroll, onBuyingChange, onEntryQuest, on
       const openedHere = result.status === 'bought' && offer?.slot === 'box' && !result.reward && await openBoughtBox();
       if (openedHere) revealing = true;
       else if (result.status === 'bought' && offer?.slot === 'box') onSale(offer);
-      setNote(result.status === 'bought' ? (offer?.slot === 'card' ? 'Added to Album.' : offer?.slot === 'box' ? (openedHere ? '' : 'Added to Inventory. Open it from Profile.') : offer?.slot === 'world' ? 'Added to Inventory.' : 'Bought. Equip it in Profile.') :
+      setNote(result.status === 'bought' ? (offer?.slot === 'card' ? 'Added to Hell Coffin.' : offer?.slot === 'box' ? (openedHere ? '' : 'Added to Inventory. Open it from Profile.') : offer?.slot === 'world' ? 'Added to Inventory.' : 'Bought. Equip it in Profile.') :
         result.status === 'owned' ? 'This offer is no longer available.' :
         result.status === 'short' ? 'Not enough Gold.' :
         result.status === 'stale' ? (expectedFree ? 'Free opening no longer available. No Gold was charged.' : 'Stock changed. Check the new offers.') :
@@ -231,7 +231,7 @@ export function RingCounter({ onSale, onReroll, onBuyingChange, onEntryQuest, on
       onDismiss={() => undefined}
       actions={<Button variant="menuPrimary" className="col-span-2 justify-self-center" autoFocus onClick={continueFromAppleReward}>Continue</Button>}>
       <div className="shop-apple-quest-reward"><div inert><CardView cardId={appleReward.id}/></div>
-        <p>Added to your Album.</p>
+        <p>Added to your Hell Coffin.</p>
       </div>
     </ModalDialog>}
     {handInOpen && <ModalDialog title="An Offering" onDismiss={() => setHandInOpen(false)}

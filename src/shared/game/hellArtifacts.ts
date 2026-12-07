@@ -326,7 +326,7 @@ export function listRunArtifactIds(): readonly RunArtifactId[] {
   return [...new Set<RunArtifactId>([...HELL_ARTIFACTS, ...ALL_THEMED_GIFTS].map(gift => gift.id))];
 }
 
-/** Artifact definitions live outside permanent items and the Album. */
+/** Artifact definitions live outside permanent items and the Hell Coffin. */
 export function getRunArtifact(id: RunArtifactId, standalone = false): RunArtifact {
   const artifact = ALL_THEMED_GIFTS.find(entry => entry.id === id) ?? HELL_ARTIFACTS.find(entry => entry.id === id)!;
   return { ...(standalone && 'effect' in artifact ? standaloneGift(artifact) : artifact), kind: 'artifact', duration: 'run' };

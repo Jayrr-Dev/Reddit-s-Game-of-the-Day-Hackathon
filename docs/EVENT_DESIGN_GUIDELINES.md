@@ -42,7 +42,7 @@
 - **Typical rewards:** Event-only cards or summons, bigger heals, **Rare-or-better equipment**, **1 Realm Apple**, or **1 Hex Box**. A cursed choice can award up to **72 gold**; larger wager events can award **100–200 gold**.
 - **Boosts and blessings:** **50%** buff for the next fight; a short, powerful boost; a stat boost such as **+20% max HP**; **20–30%** for the rest of the run. Example blessing: start the next **3 fights** with **50 Guard** on turn one.
 - **Curses:** **Conquest** or **War**.
-- **Deck and item trades:** Destroy multiple cards for a new card; trade a card for a buff; send a card to the Album; replace cards of one type with another type; destroy half the deck; or replace the entire deck with random cards. Trade an item for gold or swap it for another item.
+- **Deck and item trades:** Destroy multiple cards for a new card; trade a card for a buff; send a card to the Hell Coffin; replace cards of one type with another type; destroy half the deck; or replace the entire deck with random cards. Trade an item for gold or swap it for another item.
 - **Run-ending bargains:** End the current run in exchange for double stash capacity or double gold on the next run.
 
 ## Legendary · 10%
@@ -53,7 +53,7 @@
 - **Equipment and World Items:** **Epic or Legendary equipment**; Realm Apples, Hex Boxes, or bundles such as **3 Tomes of Regret**, **3 Realm Apples**, or **2 Hex Boxes**.
 - **Curses:** Death or Famine can be the price of a choice. Make sure the Legendary pool also offers meaningful ways to obtain **Conquest Curses**.
 - **Boosts and drawbacks:** Full HP heal; **50–75%** next-fight buff; **+5** to a stat; powerful Imbues; **20–40%** rest-of-run boosts; or **20–50%** rest-of-run debuffs. Luck or gold gain can rise as high as **100%** after a progression condition. Run-changing blessings can include reviving at **50% HP** after dying.
-- **Deck and item trades:** Destroy multiple cards for new cards; send up to **3 cards** to the Album; replace the deck with random cards; destroy it and rebuild with random **Epic and Legendary** cards; or cut it down to **5 cards**. Trade multiple Epic or Legendary cards for Epic or Legendary equipment or gold, or swap an item for a random **Rare-or-better** item.
+- **Deck and item trades:** Destroy multiple cards for new cards; send up to **3 cards** to the Hell Coffin; replace the deck with random cards; destroy it and rebuild with random **Epic and Legendary** cards; or cut it down to **5 cards**. Trade multiple Epic or Legendary cards for Epic or Legendary equipment or gold, or swap an item for a random **Rare-or-better** item.
 
 ## Regional variety: four special entries per region
 

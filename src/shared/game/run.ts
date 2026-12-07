@@ -1968,7 +1968,7 @@ const isDamagingMovement = (card: CardId): boolean => {
   return definition.type === 'movement' && definition.effects.some(effect => effect.kind === 'damage' && effect.amount > 0);
 };
 const requiresMovementDamageDeck = (option: StoryCurioChoice) => storyCurioEffectStat(option.effect) === 'movementDamage';
-/** Mirror transformations never consume an Album-linked, Judgement, quest, or borrowed gift copy. */
+/** Mirror transformations never consume a Hell Coffin-linked, Judgement, quest, or borrowed gift copy. */
 const mirrorEligible = (state: RunState, card: CardId, index: number) =>
   curioCanDestroyCopy(state, card, index, 'eligible') && !getCard(card).judgement &&
   state.albumUtilitySlots?.[index] === undefined && !state.carriedCards?.includes(card);
@@ -2074,7 +2074,7 @@ export function storyCurioChoiceBlockReason(state: RunState, option: StoryCurioC
   if (option.ivenBottle && !isStoryCurioChoiceVisible(state, option)) return "You don't carry the bottle.";
   if (option.equipmentStake && !storyCurioEquipmentStakeChoices(state, option).length) return 'No gear to stake.';
   if (option.effect.kind === 'equipmentSalvage' && !canGrantCurioEquipmentSalvage(state, option.effect, !!option.equipmentStake)) return 'No gear it can use.';
-  if (option.effect.kind === 'albumTransfer' && storyCurioAlbumCandidates(state, option.effect.count).length < (option.effect.count ?? 1)) return 'Not enough cards for the Album.';
+  if (option.effect.kind === 'albumTransfer' && storyCurioAlbumCandidates(state, option.effect.count).length < (option.effect.count ?? 1)) return 'Not enough cards for the Hell Coffin.';
   if (option.pellaReceipt === 'consume' && state.pellaReceipt !== 'held') return "You need Pella's receipt.";
   if (option.effect.kind === 'holyRelicChoice' && HEAVEN_SERVICE_RELICS.some(relic => state.storyCurioRelics?.includes(relic))) return 'You already carry a holy relic.';
   const resolved = resolveStoryCurioEffect(option.effect, storyCurioEffectContext(state));
@@ -2205,7 +2205,7 @@ function prepareStoryCurioImbueTransfer(state: RunState, copies: readonly CurioD
   return { ...destruction, deckImbues };
 }
 
-/** Transfers are not destruction; existing Album-origin and bound copies stay protected. */
+/** Transfers are not destruction; existing Hell Coffin-origin and bound copies stay protected. */
 export function storyCurioAlbumCandidates(state: RunState, count = 1): CurioDeckCopy[] {
   if (!state.facedRegionBoss || state.deck.length - count < restStashDeckFloor(state)) return [];
   return state.deck.flatMap((card, index) => curioAlbumProtectedCopy(state, card, index) ? [] : [{ card, index }]);

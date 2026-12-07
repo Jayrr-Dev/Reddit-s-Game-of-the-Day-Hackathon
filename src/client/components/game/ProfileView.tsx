@@ -190,7 +190,7 @@ export function ProfileView({
       setItems(result.items);
       setGold(result.gold);
       setBoxReward(result.reward);
-      // Jewelry and cards land in the shop wallet; reload them quietly for the Equipment and Album tabs.
+      // Jewelry and cards land in the shop wallet; reload them quietly for the Equipment and Hell Coffin tabs.
       const profile = await apiClient.profile(data.accountId);
       setShopRings(profile.shopRings);
       setCarry(profile.carryCards ?? []);

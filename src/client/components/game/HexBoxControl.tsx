@@ -55,7 +55,7 @@ export function HexBoxControl({ runId, actions, deck, blocked, found, onSeal }: 
       <Glyph name="hexBox" className="size-8" />
       <span>Hex Box <strong>{count}</strong></span>
     </button>
-    {open && <ModalDialog title="Hex Box" header={<p>Seal one card. It leaves your deck now and reaches your Album when this run ends.</p>}
+    {open && <ModalDialog title="Hex Box" header={<p>Seal one card. It leaves your deck now and reaches your Hell Coffin when this run ends.</p>}
       onDismiss={close} isWide actions={<>
         <Button variant="menu" onClick={close} disabled={saving}>Cancel</Button>
         <Button variant="menuPrimary" onClick={() => void seal()} disabled={selected === undefined || saving}>Seal selected card</Button>
@@ -65,8 +65,8 @@ export function HexBoxControl({ runId, actions, deck, blocked, found, onSeal }: 
           const full = album.filter(card => card.cardId === cardId).length >= albumCopyLimit(cardId);
           const gift = blocked.includes(index);
           return <CardView key={index} cardId={cardId} size="offer" selected={selected === index}
-            onClick={() => setSelected(index)} isDisabled={saving || full || gift} disabledReason={gift ? 'Gift from Hell: this run only' : full ? 'Album already has two copies' : undefined}
-            label={(full ? 'Album is full for ' : 'Seal ') + getCard(cardId).name + ', deck card ' + (index + 1)} />;
+            onClick={() => setSelected(index)} isDisabled={saving || full || gift} disabledReason={gift ? 'Gift from Hell: this run only' : full ? 'Hell Coffin already has two copies' : undefined}
+            label={(full ? 'Hell Coffin is full for ' : 'Seal ') + getCard(cardId).name + ', deck card ' + (index + 1)} />;
         })}
       </div>
       {error && <p role="alert">{error}</p>}

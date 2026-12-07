@@ -355,7 +355,7 @@ void test('free Pandora rewards survive serialization without a ticket debit', (
   assert.deepEqual(kinds, new Set(['gold', 'card', 'run', 'jewelry', 'world']));
 });
 
-void test('a shop purchase and a distinct Pandora reward still add cards to a full-looking Album', () => {
+void test('a shop purchase and a distinct Pandora reward still add cards to a full-looking Hell Coffin', () => {
   const original = { ...readShopWallet(), carry: seededAdminCarryCards() };
   const shopKey = day + 'T12.0';
   const item = shopOffers(shopKey, true).find(offer => offer.slot === 'card');

@@ -1,5 +1,5 @@
 // --- ISOLATED DEVELOPER EVENT PROTOTYPES ---
-// Each demo owns only temporary React state. Never write to a Story run or Album here.
+// Each demo owns only temporary React state. Never write to a Story run or Hell Coffin here.
 import { EventActionCopy } from '../EncounterScene';
 import { useState, type ReactNode } from 'react';
 import { isActiveCard } from '../../../../shared/game/cardAvailability';
@@ -135,17 +135,17 @@ export function HellHoleDemo({ onClose }: DemoProps) {
     setTransferred(null);
   };
   return <CardDemoFrame onClose={onClose} title="Hell Hole" art={eventIllustration('hell-hole') ?? hell}
-    detail="Five random cards from this deck. Send one straight to your Album and lose it from the run.">
-    <p>Sample run deck: <strong>{deck.length} cards</strong> · Sample Album: <strong>{transferred ? '1 card' : 'empty'}</strong></p>
+    detail="Five random cards from this deck. Send one straight to your Hell Coffin and lose it from the run.">
+    <p>Sample run deck: <strong>{deck.length} cards</strong> · Sample Hell Coffin: <strong>{transferred ? '1 card' : 'empty'}</strong></p>
     {transferred
       ? <div className="event-prototype-result" role="status">
-        <p><strong>{getCard(transferred).name}</strong> moved from your sample deck to your sample Album.</p>
+        <p><strong>{getCard(transferred).name}</strong> moved from your sample deck to your sample Hell Coffin.</p>
         <div className="event-prototype-choices"><CardView cardId={transferred} size="offer" isPreview /></div>
       </div>
       : <CardChoices cards={offered} active={selected} onSelect={setSelected} />}
     <div className="event-prototype-actions demo-table-actions">
       <button type="button" onClick={reset}>{transferred ? 'Reset demo' : 'Deal five again'}</button>
-      {!transferred && <button type="button" onClick={transfer} disabled={!selected}><EventActionCopy title="Send to Album" detail="Slip it between the waiting pages."/></button>}
+      {!transferred && <button type="button" onClick={transfer} disabled={!selected}><EventActionCopy title="Send to Hell Coffin" detail="Slip it between the waiting pages."/></button>}
     </div>
   </CardDemoFrame>;
 }

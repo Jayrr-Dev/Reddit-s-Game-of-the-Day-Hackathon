@@ -349,7 +349,7 @@ export function localPreview(): Plugin {
     const items = spendItem(profile.items ?? {}, HEX_BOX);
     const reserved = reserveHexCard(wallet, receipt, card);
     if (finishedRuns.has(log.runId) || previous || !items || !reserved)
-      return c.json({ status: 'error', message: 'No Hex Box available, or the Album already has two copies of that card.' }, 400);
+      return c.json({ status: 'error', message: 'No Hex Box available, or the Hell Coffin already has two copies of that card.' }, 400);
     hexBoxApprovals.set(log.runId, approval);
     profile = { ...profile, items };
     wallet = reserved;
@@ -415,7 +415,7 @@ export function localPreview(): Plugin {
   api.post('/run/recovery', async c => {
     const selection = bossRecoveryRequest(await c.req.json().catch(() => null));
     if (!selection || (restoredRecoveryReceipts.has(selection.runId) && !localhostRequest(c)))
-      return c.json({ status: 'error', message: 'Invalid Album selection.' }, 400);
+      return c.json({ status: 'error', message: 'Invalid Hell Coffin selection.' }, 400);
     const result = selectBossRecovery(wallet, selection.runId, selection.cardId);
     if (!result) return c.json({ status: 'error', message: 'That card is no longer available to recover.' }, 409);
     wallet = result.next ?? wallet;

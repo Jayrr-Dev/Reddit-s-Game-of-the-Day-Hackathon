@@ -169,7 +169,7 @@ export function MysteryReveal({ reward, onClose, preview = false }: { reward: Re
           </> : reward.kind === 'card' ? <>
             <div className="shop-reward-card" aria-hidden="true" inert><CardView cardId={reward.cardId} /></div>
             <strong>{getCard(reward.cardId).name}</strong>
-            <span>{shopCardRarity(reward.cardId)} Card{!preview && ' · Added to Album'}</span>
+            <span>{shopCardRarity(reward.cardId)} Card{!preview && ' · Added to Hell Coffin'}</span>
           </> : reward.kind === 'world' ? <>
             <RevealInspect name={getItem(reward.item).name} details={<p className="shop-reward-item-text">{getItem(reward.item).description}</p>}>
               <WorldItemArt item={getItem(reward.item)} className="size-full" />
