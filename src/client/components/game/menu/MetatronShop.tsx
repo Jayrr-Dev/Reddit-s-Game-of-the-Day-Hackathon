@@ -287,7 +287,7 @@ export const MetatronShop = ({ onClose }: { onClose: () => void }) => {
     <MenuBackButton onClick={onClose} disabled={buying} />
     <ShopHeading name="Metatron the Fallen Angel" />
 
-    <RingCounter onSale={greetPurchase} onReroll={greetReroll} onBuyingChange={setBuying} onEntryQuest={setEntryQuest} onQuestComplete={thankForQuest} onQuestTest={previewQuest} onQuestOffered={startQuestOffer} />
+    <RingCounter onSale={greetPurchase} onReroll={greetReroll} onBuyingChange={setBuying} onEntryQuest={setEntryQuest} onQuestComplete={thankForQuest} onQuestOffered={startQuestOffer} />
   </section>
   );
 };
