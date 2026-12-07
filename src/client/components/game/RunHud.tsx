@@ -1,4 +1,4 @@
-import { locationDisplayName } from '../../lib/locationDisplayName';
+import { areaPhaseLocationOf, locationDisplayName } from '../../lib/locationDisplayName';
 // ===================================================================
 // RUN HUD
 // The strip along the top during a run: where you are in the kingdom,
@@ -23,7 +23,7 @@ export const RunHud = ({ run, vitals, onOpenCharacter, onOpenProfile, onReturnFr
 }) => {
   const stepInRegion = ((run.stop - 1) % STOPS_PER_REGION) + 1;
   const { hp, maxHp } = vitals ?? runVitals(run);
-  const locationName = locationDisplayName(location ?? (onReturnFromEndless ? 'Daily Run' : run.phase.kind === 'area-camp' ? run.area?.site.name ?? regionOfRun(run) : regionOfRun(run)));
+  const locationName = locationDisplayName(location ?? (onReturnFromEndless ? 'Daily Run' : areaPhaseLocationOf(run.phase.kind, run.area) ?? regionOfRun(run)));
   // Home, World map and Region map are shortcuts; they hide when the bar runs out of room.
   const hudRef = useCrowdedFlag<HTMLElement>('.run-hud-location, .run-hud-location-name', locationName);
   return (
