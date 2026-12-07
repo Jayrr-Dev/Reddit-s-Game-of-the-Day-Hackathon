@@ -63,13 +63,14 @@ import { ProgressiveImg } from '../ui/ProgressiveImage';
 import { ScenarioPowerBadge, UnitPowerBadge } from './UnitPowerBadge';
 import { campaignPreviewsOf, type UnitCampaignPreview } from '../../../shared/game/campaignUnitPreview';
 import { campaignRegionBackdropName } from '../../../shared/game/routeLocation';
-import { groupTrainingUnitsByRegion, trainingUnitLabels, trainingUnitRegion } from '../../../shared/game/trainingUnitCatalog';
+import { featuredTrainingUnitIds, groupTrainingUnitsByRegion, trainingUnitLabels, trainingUnitRegion } from '../../../shared/game/trainingUnitCatalog';
 import { groupTrainingScenariosByRegion } from '../../../shared/game/trainingScenarioCatalog';
 import { useIsAdmin } from '../../lib/adminRole';
 import { decksetKeywordsOf } from '../../../shared/game/decksetKeywords';
 import { FEATURES } from '../../../shared/game/features';
 import { DecksetPowerSummary } from './combat/DecksetPowerGraph';
 import { LockedPreview } from '../ui/LockedPreview';
+import './trainingRosterFilter.css';
 
 // --- TYPES ---
 type PickerTab = 'scenarios' | 'units' | 'decks' | 'map';
@@ -93,9 +94,12 @@ const TAB_LABELS: Record<PickerTab, string> = {
 /** Preset fights in campaign order, with mixed practice fights at the end. */
 const SCENARIO_GROUPS: readonly PickerSection[] = groupTrainingScenariosByRegion(SANDBOX_SCENARIOS);
 /** Every unit as a one-on-one scenario, in campaign region order. */
-const UNIT_GROUPS: readonly PickerSection[] = groupTrainingUnitsByRegion(ALL_HERO_IDS).map(group => ({
-  id: group.id, label: group.label, scenarios: group.heroIds.map(soloUnitScenario),
-}));
+const unitGroups = (heroIds: readonly HeroId[]): readonly PickerSection[] =>
+  groupTrainingUnitsByRegion(heroIds).map(group => ({
+    id: group.id, label: group.label, scenarios: group.heroIds.map(soloUnitScenario),
+  }));
+const UNIT_GROUPS = unitGroups(ALL_HERO_IDS);
+const FEATURED_UNIT_GROUPS = unitGroups(featuredTrainingUnitIds(ALL_HERO_IDS));
 
 /** Compact labels keep race and combat style separate from rank and power. */
 const UnitIdentity = ({ heroId }: { heroId: HeroId }) => {
@@ -408,8 +412,10 @@ const ScenarioSections = ({
   onPick,
   onInfo,
   themePreview,
+  featuredPractice = false,
 }: {
   groups: readonly PickerSection[];
+  featuredPractice?: boolean;
   /** Lineups with a unit not killed yet show blurred under a padlock. */
   access: UnlockAccess;
   terrainIndex: number;
@@ -425,7 +431,7 @@ const ScenarioSections = ({
       {group.scenarios.map((scenario) => (
         <LockedPreview
           key={scenario.id}
-          isLocked={!isLineupUnlocked(access, scenario.heroIds)}
+          isLocked={!featuredPractice && !isLineupUnlocked(access, scenario.heroIds)}
           hint={onInfo ? UNLOCK_HINTS.unit : UNLOCK_HINTS.scenario}
         >
           <div className="training-custom-tile">
@@ -693,6 +699,7 @@ export const ScenarioPicker = ({
   themePreview: ThemePreviewControls;
 }) => {
   const [tab, setTab] = useState<PickerTab>('scenarios');
+  const [featuredUnits, setFeaturedUnits] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [viewedDeck, setViewedDeck] = useState<ViewedDeck | null>(null);
   // The scenario waiting on the fight-or-not answer, if any.
@@ -753,9 +760,18 @@ export const ScenarioPicker = ({
         aria-label={TAB_LABELS[tab]}
         inert={viewedDeck !== null}
       >
+        {tab === 'units' && (
+          <div className="training-roster-filter" role="group" aria-label="Filter training units">
+            <Button variant={featuredUnits ? 'menu' : 'menuPrimary'} aria-pressed={!featuredUnits}
+              onClick={() => setFeaturedUnits(false)}>All Units</Button>
+            <Button variant={featuredUnits ? 'menuPrimary' : 'menu'} aria-pressed={featuredUnits}
+              onClick={() => setFeaturedUnits(true)}>New Officers &amp; Elites</Button>
+          </div>
+        )}
         {tab === 'scenarios' || tab === 'units' ? (
           <ScenarioSections
-            groups={tab === 'units' ? UNIT_GROUPS : SCENARIO_GROUPS}
+            groups={tab === 'units' ? (featuredUnits ? FEATURED_UNIT_GROUPS : UNIT_GROUPS) : SCENARIO_GROUPS}
+            featuredPractice={tab === 'units' && featuredUnits}
             access={access}
             terrainIndex={terrainIndex}
             onPick={(scenario) => askToFight(scenario, false)}

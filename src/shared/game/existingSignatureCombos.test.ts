@@ -163,10 +163,13 @@ void test('Reworked Ranger Hone adds damage to every Range hit of Marked Volley'
   assert.equal(plain.player.hp - honed.player.hp, 8);
 });
 
-void test('Reworked Ranger has Swift: two moves a turn; older runs keep one', () => {
+void test('Ranger acts once in new games and only legacy replays keep Swift', () => {
   const reworked = rangerFight(['lysa'], ['back']);
-  assert.ok(passivesOf(lysaOf(reworked)).includes('swift'));
-  assert.equal(actionsOf(lysaOf(reworked)), 2);
+  assert.ok(!passivesOf(lysaOf(reworked)).includes('swift'));
+  const legacySwift = { ...lysaOf(reworked), legacyRangerSwift: true as const };
+  assert.ok(passivesOf(legacySwift).includes('swift'));
+  assert.equal(actionsOf(legacySwift), 2);
+  assert.equal(actionsOf(lysaOf(reworked)), 1);
   const legacy = fight(['lysa'], ['back']);
   assert.ok(!passivesOf(lysaOf(legacy)).includes('swift'));
   assert.equal(actionsOf(lysaOf(legacy)), 1);

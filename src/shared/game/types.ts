@@ -858,8 +858,10 @@ export type HeroUnit = Combatant & {
   /** Replay only: older signed Ballistas still pull on Winch Back. */
   legacySiegePull?: true;
   approvedSignatureCombos?: true;
-  /** Conquest v126+: Snare Hones the Ranger itself, and the Ranger has Swift. */
+  /** Conquest v126+: Snare Hones the Ranger itself. */
   rangerRework?: true;
+  /** Preserve Swift only for previously issued Story rules. */
+  legacyRangerSwift?: true;
   signatureCombo?: { readyTurn: number; lane: number; spent?: true };
   bloodHunt?: true;
   boltReloadPending?: true;

@@ -6,6 +6,7 @@
 // move each enemy turn (Sam, 2026-12-07). Older runs keep the old kit.
 // ===================================================================
 export const RANGER_REWORK_CONQUEST_VERSION = 126;
+export const RANGER_SINGLE_ACTION_CONQUEST_VERSION = 132;
 
 /** Hone from the Ranger's opening Snare: matches the old mark's +2 per Range hit. */
 export const RANGER_OPENING_HONE = 2;
