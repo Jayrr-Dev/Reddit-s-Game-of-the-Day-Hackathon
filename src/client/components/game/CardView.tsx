@@ -2,6 +2,7 @@ import { createCombatant } from '../../../shared/game/combatant';
 import { isCardDisabled } from '../../../shared/game/cardAvailability';
 import { CardDisabledIcon } from './CardDisabledIcon';
 import { placeEffectOf } from '../../../shared/game/fieldObjects';
+import { placeholderFor } from '../../lib/imagePlaceholders';
 import { utilityItemArtOf } from '../../content/utilityItemArt';
 // ===================================================================
 // CARD VIEW
@@ -467,6 +468,7 @@ const ArtWindow = ({
   glowVar,
   look,
   picture,
+  previewPicture,
   blueArt = false,
   appleFraming,
   showGlyph = true,
@@ -476,6 +478,7 @@ const ArtWindow = ({
   glowVar: string;
   look: SizeLook;
   picture?: string | undefined;
+  previewPicture?: string | undefined;
   blueArt?: boolean;
   appleFraming?: 'golden' | 'enchanted' | undefined;
   showGlyph?: boolean;
@@ -484,11 +487,13 @@ const ArtWindow = ({
   <span
     className={`card-window grid ${look.art} w-full shrink-0 place-items-center rounded-t-full bg-surface-sunken`}
     data-card-illustrated={picture ? '' : undefined}
+    data-card-art-preview={previewPicture ? '' : undefined}
     data-art-tone={blueArt ? 'blue' : undefined}
     data-art-framing={appleFraming}
     style={{
       backgroundImage: `radial-gradient(circle at 50% 70%, color-mix(in srgb, ${glowVar} 55%, transparent), transparent 70%)`,
       ...(picture && { '--card-picture': `url("${picture}")` }),
+      ...(previewPicture && { '--card-picture-preview': `url("${previewPicture}")` }),
     } as CSSProperties}
   >
     {icon ?? ((!picture || showGlyph) && <Glyph
@@ -532,14 +537,23 @@ const ILLUSTRATIONS = import.meta.glob<string>('../../assets/table/illustrations
   eager: true, query: '?url', import: 'default',
 });
 
-/** Keep Basic starter art; unfinished cards fall back to their current art. */
+// The newest class starters have approved individual art; leave older Basic cards alone.
+const ILLUSTRATED_BASIC_CARDS = new Set<CardId>(['arcaneBurst', 'chargingBash', 'boltShot']);
+const COMPACT_PREVIEW_ILLUSTRATIONS = new Set<CardId>([
+  ...ILLUSTRATED_BASIC_CARDS, 'recoilCut', 'feintAndSlip', 'rimeRam', 'rimeFamiliar',
+  'wintersGrasp', 'avalancheBell', 'fallenDown', 'repellingShot', 'arrowRain', 'curaga',
+  'protectionBarrier',
+]);
+
+/** Unfinished cards fall back to their current art, including older Basic starters. */
 const illustrationOf = (id: CardId): string | undefined => {
   if (id === 'goldenApple') return goldenAppleArt;
-  if (getCard(id).rarity === 'basic') return undefined;
+  if (getCard(id).rarity === 'basic' && !ILLUSTRATED_BASIC_CARDS.has(id)) return undefined;
   const stem = id === 'bloodTithe' ? 'cursed-doll' : id === 'winterTithe' ? 'panic'
     : id.replace(/[A-Z]/g, (char) => '-' + char.toLowerCase());
   const replacement = id === 'tyrantsStance' ? 'tyrants-draught' : id === 'sinWrathEpic' ? 'old-wrath-red-verdict'
-    : id === 'sinWrathLegendary' ? 'old-wrath-ruin-unbound' : undefined;
+    : id === 'sinWrathLegendary' ? 'old-wrath-ruin-unbound'
+    : id === 'protectionBarrier' ? 'protection-barrier-v2' : undefined;
   const picture = (key: string) => ILLUSTRATIONS['../../assets/table/illustrations/card-illustration-' + key + '.webp'];
   return (replacement ? picture(replacement) : undefined) ?? picture(stem);
 };
@@ -565,11 +579,15 @@ export const CardArtwork = ({ cardId, size = 'offer', showGlyph = true, deckset 
   const illustration = illustrationOf(cardId);
   const itemArt = utilityItemArtOf(cardId);
   const customArt = APPROVED_ITEM_ILLUSTRATIONS.has(cardId) ? illustration ?? itemArt : itemArt ?? illustration;
+  const picture = customArt ?? decksetPictureOf(cardId) ?? CARD_PICTURES[cardId] ?? TYPE_PICTURES[card.type];
+  const previewPicture = picture && illustration === picture && COMPACT_PREVIEW_ILLUSTRATIONS.has(cardId)
+    ? placeholderFor(picture)?.src : undefined;
   return <ArtWindow
     glyph={(card.edge && EDGE_ART[card.edge]) ?? look.glyph}
     glowVar={look.glowVar}
     look={SIZE_LOOK[size]}
-    picture={customArt ?? decksetPictureOf(cardId) ?? CARD_PICTURES[cardId] ?? TYPE_PICTURES[card.type]}
+    picture={picture}
+    previewPicture={previewPicture}
     blueArt={cardId === 'foldingGuard'}
     appleFraming={cardId === 'goldenApple' ? 'golden' : cardId === 'enchantedGoldenApple' ? 'enchanted' : undefined}
     showGlyph={showGlyph}
