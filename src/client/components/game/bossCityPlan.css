@@ -1,6 +1,8 @@
 /* --- BOSS CITY PLAN --- */
 /* Tall, scrolling board for v120 City Boss and Region Boss cities. */
-.local-area-chart[data-tall] { overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+/* Scrolls by wheel and touch with no visible scrollbar (Sam, 2026-12-07). */
+.local-area-chart[data-tall] { overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.local-area-chart[data-tall]::-webkit-scrollbar { display: none; }
 .local-area-tall-board { position: relative; width: 100%; }
 
 /* --- GROUND: grass outside the walls, then the city wall with its gate --- */
