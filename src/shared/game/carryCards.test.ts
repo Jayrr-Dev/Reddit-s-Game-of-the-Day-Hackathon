@@ -1,7 +1,7 @@
 import test from 'node:test';
 import { canHoldCopies } from './jewelryCopies.ts';
 import assert from 'node:assert/strict';
-import { IMBUE_PRICE, availableCarryCards, changeAlbum, grantAdminAlbumCards, isCarryCardId, isCarrySelection, isTestCarryCardId, seededAdminCarryCards, shopStockKey } from './carryCards.ts';
+import { IMBUE_PRICE, metatronPrice, availableCarryCards, changeAlbum, grantAdminAlbumCards, isCarryCardId, isCarrySelection, isTestCarryCardId, seededAdminCarryCards, shopStockKey } from './carryCards.ts';
 import { itemAtVictory } from './gold.ts';
 import { PANDORA_DUPLICATE_GOLD } from './pandora.ts';
 import { replayForScoreAndUnlocks } from './replayForScore.ts';
@@ -150,11 +150,11 @@ void test('new markets reroll hourly and after a boss without admitting Imbues t
     const offer = shopOffers(stock, true).find(item => item.slot === 'card');
     if (!offer || offer.slot !== 'card') continue;
     kinds.add(getCard(offer.cardId).type);
-    assert.equal(cardShopPrice(offer.rarity, IMBUE_PRICE, offer.cardId), offer.price);
-    const buy = quoteShopPurchase(500, readShopWallet(), offer, stock, 'entropy');
+    assert.equal(metatronPrice(cardShopPrice(offer.rarity, IMBUE_PRICE, offer.cardId)), offer.price);
+    const buy = quoteShopPurchase(1000, readShopWallet(), offer, stock, 'entropy');
     if (buy.status !== 'buy') throw new Error('Expected shop card');
     const bought = readShopWallet(JSON.stringify(buy.next));
-    assert.equal(shopGoldBalance(500, bought), 500 - offer.price);
+    assert.equal(shopGoldBalance(1000, bought), 1000 - offer.price);
     assert.deepEqual(openedShopBoxes(stock, bought), []);
     assert.equal(selectCarryCards(bought, ['shop:' + stock])?.[0], offer.cardId);
   }
