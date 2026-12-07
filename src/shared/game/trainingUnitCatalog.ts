@@ -34,7 +34,13 @@ export function trainingUnitLabels(id: HeroId) {
 
 /** Home roster wins; encounter-only units use their primary campaign appearance. */
 export function trainingUnitRegion(id: HeroId): number | undefined {
-  return ROSTER_REGIONS.get(id) ?? campaignPreviewsOf(id)[0]?.region;
+  const previews = campaignPreviewsOf(id);
+  // Mori is listed with the city he guards, while his capital fight stays selectable.
+  if (id === 'lightLordMori') {
+    const city = previews.find(entry => entry.kind === 'city' && CAMPAIGN_REGION_NAMES[entry.region] === 'Astral Highlands');
+    if (city) return city.region;
+  }
+  return ROSTER_REGIONS.get(id) ?? previews[0]?.region;
 }
 
 /** Put each catalog unit in one region, or in Other encounters if it has no current placement. */

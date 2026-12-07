@@ -18,6 +18,15 @@ void test('regional training lists contain every unit once, in campaign order', 
   assert.equal(trainingUnitRegion('ballista'), undefined);
 });
 
+void test('Mori is selectable alongside Yulael in the Astral Highlands Units list', () => {
+  const groups = groupTrainingUnitsByRegion(ALL_HERO_IDS);
+  const astral = groups.find(group => group.label === 'Astral Highlands');
+  assert.ok(astral?.heroIds.includes('angelknightYulael'));
+  assert.ok(astral?.heroIds.includes('lightLordMori'));
+  assert.equal(groups.flatMap(group => group.heroIds).filter(id => id === 'lightLordMori').length, 1);
+  assert.deepEqual(soloUnitScenario('lightLordMori').heroIds, ['lightLordMori']);
+});
+
 void test('unit card labels distinguish race from combat style', () => {
   assert.deepEqual(trainingUnitLabels('elfBladedancer'), { race: 'Elf', style: 'Rogue' });
   assert.deepEqual(trainingUnitLabels('dwarfMusketeer'), { race: 'Dwarf', style: 'Sniper' });
