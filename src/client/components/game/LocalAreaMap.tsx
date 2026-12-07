@@ -681,7 +681,7 @@ export function LocalAreaMap({ site, battles, heading = locationDisplayName(site
           <header className="local-area-stop-heading">
             <strong>{detailHidden ? UNKNOWN_STOP_LABEL : detailNode.label}</strong>
             {detailIsFight && !detailHidden
-              ? <small className="local-area-difficulty" aria-label={'Difficulty: ' + detailDifficulty}>{detailDifficulty}</small>
+              ? <small className="local-area-difficulty" data-difficulty={detailDifficulty.toLowerCase().replaceAll(' ', '-')} aria-label={'Difficulty: ' + detailDifficulty}>{detailDifficulty}</small>
               : <small>{status(detailNode)}</small>}
           </header>
           {status(detailNode) === 'Other route' ? <p>You entered through the other route. This path is closed for this visit.</p>
