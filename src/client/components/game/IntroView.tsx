@@ -12,6 +12,7 @@
 // ===================================================================
 
 import { FullScreenButton } from './FullScreenButton';
+import { expandForPlay } from '../../lib/expandOnPlay';
 import { lazy, Suspense, useEffect, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { getVolume, playDoorFor, subscribeVolume } from '../../lib/gameAudio';
 import { TITLE_AMBIENCE, useMapAudio } from '../../lib/mapAudio';
@@ -268,10 +269,10 @@ export const IntroView = ({
         {/* MENU */}
         <nav ref={menuRef} className="flex w-full max-w-60 flex-col items-center gap-2">
           {note && <p className="text-center text-[10px] leading-tight text-ink-muted">{note}</p>}
-          <Button variant="menuPrimary" onClick={onStart} disabled={isStarting || !conquestEnabled} data-own-sound={!canResume ? true : undefined}>
+          <Button variant="menuPrimary" onClick={event => { if (!expandForPlay(event, 'story')) onStart(); }} disabled={isStarting || !conquestEnabled} data-own-sound={!canResume ? true : undefined}>
             {!conquestEnabled ? 'Story Mode · Locked' : canResume ? 'Resume Story Mode' : 'Story Mode'}
           </Button>
-          {onEndless && <Button variant="menuPrimary" onClick={onEndless}>Daily Run</Button>}
+          {onEndless && <Button variant="menuPrimary" onClick={event => { if (!expandForPlay(event, 'daily')) onEndless(); }}>Daily Run</Button>}
           <div className="grid w-full grid-cols-2 gap-2">
             <Button variant="menu" onClick={() => setSheet('profile')}>Profile</Button>
             <Button variant="menu" className="home-shop-button" data-own-sound aria-label={freePandora ? "Shop, free Pandora's Box" : undefined}

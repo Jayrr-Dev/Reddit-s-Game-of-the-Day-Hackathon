@@ -19,6 +19,7 @@ You are writing a Devvit web application that will be executed on Reddit.com.
   - To add an entrypoint, create a HTML file and add to the mapping inside of `devvit.json`
   - Entrypoints:
     - `game.html`: The only entry point. The whole game plays inline in the post (the `tall` height, 512 px), because few players open the expanded view. Every screen must fit 512 px tall and 288 to 880 px wide, with taps only (no drag or swipe, so the feed still scrolls).
+    - `_direct_launch` (also `game.html`): Reddit opens it in expanded mode when the post is started from Daily Games, Featured or Category surfaces. On phones, the first Story Mode / Daily Run tap in the feed also opens expanded mode (`lib/expandOnPlay.ts`); Devvit forbids expanding without a tap.
   - `components/ui/`: Atoms (Button, Screen, StatTile). Style only through the design tokens in `index.css`.
   - `hooks/`: Data hooks. `lib/apiClient.ts` is the only place that calls `fetch`.
 - `/src/shared`: **Shared Code**. Constants, API types, and pure functions (with `*.test.ts` next to them). Relative imports inside `src/shared` use the `.ts` extension so `node --test` can run them.

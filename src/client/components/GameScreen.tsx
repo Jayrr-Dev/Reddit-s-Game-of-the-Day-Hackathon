@@ -31,6 +31,7 @@ import { IsAdmin } from '../lib/adminRole';
 import { isPlayerViewEnabled, setPlayerViewEnabled } from '../lib/playerView';
 import { journeys } from '../lib/journeys';
 import { MapExpansionScope, mapExpansionScope, readMapHandoff } from '../lib/mapExpansion';
+import { takePlayIntent } from '../lib/expandOnPlay';
 import { canFindMindStone, canRememberWithIronRing } from '../../shared/game/mindStone';
 import { goldRewardFor } from '../../shared/game/gold';
 import { localRunGoldSeed, optionsFor, sinCurioGold } from '../../shared/game/run';
@@ -106,7 +107,8 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
   const [choosing, setChoosing] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
   const [isPracticing, setIsPracticing] = useState(false);
-  const [endlessOpen, setEndlessOpen] = useState(false);
+  const [playIntent] = useState(takePlayIntent);
+  const [endlessOpen, setEndlessOpen] = useState(playIntent === 'daily');
   const [openDevOnReturn, setOpenDevOnReturn] = useState(false);
   const [viewedDefeat, setViewedDefeat] = useState(false);
   const [mindStoneEntry, setMindStoneEntry] = useState<string>();
@@ -196,6 +198,15 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
       setIsStarting(false);
     }
   };
+
+  // --- RESUME A PHONE PLAY TAP ---
+  // The feed's Play tap reopened this page in full screen; Story Mode continues here
+  // (Daily Run already opened through endlessOpen's initial state).
+  useEffect(() => {
+    if (playIntent === 'story') void handleStart();
+    // Runs once on mount: the intent is a one-shot from the tap that opened this page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   if (endlessOpen) return <Suspense fallback={<Screen>Loading Daily Run…</Screen>}><EndlessView key={data.dailyKey} data={data} onStreak={setStreak}
     rings={run.character.ringProgress} onBack={() => { setEndlessOpen(false); void refresh(); }} /></Suspense>;
