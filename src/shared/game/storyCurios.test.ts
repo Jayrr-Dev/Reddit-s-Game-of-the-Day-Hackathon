@@ -155,7 +155,7 @@ void test('Bramble Familiar has three card uses and heals Wraith once per actual
   const card = getCard('brambleFamiliar');
   assert.equal(card.uses, 3);
   assert.equal(card.cost, 3);
-  assert.deepEqual(describeCard('brambleFamiliar'), ['Summon 1', 'Consume 3/3']);
+  assert.deepEqual(describeCard('brambleFamiliar'), ['Summon 1', 'Trigger 6', 'Consume 3/3']);
   assert.match(describeCardSummon(card)!.description, /Trigger 6[\s\S]*Damage 8[\s\S]*Heals allies for 10% max HP per hit/);
   const initial = startCombat({ hp: 60, maxHp: 100, deck: ['brambleFamiliar'], heroIds: ['squire'], might: 1, seed: 4 });
   const tile = FIELD_SLOTS.find(entry => entry.row === 'front' && entry.col === 0)!;

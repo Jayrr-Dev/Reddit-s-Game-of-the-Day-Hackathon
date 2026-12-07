@@ -1723,6 +1723,13 @@ export const describeCard = (
   return fatigue ? [...lines, `Fatigue ${fatigue}`] : lines;
 };
 
+/** These three allies use HP instead of a Trigger count. */
+const summonUsesHpOnly = (object: FieldObject['kind']): boolean =>
+  object === 'kilnWitness' || object === 'sedgeSaint' || object === 'shadeclutch';
+
+const summonTriggerRow = (object: FieldObject['kind'], attacker?: Combatant): string[] =>
+  summonUsesHpOnly(object) ? [] : [`${TRIGGER_INFO.label} ${summonStartingTrigger(object, attacker)}`];
+
 /** Live stats behind the compact Summon N keyword. Traps have their own rules. */
 export const describeCardSummon = (cardDef: CardDef, attacker?: Combatant): StatusInfo | undefined => {
   const summon = placeEffectOf(cardDef);
@@ -1731,12 +1738,10 @@ export const describeCardSummon = (cardDef: CardDef, attacker?: Combatant): Stat
   const item = FIELD_OBJECTS[object];
   if ('onEntry' in item) return;
   const hp = frostSummonMaxHp(object, attacker)
-    ?? (object === 'kilnWitness' || object === 'sedgeSaint' || object === 'shadeclutch' ? item.triggerHits : undefined);
+    ?? (summonUsesHpOnly(object) ? item.triggerHits : undefined);
   const stats: string[] = [];
   if (hp !== undefined) stats.push(`HP ${hp}`);
-  if (hp === undefined || (object !== 'kilnWitness' && object !== 'sedgeSaint' && object !== 'shadeclutch')) {
-    stats.push(`Trigger ${summonStartingTrigger(object, attacker)}`);
-  }
+  stats.push(...summonTriggerRow(object, attacker));
   const damage = fieldObjectDamage(object, attacker);
   const frost = fieldFrostOnHit(object, attacker);
   const bomb = placedBombOf(object);
@@ -1784,7 +1789,7 @@ const describeCardFace = (
       'pin' in item.onEntry ? 'Pin ' + item.onEntry.pin : 'Damage ' + item.onEntry.damage + ('burn' in item.onEntry ? ' · Burn ' + item.onEntry.burn : ''), ...additional.map(rule => `& ${rule}`), ...uses,
     ];
     const wait = cardDef.waitTurns ? ['Wait ' + cardDef.waitTurns] : [];
-    return [`${SUMMON_INFO.label} ${placement.count}`, ...additional.map(rule => `& ${rule}`), ...wait, ...uses];
+    return [`${SUMMON_INFO.label} ${placement.count}`, ...summonTriggerRow(placement.object, attacker), ...additional.map(rule => `& ${rule}`), ...wait, ...uses];
   }
   const lines = describeCardRules(cardId, attacker, target, imbues, liveX);
   const aim = imbues.find(({ gift }) => gift.kind === 'keyword' && (gift.keyword === 'randomAim' || gift.keyword === 'allEnemyAim'));
