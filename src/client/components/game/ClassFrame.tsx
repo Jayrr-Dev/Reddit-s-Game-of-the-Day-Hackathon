@@ -3,9 +3,9 @@ import { Glyph, type GlyphName } from '../ui/Glyph';
 import { FantasyOrnament } from '../ui/FantasyOrnament';
 
 const CLASS_PLAYSTYLE: Record<StarterName, { glyph: GlyphName; line: string }> = {
-  Warrior: { glyph: 'battleAxe', line: 'Get close, strike hard, and hold the line.' },
-  Mage: { glyph: 'swirl', line: 'Cast elemental spells and keep your options open.' },
-  Hexer: { glyph: 'skull', line: 'Lay curses and make the enemy’s next move hurt.' },
+  Warrior: { glyph: 'battleAxe', line: 'Charge and close the gap. Strike hard, knock back enemies and reset your attacks.' },
+  Mage: { glyph: 'swirl', line: 'Channel powerful spells that rain meteors, lasers and fire on the board.' },
+  Hexer: { glyph: 'skull', line: 'Lay curses, control your enemies and shoot lightning from your fingertips.' },
   Archer: { glyph: 'bow', line: 'Strike from range and reposition before they close in.' },
 };
 
