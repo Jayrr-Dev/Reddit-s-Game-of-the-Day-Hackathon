@@ -135,14 +135,19 @@
   }
 }
 
-/* CLASS PICKER ROW: when the frame is wide enough, the title shares the row with the back button and draft tools,
+/* CLASS PICKER ROW: when the frame is wide enough, the title sits on the back button and draft tools row, vertically centered on it,
    so the class cards and the Choose button fit above the fold of an inline post. */
-@container draft (min-width: 560px) {
-  .endless-draft-shell > .endless-draft[data-stage="class"] { padding-top: calc(var(--oak-frame-width) + 12px); gap: 10px; justify-content: flex-start; }
+@container draft (min-width: 440px) {
+  .endless-draft-shell > .endless-draft[data-stage="class"] { padding-top: calc(var(--oak-frame-width) + 4px); gap: 10px; justify-content: flex-start; }
   .endless-draft[data-stage="class"] > header { display: grid; justify-items: center; gap: 8px; }
-  .endless-draft[data-stage="class"] > header h1 { line-height: 40px; }
+  .endless-draft[data-stage="class"] > header h1 { line-height: 36px; }
   /* Spare height centers the cards and button below the title row instead of leaving a gap underneath. */
   .endless-draft[data-stage="class"] > .endless-packs { margin-block-start: auto; }
   .endless-draft[data-stage="class"] > .draft-primary { margin-block-end: auto; }
   .endless-draft[data-stage="class"] > header .training-tabs { margin-top: 0; }
+}
+/* NARROW POSTS: center the title in the gap between the back button and the draft tools so it never runs under them. */
+@container draft (min-width: 440px) and (max-width: 640px) {
+  .endless-draft[data-stage="class"] > header { width: 100%; }
+  .endless-draft[data-stage="class"] > header h1 { padding-inline: 52px 156px; font-size: clamp(17px, 4cqw, 20px); white-space: nowrap; }
 }
