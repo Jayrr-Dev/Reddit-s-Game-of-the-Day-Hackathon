@@ -387,7 +387,7 @@ export type BaseCardEffect =
   | { kind: 'brace'; amount: number }
   | { kind: 'wrath'; amount: number }
   /** Removes 1 random affliction from the villain (see STATUS_IS_AFFLICTION). */
-  | { kind: 'cleanse' }
+  | { kind: 'cleanse'; amount?: number }
   /** Strips this many distinct random buffs from each target. */
   | { kind: 'dispel'; amount: number; target: CardTarget }
   /** Reduces what the target does on its next turn. */

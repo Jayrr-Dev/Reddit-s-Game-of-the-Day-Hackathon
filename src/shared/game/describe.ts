@@ -723,7 +723,7 @@ export const describeCardEffect = (
     case 'momentum':
       return effect.doubleDamage ? 'Momentum: Double Damage' : STATUS_INFO.momentum.label;
     case 'cleanse':
-      return cleanseRule();
+      return cleanseRule(effect.amount);
     case 'dispel':
       return `Dispel ${effect.amount}${areaWord(effect.target)}`;
     case 'disrupt':
@@ -1144,7 +1144,8 @@ export const CLEANSE_INFO: StatusInfo = {
 };
 
 /** Cards and Imbues currently remove exactly one affliction. */
-const cleanseRule = () => CLEANSE_INFO.label + ' 1';
+// CLEANSE RULE: printed count, 1 when the card gives no amount
+const cleanseRule = (amount = 1) => CLEANSE_INFO.label + ' ' + amount;
 
 /**
  * THE GLOSSARY: every word with a meaning of its own (statuses,

@@ -407,7 +407,7 @@ export const CARDS = {
     'magic',
     1,
     'common',
-    [hit(4), shock(2), guard(4)],
+    [{ kind: 'cleanse', amount: 2 }, shock(2), guard(4)],
     LIGHTNING
   ),
   // Both the hit and its Burn follow the selected target.

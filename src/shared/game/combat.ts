@@ -2302,7 +2302,10 @@ const applyCardEffect = (
       return { ...state, player: { ...state.player, statuses: { ...state.player.statuses, poison } } };
     }
     case 'cleanse': {
-      const [cleansed, rng] = cleanseOne(state.player, state.rng);
+      // CLEANSE N: remove one random affliction per point (Warding Bolt prints Cleanse 2).
+      let cleansed = state.player;
+      let rng = state.rng;
+      for (let i = 0; i < (effect.amount ?? 1); i++) [cleansed, rng] = cleanseOne(cleansed, rng);
       const extra = equipmentValue(state.player.equipment, 'cleanse');
       const status = (['burn','frost','shock','bleed','poison','hex'] as const).find(key => cleansed.statuses[key] > 0);
       const player = extra && status ? { ...cleansed, statuses: { ...cleansed.statuses, [status]: Math.max(0, cleansed.statuses[status] - extra) } } : cleansed;
