@@ -105,7 +105,7 @@ export function RestStashDialog({ deck, imbues, capacity, endsVisit = false, lea
       <section className="stash-side stash-side--stone" aria-label="Ancient stone stash" onDragOver={allowDrop} onDrop={event => drop(event, 'stash')}>
         <header className="stash-side-heading">
           <ProgressiveImg src={stoneArt} alt=""/><h3>Stash</h3>
-          <Tooltip opensOn="click" content={{ title: 'Stash', description: 'Cards stay out of your deck until the next rest site.' +
+          <Tooltip opensOn="click" content={{ title: 'Stash', description: 'Cards stay out of your deck until the next rest site.\nUpgradeable through questlines.' +
             (endsVisit ? '\nFinishing ends this ' + leaveSite + ' visit.' : '') }}>
             <button className="stash-info" type="button" aria-label="How stashing works">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
