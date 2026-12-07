@@ -1,5 +1,5 @@
 import { playAcquisitionSound } from '../../../lib/acquisitionAudio';
-import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { borrowedBenefit, borrowedPrice, type BorrowedPower, type PowerRarity } from '../../../../shared/game/borrowedPowers';
 import { worldCurseFor } from '../../../../shared/game/worldCurses';
 import { InkCurseSeal } from './InkCurseSeal';
@@ -15,6 +15,7 @@ import type { ShopReward } from '../../../../shared/types/api';
 import { playSound } from '../../../lib/gameAudio';
 import { MagicCircle } from '../fx/MagicCircle';
 import { ShopJewelryArt } from './ShopJewelryArt';
+import { JewelryInfo } from '../JewelryInfo';
 import './ring-counter.css';
 import { LegendaryText } from '../../ui/LegendaryText';
 import { MysteryChest } from './MysteryChest';
@@ -98,6 +99,18 @@ function TreasureRewardFrame() {
 }
 
 /** Play the full reveal for a reward the server has already granted. */
+// --- REVEAL INSPECT ---
+/** Tapping a found item's art toggles its effects, the same details the Inventory shows. */
+function RevealInspect({ name, details, children }: { name: string; details: ReactNode; children: ReactNode }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const detailsId = useId();
+  return <>
+    <button type="button" className="shop-reward-sigil" aria-expanded={isOpen} aria-controls={detailsId}
+      aria-label={(isOpen ? 'Hide ' : 'Show ') + name + ' effects'} onClick={() => setIsOpen(open => !open)}>{children}</button>
+    {isOpen && <div className="shop-reward-details" id={detailsId}>{details}</div>}
+  </>;
+}
+
 export function MysteryReveal({ reward, onClose, preview = false }: { reward: RevealReward; onClose: () => void; preview?: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const sounded = useRef(false);
@@ -148,7 +161,9 @@ export function MysteryReveal({ reward, onClose, preview = false }: { reward: Re
             <strong>{borrowedBenefit(reward.power)}</strong>
             <span>{bad ? borrowedPrice(reward.power) : rarity + ' blessing · This run only'}</span>
           </> : reward.kind === 'jewelry' ? <>
-            <div className="shop-reward-sigil"><ShopJewelryArt offer={reward} /></div>
+            <RevealInspect name={reward.name} details={<JewelryInfo id={reward.id} name={reward.name} slot={reward.slot} givenRarity={reward.rarity} compact />}>
+              <ShopJewelryArt offer={reward} />
+            </RevealInspect>
             <strong>{reward.name}</strong>
             <span><LegendaryText text={`${reward.rarity} ${reward.slot === 'amulet' ? 'Amulet' : 'Ring'}`} /></span>
           </> : reward.kind === 'card' ? <>
@@ -156,7 +171,9 @@ export function MysteryReveal({ reward, onClose, preview = false }: { reward: Re
             <strong>{getCard(reward.cardId).name}</strong>
             <span>{shopCardRarity(reward.cardId)} Card{!preview && ' · Added to Album'}</span>
           </> : reward.kind === 'world' ? <>
-            <div className="shop-reward-sigil"><WorldItemArt item={getItem(reward.item)} className="size-full" /></div>
+            <RevealInspect name={getItem(reward.item).name} details={<p className="shop-reward-item-text">{getItem(reward.item).description}</p>}>
+              <WorldItemArt item={getItem(reward.item)} className="size-full" />
+            </RevealInspect>
             <strong>{getItem(reward.item).name}</strong>
             {!preview && <span>Added to Inventory</span>}
           </> : reward.kind === 'gold' ? <>

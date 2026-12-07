@@ -164,6 +164,12 @@
 }
 
 .shop-mystery[data-curse] { --reveal-ink: #ef9d9c; }
+button.shop-reward-sigil { padding: 0; color: inherit; cursor: pointer; }
+/* Found-item effects open inline under the art so they never leave the reveal card. */
+.shop-reward-details { width: 100%; max-height: min(38dvh, 16rem); overflow: auto; text-align: left; }
+.shop-reward-details .equipment-library-item { min-height: 0; }
+.shop-reward-details [data-ring-rarity] { animation: none; filter: none; }
+.shop-reward-item-text { margin: 0; font-size: .8rem; line-height: 1.35; text-align: center; }
 .shop-reward-sigil .profile-gold-icon { width: 2.5rem; height: 2.5rem; }
 
 .shop-apple-quest button, .ring-counter dialog[open] { pointer-events: auto; }
