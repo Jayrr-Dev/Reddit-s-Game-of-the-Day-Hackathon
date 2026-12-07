@@ -860,7 +860,7 @@ void test('Random can roll damage types, elemental damage, afflictions, debuffs,
   assert.ok(gainedGuard && drewCards && gainedBuff);
 });
 
-void test('Demon Army Volley waits two turns, then fires nine random hits per turn for three turns', () => {
+void test('Demon Army Volley waits one turn, then fires nine random hits per turn for three turns', () => {
   const id = 'winterbindArrow';
   const card = getCard(id);
   assert.equal(card.name, 'Demon Army Volley');
@@ -869,16 +869,16 @@ void test('Demon Army Volley waits two turns, then fires nine random hits per tu
   assert.equal(card.rarity, 'legendary');
   assert.equal(card.element, undefined);
   assert.deepEqual(card.effects, [{ kind: 'damage', amount: 9, hits: 9, target: 'random' }]);
-  assert.deepEqual(describeCard(id), ['Damage 9', 'Target 9', 'Randomly', 'Wait 2, Lasting 3']);
+  assert.deepEqual(describeCard(id), ['Damage 9', 'Target 9', 'Randomly', 'Wait 1, Lasting 3']);
   const hand = loadHand([id]);
   const ready = { ...hand, heroes: hand.heroes.map(unit => ({ ...unit, hp: 1000, maxHp: 1000 })) };
   const damage = 9 * cardHitOn(ready.heroes[0]!, 9, card);
   let after = playCard(ready, 0, 0);
   assert.equal(ready.energy - after.energy, 3);
-  assert.equal(after.pendingWaitPlays?.[0]?.resolvesOnTurn, ready.turn + 2);
-  for (let turns = 0; turns < 5; turns += 1) {
+  assert.equal(after.pendingWaitPlays?.[0]?.resolvesOnTurn, ready.turn + 1);
+  for (let turns = 0; turns < 4; turns += 1) {
     if (turns > 0) after = startPlayerTurn(after);
-    assert.equal(after.heroes[0]?.hp, 1000 - Math.max(0, turns - 1) * damage, 'turn offset ' + turns);
+    assert.equal(after.heroes[0]?.hp, 1000 - turns * damage, 'turn offset ' + turns);
     assert.equal(after.heroes[0]?.statuses.frost, 0);
   }
   assert.equal(after.lastingPlays?.length, 1);

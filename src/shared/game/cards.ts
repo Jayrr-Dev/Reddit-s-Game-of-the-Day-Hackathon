@@ -754,7 +754,7 @@ export const CARDS = {
     pierceCount: 2, keywords: ['piercing', 'longRange'], waitTurns: 1,
   }),
   winterbindArrow: card('Demon Army Volley', 'range', 3, 'legendary', [hitRandomly(9, 9)], {
-    waitTurns: 2, lastingTurns: 3,
+    waitTurns: 1, lastingTurns: 3,
   }),
   fulgurHarpoon: card('Fulgur Harpoon', 'range', 3, 'epic', [pull(2), hit(18)], {
     projectile: 'bolt',
