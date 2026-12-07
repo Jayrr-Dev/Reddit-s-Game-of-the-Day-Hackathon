@@ -135,8 +135,7 @@ export function SinShop({ merchant, title, art, offers, gold, smith, smithName, 
   const [selected, setSelected] = useState<number>();
   const inspected = selected === undefined || children ? undefined : offers[selected];
   const stock = offers.flatMap((offer, index) => offer?.kind === 'card' && !isActiveCard(offer.id) ? [] : [{ offer, index }]);
-  // A shop with services keeps Leave in the corner; the shelf button opens the services instead.
-  const shelfExit = Boolean(!preview && onLeave && !smith && !children && !services);
+  const shelfExit = Boolean(!preview && onLeave && !smith && !children);
   const greetingOverStock = !skin && (merchant === 'envy' || merchant === 'sloth') && !smith && !children;
   useEffect(() => {
     if (!inspected) return;
@@ -232,11 +231,13 @@ export function SinShop({ merchant, title, art, offers, gold, smith, smithName, 
           {(result || stock.length === 0) && <div className="ring-counter-readout">
             <p role="status">{result ?? 'No stock available on this visit.'}</p>
           </div>}
-          {services}
-          {/* Leave sits under the wares, sized like a button rather than a bar. */}
-          {shelfExit && <Button variant="menu" className="sin-shop-leave" aria-label={roaming ? "Leave encounter" : "Leave shop"} onClick={onLeave}>
-            <EventOptionIcon label="Leave"/> Leave
-          </Button>}
+          {/* Leave sits under the wares, sized like a button rather than a bar; View services sits to its right. */}
+          {(shelfExit || services) && <div className="sin-shop-shelf-actions">
+            {shelfExit && <Button variant="menu" className="sin-shop-leave" aria-label={roaming ? "Leave encounter" : "Leave shop"} onClick={onLeave}>
+              <EventOptionIcon label="Leave"/> Leave
+            </Button>}
+            {services}
+          </div>}
         </div></div></div>
       </>}
     </div>

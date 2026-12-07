@@ -225,3 +225,6 @@
 .sin-shop .sin-service-cards > * { flex: none; scroll-snap-align: start; }
 /* Pride's buyback shelf reuses the shop stock look; centre the row inside the service panel. */
 .sin-shop .sin-service-gear { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; margin: 0; padding: 0; list-style: none; }
+/* Leave and View services share one centred row under the stock. */
+.sin-shop .sin-shop-shelf-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; margin-top: .75rem; }
+.sin-shop .sin-shop-shelf-actions > .sin-shop-leave { margin: 0; }
