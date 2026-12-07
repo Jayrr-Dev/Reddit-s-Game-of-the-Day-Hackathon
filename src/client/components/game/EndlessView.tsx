@@ -120,7 +120,8 @@ function DraftPandoraCheckpoint({ day, draft, onChoice }: {
       <h1>{PANDORA_BOX_NAME}</h1>
       <p className="mt-2 text-sm text-ink-muted">Draft checkpoint · {draftPandoraAt(draft)} / {endlessDraftSize(draft)} cards</p>
     </header>
-    <div className="w-40" aria-hidden="true"><MysteryChest /></div>
+    {/* The art is 86% wide (shared shop sizing), so centre it in its frame. */}
+    <div className="w-40" aria-hidden="true"><MysteryChest className="mx-auto" /></div>
     {/* Subtext sits in the shared fantasy panel, as wide as the buttons below. */}
     <div className="grid w-full max-w-56 gap-2">
       <p className="fantasy-float relative mb-1 px-3 py-2.5 text-center text-sm">
