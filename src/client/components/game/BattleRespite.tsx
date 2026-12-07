@@ -15,6 +15,8 @@ import { MysteryReveal } from './menu/MysteryReveal';
 import { BorrowedPowerChoices } from './BorrowedPowerView';
 import { activeCopies } from '../../../shared/game/borrowedPowers';
 import { DailyExploreEvent } from './DailyExploreEvent';
+import { DailyRestSite } from './DailyRestSite';
+import { restHealPercent } from '../../../shared/game/restSites';
 
 /** The player can recover, search, or press on without resetting the battle. */
 export function BattleRespite({ run, endless, onAction, onExit }: {
@@ -30,6 +32,9 @@ export function BattleRespite({ run, endless, onAction, onExit }: {
     deck={{ cards: run.deck, live: activeCopies(combat), imbues: combat.copies?.gifts ?? {} }}
     onPick={(index, targets) => onAction({ type: 'takeBorrowedPower', index, ...(targets && { targets }) })}
     onBack={() => onAction({ type: 'closeBorrowedPowers' })} />;
+  if (area.respite?.restSite) return <main className="run-results results-layout">
+    <DailyRestSite run={run} combat={combat} scene={area.respite.restSite} onAction={onAction} />
+  </main>;
   if (area.respite?.event) return <main className="run-results results-layout">
     <DailyExploreEvent scene={area.respite.event} onAction={onAction} />
   </main>;
@@ -47,10 +52,11 @@ export function BattleRespite({ run, endless, onAction, onExit }: {
     <header>
       <h1 id="respite-title">Respite</h1>
       <p className="mt-2 text-sm text-ink-muted">Wave {wave} cleared</p>
+      {!!area.respite?.returned && <p className="mt-1 text-sm text-ink-muted">{area.respite.returned === 1 ? '1 stashed card returned' : area.respite.returned + ' stashed cards returned'}</p>}
     </header>
     <div className="battle-respite__choices" role="group" aria-label="Respite choices">
       <RespiteChoice title="Rest" tone="rest" art={respiteRest}
-        detail={'Recover ' + recover(REST_FRACTION) + ' HP'} onClick={() => onAction({ type: 'battleRespite', choice: 'rest' })} />
+        detail={endless && run.currentEndlessRestSite ? 'Heal ' + restHealPercent(run, 'campfire') + '% and stash cards' : 'Recover ' + recover(REST_FRACTION) + ' HP'} onClick={() => onAction({ type: 'battleRespite', choice: 'rest' })} />
       <RespiteChoice title="Explore" tone="explore" art={respiteExplore} disabled={endless && !run.currentEndlessExploreEvents}
         detail={endless ? 'Search the quiet field. You may find an event.' : 'Search where the fighting has fallen quiet.'}
         onClick={() => onAction({ type: 'battleRespite', choice: 'explore' })} />

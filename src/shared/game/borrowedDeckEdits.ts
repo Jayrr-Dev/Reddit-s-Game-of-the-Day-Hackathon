@@ -38,8 +38,8 @@ export function validPowerTargets(power: BorrowedPower, live: readonly number[],
 }
 
 // --- PILE HELPERS ---
-/** Remove one copy from whichever pile holds it, keeping the slot-for-slot arrays aligned. */
-function withoutCopy(combat: CombatState, copy: number): CombatState {
+/** Remove one copy from whichever pile holds it, keeping the slot-for-slot arrays aligned. A stashed copy is set aside, not destroyed. */
+function withoutCopy(combat: CombatState, copy: number, destroy = true): CombatState {
   const copies = combat.copies;
   if (!copies) return combat;
   const inHand = copies.hand.indexOf(copy);
@@ -52,9 +52,22 @@ function withoutCopy(combat: CombatState, copy: number): CombatState {
       ...(combat.handFatigue && { handFatigue: drop(combat.handFatigue, inHand) }) }),
     ...(inDraw >= 0 && { drawPile: drop(combat.drawPile, inDraw) }),
     ...(inDiscard >= 0 && { discardPile: drop(combat.discardPile, inDiscard) }),
-    exhausted: card ? [...combat.exhausted, card] : combat.exhausted,
+    exhausted: card && destroy ? [...combat.exhausted, card] : combat.exhausted,
     copies: { ...copies, hand: drop(copies.hand, inHand), draw: drop(copies.draw, inDraw),
-      discard: drop(copies.discard, inDiscard), destroyed: [...copies.destroyed, copy] } };
+      discard: drop(copies.discard, inDiscard), destroyed: destroy ? [...copies.destroyed, copy] : copies.destroyed } };
+}
+
+// --- DAILY STASH ---
+/** Set picked copies aside (Daily Rest Site stash). Their imbues stay on the copy for when they return. */
+export function setAsideCopies(combat: CombatState, copies: readonly number[]): CombatState {
+  return copies.reduce((next, copy) => withoutCopy(next, copy, false), combat);
+}
+
+/** Put stashed copies back on top of the discard pile. */
+export function returnCopies(combat: CombatState, deck: readonly CardId[], copies: readonly number[]): CombatState {
+  if (!combat.copies) return combat;
+  return { ...combat, discardPile: [...combat.discardPile, ...copies.map(copy => deck[copy]!)],
+    copies: { ...combat.copies, discard: [...combat.copies.discard, ...copies] } };
 }
 
 /** Swap the card printed on one copy in place; its old imbues fall away with the old card. */

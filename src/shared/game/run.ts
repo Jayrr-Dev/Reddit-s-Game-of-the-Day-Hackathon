@@ -69,8 +69,8 @@ import { INQUISITOR_KIT_CONQUEST_VERSION } from './regionUnits.ts';
 import { ANY_CARD_CHANNEL_CONQUEST_VERSION, HELD_CONSUMABLES_CONQUEST_VERSION, KEEPSAKE_ALL_CONQUEST_VERSION, DOUBLE_DAMAGE_CONQUEST_VERSION, PAID_MOVES_CONQUEST_VERSION, CLASS_SPOILS_CONQUEST_VERSION, HYBRID_FORMATION_CONQUEST_VERSION, MOMENTUM_STACK_CONQUEST_VERSION, GREED_REWARDS_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION } from './conquestAreas.ts';
 import type { HeroId } from './heroes.ts';
 import { combatOutcome, createHeroUnit, drawCards, endTurn, finishPlayerTurn, openPlayerRound, playCard, skipWait, startCombat, SELF_TARGET_UID } from './combat.ts';
-import { imbueBorrowedCopies, rollBorrowedPowers, rollDailyPandora, type BorrowedPower } from './borrowedPowers.ts';
-import { applyDeckEdit } from './borrowedDeckEdits.ts';
+import { activeCopies, imbueBorrowedCopies, MIN_DECK_AFTER_DESTROY, rollBorrowedPowers, rollDailyPandora, type BorrowedPower } from './borrowedPowers.ts';
+import { applyDeckEdit, returnCopies, setAsideCopies } from './borrowedDeckEdits.ts';
 import { addFixedGuard, combatantBonuses } from './combatant.ts';
 import { formUp } from './battlefield.ts';
 import { activateGolemIntercept, disarmTrap, fieldWithObjects } from './fieldObjects.ts';
@@ -193,7 +193,7 @@ type AreaProgress = {
   branchCombat?: { battle: number; wave: number; room: number; chooseReward?: true; eventLibrary?: true; shopMap?: true; worldStock?: true; curatedEvents?: true; manualCurio?: true; currentShopStock?: true; discountLimitedUses?: true; camp: Extract<RunPhase, { kind: 'area-camp' }> };
   site: AreaSite; stop: Stop; battles: AreaBattle[]; battle: number; wave: number; wavePending?: boolean; approach?: AreaApproach;
   waveRefillPending?: boolean;
-  waveBase?: number; respite?: { offers?: CardId[]; powers?: BorrowedPower[]; pandora?: BorrowedPower; event?: DailyExploreScene }; pandoraOpened?: true; pushes?: number; finds?: CardId[];
+  waveBase?: number; respite?: { offers?: CardId[]; powers?: BorrowedPower[]; pandora?: BorrowedPower; event?: DailyExploreScene; restSite?: DailyRestScene; returned?: number }; pandoraOpened?: true; pushes?: number; finds?: CardId[];
 };
 
 export type AreaTrail = {
@@ -239,6 +239,10 @@ export type RunState = {
   currentEndlessHeldConsumables?: true;
   /** Daily runs from EXPLORE_EVENTS_ENDLESS_VERSION: Explore can find a Story event (dailyExploreEvents.ts). */
   currentEndlessExploreEvents?: true;
+  /** Daily runs from DAILY_REST_SITE_ENDLESS_VERSION: Rest opens the campfire Rest Site (heal + stash). */
+  currentEndlessRestSite?: true;
+  /** Deck copies stashed at a Daily Rest Site; they return to the discard pile at the next Respite. */
+  dailyStash?: readonly number[];
   /** Daily Explore misses, rarity misses and events found, for the rising event odds. */
   dailyExploreOdds?: DailyExploreOdds;
   currentEndlessSixCardDraw?: true;
@@ -931,6 +935,12 @@ const settleCombat = (
   if (won && !afterRespite && area && battle && (((state.conquestVersion ?? 0) >= 3 &&
       (state.conquestVersion ?? 0) < MAP_VISITS_CONQUEST_VERSION) || battle.finish === 'endless-boss') &&
       (area.wave + 1) % BATTLE_WAVES.skirmish === 0) {
+    const stash = battle.finish === 'endless-boss' ? state.dailyStash : undefined;
+    if (stash?.length) {
+      const { dailyStash: _returned, ...rest } = state;
+      return { ...rest, area: { ...area, respite: { returned: stash.length } },
+        phase: { kind: 'combat', stop, combat: returnCopies(combat, state.deck, stash) } };
+    }
     return { ...state, area: { ...area, respite: {} }, phase: { kind: 'combat', stop, combat } };
   }
   if (won && area && state.secretProgress && regionIndexOf(state.stop) === 7 && area.site.kind !== 'secret') {
@@ -1363,6 +1373,8 @@ function resolveRespite(state: RunState, area: AreaProgress, phase: Extract<RunP
   }
   const event = area.respite?.event;
   if (endless && event) return resolveDailyExploreEvent(state, area, phase, event, action);
+  const restSite = area.respite?.restSite;
+  if (endless && restSite) return visitDailyRestSite(state, area, phase, restSite, action);
   if (endless && offers) {
     if (action.type !== 'pickCard') return state;
     const card = action.offerIndex === null ? undefined : offers[action.offerIndex];
@@ -1394,6 +1406,7 @@ function resolveRespite(state: RunState, area: AreaProgress, phase: Extract<RunP
   const hp = Math.min(state.maxHp, combat.player.hp + healInStoryRun(state, Math.ceil(state.maxHp * fraction),
     { ...state.character, ...(combat.player.borrowedStats && { borrowedStats: combat.player.borrowedStats }) }));
   const healed = { ...combat, player: { ...combat.player, hp } };
+  if (endless && choice === 'rest' && state.currentEndlessRestSite) return { ...state, area: { ...area, respite: { restSite: {} } } };
   if (endless && choice === 'explore' && state.currentEndlessExploreEvents) return exploreForDailyEvent(state, area, { ...phase, combat: healed });
   if (endless) return continueOnslaught(state, area, { ...phase, combat: choice === 'explore' ? drawCards(healed, 1) : healed });
   const { respite: _respite, ...progress } = area;
@@ -1447,6 +1460,40 @@ function leaveDailyEvent(state: RunState, area: AreaProgress, phase: Extract<Run
   const combat = drawCards({ ...phase.combat, player: { ...player, hp, borrowedStats: stats } }, 1);
   const card = effect?.kind === 'card' && !runOwnsUnique(state, state.deck, effect.card) ? effect.card : undefined;
   return continueOnslaught(state, area, { ...phase, combat }, card);
+}
+
+// --- DAILY REST SITE ---
+/** What the player has done at this Daily campfire: HP healed and cards stashed (each once). */
+export type DailyRestScene = { healed?: number; stashed?: number };
+
+/** Most cards a Daily stash holds, and how many live cards must stay in the fight. */
+export const dailyStashLimits = (state: RunState, combat: CombatState) => {
+  const live = activeCopies(combat).length;
+  return { capacity: Math.max(0, Math.min(restStashCapacity(state), live - MIN_DECK_AFTER_DESTROY)), floor: MIN_DECK_AFTER_DESTROY };
+};
+
+/** Rest heals by the campfire rule; stash sets live copies aside until the next Respite; continue resumes the waves. */
+function visitDailyRestSite(state: RunState, area: AreaProgress, phase: Extract<RunPhase, { kind: 'combat' }>,
+  scene: DailyRestScene, action: RunAction): RunState {
+  if (action.type !== 'restSite') return state;
+  const combat = phase.combat;
+  const withScene = (next: DailyRestScene, change: Partial<RunState>, nextCombat = combat): RunState =>
+    ({ ...state, ...change, area: { ...area, respite: { restSite: next } }, phase: { ...phase, combat: nextCombat } });
+  if (action.choice === 'continue') return continueOnslaught(state, area, phase);
+  if (action.choice === 'rest') {
+    if (scene.healed !== undefined) return state;
+    const owner = { ...state.character, ...(combat.player.borrowedStats && { borrowedStats: combat.player.borrowedStats }) };
+    const base = Math.ceil(combat.player.maxHp * restHealPercent(state, 'campfire') / 100);
+    const hp = Math.min(combat.player.maxHp, combat.player.hp + healInStoryRun(state, base, owner));
+    return withScene({ ...scene, healed: hp - combat.player.hp }, {}, { ...combat, player: { ...combat.player, hp } });
+  }
+  if (action.choice !== 'stash' || scene.stashed !== undefined) return state;
+  const picked = new Set(action.indices);
+  const live = activeCopies(combat);
+  if (!picked.size || picked.size !== action.indices.length || picked.size > dailyStashLimits(state, combat).capacity ||
+      action.indices.some(copy => !live.includes(copy))) return state;
+  return withScene({ ...scene, stashed: picked.size }, { dailyStash: [...(state.dailyStash ?? []), ...action.indices] },
+    setAsideCopies(combat, action.indices));
 }
 
 /** A temporary stash must not allow a second copy of a Unique card. */

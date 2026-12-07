@@ -246,7 +246,9 @@ void test('Endless refills once after an End Turn clear at the fifth-wave respit
   } } };
   const pending = reduceEndless(ready, { type: 'endTurn' });
   assert.ok(pending.area?.respite);
-  const next = reduceEndless(pending, { type: 'battleRespite', choice: 'rest' });
+  // From Daily v28 Rest opens the campfire Rest Site; leaving it resumes the waves.
+  const camp = reduceEndless(pending, { type: 'battleRespite', choice: 'rest' });
+  const next = reduceEndless(camp, { type: 'restSite', choice: 'continue' });
   assert.equal(endlessWaveNumber(next), 6);
   assert.equal(next.phase.kind, 'combat');
   assert.equal(next.phase.combat.turn, combat.turn + 1);

@@ -89,7 +89,7 @@ export function endlessRewardRequest(body: unknown) {
       !('draftMoves' in body) || !Array.isArray(body.draftMoves) || body.draftMoves.length > 32 || !body.draftMoves.every(isEndlessDraftMove) ||
       !('actions' in body) || !Array.isArray(body.actions) || body.actions.length > MAX_RUN_ACTIONS || !body.actions.every(isRunAction)) return;
   // Only actions exposed by the Endless battle interface are legal for account rewards.
-  if (body.actions.some(action => !['playCard','endTurn','move','skipWait','disarmTrap','nextBattleWave','battleRespite','acceptDailyPandora','takeBorrowedPower','closeBorrowedPowers','dailyEventChoice','abandon','pickCard','rerollReward','equipItem'].includes(action.type))) return;
+  if (body.actions.some(action => !['playCard','endTurn','move','skipWait','disarmTrap','nextBattleWave','battleRespite','acceptDailyPandora','takeBorrowedPower','closeBorrowedPowers','dailyEventChoice','restSite','abandon','pickCard','rerollReward','equipItem'].includes(action.type))) return;
   return { runId: body.runId, draftMoves: body.draftMoves, actions: body.actions };
 }
 

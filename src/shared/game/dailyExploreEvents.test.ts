@@ -43,7 +43,7 @@ void test('the find chance rises after each empty Explore and resets on a find',
 
 // --- REDUCER ---
 void test('Explore finds an event in new Daily runs; the picked choice applies on Continue', () => {
-  assert.equal(ENDLESS_BATTLE_VERSION, EXPLORE_EVENTS_ENDLESS_VERSION);
+  assert.ok(ENDLESS_BATTLE_VERSION >= EXPLORE_EVENTS_ENDLESS_VERSION);
   const run = atRespite(ENDLESS_BATTLE_VERSION, 99);
   const found = reduceEndless(run, { type: 'battleRespite', choice: 'explore' });
   const scene = found.area?.respite?.event;
