@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { areaMapNodes, areaVisitCount, type AreaPoint } from './areaMap.ts';
 import { areaBranches, branchMapNodes } from './areaBranches.ts';
-import { buildAreaBattles, type AreaSite } from './conquestAreas.ts';
+import { buildAreaBattles, LATEST_CONQUEST_VERSION, type AreaSite } from './conquestAreas.ts';
 import { createRun, runReducer, type RunState } from './run.ts';
-import { villageRouteHighlights, villageRouteLayout } from './villageRouteMap.ts';
+import { villagePatrolPreview, villageRouteHighlights, villageRouteLayout } from './villageRouteMap.ts';
 
 const site: AreaSite = {kind:'field', map:'Village Green', name:'Border Village', flavour:''};
 const day = 'village-routes';
@@ -85,4 +85,23 @@ void test('selecting a village stop highlights only its incoming road', () => {
   assert.deepEqual([...villageRouteHighlights(edges,nodes,curio)], [curio.id]);
   assert.deepEqual([...villageRouteHighlights(edges,visited,patrol)], [curio.id + '-merge']);
   assert.deepEqual([...villageRouteHighlights(edges,visited)], [curio.id]);
+});
+
+void test('the displayed village patrol follows the seeded fight and keeps the route identity', () => {
+  const seen = new Set<string>();
+  for (let seed = 0; seed < 24; seed++) {
+    const battles = buildAreaBattles(site, 'village-preview-' + seed, 1, 0, LATEST_CONQUEST_VERSION);
+    const nodes = areaMapNodes(site, battles);
+    const gate = nodes.find(node => node.id === 'battle-0')!;
+    const patrol = nodes.find(node => node.id === 'battle-1')!;
+    assert.equal(villagePatrolPreview(gate, battles[0]), undefined);
+    assert.equal(villagePatrolPreview({ ...patrol, kind: 'curio' }, battles[1]), undefined);
+    const view = villagePatrolPreview(patrol, battles[1])!;
+    assert.equal(view.name, battles[1]!.waves[0]!.name);
+    assert.equal(view.format, 'Skirmish');
+    assert.equal(view.waves, 1);
+    assert.equal(patrol.label, 'Village Patrol');
+    seen.add(view.name);
+  }
+  assert.ok(seen.size > 1, 'different seeds show different scenario names');
 });
