@@ -1,5 +1,9 @@
 # Unit Creation & Animation
 
+**Quick animation workflow:** [Image 1 → GIF → Image 2 → WebP](ANIMATION_WORKFLOW.md). Use that short checklist for any animation. Draw both endpoint poses before making the GIF; the order above is how to present the result.
+
+The rest of this page is the Villain Run integration reference: unit definition, rigging, playback, testing, and release.
+
 Use this workflow for new units and animation updates in Villain Run. Deliver an approved reference, a playable preview, and either a tested live rig or a tested WebP pose strip. Art approval alone does not authorize new moves or encounters.
 
 ## 1. Define the unit and its actions
