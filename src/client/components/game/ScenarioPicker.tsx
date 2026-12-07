@@ -629,12 +629,12 @@ const TrainingDeckEntries = ({
               entry={{
                 ...deck,
                 blurb: cards.length + ' cards, one copy each. ' + deck.blurb,
-                icon: deck.id === 'eventDeckset' || deck.id === 'questRewardsPlaytest' || deck.id === 'starterSet' ? decksetIconOf(deck.id) : undefined,
+                icon: decksetIconOf(deck.id), // Every deckset with a mark in assets/decksets/icons shows it.
               }}
               preview={splash ? <DecksetSplash src={splash} /> : <DeckPreview cards={DECK_EXAMPLES[deck.id] ?? cards.slice(0, 3)} />}
               details={<>
                 {FEATURES.decksetKeywordBadges && <DecksetKeywordBadges cards={cards} />}
-                {(legendaryTarget !== 0 || deck.id === 'imbueSet') && <DecksetRarityCounts cards={cards} legendaryTarget={legendaryTarget} />}
+                {(legendaryTarget !== 0 || deck.id === 'imbueSet') && <DecksetRarityCounts access={access} cards={cards} legendaryTarget={legendaryTarget} />}
               </>}
               footer={isAdmin ? <DecksetPowerSummary cards={cards} /> : limited ? <DecksetFoundCount access={access} cards={cards} /> : undefined}
               isActive={!limited && !activeCustomId && deck.id === deckId}
@@ -656,24 +656,36 @@ function DecksetFoundCount({ access, cards }: { access: UnlockAccess; cards: rea
   return <span className="deckset-power-summary deckset-power-footer"><strong>Found {found} of {total} cards</strong></span>;
 }
 
-function DecksetRarityCounts({ cards, legendaryTarget }: { cards: readonly CardId[]; legendaryTarget: 0 | keyof typeof DECKSET_RARITY_TARGETS }) {
-  const counts = { common: 0, uncommon: 0, rare: 0, epic: 0, legendary: 0 };
+/**
+ * Each rarity's count on a deckset tile. Players see found/total (cards
+ * they have had in a run deck out of the deckset's cards of that rarity);
+ * admins see the deckset's count against its planned rarity target.
+ */
+function DecksetRarityCounts({ access, cards, legendaryTarget }: { access: UnlockAccess; cards: readonly CardId[]; legendaryTarget: 0 | keyof typeof DECKSET_RARITY_TARGETS }) {
+  const limited = isLimited(access);
+  const totals = { common: 0, uncommon: 0, rare: 0, epic: 0, legendary: 0 };
+  const found = { ...totals };
   for (const id of new Set(cards)) {
     const rarity = getCard(id).rarity;
-    if (rarity !== 'basic') counts[rarity]++;
+    if (rarity === 'basic') continue;
+    totals[rarity]++;
+    if (isCardUnlocked(access, id)) found[rarity]++;
   }
+  // COUNT TEXT: "found/total" for players, "count/target" (or just count) for admins.
+  const countText = (rarity: keyof typeof totals, target: number) =>
+    limited ? found[rarity] + '/' + totals[rarity] : totals[rarity] + (legendaryTarget ? '/' + target : '');
+  const titleOf = (rarity: keyof typeof totals, target: number) =>
+    RARITY_LABEL[rarity] + ': ' + (limited ? found[rarity] + ' of ' + totals[rarity] + ' found'
+      : totals[rarity] + (legendaryTarget ? ' of ' + target + ' planned' : ''));
   return <span className="training-deckset-rarities">
-    <span className="sr-only">{legendaryTarget ? 'Rarity targets:' : 'Rarity counts:'} </span>
-    {DECKSET_RARITY_TARGETS[legendaryTarget || 3].map(([rarity, target]) => {
-      const label = RARITY_LABEL[rarity];
-      const count = counts[rarity];
-      return <span key={rarity} className="training-rarity-count" data-rarity={rarity}
-        title={label + ': ' + count + (legendaryTarget ? ' of ' + target + ' planned' : '')}>
+    <span className="sr-only">{limited ? 'Cards found by rarity:' : legendaryTarget ? 'Rarity targets:' : 'Rarity counts:'} </span>
+    {DECKSET_RARITY_TARGETS[legendaryTarget || 3].map(([rarity, target]) => (
+      <span key={rarity} className="training-rarity-count" data-rarity={rarity} title={titleOf(rarity, target)}>
         <RarityGem gemClass={RARITY_GEM[rarity] ?? ''} className="relative inline-block shrink-0" />
-        <span className="sr-only">{label} </span>
-        {count}{legendaryTarget ? '/' + target : ''}
-      </span>;
-    })}
+        <span className="sr-only">{RARITY_LABEL[rarity]} </span>
+        {countText(rarity, target)}
+      </span>
+    ))}
   </span>;
 }
 
