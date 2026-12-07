@@ -31,6 +31,15 @@ export function routeSoFar(edges: readonly RouteLink[], start: AreaPoint, stops:
   let at = entry;
   for (const stop of stops) {
     const next = key(stop);
+    // A stop recorded after one further up its own lane (a guard listed after
+    // its Curio) is already behind the player: light that stretch and stay put.
+    // Retracing it from the entry would light roads never walked (optional
+    // Sieges and lanes of earlier fights).
+    const behind = find(at, next) ? undefined : find(next, at);
+    if (behind) {
+      for (const id of behind) traced.add(id);
+      continue;
+    }
     const leg = find(at, next) ?? find(entry, next);
     if (!leg) continue;
     for (const id of leg) traced.add(id);
