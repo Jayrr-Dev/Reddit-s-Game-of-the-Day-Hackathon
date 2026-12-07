@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { endTurn, endTurnSteps, playCard, removeFallen, startCombat } from './combat.ts';
-import { addStatus, thawAfterPlayerAction } from './combatant.ts';
+import { addStatus, protectedAmount, thawAfterPlayerAction } from './combatant.ts';
+import { describeHeroMoveList } from './describe.ts';
 import { tickRosterBurn } from './newRosterComboEffects.ts';
 import type { CombatState, HeroUnit } from './types.ts';
 
@@ -77,13 +78,24 @@ void test('Totality adds both stacks as damage, takes both away, then applies th
   assert.equal(boosted.player.statuses.burn, normal.player.statuses.burn);
 });
 
-void test('Glacier Shatter does more damage with Frost 5; Thornpod heals before its turn', () => {
+void test('Glacier Stone retains Frost and Knockback without a separate Frost 5 damage bonus', () => {
   const trebuchet = selected(setup('frostTrebuchet'), 0, 'back');
+  const frosted = levels(trebuchet, { frost: 5 });
   const normal = damageForMove(trebuchet, 'Glacier Stone');
-  const shatter = damageForMove(levels(trebuchet, { frost: 5 }), 'Glacier Stone');
+  const coldHit = damageForMove(frosted, 'Glacier Stone');
   const direct = (after: CombatState) => trebuchet.player.hp - after.player.hp - (after.player.frostShatterDamageTaken ?? 0);
   assert.equal(direct(normal), 10);
-  assert.ok(direct(shatter) >= 15);
+  assert.equal(direct(coldHit), protectedAmount(frosted.player, 10));
+  assert.equal(normal.travelRows, -1);
+  assert.ok((normal.player.frostShatterDamageTaken ?? 0) > 0, 'Frost still shatters when knockback lands');
+  const tooltip = describeHeroMoveList('frostTrebuchet').find(move => move.name === 'Glacier Stone');
+  assert.ok(tooltip);
+  assert.equal(tooltip.intents.some(intent => intent.label.includes('Shatter:')), false);
+  assert.ok(tooltip.intents.some(intent => intent.kind === 'frost' && intent.text === '4'));
+  assert.ok(tooltip.intents.some(intent => intent.kind === 'knockBack' && intent.text === '1'));
+});
+
+void test('Thornpod heals before its turn', () => {
   const roots = selected(setup('thornpodBombard'), 1, 'back');
   const hurt = { ...roots, heroes: [{ ...roots.heroes[0]!, hp: 17 }] };
   assert.equal(endTurn(hurt).heroes[0]?.hp, 20);

@@ -1,7 +1,7 @@
 import { isSiegeHero } from './siegePullRules.ts';
 import { approvedSignatureMove, cannonBacklashDamage, isNextToCannon } from './existingSignatureCombos.ts';
 import { usesRangerRework } from './rangerRework.ts';
-import { aldricDamageFactor, AZHAR_MIRAGE_CHANCE, BOMBARD_ROOTED_HEAL, isGlared, rosterAllyAlive, rosterVillainLine, tickRosterBurn, totalityBonus, TREBUCHET_SHATTER_FACTOR, TREBUCHET_SHATTER_THRESHOLD } from './newRosterComboEffects.ts';
+import { aldricDamageFactor, AZHAR_MIRAGE_CHANCE, BOMBARD_ROOTED_HEAL, isGlared, rosterAllyAlive, rosterVillainLine, tickRosterBurn, totalityBonus } from './newRosterComboEffects.ts';
 import { YULAEL_BOSS_ID, YULAEL_ASCENT, YULAEL_BACKSTEP, YULAEL_CHARGE, YULAEL_DIVE, YULAEL_RAY, YULAEL_PARRY_DODGE, YULAEL_PARRY_TURNS, YULAEL_STARSTEP_DODGE, YULAEL_WARD, isYulaelFlyby, yulaelNextBeat, type YulaelComboState, type YulaelSide } from './angelknightYulael.ts';
 import { ironMightPercent, legacyStagWindup, stagIronAvalancheMove, stagLockMove, STAG_ANTLER_CHARGE, STAG_CLAMP, stagClampMove, STAG_IRON_AVALANCHE_HP, STAG_LOCK, STAG_SLAM, STAG_SWEEP, STAG_WINDUP, WINTERFALL_BOSS_ID } from './winterfallStag.ts';
 import { advanceStoryCurioMovementWindow, storyCurioModifierPercent, storyCurioOpeningRushAmount, type StoryCurioMovementWindow } from './storyCurioTimedModifiers.ts';
@@ -4489,9 +4489,8 @@ const heroShoots = (
   const marked = type === 'range' && hunt && hunt.throughTurn >= state.turn &&
     state.player.statuses.weaken > 0 && (state.player.cleanseCasts ?? 0) === hunt.cleanseCount &&
     state.heroes.some(unit => unit.uid === hunt.ownerUid && !isDefeated(unit));
-  const shatter = actor.heroId === 'frostTrebuchet' && state.player.statuses.frost >= TREBUCHET_SHATTER_THRESHOLD;
   const fixedStars = actor.heroId === 'orreryKeeperAldric' ? aldricDamageFactor(state, actor) : 1;
-  const perHit = Math.round((baseHit + (marked && baseHit > 0 ? 2 : 0)) * fixedStars * (shatter ? TREBUCHET_SHATTER_FACTOR : 1) *
+  const perHit = Math.round((baseHit + (marked && baseHit > 0 ? 2 : 0)) * fixedStars *
     (100 + (pandoraTrade(state.pandoraEffect).enemyAttackPercent ?? 0)) / 100);
   const shotChance = gateHit === undefined ? legacyDistanceChance(type, actor.row, spotter || !!effect.longshot || hasLongRangePassive(actor), state.player.legacyRangeRules) : 1;
   const isBurn = effect.damageKind === 'burn';
