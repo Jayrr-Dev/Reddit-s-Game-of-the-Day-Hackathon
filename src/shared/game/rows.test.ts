@@ -1175,7 +1175,7 @@ void test('a Charge card announces its one Charge once across its display beats'
   assert.equal(charges.size, 1);
 });
 
-void test('aimed Bash and Charging Bash show their actual first hit after Armor', () => {
+void test('aimed Bash and Charging Slash show their actual first hit after Armor', () => {
   const state = fightAt([['squire', 'front', 1]], ['backhand']);
   const unit = state.heroes[0]!;
   const target = { ...unit, statuses: { ...unit.statuses, armor: 3 } };

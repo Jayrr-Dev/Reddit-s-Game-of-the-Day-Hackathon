@@ -599,7 +599,7 @@ const NameBanner = ({
 /** The movement a card makes (Charge or Backstep), so the table can preview its direction on hover. */
 const cardMoveOf = (card: { effects: readonly { kind: string }[]; keywords: readonly string[] }): MovementId | undefined => {
   const effectMove = card.effects.find(effect => effect.kind === 'charge' || effect.kind === 'backStep')?.kind as MovementId | undefined;
-  // Charging Bash and friends Charge through their keyword rather than an effect.
+  // Charging Slash and friends Charge through their keyword rather than an effect.
   return effectMove ?? (card.keywords.includes('charge') ? 'charge' : undefined);
 };
 

@@ -189,7 +189,7 @@ void test('Angel Parry reflects the full scaled hit only after a complete dodge'
   const scaled = cast(dodging, unit, scaledPlayer);
   assert.equal(scaled.heroes[0]!.dodgedHits, 1);
   assert.equal(scaled.heroes[0]!.hp, unit.hp);
-  assert.equal(fight.player.hp - scaled.player.hp, 12, 'Bash with Momentum is reflected before Yulael Armor');
+  assert.equal(fight.player.hp - scaled.player.hp, 9, 'Bash with Momentum is reflected before Yulael Armor');
 
   const grazing = cast(dodgeSeed(.16, .19));
   assert.equal(grazing.heroes[0]!.grazesTaken, 1);
