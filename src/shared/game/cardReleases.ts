@@ -235,6 +235,7 @@ export const CARD_RELEASE_ORDER = [
   // Archer starter class cards (2026-12-07).
   'arrowRain', 'repellingShot',
   'arcaneBurst',
+  'volley',
 ] as const satisfies readonly CardId[];
 
 // --- RECENT REWORKS ---

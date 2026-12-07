@@ -600,7 +600,7 @@ const STANDARD_CARD_PAINTINGS = new Set<CardId>([
 ]);
 
 // Keep intentional starter fallbacks unless a dedicated painting exists.
-const ILLUSTRATED_BASIC_CARDS = new Set<CardId>(['arcaneBurst', 'chargingBash', 'boltShot', 'arcaneBolt', 'arrowShot', 'backhand', 'darkCloak', 'healingPotion', 'mourningCurse', 'chainsOfGrief']);
+const ILLUSTRATED_BASIC_CARDS = new Set<CardId>(['volley', 'arcaneBurst', 'chargingBash', 'boltShot', 'arcaneBolt', 'arrowShot', 'backhand', 'darkCloak', 'healingPotion', 'mourningCurse', 'chainsOfGrief']);
 const COMPACT_PREVIEW_ILLUSTRATIONS = new Set<CardId>([
   ...STANDARD_CARD_PAINTINGS, ...ILLUSTRATED_BASIC_CARDS, 'recoilCut', 'feintAndSlip', 'rimeRam', 'rimeFamiliar',
   'wintersGrasp', 'avalancheBell', 'fallenDown', 'repellingShot', 'arrowRain', 'curaga',
@@ -614,7 +614,9 @@ const illustrationOf = (id: CardId): string | undefined => {
     : id.replace(/[A-Z]/g, (char) => '-' + char.toLowerCase());
   const replacement = id === 'tyrantsStance' ? 'tyrants-draught' : id === 'sinWrathEpic' ? 'old-wrath-red-verdict'
     : id === 'sinWrathLegendary' ? 'old-wrath-ruin-unbound'
-    : id === 'protectionBarrier' ? 'protection-barrier-v2' : undefined;
+    : id === 'protectionBarrier' ? 'protection-barrier-v2'
+    // Volley borrows the Arrow Rain painting (Sam: use existing arrow art).
+    : id === 'volley' ? 'arrow-rain' : undefined;
   const picture = (key: string) => ILLUSTRATIONS['../../assets/table/illustrations/card-illustration-' + key + '.webp'];
   return (replacement ? picture(replacement) : undefined) ?? picture(stem) ?? (id === 'goldenApple' ? goldenAppleArt : undefined);
 };

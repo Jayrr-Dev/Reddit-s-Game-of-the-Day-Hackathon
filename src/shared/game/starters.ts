@@ -1,5 +1,8 @@
 import { STARTER_DECK, type CardId } from './cards.ts';
 import { keepsUniqueLimit } from './unique.ts';
+import { SLOW_RECOVERY_MAGE_CONQUEST_VERSION } from '../constants/slowRecoveryMage.ts';
+import { TEN_CARD_STARTERS_CONQUEST_VERSION } from '../constants/tenCardStarters.ts';
+import { VOLLEY_ARCHER_CONQUEST_VERSION } from '../constants/volleyArcher.ts';
 
 export const starterNames = ['Warrior', 'Mage', 'Hexer', 'Archer'] as const;
 export type StarterName = (typeof starterNames)[number];
@@ -40,12 +43,23 @@ const TEN_CARD_CUTS: Record<StarterName, readonly CardId[]> = {
 const TEN_CARD_ADDS: Partial<Record<StarterName, readonly CardId[]>> = {
   Archer: ['arrowShot'],
 };
-// --- SLOW RECOVERY SWAPS ---
-// Sam (2026-12-07): the Mage starter trades Rime Salvo for Slow Recovery.
-// Applied to the 10-card deck only, for runs from SLOW_RECOVERY_MAGE_CONQUEST_VERSION.
-const SLOW_RECOVERY_SWAPS: Partial<Record<StarterName, readonly (readonly [CardId, CardId])[]>> = {
-  Mage: [['frostBolt', 'slowRecovery']],
-};
+// --- LATE STARTER SWAPS ---
+// Swaps applied to the 10-card deck, each from its own Conquest version, oldest first.
+// A run replays with the swaps its version had, so older logs stay valid.
+// - Sam (2026-12-07): the Mage starter trades Rime Salvo for Slow Recovery.
+// - Sam (2026-12-07): the Archer starter trades one Arrow Shot for Volley.
+const LATE_STARTER_SWAPS: readonly {
+  readonly version: number;
+  readonly swaps: Partial<Record<StarterName, readonly (readonly [CardId, CardId])[]>>;
+}[] = [
+  { version: SLOW_RECOVERY_MAGE_CONQUEST_VERSION, swaps: { Mage: [['frostBolt', 'slowRecovery']] } },
+  { version: VOLLEY_ARCHER_CONQUEST_VERSION, swaps: { Archer: [['arrowShot', 'volley']] } },
+];
+/** Every Conquest version that changed a 10-card starter, so validation can accept each shape. */
+const LATE_SWAP_VERSIONS = [TEN_CARD_STARTERS_CONQUEST_VERSION, ...LATE_STARTER_SWAPS.map(entry => entry.version)];
+/** The late swaps for a class that apply to a run issued at `version`. */
+const lateSwapsOf = (name: StarterName, version: number): readonly (readonly [CardId, CardId])[] =>
+  LATE_STARTER_SWAPS.filter(entry => entry.version <= version).flatMap(entry => entry.swaps[name] ?? []);
 /** Card count of a starter deck: 10 for new runs, 11 for runs issued before the cut. */
 export const starterDeckSize = (tenCards: boolean): number => (tenCards ? 10 : STARTER_DECK.length);
 
@@ -56,10 +70,10 @@ const cutToTen = (name: StarterName, cards: CardId[]): CardId[] => {
   return [...kept, ...(TEN_CARD_ADDS[name] ?? [])];
 };
 
-/** Swaps each Slow Recovery pair in place, so the deck order stays the same. */
-const withSlowRecovery = (name: StarterName, cards: CardId[]): CardId[] => {
+/** Swaps each late pair in place, so the deck order stays the same. */
+const withLateSwaps = (name: StarterName, cards: CardId[], version: number): CardId[] => {
   const swapped = [...cards];
-  for (const [out, into] of SLOW_RECOVERY_SWAPS[name] ?? []) swapped[swapped.indexOf(out)] = into;
+  for (const [out, into] of lateSwapsOf(name, version)) swapped[swapped.indexOf(out)] = into;
   return swapped;
 };
 
@@ -79,9 +93,9 @@ export const starterPool = (name: StarterName): CardId[] => [
 /**
  * The default starter deck. `upgraded` adds the class cards (Story polish runs);
  * `tenCards` applies the 10-card cut (runs from TEN_CARD_STARTERS_CONQUEST_VERSION);
- * `slowRecovery` then applies the Slow Recovery swaps (runs from SLOW_RECOVERY_MAGE_CONQUEST_VERSION).
+ * `swapsVersion` is the run's Conquest version: late swaps issued at or before it apply (default: all of them).
  */
-export function starterDeck(name: StarterName, upgraded = true, tenCards = upgraded, slowRecovery = tenCards): CardId[] {
+export function starterDeck(name: StarterName, upgraded = true, tenCards = upgraded, swapsVersion = Infinity): CardId[] {
   if (upgraded) {
     const cards = starterDeck(name, false);
     // One signature duplicate and one basic Guard become class-defining tools.
@@ -90,7 +104,7 @@ export function starterDeck(name: StarterName, upgraded = true, tenCards = upgra
     for (const [out, into] of CLASS_SWAPS[name] ?? []) cards[cards.indexOf(out)] = into;
     if (!tenCards) return cards;
     const ten = cutToTen(name, cards);
-    return slowRecovery ? withSlowRecovery(name, ten) : ten;
+    return withLateSwaps(name, ten, swapsVersion);
   }
   if (name === 'Warrior') return [...STARTER_DECK];
   return [
@@ -114,18 +128,18 @@ export function validStarter(
   cards: unknown,
   upgraded = true,
   tenCards = upgraded,
-  slowRecovery = tenCards
+  swapsVersion = Infinity
 ): cards is CardId[] {
   // The signature has its own floor below, so it is never capped as a class card
   // (Archer keeps an Arrow Shot where other classes put their first class card).
-  const swaps = [...(CLASS_SWAPS[name] ?? []), ...(tenCards && slowRecovery ? SLOW_RECOVERY_SWAPS[name] ?? [] : [])];
+  const swaps = [...(CLASS_SWAPS[name] ?? []), ...(tenCards ? lateSwapsOf(name, swapsVersion) : [])];
   const classCards = upgraded
     ? [...classStarterCards[name], ...swaps.map(([, into]) => into)].filter(id => id !== signatures[name])
     : [];
   const allowed = new Set([...starterPool(name), ...classCards]);
   // Class cards may appear at most as often as the default deck has them;
   // the signature must stay at least as common as there (capped at 3).
-  const standard = starterDeck(name, upgraded, tenCards, slowRecovery);
+  const standard = starterDeck(name, upgraded, tenCards, swapsVersion);
   const countIn = (deck: readonly unknown[], id: CardId) => deck.filter(card => card === id).length;
   return (
     Array.isArray(cards) &&
@@ -138,6 +152,6 @@ export function validStarter(
   );
 }
 
-/** The current shape, the 10-card shape before Slow Recovery, or the 11-card shape older runs logged. */
+/** Any 10-card shape a Conquest version issued, or the 11-card shape older runs logged. */
 export const knownStarter = (name: StarterName, cards: unknown): cards is CardId[] =>
-  validStarter(name, cards) || validStarter(name, cards, true, true, false) || validStarter(name, cards, true, false);
+  LATE_SWAP_VERSIONS.some(version => validStarter(name, cards, true, true, version)) || validStarter(name, cards, true, false);

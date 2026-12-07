@@ -137,7 +137,7 @@ void test('Rogue and Assassin specialize in Poison and Bleed with one matching L
 
 void test('Starter Set plays one of each Basic starter card and saves as a Training choice', () => {
   assert.equal(SANDBOX_DECKSETS[0]?.id, 'starterSet');
-  const expected = ['arcaneBolt', 'arcaneBurst', 'arrowShot', 'backhand', 'boltShot', 'chainsOfGrief', 'chargingBash', 'darkCloak', 'healingPotion', 'mourningCurse'];
+  const expected = ['arcaneBolt', 'arcaneBurst', 'arrowShot', 'backhand', 'boltShot', 'chainsOfGrief', 'chargingBash', 'darkCloak', 'healingPotion', 'mourningCurse', 'volley'];
   assert.deepEqual(sandboxDeckCards('starterSet').sort(), expected);
   assert.deepEqual(trainingDeckCards('starterSet').sort(), expected);
   assert.equal(restoreTrainingDecks({ deckId: 'starterSet' }).deckId, 'starterSet');

@@ -816,6 +816,8 @@ export const CARDS = {
   threadTheNeedle: card('Thread the Needle', 'range', 0, 'common', [hit(3), draw(1)]),
   // ARCHER STARTERS (Sam, 2026-12-07): the Archer's answers to Cleave and Repulse.
   arrowRain: card('Arrow Rain', 'range', 1, 'common', [hitAll(5)]),
+  // Archer starter (Sam, 2026-12-07): five arrows, each on a random reachable hero.
+  volley: card('Volley', 'range', 2, 'basic', [hitRandomly(3, 5)]),
   repellingShot: card('Repelling Shot', 'range', 1, 'common', [hit(6), knockback(1)]),
   hookAndFade: card('Hook and Fade', 'movement', 1, 'uncommon', [{ kind: 'backStep' }, guard(10)]),
   groundedBolt: card('Grounded Bolt', 'range', 2, 'uncommon', [hit(9), knockback(1), { kind: 'pin', amount: 1, target: 'one' }], { projectile: 'bolt' }),
@@ -940,7 +942,7 @@ export const STORY_PREVIEW_DECKSET_CARD_IDS: readonly CardId[] = [
   'threadTheNeedle', 'hookAndFade', 'groundedBolt', 'unweave', 'clearMind', 'emberParry',
   'rimePassage', 'mendingWax', 'thunderheadArrow', 'sunderSigil', 'rampartRend',
   ...NEW_STORY_UTILITY_CARD_IDS,
-  'arrowRain', 'repellingShot',
+  'arrowRain', 'repellingShot', 'volley',
 ];
 
 /** Earliest zero-based region in which a campaign counter can be offered. */

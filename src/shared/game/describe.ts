@@ -1584,6 +1584,9 @@ const reapHintLine = (multiplier: number): string => `(${multiplier}x target's H
  * reach). Its keywords are left out: on screen they are
  * badges (see describeCard for the full text).
  */
+// Random multi-hit cards that print "Target N" instead of "Hit N" (one arrow or bolt per pick).
+const RANDOM_TARGET_CARDS: ReadonlySet<CardId> = new Set<CardId>(['nightshadeDance', 'arcaneCascade', 'volley']);
+
 export const describeCardRules = (
   cardId: CardId,
   attacker?: Combatant,
@@ -1662,7 +1665,7 @@ export const describeCardRules = (
       const random = effect.target === 'random' ? ` ${RANDOMLY_INFO.label}` : '';
       const damageLine = random ? line.slice(0, -random.length) : line;
       const damageLines = effect.fromAfflictions ? [damageLine, '& Total Afflictions', ...(effect.consumeAfflictions ? ['Devour All Afflictions'] : [])] : [damageLine];
-      const hitLabel = random && (cardDef.lastingTurns || cardDef.backlineOnly || cardDef.targetsAloft || cardId === 'nightshadeDance' || cardId === 'arcaneCascade') ? TARGET_INFO.label : HIT_INFO.label;
+      const hitLabel = random && (cardDef.lastingTurns || cardDef.backlineOnly || cardDef.targetsAloft || RANDOM_TARGET_CARDS.has(cardId)) ? TARGET_INFO.label : HIT_INFO.label;
       const hitLine = `${hitLabel} ${hits}${random}`;
       if (damageEffects.length > 1) return [...damageLines, hitLine];
       trailingHitLines.push(hitLine);

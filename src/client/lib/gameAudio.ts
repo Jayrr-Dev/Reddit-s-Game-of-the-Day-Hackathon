@@ -818,7 +818,7 @@ export function playCardSound(id: CardId) {
   if (card.effects.some(effect => effect.kind === 'armor')) return;
   switch (id) {
     case 'blackNote': return; // Its accepted cast and confirmed kill own both cues.
-    case 'arrowShot': case 'venomDart': return playSound('swiftArrow', 1.12, .85);
+    case 'arrowShot': case 'volley': case 'venomDart': return playSound('swiftArrow', 1.12, .85);
     case 'healingPotion': case 'rushPotion': case 'swiftTonic': case 'antidote': return playSound('potion');
   }
   switch (card.type) {
