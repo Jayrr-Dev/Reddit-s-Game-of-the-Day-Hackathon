@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ALL_HERO_IDS } from './sandbox.ts';
-import { groupTrainingUnitsByRegion, trainingUnitLabels, trainingUnitRegion } from './trainingUnitCatalog.ts';
+import { ALL_HERO_IDS, soloUnitScenario } from './sandbox.ts';
+import { APPROVED_ROSTER_VARIANTS } from './approvedRoster.ts';
+import { featuredTrainingUnitIds, groupTrainingUnitsByRegion, trainingUnitLabels, trainingUnitRegion } from './trainingUnitCatalog.ts';
 import { CAMPAIGN_REGION_NAMES } from './regionBalance.ts';
 
 void test('regional training lists contain every unit once, in campaign order', () => {
@@ -24,4 +25,12 @@ void test('unit card labels distinguish race from combat style', () => {
   for (const id of ALL_HERO_IDS) {
     assert.ok(trainingUnitLabels(id).race && trainingUnitLabels(id).style, id);
   }
+});
+
+void test('featured training roster lists every approved newcomer once as a solo encounter', () => {
+  const groups = groupTrainingUnitsByRegion(featuredTrainingUnitIds(ALL_HERO_IDS));
+  const ids = groups.flatMap(group => group.heroIds);
+  assert.equal(ids.length, 15);
+  assert.deepEqual(ids.toSorted(), Object.keys(APPROVED_ROSTER_VARIANTS).toSorted());
+  for (const id of ids) assert.deepEqual(soloUnitScenario(id).heroIds, [id]);
 });
