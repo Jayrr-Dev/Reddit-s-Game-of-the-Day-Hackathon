@@ -77,7 +77,6 @@ import { routeSoFar } from '../../../shared/game/routeSoFar';
 import { pointKey } from '../../../shared/game/nextStops';
 import { buildAreaRouteLayout, routeReachOnMap } from '../../../shared/game/areaRouteLayout';
 import { nextFightOpensFromStop } from '../../../shared/game/mapDoors';
-import { BLACKSMITH_BOX_NAME } from '../../../shared/game/sinCurios';
 
 type Interaction = { battle: number; approach?: AreaApproach; visited: readonly number[]; travelledRooms?: Readonly<Record<number, readonly number[]>> | undefined; onVisit: (room: number) => void };
 type Passage = { label: string; kind: 'enter' | 'next' | 'exit'; onProceed: () => void };
