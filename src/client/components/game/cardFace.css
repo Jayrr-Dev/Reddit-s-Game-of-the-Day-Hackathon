@@ -363,6 +363,9 @@
   background: var(--card-picture) center / cover;
   pointer-events: none;
 }
+.card-window[data-card-art-preview]::before {
+  background: var(--card-picture) center / cover no-repeat, var(--card-picture-preview) center / cover no-repeat;
+}
 .card-window[data-art-framing]::before {
   /* Fit the whole apple in the shallow opening, blending the sides into the scene. */
   --apple-position: 52%;
