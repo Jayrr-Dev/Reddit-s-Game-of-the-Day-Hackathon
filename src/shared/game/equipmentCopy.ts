@@ -35,7 +35,7 @@ const special: Readonly<Record<string, readonly EquipmentRule[]>> = {
   glacierGlass: rules('Double Frost', '>When Wait spells release naturally', 'Breaks after 2 boosts'),
   crookedLitany: rules('Displacement +1', '>Hex before Pull or Push on the same card; once per turn'),
   bulwark: rules('Damage +4', '>First attack with Guard each turn; first hit', 'Guard −2', '>Same card; minimum 0'),
-  pilgrim: rules('Damage +4', '>Next Rush after Backstep, once per turn; first hit'),
+  pilgrim: rules('Damage +4', '>After Backstep: next Rush’s first landed hit. Once per turn.'),
   frostSacristan: rules('Frost +2', '>First Frost summon each turn', 'Frost Shatter +20%', 'Trigger −1', '>Affected summons; minimum 1'),
   stormRosary: rules('Shock 2', '>Adjacent enemy after applying Shock, once per turn', 'Damage −15%', '>Same card'),
   mercySeat: rules('Protection +2', '>First Heal card each turn', 'Healing −20%', '>Same card'),
