@@ -1682,7 +1682,8 @@ const MAX_CARD_TEXT_CHARS = 48;
 
 // Sam-approved 4th rules (2026-12-07) that print in the dense card layout:
 // Wardbreaker's Back Step and Grow Dragonscales' Reinforce 1.
-const APPROVED_FOURTH_RULE_CARDS = new Set<CardId>(['wardbreaker', 'thunderBulwark']);
+// Cursed Doll: Pay HP, Hex, Pin and Lasting (Sam, 2026-12-07).
+const APPROVED_FOURTH_RULE_CARDS = new Set<CardId>(['wardbreaker', 'thunderBulwark', 'bloodTithe']);
 const COMPACT_STORY_SUMMONS = new Set<CardId>([
   'brambleFamiliar', 'chapelSentinel', 'cinderHound', 'kilnWitness', 'lanternWhelp', 'colossus', 'sedgeSaint',
 ]);
@@ -2662,7 +2663,7 @@ void test('Piercing can be imbued onto a single-target attack, for the turn', ()
 // --- CURSES ---
 void test('Curse cards use controlled effects instead of direct damage', () => {
   const curses = ALL_CARD_IDS.filter((id) => getCard(id).type === 'curse');
-  // Sam (2026-12-07): the two basic Push/Pull curses also hit, so they still help while forced moves are blocked.
+  // Sam (2026-12-07): Repelling Curse and Chains of Grief also hit. Pin counts as a Curse effect (isCurseStatus).
   const DAMAGING_CURSES: readonly CardId[] = ['mourningCurse', 'chainsOfGrief'];
   for (const id of curses.filter((id) => !DAMAGING_CURSES.includes(id)))
     assert.ok(
@@ -2671,7 +2672,7 @@ void test('Curse cards use controlled effects instead of direct damage', () => {
     );
   for (const id of curses)
     assert.ok(
-      getCard(id).lastingAfflictionDamagePercent || getCard(id).effects.some(effect => effect.kind === 'hex' || effect.kind === 'poison' || effect.kind === 'bleed' || effect.kind === 'reap' || effect.kind === 'consumeHex' || effect.kind === 'disrupt' || effect.kind === 'weaken' || effect.kind === 'vex' || effect.kind === 'enfeeble' ||
+      getCard(id).lastingAfflictionDamagePercent || getCard(id).effects.some(effect => effect.kind === 'hex' || effect.kind === 'poison' || effect.kind === 'bleed' || effect.kind === 'reap' || effect.kind === 'consumeHex' || effect.kind === 'disrupt' || effect.kind === 'weaken' || effect.kind === 'vex' || effect.kind === 'enfeeble' || effect.kind === 'pin' ||
         (effect.kind === 'displacement' && (effect.disrupt ?? 0) > 0)),
       `${id} has no curse effect`
     );
@@ -3755,16 +3756,18 @@ void test('Force Pull resolves Hex before moving the target', () => {
   assert.equal(fresh?.statuses.hex, 2);
 });
 
-void test('Chains of Grief hits for 3, applies Hex 3 and Pins the target in place', () => {
+void test('Chains of Grief hits for 3 and Pins the target, then pulses for 4 turns (Lasting 4)', () => {
   const battle = knockbackFight('chainsOfGrief', 'back');
   const unit = battle.heroes[0]!;
-  assert.deepEqual(describeCard('chainsOfGrief'), ['Damage 3', 'Hex 3', 'Pin 1']);
+  assert.deepEqual(describeCard('chainsOfGrief'), ['Damage 3', 'Pin 1', 'Lasting 4']);
   assert.deepEqual(describeCard('mourningCurse'), ['Damage 4', 'Hex 1', 'Push 1']);
-  const result = playCard(battle, 0, unit.uid).heroes[0]!;
-  assert.equal(result.hp, unit.hp - 3, 'only the hit deals damage');
-  assert.equal(result.statuses.hex, 3);
-  assert.ok((result.statuses.pin ?? 0) >= 1, 'the target is Pinned');
-  assert.equal(result.row, 'back', 'no Pull any more');
+  const result = playCard(battle, 0, unit.uid);
+  const target = result.heroes[0]!;
+  assert.equal(target.hp, unit.hp - 3, 'only the hit deals damage');
+  assert.equal(target.statuses.hex ?? 0, 0, 'no Hex any more');
+  assert.ok((target.statuses.pin ?? 0) >= 1, 'the target is Pinned');
+  assert.equal(target.row, 'back', 'no Pull');
+  assert.equal(result.lastingPlays?.[0]?.cardId, 'chainsOfGrief');
 });
 
 void test('Lesser Hex applies exactly one Hex and can be played with zero Energy', () => {

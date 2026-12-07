@@ -328,9 +328,8 @@ export const CARDS = {
   mourningHex: card('Mourning Hex', 'curse', 1, 'basic', [hex(3)], { retired: true }),
   chainsOfGrief: card('Chains of Grief', 'curse', 1, 'common', [
     hit(3),
-    hex(3),
     { kind: 'pin', amount: 1, target: 'one' },
-  ]),
+  ], { lastingTurns: 4 }),
 
   // COMMON
   cruelSlash: card(
@@ -850,7 +849,7 @@ export const CARDS = {
   hammerPursuit: card('Hammer Pursuit', 'melee', 2, 'rare', [knockback(1), { kind: 'charge' }, hit(4)], { ...BLUNT, targets: 2 }),
 
   // WRAITH SIGNATURES: strong payoffs bought with health, time, or a single use.
-  bloodTithe: card('Cursed Doll', 'curse', 2, 'epic', [hex(3)], { hpCost: 8, lastingTurns: 3 }),
+  bloodTithe: card('Cursed Doll', 'curse', 2, 'epic', [hex(3), { kind: 'pin', amount: 1, target: 'one' }], { hpCost: 8, lastingTurns: 3 }),
   funeralStar: card('Funeral Star', 'magic', 5, 'epic', [burn(30, 'all')], { ...FIRE, waitTurns: 3, keywords: ['remove'] }),
   lastBastion: card('Last Bastion', 'defend', 3, 'epic', [guard(24), { kind: 'brace', amount: 2 }], REMOVES),
 

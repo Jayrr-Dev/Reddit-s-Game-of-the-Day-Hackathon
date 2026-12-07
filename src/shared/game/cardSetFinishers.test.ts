@@ -1349,7 +1349,7 @@ void test('Epic Mending Wax puts Heal and Cleanse on the selected card', () => {
   assert.equal(cleansed.player.hp, base.player.hp + 3);
 });
 
-void test('Cursed Doll pays HP once through Guard and pulses Hex 3 across three turns', () => {
+void test('Cursed Doll pays HP once through Guard, Pins, and pulses Hex 3 across three turns', () => {
   const fight = loadHand(['bloodTithe']);
   const initial = { ...fight, player: { ...fight.player, hp: 9, guard: 20 } };
   const target = initial.heroes[0]!;
@@ -1362,6 +1362,7 @@ void test('Cursed Doll pays HP once through Guard and pulses Hex 3 across three 
   assert.equal(played.energy, fight.energy - 2);
   assert.equal(getCard('bloodTithe').name, 'Cursed Doll');
   assert.equal(played.heroes[0]?.statuses.hex, 3);
+  assert.ok((played.heroes[0]?.statuses.pin ?? 0) >= 1, 'Sam (2026-12-07): the doll Pins its target');
   assert.equal(played.lastingPlays?.[0]?.cardId, 'bloodTithe');
   const next = startPlayerTurn(played);
   const last = startPlayerTurn(next);
