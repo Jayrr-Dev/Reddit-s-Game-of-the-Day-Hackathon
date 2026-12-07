@@ -7,6 +7,12 @@ export const YULAEL_CONQUEST_VERSION = 113;
 export const YULAEL_BLEED_CONQUEST_VERSION = 145;
 export const YULAEL_CONCENTRATE_CONQUEST_VERSION = 146;
 export const YULAEL_STRIKE_TUNING_CONQUEST_VERSION = 147;
+export const YULAEL_LAST_STAND_CONQUEST_VERSION = 148;
+export const YULAEL_LAST_STAND = 'Heroic Last Stand';
+
+/** Integer comparisons keep the exact thirds, including odd max HP values. */
+export const yulaelLastStandBonus = (hp: number, maxHp: number): 0 | 1 | 2 =>
+  maxHp <= 0 ? 0 : 3 * hp <= maxHp ? 2 : 3 * hp <= 2 * maxHp ? 1 : 0;
 
 export const YULAEL_CUT = 'Starsteel Cut';
 export const YULAEL_FORM = 'Starsteel Form';

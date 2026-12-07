@@ -2,7 +2,7 @@ import { newRosterTraitNote } from './newRosterComboEffects.ts';
 import { approvedRosterWindup, isApprovedRosterReload } from './approvedRoster.ts';
 import { documentedSignatureMoves } from './existingSignatureCombos.ts';
 import { IRON_MIGHT_NAME, IRON_MIGHT_PER_ARMOR } from './winterfallStag.ts';
-import { YULAEL_ASCENT, YULAEL_BACKSTEP, YULAEL_BOSS_ID, YULAEL_CHARGE, YULAEL_DIVE, YULAEL_CONCENTRATE_ACTIONS, YULAEL_CONCENTRATE_CLEANSE, YULAEL_CONCENTRATE_PARRY, YULAEL_PARRY_DODGE, YULAEL_PARRY_TURNS, YULAEL_RAY, YULAEL_STARSTEP_DODGE, YULAEL_WARD, YULAEL_VERDICT } from './angelknightYulael.ts';
+import { YULAEL_ASCENT, YULAEL_BACKSTEP, YULAEL_BOSS_ID, YULAEL_CHARGE, YULAEL_DIVE, YULAEL_CONCENTRATE_ACTIONS, YULAEL_CONCENTRATE_CLEANSE, YULAEL_CONCENTRATE_PARRY, YULAEL_PARRY_DODGE, YULAEL_PARRY_TURNS, YULAEL_RAY, YULAEL_STARSTEP_DODGE, YULAEL_LAST_STAND, YULAEL_WARD, YULAEL_VERDICT } from './angelknightYulael.ts';
 import { stagIronAvalancheMove, stagLockMove, STAG_CLAMP, stagClampMove, STAG_IRON_AVALANCHE, STAG_LOCK, STAG_SLAM, STAG_SWEEP, STAG_WINDUP, WINTERFALL_BOSS_ID } from './winterfallStag.ts';
 import { HELLS_DOMAIN, HELLS_DOMAIN_START_BURN, RUTHLESS_SUN, ruthlessSunBurn } from './kemor.ts';
 import { tunedMoves, tunedRegionFor } from './regionalEncounterBalance.ts';
@@ -567,6 +567,7 @@ export const isCurseKeyword = (title: string): boolean =>
 
 /** What each boss passive is called and does (always on). */
 export const PASSIVE_INFO: Record<PassiveId, StatusInfo> = {
+  heroicLastStand: { label: YULAEL_LAST_STAND, description: 'At **⅔ HP**, she takes **1 extra move** per turn. At **⅓ HP**, she takes **1 more**.' },
   winterHolds: { label: 'Winter Holds', description: 'Your Frost does not thaw while the Chief lives.' },
   ironMight: { label: IRON_MIGHT_NAME, description: `Deals **+${IRON_MIGHT_PER_ARMOR}% attack damage** per point of current Armor.` },
   hellsDomain: { label: HELLS_DOMAIN, description: `At the start of Kemor's turn, you gain **Burn ${HELLS_DOMAIN_START_BURN}**. The amount goes up by **1** each turn.` },

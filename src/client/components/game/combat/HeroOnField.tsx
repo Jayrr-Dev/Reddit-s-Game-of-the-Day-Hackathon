@@ -692,6 +692,7 @@ export const HeroOnField = memo(function HeroOnField({
     size={size}
     phase={unit.phase}
     aloft={isAloft(unit)}
+    yulaelAwakened={!!unit.yulaelAwakened}
     angelParryActive={(unit.yulaelParryTurns ?? 0) > 0 || !!(unit.yulaelConcentrateKit && unit.statuses.parry)}
     action={action ?? entranceAction}
     directHitId={lastHitId}

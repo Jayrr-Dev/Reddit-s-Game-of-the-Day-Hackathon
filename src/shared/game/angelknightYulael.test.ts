@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ARMOR_THREE_QUARTERS_CONQUEST_VERSION, buildAreaBattles, conquestStops } from './conquestAreas.ts';
+import { heal, takeDamage } from './combatant.ts';
 import { actionsOf, dodgeChanceAgainst, playCard, passivesOf, scrambleHero, plannedHeroMove, plannedHeroMoves, startCombat, endTurnSteps } from './combat.ts';
 import { YULAEL_ASCENT, YULAEL_BARRIER, YULAEL_BACKSTEP, YULAEL_BOSS_ID, YULAEL_CHARGE, YULAEL_CONQUEST_VERSION, YULAEL_CONCENTRATE, YULAEL_CUT, YULAEL_DIVE, YULAEL_FEINT, YULAEL_FORM, YULAEL_PARRY, YULAEL_RAY, YULAEL_SWEEP, YULAEL_WARD, YULAEL_VERDICT } from './angelknightYulael.ts';
 import { describeHeroIntent } from './describe.ts';
@@ -392,4 +393,47 @@ void test('Vault Charge closes the gap, follows through, and knocks the player b
   const blocked = endTurnSteps({ ...state, player: protectedPlayer, heroes: [unit] }).find(step => step.move?.name === YULAEL_CHARGE)!.state;
   assert.equal(blocked.player.hp, protectedPlayer.hp);
   assert.equal(blocked.forcedMovement, undefined);
+});
+
+void test('Heroic Last Stand replaces Vigor and adds a move at each exact HP threshold', () => {
+  const fight = startCombat({ deck: ['retreat'], heroIds: [YULAEL_BOSS_ID], hp: 500, maxHp: 500, might: 1, seed: 3,
+    yulaelBleedKit: true, yulaelConcentrateKit: true, yulaelStrikeTuning: true, yulaelLastStand: true });
+  const state = inLane(fight, 'back');
+  const original = { ...state.heroes[0]!, yulaelCombo: { recent: 'oath', followUp: 'focusApproach' } as const };
+  assert.ok(passivesOf(original).includes('heroicLastStand'));
+  assert.ok(passivesOf(original).includes('heavy2'));
+  assert.ok(!passivesOf(original).includes('vigor'));
+  assert.equal(actionsOf(fresh().heroes[0]!), 2, 'older Story replays retain Vigor');
+  for (const [hp, count] of [[300, 1], [201, 1], [200, 2], [101, 2], [100, 3], [1, 3]]) {
+    const boss = { ...original, hp: hp!, maxHp: 300 };
+    const expected = [YULAEL_CHARGE, YULAEL_FEINT, YULAEL_FORM].slice(0, count);
+    assert.equal(actionsOf(boss), count);
+    execute({ ...state, heroes: [boss] }, expected);
+  }
+  assert.equal(actionsOf({ ...original, hp: 167, maxHp: 250 }), 1);
+  assert.equal(actionsOf({ ...original, hp: 166, maxHp: 250 }), 2);
+  assert.equal(actionsOf({ ...original, hp: 83, maxHp: 250 }), 3);
+
+  const focused = { ...original, hp: 100, maxHp: 300, yulaelFocusTurns: 2 as const };
+  const forecast = plannedHeroMoves(focused, [focused]).map(step => step.move.name);
+  assert.equal(forecast.length, 5);
+  assert.deepEqual(forecast.slice(0, 4), [YULAEL_CHARGE, YULAEL_FEINT, YULAEL_FORM, YULAEL_ASCENT]);
+  assert.ok([YULAEL_DIVE, YULAEL_RAY].some(name => name === forecast[4]));
+  const after = execute({ ...state, heroes: [focused] }, forecast).next.heroes[0]!;
+  assert.equal(actionsOf(after), 3, 'the two Concentrate actions do not persist another turn');
+});
+
+void test('living Yulael grounds and permanently awakens on crossing one-third HP', () => {
+  const state = startCombat({ deck: ['retreat'], heroIds: [YULAEL_BOSS_ID], hp: 500, maxHp: 500, might: 1, seed: 3, yulaelLastStand: true });
+  const unit = { ...state.heroes[0]!, hp: 102, maxHp: 300, approachedAloft: 2,
+    statuses: { ...state.heroes[0]!.statuses, aloft: 2 } };
+  assert.equal(takeDamage(unit, 1).yulaelAwakened, undefined);
+  const awakened = takeDamage(unit, 2);
+  assert.equal(awakened.hp, 100);
+  assert.equal(awakened.statuses.aloft, 0);
+  assert.equal(awakened.approachedAloft, 0);
+  assert.equal(awakened.yulaelAwakened, true);
+  assert.equal(heal(awakened, 99).yulaelAwakened, true);
+  assert.equal(takeDamage(unit, 102).yulaelAwakened, undefined, 'a lethal hit does not queue an awakening');
+  assert.equal(takeDamage({ ...unit, statuses: { ...unit.statuses, invincible: 1 } }, 5).yulaelAwakened, undefined);
 });

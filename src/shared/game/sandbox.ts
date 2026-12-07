@@ -529,7 +529,8 @@ const columnsLabel = (size: number): string => size + (size === 1 ? ' column' : 
  */
 export const describeUnitStats = (heroId: HeroId, might?: number, region?: number): UnitStat[] => {
   const hero = getHero(heroId);
-  const traits = (hero.archetype === 'sniper' ? passivesOf({ heroId, trainingSniper: true }) : hero.passives ?? []).map((passive) => ({
+  const traits = (heroId === 'angelknightYulael' ? passivesOf({ heroId, yulaelLastStand: true })
+    : hero.archetype === 'sniper' ? passivesOf({ heroId, trainingSniper: true }) : hero.passives ?? []).map((passive) => ({
     label: 'Trait',
     value: PASSIVE_INFO[passive].label,
     info: PASSIVE_INFO[passive].description,
@@ -622,6 +623,7 @@ const sandboxSetup = (
     yulaelBleedKit: true,
     yulaelConcentrateKit: true,
     yulaelStrikeTuning: true,
+    yulaelLastStand: true,
     mountedTactics: true as const,
   };
 };
