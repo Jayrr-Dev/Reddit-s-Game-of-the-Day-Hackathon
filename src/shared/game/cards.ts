@@ -791,7 +791,7 @@ export const CARDS = {
     { kind: 'strained', amount: 2 },
   ]),
   crosswindStep: card('Bloodhound Step', 'movement', 1, 'legendary', [{ kind: 'rush', amount: 6 }], {
-    ...ONE_USE, keywords: ['unique', 'exhaust'],
+    keywords: ['unique', 'remove'],
   }),
   lifeThread: card('Life Thread', 'imbue', 1, 'legendary', [
     imbue(giftOf({ kind: 'heal', amount: 13 })),

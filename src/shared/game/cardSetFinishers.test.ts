@@ -325,12 +325,15 @@ void test('Paper Wound hits for 1, applies Bleed 1, and returns once for no Ener
   assert.ok(!replay.hand.includes(id));
 });
 
-void test('Bloodhound Step gives six Rush for one Energy and one use', () => {
+void test('Bloodhound Step gives six Rush for one Energy and Removes for the fight', () => {
   const id = 'crosswindStep';
   const ready = loadHand([id]);
   const after = playCard(ready, 0, ready.heroes[0]!.uid);
   assert.equal(getCard(id).name, 'Bloodhound Step');
   assert.ok(describeCard(id).includes('Rush 6'));
+  assert.ok(getCard(id).keywords.includes('remove'));
+  assert.ok(!getCard(id).keywords.includes('exhaust'));
+  assert.equal(getCard(id).uses, undefined);
   assert.equal(after.player.statuses.rush, 6);
   assert.equal(ready.energy - after.energy, 1);
   assert.ok(after.removedPile.includes(id));
