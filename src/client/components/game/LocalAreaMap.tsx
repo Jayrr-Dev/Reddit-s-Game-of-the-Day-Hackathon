@@ -1,7 +1,7 @@
 import { locationDisplayName } from '../../lib/locationDisplayName';
 import { eventIllustration } from './menu/eventIllustrations';
-import { battleTrialClue, fightStartLabel } from '../../../shared/game/battleTrials';
-import { BATTLE_TRIAL_NAMES, BATTLE_TRIAL_WAVES, type BattleTrial } from '../../../shared/constants/battleTrials';
+import { fightStartLabel } from '../../../shared/game/battleTrials';
+import { BATTLE_TRIAL_WAVES, type BattleTrial } from '../../../shared/constants/battleTrials';
 import { CAMPAIGN_REGION_NAMES } from '../../../shared/game/regionBalance';
 import { isSharedServiceRoom, REGIONAL_INN_ROOM, REGIONAL_SMITH_ROOM } from '../../../shared/game/mapShops';
 import { createPortal } from 'react-dom';
@@ -16,7 +16,7 @@ import { bossCityLinks, isStreetCity } from '../../../shared/game/bossCity';
 import { BOSS_CITY_BOARD_SCREENS, BOSS_CITY_ROWS } from '../../../shared/constants/bossCity';
 import { BossCityGround, TallBoard } from './BossCityPlan';
 import { spacePins } from '../../../shared/game/pinSpacing';
-import { battleTierName, STORY_POLISH_CONQUEST_VERSION, type AreaApproach, type AreaBattle, type AreaSite, type RoomEvent } from '../../../shared/game/conquestAreas';
+import { STORY_POLISH_CONQUEST_VERSION, type AreaApproach, type AreaBattle, type AreaSite, type RoomEvent } from '../../../shared/game/conquestAreas';
 import { Button } from '../ui/Button';
 import { Glyph } from '../ui/Glyph';
 import { ItemInfoPopover } from '../ui/ItemInfoPopover';
@@ -106,10 +106,10 @@ const TERRAIN_LABEL: Record<AreaTerrain, string> = {
   bridge: 'Crossing', woods: 'Woodland', peak: 'Highlands',
 };
 
-function MapStopCopy({ info, flavor }: { info: string; flavor: string }) {
+function MapStopCopy({ info, flavor }: { info: ReactNode; flavor?: string | undefined }) {
   return <>
     <p>{info}</p>
-    <p className="local-area-flavor"><q>{flavor}</q></p>
+    {flavor && <p className="local-area-flavor"><q>{flavor}</q></p>}
   </>;
 }
 
@@ -306,11 +306,22 @@ const TRIAL_ART = {
   siege: siegeArt,
 } satisfies Record<BattleTrial, string>;
 
-/** Use actual trial type before falling back to the story battle tiers. */
+const TRIAL_PREVIEW = {
+  challenge: { difficulty: 'Moderate', info: 'Defeat an Officer or Elite. Win better cards and gear.', flavor: 'A captain bars the trail and dares you to pass.' },
+  gauntlet: { difficulty: 'Hard', info: 'Defeat a commander in the final wave. Win better cards and gear.', flavor: 'Squad after squad holds the road.' },
+  siege: { difficulty: 'Very Hard', info: 'An Elite leads wave 5. Two commanders lead the final wave. Win the best spoils outside boss fights.', flavor: 'The garrison has dug in for a long fight.' },
+} satisfies Record<BattleTrial, { difficulty: string; info: string; flavor: string }>;
+
+function nodeTrial(node: AreaMapNode, battle: AreaBattle | undefined) {
+  return node.skirmish?.trial ?? node.trial ?? (node.kind === 'battle' && node.approach === undefined ? battle?.trial : undefined);
+}
+
+/** Side routes store their own trial, not the main encounter the route surrounds. */
 function encounterArt(node: AreaMapNode, battle: AreaBattle | undefined) {
-  if (battle?.trial) return TRIAL_ART[battle.trial];
+  if (node.kind !== 'battle' && node.kind !== 'skirmish') return undefined;
+  const trial = nodeTrial(node, battle);
+  if (trial) return TRIAL_ART[trial];
   if (node.kind === 'skirmish') return skirmishArt;
-  if (node.kind !== 'battle') return undefined;
   if (node.approach !== undefined || battle?.villageStage === 'approach') return skirmishArt;
   if (battleNeedsRest(battle) || battle?.finish === 'endless-boss') return grandBattleArt;
   if (battle?.villageStage === 'patrol') return battleArt;
@@ -404,7 +415,16 @@ export function LocalAreaMap({ site, battles, heading = locationDisplayName(site
     curioArtSetting, branchSeed ? region : undefined);
   const selected = nodes.find(node => node.id === selection);
   const detailNode = nodes.find(node => node.id === details?.id);
-  const detailTrial = detailNode?.skirmish?.trial ?? detailNode?.trial;
+  const detailBattle = detailNode ? battles[detailNode.battle] : undefined;
+  const detailTrial = detailNode && nodeTrial(detailNode, detailBattle);
+  const detailTrialPreview = detailTrial && TRIAL_PREVIEW[detailTrial];
+  const detailIsFight = detailNode?.kind === 'battle' || detailNode?.kind === 'skirmish';
+  const detailIsBoss = detailNode && visitKind(detailNode, battles) === 'boss';
+  const detailWaves = detailTrial ? BATTLE_TRIAL_WAVES[detailTrial]
+    : detailIsBoss || (detailNode?.kind === 'battle' && detailNode.approach === undefined)
+      ? detailBattle?.waves.length ?? 1 : 1;
+  const detailDifficulty = detailIsBoss ? 'Boss' : detailTrialPreview?.difficulty
+    ?? (detailWaves > 10 ? 'Very Hard' : detailWaves > 5 ? 'Hard' : 'Standard');
   const pendingCurio = clearedBranchRoom !== undefined && !interaction?.visited.includes(clearedBranchRoom);
   const routeVisits = pendingCurio && interaction ? [...interaction.visited, clearedBranchRoom] : interaction?.visited ?? [];
   const clearedGuard = interaction && pendingCurio ? nodes.find(node => node.kind === 'skirmish' &&
@@ -412,10 +432,8 @@ export function LocalAreaMap({ site, battles, heading = locationDisplayName(site
   const currentNode = interaction ? clearedGuard ?? nodes.find(node => currentRoom !== undefined && (node.kind === 'curio' || node.kind === 'building') && node.room === currentRoom && node.battle === interaction.battle)
     ?? encounterNode(nodes, interaction.battle, interaction.approach) : undefined;
   const pinBesideEncounter = Boolean(graph && (currentNode?.kind === 'battle' || currentNode?.kind === 'skirmish'));
-  const waves = selected?.kind === 'battle' ? selected.approach !== undefined ? selected.trial ? BATTLE_TRIAL_WAVES[selected.trial] : 1 : battles[selected.battle]?.waves.length : undefined;
   // The visit button's label (and the door it opens) for the stop in the popover.
   const visitLabel = detailNode ? classified && visitKind(detailNode,battles) === 'rest' ? (detailNode.room === REGIONAL_INN_ROOM ? 'Enter Inn' : detailNode.id.startsWith('boss-rest-') ? 'Enter ' + BOSS_REST_LABEL : 'Enter Rest Site') : detailNode.room === REGIONAL_SMITH_ROOM ? 'Enter Blacksmith' : detailNode.kind === 'skirmish' ? 'Start ' + detailNode.label.toLowerCase() : detailNode.skirmish ? forwardVillage ? fightStartLabel(detailNode.skirmish.trial) : 'Commit to this route' : detailNode.kind === 'building' ? 'Enter building' : detailNode.label === 'Shop' ? 'Enter Shop' : 'Explore' : 'Explore';
-  const tier = selected?.kind === 'battle' && selected.approach !== undefined ? selected.trial ? BATTLE_TRIAL_NAMES[selected.trial] : 'Skirmish' : waves ? (classified ? storyFightTier(waves) : battleTierName(waves)) : undefined;
   const hasForks = nodes.some(node => node.fork !== undefined);
   const canStartRoute = !!onApproach && selected?.kind === 'battle' && selected.approach !== undefined;
   const routePassage: Passage | undefined = onApproach && canStartRoute ? {
@@ -661,7 +679,9 @@ export function LocalAreaMap({ site, battles, heading = locationDisplayName(site
         <div className="item-info-popover-copy local-area-popover-content">
           <header className="local-area-stop-heading">
             <strong>{detailHidden ? UNKNOWN_STOP_LABEL : detailNode.label}</strong>
-            <small>{status(detailNode)}</small>
+            {detailIsFight && !detailHidden
+              ? <small className="local-area-difficulty" aria-label={'Difficulty: ' + detailDifficulty}>{detailDifficulty}</small>
+              : <small>{status(detailNode)}</small>}
           </header>
           {status(detailNode) === 'Other route' ? <p>You entered through the other route. This path is closed for this visit.</p>
           : detailHidden ? <p>{UNKNOWN_STOP_CLUE}</p>
@@ -670,16 +690,18 @@ export function LocalAreaMap({ site, battles, heading = locationDisplayName(site
             : <p>{detailNode.id.startsWith('boss-rest-') && !bossRestOpensFirst(battles[detailNode.battle])
               ? "Defeat the boss's escorts to reach this " + BOSS_REST_LABEL + ', then face the boss.'
               : 'Rest to recover 33% max HP, explore, or open your stash.'}</p>
-          : classified && visitKind(detailNode,battles) === 'boss' ? <p>Boss Fight. You will get a {BOSS_REST_LABEL} before you face the boss.</p>
+          : detailIsFight ? status(detailNode) === 'Defeated' ? <p>All is quiet again.</p>
+            : <MapStopCopy
+              info={<><span className="local-area-fight-waves">{detailWaves} {detailWaves === 1 ? 'wave' : 'waves'}</span>
+                {detailIsBoss ? <>Rest at a {BOSS_REST_LABEL} before the boss.</>
+                  : detailTrialPreview?.info ?? (village && detailNode.battle > 0 && !interaction
+                    ? 'Clear Gate Watch to unlock this fight.' : 'Defeat every enemy to clear the encounter.')}</>}
+              flavor={detailTrialPreview?.flavor ?? (detailIsBoss ? undefined : skirmishClue)} />
           : classified && detailNode.kind === 'building' && (detailNode.room === 1 || detailNode.room === REGIONAL_SMITH_ROOM) ? <MapStopCopy info="Buy Imbues or pay to reforge a card." flavor="The forge never cools, and the smith never asks whose blood is on your blade." />
           : detailNode.label === 'Shop' ? <MapStopCopy info={detailNode.skirmish ? 'Win the skirmish first, then browse the shop.' : 'Browse the shop.'} flavor="You feel the presence of another Sin nearby. You may encounter one here. You wonder why they are roaming the world." />
-          : isCurioRoute(detailNode) || detailNode.kind === 'skirmish' || detailNode.approach !== undefined
-            ? <p>{detailNode.kind === 'skirmish' || detailNode.approach !== undefined
-              ? status(detailNode) === 'Defeated' ? 'All is quiet again.' : detailTrial ? battleTrialClue(detailTrial) : skirmishClue
-              : status(detailNode) === 'Visited' ? 'Nothing stirs here now.' : curioClue}</p>
+          : isCurioRoute(detailNode) ? <p>{status(detailNode) === 'Visited' ? 'Nothing stirs here now.' : curioClue}</p>
           : detailNode.kind === 'curio' && detailNode.id !== VAULT_CACHE_ID && !detailNode.destination?.secret
             ? <p>{curioClue}</p>
-          : detailNode.kind === 'battle' ? <p>{tier ?? 'Skirmish'}{waves ? ' · ' + waves + (waves === 1 ? ' wave' : ' waves') : ''}{village && detailNode.battle > 0 && !interaction ? '. Clear Gate Watch to unlock this fight.' : ''}</p>
           : detailNode.destination ? <>
             <p>{detailNode.skirmish ? 'Win one skirmish. ' : ''}{detailNode.destination.heal
               ? 'Recover ' + Math.round(detailNode.destination.heal * 100) + '% max HP.'

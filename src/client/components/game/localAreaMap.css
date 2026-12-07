@@ -376,6 +376,10 @@
 .local-area-stop-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-start; gap: .12rem .5rem; }
 .local-area-stop-heading > strong { margin-bottom: 0; }
 .local-area-stop-heading > small { flex: none; color: #deb47c; font-size: .73rem; }
+.local-area-stop-heading > .local-area-difficulty {
+  border-radius: .25rem; padding: .07rem .32rem; background: #72491e60; color: #ffdb98; font-weight: 700;
+}
+.local-area-fight-waves { display: block; font-weight: 700; color: #ffdb98; margin-bottom: .18rem; }
 
 .region-boss-label svg { color: #16110d; stroke-width: 1.9; }
 
