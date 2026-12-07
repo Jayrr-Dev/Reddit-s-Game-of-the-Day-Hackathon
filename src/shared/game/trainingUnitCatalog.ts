@@ -32,15 +32,13 @@ export function trainingUnitLabels(id: HeroId) {
   return { race: RACE_DETAILS[id] ?? RACE_NAMES[unitTypeOf(id)], style: STYLE_DETAILS[id] ?? STYLE_NAMES[heroArchetypeOf(id)] };
 }
 
-/** Home roster wins; encounter-only units use their primary campaign appearance. */
+const isBossEncounter = (kind: ReturnType<typeof campaignPreviewsOf>[number]['kind']) =>
+  kind === 'city' || kind === 'capital' || kind === 'secret';
+
+/** A boss belongs with the first fight it leads; ordinary units keep their home roster. */
 export function trainingUnitRegion(id: HeroId): number | undefined {
-  const previews = campaignPreviewsOf(id);
-  // Mori is listed with the city he guards, while his capital fight stays selectable.
-  if (id === 'lightLordMori') {
-    const city = previews.find(entry => entry.kind === 'city' && CAMPAIGN_REGION_NAMES[entry.region] === 'Astral Highlands');
-    if (city) return city.region;
-  }
-  return ROSTER_REGIONS.get(id) ?? previews[0]?.region;
+  const primary = campaignPreviewsOf(id)[0];
+  return primary && isBossEncounter(primary.kind) ? primary.region : ROSTER_REGIONS.get(id) ?? primary?.region;
 }
 
 /** Put each catalog unit in one region, or in Other encounters if it has no current placement. */

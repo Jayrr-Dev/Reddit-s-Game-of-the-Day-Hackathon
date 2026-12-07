@@ -51,9 +51,9 @@ const UnitMoveList = ({ heroId, might, region }: { heroId: HeroId; might: number
 );
 
 /** A unit's stats as label / value rows; a trait's rules sit under it. */
-const UnitStatList = ({ heroId, might, region }: { heroId: HeroId; might: number | undefined; region: number | undefined }) => (
+const UnitStatList = ({ heroId, might, region, rank }: { heroId: HeroId; might: number | undefined; region: number | undefined; rank?: string | undefined }) => (
   <dl className="unit-stat-list">
-    {describeUnitStats(heroId, might, region).map((stat, index) => (
+    {describeUnitStats(heroId, might, region, rank).map((stat, index) => (
       <div key={index}>
         <dt>{stat.label}</dt>
         <dd>{stat.value}</dd>
@@ -90,7 +90,7 @@ export const UnitInfoTabs = ({ tab, onTab }: { tab: UnitInfoTab; onTab: (tab: Un
 );
 
 /** The chosen tab's view (admins also get the stat editor on Stats). */
-export const UnitInfoPanel = ({ heroId, renderSprite, tab, might, region }: { heroId: HeroId; renderSprite: RenderSprite; tab: UnitInfoTab; might: number | undefined; region?: number | undefined }) => {
+export const UnitInfoPanel = ({ heroId, renderSprite, tab, might, region, rank }: { heroId: HeroId; renderSprite: RenderSprite; tab: UnitInfoTab; might: number | undefined; region?: number | undefined; rank?: string | undefined }) => {
   const isAdmin = useIsAdmin();
   // Bumped after an admin save so the stat list re-reads getHero.
   const [, refreshStats] = useReducer((count: number) => count + 1, 0);
@@ -98,7 +98,7 @@ export const UnitInfoPanel = ({ heroId, renderSprite, tab, might, region }: { he
     <div role="tabpanel" aria-label={UNIT_INFO_LABELS[tab]} className="grid gap-2">
       {tab === 'sprite' && <UnitSprite heroId={heroId} region={region} renderSprite={renderSprite} />}
       {tab === 'moveset' && <UnitMoveList heroId={heroId} region={region} might={might} />}
-      {tab === 'stats' && <UnitStatList heroId={heroId} region={region} might={might} />}
+      {tab === 'stats' && <UnitStatList heroId={heroId} region={region} might={might} rank={rank} />}
       {tab === 'stats' && isAdmin && <details>
         <summary className="cursor-pointer text-sm">Edit base stats</summary>
         <UnitStatEditor heroId={heroId} onSaved={refreshStats} />

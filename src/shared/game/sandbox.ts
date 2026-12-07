@@ -499,9 +499,9 @@ export const groupUnitsByUnitType = (heroIds: readonly HeroId[] = ALL_HERO_IDS):
  * It starts in its home line, like the scenarios do; the blurb names
  * that line so the Units tab shows where each unit prefers to fight.
  */
-export const soloUnitSummary = (heroId: HeroId, might?: number, region?: number) => {
+export const soloUnitSummary = (heroId: HeroId, might?: number, region?: number, rank = unitRankLabel(heroId)) => {
   const hp = might === undefined ? getHero(heroId).maxHp : createHeroUnit(heroId, 0, might).maxHp;
-  return unitRankLabel(heroId) + ' · ' + hp + ' HP · ' + preferredPositionLabel(heroId, region);
+  return rank + ' · ' + hp + ' HP · ' + preferredPositionLabel(heroId, region);
 };
 
 export const soloUnitScenario = (heroId: HeroId): SandboxScenario => {
@@ -527,7 +527,7 @@ const columnsLabel = (size: number): string => size + (size === 1 ? ' column' : 
  * the hero catalog: rank, kind, HP, line, width, speed, armor (when it
  * has any) and one row per built-in trait.
  */
-export const describeUnitStats = (heroId: HeroId, might?: number, region?: number): UnitStat[] => {
+export const describeUnitStats = (heroId: HeroId, might?: number, region?: number, rank = unitRankLabel(heroId)): UnitStat[] => {
   const hero = getHero(heroId);
   const traits = (heroId === 'angelknightYulael' ? passivesOf({ heroId, yulaelLastStand: true })
     : hero.archetype === 'sniper' ? passivesOf({ heroId, trainingSniper: true }) : hero.passives ?? []).map((passive) => ({
@@ -536,7 +536,7 @@ export const describeUnitStats = (heroId: HeroId, might?: number, region?: numbe
     info: PASSIVE_INFO[passive].description,
   }));
   return [
-    { label: 'Rank', value: unitRankLabel(heroId) },
+    { label: 'Rank', value: rank },
     ...(heroArchetypeOf(heroId) === 'sniper' ? [{ label: 'Archetype', value: 'Sniper', info: 'Prefers the Backline and fires with Longrange.' }] : []),
     { label: 'Unit type', value: UNIT_TYPE_LABELS[unitTypeOf(heroId)] },
     { label: 'HP', value: String(might === undefined && tunedRegionFor(region) === undefined

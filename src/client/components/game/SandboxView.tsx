@@ -11,8 +11,9 @@ import { CombatView } from './CombatView';
 import { BattleCharacterSheet } from './BattleCharacterSheet';
 import { MAP_IMAGES, MAP_NAMES, mapIndexOf, PRACTICE_TERRAIN_START } from './combat/Backdrop';
 import { SettingsDialog } from './menu/SettingsDialog';
-import { bossArenaOf, type BossArena } from '../../content/bossArenas';
+import { bossArenaOf, secretBossArenaOf, type BossArena } from '../../content/bossArenas';
 import type { HeroId } from '../../../shared/game/heroes';
+import type { UnitCampaignPreview } from '../../../shared/game/campaignUnitPreview';
 import type { SandboxScenario } from '../../../shared/game/sandbox';
 import { ScenarioPicker, TrainingDeckDialog } from './ScenarioPicker';
 import { useThemePreview } from '../../hooks/useThemePreview';
@@ -63,6 +64,7 @@ export const SandboxView = ({ onExit, atlasVisit, onVisitCleared }: { onExit: ()
     const index = visit ? mapIndexOf(visit.map) : -1;
     return index >= 0 ? index : null;
   });
+  const [encounterMap, setEncounterMap] = useState<number>();
   const [arenaOverride, setArenaOverride] = useState<BossArena | null | undefined>(
     () => visit?.bossArena ? bossArenaOf(visit.heroes) ?? null : visit ? null : undefined,
   );
@@ -113,13 +115,19 @@ export const SandboxView = ({ onExit, atlasVisit, onVisitCleared }: { onExit: ()
         activeCustomId={activeCustomId}
         onPickCustom={pickCustomDeck}
         onSaveCustom={saveCustomDeck}
-        onPickScenario={thenStopPreview((scenario: SandboxScenario, might?: number, region?: number) => { setArenaOverride(undefined); summon(scenario.heroIds, scenario.startsInPlace, might, scenario.dummyPractice, region, scenario.blessings); })}
+        onPickScenario={thenStopPreview((scenario: SandboxScenario, might?: number, region?: number, preview?: UnitCampaignPreview) => {
+          const map = mapIndexOf(preview?.map);
+          setEncounterMap(map >= 0 ? map : undefined);
+          const lead = scenario.heroIds[0];
+          setArenaOverride(preview?.kind === 'secret' && lead ? secretBossArenaOf(lead) ?? null : undefined);
+          summon(scenario.heroIds, scenario.startsInPlace, might, scenario.dummyPractice, region, scenario.blessings);
+        })}
         onPickDeck={pickDeck}
         themePreview={themePreview}
       />
       <footer className="training-footer">
         <Button variant="menu" onClick={thenStopPreview(onExit)}>Leave training</Button>
-        <Button variant="menuPrimary" disabled={!canRandomFight} onClick={thenStopPreview(reshuffle)}>
+        <Button variant="menuPrimary" disabled={!canRandomFight} onClick={thenStopPreview(() => { setEncounterMap(undefined); reshuffle(); })}>
           Start random fight
         </Button>
       </footer>
@@ -141,7 +149,7 @@ export const SandboxView = ({ onExit, atlasVisit, onVisitCleared }: { onExit: ()
               deck={deck}
               onChangeDeck={() => setIsDeckOpen(true)}
               manualTurns={isDeckOpen}
-              terrainIndex={terrainIndex}
+              terrainIndex={encounterMap ?? terrainIndex}
               trainingArenaOverride={arenaOverride}
               musicMuted={themePreview.isPreviewing}
               where={visit ? 'Practice: ' + visit.name : 'Illusion Training'}
