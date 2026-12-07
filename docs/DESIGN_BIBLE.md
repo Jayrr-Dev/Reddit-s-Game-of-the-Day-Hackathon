@@ -14,6 +14,12 @@ Play one impact cue per landed hit in volleys, meteor showers, and multi-hit att
 
 Keep the board, frames, and decoration muted. Save strong color and motion for playable cards, valid targets, and threats. Use a clean, curved targeting arrow with an obvious endpoint. Enemy intent must be easy to see against any arena. Color reinforces meaning; icons and labels still carry it on their own.
 
+## Boss passives are separate, inspectable buffs
+
+Show each innate boss passive in the existing enemy buff row beside HP. Give it a distinct gold glyph that reflects its unit or power. Use gold for the passive name and rule text in the existing status popover (and for its tile count, if any). Shared traits can keep their established glyphs. Never repeat an innate passive inside an attack intent or attack tooltip; move-specific effects and riders stay with that move.
+
+Players must be able to click or tap the buff or activate it from keyboard focus. Keep the full description open until dismissed by a second activation, pressing Escape, or pressing outside. Inspecting the buff must never target a unit, play a card, or alter combat. Reuse the existing buff row, popup, and frame rather than adding a new panel.
+
 ## Currency display
 
 Display every Gold balance, price, cost, and gain as the shared coin icon followed by the formatted amount. Do not append visible Gold text next to the amount. Keep Gold in accessible labels so the icon is not the only currency cue. Reuse GoldAmount when adding or updating these displays.

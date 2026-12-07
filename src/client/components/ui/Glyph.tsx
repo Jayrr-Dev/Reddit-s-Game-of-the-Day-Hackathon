@@ -46,6 +46,7 @@ export type GlyphName =
   | 'drop'
   | 'fist'
   | 'snowflake'
+  | 'winterHolds'
   | 'iceCube'
   | 'wound'
   | 'aegis'
@@ -111,7 +112,14 @@ const FatigueOrb = ({ className }: Pick<GlyphProps, 'className'>) => {
 };
 
 /** Renders one icon from the set, filled with the current text colour. */
-export const Glyph = ({ name, className = 'size-4' }: GlyphProps) => name === 'heavyWeight' ? (
+export const Glyph = ({ name, className = 'size-4' }: GlyphProps) => name === 'winterHolds' ? (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true" data-glyph="winterHolds"
+    fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M12 2.8 20.5 6v5.5c0 4-2.7 7.6-8.5 10-5.8-2.4-8.5-6-8.5-10V6L12 2.8Z" />
+    <path d="M12 7v10M7.7 9.5l8.6 5m-8.6 0 8.6-5" />
+    <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none" />
+  </svg>
+) : name === 'heavyWeight' ? (
   <svg viewBox="0 0 24 24" className={className} aria-hidden="true" data-glyph="heavyWeight">
     <circle cx="12" cy="5.1" r="2.8" fill="none" stroke="currentColor" strokeWidth="1.6" />
     <path d="M6.2 7.4h11.6a1 1 0 0 1 .95.7l4.1 12.55A.9.9 0 0 1 22 21.8H2a.9.9 0 0 1-.86-1.15L5.25 8.1a1 1 0 0 1 .95-.7Z" fill="currentColor" />

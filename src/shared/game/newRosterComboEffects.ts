@@ -33,7 +33,6 @@ export function tickRosterBurn(player: Combatant, siphonStacks = 0): Combatant {
 
 /** Explain the unique rider on its relevant intent without misleading static damage values. */
 const MOVE_TRAITS: Partial<Record<HeroUnit['heroId'], Readonly<Record<string, string>>>> = {
-  ragnaFrostmantle: { 'Rime Cleave': 'Winter Holds: Your Frost does not thaw while the Chief lives.' },
   vesperThreeBells: { 'First Bell': 'Final Toll: When the Cleric falls, she guards, protects, heals and cleanses survivors, and dispels one of your buffs.' },
   hildeBrassbeard: { 'Mark the Range': 'Spotter: Allied guns ignore Out of Range while the Gunner lives.' },
   orreryKeeperAldric: { Conjunction: 'Fixed Stars: Move to another line after Align the Stars to halve this hit. Being Aloft will not evade it.' },
