@@ -59,8 +59,8 @@ const PALM_CAST_TRACK = { image: palm, beats: [0, 65, 130, 215, 355, 450] };
 const POINT_UP_BEATS = [0, 19, 37, 56, 74, 101, 128, 155, 182, 210, 237, 265, 292,
   945, 975, 1005, 1035, 1068, 1100, 1133, 1165];
 
-const TRACKS = new Map<string, { image: string; beats: readonly number[]; cells?: number }>([
-  [KEMOR_MOVES.swipe, { image: claw, beats: [0, 76, 146, 241], cells: 4 }],
+const TRACKS = new Map<string, { image: string; beats: readonly number[]; cells?: number; frameHeight?: number }>([
+  [KEMOR_MOVES.swipe, { image: claw, beats: [0, 76, 146, 241], cells: 4, frameHeight: 576 }],
   [KEMOR_INTRO_POSE, { image: point, beats: POINT_UP_BEATS }],
   [KEMOR_MOVES.kick, { image: kick, beats: [0, 75, 150, 220, 350, 455] }],
   [KEMOR_MOVES.land, { image: landing, beats: [0, 71, 156, KEMOR_ASHFALL_LAND_MS], cells: 4 }],
@@ -111,7 +111,10 @@ export function KemorFigure({ move, stance, sun, launching = false }: {
   const i = pose?.move === move ? pose?.i ?? 0 : 0;
   const intro = move === KEMOR_INTRO_POSE;
   const pointCel = (i % 5) * 512 + ' ' + Math.floor(i / 5) * 548 + ' 512 548';
-  if (!reduced) preload(point, { as: "image" });
+  if (!reduced) {
+    preload(point, { as: "image" });
+    preload(claw, { as: "image" });
+  }
   preload(defeat, { as: "image" });
   for (const src of SUN_ART) preload(src, { as: "image" });
   // The same interpolated lift that moves the sprite controls which art is visible.
@@ -120,7 +123,7 @@ export function KemorFigure({ move, stance, sun, launching = false }: {
     <image href={src} width={width} height={height} onError={onError} />
     {!reduced && <image className="kemor-figure__living-flame" href={src} width={width} height={height} filter={'url(#' + flame + ')'} />}
   </>;
-  return <div data-kemor-figure data-kemor-sun-pose={sunPose || undefined} data-kemor-dive={showPose && (intro || move === KEMOR_MOVES.land) ? '' : undefined} className="kemor-figure" aria-hidden="true">
+  return <div data-kemor-figure data-kemor-sun-pose={sunPose || undefined} data-kemor-authored-pose={showPose && (intro || move === KEMOR_MOVES.land || move === KEMOR_MOVES.swipe) ? '' : undefined} className="kemor-figure" aria-hidden="true">
     {!reduced && <svg className="absolute size-0" aria-hidden="true"><defs>
       <filter id={fireId} x="-12%" y="-12%" width="124%" height="124%" colorInterpolationFilters="sRGB">
         {/* Isolate the bright orange/yellow paint. Preserve the approved dark body and wings. */}
@@ -159,7 +162,8 @@ export function KemorFigure({ move, stance, sun, launching = false }: {
           </svg>
         : <svg className="kemor-figure__part kemor-figure__ground" data-kemor-pose={i} data-kemor-move={move}
           data-kemor-palm={track === PALM_CAST_TRACK || undefined}
-          viewBox={(i * 512) + (track === PALM_CAST_TRACK ? ' 53 512 499' : ' 0 512 548')}>
+          data-kemor-claw={move === KEMOR_MOVES.swipe || undefined}
+          viewBox={(i * 512) + (track === PALM_CAST_TRACK ? ' 53 512 499' : ' 0 512 ' + (track.frameHeight ?? 548))}>
             {sprite(track.image, (track.cells ?? 6) * 512, 576, () => setFailed(track.image))}
           </svg>
       : <svg className="kemor-figure__part kemor-figure__ground" data-kemor-stance={stance} viewBox="0 0 1024 1495">
