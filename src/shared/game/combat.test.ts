@@ -1420,14 +1420,19 @@ void test('cleanse removes one random affliction and leaves buffs alone', () => 
   assert.deepEqual(cleanseOne(healthy, 7), [healthy, 7]);
 });
 
-void test('Cleansing Draught cleanses three times per fight and is discarded like any card', () => {
+void test('Cleansing Draught holds until played and cleanses three times per fight', () => {
   assert.ok(describeCard('purge').includes('Cleanse 1'));
   assert.ok(describeCard('purge').some(line => /Consume 3\/3/.test(line)));
   assert.equal(usesOf('purge'), 3);
   assert.ok(describeCard('darkRenewal').includes('Cleanse 1'));
   assert.ok(describeCard('purifyingRune').some(line => line.includes('Cleanse 1')));
   const start = withHand(fightWith(['backhand']), ['purge']);
-  assert.ok(!finishPlayerTurn(start).hand.includes('purge'));
+  assert.ok(describeCard('purge').some(line => /\bHold\b/.test(line)));
+  assert.ok(finishPlayerTurn(start).hand.includes('purge'), 'retained if unplayed');
+  const used = playCard(start, 0, -1);
+  assert.ok(!used.hand.includes('purge'), 'leaves hand when played');
+  assert.ok(used.discardPile.includes('purge'), 'discarded until the last use');
+  assert.equal(used.usesSpent.purge, 1);
   assert.deepEqual(playCard({ ...start, usesSpent: { purge: 2 } }, 0, -1).removedPile, ['purge']);
   const sick = {
     ...start,
@@ -2301,9 +2306,9 @@ void test('the Holy Dragon blesses its host; its angels cleanse it', () => {
 });
 
 // --- HOLD ---
-void test('no card in play prints Hold or grants it', () => {
+void test('only Cleansing Draught prints Hold and no card in play grants it', () => {
   const inPlay = ALL_CARD_IDS.filter(isCardInPlay).map(getCard);
-  assert.deepEqual(inPlay.filter(card => card.keywords.includes('hold')).map(card => card.name), []);
+  assert.deepEqual(inPlay.filter(card => card.keywords.includes('hold')).map(card => card.name), ['Cleansing Draught']);
   const grantsHold = (card: CardDef) => card.effects.some(effect => effect.kind === 'imbue' && effect.gift.kind === 'keyword' && effect.gift.keyword === 'hold');
   assert.deepEqual(inPlay.filter(grantsHold).map(card => card.name), []);
 });
