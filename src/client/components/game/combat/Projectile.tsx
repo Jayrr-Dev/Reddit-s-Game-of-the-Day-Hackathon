@@ -18,6 +18,8 @@ import { seeded } from '../../../lib/seeded';
 import { DEMON_ARROW_FALL_MS } from '../../../lib/waitMotion';
 import { FIREBALL_FALL_MS, HEX_SHOT_FLIGHT_MS, HEX_WAVE_FLIGHT_MS } from '../../../lib/combatFx';
 import { bansheeInkOf, bansheePathOf, bansheeGhostsOf, BANSHEE_GHOST_LAG, bansheeScaleOf, type BansheeCurse } from '../../../lib/hexVolley';
+import { EnemyProjectileSprite } from './EnemyProjectileSprite';
+import type { EnemyProjectileLook } from '../../../lib/enemyProjectileArt';
 import './projectile.css';
 
 // --- TYPES ---
@@ -26,6 +28,7 @@ export type ProjectileKind = 'arrow' | 'bolt' | 'lightning' | 'spear' | 'firebal
 export type ProjectileFlight = {
   id: number;
   kind: ProjectileKind;
+  enemyLook?: EnemyProjectileLook;
   from: Point;
   to: Point;
   /** Wait before it leaves (ms). */
@@ -326,8 +329,8 @@ export const Projectile = ({
     data-front-on-release={flight.frontOnRelease || undefined}
     style={styleOf(flight)}
   >
-    {(flight.kind === 'arrow' || flight.kind === 'spear') && <CombatFx kind="projectile-speed" delayMs={flight.delayMs} />}
-    {flight.kind === 'arrow' && <span aria-hidden="true" className="projectile-arrow-smear" />}
-    {flight.kind === 'hexWave' ? <HexWave /> : flight.kind === 'arrow' || flight.kind === 'demonArrow' ? <Arrow demon={flight.kind === 'demonArrow'} /> : flight.kind === 'lightning' ? <Lightning /> : flight.kind === 'spear' ? <Spear /> : flight.kind === 'cannonball' || flight.kind === 'grapeshot' ? <CannonShot pellet={flight.kind === 'grapeshot'} /> : flight.kind === 'quarrel' || flight.kind === 'musket' || flight.kind === 'throw' ? <RegionalMissile kind={flight.kind} /> : <Bolt element={flight.element} />}
+    {!flight.enemyLook && (flight.kind === 'arrow' || flight.kind === 'spear') && <CombatFx kind="projectile-speed" delayMs={flight.delayMs} />}
+    {!flight.enemyLook && flight.kind === 'arrow' && <span aria-hidden="true" className="projectile-arrow-smear" />}
+    {flight.enemyLook ? <EnemyProjectileSprite look={flight.enemyLook} /> : flight.kind === 'hexWave' ? <HexWave /> : flight.kind === 'arrow' || flight.kind === 'demonArrow' ? <Arrow demon={flight.kind === 'demonArrow'} /> : flight.kind === 'lightning' ? <Lightning /> : flight.kind === 'spear' ? <Spear /> : flight.kind === 'cannonball' || flight.kind === 'grapeshot' ? <CannonShot pellet={flight.kind === 'grapeshot'} /> : flight.kind === 'quarrel' || flight.kind === 'musket' || flight.kind === 'throw' ? <RegionalMissile kind={flight.kind} /> : <Bolt element={flight.element} />}
   </div>
 );

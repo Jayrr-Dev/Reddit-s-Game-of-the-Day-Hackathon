@@ -168,6 +168,8 @@ const actionOf = (step: Beat, uid: number): HeroAction => {
   }
   return {
     style: isBowman && style === 'melee' ? 'range' : style,
+    ...(unit && { heroId: unit.heroId }),
+    ...(step.attackType === 'range' && { attackHits: strikesOf(step.move ?? null) }),
     swing:
       MELEE_SWINGS[(uid + step.state.turn) % MELEE_SWINGS.length] ?? 'slash',
     isSignature: step.move?.isSignature ?? false,
@@ -202,13 +204,14 @@ const actingAt = (
   index: number
 ): ReadonlyMap<number, HeroAction> => {
   const overlap = Math.ceil(HERO_ATTACK_MS / HERO_STAGGER_MS);
+  const first = Math.max(0, index - overlap + 1);
   return new Map(
     steps
-      .slice(Math.max(0, index - overlap + 1), index + 1)
-      .flatMap((step) =>
+      .slice(first, index + 1)
+      .flatMap((step, offset) =>
         step.actorUid === null || step.heavenVolley
           ? []
-          : [[step.actorUid, actionOf(step, step.actorUid)] as const]
+          : [[step.actorUid, { ...actionOf(step, step.actorUid), playbackBeat: first + offset }] as const]
       )
   );
 };
