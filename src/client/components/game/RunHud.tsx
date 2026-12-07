@@ -13,6 +13,7 @@ import { Glyph } from '../ui/Glyph';
 import { AtlasSettings } from './AtlasPlayerControls';
 import type { MapHandoff } from '../../lib/mapExpansion';
 import { GoldAmount } from './GoldAmount';
+import { activeShrineOfferings } from '../../../shared/game/shrineBlessing';
 import portrait from '../../assets/table/portrait.webp';
 import './runHud.css';
 
@@ -57,6 +58,7 @@ export const RunHud = ({ run, vitals, onOpenCharacter, onOpenProfile, onReturnFr
         {!!run.shrineBlessedFights && <span className="run-hud-stat text-accent" title={'+25% damage for ' + run.shrineBlessedFights + ' more fights'} aria-label={'+25% damage for ' + run.shrineBlessedFights + ' more fights'}>
           <Glyph name="sword" className="run-hud-metric-glyph" />{run.shrineBlessedFights}
         </span>}
+        {activeShrineOfferings(run).map(offer => <ShrineOfferingChip key={offer.sourceId} {...offer} />)}
         <span className="run-hud-stat text-hp" aria-label={'Health: ' + hp + ' of ' + maxHp}>
           <Glyph name="heart" className="run-hud-metric-glyph" />
           {hp}/{maxHp}
@@ -70,3 +72,14 @@ export const RunHud = ({ run, vitals, onOpenCharacter, onOpenProfile, onReturnFr
     </header>
   );
 };
+
+// --- SHRINE OFFERING CHIP ---
+const OFFERING_GLYPH = { Damage: 'sword', Healing: 'heart', Guard: 'shield' } as const;
+
+/** A paid shrine blessing still running: its stat glyph and battles left. */
+function ShrineOfferingChip({ word, percent, fights }: { word: keyof typeof OFFERING_GLYPH; percent: number; fights: number }) {
+  const label = '+' + percent + '% ' + word + ' for ' + fights + ' more fights';
+  return <span className="run-hud-stat text-accent" title={label} aria-label={label}>
+    <Glyph name={OFFERING_GLYPH[word]} className="run-hud-metric-glyph" />{fights}
+  </span>;
+}

@@ -9,7 +9,8 @@ import { CAPACITY_GOALS_CONQUEST_VERSION, HALF_DESTROY_QUESTS_CONQUEST_VERSION, 
 import { implementedEquipment } from './equipmentCatalog.ts';
 import { restStashCapacity, restStashDeckFloor } from './restSites.ts';
 import { beginAreaBattle, createRun, isRunAction, runReducer, sinCurioGold, type RunState } from './run.ts';
-import { shrineChoiceVisit, SHRINE_DAMAGE_BONUS } from './shrineBlessing.ts';
+import { activeShrineOfferings, shrineChoiceVisit, SHRINE_DAMAGE_BONUS, SHRINE_OFFERING_FIGHTS } from './shrineBlessing.ts';
+import { LATEST_CONQUEST_VERSION } from './conquestAreas.ts';
 
 const site: AreaSite = { name: 'Village Shrine', map: 'Village', kind: 'field', flavour: '' };
 const area: NonNullable<RunState['area']> = { site, stop: { kind: 'horde', heroIds: [], site }, battle: 0, wave: 0,
@@ -194,6 +195,26 @@ void test('the blessing skips exploration and applies a non-stacking 25% combat 
   assert.equal(shrineChoiceVisit(blessed), undefined);
   const started = beginAreaBattle(blessed, area);
   assert.equal(started.phase.kind === 'combat' && started.phase.combat.player.shrineDamagePercent, SHRINE_DAMAGE_BONUS);
+});
+
+void test('a paid shrine blessing spends Gold once and grants its tier for 3 battles', () => {
+  const run: RunState = { ...initial(), conquestVersion: LATEST_CONQUEST_VERSION, storyCurioGold: 250 };
+  assert.ok(isRunAction({ type: 'shrineOffering', blessing: 'ward', tier: 'donation' }));
+  assert.equal(isRunAction({ type: 'shrineOffering', blessing: 'ward', tier: 'free' }), false);
+  const paid = runReducer(run, { type: 'shrineOffering', blessing: 'ward', tier: 'donation' });
+  assert.equal(sinCurioGold(run) - sinCurioGold(paid), 100);
+  assert.deepEqual(activeShrineOfferings(paid).map(({ word, percent, fights }) => ({ word, percent, fights })),
+    [{ word: 'Guard', percent: 50, fights: SHRINE_OFFERING_FIGHTS }]);
+  assert.equal(shrineChoiceVisit(paid), undefined);
+  // A replayed or second purchase at the same shrine is a no-op.
+  assert.equal(runReducer(paid, { type: 'shrineOffering', blessing: 'wrath', tier: 'tithe' }), paid);
+  // Too poor: nothing changes.
+  const poor = { ...run, storyCurioGold: 150 };
+  assert.equal(runReducer(poor, { type: 'shrineOffering', blessing: 'whim', tier: 'offering' }), poor);
+  // Randomly lands on one of the three stats, at the paid percent.
+  const whim = activeShrineOfferings(runReducer(run, { type: 'shrineOffering', blessing: 'whim', tier: 'tithe' }));
+  assert.equal(whim.length, 1);
+  assert.ok(['Damage', 'Healing', 'Guard'].includes(whim[0]!.word) && whim[0]!.percent === 25);
 });
 
 void test('a new run can stash from a small deck but cannot stash its last card', () => {

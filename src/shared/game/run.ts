@@ -24,7 +24,7 @@ import { eligibleStoryCurioCardRewards, isStoryCurioAttackCard, pickStoryCurioCa
 import { curioAlbumSelectedCopies, isCurioAlbumTransferAction, type CurioAlbumTransferAction } from './storyCurioAlbumTransfer.ts';
 import { prepareCurioAlbumDeckRemoval, prepareCurioDeckDestruction, type CurioDeckCopy } from './storyCurioDeckOperations.ts';
 import { storyCurioFor, storyCurioChoices, storyCurioHpCost, type StoryCurioChoice } from './storyCurios.ts';
-import { resolveShrine, SHRINE_BLESSED_FIGHTS, SHRINE_DAMAGE_BONUS } from './shrineBlessing.ts';
+import { resolveShrine, resolveShrineOffering, shrineOfferingBlessing, shrineOfferingTier, SHRINE_BLESSED_FIGHTS, SHRINE_DAMAGE_BONUS, type ShrineOfferingBlessingId, type ShrineOfferingTierId } from './shrineBlessing.ts';
 import { capacityQuestVisit, resolveCapacityQuest } from './capacityQuests.ts';
 import { CURIO_COOLDOWN_CONQUEST_VERSION, MATCH_GIRL_CONQUEST_VERSION, HOLLOW_WATCH_CONQUEST_VERSION, BLACKSMITH_EVENT_CONQUEST_VERSION, GUARANTEED_INN_DRINK_CONQUEST_VERSION, INN_DRINK_CONQUEST_VERSION, RUN_GEAR_QUEST_CONQUEST_VERSION, CAPACITY_GOALS_CONQUEST_VERSION, WORLD_CAPACITY_CONQUEST_VERSION, HELL_RETURN_CONQUEST_VERSION, TOME_SHOPS_CONQUEST_VERSION, REGIONAL_SPOILS_CONQUEST_VERSION, ROAMING_SLOTH_CONQUEST_VERSION, PRIDE_RUSH_CONQUEST_VERSION, DAWNFIRE_PRIDE_CONQUEST_VERSION, RED_TRAIL_CONQUEST_VERSION, EMBER_HEART_CONQUEST_VERSION, EVENT_RARITY_CONQUEST_VERSION, LEGENDARY_GIFT_DRAW_CONQUEST_VERSION, RARE_PITY_CONQUEST_VERSION, CURIO_AMBUSH_CONQUEST_VERSION } from './conquestAreas.ts';
 import { legendaryGiftDrawPenalty, legendaryGiftTollOf, legendaryTollStats, isRegionLegendaryToll, type LegendaryTollOf, LEGENDARY_TOLL_DAMAGE, LEGENDARY_TOLL_MAX_HP_PERCENT, LEGENDARY_TOLL_MODIFIER, LEGENDARY_TOLL_WEAK_FIGHTS, LEGENDARY_TOLL_WEAK_PERCENT, type LegendaryGiftToll } from './hellArtifacts.ts';
@@ -426,6 +426,8 @@ export type RunAction =
   | { type: 'capacityQuest'; accept: boolean }
   | { type: 'townWish'; amount: WellOffering }
   | { type: 'shrineChoice'; choice: 'explore' | 'bless' }
+  /** Pays run Gold at a shrine for a stronger blessing (see SHRINE_OFFERING_TIERS). */
+  | { type: 'shrineOffering'; blessing: ShrineOfferingBlessingId; tier: ShrineOfferingTierId }
   | { type: 'sinCurioExit' }
   | { type: 'greedChoice'; cardIndex: number | null }
   /** Gives up the march; the score so far stands. */
@@ -3120,6 +3122,8 @@ const reduceRunAction = (state: RunState, action: RunAction): RunState => {
   switch (action.type) {
     case 'shrineChoice':
       return resolveShrine(state, action.choice);
+    case 'shrineOffering':
+      return resolveShrineOffering(state, action.blessing, action.tier, sinCurioGold(state));
     case 'townWish': return makeTownWish(state, action.amount);
     case 'capacityQuest':
       return resolveCapacityQuest(state, action.accept);
@@ -3418,6 +3422,7 @@ export const isRunAction = (value: unknown): value is RunAction => {
   switch (value.type) {
     case 'townWish': return 'amount' in value && isWellOffering(value.amount);
     case 'shrineChoice': return 'choice' in value && (value.choice === 'explore' || value.choice === 'bless');
+    case 'shrineOffering': return 'blessing' in value && !!shrineOfferingBlessing(value.blessing) && 'tier' in value && !!shrineOfferingTier(value.tier);
     case 'capacityQuest':
     case 'envyQuestVisit':
     case 'redTrailVisit': return 'accept' in value && typeof value.accept === 'boolean';

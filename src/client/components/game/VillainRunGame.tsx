@@ -41,9 +41,10 @@ import { OfferView } from './OfferView';
 import { routeLocation } from './routeLocation';
 import { GreedBargain } from './GreedBargain';
 import { SinCurio } from './SinCurio';
-import { CapacityQuestScene, ShrineVisitScene } from './CapacityQuestScene';
+import { CapacityQuestScene } from './CapacityQuestScene';
+import { ShrineVisitScene, type ShrineReceipt } from './ShrineVisitScene';
 import { capacityQuestVisit } from '../../../shared/game/capacityQuests';
-import { shrineChoiceVisit, SHRINE_DAMAGE_BONUS } from '../../../shared/game/shrineBlessing';
+import { activeShrineOfferings, shrineChoiceVisit, shrineOfferingsOpen, shrineOfferingSource, SHRINE_BLESSED_FIGHTS, SHRINE_DAMAGE_BONUS } from '../../../shared/game/shrineBlessing';
 import { EventGainOverlay, EventNoticeOverlay } from './EventGainOverlay';
 import { vaultKeyJustFound } from '../../../shared/game/vaultCaches';
 import { EnvyQuestScene } from './EnvyQuestScene';
@@ -92,7 +93,7 @@ const LEVEL_UP_AFTER_VICTORY_MS = 3350;
 const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, respiteActive }: VillainRunGameProps & { mapToolbar?: HTMLElement | null; respiteActive?: boolean }) => {
   const { phase } = run;
   const [envyReveal, setEnvyReveal] = useState(false);
-  const [blessingReceipt, setBlessingReceipt] = useState(false);
+  const [blessingReceipt, setBlessingReceipt] = useState<ShrineReceipt>();
   const [redTrailReveal, setRedTrailReveal] = useState(false);
   const musicContinuity = useMemo(() => createBattleMusicContinuity(), [run.attempt, run.stop, run.area?.battle]);
 
@@ -114,12 +115,20 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, resp
         onAction({ type: 'envyQuestVisit', accept });
       }} />;
   }
-  if (blessingReceipt || shrineChoiceVisit(run)) return <ShrineVisitScene
-    {...(blessingReceipt && { onContinue: () => setBlessingReceipt(false) })}
+  const shrineVisit = shrineChoiceVisit(run);
+  if (blessingReceipt || shrineVisit) return <ShrineVisitScene gold={sinCurioGold(run)} receipt={blessingReceipt}
+    {...(blessingReceipt && { onContinue: () => setBlessingReceipt(undefined) })}
     onChoose={choice => {
-      if (choice === 'bless') setBlessingReceipt(true);
+      if (choice === 'bless') setBlessingReceipt({ word: 'Damage', percent: SHRINE_DAMAGE_BONUS, fights: SHRINE_BLESSED_FIGHTS });
       onAction({ type: 'shrineChoice', choice });
-    }}/>;
+    }}
+    onOffer={shrineVisit && shrineOfferingsOpen(run) ? (blessing, tier) => {
+      // Preview the replayable action so the receipt names what 'Randomly' rolled.
+      const action = { type: 'shrineOffering', blessing, tier } as const;
+      const granted = activeShrineOfferings(runReducer(run, action)).find(offer => offer.sourceId === shrineOfferingSource(shrineVisit));
+      if (granted) setBlessingReceipt(granted);
+      onAction(action);
+    } : undefined}/>;
   const capacityQuest = capacityQuestVisit(run);
   if (capacityQuest) return <CapacityQuestScene quest={capacityQuest} onChoose={accept => onAction({ type: 'capacityQuest', accept })} />;
   switch (phase.kind) {
