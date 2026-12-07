@@ -101,6 +101,7 @@ import { DamageIcon, damageRuleOf } from '../ui/DamageIcon';
 import { CardRuleIcon } from '../ui/CardRuleIcon';
 import { RarityGem } from '../ui/RarityGem';
 import { cardRarityTooltipOf } from '../../content/cardRarityInfo';
+import { legendaryCardArtFocus } from '../../content/legendaryCardArtFocus';
 import './cardFace.css';
 
 // --- TYPES ---
@@ -509,6 +510,7 @@ const ArtWindow = ({
   picture,
   previewPicture,
   artMotion,
+  artFocus,
   blueArt = false,
   appleFraming,
   showGlyph = true,
@@ -520,6 +522,7 @@ const ArtWindow = ({
   picture?: string | undefined;
   previewPicture?: string | undefined;
   artMotion?: LegendaryArtMotion | undefined;
+  artFocus?: string | undefined;
   blueArt?: boolean;
   appleFraming?: 'golden' | 'enchanted' | undefined;
   showGlyph?: boolean;
@@ -537,6 +540,7 @@ const ArtWindow = ({
       backgroundImage: `radial-gradient(circle at 50% 70%, color-mix(in srgb, ${glowVar} 55%, transparent), transparent 70%)`,
       ...(picture && { '--card-picture': `url("${picture}")` }),
       ...(previewPicture && { '--card-picture-preview': `url("${previewPicture}")` }),
+      ...(artFocus && { '--card-art-focus': artFocus }),
     } as CSSProperties}
   >
     {icon ?? ((!picture || showGlyph) && <Glyph
@@ -646,6 +650,7 @@ export const CardArtwork = ({ cardId, size = 'offer', showGlyph = true, deckset 
     picture={picture}
     previewPicture={previewPicture}
     artMotion={picture ? legendaryMotionOf(cardId, card) : undefined}
+    artFocus={picture && card.rarity === 'legendary' ? legendaryCardArtFocus(cardId) : undefined}
     blueArt={cardId === 'foldingGuard'}
     appleFraming={cardId === 'goldenApple' && illustration === goldenAppleArt ? 'golden' : cardId === 'enchantedGoldenApple' ? 'enchanted' : undefined}
     showGlyph={showGlyph}
