@@ -2,12 +2,13 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   APPROVED_OFFICERS_BY_REGION, APPROVED_ROSTER_MOVES, APPROVED_ROSTER_VARIANTS,
-  APPROVED_SIEGE_BY_REGION, isApprovedRosterId,
+  APPROVED_SIEGE_BY_REGION, isApprovedRosterId, JUDGMENT_HALO_CHARGE, JUDGMENT_SPEAR_OF_HEAVEN,
 } from './approvedRoster.ts';
 import { APPROVED_ROSTER_CONQUEST_VERSION as V100 } from './approvedRosterVersion.ts';
 import { buildTrialBattle } from './battleTrials.ts';
-import { plannedHeroMove, SIEGE_REPEL, startCombat, type CombatSetup } from './combat.ts';
+import { endTurn, endTurnSteps, plannedHeroMove, scrambleHero, SIEGE_REPEL, startCombat, type CombatSetup } from './combat.ts';
 import { isConquestVersion, LATEST_CONQUEST_VERSION, SIEGE_CLOSE_KNOCKBACK_CONQUEST_VERSION as V98 } from './conquestAreas.ts';
+import { describeHeroIntent } from './describe.ts';
 import { spendsBolt } from './heroPhases.ts';
 import { getCatalogHero, LEGACY_REGIONAL_UNIT_IDS, REGIONAL_UNIT_IDS, type HeroId } from './heroes.ts';
 import { regionBalanceOf } from './regionBalance.ts';
@@ -71,7 +72,7 @@ void test('all seven new siege units trade the scheduled shot for Repel knockbac
     assert.deepEqual(hero.passives, ['anchored', 'longRange']);
     const shot = hero.moves.findIndex(move => move.closeRangeShove);
     assert.ok(shot >= 0, id);
-    const unit = { ...fixture(id).heroes[0]!, moveIndex: shot };
+    const unit = { ...fixture(id).heroes[0]!, moveIndex: shot, ...(id === 'judgmentEngine' && { judgmentSpearReady: true as const }) };
     const close = { ...unit, row: 'front' as const };
     const far = { ...unit, row: 'back' as const };
     const setup = { ...close, moveIndex: shot + 1 };
@@ -89,4 +90,46 @@ void test('Arbalist and Hilde use their own reload beats without an extra auto r
     assert.ok(attacks.length > 0);
     assert.ok(attacks.every(attack => !spendsBolt(unit, attack)));
   }
+});
+
+
+void test('Judgment Engine winds up, casts its same homing spear on the next turn, then repeats', () => {
+  const opening = fixture('judgmentEngine', {
+    hp: 500, maxHp: 500, regionalMoveRegion: 8, tunedRegion: 8,
+  });
+  const getIntent = (fight: typeof opening) =>
+    describeHeroIntent(fight.heroes[0]!, fight.heroes, 0, fight.player, fight.fieldObjects, fight);
+  const first = getIntent(opening);
+  assert.equal(first.name, JUDGMENT_HALO_CHARGE);
+  assert.ok(first.intents.some(intent => /wind-up.*next turn/i.test(intent.label)));
+  assert.ok(!first.intents.some(intent => intent.kind === 'attack'));
+
+  const charged = endTurn(opening);
+  assert.equal(charged.player.hp, opening.player.hp);
+  assert.equal(charged.heroes[0]!.judgmentSpearReady, true);
+  assert.ok(charged.heroes[0]!.guard > 0);
+  assert.equal(getIntent(charged).name, JUDGMENT_SPEAR_OF_HEAVEN);
+  assert.ok(getIntent(charged).intents.some(intent => /Divine Aim/.test(intent.label)));
+  const spear = plannedHeroMove(charged.heroes[0]!, charged.heroes)?.move.effects[0];
+  assert.equal(spear?.kind, 'attack');
+  assert.equal(spear.isHoming, true);
+
+  const steps = endTurnSteps(charged);
+  const released = steps.at(-1)!.state;
+  assert.equal(released.player.hp, charged.player.hp - spear.amount);
+  assert.equal(released.heroes[0]!.judgmentSpearReady, undefined);
+  assert.equal(getIntent(released).name, JUDGMENT_HALO_CHARGE);
+  assert.equal(endTurn(released).player.hp, released.player.hp);
+});
+
+void test('an uncharged Judgment Engine cannot fire even when Scramble targets the spear slot', () => {
+  const opening = fixture('judgmentEngine');
+  const scrambled = scrambleHero(opening, opening.heroes[0]!.uid);
+  assert.notEqual(scrambled.heroes[0]!.moveIndex, opening.heroes[0]!.moveIndex);
+  assert.equal(plannedHeroMove(scrambled.heroes[0]!, scrambled.heroes)?.move.name, JUDGMENT_HALO_CHARGE);
+  const interrupted = { ...opening, heroes: [{ ...opening.heroes[0]!, stunTurns: 1 }] };
+  const afterStun = endTurn(interrupted);
+  assert.equal(afterStun.player.hp, opening.player.hp);
+  assert.equal(afterStun.heroes[0]!.judgmentSpearReady, undefined);
+  assert.equal(plannedHeroMove(afterStun.heroes[0]!, afterStun.heroes)?.move.name, JUDGMENT_HALO_CHARGE);
 });
