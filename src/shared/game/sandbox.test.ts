@@ -540,7 +540,7 @@ void test('scenarios are grouped by unit type, including the Seven Sins', () => 
   // Every scenario lands in exactly one section.
   const grouped = groups.flatMap((group) => group.scenarios.map((scenario) => scenario.id));
   assert.deepEqual([...grouped].sort(), SANDBOX_SCENARIOS.map((scenario) => scenario.id).sort());
-  const idsOf = (label: string) => groups.find((group) => group.label === label)?.scenarios.map((scenario) => scenario.id).filter(id => !id.startsWith('regional:'));
+  const idsOf = (label: string) => groups.find((group) => group.label === label)?.scenarios.map((scenario) => scenario.id).filter(id => !id.startsWith('regional:') && !id.startsWith('training:'));
   assert.deepEqual(idsOf('Dragons'), ['fulgurDragonknight', 'holyDragon', 'tempestWyrm']);
   assert.deepEqual(idsOf('Beasts'), ['wolfPack', 'grandGriffon']);
   // The Mage Borne bosses are Demi-humans, not Humans.

@@ -63,6 +63,7 @@ import {
 import { DECKSET_RARITY_TARGETS, plannedLegendaries } from '../../../shared/game/decksetCatalog';
 import { ProgressiveImg } from '../ui/ProgressiveImage';
 import { ScenarioPowerBadge, UnitPowerBadge } from './UnitPowerBadge';
+import { ScenarioDifficultyBadge } from './ScenarioDifficultyBadge';
 import { campaignPreviewsOf, type UnitCampaignPreview } from '../../../shared/game/campaignUnitPreview';
 import { campaignRegionBackdropName, groupMapsByCampaignRegion } from '../../../shared/game/routeLocation';
 import { groupTrainingUnitsByRegion, trainingUnitLabels, trainingUnitRegion } from '../../../shared/game/trainingUnitCatalog';
@@ -546,7 +547,7 @@ const ScenarioEntry = ({
   const card = (
     <EntryButton
       entry={{ ...scenario, blurb, nameClass: TIER_NAME_CLASS[tier] }}
-      details={isUnit && heroId !== undefined ? <UnitIdentity heroId={heroId} /> : undefined}
+      details={isUnit && heroId !== undefined ? <UnitIdentity heroId={heroId} /> : <ScenarioDifficultyBadge scenario={scenario} />}
       footer={isAdmin && (isUnit
         ? heroId !== undefined && <UnitPowerBadge heroId={heroId} might={preview?.might} region={preview?.region ?? trainingUnitRegion(heroId)} encounter={preview?.label} inFooter />
         : <ScenarioPowerBadge heroIds={scenario.heroIds} might={preview?.might} region={preview?.region ?? scenario.region} />)}

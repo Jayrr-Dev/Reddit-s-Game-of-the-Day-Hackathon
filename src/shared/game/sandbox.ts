@@ -13,6 +13,7 @@ import { KEMOR_NAME, KEMOR_TITLE } from './kemor.ts';
 import { trainingTurnDamage } from './combatHistory.ts';
 import { ARCHANGEL_BOSSES, AREA_BOSSES, GRANDANGEL_BOSSES, LOCATION_BOSSES } from './conquestAreas.ts';
 import { REGIONAL_SCENARIOS } from './regionalScenarios.ts';
+import { TRAINING_LINEUP_SCENARIOS } from './trainingLineups.ts';
 import { CONQUEST_SCENARIOS } from './conquestScenarios.ts';
 import { activeRows, advanceHeroes, cellCountOf, isAnchored, sizeOf } from './battlefield.ts';
 import { buildStats, CURRENT_TRAIT_BOARD, syncCharacterCombat, type CharacterState, type Equipment, type TraitNodes, type Traits } from './character.ts';
@@ -119,6 +120,7 @@ export const SANDBOX_SCENARIOS: readonly SandboxScenario[] = [
     blurb: 'A winged duelist who takes flight before crashing back down.',
     heroIds: ['kemor'], startsInPlace: true },
   ...REGIONAL_SCENARIOS,
+  ...TRAINING_LINEUP_SCENARIOS,
   { id: 'godlyBlessingTest', name: 'Godly Blessing Test', adminOnly: true, startsInPlace: true,
     blurb: 'Four Horned Sentinels: plain, then Godly Blessing I, II and III.',
     heroIds: ['hornedSentinel', 'hornedSentinel', 'hornedSentinel', 'hornedSentinel'], blessings: [0, 1, 2, 3] },

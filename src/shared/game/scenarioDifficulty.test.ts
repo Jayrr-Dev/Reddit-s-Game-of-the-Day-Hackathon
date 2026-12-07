@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { SANDBOX_SCENARIOS } from './sandbox.ts';
+import { scenarioDifficultyOf } from './scenarioDifficulty.ts';
+import { groupTrainingScenariosByRegion, trainingScenarioRegion } from './trainingScenarioCatalog.ts';
+
+void test('every region meets the 5/4/3/2/1 difficulty quota, easiest first', () => {
+  const regions = groupTrainingScenariosByRegion(SANDBOX_SCENARIOS).filter(group => group.id.startsWith('region-'));
+  assert.equal(regions.length, 9);
+  for (const group of regions) {
+    const labels = group.scenarios.map(scenario => scenarioDifficultyOf(scenario, trainingScenarioRegion(scenario))?.id)
+      .filter(label => label !== undefined);
+    const count = (id: string) => labels.filter(label => label === id).length;
+    assert.deepEqual([count('easy'), count('normal'), count('hard'), count('challenging'), count('impossible')], [5, 4, 3, 2, 1], group.label);
+    const order = ['easy', 'normal', 'hard', 'challenging', 'impossible'];
+    assert.deepEqual(labels, [...labels].sort((a, b) => order.indexOf(a) - order.indexOf(b)), group.label);
+  }
+});

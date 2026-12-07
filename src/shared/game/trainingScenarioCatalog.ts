@@ -2,8 +2,11 @@ import type { SandboxScenario } from './sandbox.ts';
 import { getCatalogHero } from './heroes.ts';
 import { CAMPAIGN_REGION_NAMES } from './regionBalance.ts';
 import { trainingUnitRegion } from './trainingUnitCatalog.ts';
+import { isBossScenario, lineupPowerOf } from './scenarioDifficulty.ts';
 
-const PRACTICE_LINEUPS = new Set(['squireArmy', 'mixedRows', 'archers', 'tankWall', 'elites', 'champion', 'ballista']);
+const PRACTICE_LINEUPS = new Set(['squireArmy', 'mixedRows', 'archers', 'tankWall', 'elites', 'champion', 'ballista',
+  // Copies of Toll Watch / Banner Retinue that pushed the Lowlands over its quota.
+  'gateWatch', 'bridgeRetinue']);
 
 /** Boss escorts follow their boss. Regular lineups need one shared region. */
 export function trainingScenarioRegion(scenario: SandboxScenario): number | undefined {
@@ -31,5 +34,14 @@ export function groupTrainingScenariosByRegion(scenarios: readonly SandboxScenar
     const group = region === undefined ? other : groups[region] ?? other;
     group.scenarios.push(scenario);
   }
+  for (const [region, group] of groups.entries()) group.scenarios = sortByDifficulty(group.scenarios, region);
   return [playtest, ...groups, other].filter(group => group.scenarios.length > 0);
+}
+
+/** Easiest lineup first; bosses keep their order at the end of the region. */
+function sortByDifficulty(scenarios: readonly SandboxScenario[], region: number): SandboxScenario[] {
+  const lineups = scenarios.filter(scenario => !isBossScenario(scenario))
+    .map(scenario => ({ scenario, power: lineupPowerOf(scenario, region) }))
+    .sort((a, b) => a.power - b.power).map(entry => entry.scenario);
+  return [...lineups, ...scenarios.filter(isBossScenario)];
 }
