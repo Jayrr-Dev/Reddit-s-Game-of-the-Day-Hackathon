@@ -1,6 +1,6 @@
 import { endlessDraftOffers, endlessDraftSize, isDraftSize, pendingDraftPandora, pendingDraftPower, refreshEndlessDraft, rerollDraftPower, type EndlessDraft } from './endlessDraft.ts';
 import { validPowerTargets, powerTargetCount } from './borrowedDeckEdits.ts';
-import { createEndless, draftBorrowedOffers, draftPowerTargets, isEndlessBattleVersion, endlessClearedWaves, reduceEndless, withDraftBorrowedPowers, type EndlessProfile } from './endless.ts';
+import { createEndless, draftBorrowedOffers, draftPowerTargets, isEndlessBattleVersion, WILD_IMBUE_ENDLESS_VERSION, endlessClearedWaves, reduceEndless, withDraftBorrowedPowers, type EndlessProfile } from './endless.ts';
 import { LEVEL_CAP, progressionFromWins, xpToNextLevel } from './character.ts';
 import { goldRewardFor } from './gold.ts';
 import { MAX_RUN_ACTIONS, XP_PER_VICTORY } from './rules.ts';
@@ -114,14 +114,16 @@ export function verifiedEndlessPayout(start: EndlessRewardStart, claim: NonNulla
 
 /** Replays the draft and the battle log; returns the waves cleared, or undefined if either history is invalid. */
 export function verifiedEndlessWaves(start: EndlessRewardStart, claim: NonNullable<ReturnType<typeof endlessRewardRequest>>) {
-  let draft: EndlessDraft = { number: start.number, cards: [], ...(start.cardChoiceBonus && { cardChoiceBonus: start.cardChoiceBonus }) };
+  const version = isEndlessBattleVersion(start.battleVersion) ? start.battleVersion : 6;
+  let draft: EndlessDraft = { number: start.number, cards: [], ...(start.cardChoiceBonus && { cardChoiceBonus: start.cardChoiceBonus }),
+    ...(version >= WILD_IMBUE_ENDLESS_VERSION && { wildImbues: true }) };
   for (const move of claim.draftMoves) {
     const next = endlessDraftMove(start.day, draft, move);
     if (next === draft) return;
     draft = next;
   }
   if (!draft.starter || draft.cards.length !== endlessDraftSize(draft) || pendingDraftPandora(draft) || pendingDraftPower(draft)) return;
-  let run = withDraftBorrowedPowers(createEndless(start.day, draft.cards, isEndlessBattleVersion(start.battleVersion) ? start.battleVersion : 6, start.profile, draft.starter), start.day, draft);
+  let run = withDraftBorrowedPowers(createEndless(start.day, draft.cards, version, start.profile, draft.starter), start.day, draft);
   for (const action of claim.actions) {
     const next = reduceEndless(run, action);
     if (next === run) return;

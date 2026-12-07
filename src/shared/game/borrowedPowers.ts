@@ -190,13 +190,14 @@ function priceOf(seed: RngState, tier: number, family: Family, combat: CombatSta
 
 /** Roll three unique benefit families, backed by one deterministic checkpoint seed. */
 export function rollBorrowedPowers(key: string, wave: number, combat: CombatState, deck: readonly CardId[],
-  starter?: StarterName, { withoutPicks = false }: { withoutPicks?: boolean } = {}): BorrowedPower[] {
+  starter?: StarterName, { withoutPicks = false, legacyPool = false }: { withoutPicks?: boolean; legacyPool?: boolean } = {}): BorrowedPower[] {
   let rng = hashSeed(key + ':borrow:' + wave);
   const used = new Set<Family>();
   const late = Math.min(10, Math.floor(wave / 10));
   return Array.from({ length: 3 }, () => {
     const [tier, next] = pickWeighted(rng, [43 - late, 33, 19, 5 + late].map((weight, item) => ({ weight, item })));
     const available = families.flatMap(family => {
+      if (legacyPool && (family === 'imbueOne' || family === 'imbueDeck' || PICK_FAMILIES.has(family))) return [];
       if (used.has(family) || (tier === 0 && combatResources.has(family)) || (withoutPicks && PICK_FAMILIES.has(family))) return [];
       const benefit = benefitOf(next, family, tier, combat, deck, starter);
       return benefit ? [{ family, benefit }] : [];
@@ -214,7 +215,7 @@ export function rollBorrowedPowers(key: string, wave: number, combat: CombatStat
 export const DAILY_PANDORA_CURSE_PERCENT = 15;
 
 /** Roll one mystery reward for the current run without touching shop stock. */
-export function rollDailyPandora(key: string, wave: number, combat: CombatState, deck: readonly CardId[]): BorrowedPower {
+export function rollDailyPandora(key: string, wave: number, combat: CombatState, deck: readonly CardId[], wildImbues: boolean): BorrowedPower {
   const seed = hashSeed(key + ':daily-pandora:' + wave);
   if (nextInt(seed, 100)[0] < DAILY_PANDORA_CURSE_PERCENT) {
     const curses: readonly Price[] = [
@@ -225,7 +226,7 @@ export function rollDailyPandora(key: string, wave: number, combat: CombatState,
     return { rarity: 'rare', benefit: { kind: 'curse' },
       price: pickOne(hashSeed(seed + ':curse'), curses)[0], seed };
   }
-  const { price: _price, ...blessing } = rollBorrowedPowers(key + ':daily-pandora', wave, combat, deck, undefined, { withoutPicks: true })[0]!;
+  const { price: _price, ...blessing } = rollBorrowedPowers(key + ':daily-pandora', wave, combat, deck, undefined, { withoutPicks: true, legacyPool: !wildImbues })[0]!;
   return blessing;
 }
 

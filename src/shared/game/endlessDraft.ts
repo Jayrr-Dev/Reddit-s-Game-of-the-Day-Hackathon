@@ -32,6 +32,8 @@ export const ENDLESS_CLASS_TYPES: Record<StarterName, readonly [CardType, CardTy
 export type DraftOffer = { name?: StarterName; cards: readonly CardId[]; general?: true };
 export type EndlessDraft = { number: number; cards: CardId[]; starter?: StarterName;
   cardChoiceBonus?: 1;
+  /** Pin the reward pool across a save or reload. Missing means pre-Wild. */
+  wildImbues?: true;
   classOfferGuarantee?: true;
   pandora?: 'revealing' | 'opened' | 'deferred';
   refreshesUsed?: number; roundRefresh?: number; powerPicks?: Partial<Record<DraftPowerStage, number>>;
@@ -245,6 +247,7 @@ export function isSavedEndlessDraft(value: unknown): value is EndlessDraft {
     (!('refreshesUsed' in value) || validCounter(value.refreshesUsed, endlessDraftRefreshes({ size, starter: 'starter' in value && isStarterName(value.starter) ? value.starter : undefined, cards: value.cards }))) &&
     (!('roundRefresh' in value) || validCounter(value.roundRefresh, FULL_DRAFT_REFRESHES)) &&
     (!('cardChoiceBonus' in value) || value.cardChoiceBonus === 1) &&
+    (!('wildImbues' in value) || value.wildImbues === true) &&
     (!('classOfferGuarantee' in value) || value.classOfferGuarantee === true) &&
     (!('powerPicks' in value) || validStageCounters(value.powerPicks, 2)) &&
     (!('powerRerolls' in value) || validStageCounters(value.powerRerolls, FULL_DRAFT_REFRESHES)) &&

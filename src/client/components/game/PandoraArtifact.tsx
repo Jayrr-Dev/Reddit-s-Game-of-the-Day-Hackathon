@@ -22,6 +22,7 @@ const SYMBOLS = {
   bloodseed: ['#fa918f', 'M12 2C10 8 5 11 5 16a7 7 0 0 0 14 0c0-5-5-8-7-14Zm0 7v10m-4-4 4 2 4-2'],
   'ward-seal': ['#a1d1fe', 'm8 8 4-4 4 4v5l-4 4-4-4ZM3 3h3m12 0h3M3 21h3m12 0h3M3 9v6m18-6v6'],
   'mend-seal': ['#aff0ad', 'M7 3h10l4 4v10l-4 4H7l-4-4V7Zm5 5v8m-4-4h8'],
+  'wild-seal': ['#df9eff', 'm12 2 2.5 6.5L21 11l-6.5 2.5L12 20l-2.5-6.5L3 11l6.5-2.5ZM5 3l1 3m13 13 1 3M3 19l3-1m12-13 3-1'],
   'strike-seal': ['#ffad7f', 'M5 3h14l2 4-4 14H7L3 7Zm3 13 8-8m-7 1 7-1-1 7'],
   heart: ['#ef91a4', 'M12 21 4 13C0 8 6 2 12 8c6-6 12 0 8 5Zm0-12v6m-3-3h6'],
   hourglass: ['#d6b2eb', 'M5 3h14M5 21h14M7 3v4l5 5-5 5v4m10-18v4l-5 5 5 5v4m-7-3h4'],
