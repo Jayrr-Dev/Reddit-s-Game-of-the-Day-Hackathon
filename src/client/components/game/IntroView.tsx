@@ -296,6 +296,7 @@ export const IntroView = ({
             <path d="M6 3h12a1 1 0 0 1 1 1v15H7a2 2 0 0 0-2 2V5a2 2 0 0 1 2-2Zm13 16v2H7a2 2 0 0 1 0-4h12M10 8a2 2 0 1 1 3 1.73c-.68.4-1 .82-1 1.52m0 2h.01"/>
           </svg>
         </button>
+        <FullScreenButton iconOnly />
         <SettingsDialog>{settings.controls}
           {onExitPlayerView && <button type="button" className="mt-2 border-t border-edge pt-2 text-left text-xs text-accent"
             onClick={() => onExitPlayerView()}>Return to Admin View</button>}
