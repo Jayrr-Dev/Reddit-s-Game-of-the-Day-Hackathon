@@ -266,7 +266,7 @@ void test('Gates of Heaven lingers three full turns and fires 50 seeded fire hit
   const aloft = { ...caster, row: 'horizon' as const, statuses: { ...caster.statuses, aloft: 1 } };
   const ready = { ...start, heroes: [aloft] };
   assert.match(describeHeroIntent(aloft, [aloft]).intents.find(intent => intent.kind === 'summon')?.label ?? '', /^Aloft only\. Opens 50 gold sigils\. After 3 turns, 50 firebolts/);
-  const grounded = playCard({ ...ready, hand: ['beckon'], energy: 5 }, 0, aloft.uid);
+  const grounded = playCard({ ...ready, hand: ['lure'], energy: 5 }, 0, aloft.uid);
   assert.equal(grounded.heroes[0]?.statuses.aloft, 0);
   assert.equal(grounded.heroes[0]?.row, 'horizon', 'pulling him down leaves him in the far lane');
   assert.notEqual(describeHeroIntent(grounded.heroes[0]!, grounded.heroes).name, HEAVEN_GATES_NAME);
@@ -479,7 +479,7 @@ void test('Charge stays available under Aloft Mikhael until a grounded unit occu
     assert.equal(canPlayCard({ ...beneath, hand: ['backhand'] }, 0), false);
     assert.equal(offeredMovement(beneath), 'charge');
     assert.equal(beneath.player.statuses.momentum, 2);
-    const landed = playCard({ ...beneath, energy: 4, hand: ['beckon'] }, 0, approached.uid);
+    const landed = playCard({ ...beneath, energy: 4, hand: ['lure'] }, 0, approached.uid);
     assert.equal(landed.heroes[0]?.statuses.aloft, 0, 'Pull 1 grounds him at Horizon 1');
     assert.equal(landed.heroes[0]?.row, 'front');
     assert.equal(canPlayCard({ ...landed, energy: 4, hand: ['backhand'] }, 0), true);
@@ -493,7 +493,7 @@ void test('Charge stays available under Aloft Mikhael until a grounded unit occu
     const grounded = { ...createHeroUnit('squire', approached.uid + 1, 1), row: 'front' as const, col: 0 };
     assert.equal(offeredMovement({ ...farther, heroes: [...farther.heroes, grounded] }), 'backStep');
     const pulled = playCard({ ...charged, heroes: [{ ...approached, statuses: { ...approached.statuses, aloft: 1 } }],
-      hand: ['beckon'] }, 0, approached.uid).heroes[0]!;
+      hand: ['lure'] }, 0, approached.uid).heroes[0]!;
     assert.equal(pulled.statuses.aloft, 0);
     assert.equal(pulled.row, 'back');
     const retreated = move(charged, 'backStep');

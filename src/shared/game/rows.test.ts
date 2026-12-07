@@ -166,7 +166,7 @@ void test('Knockback 2 crosses a full row and shoves the landing occupant sidewa
 });
 
 void test('Follow Up gives Move +1 and is free after a Pull moves an enemy', () => {
-  const state = fightAt([['squire', 'back', 1]], ['beckon', 'followUp']);
+  const state = fightAt([['squire', 'back', 1]], ['lure', 'followUp']);
   const uid = state.heroes[0]!.uid;
   const pulled = playCard(state, 0, uid);
   assert.notEqual(unitAt(pulled, uid).row, 'back');

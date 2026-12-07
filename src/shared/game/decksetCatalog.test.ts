@@ -256,7 +256,7 @@ const persistentHexSpread: Partial<Record<string, readonly [number, number, numb
   rangerSet: [24, 0, 5],
   rogueSet: [5, 0, 15],
   meleeSet: [27, 1, 3], // Sharp Back Step cards (2026-12-07) add 2 centred cards. Sam's playtest picks: Warpath Edge at cost 2 and Wraith's Advance with Charge 2 read high.
-  cursedSet: [16, 2, 6], // Dampen/Blind/Fracture removed; Panic gained Lasting 2; Consume Curses and Force Reap added.
+  cursedSet: [16, 2, 7], // Dampen/Blind/Fracture removed; Panic gained Lasting 2; Consume Curses and Force Reap added. Chains of Grief went to Hex 3.
   fireSet: [8, 2, 10], // Ember Cask payload priced; Channel growth lifts the channeled fire spells; Flamelance Piercing 3 reads high.
   movementSet: [23, 4, 0], // Includes Gale Tonic; Rush Potion reads weak since it lost Hold.
   otherSet: [21, 3, 4], // The new Sootcap Censer is narrow; Blood Pact is a high-payoff one-shot.

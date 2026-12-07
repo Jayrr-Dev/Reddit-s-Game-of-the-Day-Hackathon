@@ -176,20 +176,19 @@ void test('melee area attacks sweep the front row only', () => {
 
 // --- PULL AND PUSH ---
 void test('a pull drags an unblocked back-row hero forward', () => {
-  const state = fight(['squire', 'archer'], ['chainsOfGrief']);
+  const state = fight(['squire', 'archer'], ['lure']);
   const archer = unitOf(state, 'archer');
   assert.ok(canPull(state.heroes, archer));
   const after = playCard(state, 0, archer.uid);
   assert.equal(unitOf(after, 'archer').row, 'front');
-  assert.equal(unitOf(after, 'archer').statuses.hex, 2);
-  assert.equal(unitOf(after, 'archer').hexDamageTaken, 2);
+  assert.equal(unitOf(after, 'archer').statuses.hex, 1);
 });
 
 void test('a pull slides the front row over to make room', () => {
   // Squire front-left, Rogue front-middle, Archer back-left (behind the
   // Squire), front-right empty: the Archer takes the left, the Squire
   // slides to the middle and the Rogue to the right.
-  const base = fight(['squire', 'rogue', 'archer'], ['chainsOfGrief']);
+  const base = fight(['squire', 'rogue', 'archer'], ['lure']);
   const state: CombatState = {
     ...base,
     heroes: base.heroes.map((unit) => {
@@ -213,7 +212,7 @@ void test('a pull slides the front row over to make room', () => {
 void test('a full front row puts a pulled hero in a reserve spot', () => {
   const base = fight(
     ['squire', 'rogue', 'shieldmaiden', 'priest'],
-    ['chainsOfGrief']
+    ['lure']
   );
   const state: CombatState = {
     ...base,

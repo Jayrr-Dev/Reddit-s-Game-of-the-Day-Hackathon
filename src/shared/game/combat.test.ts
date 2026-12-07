@@ -2014,13 +2014,13 @@ void test('Pull lowers Horizon 3 to 1, grounds on the third step, then moves on 
   assert.equal(griffonOf(landed).statuses.aloft, 0);
   assert.equal(griffonOf(landed).row, 'horizon');
   assert.equal(griffonOf(landed).hp, griffon.hp, 'the Horizon is out of normal melee reach');
-  assert.equal(griffonOf(pullWith(landed, 'beckon')).row, 'back');
+  assert.equal(griffonOf(pullWith(landed, 'lure')).row, 'back');
 
   const area = pullWith(flying, 'convergence');
   assert.equal(griffonOf(area).statuses.aloft, 1, 'Pull 2 ALL lowers flight by two steps');
   const pinned = { ...flying, heroes: flying.heroes.map(unit =>
     unit.uid === griffon.uid ? { ...unit, statuses: { ...unit.statuses, pin: 1 } } : unit) };
-  assert.equal(griffonOf(pullWith(pinned, 'beckon')).statuses.aloft, griffonOf(pullWith(flying, 'beckon')).statuses.aloft, 'Pin does not stop a Pull');
+  assert.equal(griffonOf(pullWith(pinned, 'lure')).statuses.aloft, griffonOf(pullWith(flying, 'lure')).statuses.aloft, 'Pin does not stop a Pull');
 });
 
 void test('a Curse always lands on a hero Aloft', () => {
@@ -2679,7 +2679,7 @@ void test('Curse cards use controlled effects instead of direct damage', () => {
 
 void test('each status reads as its name and number, one per line', () => {
   assert.deepEqual(describeCard('sneer'), ['Guard 5', 'Weaken 2', 'Push 1']);
-  assert.deepEqual(describeCard('beckon'), ['Pull 1', 'Weaken 1', 'Hex 1']);
+  assert.deepEqual(describeCard('beckon'), ['Pull 2', 'Weaken 1', 'Hex 1']);
   assert.ok(describeCard('hurlAside').includes('Knockback 1'));
   assert.deepEqual(describeCard('forcePull'), ['Hex 2', 'Pull 2']);
   assert.deepEqual(describeCard('forcePush'), ['Knockback 2', 'Hex 2']);
@@ -3739,19 +3739,16 @@ void test('Force Pull resolves Hex before moving the target', () => {
   assert.equal(fresh?.statuses.hex, 2);
 });
 
-void test('Chains of Grief hits for 3, applies Hex 2 before Pull 1 and logs the fresh Hex burst', () => {
+void test('Chains of Grief hits for 3, applies Hex 3 and Pins the target in place', () => {
   const battle = knockbackFight('chainsOfGrief', 'back');
   const unit = battle.heroes[0]!;
-  const steps = playCardSteps(battle, 0, unit.uid);
-  assert.deepEqual(describeCard('chainsOfGrief'), ['Damage 3', 'Hex 2', 'Pull 1']);
-  assert.deepEqual(describeCard('mourningCurse'), ['Damage 4', 'Hex 1', 'Push 2']);
-  assert.equal(steps[0]?.heroes[0]?.hp, unit.hp - 3, 'the hit lands first');
-  const hexed = steps.find(step => step.heroes[0]?.statuses.hex === 2);
-  assert.equal(hexed?.heroes[0]?.row, 'back');
-  const result = steps.at(-1)!;
-  assert.equal(result.heroes[0]?.row, 'front');
-  assert.equal(result.heroes[0]?.hexDamageTaken, 2);
-  assert.ok(result.playHistory?.some(entry => 'event' in entry && entry.event === 'hexDamage' && entry.damage === 2));
+  assert.deepEqual(describeCard('chainsOfGrief'), ['Damage 3', 'Hex 3', 'Pin 1']);
+  assert.deepEqual(describeCard('mourningCurse'), ['Damage 4', 'Hex 1', 'Push 1']);
+  const result = playCard(battle, 0, unit.uid).heroes[0]!;
+  assert.equal(result.hp, unit.hp - 3, 'only the hit deals damage');
+  assert.equal(result.statuses.hex, 3);
+  assert.ok((result.statuses.pin ?? 0) >= 1, 'the target is Pinned');
+  assert.equal(result.row, 'back', 'no Pull any more');
 });
 
 void test('Lesser Hex applies exactly one Hex and can be played with zero Energy', () => {

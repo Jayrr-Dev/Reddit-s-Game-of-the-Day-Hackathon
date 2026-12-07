@@ -73,7 +73,7 @@ export const legacyReplayFixtures = [
       ],
     },
     // Re-captured 2026-12-04 after the starter card reworks (Arcane Bolt Channel 2, Repelling Curse, Bash Rampage).
-    expected: {"stop":1,"wave":1,"level":71,"turn":1,"hp":601,"guard":0,"energy":2,"hand":["darkCloak","darkCloak","backhand","mourningCurse"],"drawPile":["mourningCurse","darkCloak","darkCloak","healingPotion","mourningCurse","mourningCurse"],"rng":1628834849,"heroes":[["holt","horizon",26,0]]},
+    expected: {"stop":1,"wave":0,"level":71,"turn":1,"hp":601,"guard":0,"energy":2,"hand":["darkCloak","darkCloak","backhand","mourningCurse"],"drawPile":["mourningCurse","darkCloak","darkCloak","healingPotion","mourningCurse","mourningCurse"],"rng":1628834849,"heroes":[["squire","horizon",11,0]]},
   },
   {
     day: "2026-11-26",

@@ -323,13 +323,13 @@ export const CARDS = {
     EXHAUSTS
   ),
   // Hex triggers on reapplication, Disrupt, or forced displacement without consuming stacks.
-  mourningCurse: card('Repelling Curse', 'curse', 1, 'basic', [hit(4), hex(1), push(2)]),
+  mourningCurse: card('Repelling Curse', 'curse', 1, 'basic', [hit(4), hex(1), push(1)]),
   // The old Mourning Curse, kept retired as the plain Hex 3 curse the engine tests aim with.
   mourningHex: card('Mourning Hex', 'curse', 1, 'basic', [hex(3)], { retired: true }),
   chainsOfGrief: card('Chains of Grief', 'curse', 1, 'basic', [
     hit(3),
-    hex(2),
-    pull(1),
+    hex(3),
+    { kind: 'pin', amount: 1, target: 'one' },
   ]),
 
   // COMMON
@@ -362,7 +362,9 @@ export const CARDS = {
   hurlAside: card('Hurl Aside', 'melee', 0, 'common', [hit(3), knockback(1)], BLUNT),
   grab: card('Grab Stab', 'melee', 0, 'common', [pull(1), hit(4)], SHARP),
   bulkSmash: card('Bulk Smash', 'melee', 2, 'uncommon', [pull(1), hit(6), knockback(2)], BLUNT),
-  beckon: card('Beckon', 'curse', 0, 'common', [pull(1), weaken(1), hex(1)]),
+  beckon: card('Beckon', 'curse', 0, 'common', [pull(2), weaken(1), hex(1)]),
+  // The old Pull 1 Beckon, kept retired as the plain one-line Pull the engine tests aim with.
+  lure: card('Lure', 'curse', 0, 'common', [pull(1), weaken(1), hex(1)], { retired: true }),
   repulse: card('Repulse', 'magic', 0, 'common', [hit(5), knockback(1)]),
   hexfire: card(
     'Hexfire',
