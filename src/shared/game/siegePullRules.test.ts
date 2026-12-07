@@ -41,7 +41,11 @@ void test('all current siege kits and the defense-in-depth move filter reject pu
     assert.deepEqual(siegePullRules(id, { name: 'Fallback', effects: [{ kind: 'pullPlayer', lines: 1 }, { kind: 'knockBack', lines: 2 }] }).effects,
       [{ kind: 'knockBack', lines: 2 }], id);
     const shoveIndex = moves.findIndex(move => move.closeRangeShove);
-    const front = { ...unit, row: 'front' as const, siegeCloseKnockback: true as const, moveIndex: shoveIndex };
+    const front = {
+      ...unit, row: 'front' as const, siegeCloseKnockback: true as const, moveIndex: shoveIndex,
+      // The fixture jumps to the scheduled shot, so Halo Charge has already completed.
+      ...(id === 'judgmentEngine' && { judgmentSpearReady: true as const }),
+    };
     if (id === 'ballista')
       assert.ok(def.moves.some(move => move.name === 'Siege Bolt' && move.effects.some(effect => effect.kind === 'knockBack' && effect.lines === 2)));
     else {
