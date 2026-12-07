@@ -36,14 +36,6 @@ export function AlbumPanel({ cards }: { cards: readonly CarryCard[] }) {
       <h3>Album <span className="cs-inventory-count">{cards.length}</span></h3>
       <button className="album-info" type="button" title="About the Album" aria-label="About the Album"
         aria-haspopup="dialog" onClick={() => setInfoOpen(true)}>i</button>
-    </div>
-    <div className="cs-compartment">
-      <div className="album-slots">
-        {pageCards.map(card => <div key={card.id} className="album-slot" data-selected={selected?.id === card.id || undefined}>
-          <CardView cardId={card.cardId} label={getCard(card.cardId).name}
-            selected={selected?.id === card.id} onClick={() => setSelectedId(previous => previous === card.id ? undefined : card.id)} />
-        </div>)}
-      </div>
       {pageCount > 1 && <nav className="album-pagination" aria-label="Album pages">
         <IconButton icon="back" label="Previous page" className={PAGE_ARROW_CLASS}
           disabled={shownPage === 0} onClick={() => setPage(shownPage - 1)} />
@@ -52,6 +44,14 @@ export function AlbumPanel({ cards }: { cards: readonly CarryCard[] }) {
         <IconButton icon="back" label="Next page" className={PAGE_ARROW_CLASS + ' [&_svg]:rotate-180'}
           disabled={shownPage === pageCount - 1} onClick={() => setPage(shownPage + 1)} />
       </nav>}
+    </div>
+    <div className="cs-compartment">
+      <div className="album-slots">
+        {pageCards.map(card => <div key={card.id} className="album-slot" data-selected={selected?.id === card.id || undefined}>
+          <CardView cardId={card.cardId} label={getCard(card.cardId).name}
+            selected={selected?.id === card.id} onClick={() => setSelectedId(previous => previous === card.id ? undefined : card.id)} />
+        </div>)}
+      </div>
       {cards.length === 0 && <p className="album-empty">No cards in your Album yet.</p>}
     </div>
     {infoOpen && <ModalDialog title="Card Album" onDismiss={() => setInfoOpen(false)}
