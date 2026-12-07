@@ -826,6 +826,10 @@ export type HeroDef = {
 // --- COMBAT STATE ---
 /** A hero on the field. `uid` tells two Archers apart for targeting. */
 export type HeroUnit = Combatant & {
+  /** Godly Blessing tier (training test only for now); HP and might already include it. */
+  godlyBlessing?: import('./godlyBlessing.ts').GodlyBlessingTier;
+  /** The bonus a blessed unit rolled (always at III, a chance at I and II): a boss passive or a move boost. */
+  godlyPassive?: import('./godlyBlessing.ts').GodlyBonus;
   yulaelCombo?: import('./angelknightYulael.ts').YulaelComboState;
   yulaelParryUsed?: true;
   yulaelFlank?: import('./angelknightYulael.ts').YulaelSide;

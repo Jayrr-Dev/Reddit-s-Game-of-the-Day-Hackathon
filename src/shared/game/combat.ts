@@ -1,3 +1,4 @@
+import { godlyBossPassiveOf } from './godlyBlessing.ts';
 import { isSiegeHero } from './siegePullRules.ts';
 import { JUDGMENT_HALO_CHARGE, JUDGMENT_SPEAR_OF_HEAVEN } from './approvedRoster.ts';
 import { approvedSignatureMove, cannonBacklashDamage, isNextToCannon } from './existingSignatureCombos.ts';
@@ -812,17 +813,20 @@ const VIGOR_ACTIONS = 2;
 
 /** A hero's built-in traits (none for most). */
 export const passivesOf = (
-  unit: Pick<HeroUnit, 'heroId' | 'regionalMoveRegion' | 'trainingSniper' | 'rangerRework' | 'legacyRangerSwift'>
+  unit: Pick<HeroUnit, 'heroId' | 'regionalMoveRegion' | 'trainingSniper' | 'rangerRework' | 'legacyRangerSwift' | 'godlyPassive'>
 ): readonly PassiveId[] => {
   const hero = getHero(unit.heroId);
-  const innate = (hero.passives ?? []).filter(passive => passive !== 'longRange' || isLongRangeOn());
+  const catalog = (hero.passives ?? []).filter(passive => passive !== 'longRange' || isLongRangeOn());
+  // A Godly Blessing III unit adds its rolled boss passive.
+  const blessed = godlyBossPassiveOf(unit.godlyPassive);
+  const innate = blessed && !catalog.includes(blessed) ? [...catalog, blessed] : catalog;
   // Only existing replays keep the original Swift action budget.
   const traits: readonly PassiveId[] = usesRangerRework(unit) && unit.legacyRangerSwift ? [...innate, 'swift'] : innate;
   return isLongRangeOn() && usesSniperTactics(unit, hero) && !traits.includes('longRange') ? [...traits, 'longRange'] : traits;
 };
 
 /** How many moves a hero makes each enemy turn: one, plus one for Vigor or Swift. */
-export const actionsOf = (unit: Pick<HeroUnit, 'heroId' | 'rangerRework' | 'legacyRangerSwift'>): number => {
+export const actionsOf = (unit: Pick<HeroUnit, 'heroId' | 'rangerRework' | 'legacyRangerSwift' | 'godlyPassive'>): number => {
   const passives = passivesOf(unit);
   return passives.includes('vigor') || passives.includes('swift') ? VIGOR_ACTIONS : 1;
 };
@@ -965,7 +969,7 @@ export const heroAttackOf = (
     : heroLongRangeFromBackline(unit, effect) ? 1 + LONGRANGE_DAMAGE_BONUS
       : rangeRowDamageFactor(unit.row, ignoresOutOfRange || !!effect.longshot || hasLongRangePassive(unit));
   const ranged = factor === 1 ? perHit : longRangeHit(perHit, factor);
-  const ironMight = unit.heroId === WINTERFALL_BOSS_ID ? ironMightPercent(armorOf(unit)) : 0;
+  const ironMight = unit.heroId === WINTERFALL_BOSS_ID || unit.godlyPassive === 'ironMight' ? ironMightPercent(armorOf(unit)) : 0;
   const { original, amount } = heroOutput(unit, ironMight ? Math.round(ranged * (100 + ironMight) / 100) : ranged);
   return { type: effect.type, perHit: amount, original };
 };

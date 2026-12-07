@@ -67,6 +67,7 @@ import { FrostAura } from './FrostAura';
 import { HexAura } from './HexAura';
 import { ScrambleScribble } from './ScrambleScribble';
 import { FrostTintFilter } from './FrostTintFilter';
+import { GodlyBlessingBody } from './GodlyBlessingBody';
 import { useReplayOnHit } from '../../../hooks/useReplayOnHit';
 import { HeroFigure } from './HeroFigure';
 import { RuinFigure } from './CreatureFigure';
@@ -792,6 +793,8 @@ export const HeroOnField = memo(function HeroOnField({
                     >
                       {/* FROST: the sprite turns bluer per stack (FrostTintFilter) */}
                       <FrostTintFilter uid={unit.uid} stacks={unit.statuses.frost} />
+                      {/* GODLY BLESSING: golden aura behind, gold tint and a bigger sprite */}
+                      <GodlyBlessingBody tier={unit.godlyBlessing}>
                       <div
                         className={`h-full w-full origin-bottom ${unit.heroId === 'ivoryWerewolf' ? 'scale-200 pointer-events-none' : ''}`}
                         data-sloth-inertia-heat={slothInertiaCharging ? '' : undefined}
@@ -813,6 +816,7 @@ export const HeroOnField = memo(function HeroOnField({
                           move={action?.moveName} launching={action?.moveName === RUTHLESS_SUN && action.isCharging === true} />}
                         </div>
                       </div>
+                      </GodlyBlessingBody>
                     </div>
                     </div>
                   </div>

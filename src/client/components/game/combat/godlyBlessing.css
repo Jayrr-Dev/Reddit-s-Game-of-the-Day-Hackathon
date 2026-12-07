@@ -1,0 +1,56 @@
+/* ===================================================================
+   GODLY BLESSING
+   A blessed unit's look (Sam, 2026-12-07). The tier sets the sprite
+   scale (--godly-scale), the glow (I white, II blue, III gold), the tint (III
+   almost solid gold with extra contrast so it stays sharp) and the
+   golden aura that pulses behind it (the shimmer).
+   =================================================================== */
+
+.godly-blessing {
+  transform: scale(var(--godly-scale, 1));
+  transform-origin: 50% 100%;
+}
+
+/* AURA: a soft gold glow behind the sprite that breathes slowly. */
+.godly-blessing-aura {
+  position: absolute;
+  inset: 4% -12% -2%;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(closest-side, rgb(255 226 140 / .6), rgb(255 200 80 / .2) 60%, transparent);
+  animation: godly-aura-breathe 2.6s ease-in-out infinite;
+}
+.godly-blessing[data-godly-blessing="1"] .godly-blessing-aura {
+  /* Tier I glows white (Sam, 2026-12-07). */
+  opacity: .7;
+  background: radial-gradient(closest-side, rgb(255 255 255 / .6), rgb(235 240 255 / .2) 60%, transparent);
+}
+.godly-blessing[data-godly-blessing="2"] .godly-blessing-aura {
+  /* Tier II glows blue (Sam, 2026-12-07). */
+  opacity: .8;
+  background: radial-gradient(closest-side, rgb(150 205 255 / .65), rgb(90 160 255 / .22) 60%, transparent);
+}
+.godly-blessing[data-godly-blessing="3"] .godly-blessing-aura {
+  background: radial-gradient(closest-side, rgb(255 215 100 / .8), rgb(255 180 40 / .3) 60%, transparent);
+}
+
+/* TINT: grows per tier; III is almost all gold, kept crisp by contrast. */
+.godly-blessing[data-godly-blessing="1"] .godly-blessing-sprite {
+  filter: sepia(.12) brightness(1.06) drop-shadow(0 0 4px #ffffff);
+}
+.godly-blessing[data-godly-blessing="2"] .godly-blessing-sprite {
+  filter: hue-rotate(-60deg) saturate(1.5) brightness(1.12) drop-shadow(0 0 2px #d8ecff) drop-shadow(0 0 7px #6fb6ff);
+}
+.godly-blessing[data-godly-blessing="3"] .godly-blessing-sprite {
+  filter: grayscale(.85) sepia(1) saturate(3) hue-rotate(-6deg) brightness(1.22) contrast(1.4)
+    drop-shadow(0 0 1.5px #fff3c4) drop-shadow(0 0 8px #ffc93a);
+}
+
+@keyframes godly-aura-breathe {
+  0%, 100% { transform: scale(.94); filter: brightness(.9); }
+  50% { transform: scale(1.04); filter: brightness(1.2); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .godly-blessing-aura { animation: none; }
+}

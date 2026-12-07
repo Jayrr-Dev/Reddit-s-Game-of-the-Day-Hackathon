@@ -85,7 +85,8 @@ export type GlyphName =
   | 'trash'
   | 'taunt'
   | 'stun'
-  | 'heavyWeight';
+  | 'heavyWeight'
+  | 'godlyBlessing';
 
 export type GlyphProps = {
   name: GlyphName;
@@ -126,7 +127,15 @@ const FatigueCard = ({ className }: Pick<GlyphProps, 'className'>) => {
 };
 
 /** Renders one icon from the set, filled with the current text colour. */
-export const Glyph = ({ name, className = 'size-4' }: GlyphProps) => name === 'winterHolds' ? (
+export const Glyph = ({ name, className = 'size-4' }: GlyphProps) => name === 'godlyBlessing' ? (
+  // GODLY BLESSING: a halo over two spread wings and a shining blade.
+  <svg viewBox="0 0 64 64" className={className} aria-hidden="true" data-glyph="godlyBlessing" fill="currentColor">
+    <ellipse cx="32" cy="12" rx="13" ry="4.5" fill="none" stroke="currentColor" strokeWidth="4" />
+    <path d="M32 22C22 16 9 18 4 28c8-1 12 2 14 6-6 0-9 4-9 8 7-3 13-2 18 2Z" />
+    <path d="M32 22c10-6 23-4 28 6-8-1-12 2-14 6 6 0 9 4 9 8-7-3-13-2-18 2Z" />
+    <path d="M32 20 37 34 32 56 27 34Z" />
+  </svg>
+) : name === 'winterHolds' ? (
   <svg viewBox="0 0 24 24" className={className} aria-hidden="true" data-glyph="winterHolds"
     fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
     <path d="M12 2.8 20.5 6v5.5c0 4-2.7 7.6-8.5 10-5.8-2.4-8.5-6-8.5-10V6L12 2.8Z" />

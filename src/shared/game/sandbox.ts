@@ -1,3 +1,4 @@
+import { blessLineup, type GodlyBlessingTier } from './godlyBlessing.ts';
 import { tunedRegionFor } from './regionalEncounterBalance.ts';
 // ===================================================================
 // SANDBOX (TARGET DUMMIES)
@@ -76,6 +77,8 @@ export type SandboxScenario = {
    * (e.g. Angel Mage stands behind its escorts). Sets its unit type group.
    */
   leadHeroId?: HeroId;
+  /** Godly Blessing tier per hero slot (index-aligned with heroIds; 0 = none). */
+  blessings?: readonly (GodlyBlessingTier | 0)[];
 };
 
 /** One unit type's heading and the scenarios led by that kind of hero. */
@@ -116,6 +119,9 @@ export const SANDBOX_SCENARIOS: readonly SandboxScenario[] = [
     blurb: 'A winged duelist who takes flight before crashing back down.',
     heroIds: ['kemor'], startsInPlace: true },
   ...REGIONAL_SCENARIOS,
+  { id: 'godlyBlessingTest', name: 'Godly Blessing Test', adminOnly: true, startsInPlace: true,
+    blurb: 'Four Horned Sentinels: plain, then Godly Blessing I, II and III.',
+    heroIds: ['hornedSentinel', 'hornedSentinel', 'hornedSentinel', 'hornedSentinel'], blessings: [0, 1, 2, 3] },
   {
     id: 'squireArmy',
     name: 'Squire Army',
@@ -688,6 +694,7 @@ export const createSandboxWith = (
   storyMight?: number,
   dummyPractice?: DummyPractice,
   regionalMoveRegion?: number,
+  blessings?: readonly (GodlyBlessingTier | 0)[],
 ): CombatState => {
   const tuning = tunedRegionFor(regionalMoveRegion);
   // FIRST WAVE (Sam, 2026-12-06): training heroes start in their best lines, not marching in.
@@ -699,7 +706,7 @@ export const createSandboxWith = (
   const isDummyLineup = heroIds.length > 0 && heroIds.every(id => id === 'punchingDummy');
   const placed = isDummyLineup ? { ...fresh, heroes: seatPunchingDummies(fresh.heroes, dummyPractice), waveArrival: false }
     : startsInPlace ? { ...fresh, heroes: walkHome(fresh.heroes) } : fresh;
-  return placed;
+  return blessings?.some(Boolean) ? { ...placed, heroes: blessLineup(placed.heroes, blessings, seed) } : placed;
 };
 
 /** Seat dummies in the chosen layout and use their exact playtest HP. */

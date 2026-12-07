@@ -3,6 +3,7 @@
 // The practice character is saved locally. Start a fight only after setup.
 // ===================================================================
 
+import type { GodlyBlessingTier } from '../../shared/game/godlyBlessing';
 import { stockTrainingInventory } from '../../shared/game/trainingJewelry';
 import { useCallback, useEffect, useReducer } from 'react';
 import {
@@ -69,6 +70,7 @@ type SandboxEvent =
       storyMight?: number;
       dummyPractice?: DummyPractice;
       region?: number;
+      blessings?: readonly (GodlyBlessingTier | 0)[];
     }
   | { type: 'deck'; seed: number; deckId: SandboxDeckId }
   | { type: 'access'; access: UnlockAccess };
@@ -126,7 +128,7 @@ const reduce = (state: SandboxState, event: SandboxEvent): SandboxState => {
   if (event.type === 'reshuffle' || event.type === 'summon') {
     if (event.type === 'summon' && access !== null && event.heroIds.some(id => getCatalogHero(id).trainingOnly)) return state;
     const combat = event.type === 'reshuffle' ? createSandbox(event.seed, source, character.traits, character.equipment, character.traitNodes, allowed, character.skillPicks)
-      : createSandboxWith(event.seed, event.heroIds, event.startsInPlace, source, character.traits, character.equipment, character.traitNodes, character.skillPicks, event.storyMight, event.dummyPractice, event.region);
+      : createSandboxWith(event.seed, event.heroIds, event.startsInPlace, source, character.traits, character.equipment, character.traitNodes, character.skillPicks, event.storyMight, event.dummyPractice, event.region, event.blessings);
     const fight = setTrainingInfiniteEnergy(setTrainingImmortal(combat, state.immortal), state.infiniteEnergy);
     return { ...state, combat: fight, opening: fight, dummyPractice: event.type === 'summon' ? event.dummyPractice : undefined, pendingHorde: null, round: state.combat ? round + 1 : round };
   }
@@ -142,8 +144,11 @@ const reduce = (state: SandboxState, event: SandboxEvent): SandboxState => {
     }
     const chosen = sourceCards(selection, access);
     if (!state.combat) return { ...state, ...selection, deck: chosen };
-    const heroes = (state.dummyPractice && state.opening ? state.opening : state.combat).heroes.map(unit => unit.heroId);
-    const combat = createSandboxWith(event.seed, heroes, false, trainingSource(selection, access), character.traits, character.equipment, character.traitNodes, character.skillPicks, undefined, state.dummyPractice);
+    const lineup = (state.dummyPractice && state.opening ? state.opening : state.combat).heroes;
+    const heroes = lineup.map(unit => unit.heroId);
+    // Keep each hero's Godly Blessing when the deck changes.
+    const blessings = lineup.map(unit => unit.godlyBlessing ?? 0);
+    const combat = createSandboxWith(event.seed, heroes, false, trainingSource(selection, access), character.traits, character.equipment, character.traitNodes, character.skillPicks, undefined, state.dummyPractice, undefined, blessings);
     const fight = setTrainingInfiniteEnergy(setTrainingImmortal(combat, state.immortal), state.infiniteEnergy);
     return { ...state, ...selection, deck: chosen, combat: fight, opening: fight, pendingHorde: null, round: round + 1 };
   }
@@ -244,8 +249,8 @@ export const useSandbox = (access: UnlockAccess) => {
    * in as usual or (startsInPlace) already in their home lines.
    */
   const summon = useCallback(
-    (heroIds: readonly HeroId[], startsInPlace = false, storyMight?: number, dummyPractice?: DummyPractice, region?: number) =>
-      send({ type: 'summon', seed: freshSeed(), heroIds, startsInPlace, ...(storyMight !== undefined && { storyMight }), ...(dummyPractice && { dummyPractice }), ...(region !== undefined && { region }) }),
+    (heroIds: readonly HeroId[], startsInPlace = false, storyMight?: number, dummyPractice?: DummyPractice, region?: number, blessings?: readonly (GodlyBlessingTier | 0)[]) =>
+      send({ type: 'summon', seed: freshSeed(), heroIds, startsInPlace, ...(storyMight !== undefined && { storyMight }), ...(dummyPractice && { dummyPractice }), ...(region !== undefined && { region }), ...(blessings && { blessings }) }),
     []
   );
 

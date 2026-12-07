@@ -481,10 +481,15 @@ function interveneAtHealthGate<T extends Combatant>(before: T, after: T): T {
   if (before.hp > 0 && after.hp <= 0 && before.storyCurioRevive === 'armed' && !before.worldCurse?.survive) {
     return { ...after, hp: Math.max(1, Math.ceil(after.maxHp / 2)), storyCurioRevive: 'spent' };
   }
-  if (after.hp >= before.hp || !('heroId' in before) || before.heroId !== 'archangelMikhael') return after;
+  if (after.hp >= before.hp || !('heroId' in before)) return after;
+  // A Godly Blessing III unit can roll Mikhael's Divine Intervention.
+  const isMikhael = before.heroId === 'archangelMikhael';
+  const blessedIntervention = 'godlyPassive' in before && before.godlyPassive === 'divineIntervention';
+  if (!isMikhael && !blessedIntervention) return after;
   const spearPhase = 'phase' in before && before.phase === 2;
-  if (spearPhase && after.hp === 0) return after;
-  const thresholdHp = spearPhase ? after.hp : Math.max(after.hp, Math.ceil(before.maxHp * 0.5));
+  if ((spearPhase || !isMikhael) && after.hp === 0) return after;
+  // Only Mikhael's sword phase holds at 50% HP; a blessed unit uses its real HP.
+  const thresholdHp = spearPhase || !isMikhael ? after.hp : Math.max(after.hp, Math.ceil(before.maxHp * 0.5));
   const spent = 'divineInterventionMask' in before && typeof before.divineInterventionMask === 'number'
     ? before.divineInterventionMask : 0;
   const mask = DIVINE_INTERVENTION_MARKS.reduce((bits, fraction, index) => {

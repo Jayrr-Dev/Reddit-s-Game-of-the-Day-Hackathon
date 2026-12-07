@@ -1,3 +1,4 @@
+import { GODLY_BLESSING, godlyBlessingTitle, godlyBossPassiveOf, godlyMoveBoostLabel } from '../../../shared/game/godlyBlessing';
 import { armorOf, momentumMultiplierOf } from '../../../shared/game/combatant';
 import { YULAEL_PARRY_DODGE, YULAEL_STARSTEP_DODGE } from '../../../shared/game/angelknightYulael';
 import { ironMightPercent } from '../../../shared/game/winterfallStag';
@@ -96,7 +97,7 @@ type StatusChip = Required<Pick<ChipProps, 'glyph' | 'text' | 'toneClass'>> &
     tier?: { kind: TieredStatus; rank: number };
     isDebuff?: boolean;
     isBossPassive?: boolean;
-    key: StatusId | PassiveId | 'guard' | 'disrupt' | 'intercept' | 'summonTrigger' | 'taunt' | 'stun' | 'angelParry' | 'starstepDodge';
+    key: StatusId | PassiveId | 'guard' | 'disrupt' | 'intercept' | 'summonTrigger' | 'taunt' | 'stun' | 'angelParry' | 'starstepDodge' | 'godlyBlessing';
     title: string;
     description: string;
     /** Muted italic line under the rules (STATUS_INFO flavor). */
@@ -105,6 +106,20 @@ type StatusChip = Required<Pick<ChipProps, 'glyph' | 'text' | 'toneClass'>> &
   };
 
 // --- HELPERS ---
+/** GODLY BLESSING CHIP: the tier numeral on a white, blue or gold tile. */
+const godlyBlessingChipOf = (unit: HeroUnit): StatusChip[] => {
+  const tier = unit.godlyBlessing;
+  if (!tier) return [];
+  const look = GODLY_BLESSING[tier];
+  // The rolled bonus: a move boost by name, or the boss passive's label.
+  const passive = godlyBossPassiveOf(unit.godlyPassive);
+  const bonus = unit.godlyPassive && (godlyMoveBoostLabel(unit.godlyPassive) ?? (passive && PASSIVE_INFO[passive].label));
+  return [{ key: 'godlyBlessing', glyph: 'godlyBlessing', toneClass: 'text-accent', fill: look.color,
+    text: look.numeral, title: godlyBlessingTitle(tier),
+    description: `Heaven favours this unit: **+${Math.round(look.bonus * 100)}%** Max HP and damage.` +
+      (bonus ? `\nBlessed with **${bonus}**.` : '') }];
+};
+
 /** MOMENTUM TOOLTIP: the live Melee bonus first, then how to upgrade it (x2 cap). */
 const momentumDescriptionOf = (combatant: Combatant): string => {
   const percent = Math.round((momentumMultiplierOf(combatant) - 1) * 100);
@@ -628,6 +643,7 @@ export const EnemyStatuses = ({
       text: String(combatant.summonTaunt.turns), title: 'Taunt', isDebuff: true,
       description: 'Melee attacks target the summon that cast **Taunt**.' }] : []),
     ...statusChipsOf(shownUnit, splashed, undefined, [], source),
+    ...godlyBlessingChipOf(combatant),
   ];
   return <>
     <EnemyEffectGroup side="buffs" chips={chips.filter(chip => !chip.isDebuff)} />
