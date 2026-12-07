@@ -6,4 +6,4 @@
 // also mix in the run's own server id. Older runs keep their old seeds,
 // so their saved logs still replay the same.
 // ===================================================================
-export const RUN_REWARD_SEEDS_CONQUEST_VERSION = 127;
+export const RUN_REWARD_SEEDS_CONQUEST_VERSION = 128;

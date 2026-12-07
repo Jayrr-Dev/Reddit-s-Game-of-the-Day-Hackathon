@@ -2,7 +2,7 @@ import { locationDisplayName } from '../../lib/locationDisplayName';
 import { runTomesLeft } from '../../../shared/game/runTomes';
 import { runCurioArtifacts } from '../../../shared/game/storyCurioArtifacts';
 import { activeRunCurses } from '../../../shared/game/runCurses';
-import { PRIDE_RUSH_CONQUEST_VERSION, EMBER_HEART_CONQUEST_VERSION, LEGENDARY_TOLL_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
+import { PRIDE_RUSH_CONQUEST_VERSION, EMBER_HEART_CONQUEST_VERSION, LEGENDARY_TOLL_CONQUEST_VERSION, SIN_DECKSET_LEGENDARIES_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
 import { STORY_POLISH_CONQUEST_VERSION, CRIMSON_BLEED_CONQUEST_VERSION, GREED_REWARDS_CONQUEST_VERSION, HELL_DOUBLE_POOL_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, SIN_CARD_POOL_CONQUEST_VERSION, VACANT_CITY_BOSSES_CONQUEST_VERSION, type ConquestVersion } from '../../../shared/game/conquestAreas';
 import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { hashSeed, nextFloat } from '../../../shared/game/rng';
@@ -531,7 +531,7 @@ export function ConquestPrelude({ seed, options, worldSeed, atlasOptions, runCon
   const expandedGreed = (run?.conquestVersion ?? 0) >= GREED_REWARDS_CONQUEST_VERSION;
   const standalone = (run?.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION;
   const offers = themed
-    ? hellGiftOffers(sceneSeed, run.character.inventory.map(item => item.id), run.deck, expandedGreed, standalone, (run.conquestVersion ?? 0) >= HELL_DOUBLE_POOL_CONQUEST_VERSION, (run.conquestVersion ?? 0) >= CRIMSON_BLEED_CONQUEST_VERSION, (run.conquestVersion ?? 0) >= 21, (run.conquestVersion ?? 0) >= EMBER_HEART_CONQUEST_VERSION, (run.conquestVersion ?? 0) >= PRIDE_RUSH_CONQUEST_VERSION, (run.conquestVersion ?? 0) >= SIN_CARD_POOL_CONQUEST_VERSION, (run.conquestVersion ?? 0) >= LEGENDARY_TOLL_CONQUEST_VERSION)
+    ? hellGiftOffers(sceneSeed, run.character.inventory.map(item => item.id), run.deck, expandedGreed, standalone, (run.conquestVersion ?? 0) >= HELL_DOUBLE_POOL_CONQUEST_VERSION, (run.conquestVersion ?? 0) >= CRIMSON_BLEED_CONQUEST_VERSION, (run.conquestVersion ?? 0) >= 21, (run.conquestVersion ?? 0) >= EMBER_HEART_CONQUEST_VERSION, (run.conquestVersion ?? 0) >= PRIDE_RUSH_CONQUEST_VERSION, (run.conquestVersion ?? 0) >= SIN_CARD_POOL_CONQUEST_VERSION, (run.conquestVersion ?? 0) >= LEGENDARY_TOLL_CONQUEST_VERSION, (run.conquestVersion ?? 0) >= SIN_DECKSET_LEGENDARIES_CONQUEST_VERSION)
     : HELL_ARTIFACTS;
   if (accepted && (accepted === 'accepted' || offers.some(offer => offer.id === accepted))) return <ConquestMap gift={accepted} runControls={runControls} options={options} {...(worldSeed && {worldSeed})} {...(atlasOptions && {atlasOptions})}
     onChoose={(option, approach) => onChoose(option, isHellArtifact(accepted) ? accepted : undefined, approach)} />;

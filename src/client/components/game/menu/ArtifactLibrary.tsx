@@ -22,7 +22,7 @@ const catalog = listRunArtifactIds().map(id => {
   const host = id === 'ember-heart' ? 'gluttony' : id.split('-')[0] ?? '';
   const source = ['pride', 'greed', 'lust', 'envy', 'gluttony', 'sloth'].includes(host)
     ? host[0]!.toUpperCase() + host.slice(1) : 'Legacy';
-  return { id, offer, preview, category, source, name: curse?.name ?? hellGiftArt[id][0],
+  return { id, offer, preview, category, source, name: curse?.name ?? hellGiftArt(id)[0],
     variant: id === 'lust-crimson-fixation' ? 'Legacy variant' : undefined };
 });
 

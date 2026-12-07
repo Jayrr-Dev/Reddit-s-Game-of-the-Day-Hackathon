@@ -1,9 +1,9 @@
-import type { HellArtifactId } from '../../../shared/game/hellArtifacts';
+import { getRunArtifact, type HellArtifactId } from '../../../shared/game/hellArtifacts';
 
 type GiftArt = readonly [name: string, outline: string, detail: string];
 
 /** Display names and bespoke engravings belong to the offer, not to its inventory item or cards. */
-export const hellGiftArt = {
+const HELL_GIFT_ART: Partial<Record<HellArtifactId, GiftArt>> = {
   'ember-heart': ['Ember Heart', 'M12 21 3 12C-1 5 7 2 12 7c5-5 13-2 9 5z', 'm12 9-2 5h4l-2 4'],
   'bone-sigil': ['Bone Sigil', 'M4 4h16v10l-8 7-8-7z', 'm8 8 8 8m0-8-8 8'],
   'ashen-vial': ['Ashen Vial', 'M8 3h8m-7 0v7l-5 7 2 4h12l2-4-5-7V3', 'M7 16h10m-6 2 2 1'],
@@ -179,11 +179,19 @@ export const hellGiftArt = {
   'gluttony-soul-bomb': ["Soul Bomb", 'm5 4 13 2 2 13-13-2z', 'm9 9 6 6m-5 1 5-5'],
   'sloth-saint-ward': ["Saint Ward", 'm5 4 13 2 2 13-13-2z', 'm9 9 6 6m-5 1 5-5'],
   'sloth-ward-script': ["Ward Script", 'm5 4 13 2 2 13-13-2z', 'm9 9 6 6m-5 1 5-5'],
-} satisfies Record<HellArtifactId, GiftArt>;
+};
+
+// Sin deckset Legendaries share one card engraving; their Sin title is the gift's own name.
+const CARD_OUTLINE = 'm5 4 13 2 2 13-13-2z', CARD_DETAIL = 'm9 9 6 6m-5 1 5-5';
+
+/** Display name and engraving for a gift: bespoke art where drawn, else the titled card seal. */
+export function hellGiftArt(id: HellArtifactId): GiftArt {
+  return HELL_GIFT_ART[id] ?? [getRunArtifact(id).name, CARD_OUTLINE, CARD_DETAIL];
+}
 
 /** Keep edges readable at inventory size; the filled facets use the host color. */
 export function HellGiftSeal({ gift }: { gift: HellArtifactId }) {
-  const [, outline, detail] = hellGiftArt[gift];
+  const [, outline, detail] = hellGiftArt(gift);
   return <svg className="artifact-silhouette" viewBox="0 0 24 24" aria-hidden="true" focusable="false"
     stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round">
     <path d={outline} fill="currentColor" fillOpacity=".20" />

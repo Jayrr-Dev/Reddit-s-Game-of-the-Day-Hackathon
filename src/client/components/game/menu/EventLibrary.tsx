@@ -287,7 +287,7 @@ function EventPreview({ event, onClose, review }: { event: DevEvent; onClose: ()
         ? 'The branches go still. A blade catches the firelight.' : 'A weathered road marker bears a fresh carving.'}>
       <EncounterChoice label="Back to camp" detail="Follow the firelight back." disabled={explorationFade.busy} onClick={() => setExploration(undefined)}/>
     </EncounterScene> : host ? <HellGiftScene key={host.id} host={host} sceneSeed={previewSeed}
-      offers={hellGiftOffers(previewSeed, [], [], true, true, true, true, true, true, true, true, true)}
+      offers={hellGiftOffers(previewSeed, [], [], true, true, true, true, true, true, true, true, true, true)}
       themed standalone legendaryTollOf={id => legendaryGiftTollOf(id, previewSeed)} selected={selectedGift} onSelect={setSelectedGift}
       onAccept={() => onClose()} /> : merchant && previewStock ? <SinShop merchant={merchant} title={event.title}
       preview roaming={merchant === 'sloth'} art={<SinRoomArt sin={merchant} roaming={merchant === 'sloth'}/>}

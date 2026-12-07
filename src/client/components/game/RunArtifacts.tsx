@@ -15,7 +15,7 @@ export function RunArtifacts({ artifacts, curio, standalone = false }: { artifac
       {(artifacts ?? []).map(id => {
         const artifact = getRunArtifact(id, standalone);
         const curse = standalone && hellCurseRule(id);
-        const name = curse ? artifact.name : hellGiftArt[id][0];
+        const name = curse ? artifact.name : hellGiftArt(id)[0];
         return <li key={id} className="flex items-center gap-2">
           {curse ? <SinCurseSeal gift={id}/> : hasArtifactIllustration(id) ? <ArtifactIllustration id={id} className="size-6 shrink-0 object-contain" size={24} />
             : <span className="size-5 shrink-0" style={{ color: artifact.color }}><HellGiftSeal gift={id} /></span>}

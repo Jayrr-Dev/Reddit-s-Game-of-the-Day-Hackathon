@@ -35,6 +35,6 @@ const VARIANT_STAMPS: Partial<Record<HellCurseId, string>> = {
 export function SinCurseSeal({ gift }: { gift: HellArtifactId }) {
   if (!Object.hasOwn(SIN_CURSE_INK, gift)) return null;
   const [hue, variation] = SIN_CURSE_INK[gift as HellCurseId];
-  const [, outline, engraving] = hellGiftArt[gift];
+  const [, outline, engraving] = hellGiftArt(gift);
   return <InkCurseSeal stamp={VARIANT_STAMPS[gift as HellCurseId] ?? (outline + ' ' + engraving)} hue={hue} variation={variation} className="sin-curse-seal"/>;
 }
