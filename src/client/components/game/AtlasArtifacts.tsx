@@ -23,7 +23,7 @@ export function AtlasArtifacts({ artifacts, curio, standalone = false, legendary
   return <aside className="atlas-artifacts" aria-label="Run-only artifacts">
     <ul>{(artifacts ?? []).map(id => {
       const item = getRunArtifact(id, standalone);
-      const name = standalone && hellCurseRule(id) ? item.name : hellGiftArt[id][0];
+      const name = standalone && hellCurseRule(id) ? item.name : hellGiftArt(id)[0];
       return <li key={id}><button type="button" onClick={() => setInspected(id)} aria-haspopup="dialog" aria-label={'Inspect ' + name}>
         {standalone && hellCurseRule(id) ? <SinCurseSeal gift={id}/> : hasArtifactIllustration(id)
           ? <ArtifactIllustration id={id} className="atlas-artifact-object" size={26} />
@@ -39,7 +39,7 @@ export function AtlasArtifacts({ artifacts, curio, standalone = false, legendary
         <CurioArtifactEffects effect={inspectedCurio.effect} />
       </div>
     </ModalDialog>}
-    {artifact && <ModalDialog title={curse ? artifact.name : hellGiftArt[artifact.id][0]} onDismiss={close} showClose>
+    {artifact && <ModalDialog title={curse ? artifact.name : hellGiftArt(artifact.id)[0]} onDismiss={close} showClose>
       <div className="atlas-artifact-inspection">
         {curse && <span className="sin-artifact-kind m-0">Curse</span>}
         {preview && 'cards' in preview && hasArtifactIllustration(artifact.id) &&

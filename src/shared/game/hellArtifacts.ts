@@ -262,6 +262,43 @@ export const SIN_LEGENDARY_GIFT_POOLS = {
   sloth: [cards('sloth-saint-ward', ['saintWard'], frost), cards('sloth-ward-script', ['wardScript'], frost)],
 } as const satisfies Record<HellHostId, readonly Gift[]>;
 
+// --- V127 SIN DECKSET LEGENDARIES ---
+/**
+ * Each Sin's decksets (see decksetCatalog.ts) and a Sin title per Legendary in them (Sam, 2026-12-07).
+ * Listed by hand, not read from the catalogue, so a new Legendary never reshuffles an issued run's offers;
+ * hellArtifacts.test.ts checks the lists still match the decksets.
+ */
+export const SIN_LEGENDARY_DECKSETS = {
+  pride: ['meleeSet', 'bluntSet'],
+  greed: ['otherSet', 'movementSet'],
+  lust: ['assassinSet', 'healingSet'],
+  envy: ['rogueSet', 'rangerSet', 'archerSet'],
+  gluttony: ['cursedSet', 'fireSet', 'magicSet', 'lightningSet'],
+  sloth: ['guardSet', 'frostSet'],
+} as const satisfies Record<HellHostId, readonly string[]>;
+
+export const SIN_LEGENDARY_TITLES = {
+  pride: { berserker: 'The Pinnacle’s Fury', processionOfKnives: 'The Pinnacle’s Verdict', cycloneCleave: 'The Pinnacle’s Whirlwind', sunderingBlow: 'The Pinnacle’s Sundering' },
+  greed: { starheartElixir: 'Greed’s Gilded Draught', finalMatch: 'Greed’s Last Match', ironAdvance: 'Greed’s Hostile Claim', crosswindStep: 'Greed’s Debt Collector' },
+  lust: { redRefrain: 'Lust’s Last Kiss', curaga: 'Lust’s Tender Mercy', saintWard: 'Lust’s Red Vow', pilgrimStep: 'Lust’s Sweet Remedy' },
+  envy: { nightshadeDance: 'Envy’s Stolen Dance', winterbindArrow: 'Envy’s Borrowed Army', chaosBarrage: 'Envy’s Spite Volley', sunspike: 'Envy’s Fallen Halo', stormPiercer: 'Envy’s Coveted Storm' },
+  gluttony: { doom: 'Gluttony’s Final Course', winterTithe: 'Gluttony’s Cold Hunger', crimsonExplosion: 'Gluttony’s Bursting Feast', wraithFlamelance: 'Gluttony’s Roasting Spit', spiritBomb: 'Gluttony’s Swallowed Souls', blackHour: 'Gluttony’s Midnight Feast', stormBrand: 'Gluttony’s Storm Supper' },
+  sloth: { thunderBulwark: 'Sloth’s Long Sleep', oathOfStone: 'Sloth’s Unmoving Mantle', whiteout: 'Sloth’s Endless Winter' },
+} as const satisfies Record<HellHostId, Partial<Record<CardId, string>>>;
+
+const HOST_COLORS: Readonly<Record<HellHostId, string>> = { pride: steel, greed: gold, lust: blood, envy: venom, gluttony: spell, sloth: frost };
+type SinLegendaryId = `${HellHostId}-legend-${string}`;
+
+/** One titled card gift per Sin Legendary, so offers, replay and the Artifact library all read the same entry. */
+const SIN_DECKSET_LEGENDARY_GIFTS = HELL_HOST_IDS.flatMap(host =>
+  Object.entries(SIN_LEGENDARY_TITLES[host]).map(([card, title]) => ({
+    id: `${host}-legend-${card}` as SinLegendaryId, name: title, detail: 'Add ' + getCard(card as CardId).name + ' to your run deck.',
+    icon: 'cards' as const, color: HOST_COLORS[host], effect: 'card' as const, cards: [card as CardId] as readonly [CardId, ...CardId[]],
+  })));
+
+/** The host's titled Legendaries, in catalogue order. */
+const sinDecksetLegendaries = (host: HellHostId) => SIN_DECKSET_LEGENDARY_GIFTS.filter(gift => gift.id.startsWith(host + '-legend-'));
+
 const crimsonBleedGift = expandedCurse('lust-crimson-fixation-bleed', blood);
 /** Pride can roll this artifact alongside the original artifact candidates. */
 const prideJumpAttack = {
@@ -277,9 +314,9 @@ const prideRushToll = {
 // Same ID, art and health cap as the original gift; only its offer slot is new.
 const gluttonyEmberHeart = { ...HELL_ARTIFACTS[0], effect: 'health', amount: 10 } as const satisfies Gift;
 
-type ThemedGift = typeof gluttonyEmberHeart | typeof prideRushToll | typeof prideJumpAttack | typeof crimsonBleedGift | (typeof HELL_GIFT_POOLS)[HellHostId][number] | (typeof EXPANDED_HELL_GIFT_POOLS)[HellHostId][number] | (typeof SIN_CARD_GIFT_POOLS)[HellHostId][number] | (typeof SIN_LEGENDARY_GIFT_POOLS)[HellHostId][number];
+type ThemedGift = (typeof SIN_DECKSET_LEGENDARY_GIFTS)[number] | typeof gluttonyEmberHeart | typeof prideRushToll | typeof prideJumpAttack | typeof crimsonBleedGift | (typeof HELL_GIFT_POOLS)[HellHostId][number] | (typeof EXPANDED_HELL_GIFT_POOLS)[HellHostId][number] | (typeof SIN_CARD_GIFT_POOLS)[HellHostId][number] | (typeof SIN_LEGENDARY_GIFT_POOLS)[HellHostId][number];
 type LegacyGift = (typeof HELL_ARTIFACTS)[number];
-const ALL_THEMED_GIFTS: readonly ThemedGift[] = [...Object.values(HELL_GIFT_POOLS).flat(), ...Object.values(EXPANDED_HELL_GIFT_POOLS).flat(), ...Object.values(SIN_CARD_GIFT_POOLS).flat(), ...Object.values(SIN_LEGENDARY_GIFT_POOLS).flat(), crimsonBleedGift, prideJumpAttack, prideRushToll];
+const ALL_THEMED_GIFTS: readonly ThemedGift[] = [...Object.values(HELL_GIFT_POOLS).flat(), ...Object.values(EXPANDED_HELL_GIFT_POOLS).flat(), ...Object.values(SIN_CARD_GIFT_POOLS).flat(), ...Object.values(SIN_LEGENDARY_GIFT_POOLS).flat(), ...SIN_DECKSET_LEGENDARY_GIFTS, crimsonBleedGift, prideJumpAttack, prideRushToll];
 export type HellArtifactId = LegacyGift['id'] | ThemedGift['id'];
 export type RunArtifactId = HellArtifactId;
 export type RunArtifact = (LegacyGift | ThemedGift) & { kind: 'artifact'; duration: 'run' };
@@ -323,7 +360,7 @@ function standaloneGift(gift: ThemedGift): ThemedGift {
 export const hellRelicRule = (id: HellArtifactId) => Object.hasOwn(HELL_RELIC_RULES, id) ? HELL_RELIC_RULES[id as HellRelicId] : undefined;
 
 /** Roll three distinct gifts without changing legacy order or eligibility. */
-export function hellGiftOffers(seed: string, ownedItems: readonly string[] = [], deck: readonly CardId[] = [], expandedGreed = true, standalone = false, doubledPool = false, crimsonBleed = false, prideJump = false, gluttonyHeart = false, prideRush = false, sinCardPool = false, sinLegendaryPool = false): readonly ThemedGift[] {
+export function hellGiftOffers(seed: string, ownedItems: readonly string[] = [], deck: readonly CardId[] = [], expandedGreed = true, standalone = false, doubledPool = false, crimsonBleed = false, prideJump = false, gluttonyHeart = false, prideRush = false, sinCardPool = false, sinLegendaryPool = false, decksetLegendary = false): readonly ThemedGift[] {
   const host = pickHellHost(seed);
   const doubled = [...HELL_GIFT_POOLS[host], ...EXPANDED_HELL_GIFT_POOLS[host]];
   // v47 appends its card gifts after the v17 pool, so older seeds keep their exact offers.
@@ -346,7 +383,11 @@ export function hellGiftOffers(seed: string, ownedItems: readonly string[] = [],
       pickOne(hashSeed('conquest-pride-rush:' + seed), [...artifacts, ...artifacts, prideRushToll])[0] === prideRushToll;
     const artifact = hasRush ? prideRushToll : hasJump ? prideJumpAttack : hasHeart ? gluttonyEmberHeart : artifacts[0];
     const curse = ordered.find(gift => hellCurseRule(gift.id));
-    const card = ordered.find(gift => gift.effect === 'card');
+    // v127: the card slot is one random Legendary from the Sin's decksets that the deck doesn't hold yet.
+    const legendaries = sinDecksetLegendaries(host).filter(gift => !deck.includes(gift.cards[0]));
+    const card = decksetLegendary && legendaries.length
+      ? pickOne(hashSeed('conquest-sin-legend:' + seed), legendaries)[0]
+      : ordered.find(gift => gift.effect === 'card');
     const picks = [artifact, curse, card].filter((gift): gift is ThemedGift => Boolean(gift));
     return [...picks, ...ordered.filter(gift => !picks.includes(gift))].slice(0, HELL_GIFT_OFFER_COUNT);
   }

@@ -3,7 +3,8 @@ import { equipmentValue } from './equipmentCatalog.ts';
 import { addGuard, addStatus, attackDamage, bleedOnAttack, createCombatant, guardAmount, poisonTick } from './combatant.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { EXPANDED_HELL_GIFT_POOLS, HELL_GIFT_POOLS, SIN_CARD_GIFT_POOLS, HELL_HOST_IDS, hellGiftCards, hellGiftCategory, hellGiftOffers, hellGiftRewardBonuses, hellGiftSeed, hellGiftStats, hellRelicRule, pickHellHost } from './hellArtifacts.ts';
+import { EXPANDED_HELL_GIFT_POOLS, HELL_GIFT_POOLS, SIN_CARD_GIFT_POOLS, HELL_HOST_IDS, hellGiftCards, hellGiftCategory, hellGiftOffers, hellGiftRewardBonuses, hellGiftSeed, hellGiftStats, hellRelicRule, pickHellHost, SIN_LEGENDARY_DECKSETS, SIN_LEGENDARY_TITLES } from './hellArtifacts.ts';
+import { decksetPoolOf } from './decksetCatalog.ts';
 import { getCard, isCardInPlay } from './cards.ts';
 import { canOpenHexBox, createRun, greedCanTake, isRunAction, runReducer, runVitals, sinCurioGold, type RunState } from './run.ts';
 import { CLASS_SPOILS_CONQUEST_VERSION, CRIMSON_BLEED_CONQUEST_VERSION, EMBER_HEART_CONQUEST_VERSION, GLACIER_MATCH_GIRL_CONQUEST_VERSION, SIN_CARD_POOL_CONQUEST_VERSION, EVENT_RARITY_CONQUEST_VERSION, GREED_REWARDS_CONQUEST_VERSION, HELL_DOUBLE_POOL_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, type ConquestVersion } from './conquestAreas.ts';
@@ -426,4 +427,29 @@ void test('v47 opening choice accepts a new Sin card gift and adds its cards, wh
     found = true;
   }
   assert.ok(found);
+});
+
+// --- V127 SIN DECKSET LEGENDARIES ---
+void test('each Sin title list holds exactly the Legendaries of that Sin decksets', () => {
+  for (const host of HELL_HOST_IDS) {
+    const fromDecksets = SIN_LEGENDARY_DECKSETS[host].flatMap(set => decksetPoolOf(set).filter(card => getCard(card).rarity === 'legendary'));
+    assert.deepEqual(Object.keys(SIN_LEGENDARY_TITLES[host]).sort(), [...fromDecksets].sort(), host);
+  }
+});
+
+void test('from v127 the card gift is a titled random Legendary from the host decksets, never one already in the deck', () => {
+  const seen = new Set<string>();
+  for (let day = 0; day < 60; day++) {
+    const seed = 'legend-' + day;
+    const host = pickHellHost(seed);
+    const card = hellGiftOffers(seed, [], [], true, true, true, true, true, true, true, true, true, true).find(gift => gift.effect === 'card');
+    assert.ok(card && card.effect === 'card');
+    const [id] = card.cards;
+    assert.ok(id && id in SIN_LEGENDARY_TITLES[host], host + ' offered ' + card.id);
+    assert.equal(card.name, (SIN_LEGENDARY_TITLES[host] as Record<string, string>)[id!]);
+    seen.add(card.id);
+    const without = hellGiftOffers(seed, [], [id!], true, true, true, true, true, true, true, true, true, true).find(gift => gift.effect === 'card');
+    assert.ok(without && without.effect === 'card' && !without.cards.includes(id!));
+  }
+  assert.ok(seen.size > 6, 'offers vary by seed');
 });

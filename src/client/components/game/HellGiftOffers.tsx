@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { equipmentItem } from '../../../shared/game/equipmentCatalog';
 import { HELL_ARTIFACTS, hellGiftOffers, legendaryGiftDrawPenalty, LEGENDARY_TOLL_TEXT, type HellArtifactId, type LegendaryGiftToll, type LegendaryTollOf } from '../../../shared/game/hellArtifacts';
-import type { CardId } from '../../../shared/game/cards';
+import { getCard, type CardId } from '../../../shared/game/cards';
 import { CardView } from './CardView';
 import { ArtifactIllustration, hasArtifactIllustration } from './ArtifactIllustration';
 import { EquipmentRules } from './EquipmentRules';
@@ -30,7 +30,7 @@ export function GiftEffects({ offer, toll }: { offer: Offer; toll?: LegendaryGif
   const conditional = offer.id === "sloth-oath" || offer.id === "lust-blood-toll";
   const parts = trade ? offer.detail.split(/(?<=\.) /, 2)
     : conditional ? offer.detail.split('; ', 2)
-    : 'cards' in offer ? ['Add ' + offer.name + ' to your run deck.',
+    : 'cards' in offer ? ['Add ' + offer.cards.map(card => getCard(card).name).join(' + ') + ' to your run deck.',
         ...(toll && legendaryGiftDrawPenalty(offer) ? [LEGENDARY_TOLL_TEXT[toll]] : [])] : [offer.detail];
   return <span className="hell-gift-effects">
     {parts.map((text, index) => <span key={text} className="hell-gift-effect" data-drawback={index > 0 || undefined}>
@@ -49,7 +49,7 @@ export function GiftObject({ preview }: { preview: Preview }) {
       {preview.curse ? <SinCurseSeal gift={preview.gift}/> : hasArtifactIllustration(preview.gift) ? <ArtifactIllustration id={preview.gift} className="hell-gift-preview-art" size={96} />
         : <span className="sin-artifact-icon" style={{ color: preview.offer.color }}><HellGiftSeal gift={preview.gift} /></span>}
       <div>
-        <strong>{preview.curse ? preview.offer.name : hellGiftArt[preview.gift][0]}</strong>
+        <strong>{preview.curse ? preview.offer.name : hellGiftArt(preview.gift)[0]}</strong>
         <p>{preview.curse ? 'Curse' : preview.item ? preview.item.rarity + ' Artifact' : 'rarity' in preview.offer ? preview.offer.rarity + ' Artifact' : 'Artifact'}</p>
         {preview.item ? <EquipmentRules id={preview.item.id} sectioned /> : <GiftEffects offer={preview.offer} />}
       </div>
@@ -170,7 +170,7 @@ export function HellGiftOffers({ offers, themed, standalone = false, selected, o
   return <ul className="sin-artifact-list" ref={list}>
     {offers.map((offer, row) => {
       const curse = standalone && hellCurseRule(offer.id);
-      const name = curse ? offer.name : hellGiftArt[offer.id][0];
+      const name = curse ? offer.name : hellGiftArt(offer.id)[0];
       const preview = previewFor(offer, standalone);
       const object = 'gift' in preview;
       const open = active === offer.id;
