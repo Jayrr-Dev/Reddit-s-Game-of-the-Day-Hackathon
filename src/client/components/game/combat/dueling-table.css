@@ -1416,59 +1416,6 @@
 .card-rule-line[data-card-shock] [data-rule-number] { color: #000; -webkit-text-stroke: 0; }
 .card-burn-label { color: color-mix(in srgb, var(--color-burn) 28%, var(--color-on-parchment)); }
 
-.pile-dialog {
-  max-width: 46rem;
-  gap: 0.75rem;
-  padding: clamp(0.75rem, 2cqw, 1.25rem);
-}
-.pile-dialog-scroll {
-  padding: 1.25rem 0.625rem;
-  scrollbar-width: thin;
-  scrollbar-color: var(--color-edge) transparent;
-  scrollbar-gutter: stable;
-}
-.pile-rarity-group + .pile-rarity-group { margin-top: .65rem; }
-.pile-rarity-heading {
-  display: flex; align-items: center; gap: .45rem;
-  margin: 0 0 .7rem; padding: .35rem .4rem; border-bottom: 1px solid var(--color-edge);
-  background: var(--color-surface); font: 800 .72rem var(--font-display);
-  letter-spacing: .08em; text-transform: uppercase;
-}
-.pile-rarity-gem { width: .48rem; height: .48rem; transform: rotate(45deg); border: 1px solid currentColor; }
-.pile-dialog-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 6rem), 1fr));
-  gap: 1.125rem clamp(0.875rem, 2cqw, 1.25rem);
-  justify-items: center;
-}
-.pile-dialog-cards > .card-face,
-.pile-card-with-power > .card-face {
-  width: min(100%, 7rem);
-  height: auto;
-  aspect-ratio: 13 / 20;
-}
-.pile-card-with-power {
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  gap: 0.35rem;
-  width: 100%;
-  min-width: 0;
-}
-.pile-card-power {
-  display: grid;
-  gap: 0.125rem;
-  margin: 0;
-  text-align: center;
-  font-size: 0.6875rem;
-  line-height: 1.2;
-  color: var(--color-ink-muted);
-}
-.pile-card-power strong { color: var(--color-accent); }
-.pile-dialog-cards .card-window {
-  height: auto;
-  flex: 0 0 30%;
-}
 .deckset-power-summary {
   display: grid;
   gap: 3px;
@@ -1902,11 +1849,6 @@
 .history-thumbnail[data-event='hexDamage'] { position:relative; color:var(--color-hex,#cd9cff); border-color:currentColor; }
 .history-hex-damage { position:absolute; right:0; bottom:0; padding:.05em .18em; border-radius:3px 0 0 0; background:#241431; color:#f0d5ff; font:800 10px/1 var(--font-ui,system-ui); font-variant-numeric:tabular-nums; }
 
-/* Short starter previews stay centered and wrap on narrow screens. */
-.pile-dialog[data-compact] { width: 29rem; min-width: min(100%, 17rem); max-width: min(100%, 31rem); }
-.pile-dialog[data-compact] .pile-dialog-scroll { scrollbar-gutter: stable both-edges; }
-.pile-dialog[data-compact] .pile-dialog-cards { display: flex; justify-content: center; flex-wrap: wrap; }
-.pile-dialog[data-compact] .pile-dialog-cards > .card-face { flex-basis: min(100%, 7rem); }
 
 /* Charge behind the sprite; the existing whiteout still marks Shatter. */
 .sloth-inertia-backdrop { position: absolute; inset: 0; pointer-events: none; }

@@ -21,6 +21,7 @@ import { CardView } from '../CardView';
 import { RARITY_GEM, RARITY_LABEL, rarityNameColor } from '../../../content/visuals';
 import { SCROLL_FADE_STYLE } from '../../../lib/scrollFade';
 import { LegendaryText } from '../../ui/LegendaryText';
+import './pile-dialog.css';
 
 // --- TYPES ---
 export type PileId = 'draw' | 'discard' | 'removed';
