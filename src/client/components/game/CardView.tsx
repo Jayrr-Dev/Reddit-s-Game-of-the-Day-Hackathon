@@ -96,6 +96,7 @@ import { CardBadges } from './CardBadges';
 import { DamageIcon, damageRuleOf } from '../ui/DamageIcon';
 import { CardRuleIcon } from '../ui/CardRuleIcon';
 import { RarityGem } from '../ui/RarityGem';
+import { cardRarityTooltipOf } from '../../content/cardRarityInfo';
 import './cardFace.css';
 
 // --- TYPES ---
@@ -600,6 +601,9 @@ const TypeRibbon = ({
   );
 };
 
+/** Centres the rarity gem just above the name banner, on the art. */
+const GEM_PLACEMENT = 'absolute bottom-[calc(100%_+_2px)] left-1/2 z-10 -translate-x-1/2';
+
 /** The name banner anchors the rarity gem on the art side. */
 const NameBanner = ({
   name,
@@ -620,7 +624,12 @@ const NameBanner = ({
     <span className="card-banner-label" data-name-gradient={rarity !== undefined && rarity !== 'basic' && rarity !== 'common' || undefined}
       data-name-shimmer={rarity === 'legendary' || undefined}
       style={rarity ? { color: rarityNameColor(rarity) } : undefined}>{name}</span>
-    {gemClass && <RarityGem gemClass={gemClass} className={`absolute bottom-[calc(100%_+_2px)] left-1/2 z-10 -translate-x-1/2 ${look.gem}`} />}
+    {gemClass && (rarity ? (
+      // RARITY GEM TOOLTIP: hover (long press on touch) names the rarity, then a flavour line.
+      <Tooltip content={cardRarityTooltipOf(rarity)} triggerClassName={`${GEM_PLACEMENT} ${look.gem}`}>
+        <RarityGem gemClass={gemClass} className="absolute inset-0" />
+      </Tooltip>
+    ) : <RarityGem gemClass={gemClass} className={`${GEM_PLACEMENT} ${look.gem}`} />)}
   </span>
 );
 
