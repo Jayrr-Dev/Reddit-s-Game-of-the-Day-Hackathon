@@ -1560,7 +1560,9 @@ void test('card text damage always equals the damage the engine deals', () => {
       };
       // Aimed at the Squire, so Weaken counts too.
       const squire = start.heroes[0];
-      const [line = '', hitLine = ''] = describeCard(cardId, player, squire);
+      const [line = '', ...rest] = describeCard(cardId, player, squire);
+      // The Hit line trails every other effect (Twin Daggers prints Backstep before it).
+      const hitLine = rest.find(text => /^Hit \d+/.test(text)) ?? '';
       const perHit = Number(/Damage (\d+)/.exec(line)?.[1]);
       const hits = Number(/^Hit (\d+)/.exec(hitLine)?.[1] ?? 1);
       // The Squire stands in front, so no Range card gets its bonus.
@@ -1669,6 +1671,8 @@ void test('card text in hand shows only buffs; Weaken waits for an aim', () => {
 const MAX_CARD_LINES = 3;
 const MAX_CARD_TEXT_CHARS = 48;
 
+// Sam-approved Sharp Back Step reworks (2026-12-07) print a 4th rule in the dense card layout.
+const SHARP_BACK_STEP_DENSE = new Set<CardId>(['impale', 'wardbreaker']);
 void test('every card text fits on the card face', () => {
   for (const cardId of ALL_CARD_IDS) {
     const lines = describeCard(cardId);
@@ -1690,7 +1694,7 @@ void test('every card text fits on the card face', () => {
     const hasGuardScaling = getCard(cardId).effects.some(effect => effect.kind === 'damage' && effect.guardBonus);
     const hasMultiHitFrost = lines.some(line => /^Frost \d+$/.test(line)) && lines.some(line => /^Hit \d+$/.test(line));
     const extraDenseRows = detailedSummon ? 3 : hasConditionalMomentum ? 2 : hasGuardScaling || hasMultiHitFrost ? 1 : 0;
-    assert.ok(lines.length <= MAX_CARD_LINES + Math.max(extraDenseRows, Number(hasCondition)) + Number(hasRandomBackline) + Number(hasProtectionDuration) + Number(hasModifier) + Number(hasWait || hasRampageStrain) + Number(getCard(cardId).keywords.includes('penetrate')) + Number(cardId === 'hammerPursuit' || cardId === 'winterTithe' || cardId === 'runawayAnvil' || !!getCard(cardId).repeatAfterPlay) + Number(getCard(cardId).type === 'imbue') + Number(getCard(cardId).keywords.includes('fightUse')) + (cardId === 'finalMatch' ? 2 : 0), `${cardId}: ${text}`);
+    assert.ok(lines.length <= MAX_CARD_LINES + Math.max(extraDenseRows, Number(hasCondition)) + Number(hasRandomBackline) + Number(hasProtectionDuration) + Number(hasModifier) + Number(hasWait || hasRampageStrain) + Number(getCard(cardId).keywords.includes('penetrate')) + Number(cardId === 'hammerPursuit' || cardId === 'winterTithe' || cardId === 'runawayAnvil' || !!getCard(cardId).repeatAfterPlay) + Number(getCard(cardId).type === 'imbue') + Number(getCard(cardId).keywords.includes('fightUse')) + (cardId === 'finalMatch' ? 2 : 0) + Number(SHARP_BACK_STEP_DENSE.has(cardId)), `${cardId}: ${text}`);
     // Momentum's follow-up and each keyword render on their own fitted rows.
     const hasFollowUp = lines.some(line => line.startsWith('Momentum: '));
     const hasTimedStrain = getCard(cardId).effects.some(effect => effect.kind === 'strained' && effect.turns);

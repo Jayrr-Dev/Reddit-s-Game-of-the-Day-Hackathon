@@ -337,7 +337,7 @@ export const CARDS = {
     [hit(9), bleed(3)],
     { ...SHARP, keywords: ['charge'] }
   ),
-  twinDaggers: card('Twin Daggers', 'melee', 0, 'common', [hit(4, 2)], SHARP),
+  twinDaggers: card('Twin Daggers', 'melee', 0, 'common', [hit(3, 2), { kind: 'backStep' }], SHARP),
   boneWard: card('Bone Ward', 'defend', 1, 'common', [guard(8)]),
   whisperHex: card('Whisper Hex', 'curse', 0, 'common', [{ kind: 'disrupt', amount: 3, target: 'one' }]),
   lesserHex: card('Lesser Hex', 'curse', 0, 'common', [hex(1)]),
@@ -629,7 +629,7 @@ export const CARDS = {
   emberTrap: card('Ember Trap', 'utility', 1, 'rare', [{ kind: 'place', count: 1, object: 'emberTrap' }], { ...ONE_USE, trainingOnly: true }),
   explodingBarrel: card('Exploding Barrel', 'utility', 2, 'rare', [{ kind: 'place', count: 1, object: 'explodingBarrel' }], { ...ONE_USE, trainingOnly: true }),
   seethe: card('Seethe', 'utility', 0, 'uncommon', [wrath(1)], { ...EXHAUSTS, uses: 3, fixedUses: true }),
-  impale: card('Impale', 'melee', 2, 'uncommon', [hit(10), bleed(4)], {
+  impale: card('Impale', 'melee', 2, 'uncommon', [hit(10), bleed(4), { kind: 'backStep' }], {
     ...PIERCES,
     ...SHARP,
   }),
@@ -738,7 +738,7 @@ export const CARDS = {
   // Campaign answers have a first region; older issued reward logs keep their original pools.
   thawingSalve: card('Hardfrost Salve', 'utility', 0, 'uncommon', [cleanse, guard(8)], ONE_USE),
   witherTheRoots: card('Wither the Roots', 'curse', 1, 'uncommon', [hex(1, 'all')]),
-  wardbreaker: card('Wardbreaker', 'melee', 2, 'rare', [{ kind: 'dispel', amount: 1, target: 'one' }, hit(18)], { ...SHARP, keywords: ['charge'] }),
+  wardbreaker: card('Wardbreaker', 'melee', 2, 'rare', [{ kind: 'dispel', amount: 1, target: 'one' }, hit(18), { kind: 'backStep' }], { ...SHARP, keywords: ['charge'] }),
   siegeHook: card('Siege Hook', 'range', 2, 'uncommon', [pull(2), hit(8)], { ...PIERCES, pierceCount: 1 }),
   skyAnchor: card('Sky Anchor', 'magic', 2, 'rare', [pull(2), hit(18), { kind: 'pin', amount: 1, target: 'one' }]),
   cinderWard: card('Cinder Ward', 'buff', 0, 'common', [cleanse, guard(7)]),
@@ -836,7 +836,7 @@ export const CARDS = {
   hammerWindup: card('Hammer Windup', 'movement', 0, 'common', [{ kind: 'momentum' }]),
   braceTheHammer: card('Brace the Hammer', 'defend', 1, 'uncommon', [guard(9), { kind: 'momentum' }]),
   faultlineTap: card('Faultline Tap', 'melee', 1, 'common', [hitAll(2), knockback(1, 'all')], BLUNT),
-  windwardCut: card('Windward Cut', 'melee', 1, 'common', [hit(9)], { ...SHARP, momentumBonus: { kind: 'draw', amount: 1 } }),
+  windwardCut: card('Windward Cut', 'melee', 1, 'common', [hit(9), { kind: 'backStep' }], { ...SHARP, momentumBonus: { kind: 'draw', amount: 1 } }),
   razorsReturn: card('Razor’s Return', 'melee', 1, 'uncommon', [pull(1), hit(6)], { ...SHARP, momentumBonus: { kind: 'guard', amount: 5 } }),
 
   hammerPursuit: card('Hammer Pursuit', 'melee', 2, 'rare', [knockback(1), { kind: 'charge' }, hit(4)], { ...BLUNT, targets: 2 }),
