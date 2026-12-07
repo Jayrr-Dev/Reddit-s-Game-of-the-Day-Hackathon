@@ -1302,7 +1302,7 @@ export function applyBorrowedPower(state: RunState, power: BorrowedPower): RunSt
   if (state.phase.kind !== 'combat' || state.area?.battles[state.area.battle]?.finish !== 'endless-boss') return state;
   const { benefit, price } = power;
   const initial = state.phase.combat;
-  const combat = benefit.kind === 'imbue' ? imbueBorrowedCopies(initial, state.deck, power) : initial;
+  const combat = benefit.kind === 'imbue' || benefit.kind === 'randomImbue' ? imbueBorrowedCopies(initial, state.deck, power) : initial;
   const stats = { ...combat.player.borrowedStats };
   if (benefit.kind === 'stat') stats[benefit.stat] = (stats[benefit.stat] ?? 0) + benefit.amount;
   if (price?.kind === 'stat') stats[price.stat] = (stats[price.stat] ?? 0) - price.amount;

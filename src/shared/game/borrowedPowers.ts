@@ -1,5 +1,5 @@
-import type { CardId } from './cards.ts';
-import { canImbueOnto } from './imbue.ts';
+import { ALL_CARD_IDS, getCard, isCardInPlay, type CardId } from './cards.ts';
+import { canImbueOnto, imbueEffectsOf } from './imbue.ts';
 import { hashSeed, nextInt, pickDistinct, pickOne, pickWeighted, type RngState } from './rng.ts';
 import type { CombatState, ImbueGift } from './types.ts';
 
@@ -23,27 +23,76 @@ const STATS = {
 } as const;
 export type BorrowedStat = keyof typeof STATS;
 export type BorrowedStats = Partial<Record<BorrowedStat | 'rushPerTurn' | 'movementToll', number>>;
-type Family = BorrowedStat | 'hpFlat' | 'hpPercent' | 'imbue';
+type Family = BorrowedStat | 'hpFlat' | 'hpPercent' | 'imbue' | 'imbueOne' | 'imbueDeck';
+/** One rolled imbue card (its gifts, not the card itself) placed on one deck copy. */
+export type ImbuePick = { copy: number; imbue: CardId };
 type Benefit = { kind: 'curse' } | { kind: 'stat'; stat: BorrowedStat; amount: number }
   | { kind: 'hp'; amount: number; percent: boolean }
-  | { kind: 'imbue'; count: 3 | 'all'; gift: ImbueGift; label: string; eligible: number };
+  | { kind: 'imbue'; count: 3 | 'all'; gift: ImbueGift; label: string; eligible: number }
+  | { kind: 'randomImbue'; scope: 'one' | 'deck'; picks: readonly ImbuePick[] };
 type Price = { kind: 'blood'; percent: number } | { kind: 'stat'; stat: 'healingPercent' | 'shieldFlat' | 'retainEnergy'; amount: number };
 export type BorrowedPower = { rarity: PowerRarity; benefit: Benefit; price?: Price; seed: RngState };
 
 const families: readonly Family[] = [
   'hpFlat', 'hpPercent', 'magicPercent', 'meleePercent', 'rangePercent',
   'afflictionDamagePercent', 'accuracyPercent', 'shieldFlat', 'healingPercent', 'startingEnergy',
-  'cardsPerTurn', 'maxEnergy', 'retainEnergy', 'imbue',
+  'cardsPerTurn', 'maxEnergy', 'retainEnergy', 'imbue', 'imbueOne', 'imbueDeck',
 ];
 const combatResources = new Set<Family>(['startingEnergy', 'cardsPerTurn']);
+
+// --- RANDOM IMBUE POWERS ---
+/** The same imbue cards the Blacksmith forges: playable, non-training imbue cards. */
+const IMBUE_POOL = ALL_CARD_IDS.filter(id => isCardInPlay(id) && getCard(id).type === 'imbue' && !getCard(id).trainingOnly);
+type ImbueRarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
+/** One card gets a single imbue of the power's rarity; Legendary reaches Epic and Legendary imbues. */
+const ONE_CARD_RARITIES: readonly (readonly ImbueRarity[])[] = [['common'], ['uncommon'], ['rare'], ['epic', 'legendary']];
+/** Deck-wide imbues spread weaker imbues over more cards as the tier rises. */
+const DECK_RARITIES: readonly (readonly ImbueRarity[])[] = [['common'], ['common'], ['common', 'uncommon'], ['uncommon', 'rare']];
+const DECK_CARD_COUNTS = [3, 4, 5, 7] as const;
+
+/** Physical copies still in a pile; destroyed copies cannot take gifts. */
+function activeCopies(combat: CombatState): number[] {
+  const copies = combat.copies;
+  if (!copies) return [];
+  const active = new Set([...copies.hand, ...copies.draw, ...copies.discard]);
+  for (const copy of copies.destroyed) active.delete(copy);
+  return [...active].sort((a, b) => a - b);
+}
+
+/** Imbue cards whose whole gift bundle fits this copy, using the Blacksmith's fit rule. */
+function fittingImbues(combat: CombatState, deck: readonly CardId[], copy: number, rarities: readonly ImbueRarity[]): CardId[] {
+  const card = deck[copy];
+  if (!card) return [];
+  const applied = combat.copies?.gifts[copy] ?? [];
+  return IMBUE_POOL.filter(id => {
+    if (!rarities.includes(getCard(id).rarity as ImbueRarity)) return false;
+    const bundle = imbueEffectsOf(id).map(({ gift }) => ({ gift }));
+    return bundle.length > 0 && bundle.every(({ gift }, i) => canImbueOnto(gift, card, [...applied, ...bundle.slice(0, i)]));
+  });
+}
+
+/** Pick distinct copies, then one fitting imbue for each. Offered only when enough copies fit. */
+function randomImbueBenefit(seed: RngState, scope: 'one' | 'deck', tier: number, combat: CombatState, deck: readonly CardId[]): Benefit | undefined {
+  const rarities = (scope === 'one' ? ONE_CARD_RARITIES : DECK_RARITIES)[tier]!;
+  const count = scope === 'one' ? 1 : DECK_CARD_COUNTS[tier]!;
+  const candidates = activeCopies(combat).map(copy => ({ copy, options: fittingImbues(combat, deck, copy, rarities) }))
+    .filter(entry => entry.options.length > 0);
+  if (candidates.length < count) return undefined;
+  const [chosen, first] = pickDistinct(hashSeed(seed + ':imbue-' + scope), candidates, count);
+  let rng = first;
+  const picks = [...chosen].sort((a, b) => a.copy - b.copy).map(({ copy, options }) => {
+    const [imbue, next] = pickOne(rng, options);
+    rng = next;
+    return { copy, imbue };
+  });
+  return { kind: 'randomImbue', scope, picks };
+}
 
 /** The only cards that can receive the gift are playable physical copies still in a pile. */
 export function eligiblePowerCopies(combat: CombatState, deck: readonly CardId[], gift: ImbueGift): number[] {
   const copies = combat.copies;
   if (!copies) return [];
-  const active = new Set([...copies.hand, ...copies.draw, ...copies.discard]);
-  for (const copy of copies.destroyed) active.delete(copy);
-  return [...active].sort((a, b) => a - b).filter(index => {
+  return activeCopies(combat).filter(index => {
     const card = deck[index];
     return card !== undefined && canImbueOnto(gift, card, copies.gifts[index]);
   });
@@ -66,6 +115,7 @@ function imbueBenefit(seed: RngState, tier: number, combat: CombatState, deck: r
 /** Rarity controls magnitude; energy and draw begin at Uncommon. */
 function benefitOf(seed: RngState, family: Family, tier: number, combat: CombatState, deck: readonly CardId[]): Benefit | undefined {
   if (family === 'imbue') return imbueBenefit(seed, tier, combat, deck);
+  if (family === 'imbueOne' || family === 'imbueDeck') return randomImbueBenefit(seed, family === 'imbueOne' ? 'one' : 'deck', tier, combat, deck);
   if (family === 'hpFlat') return { kind: 'hp', amount: [8, 15, 24, 38][tier]!, percent: false };
   if (family === 'hpPercent') return { kind: 'hp', amount: [8, 13, 20, 30][tier]!, percent: true };
   const steps = combatResources.has(family) ? [1, 1, 2, 2]
@@ -133,6 +183,9 @@ export function borrowedBenefit(power: BorrowedPower): string {
   if (effect.kind === 'curse') return 'Pandora’s Curse';
   if (effect.kind === 'hp') return '+' + effect.amount + (effect.percent ? '%' : '') + ' max HP';
   if (effect.kind === 'imbue') return 'Imbue ' + (effect.count === 'all' ? 'all eligible cards' : '3 cards') + ' with ' + effect.label;
+  if (effect.kind === 'randomImbue') return effect.scope === 'one' && effect.picks[0]
+    ? getCard(effect.picks[0].imbue).name + ' on a random card'
+    : 'Random imbues on ' + effect.picks.length + ' cards';
   const [label, unit] = STATS[effect.stat];
   return '+' + effect.amount + unit + ' ' + label;
 }
@@ -150,6 +203,12 @@ export function borrowedPrice(power: BorrowedPower): string | undefined {
 export function imbueBorrowedCopies(combat: CombatState, deck: readonly CardId[], power: BorrowedPower): CombatState {
   const effect = power.benefit;
   const copies = combat.copies;
+  if (copies && effect.kind === 'randomImbue') {
+    const gifts = { ...copies.gifts };
+    for (const { copy, imbue } of effect.picks)
+      gifts[copy] = [...(gifts[copy] ?? []), ...imbueEffectsOf(imbue).map(({ gift }) => ({ gift }))];
+    return { ...combat, copies: { ...copies, gifts }, handImbues: copies.hand.map(id => gifts[id] ?? []) };
+  }
   if (!copies || effect.kind !== 'imbue') return combat;
   const eligible = eligiblePowerCopies(combat, deck, effect.gift);
   const selected = effect.count === 'all' ? eligible : pickDistinct(power.seed, eligible, effect.count)[0];

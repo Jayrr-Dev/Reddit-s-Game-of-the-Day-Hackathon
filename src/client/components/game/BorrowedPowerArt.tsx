@@ -2,7 +2,7 @@
 import { useId } from 'react';
 import type { BorrowedPower, BorrowedStat } from '../../../shared/game/borrowedPowers';
 
-type Emblem = BorrowedStat | 'hpFlat' | 'hpPercent' | 'imbue' | 'curse';
+type Emblem = BorrowedStat | 'hpFlat' | 'hpPercent' | 'imbue' | 'randomImbue' | 'curse';
 type Frame = 'assault' | 'vitality' | 'arcana' | 'defense' | 'tactics' | 'imbue' | 'curse';
 type Plate = { name: string; frame: Frame; color: string; shadow: string };
 const PLATES: Record<Emblem, Plate> = {
@@ -22,6 +22,7 @@ const PLATES: Record<Emblem, Plate> = {
   retainEnergy: { name:'Arcana', frame:'arcana', color:'#b9baed', shadow:'#373257' },
   cardsPerTurn: { name:'Tactics', frame:'tactics', color:'#b0dad0', shadow:'#294943' },
   imbue: { name:'Imbue', frame:'imbue', color:'#ead098', shadow:'#594428' },
+  randomImbue: { name:'Wild Imbue', frame:'imbue', color:'#e7b98a', shadow:'#5a3a26' },
   curse: { name:'Curse', frame:'curse', color:'#eaa0ab', shadow:'#5f2233' },
 };
 
@@ -50,7 +51,7 @@ function Sigil({ emblem }: { emblem: Emblem }) {
     case 'maxEnergy': return <><path d="m75 16 30 37-30 40-30-40Z"/><path d="m75 16 10 37-10 40-10-40Z" fill="#2e3964"/><path d="M45 53h60" fill="none"/><circle cx="75" cy="53" r="7" fill="#b4d4fa"/></>;
     case 'retainEnergy': return <><path d="M75 88c-15 0-25-11-25-25 0-17 14-25 12-41 12 4 19 15 19 29 5-4 8-9 9-15 19 18 13 52-15 52Z"/><path d="M75 80c-10 0-13-10 0-24 13 14 10 24 0 24Z" fill="#3f3861"/><path d="M41 86h68m-60 7h52" fill="none"/></>;
     case 'cardsPerTurn': return <><rect x="42" y="29" width="34" height="56" rx="4" transform="rotate(-16 59 55)"/><rect x="73" y="28" width="34" height="56" rx="4" transform="rotate(16 90 55)"/><rect x="58" y="23" width="34" height="60" rx="4" fill="#304d49"/><path d="m75 39 10 14-10 14-10-14Z"/></>;
-    case 'imbue': return <><rect x="51" y="25" width="47" height="61" rx="4" transform="rotate(-10 75 54)"/><path d="m70 40 3 10 9 4-9 4-3 10-3-10-10-4 10-4Z" fill="#4b3929"/><path d="m86 63 23-35 6 4-23 35-7 5Z" fill="#ae8152"/><circle cx="109" cy="20" r="4"/></>;
+    case 'imbue': case 'randomImbue': return <><rect x="51" y="25" width="47" height="61" rx="4" transform="rotate(-10 75 54)"/><path d="m70 40 3 10 9 4-9 4-3 10-3-10-10-4 10-4Z" fill="#4b3929"/><path d="m86 63 23-35 6 4-23 35-7 5Z" fill="#ae8152"/><circle cx="109" cy="20" r="4"/></>;
     case 'curse': return <><path d="m75 19 35 64H40Z" fill="none"/><path d="M65 38c-6 15-8 25 10 35 16-10 17-20 10-35" fill="none"/><circle cx="75" cy="58" r="5"/></>;
   }
 }

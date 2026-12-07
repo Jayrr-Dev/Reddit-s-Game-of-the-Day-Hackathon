@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createEndless, draftBorrowedOffers, draftPandoraReward, ENDLESS_BATTLE_VERSION, endlessClearedWaves, endlessWaveNumber, reduceEndless, restoreEndlessProfile, withDraftBorrowedPowers } from './endless.ts';
 import { createHeroUnit, startPlayerTurn } from './combat.ts';
+import { imbueEffectsOf } from './imbue.ts';
 import { attackDamage, combatantBonuses } from './combatant.ts';
 import { borrowedBenefit, eligiblePowerCopies, rollBorrowedPowers, type BorrowedPower } from './borrowedPowers.ts';
 import { buildEndlessWaves } from './endlessWaves.ts';
@@ -314,6 +315,17 @@ void test('borrowed stats, blood prices, HP scaling and Imbue affect live combat
   assert.deepEqual(new Set(rolled.flat().map(power => power.rarity)), new Set(['common', 'uncommon', 'rare', 'legendary']));
   assert.ok(rolled.flat().some(power => power.price));
   assert.ok(rolled.flat().every(power => !power.price || power.rarity === 'rare' || power.rarity === 'legendary'));
+  // Random imbue powers: one card or several, each copy gets the full gift bundle of its rolled imbue card.
+  const wild = rolled.flat().flatMap(power => power.benefit.kind === 'randomImbue' ? [{ power, benefit: power.benefit }] : []);
+  assert.ok(wild.some(({ benefit }) => benefit.scope === 'one'));
+  assert.ok(wild.some(({ benefit }) => benefit.scope === 'deck' && benefit.picks.length > 1));
+  for (const { power, benefit } of wild.slice(0, 10)) {
+    const imbued = applyBorrowedPower(initial, power);
+    assert.equal(imbued.phase.kind, 'combat');
+    assert.equal(new Set(benefit.picks.map(pick => pick.copy)).size, benefit.picks.length);
+    for (const { copy, imbue } of benefit.picks)
+      assert.deepEqual(imbued.phase.combat.copies?.gifts[copy], imbueEffectsOf(imbue).map(({ gift }) => ({ gift })));
+  }
 });
 
 void test('Endless snapshots the profile level and allocated traits without replacing its drafted deck', () => {
