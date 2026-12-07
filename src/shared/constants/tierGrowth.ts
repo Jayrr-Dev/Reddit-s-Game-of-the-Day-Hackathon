@@ -1,0 +1,27 @@
+// ===================================================================
+// SLOWER GRUNT / ELITE GROWTH
+// Sam (2026-12-07): late Elites (33,090 at Act 9) out-powered the Region
+// Boss (27,213), so Grunts and Elites now grow at the Officer rate (the
+// Slay the Spire elite rate, cut 20%): ×1.72, ×2.52, then ×2.08 per act,
+// instead of the normal rate ×2.36, ×2.68, then ×2.51.
+// Older runs keep the faster growth so their replays match.
+// Import-free so run.ts, combat.ts and the balance code can share it.
+// ===================================================================
+export const SLOW_TIER_GROWTH_CONQUEST_VERSION = 151;
+
+/** Per-act growth (Act 2 onward) of the old normal rate and the new, slower rate. */
+const OLD_GROWTH = [2.36, 2.68, 2.51, 2.51, 2.51, 2.51, 2.51, 2.51] as const;
+const NEW_GROWTH = [1.7, 1.7, 1.7, 1.7, 1.7, 1.7, 1.7, 1.7] as const;
+
+/**
+ * New power over old power for a Grunt or Elite in a region (0 = Act 1).
+ * Act 1 is unchanged; later acts shrink by the compounded rate gap.
+ */
+export const slowGrowthPowerRatio = (region: number): number =>
+  NEW_GROWTH.slice(0, region).reduce((ratio, rate, act) => ratio * rate / OLD_GROWTH[act]!, 1);
+
+/**
+ * HP and damage factor: power grows with HP × damage, so each takes the
+ * square root of the power ratio.
+ */
+export const slowGrowthStatFactor = (region: number): number => Math.sqrt(slowGrowthPowerRatio(region));

@@ -36,7 +36,7 @@ void test('the approved units are cataloged in their unique home region with sta
     for (const name of [...entry.setup, ...entry.payoff].filter(name => name !== 'Repel'))
       assert.ok(names.includes(name), id + ': ' + name);
     const tuning = tunedRegionFor(region);
-    assert.equal(tunedBaseHp(tuning, id, hero.maxHp, false), Math.round(hero.maxHp * regionBalanceOf(region).scale));
+    assert.equal(tunedBaseHp(tuning, id, hero.maxHp, false, false), Math.round(hero.maxHp * regionBalanceOf(region).scale));
     assert.deepEqual(tunedMoves(tuning, id, hero.moves).map(move => move.name), names);
   }
 });

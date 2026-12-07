@@ -21,7 +21,8 @@ for (const [id, region, target, grunt, elite] of LOCKED_OFFICER_POWER) {
     const power = unitPower(COST_CURVE_CONFIG, id, region).power;
     assert.ok(Math.abs(power - target) / target < 0.01, `${id} power ${power} vs ${target}`);
     assert.ok(power > unitPower(COST_CURVE_CONFIG, grunt, region).power);
-    assert.ok(power < unitPower(COST_CURVE_CONFIG, elite, region).power);
+    // Since v151 Elites grow slower, so the Officer sits above them too.
+    assert.ok(power > unitPower(COST_CURVE_CONFIG, elite, region).power);
   });
 }
 

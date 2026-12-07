@@ -904,6 +904,8 @@ export type HeroUnit = Combatant & {
   tunedRegion?: import('./regionalEncounterBalance.ts').TunedRegion;
   /** Spawned by a run issued before Conquest v144: approved Officers keep the plain region scale. */
   legacyOfficerScale?: true;
+  /** Spawned by a run issued before Conquest v151: Grunts and Elites keep the faster growth. */
+  legacyTierGrowth?: true;
   mountedTactics?: true;
   /** Rolled once for an eligible Midline unit on entry. */
   rangedHomeRow?: 'back' | 'horizon';

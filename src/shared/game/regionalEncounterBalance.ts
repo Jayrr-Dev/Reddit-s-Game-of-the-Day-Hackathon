@@ -1,6 +1,7 @@
 import { APPROVED_ROSTER_MOVES, isApprovedRosterId } from './approvedRoster.ts';
 import { regionBalanceOf } from './regionBalance.ts';
-import type { HeroId } from './heroes.ts';
+import { getHero, type HeroId } from './heroes.ts';
+import { slowGrowthStatFactor } from '../constants/tierGrowth.ts';
 import type { HeroMove } from './types.ts';
 import { applyLaterMoves, laterProfile, LATEST_REGION_BALANCE_VERSION, type EnemyBalance, type LaterRegion } from './laterRegionBalance.ts';
 import { GLACIER_MARCH_BALANCE_VERSION, GLACIER_MARCH_BOSS_MIGHT, GLACIER_MARCH_REGION, glacierMarchBaseHp, glacierMarchMoves } from './glacierMarchBalance.ts';
@@ -49,10 +50,31 @@ const officerCurveOf = (region: TunedRegion | undefined, id: HeroId, officerCurv
 const approvedScale = (region: TunedRegion | undefined, id: HeroId): number =>
   isApprovedHome(region, id) ? regionBalanceOf(region).scale : 1;
 
-/** `officerCurve` is false only for units spawned by runs issued before Conquest v144. */
-export function tunedBaseHp(region: TunedRegion | undefined, id: HeroId, baseHp: number, officerCurve = true): number {
+// --- SLOWER GRUNT / ELITE GROWTH (Conquest v151) ---
+/** Effect amounts the slow growth shrinks: damage, sustain and affliction stacks. */
+const SLOW_GROWTH_SCALED: ReadonlySet<string> = new Set(['attack', 'heal', 'guard', 'hex', 'poison', 'burn', 'frost', 'shock', 'bleed']);
+/**
+ * HP and damage factor for a Grunt or Elite in its tuned region: 1 for
+ * older runs (slowGrowth false), other tiers, and the fitted Officers.
+ */
+const growthFactorOf = (region: TunedRegion | undefined, id: HeroId, slowGrowth: boolean, fitted: boolean): number => {
+  if (!slowGrowth || fitted || region === undefined) return 1;
+  const tier = getHero(id).tier;
+  return tier === 'grunt' || tier === 'elite' ? slowGrowthStatFactor(region) : 1;
+};
+
+/**
+ * `officerCurve` is false only for units spawned by runs issued before Conquest v144,
+ * `slowGrowth` false only for runs issued before Conquest v151.
+ */
+export function tunedBaseHp(region: TunedRegion | undefined, id: HeroId, baseHp: number, officerCurve = true, slowGrowth = true): number {
   const fitted = officerCurveOf(region, id, officerCurve);
   if (fitted) return fitted.hp;
+  return Math.max(1, Math.round(regionHp(region, id, baseHp) * growthFactorOf(region, id, slowGrowth, false)));
+}
+
+/** The region's HP before the growth factor. */
+function regionHp(region: TunedRegion | undefined, id: HeroId, baseHp: number): number {
   const scale = approvedScale(region, id);
   if (scale !== 1) return Math.round(baseHp * scale);
   if (region === GLACIER_MARCH_REGION) return glacierMarchBaseHp(id, baseHp);
@@ -60,7 +82,17 @@ export function tunedBaseHp(region: TunedRegion | undefined, id: HeroId, baseHp:
   return laterProfile(region)?.units[id]?.hp ?? baseHp;
 }
 
-export function tunedMoves(region: TunedRegion | undefined, id: HeroId, moves: readonly HeroMove[], officerCurve = true): readonly HeroMove[] {
+export function tunedMoves(region: TunedRegion | undefined, id: HeroId, moves: readonly HeroMove[], officerCurve = true, slowGrowth = true): readonly HeroMove[] {
+  const factor = growthFactorOf(region, id, slowGrowth, officerCurveOf(region, id, officerCurve) !== undefined);
+  const tuned = regionMoves(region, id, moves, officerCurve);
+  if (factor === 1) return tuned;
+  return tuned.map(move => ({ ...move, effects: move.effects.map(effect =>
+    SLOW_GROWTH_SCALED.has(effect.kind) && 'amount' in effect && typeof effect.amount === 'number'
+      ? { ...effect, amount: Math.max(1, Math.round(effect.amount * factor)) } : effect) }));
+}
+
+/** The region's move table before the growth factor. */
+function regionMoves(region: TunedRegion | undefined, id: HeroId, moves: readonly HeroMove[], officerCurve: boolean): readonly HeroMove[] {
   const support = laterProfile(region)?.support ?? 1;
   const fitted = officerCurveOf(region, id, officerCurve);
   if (fitted) return applyLaterMoves({ version: LATEST_REGION_BALANCE_VERSION, support, units: { [id]: fitted }, bossMight: {} }, id, moves);

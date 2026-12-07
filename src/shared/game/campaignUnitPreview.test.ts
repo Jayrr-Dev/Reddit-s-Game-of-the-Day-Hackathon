@@ -66,7 +66,9 @@ void test('previews use the might new runs give, not a legacy wave might stacked
   // Version 4 layout showed the Horned Sentinel at might 3.95 on Act 9 stats: 516,285 power.
   for (const preview of campaignPreviewsOf('hornedSentinel')) assert.equal(preview.might, 1, preview.label);
   const summit = campaignPreviewsOf('hornedSentinel').find(preview => preview.region === 8)!;
-  assert.equal(powerLevelOf('hornedSentinel', summit.might, summit.region), 33090);
+  // v151 slows Elite growth, so the Summit Sentinel scores well under the old 33,090.
+  assert.equal(powerLevelOf('hornedSentinel', summit.might, summit.region), powerLevelOf('hornedSentinel', 1, 8));
+  assert.ok(powerLevelOf('hornedSentinel', 1, 8) < 33090 / 4);
 });
 
 void test('all nine regions use the live Story city, capital and secret boss encounters', () => {

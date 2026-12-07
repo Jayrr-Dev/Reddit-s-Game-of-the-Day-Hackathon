@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { COST_CURVE_CONFIG } from '../balance/costCurveConfig.ts';
 import { threatOf, toughnessOf } from '../balance/unitPower.ts';
-import { ARCANE_CHARGE_CONQUEST_VERSION as PREVIOUS, buildAreaBattles, conquestStops, isConquestVersion, type AreaSite, type ConquestVersion } from './conquestAreas.ts';
+import { ARCANE_CHARGE_CONQUEST_VERSION as PREVIOUS, LATEST_CONQUEST_VERSION, buildAreaBattles, conquestStops, isConquestVersion, type AreaSite, type ConquestVersion } from './conquestAreas.ts';
 import { GLACIER_MARCH_BALANCE_VERSION as CURRENT, GLACIER_MARCH_BOSS_MIGHT, GLACIER_MARCH_HP } from './glacierMarchBalance.ts';
 import { getHero, type HeroId } from './heroes.ts';
 import { campaignPreviewsOf } from './campaignUnitPreview.ts';
@@ -69,7 +69,7 @@ void test('the Glacier unit preview and training fight use the same HP and moves
   const id = 'glacierWarden';
   const preview = campaignPreviewsOf(id).find(context => context.region === 1)!;
   const training = createSandboxWith(32, [id], true, undefined, undefined, undefined, undefined, undefined, preview.might, undefined, preview.region).heroes[0]!;
-  const story = opening(CURRENT, id);
+  const story = opening(LATEST_CONQUEST_VERSION, id);
   assert.equal(training.maxHp, story.maxHp);
   assert.equal(describeUnitStats(id, preview.might, preview.region).find(row => row.label === 'HP')?.value, String(story.maxHp));
   assert.deepEqual(movesForHeroPhase(training, getHero(id)), movesForHeroPhase(story, getHero(id)));

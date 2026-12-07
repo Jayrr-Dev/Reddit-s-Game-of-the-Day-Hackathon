@@ -67,7 +67,7 @@ import { ScenarioDifficultyBadge } from './ScenarioDifficultyBadge';
 import { campaignPreviewRank, campaignPreviewsOf, type UnitCampaignPreview } from '../../../shared/game/campaignUnitPreview';
 import { campaignRegionBackdropName, groupMapsByCampaignRegion } from '../../../shared/game/routeLocation';
 import { groupTrainingUnitsByRegion, trainingUnitLabels, trainingUnitRegion } from '../../../shared/game/trainingUnitCatalog';
-import { groupTrainingScenariosByRegion } from '../../../shared/game/trainingScenarioCatalog';
+import { groupTrainingScenariosByRegion, trainingScenarioRegion } from '../../../shared/game/trainingScenarioCatalog';
 import { useIsAdmin } from '../../lib/adminRole';
 import { decksetKeywordsOf } from '../../../shared/game/decksetKeywords';
 import { decksetIconOf } from '../../content/decksetIcon';
@@ -553,7 +553,7 @@ const ScenarioEntry = ({
       details={isUnit && heroId !== undefined ? <UnitIdentity heroId={heroId} /> : undefined}
       footer={isAdmin && (isUnit
         ? heroId !== undefined && <UnitPowerBadge heroId={heroId} might={preview?.might} region={preview?.region ?? trainingUnitRegion(heroId)} encounter={preview?.label} inFooter />
-        : <ScenarioPowerBadge heroIds={scenario.heroIds} might={preview?.might} region={preview?.region ?? scenario.region} />)}
+        : <ScenarioPowerBadge heroIds={scenario.heroIds} might={preview?.might} region={preview?.region ?? trainingScenarioRegion(scenario)} />)}
       preview={
         <ScenarioPreview scenario={scenario} overlay={!isUnit && <ScenarioDifficultyBadge scenario={scenario} />} terrain={isUnit && heroId !== undefined
           ? unitPreviewBackdrop(heroId, preview, MAP_IMAGES[terrainIndex])

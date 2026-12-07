@@ -20,7 +20,7 @@ const regionGruntHp = (region: number): number => {
   const roster = LEGACY_REGIONAL_UNIT_IDS[region] ?? LEGACY_REGIONAL_UNIT_IDS.at(-1)!;
   const tuning = tunedRegionFor(region);
   const grunts = Object.values(roster).flat().filter((id: HeroId) => getHero(id).tier === 'grunt');
-  const hps = grunts.map((id: HeroId) => tunedBaseHp(tuning, id, getHero(id).maxHp));
+  const hps = grunts.map((id: HeroId) => tunedBaseHp(tuning, id, getHero(id).maxHp, true, false));
   return hps.reduce((sum, hp) => sum + hp, 0) / hps.length;
 };
 
