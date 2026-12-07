@@ -124,8 +124,8 @@ export function createDecksetExpansion(define: Define) {
     daggerOrchard: define('Dagger Orchard', 'melee', 2, 'epic', [{ kind: 'damage', amount: 7, hits: 1, target: 'all' }, { kind: 'poison', amount: 4, target: 'all' }], { edge: 'sharp' }),
   };
   const assassinSet = {
-    silkNick: define('Silk Nick', 'melee', 0, 'common', [{ kind: 'damage', amount: 2, hits: 1, target: 'one' }, { kind: 'bleed', amount: 1, target: 'one' }, { kind: 'draw', amount: 1 }], { edge: 'sharp' }),
-    paperWound: define('Paper Wound', 'melee', 0, 'common', [{ kind: 'damage', amount: 1, hits: 1, target: 'one' }, { kind: 'bleed', amount: 1, target: 'one' }], { edge: 'sharp', repeatAfterPlay: { name: 'Return', count: 1 } }),
+    silkNick: define('Silk Nick', 'melee', 0, 'common', [{ kind: 'damage', amount: 2, hits: 1, target: 'one' }, { kind: 'bleed', amount: 1, target: 'one' }, { kind: 'draw', amount: 1 }], { edge: 'sharp', keywords: ['penetrate'] }),
+    paperWound: define('Paper Wound', 'melee', 0, 'common', [{ kind: 'damage', amount: 1, hits: 1, target: 'one' }, { kind: 'bleed', amount: 1, target: 'one' }], { edge: 'sharp', keywords: ['penetrate'], repeatAfterPlay: { name: 'Return', count: 1 } }),
     arterySketch: define('Artery Sketch', 'melee', 1, 'common', [{ kind: 'damage', amount: 10, hits: 1, target: 'one' }, { kind: 'bleed', amount: 2, target: 'one' }], { edge: 'sharp' }),
     silentRed: define('Silent Red', 'melee', 1, 'common', [{ kind: 'damage', amount: 5, hits: 1, target: 'one' }, { kind: 'draw', amount: 2 }], { edge: 'sharp', repeatAfterPlay: { name: 'Return', count: 1 } }),
     threadOfBlood: define('Thread of Blood', 'melee', 1, 'uncommon', [{ kind: 'damage', amount: 5, hits: 1, target: 'one' }, { kind: 'bleed', amount: 2, target: 'one' }, { kind: 'draw', amount: 2 }], { edge: 'sharp' }),

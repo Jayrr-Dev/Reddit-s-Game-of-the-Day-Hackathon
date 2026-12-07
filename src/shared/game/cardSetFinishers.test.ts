@@ -314,7 +314,7 @@ void test('Paper Wound hits for 1, applies Bleed 1, and returns once for no Ener
   const ready = loadHand([id]);
   const target = ready.heroes[0]!;
   assert.equal(getCard(id).cost, 0);
-  assert.deepEqual(describeCard(id), ['Damage 1', 'Bleed 1', 'Return 1']);
+  assert.deepEqual(describeCard(id), ['Damage 1', 'Bleed 1', 'Return 1', 'Penetrate']);
   const after = playCard(ready, 0, target.uid);
   assert.equal(after.energy, ready.energy);
   assert.equal(after.heroes[0]?.hp, target.hp - 1);

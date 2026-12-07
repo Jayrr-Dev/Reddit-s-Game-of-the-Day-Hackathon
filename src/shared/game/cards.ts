@@ -656,7 +656,7 @@ export const CARDS = {
     4,
     'uncommon',
     [hit(3, 4)],
-    SHARP
+    { ...SHARP, keywords: ['penetrate'] }
   ),
   plague: card('Plague', 'curse', 4, 'uncommon', [hex(4, 'all')]),
   darkBulwark: card('Dark Bulwark', 'defend', 2, 'uncommon', [
@@ -831,7 +831,7 @@ export const CARDS = {
   sunderSigil: card('Calamity', 'curse', 2, 'epic', [{ kind: 'hex', amount: 3, target: 'random', hits: 3 }], { lastingTurns: 3 }),
   rampartRend: card('Rampart Rend', 'melee', 4, 'epic', [hit(17), knockback(1), guard(8)], BLUNT),
 
-  whisperblade: card('Whisperblade', 'melee', 0, 'common', [hit(1), bleed(3), draw(1)], { ...SHARP, repeatAfterPlay: { name: 'Return', count: 1 } }),
+  whisperblade: card('Whisperblade', 'melee', 0, 'common', [hit(1), bleed(3), draw(1)], { ...SHARP, keywords: ['penetrate'], repeatAfterPlay: { name: 'Return', count: 1 } }),
 
   cutpursesBreath: card("Cutpurse's Breath", 'utility', 0, 'uncommon', [energy(2)], { ...ONE_USE, uses: 2 }),
   crimsonSever: card('Blood Burst', 'melee', 2, 'epic', [{ kind: 'reap', multiplier: 2, consumeBleed: true }], { ...SHARP, repeatAfterPlay: { name: 'Return', count: 1 } }),
@@ -866,7 +866,7 @@ export const CARDS = {
   redRefrain: card('Assassinate', 'melee', 3, 'legendary', [{ kind: 'damage', amount: 0, hits: 2, target: 'one', fromAfflictions: true, consumeAfflictions: true }], SHARP),
   nightshadeDance: card('Nightshade Dance', 'melee', 3, 'legendary', [{ kind: 'damage', amount: 1, hits: 9, target: 'all', allRandomly: true }, poison(4, 'all')], { ...SHARP, keywords: ['penetrate'] }),
   adderJabs: card('Adder Jabs', 'melee', 0, 'common', [hit(2), poison(3)], { ...SHARP, targets: 2 }),
-  shallowCuts: card('Shallow Cuts', 'melee', 0, 'common', [hit(2, 3), bleed(1)], SHARP),
+  shallowCuts: card('Shallow Cuts', 'melee', 0, 'common', [hit(2, 3), bleed(1)], { ...SHARP, keywords: ['penetrate'] }),
   venomFeint: card('Venom Feint', 'melee', 1, 'uncommon', [hitAll(1), poison(3, 'all'), guard(3)], SHARP),
   stormPiercer: card('Storm Piercer', 'range', 3, 'legendary', [hit(10), shock(20)], { ...LIGHTNING, pierceCount: 2, keywords: ['piercing', 'unique'], waitTurns: 1 }),
   improvisedShot: card('Improvised Shot', 'range', 1, 'uncommon', [hit(9), draw(1)]),

@@ -24,7 +24,7 @@ void test('a zero-energy card still takes a slot and removal adds a separate cos
 });
 
 void test('free replays price the extra Bleed, but paid replays still price flexible access', () => {
-  const formerPaperWound = { ...getCard('paperWound'), cost: 0,
+  const formerPaperWound = { ...getCard('paperWound'), cost: 0, keywords: [],
     effects: [{ kind: 'bleed', amount: 11, target: 'one' }] } as const;
   assert.deepEqual(cardValueParts(COST_CURVE_CONFIG, formerPaperWound),
     [{ label: 'bleed', points: 11 }, { label: 'Return: bleed', points: 11 }]);

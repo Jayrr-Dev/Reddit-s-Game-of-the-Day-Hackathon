@@ -2399,7 +2399,7 @@ void test("imbued damage adds to the card's own Damage (Keen Edge on Backhand: 6
 });
 
 void test('the Hit keyword separates per-hit damage, count, and random targeting', () => {
-  assert.deepEqual(describeCard('stormOfBlades'), ['Damage 3', 'Hit 4']);
+  assert.deepEqual(describeCard('stormOfBlades'), ['Damage 3', 'Hit 4', 'Penetrate']);
   assert.deepEqual(describeCard('wildVolley'), ['Damage 3', 'Hit 4', 'Randomly']);
   const limited = addStatus(fightWith([]).player, 'hitLimit', 1);
   assert.deepEqual(describeCard('flurry', limited), ['Damage 3', 'Hit 1']);
