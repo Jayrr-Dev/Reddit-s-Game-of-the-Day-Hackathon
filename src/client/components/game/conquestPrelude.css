@@ -303,3 +303,4 @@
   .atlas-map-actions > button { padding-inline: .38rem; }
 }
 .map-fullbleed[data-run-controls] > .conquest-map-scroll { scroll-padding-top: 3.35rem; }
+.conquest-map > header p.region-conquered-summary { margin-top: .15rem; font-size: .68rem; color: #d8b98e; }

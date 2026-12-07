@@ -464,8 +464,10 @@ export function ConquestMap({
 }
 
 /** The next pair opens only after the current region is conquered. */
-export function RegionCrossroads({ stop, conquered, campaign, onChoose }: {
+export function RegionCrossroads({ stop, conquered, campaign, summary, onChoose }: {
   stop: number; conquered: string; campaign?: boolean | ConquestVersion; onChoose: (option: RegionChoice) => void;
+  /** The run so far, shown under the Conquered banner: "12 waves · 30 foes defeated · 2,880 points". */
+  summary?: readonly string[];
 }) {
   const [selected, setSelected] = useState<RegionChoice>();
   const index = regionIndexOf(stop);
@@ -474,6 +476,7 @@ export function RegionCrossroads({ stop, conquered, campaign, onChoose }: {
     <header>
       <p>{conquered} conquered</p>
       <h1>Choose the next region</h1>
+      {summary && summary.length > 0 && <p className="region-conquered-summary">{summary.join(' · ')}</p>}
     </header>
     <div className="conquest-map-scroll region-crossroads-scroll" tabIndex={0}>
       <div className="region-choices">

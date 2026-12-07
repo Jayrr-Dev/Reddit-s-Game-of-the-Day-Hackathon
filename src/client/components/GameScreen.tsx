@@ -36,6 +36,7 @@ import { MindStoneEncounter } from './game/MindStoneEncounter';
 import { canFindMindStone, canRememberWithIronRing } from '../../shared/game/mindStone';
 import { goldRewardFor } from '../../shared/game/gold';
 import { localRunGoldSeed, optionsFor, sinCurioGold } from '../../shared/game/run';
+import { regionConqueredSummary } from '../lib/regionSummary';
 import { ConquestPrelude, RegionCrossroads } from './game/ConquestPrelude';
 import { StarterPicker } from './game/StarterPicker';
 import type { PlayerBuild } from '../../shared/game/playerBuild';
@@ -267,7 +268,7 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
   }
   if (canChooseRegion(run))
     return withMapScope(<RegionCrossroads key={run.stop} stop={run.stop} campaign={run.conquestVersion ?? false}
-      conquered={regionOfRun({ ...run, stop: run.stop - 1 })}
+      conquered={regionOfRun({ ...run, stop: run.stop - 1 })} summary={regionConqueredSummary(run)}
       onChoose={option => act({ type: 'chooseRegion', option })} />);
   return withMapScope(<VillainRunGame run={run} runId={id} onAction={storyAction} onMainMenu={onMainMenu} />);
 };
