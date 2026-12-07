@@ -62,8 +62,8 @@ const POINT_UP_BEATS = [0, 19, 37, 56, 74, 101, 128, 155, 182, 210, 237, 265, 29
 const TRACKS = new Map<string, { image: string; beats: readonly number[]; cells?: number; frameHeight?: number }>([
   [KEMOR_MOVES.swipe, { image: claw, beats: [0, 76, 146, 241], cells: 4, frameHeight: 576 }],
   [KEMOR_INTRO_POSE, { image: point, beats: POINT_UP_BEATS }],
-  [KEMOR_MOVES.kick, { image: kick, beats: [0, 75, 150, 220, 350, 455] }],
-  [KEMOR_MOVES.land, { image: landing, beats: [0, 71, 156, KEMOR_ASHFALL_LAND_MS], cells: 4 }],
+  [KEMOR_MOVES.kick, { image: kick, beats: [0, 75, 150, 220, 350, 455], frameHeight: 576 }],
+  [KEMOR_MOVES.land, { image: landing, beats: [0, 71, 156, KEMOR_ASHFALL_LAND_MS], cells: 4, frameHeight: 576 }],
   [KEMOR_MOVES.palm, PALM_CAST_TRACK],
   [KEMOR_DEMON_BARRIER, PALM_CAST_TRACK],
 ]);
@@ -114,6 +114,8 @@ export function KemorFigure({ move, stance, sun, launching = false }: {
   if (!reduced) {
     preload(point, { as: "image" });
     preload(claw, { as: "image" });
+    preload(landing, { as: "image" });
+    preload(kick, { as: "image" });
   }
   preload(defeat, { as: "image" });
   for (const src of SUN_ART) preload(src, { as: "image" });
@@ -163,8 +165,12 @@ export function KemorFigure({ move, stance, sun, launching = false }: {
         : <svg className="kemor-figure__part kemor-figure__ground" data-kemor-pose={i} data-kemor-move={move}
           data-kemor-palm={track === PALM_CAST_TRACK || undefined}
           data-kemor-claw={move === KEMOR_MOVES.swipe || undefined}
-          viewBox={(i * 512) + (track === PALM_CAST_TRACK ? ' 53 512 499' : ' 0 512 ' + (track.frameHeight ?? 548))}>
-            {sprite(track.image, (track.cells ?? 6) * 512, 576, () => setFailed(track.image))}
+          data-kemor-full-cel={track.frameHeight === 576 || undefined}
+          viewBox={track === PALM_CAST_TRACK ? '0 53 512 499' : '0 0 512 ' + (track.frameHeight ?? 548)}>
+            {/* Paint one clipped cel with its baked-in flame, never a filtered copy of the full atlas. */}
+            <svg width="512" height="576" viewBox={i * 512 + ' 0 512 576'} overflow="hidden">
+              <image href={track.image} width={(track.cells ?? 6) * 512} height="576" onError={() => setFailed(track.image)} />
+            </svg>
           </svg>
       : <svg className="kemor-figure__part kemor-figure__ground" data-kemor-stance={stance} viewBox="0 0 1024 1495">
           {sprite(idleArt, 1024, 1536)}
