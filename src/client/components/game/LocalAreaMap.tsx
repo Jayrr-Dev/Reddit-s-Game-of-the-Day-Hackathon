@@ -291,20 +291,20 @@ function encounterArt(node: AreaMapNode, battle: AreaBattle | undefined) {
 function LocalPin({ node, status, reachable, selected, diagram, popup, kind, buildingArt, stopArt, fightArt, actionLabel, onClick }: {
   node: AreaMapNode; status: string; reachable?: boolean; selected: boolean; diagram?: boolean; popup?: boolean; kind?: MapVisitKind; buildingArt?: boolean; stopArt?: ReactNode; fightArt?: string | undefined; actionLabel?: string | undefined; onClick: (button: HTMLButtonElement) => void;
 }) {
+  // --- CURIO PIN CHECK ---
+  /** A Curio (shown as itself, not hidden behind an Unknown pin) carries no icon. */
+  const isCurioPin = kind === 'curio' || (!kind && node.kind === 'curio');
   return <button type="button" className="local-area-pin" data-node-id={node.id} data-building-art={buildingArt || Boolean(stopArt) || undefined} style={{ left: node.x + '%', top: node.label === 'Village Patrol' ? `max(${node.y}%, 78px)` : node.y + '%' }}
     data-village-patrol={node.label === 'Village Patrol' || undefined} data-kind={node.kind} data-visit={kind} data-status={status} data-reachable={reachable || undefined} data-fork={node.fork !== undefined || undefined} aria-disabled={status === 'Closed' || undefined}
     aria-label={actionLabel ?? node.label + ', ' + (kind && MAP_VISIT_LABELS[kind] !== node.label ? MAP_VISIT_LABELS[kind] + ', ' : '') + status + (node.fork !== undefined ? ', choose one path; the other closes' : '')} aria-pressed={selected} aria-haspopup={popup ? 'dialog' : undefined} onClick={event => onClick(event.currentTarget)}>
+    {/* Curio pins show only their label: Sam asked to drop the "?" mark above them (2026-12-07). */}
     {stopArt ?? (buildingArt ? <VillageStopArt node={node} />
+      : isCurioPin ? null
       : fightArt ? <span className="local-area-pin-icon" aria-hidden="true"><img className="map-marker-art local-fight-art" src={fightArt} alt="" /></span>
       : kind ? <span className="local-area-pin-icon" aria-hidden="true"><MapVisitIcon kind={kind}/></span>
       : node.kind === 'building' && !diagram ? <AtlasLandmark mark={node.room === 2 ? 'hold' : node.room === 1 ? 'city' : 'village'} />
       : <span className="local-area-pin-icon" aria-hidden="true">
         {node.kind === 'building' ? <Glyph name={node.room === 1 ? 'flame' : node.room === 2 ? 'altar' : 'heart'} />
-          : node.kind === 'curio'
-          ? <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-            <path d="M8 7a4 4 0 1 1 6 3.5c-1.3.75-2 1.5-2 3" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-            <circle cx="12" cy="18.3" r="1.4" fill="currentColor" />
-          </svg>
           : <Glyph name={node.kind === 'skirmish' || (node.battle === 0 && node.approach !== undefined) || ['Encounter', 'Gate Watch', 'Village Patrol'].includes(node.label) ? 'sword' : 'skull'} />}
       </span>)}
     <span>{actionLabel ?? node.label}</span>
