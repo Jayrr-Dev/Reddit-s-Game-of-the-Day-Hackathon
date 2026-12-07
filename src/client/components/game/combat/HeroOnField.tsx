@@ -811,6 +811,9 @@ export const HeroOnField = memo(function HeroOnField({
                         {isKemor && <div className="kemor-sun-rig">
                           <KemorHexShield stacks={unit.statuses.invincible} blocks={unit.invincibleBlocks ?? 0} />
                         </div>}
+                        {unit.yulaelConcentrateKit && <div className="kemor-sun-rig">
+                          <KemorHexShield tone="blue" stacks={unit.statuses.invincible} blocks={unit.invincibleBlocks ?? 0} />
+                        </div>}
                         {unit.heroId === 'kemor' && unit.ruthlessSun !== undefined && <KemorSunEffect
                           phase={unit.ruthlessSun} releasePower={unit.ruthlessSunPower ?? (unit.ruthlessSun === 1 ? 1 : unit.ruthlessSun === 2 ? 2 : 3)}
                           move={action?.moveName} launching={action?.moveName === RUTHLESS_SUN && action.isCharging === true} />}

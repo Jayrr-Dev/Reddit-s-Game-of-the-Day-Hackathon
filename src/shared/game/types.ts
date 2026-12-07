@@ -719,7 +719,7 @@ export type HeroEffect =
   | { kind: 'heavenGates' }
   | { kind: 'apostlesGate' }
   | { kind: 'raptureWindup' }
-  | { kind: 'demonBarrier'; amount: number }
+  | { kind: 'demonBarrier' | 'angelBarrier'; amount: number }
   | { kind: 'ruthlessSun'; stage: 1 | 2 | 3; power: 1 | 2 | 3; holdTurn?: number; ward?: number }
   /**
    * Flies up out of reach (Aloft) and ends the hero's turn. Its next
@@ -731,7 +731,7 @@ export type HeroEffect =
    * farther, as with a Back Step (and nobody walks in that turn).
    */
   | { kind: 'knockBack' | 'pullPlayer'; lines: number }
-  | { kind: 'retreatSelf'; lines: number; fullDistance?: true }
+  | { kind: 'retreatSelf'; lines: number; fullDistance?: true; side?: 'right' }
   | { kind: 'advanceSelf'; lines: number; mountedCharge?: true; backlineOnly?: true }
   /** Sets off the villain's Shock now, however many hits it has taken. */
   | { kind: 'detonate' };
@@ -837,6 +837,7 @@ export type HeroUnit = Combatant & {
   yulaelCombo?: import('./angelknightYulael.ts').YulaelComboState;
   yulaelParryUsed?: true;
   yulaelFocusTurns?: 1 | 2 | undefined;
+  yulaelBarrierUsed?: true;
   yulaelFlank?: import('./angelknightYulael.ts').YulaelSide;
   yulaelBackstepSide?: import('./angelknightYulael.ts').YulaelSide | undefined;
   yulaelScrambledMove?: true | undefined;

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ARMOR_THREE_QUARTERS_CONQUEST_VERSION, buildAreaBattles, conquestStops } from './conquestAreas.ts';
 import { actionsOf, dodgeChanceAgainst, playCard, passivesOf, scrambleHero, plannedHeroMove, plannedHeroMoves, startCombat, endTurnSteps } from './combat.ts';
-import { YULAEL_ASCENT, YULAEL_BACKSTEP, YULAEL_BOSS_ID, YULAEL_CHARGE, YULAEL_CONQUEST_VERSION, YULAEL_CONCENTRATE, YULAEL_CUT, YULAEL_DIVE, YULAEL_FEINT, YULAEL_FORM, YULAEL_PARRY, YULAEL_RAY, YULAEL_SWEEP, YULAEL_WARD, YULAEL_VERDICT } from './angelknightYulael.ts';
+import { YULAEL_ASCENT, YULAEL_BARRIER, YULAEL_BACKSTEP, YULAEL_BOSS_ID, YULAEL_CHARGE, YULAEL_CONQUEST_VERSION, YULAEL_CONCENTRATE, YULAEL_CUT, YULAEL_DIVE, YULAEL_FEINT, YULAEL_FORM, YULAEL_PARRY, YULAEL_RAY, YULAEL_SWEEP, YULAEL_WARD, YULAEL_VERDICT } from './angelknightYulael.ts';
 import { describeHeroIntent } from './describe.ts';
 import { trainingUnitRegion } from './trainingUnitCatalog.ts';
 import { nextFloat } from './rng.ts';
@@ -308,4 +308,29 @@ void test('Concentrate Power cleanses three afflictions on cast before the bonus
   assert.deepEqual([after.statuses.hex, after.statuses.weaken, after.statuses.vex], [0, 0, 0]);
   assert.equal(after.row, 'horizon');
   assert.equal(after.yulaelFocusTurns, 2);
+});
+
+void test('Angel Barrier comes after the flyby, stacks Invincible and retreats to the right once', () => {
+  const fight = startCombat({ deck: ['retreat'], heroIds: [YULAEL_BOSS_ID], hp: 500, maxHp: 500, might: 1, seed: 3,
+    yulaelBleedKit: true, yulaelConcentrateKit: true });
+  const launched = execute(inLane(fight, 'back'), [YULAEL_FORM, YULAEL_ASCENT]).next;
+  const flying = launched.heroes[0]!;
+  const flyby = execute(launched, flying.yulaelFlank === 'right' ? [YULAEL_RAY, YULAEL_DIVE] : [YULAEL_DIVE, YULAEL_RAY]).next;
+  assert.equal(flyby.heroes[0]!.yulaelCombo?.followUp, 'barrier');
+  const boss = { ...flyby.heroes[0]!, row: 'front' as const, col: 0,
+    statuses: { ...flyby.heroes[0]!.statuses, invincible: 1 } };
+  const state = { ...flyby, heroes: [boss] };
+  const announced = plannedHeroMove(boss, [boss]);
+  assert.equal(announced?.move.name, YULAEL_BARRIER);
+  assert.equal(announced?.move.yulaelBank, 'right');
+  const aftermath = execute(state, [YULAEL_BARRIER]).next;
+  const actual = aftermath.heroes[0]!;
+  assert.equal(actual.row, 'back');
+  assert.equal(actual.col, 1);
+  assert.equal(actual.statuses.invincible, 3);
+  assert.equal(actual.yulaelStepDodgeTurns, undefined);
+  const used = { ...actual, yulaelCombo: { recent: 'sky', followUp: 'barrier' } as const };
+  assert.equal(plannedHeroMove(used, [used])?.move.name, YULAEL_FORM);
+  const edge = { ...boss, col: 2 };
+  assert.notEqual(plannedHeroMove(edge, [edge])?.move.yulaelBank, 'left');
 });

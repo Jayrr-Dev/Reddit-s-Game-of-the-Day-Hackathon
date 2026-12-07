@@ -187,6 +187,7 @@ const supportValue = (config: CostCurveConfig, def: HeroDef, effect: HeroEffect)
       return villainTurn * ALOFT_EVASION * unit.soarShare;
     case 'revive':
       return unit.revive;
+    case 'angelBarrier':
     case 'demonBarrier':
       return Math.min(effect.amount * config.battle.heroHitDamage, villainTurn);
     case 'ruthlessSun':

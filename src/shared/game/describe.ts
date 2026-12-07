@@ -2158,7 +2158,7 @@ const describeHeroEffect = (
     case 'advanceSelf':
       return { kind: 'advance', text: String(effect.lines), label: effect.backlineOnly ? 'Charge ' + effect.lines + '\nBackline only.' : 'Charges up to ' + effect.lines + ' lanes toward you before striking' };
     case 'retreatSelf':
-      return { kind: 'retreatSelf', text: String(effect.lines), label: unit.heroId === YULAEL_BOSS_ID ? `Steps back ${effect.lines} ${effect.lines === 1 ? 'row' : 'rows'}.` : effect.fullDistance ? 'Backstep ' + effect.lines : 'Backstep ' + effect.lines + ' after attacking. Stops at Midline.' };
+      return { kind: 'retreatSelf', text: String(effect.lines), label: unit.heroId === YULAEL_BOSS_ID ? `Steps back ${effect.lines} ${effect.lines === 1 ? 'row' : 'rows'}${effect.side ? ' and to the right if there’s room' : ''}.` : effect.fullDistance ? 'Backstep ' + effect.lines : 'Backstep ' + effect.lines + ' after attacking. Stops at Midline.' };
     case 'pullPlayer':
       return { kind: 'pullPlayer', text: String(effect.lines), label: `Pulls you closer by ${effect.lines} line${effect.lines === 1 ? '' : 's'}` };
     case 'knockBack':
@@ -2167,6 +2167,9 @@ const describeHeroEffect = (
         text: `${effect.lines}`,
         label: `Knocks you back ${effect.lines} line${effect.lines > 1 ? 's' : ''}`,
       };
+    case 'angelBarrier':
+      return { kind: 'protect', text: String(effect.amount), showValue: true,
+        label: `Gain Invincible ${effect.amount}. Blocks the next ${effect.amount} damaging hits or status pulses. Once per fight.` };
     case 'demonBarrier':
       return { kind: 'protect', text: String(effect.amount), label: 'While Aloft, gains Invincible ' + effect.amount + '. Blocks all damage from the next ' + effect.amount + ' damaging attacks or status pulses.' };
     case 'ruthlessSun': {

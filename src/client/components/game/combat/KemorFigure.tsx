@@ -35,7 +35,7 @@ const WARD_CELLS = Array.from({ length: 9 }, (_, col) => Array.from({ length: 11
 })).flat().filter(cell => cell.visible);
 const WARD_IMPACTS = [[-40, -17], [35, -30], [0, 42], [22, 4]] as const;
 
-export function KemorHexShield({ stacks, blocks }: { stacks: number; blocks: number }) {
+export function KemorHexShield({ stacks, blocks, tone }: { stacks: number; blocks: number; tone?: 'blue' }) {
   const [previous, setPrevious] = useState(blocks);
   const [pulse, setPulse] = useState(0);
   if (blocks !== previous) {
@@ -44,7 +44,7 @@ export function KemorHexShield({ stacks, blocks }: { stacks: number; blocks: num
   }
   if (stacks <= 0 && pulse === 0) return null;
   const [x, y] = WARD_IMPACTS[Math.max(0, pulse - 1) % WARD_IMPACTS.length]!;
-  return <svg className="kemor-sun-ward" viewBox="-90 -115 180 230" data-ward-held={stacks > 0 || undefined} aria-hidden="true">
+  return <svg className="kemor-sun-ward" data-ward-tone={tone} viewBox="-90 -115 180 230" data-ward-held={stacks > 0 || undefined} aria-hidden="true">
     {stacks > 0 && <g className="kemor-ward-base">{WARD_CELLS.map(cell =>
       <polygon key={cell.points} points={cell.points} />)}</g>}
     {pulse > 0 && <g className="kemor-ward-impact" key={pulse}>{WARD_CELLS.filter(cell => Math.hypot(cell.x - x, cell.y - y) < 35).map(cell =>
