@@ -628,7 +628,7 @@ const TrainingDeckEntries = ({
             <EntryButton
               entry={{
                 ...deck,
-                blurb: cards.length + ' cards, one copy each. ' + deck.blurb,
+                blurb: cards.length + ' cards. ' + deck.blurb,
                 icon: decksetIconOf(deck.id), // Every deckset with a mark in assets/decksets/icons shows it.
               }}
               preview={splash ? <DecksetSplash src={splash} /> : <DeckPreview cards={DECK_EXAMPLES[deck.id] ?? cards.slice(0, 3)} />}
