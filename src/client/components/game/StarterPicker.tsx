@@ -1,4 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { storyPandoraArtifact } from '../../../shared/game/pandoraArtifacts';
+import { PandoraArtifactButton } from './PandoraArtifact';
 import { pandoraRunCopy, type PandoraRunEffect } from '../../../shared/game/pandora';
 import { BASE_CARRY_CAPACITY, carrySlotsForBag } from '../../../shared/game/capacityUpgrades';
 import { isActiveCard } from '../../../shared/game/cardAvailability';
@@ -44,7 +46,8 @@ export function StarterPicker({ accountId, starting, onBack, onConfirm }: {
       isUniqueInDeck([...starter, ...selectedCarry.map(entry => entry.cardId)], card.cardId)) return;
     setCarryIds([...selectedCarry.map(entry => entry.id), id]);
   }
-  const cursed = pending && pending !== 'lasting-vigor';
+  const artifact = storyPandoraArtifact(pending);
+  const cursed = pending && !artifact;
   const [attacker]=useState(()=>createCombatant(66, 66));
   const musicVolume = useSyncExternalStore(subscribeVolume, () => getVolume('music'));
   useMapAudio({ mapId: STARTER_THEMES[build.selected], active: !loading && !error, bossActive: false, musicVolume: musicVolume / 100, sfxVolume: 0 });
@@ -64,6 +67,7 @@ export function StarterPicker({ accountId, starting, onBack, onConfirm }: {
   return <main className="starter-picker">
     <MenuBackButton onClick={onBack} disabled={starting} />
     <header className="starter-header"><h1>Choose your class</h1>
+    {!loading && artifact && <PandoraArtifactButton artifact={artifact} />}
     {!loading && cursed && <p className="starter-curse" role="status"><strong>Cursed: {pandoraRunCopy(pending).title}</strong><span>{pandoraRunCopy(pending).detail.replace('your next conquest', 'this run')}</span></p>}
   </header>
     {loading ? <p>Loading decks…</p> : error ? <div role="alert">Could not load your saved decks. <Button variant="menu" onClick={()=>setRetry(retry+1)}>Retry</Button></div> :

@@ -4,14 +4,17 @@ import { HellGiftSeal, hellGiftArt } from './HellGiftSeal';
 import { SinCurseSeal } from './SinCurseSeal';
 import { hellCurseRule } from '../../../shared/game/hellArtifactRelics';
 import type { CurioArtifactView } from '../../../shared/game/storyCurioArtifacts';
+import { PandoraArtifactButton } from './PandoraArtifact';
+import type { PandoraArtifact } from '../../../shared/game/pandoraArtifacts';
 import { CurioArtifactArt } from './CurioArtifactArt';
 
 /** Keeps a run's temporary artifacts visible without putting them in permanent storage. */
-export function RunArtifacts({ artifacts, curio, standalone = false }: { artifacts?: readonly RunArtifactId[] | undefined; curio?: readonly CurioArtifactView[] | undefined; standalone?: boolean }) {
-  if (!artifacts?.length && !curio?.length) return null;
+export function RunArtifacts({ artifacts, curio, pandoraArtifact, standalone = false }: { artifacts?: readonly RunArtifactId[] | undefined; curio?: readonly CurioArtifactView[] | undefined; pandoraArtifact?: PandoraArtifact | undefined; standalone?: boolean }) {
+  if (!artifacts?.length && !curio?.length && !pandoraArtifact) return null;
   return <section className="cs-paper" aria-label="Artifacts for this run">
     <h3>Artifacts <span className="cs-inventory-count">This run</span></h3>
     <ul className="cs-compartment grid gap-2">
+      {pandoraArtifact && <li><PandoraArtifactButton artifact={pandoraArtifact} /></li>}
       {(artifacts ?? []).map(id => {
         const artifact = getRunArtifact(id, standalone);
         const curse = standalone && hellCurseRule(id);

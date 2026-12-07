@@ -3,7 +3,7 @@ import { PAID_MOVES_ENDLESS_VERSION } from '../constants/paidMoves.ts';
 import { DOUBLE_DAMAGE_ENDLESS_VERSION } from '../constants/doubleDamageMomentum.ts';
 import { KEEPSAKE_ALL_ENDLESS_VERSION } from '../constants/keepsakeAllCards.ts';
 import { HELD_CONSUMABLES_ENDLESS_VERSION } from '../constants/heldConsumables.ts';
-import { applyBorrowedPower, beginAreaBattle, createRun, isRunOver, runReducer, type RunAction, type RunState } from './run.ts';
+import { applyBorrowedPower, claimDailyPandoraPower, beginAreaBattle, createRun, isRunOver, runReducer, type RunAction, type RunState } from './run.ts';
 import type { CardId } from './cards.ts';
 import type { AreaSite } from './conquestAreas.ts';
 import { buildEndlessWaves } from './endlessWaves.ts';
@@ -123,7 +123,7 @@ export function withDraftBorrowedPowers(run: RunState, day: string, draft?: Endl
   const before = combatantBonuses(run.phase.combat.player);
   const pandora = draft.pandora === 'opened' ? draftPandoraReward(day, draft) : undefined;
   let next = pandora && run.area
-    ? applyBorrowedPower({ ...run, area: { ...run.area, pandoraOpened: true } }, pandora)
+    ? claimDailyPandoraPower({ ...run, area: { ...run.area, pandoraOpened: true } }, pandora)
     : run;
   for (const stage of DRAFT_POWER_STAGES) {
     const index = draft.powerPicks?.[stage];

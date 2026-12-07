@@ -19,6 +19,7 @@ import type { XpPoint } from '../../lib/xpFill';
 import { Button } from '../ui/Button';
 import { regionIndexOf } from '../../../shared/game/kingdom';
 import { chosenRegion, regionChoices, regionOfRun } from '../../../shared/game/regionRoutes';
+import { dailyPandoraArtifact, storyPandoraArtifact } from '../../../shared/game/pandoraArtifacts';
 import { PANDORA_CURSE_BOUNTY, pandoraRunCopy } from '../../../shared/game/pandora';
 import { localRunGoldSeed } from '../../../shared/game/run';
 import { appleAtVictory, goldRewardFor, hasPandoraDrops } from '../../../shared/game/gold';
@@ -149,6 +150,7 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, resp
       const kemorDuel = area?.curioAmbush?.duel === 'kemor';
       const campaignLocation = campaignLocationOf(run.stop, area);
       const arena = fightArenaOf(run, endless);
+      const dailyArtifact = dailyPandoraArtifact(run.dailyPandoraPower);
       return (
         <CombatView
           key={run.stop + ':' + (area?.battle ?? 0) + (storyResets ? ':' + (area?.wave ?? 0) : '')}
@@ -161,6 +163,8 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, resp
           wavePending={area?.wavePending === true || !!area?.respite}
           artifacts={run.artifacts}
           curioArtifacts={runCurioArtifacts(run)}
+          pandoraArtifact={dailyArtifact ?? storyPandoraArtifact(run.pandoraEffect)}
+          dailyPandoraArtifactSeed={dailyArtifact ? run.dailyPandoraPower?.seed : undefined}
           curses={activeRunCurses(run)}
           standaloneArtifacts={(run.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION}
           character={run.character} runTomes={runTomesLeft(run)}
@@ -410,7 +414,7 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
           onOpenCharacter={() => { setDismissedLevel(levelKey); setShowCharacter('traits'); }} />
       )}
       {showCharacter && (
-        <BattleCharacterSheet initialPage={showCharacter} runTomes={runTomesLeft(run)} runQuests={activeRunQuestlines(run)} runStats={run.stats} deck={run.deck} artifacts={run.artifacts} curioArtifacts={runCurioArtifacts(run)} curses={activeRunCurses(run)} standaloneArtifacts={(run.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION} vitals={{ hp: run.hp, maxHp: run.maxHp }} character={run.character} onAction={onAction} onClose={() => setShowCharacter(false)} />
+        <BattleCharacterSheet initialPage={showCharacter} runTomes={runTomesLeft(run)} runQuests={activeRunQuestlines(run)} runStats={run.stats} deck={run.deck} artifacts={run.artifacts} curioArtifacts={runCurioArtifacts(run)} pandoraArtifact={storyPandoraArtifact(run.pandoraEffect)} curses={activeRunCurses(run)} standaloneArtifacts={(run.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION} vitals={{ hp: run.hp, maxHp: run.maxHp }} character={run.character} onAction={onAction} onClose={() => setShowCharacter(false)} />
       )}
     </div>
   );

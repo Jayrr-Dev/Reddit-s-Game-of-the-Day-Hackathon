@@ -26,6 +26,7 @@ import dailyPainting from '../../assets/npcs/sin-curio-wrath.webp';
 import '../ui/fantasyFrame.css';
 import './dailyLanding.css';
 import { VillainRunGame } from './VillainRunGame';
+import { dailyPandoraArtifact } from '../../../shared/game/pandoraArtifacts';
 import { EndlessDraftView } from './EndlessDraftView';
 import { BorrowedPowerChoices } from './BorrowedPowerView';
 import { EndlessDraftTools } from './EndlessDraftTools';
@@ -126,7 +127,7 @@ function DraftPandoraCheckpoint({ day, draft, onChoice }: {
     <div className="grid w-full max-w-56 gap-2">
       <p className="fantasy-float relative mb-1 px-3 py-2.5 text-center text-sm">
         <FantasyOrnament />
-        A blessing or a curse, active from Wave 1.
+        An Artifact or a curse, active from Wave 1.
       </p>
       <Button variant="menuPrimary" onClick={() => onChoice('reveal')}>Open Box</Button>
     </div>
@@ -243,6 +244,7 @@ export function EndlessView({ data, rings, onBack, onStreak }: { data: InitRespo
       onPick={index => send({ type: 'draftPower', stage: milestone, index })}
       reroll={{ left: draftRefreshesLeft(draft), onReroll: () => send({ type: 'rerollPower' }) }} /> :
       <EndlessDraftView day={day} draft={draft} loading={loading} loadError={loadError}
+        pandoraArtifact={draft.pandora === 'opened' ? dailyPandoraArtifact(draftPandoraReward(day, draft)) : undefined}
         onPick={(index, size) => send({ type: 'pick', index, at: draft.cards.length, ...(size === 10 && { size }) })}
         onRefresh={() => send({ type: 'refresh' })}
         onPreviewClass={setPreviewClass}

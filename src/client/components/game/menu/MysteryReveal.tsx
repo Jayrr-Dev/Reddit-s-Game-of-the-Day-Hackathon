@@ -1,6 +1,8 @@
 import { playAcquisitionSound } from '../../../lib/acquisitionAudio';
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { borrowedBenefit, borrowedPrice, type BorrowedPower, type PowerRarity } from '../../../../shared/game/borrowedPowers';
+import { dailyPandoraArtifact, storyPandoraArtifact } from '../../../../shared/game/pandoraArtifacts';
+import { PandoraArtifactArt } from '../PandoraArtifact';
 import { worldCurseFor } from '../../../../shared/game/worldCurses';
 import { InkCurseSeal } from './InkCurseSeal';
 import { WorldCurseEffects, WorldSeal } from './WorldCurseShowcase';
@@ -117,6 +119,8 @@ export function MysteryReveal({ reward, onClose, preview = false }: { reward: Re
   const continueButton = useRef<HTMLButtonElement>(null);
   const rarity = reward.kind === 'dailyPower' ? POWER_REVEAL_RARITY[reward.power.rarity] : reward.kind === 'jewelry' ? reward.rarity : reward.kind === 'card' ? shopCardRarity(reward.cardId) : reward.kind === 'gold' && reward.change > 0 ? reward.duplicateRarity ?? 'Legendary' : 'Rare';
   const bad = reward.kind === 'dailyPower' ? reward.power.benefit.kind === 'curse' : reward.kind === 'gold' ? reward.change <= 0 : reward.kind === 'run' && reward.effect !== 'lasting-vigor';
+  const artifact = reward.kind === 'dailyPower' ? dailyPandoraArtifact(reward.power)
+    : reward.kind === 'run' ? storyPandoraArtifact(reward.effect) : undefined;
   const worldCurse = reward.kind === 'run' ? worldCurseFor(reward.effect) : undefined;
   const runMark = reward.kind === 'run' && !worldCurse && reward.effect !== 'lasting-vigor' && reward.effect !== 'half-life-double-gold'
     ? CURSE_REVEAL_MARKS[reward.effect === 'relic-fever' ? 'fever' : reward.effect === 'gilded-shackles' ? 'shackles' : reward.effect === 'reckless-opening' ? 'opening' : 'blood'] : undefined;
@@ -157,9 +161,11 @@ export function MysteryReveal({ reward, onClose, preview = false }: { reward: Re
     {shown
       ? <div className="shop-mystery-reward" role="status">
           {reward.kind === 'dailyPower' ? <>
-            {dailyMark ? <InkCurseSeal {...dailyMark}/> : <div className="shop-reward-sigil"><MysteryChest /></div>}
-            <strong>{borrowedBenefit(reward.power)}</strong>
-            <span>{bad ? borrowedPrice(reward.power) : rarity + ' blessing · This run only'}</span>
+            {artifact ? <div className="shop-reward-sigil"><PandoraArtifactArt icon={artifact.icon} className="size-full" /></div>
+              : dailyMark ? <InkCurseSeal {...dailyMark}/> : <div className="shop-reward-sigil"><MysteryChest /></div>}
+            <strong>{artifact?.name ?? borrowedBenefit(reward.power)}</strong>
+            {artifact && <span>{artifact.effect}</span>}
+            <span>{artifact ? rarity + ' Artifact · This run' : borrowedPrice(reward.power)}</span>
           </> : reward.kind === 'jewelry' ? <>
             <RevealInspect name={reward.name} details={<JewelryInfo id={reward.id} name={reward.name} slot={reward.slot} givenRarity={reward.rarity} compact />}>
               <ShopJewelryArt offer={reward} />
@@ -182,8 +188,10 @@ export function MysteryReveal({ reward, onClose, preview = false }: { reward: Re
             {goldBreakdown && <span>{goldBreakdown.base} base + {goldBreakdown.bonus} level bonus ({goldBreakdown.percent}%)</span>}
             <span>{reward.duplicateRarity ? 'Already owned: ' + reward.duplicateRarity + ' reward exchanged for Gold.' : reward.change > 0 ? 'A purse left for the next hand.' : reward.change < 0 ? 'The box took more than its price.' : 'No Gold left for the box to take.'}</span>
           </> : <>
-            {worldCurse ? <WorldSeal curse={worldCurse}/> : runMark ? <InkCurseSeal {...runMark}/> : <div className="shop-reward-sigil"><MysteryChest /></div>}
+            {artifact ? <div className="shop-reward-sigil"><PandoraArtifactArt icon={artifact.icon} className="size-full" /></div>
+              : worldCurse ? <WorldSeal curse={worldCurse}/> : runMark ? <InkCurseSeal {...runMark}/> : <div className="shop-reward-sigil"><MysteryChest /></div>}
             <strong>{pandoraRunCopy(reward.effect).title}</strong>
+            {artifact && <span>Artifact · Next conquest</span>}
             {worldCurse ? <WorldCurseEffects curse={worldCurse}/> : <span>{pandoraRunCopy(reward.effect).detail}</span>}
           </>}
         </div>

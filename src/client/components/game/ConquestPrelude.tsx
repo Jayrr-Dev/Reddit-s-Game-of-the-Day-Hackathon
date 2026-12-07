@@ -1,5 +1,6 @@
 import { locationDisplayName } from '../../lib/locationDisplayName';
 import { runTomesLeft } from '../../../shared/game/runTomes';
+import { storyPandoraArtifact } from '../../../shared/game/pandoraArtifacts';
 import { runCurioArtifacts } from '../../../shared/game/storyCurioArtifacts';
 import { activeRunCurses } from '../../../shared/game/runCurses';
 import { STORY_POLISH_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, VACANT_CITY_BOSSES_CONQUEST_VERSION, type ConquestVersion } from '../../../shared/game/conquestAreas';
@@ -338,7 +339,7 @@ export function ConquestMap({
         <div className="run-map-content" inert={sheet !== undefined}>{content}</div>
         {confirmWorldExit && <WorldMapExitDialog onCancel={() => setConfirmWorldExit(false)} onExit={runControls.onMainMenu} />}
         {sheet && <BattleCharacterSheet initialPage={sheet} runTomes={runTomesLeft(runControls.run)} runQuests={activeRunQuestlines(runControls.run)} runStats={runControls.run.stats} deck={runControls.run.deck}
-          artifacts={visibleArtifacts} curioArtifacts={runCurioArtifacts(runControls.run)} curses={activeRunCurses(runControls.run)} standaloneArtifacts={standaloneArtifacts} character={runControls.run.character}
+          artifacts={visibleArtifacts} curioArtifacts={runCurioArtifacts(runControls.run)} pandoraArtifact={storyPandoraArtifact(runControls.run.pandoraEffect)} curses={activeRunCurses(runControls.run)} standaloneArtifacts={standaloneArtifacts} character={runControls.run.character}
           vitals={vitals}
           onAction={runControls.onAction} onClose={() => setSheet(undefined)} />}
       </div>
@@ -391,7 +392,7 @@ export function ConquestMap({
       }}>World map</button>
     </div>}
     {!readOnly && !runControls && isCampaign && !showWorld && <AtlasSettings view={mapHandoff} />}
-    {runControls && !readOnly && !exploring && !showWorld && <AtlasArtifacts legendaryTollOf={legendaryTollOfRun(runControls.run)} standalone={standaloneArtifacts} artifacts={visibleArtifacts} curio={runCurioArtifacts(runControls.run)} />}
+    {runControls && !readOnly && !exploring && !showWorld && <AtlasArtifacts legendaryTollOf={legendaryTollOfRun(runControls.run)} standalone={standaloneArtifacts} artifacts={visibleArtifacts} curio={runCurioArtifacts(runControls.run)} pandoraArtifact={storyPandoraArtifact(runControls.run.pandoraEffect)} />}
     {showWorld && <WorldAtlas current={regionIndexOf(runStop)} conquestVersion={mapVersion} showBack={!runControls}
       {...(!runControls && { controls: <AtlasSettings view={mapHandoff} /> })}
       {...(!readOnly && (runControls || isCampaign) && { onEnterCurrent: () => {
