@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DECKSET_EXPANSION_CARD_IDS, getCard, type CardId } from './cards.ts';
 import { decksetOwnerOf } from './decksetCatalog.ts';
-import { canPlayCard, playCard, startCombat, targetsFor } from './combat.ts';
+import { canPlayCard, playCard, startCombat, startPlayerTurn, targetsFor } from './combat.ts';
 import { describeCard } from './describe.ts';
 import { imbueSlotsFor } from './imbue.ts';
 import type { CombatState } from './types.ts';
@@ -131,4 +131,17 @@ void test('Coal Ram Knocks back 2 and only targets the Frontline (Sam)', () => {
   assert.equal(card.frontlineOnly, true);
   assert.equal(card.cost, 4);
   assert.equal(card.edge, 'blunt');
+});
+
+void test('Candle Debt is an Energy loan: gain 3 Energy now, Strained 3 next turn, no Damage (Sam)', () => {
+  const card = getCard('candleDebt');
+  assert.equal(card.cost, 0);
+  assert.deepEqual(card.effects, [{ kind: 'energy', amount: 3 }, { kind: 'strained', amount: 3 }]);
+  const state = { ...board, hand: ['candleDebt' as CardId], energy: 1,
+    player: { ...board.player, statuses: { ...board.player.statuses, strained: 0 } } };
+  const played = playCard(state, 0, 0);
+  assert.equal(played.energy, 4, '+3 Energy now');
+  assert.equal(played.player.statuses.strained, 3);
+  const clean = { ...played, player: { ...played.player, statuses: { ...played.player.statuses, strained: 0 } } };
+  assert.equal(startPlayerTurn(played).energy, startPlayerTurn(clean).energy - 3, '-3 Energy next turn');
 });

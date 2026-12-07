@@ -263,7 +263,8 @@ const persistentHexSpread: Partial<Record<string, readonly [number, number, numb
   // Arcane Charge playtest: the big Wait spells read high at the flat 8 damage per Energy;
   // they were tuned against Mikhael in the boss simulator instead.
   // Dark Surge (Energy per active Channel) and Arcane Shell (channeled Guard) score weak: the meter can't count Channels.
-  magicSet: [5, 6, 11], // The meter now counts Channel growth as spells fire (x1.25 per turn), so long Channels read high.
+  magicSet: [5, 7, 10], // The meter now counts Channel growth as spells fire (x1.25 per turn), so long Channels read high.
+  // Candle Debt (Sam, 2026-12-07) is now a pure Energy loan (+3 now, Strained 3), which the meter reads as weak (68%).
   healingSet: [22, 2, 3], // Mage heals now carry Use N per fight (Sam, 2026-12-07), which the meter counts like Remove.
   frostSet: [12, 1, 8], // After the Frost rework; damaging Ice summons' Frost on hit is not priced yet. Ice Golem (Frost only) is priced by its Frost.
 };
