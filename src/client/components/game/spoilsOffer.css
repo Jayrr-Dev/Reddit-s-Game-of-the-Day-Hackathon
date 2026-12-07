@@ -53,6 +53,17 @@
   background: radial-gradient(ellipse at 17% 47%, #794e303b, transparent 65%), linear-gradient(155deg, #2d2020, #191315 75%);
   box-shadow: inset 0 0 0 3px #191316, 0 10px 28px #0e080866;
 }
+.spoils-world-item[data-inspectable]:hover { border-color: #c9965c; }
+/* Invisible hit area covering the found-equipment panel; opens its stats. */
+.spoils-item-inspect {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  cursor: pointer;
+}
+.spoils-item-inspect:focus-visible { outline: 2px solid #f7dfb5; outline-offset: 2px; }
 .spoils-world-item h3 {
   grid-column: 2;
   font: 700 .72rem/1.15 var(--font-display);

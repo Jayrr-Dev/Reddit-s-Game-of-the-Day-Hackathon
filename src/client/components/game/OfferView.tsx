@@ -10,25 +10,36 @@ import type { CardId } from '../../../shared/game/cards';
 import { equipmentItem } from '../../../shared/game/equipmentCatalog';
 import { playSound } from '../../lib/gameAudio';
 import { isLegendary, playItemObtained, playLegendaryFind } from '../../lib/acquisitionAudio';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RunAction } from '../../../shared/game/run';
 import { GoldAmount } from './GoldAmount';
 import { Button } from '../ui/Button';
 import { CardView } from './CardView';
-import { BossDropNotice } from './JewelryInfo';
+import { BossDropNotice, JewelryInfo } from './JewelryInfo';
+import { ItemInfoPopover } from '../ui/ItemInfoPopover';
 import { ShopJewelryArt } from './menu/ShopJewelryArt';
 import { ringInventory, type ShopRingId } from '../../../shared/game/ringShop';
 import { RingUnlockNotice } from './RingUnlockNotice';
 
-/** A piece of jewelry won in battle; it joins the collection when the run is saved. */
+/** A piece of jewelry won in battle; it joins the collection when the run is saved.
+ *  Clicking the panel opens the same stats popover the Character sheet uses. */
 function FoundJewelry({ id }: { id: ShopRingId }) {
   const [piece] = ringInventory([id]);
+  const [anchor, setAnchor] = useState<HTMLElement>();
+  const dismissStats = useCallback(() => setAnchor(undefined), []);
   if (!piece) return null;
-  return <aside className="spoils-world-item" aria-label="Equipment found">
+  return <aside className="spoils-world-item" aria-label="Equipment found" data-inspectable>
     <h3>Equipment Found</h3>
     <div className="spoils-item-art"><ShopJewelryArt offer={piece} /></div>
     <strong>{piece.name}</strong>
     <p>Added to your jewelry collection.</p>
+    {/* Stretched over the whole panel so the layout stays unchanged. */}
+    <button type="button" className="spoils-item-inspect" aria-haspopup="dialog" aria-expanded={Boolean(anchor)}
+      aria-label={`See ${piece.name} stats`} title={`See ${piece.name} stats`}
+      onClick={event => setAnchor(event.currentTarget)} />
+    {anchor && <ItemInfoPopover title={'About ' + piece.name} anchor={anchor} onDismiss={dismissStats}>
+      <JewelryInfo id={piece.id} name={piece.name} slot={piece.slot} />
+    </ItemInfoPopover>}
   </aside>;
 }
 

@@ -28,6 +28,8 @@ import { TutorialSpotlight } from './combat/TutorialSpotlight';
 import { JewelryIcon } from './jewelry';
 import { JewelryInfo } from './JewelryInfo';
 import { itemBonusSummary, itemInk } from './jewelryCopy';
+import { EquipmentRules } from './EquipmentRules';
+import { equipmentRuleLines } from '../../../shared/game/equipmentCopy';
 import { RespecDialog, type RespecItem } from './RespecDialog';
 import { RespecButton } from './RespecButton';
 import './characterSheet.css';
@@ -352,7 +354,9 @@ const Equipment = ({
                   <JewelryIcon slot={item.slot} id={item.id} />
                   <span>
                 <b>{item.name}</b>
-                <small><span className="cs-inline-bonus stat-ink" data-stat={itemInk(item.id)}>{itemInk(item.id) && <Glyph name={itemInk(item.id) === 'draw' ? 'cards' : 'bolt'} />}{itemBonusSummary(item.id, character.equipment)}</span></small>
+                {/* Catalog jewelry uses the same rule lines as its Effects panel; starters keep the one-line bonus. */}
+                {equipmentRuleLines(item.id) ? <EquipmentRules id={item.id} className="cs-inline-rules" /> :
+                <small><span className="cs-inline-bonus stat-ink" data-stat={itemInk(item.id)}>{itemInk(item.id) && <Glyph name={itemInk(item.id) === 'draw' ? 'cards' : 'bolt'} />}{itemBonusSummary(item.id, character.equipment)}</span></small>}
                   </span>
                 </div>
               <button type="button" className="cs-item-info" aria-haspopup="dialog" title={`About ${item.name}`}

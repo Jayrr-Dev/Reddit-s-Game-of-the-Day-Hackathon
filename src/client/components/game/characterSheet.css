@@ -704,7 +704,7 @@
 .cs-inspect-bag[aria-pressed='true'] {
   background: color-mix(in srgb, var(--paper-shadow) 65%, transparent);
 }
-.cs-inspect-bag b, .cs-equipment .cs-inspect-name {
+.cs-inspect-bag > span > b, .cs-equipment .cs-inspect-name {
   text-decoration: underline;
   text-underline-offset: .15em;
   text-decoration-color: var(--line);
@@ -958,7 +958,7 @@ img.cs-jewelry { background: var(--color-parchment); border-radius: 4px; padding
 .cs-player-stats-list .cs-stat-group dl { grid-template-columns: minmax(0, 1fr); }
 
 .cs-equipment { align-items: start; width: min(100%, 59rem); margin-inline: auto; }
-.cs-equipment .cs-inspect-bag b { text-decoration: none; }
+.cs-equipment .cs-inspect-bag > span > b { text-decoration: none; }
 .cs-equipment-actions { display: flex; align-items: center; gap: .35rem; }
 .cs-equipment .cs-item-info, .inv-info {
   display: grid; place-items: center; aspect-ratio: 1; flex: none;
@@ -1022,7 +1022,9 @@ img.cs-jewelry { background: var(--color-parchment); border-radius: 4px; padding
 .cs-loadout-case .cs-inspect-bag .cs-jewelry {
   width: 2.35rem; height: 2.35rem; object-fit: contain; border: 1px solid var(--line); border-radius: .28rem; background: var(--paper-shadow);
 }
-.cs-loadout-case .cs-inspect-bag b { line-height: 1.16; }
+.cs-loadout-case .cs-inspect-bag > span > b { line-height: 1.16; }
+/* Rule lines in the jewelry list: same layout as the Effects panel, sized for the row. */
+.cs-inline-rules { margin-top: .1rem; font-size: .74rem; line-height: 1.2; }
 .cs-loadout-case .cs-bag-item button:not(.cs-item-info), .cs-loadout-case .cs-selected button:not(.cs-item-info) {
   min-height: 2rem; min-width: 3.45rem; padding-inline: .52rem; border-color: var(--line);
   color: var(--color-on-parchment); border-radius: .26rem; background: color-mix(in srgb, var(--paper-shadow) 42%, transparent); font-size: .77rem;

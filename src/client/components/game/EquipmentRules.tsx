@@ -34,7 +34,7 @@ export function EquipmentRules({ id, className, sectioned = false }: { id: strin
       (modifier ? 'grid-cols-[.85em_minmax(0,1fr)] pl-3 italic text-ink/70' : 'grid-cols-[auto_minmax(0,1fr)] font-semibold')}>
       {modifier ? <Glyph name="ruleThen" className="mt-0.5 size-[0.85em]" /> :
         <span className="equipment-rule-sign" aria-label={cost ? 'Drawback' : 'Benefit'}>{cost ? '−' : '+'}</span>}
-      <span data-keyword={keyword}>{!modifier && <CardRuleIcon line={text} />} {sectioned ? <EquipmentRuleText text={text} /> : text}</span>
+      <span data-keyword={keyword}>{!modifier && <CardRuleIcon line={text} />} <EquipmentRuleText text={text} /></span>
     </li> };
   });
   if (!sectioned) return <ul className={'equipment-rules grid min-w-0 gap-0.5 ' + (className ?? '')}>
