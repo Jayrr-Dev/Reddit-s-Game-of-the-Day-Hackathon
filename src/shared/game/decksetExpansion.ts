@@ -320,7 +320,7 @@ export function createDecksetExpansion(define: Define) {
     clearTheWound: define('Clear the Wound', 'magic', 1, 'common', [{ kind: 'heal', amount: 11 }, { kind: 'guard', amount: 6 }], { element: 'healing', waitTurns: 1 }),
     hearthBroth: define('Hearth Broth', 'magic', 1, 'common', [{ kind: 'heal', amount: 7 }, { kind: 'energy', amount: 2 }], { keywords: ['remove'], element: 'healing' }),
     boneNeedle: define('Bone Needle', 'magic', 1, 'common', [{ kind: 'heal', amount: 9 }, { kind: 'damage', amount: 5, hits: 1, target: 'one' }], { element: 'healing' }),
-    slowRecovery: define('Slow Recovery', 'magic', 1, 'common', [{ kind: 'heal', amount: 12 }], { element: 'healing' }),
+    slowRecovery: define('Slow Recovery', 'magic', 1, 'common', [{ kind: 'heal', amount: 3 }], { element: 'healing', lastingTurns: 4 }),
     restfulBreath: define('Restful Breath', 'magic', 1, 'common', [{ kind: 'backStep' }, { kind: 'heal', amount: 10 }], { element: 'healing' }),
     candleSalve: define('Candle Salve', 'magic', 1, 'common', [{ kind: 'heal', amount: 8 }, { kind: 'brace', amount: 1 }, { kind: 'guard', amount: 4 }], { element: 'healing' }),
     lastStitch: define('Last Stitch', 'magic', 2, 'uncommon', [{ kind: 'heal', amount: 12 }, { kind: 'guard', amount: 8 }], { element: 'healing' }),

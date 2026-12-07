@@ -432,6 +432,23 @@ void test('Saint Ward grants and refreshes Protection while the player is at ful
   assert.equal(expired.lastingPlays?.length, 0);
 });
 
+void test('Slow Recovery heals 3 on cast and on the next three turns, with no Use limit', () => {
+  const id = 'slowRecovery';
+  const ready = loadHand([id]);
+  const low = { ...ready, player: { ...ready.player, hp: 50, maxHp: 200 } };
+  assert.deepEqual(describeCard(id), ['Heal 3', 'Lasting 4']);
+  assert.ok(!getCard(id).keywords.includes('fightUse'));
+  let current = playCard(low, 0, 0);
+  assert.equal(current.energy, ready.energy - 1);
+  assert.equal(current.player.hp, 53);
+  for (const hp of [56, 59, 62]) {
+    current = startPlayerTurn(current);
+    assert.equal(current.player.hp, hp);
+  }
+  current = startPlayerTurn(current);
+  assert.equal(current.player.hp, 62);
+});
+
 void test('Regenerate Flesh heals 5% of max HP on cast and on the next three turns', () => {
   const id = 'regenerateFlesh';
   const ready = loadHand([id]);
