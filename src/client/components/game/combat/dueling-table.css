@@ -131,7 +131,10 @@
     padding-inline: 0;
   }
 }
-.table-header button {
+/* :where(:not(dialog *)) keeps these chip sizes off the Settings dialog, which
+   renders inside the header (Sam's clipped Full Screen / Test SFX), without
+   raising specificity. */
+.table-header button:where(:not(dialog *)) {
   background: #23130d;
   border: 1px solid var(--brass);
   border-radius: 5px;
@@ -140,7 +143,7 @@
   display: grid;
   place-items: center;
 }
-.table-header button:last-child {
+.table-header button:where(:not(dialog *)):last-child {
   order: 1;
 }
 .table-header span.font-display {
@@ -501,7 +504,7 @@
   .table-tools {
     gap: 3px;
   }
-  .table-header button {
+  .table-header button:where(:not(dialog *)) {
     width: 21px;
     height: 18px;
   }
