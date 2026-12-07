@@ -471,6 +471,36 @@ const MarkedPart = ({
   );
 };
 
+type LegendaryArtMotion = 'drift' | 'lift' | 'pulse';
+
+let legendaryArtObserver: IntersectionObserver | undefined;
+/** One observer keeps idle card art off the compositor until it's on-screen. */
+const observeLegendaryArt = (node: HTMLSpanElement | null) => {
+  if (!node) return;
+  if (typeof IntersectionObserver === 'undefined') {
+    node.setAttribute('data-legendary-art-visible', '');
+    return;
+  }
+  legendaryArtObserver ??= new IntersectionObserver(entries => {
+    for (const { target, isIntersecting } of entries) {
+      target.toggleAttribute('data-legendary-art-visible', isIntersecting);
+    }
+  });
+  const observer = legendaryArtObserver;
+  observer.observe(node);
+  return () => {
+    observer.unobserve(node);
+    node.removeAttribute('data-legendary-art-visible');
+  };
+};
+
+const legendaryMotionOf = (id: CardId, card: ReturnType<typeof getCard>): LegendaryArtMotion | undefined => {
+  if (card.rarity !== 'legendary' || id === 'corruptedSun') return;
+  if (card.element === 'fire' || card.element === 'lightning' || card.type === 'curse' || card.type === 'magic') return 'pulse';
+  if (card.type === 'melee' || card.type === 'range' || card.type === 'movement') return 'drift';
+  return 'lift';
+};
+
 /** The arched art window with the type's glyph. */
 const ArtWindow = ({
   glyph,
@@ -478,6 +508,7 @@ const ArtWindow = ({
   look,
   picture,
   previewPicture,
+  artMotion,
   blueArt = false,
   appleFraming,
   showGlyph = true,
@@ -488,6 +519,7 @@ const ArtWindow = ({
   look: SizeLook;
   picture?: string | undefined;
   previewPicture?: string | undefined;
+  artMotion?: LegendaryArtMotion | undefined;
   blueArt?: boolean;
   appleFraming?: 'golden' | 'enchanted' | undefined;
   showGlyph?: boolean;
@@ -495,6 +527,8 @@ const ArtWindow = ({
 }) => (
   <span
     className={`card-window grid ${look.art} w-full shrink-0 place-items-center rounded-t-full bg-surface-sunken`}
+    ref={artMotion ? observeLegendaryArt : undefined}
+    data-legendary-art-motion={artMotion}
     data-card-illustrated={picture ? '' : undefined}
     data-card-art-preview={previewPicture ? '' : undefined}
     data-art-tone={blueArt ? 'blue' : undefined}
@@ -611,6 +645,7 @@ export const CardArtwork = ({ cardId, size = 'offer', showGlyph = true, deckset 
     look={SIZE_LOOK[size]}
     picture={picture}
     previewPicture={previewPicture}
+    artMotion={picture ? legendaryMotionOf(cardId, card) : undefined}
     blueArt={cardId === 'foldingGuard'}
     appleFraming={cardId === 'goldenApple' && illustration === goldenAppleArt ? 'golden' : cardId === 'enchantedGoldenApple' ? 'enchanted' : undefined}
     showGlyph={showGlyph}
