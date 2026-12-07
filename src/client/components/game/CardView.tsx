@@ -64,7 +64,6 @@ import {
   cardConditionOf,
   isCardModifier,
   type StatusInfo,
-  IMBUE_INFO,
   DURATION_INFO,
   GLOSSARY,
   isCurseKeyword,
@@ -76,7 +75,6 @@ import type {
   HeroUnit,
   Imbue,
   MagicElement,
-  MeleeEdge,
 } from '../../../shared/game/types';
 import {
   CARD_LOOK,
@@ -92,6 +90,7 @@ import { Glyph, type GlyphName } from '../ui/Glyph';
 import { cardTargetDetailLabel, cardTargetDetailTerm, cardTargetRows, isCardTargetDetail } from '../../../shared/game/cardTargetCopy';
 import { cardBadgesOf } from '../../content/cardBadges';
 import { Tooltip, TooltipKeyboardAccess, type TooltipContent } from '../ui/Tooltip';
+import { CARD_PLATE_DESCRIPTION, cardPlateIdOf, cardPlateLabelOf, type CardPlateId } from '../../content/cardPlateInfo';
 import { RichText } from '../ui/RichText';
 import { CardBadges } from './CardBadges';
 import { DamageIcon, damageRuleOf } from '../ui/DamageIcon';
@@ -533,18 +532,17 @@ export const CardArtwork = ({ cardId, size = 'offer', showGlyph = true }: {
  * card's element or a Melee card's edge (Sharp or Blunt).
  */
 const TypeRibbon = ({
-  typeName,
+  plateId,
   element,
-  edge,
-  projectile,
   look,
 }: {
-  typeName: string;
+  plateId: CardPlateId;
   element: MagicElement | undefined;
-  edge: MeleeEdge | undefined;
-  projectile?: 'arrow' | 'bolt' | 'other';
   look: SizeLook;
 }) => {
+  const typeName = cardPlateLabelOf(plateId);
+  const edge = plateId === 'sharp' || plateId === 'blunt' ? plateId : undefined;
+  const projectile = plateId === 'arrow' || plateId === 'bolt' || plateId === 'other' ? plateId : undefined;
   const iconLook = element
     ? ELEMENT_LOOK[element]
     : edge
@@ -554,7 +552,6 @@ const TypeRibbon = ({
         : null;
   return (
     <span
-      title={typeName === 'Utility' ? 'Utility cards generally grant energy, restore HP, or draw cards.' : undefined}
       className={`card-type-plaque absolute bottom-px left-1/2 flex -translate-x-1/2 items-center justify-center whitespace-nowrap font-bold uppercase leading-none ${look.ribbon}`}
     >
       {iconLook && (
@@ -563,9 +560,8 @@ const TypeRibbon = ({
           className={`${look.ribbonIcon} ${iconLook.toneClass}${element ? ' card-magic-icon' : edge === 'sharp' ? ' card-sharp-icon' : ''}`}
         />
       )}
-      {typeName === IMBUE_INFO.label ? (
-        <Tooltip content={{ title: typeName, description: IMBUE_INFO.description }} isInline>{typeName}</Tooltip>
-      ) : typeName}
+      {/* TYPE PLATE TOOLTIP: hover (tap on touch) explains the type in its class's terms. */}
+      <Tooltip content={{ title: typeName, description: CARD_PLATE_DESCRIPTION[plateId] }} isInline>{typeName}</Tooltip>
     </span>
   );
 };
@@ -628,7 +624,7 @@ export const MovementCard = ({ move, cost, usesRush = false, disabled, blockReas
         {blockReason ? <span className="card-rule-text text-center whitespace-normal">{blockReason}</span>
           : rules.map(line => <RulesLine key={line} text={line} printed={line} />)}
       </span>
-      <TypeRibbon typeName={frame.typeName} element={undefined} edge={undefined} look={look} />
+      <TypeRibbon plateId="movement" element={undefined} look={look} />
     </button>
   );
 };
@@ -709,10 +705,6 @@ export const CardView = ({
   const cardDef = cardForCombat(cardId, attacker?.legacyEnergyAccuracy);
   const catalogDisabled = isCardDisabled(cardId, attacker?.legacyStoryPolish);
   const typeLook = CARD_LOOK[cardDef.type];
-  const edge = cardDef.type === 'melee' ? cardDef.edge ?? 'sharp' : undefined;
-  const projectile = cardDef.type === 'range' ? cardDef.projectile ?? 'arrow' : undefined;
-  const ribbonName = edge ? (edge === 'blunt' ? 'Blunt' : 'Sharp')
-    : projectile ? (projectile === 'bolt' ? 'Bolt' : projectile === 'other' ? 'Dart' : 'Arrow') : typeLook.typeName;
   // Compare against the same permanent progression, without active combat effects.
   const baseline = attacker && {
     ...createCombatant(attacker.hp, attacker.maxHp),
@@ -794,13 +786,7 @@ export const CardView = ({
           )
         )}
       </span>
-      <TypeRibbon
-        typeName={ribbonName}
-        element={cardDef.element}
-        edge={edge}
-        {...(projectile && { projectile })}
-        look={look}
-      />
+      <TypeRibbon plateId={cardPlateIdOf(cardDef)} element={cardDef.element} look={look} />
       {/* LEGENDARY SHEEN: a soft light sweep across the card while hovered (cardFace.css). */}
       {cardDef.rarity === 'legendary' && <span className="card-legendary-sheen" aria-hidden="true" />}
     </Surface>
