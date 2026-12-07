@@ -32,6 +32,14 @@ void test('a replayed run unlocks its kills, deck cards and maps', () => {
   assert.ok(isUnlocks(unlocks));
 });
 
+void test('a replay names the first logged action the rules reject (where a save diverged)', () => {
+  const { actions } = playBotRun(DAY);
+  assert.equal(replayWithUnlocks(createRun(DAY), actions).rejected, undefined);
+  const stray = { type: 'nextBattleWave' } as const;
+  const { rejected } = replayWithUnlocks(createRun(DAY), [...actions.slice(0, 3), stray, ...actions.slice(3)]);
+  assert.deepEqual(rejected && { index: rejected.index, type: rejected.type }, { index: 3, type: 'nextBattleWave' });
+});
+
 void test('an empty log unlocks nothing', () => {
   const { unlocks } = replayWithUnlocks(createRun(DAY), []);
   assert.deepEqual(unlocks, EMPTY_UNLOCKS);

@@ -397,10 +397,10 @@ async function verifyProgress(day: string, body: FinishRunRequest, userId: strin
   const startingTomes = saved && typeof saved === 'object' && 'startingTomes' in saved &&
     typeof saved.startingTomes === 'number' && Number.isSafeInteger(saved.startingTomes) && saved.startingTomes >= 0 ? saved.startingTomes : undefined;
   const startingCapacity = saved && typeof saved === 'object' && 'startingCapacity' in saved ? readCapacityTiers(saved.startingCapacity) : undefined;
-  const { state: run, unlocks } = replayForScoreAndUnlocks(day, body.actions, wins, shopRings, effect, cardRules, carried, legacyProgression, conquestVersion, xpStartWins, legacyVigor, bonusXp, defeatedSins, !!spoilsFive, body.runId, startingTomes, startingCapacity,
+  const { state: run, unlocks, rejected } = replayForScoreAndUnlocks(day, body.actions, wins, shopRings, effect, cardRules, carried, legacyProgression, conquestVersion, xpStartWins, legacyVigor, bonusXp, defeatedSins, !!spoilsFive, body.runId, startingTomes, startingCapacity,
     !testVisit && saved && typeof saved === 'object' && 'startingStashBoon' in saved && saved.startingStashBoon === true ? true : undefined);
   const sealAction = pendingHexSeal(body.actions, hexBoxApproval, hexBoxActionDigest);
-  if (checkedBaseline || dryRun || albumLog.pending) return { run, testVisit, sealAction, albumAction: albumLog.pending };
+  if (checkedBaseline || dryRun || albumLog.pending) return { run, testVisit, sealAction, albumAction: albumLog.pending, rejected };
   if (run.phase.kind === 'fallen' && run.phase.battlefield && run.promisedToGreed) await bankHellCard(userId, body.runId, run.promisedToGreed, testVisit);
   if (effect === 'half-life' && run.goldVictories.length > 0) await creditPandoraBounty(userId, body.runId, testVisit);
   const runId = body.runId;
@@ -482,7 +482,15 @@ api.post('/run/finish', async (c) => {
     const verified = await verifyProgress(dailyKey, body, userId, true, undefined, true);
     const finalState = verified?.run;
     if (!finalState) return jsonError(c, 400, 'Unknown run');
-    if (!isRunOver(finalState)) return jsonError(c, 400, 'Run is not over');
+    if (!isRunOver(finalState)) {
+      // DIVERGENCE REPORT: name the first logged step the server's replay refused,
+      // so a "not over" save can be traced to the rule that differs.
+      const stuck = 'rejected' in verified ? verified.rejected : undefined;
+      const where = stuck ? ` (server replay refused step ${stuck.index + 1} of ${body.actions.length}: ${stuck.type} during ${stuck.phase} at stop ${stuck.stop})`
+        : ` (server replay ended in ${finalState.phase.kind} at stop ${finalState.stop})`;
+      console.error('api/run/finish replay diverged', body.runId, where);
+      return jsonError(c, 400, 'Run is not over' + where);
+    }
 
     const score = computeScore(finalState.stats);
     const username = await reddit.getCurrentUsername();

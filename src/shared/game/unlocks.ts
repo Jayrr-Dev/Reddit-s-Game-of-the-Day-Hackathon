@@ -137,17 +137,24 @@ const unlocksOfStep = (before: RunState, action: RunAction, after: RunState): Un
  * everything the run unlocked. Imperative on purpose: each step's
  * unlocks depend on the state before and after it.
  */
+/** The first logged action a replay ignored, and the run's place when it did. */
+export type RejectedReplayAction = { index: number; type: RunAction['type']; phase: RunState['phase']['kind']; stop: number };
+
 export const replayWithUnlocks = (start: RunState, actions: readonly RunAction[]) => {
   let state = start;
   // The deck counts from the first real step, so the default deck a
   // picked starter replaces is never unlocked by mistake.
   let unlocks = EMPTY_UNLOCKS;
-  for (const action of actions) {
+  let rejected: RejectedReplayAction | undefined;
+  for (const [index, action] of actions.entries()) {
     const next = runReducer(state, action);
     if (next !== state) unlocks = mergeUnlocks(unlocks, unlocksOfStep(state, action, next));
+    // The client logs only actions that changed its run, so the first one the
+    // replay ignores is where the two runs parted (see /run/finish errors).
+    else rejected ??= { index, type: action.type, phase: state.phase.kind, stop: state.stop };
     state = next;
   }
-  return { state, unlocks };
+  return { state, unlocks, ...(rejected && { rejected }) };
 };
 
 // --- ACCESS CHECKS ---
