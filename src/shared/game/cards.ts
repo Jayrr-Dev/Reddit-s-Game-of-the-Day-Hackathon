@@ -268,7 +268,7 @@ export const CARDS = {
   // STARTER DECK
   arcaneBolt: card('Arcane Bolt', 'magic', 1, 'basic', [hit(9)], { waitTurns: 1 }),
   // Mage starter AoE (Sam, 2026-12-07): replaces Bash in the Mage starter deck.
-  arcaneBurst: card('Arcane Burst', 'magic', 1, 'basic', [hitAll(5)], { waitTurns: 1 }),
+  arcaneBurst: card('Arcane Burst', 'magic', 1, 'basic', [hitAll(5)]),
   // The old instant Arcane Bolt, kept retired as the plain 1-cost Magic hit the engine tests aim with.
   manaDart: card('Mana Dart', 'magic', 1, 'basic', [hit(6)], { retired: true }),
   // The old instant Longrange Soul Lance, kept retired for the engine tests that aim a big Magic hit.
