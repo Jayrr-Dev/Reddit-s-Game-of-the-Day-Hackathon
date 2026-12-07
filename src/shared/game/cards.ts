@@ -381,7 +381,7 @@ export const CARDS = {
     'range',
     2,
     'common',
-    [hit(7), poison(3)],
+    [hit(7), poison(6)],
     PIERCES
   ),
   retreatingShot: card(
@@ -452,7 +452,7 @@ export const CARDS = {
   hemorrhage: card('Call Banshees', 'curse', 0, 'uncommon', [{ kind: 'hex', amount: 1, target: 'random', hits: 3 }], { waitTurns: 2 }),
   // Ids venomCoat/venomDart stay for old saves; both lay Poison (Venom is its own status).
   venomCoat: card('Poison Coat', 'imbue', 1, 'common', [
-    imbue(giftOf({ kind: 'poison', amount: 2, target: 'one' })),
+    imbue(giftOf({ kind: 'poison', amount: 4, target: 'one' })),
   ]),
   // AFFLICTIONS: one card each for Poison, Frost, Shock and Enfeeble
   sapStrength: card('Sap Strength', 'curse', 1, 'common', [
@@ -462,7 +462,7 @@ export const CARDS = {
   sap: card('Sap', 'curse', 2, 'uncommon', [
     { kind: 'enfeeble', target: 'one', times: 3 },
   ]),
-  venomDart: card('Poison Dart', 'range', 1, 'common', [hit(3), poison(4)], { projectile: 'other' }),
+  venomDart: card('Poison Dart', 'range', 1, 'common', [hit(3), poison(8)], { projectile: 'other' }),
   frostBolt: card('Rime Salvo', 'magic', 1, 'common', [hit(2, 2)], { ...ICE, elementOnHitAmount: 4 }),
   // HEALING SPELLS
   mend: card('Mend', 'magic', 1, 'common', [{ kind: 'heal', amount: 10, percentMaxHp: true }], HEALING),
@@ -656,7 +656,7 @@ export const CARDS = {
     'range',
     3,
     'uncommon',
-    [hitAll(5), poison(2, 'all')],
+    [hitAll(5), poison(4, 'all')],
     LONG_RANGES
   ),
   soulLance: card('Soultraak', 'magic', 1, 'uncommon', [hit(30)], {
@@ -847,10 +847,10 @@ export const CARDS = {
   rimePrism: card('Rime Prism', 'magic', 2, 'legendary', [hit(3, 4)], { ...PIERCES, pierceCount: 2, retired: true }),
   whiteout: card('Whiteout', 'magic', 2, 'legendary', [{ kind: 'frost', amount: 10, target: 'all', fieldWide: true }], { element: 'ice', lastingTurns: 3 }),
   redRefrain: card('Assassinate', 'melee', 3, 'legendary', [{ kind: 'damage', amount: 0, hits: 2, target: 'one', fromAfflictions: true, consumeAfflictions: true }], SHARP),
-  nightshadeDance: card('Nightshade Dance', 'melee', 3, 'legendary', [{ kind: 'damage', amount: 1, hits: 9, target: 'all', allRandomly: true }, poison(2, 'all')], { ...SHARP, keywords: ['penetrate'] }),
-  adderJabs: card('Adder Jabs', 'melee', 0, 'common', [hit(2), poison(1)], { ...SHARP, targets: 2 }),
+  nightshadeDance: card('Nightshade Dance', 'melee', 3, 'legendary', [{ kind: 'damage', amount: 1, hits: 9, target: 'all', allRandomly: true }, poison(4, 'all')], { ...SHARP, keywords: ['penetrate'] }),
+  adderJabs: card('Adder Jabs', 'melee', 0, 'common', [hit(2), poison(3)], { ...SHARP, targets: 2 }),
   shallowCuts: card('Shallow Cuts', 'melee', 0, 'common', [hit(2, 3), bleed(1)], SHARP),
-  venomFeint: card('Venom Feint', 'melee', 1, 'uncommon', [hitAll(1), poison(1, 'all'), guard(3)], SHARP),
+  venomFeint: card('Venom Feint', 'melee', 1, 'uncommon', [hitAll(1), poison(3, 'all'), guard(3)], SHARP),
   stormPiercer: card('Storm Piercer', 'range', 3, 'legendary', [hit(10), shock(20)], { ...LIGHTNING, pierceCount: 2, keywords: ['piercing', 'unique'], waitTurns: 1 }),
   improvisedShot: card('Improvised Shot', 'range', 1, 'uncommon', [hit(9), draw(1)]),
   shiverVolley: card('Shiver Volley', 'range', 2, 'legendary', [hit(3, 5), { kind: 'frost', amount: 12, target: 'one' }], { retired: true }),
@@ -860,7 +860,7 @@ export const CARDS = {
   sinGreedLegendary: card("King's Ransom", 'utility', 1, 'legendary', [energy(3), { kind: 'strained', amount: 2 }], { ...SIN_REWARD, ...ONE_USE }),
   sinSlothEpic: card('Stone Sleep', 'defend', 2, 'epic', [guard(13), { kind: 'protect', tier: 1, turns: 2 }], SIN_REWARD),
   sinSlothLegendary: card('Still as Stone', 'defend', 3, 'legendary', [guard(12)], { ...SIN_REWARD, lastingTurns: 3 }),
-  sinEnvyEpic: card('Green Hunger', 'curse', 2, 'epic', [poison(9), { kind: 'disrupt', amount: 4, target: 'one' }], SIN_REWARD),
+  sinEnvyEpic: card('Green Hunger', 'curse', 2, 'epic', [poison(18), { kind: 'disrupt', amount: 4, target: 'one' }], SIN_REWARD),
   sinEnvyLegendary: card('Mirror of Want', 'curse', 3, 'legendary', [], { ...SIN_REWARD, lastingTurns: 3, lastingAfflictionDamagePercent: 50 }),
   sinPrideEpic: card("King's Challenge", 'melee', 2, 'epic', [hit(10), guard(8), buff('might', 2)], { ...SIN_REWARD, ...SHARP }),
   sinPrideLegendary: card('Above All', 'melee', 4, 'legendary', [hitAll(6, 6)], { ...SIN_REWARD, ...SHARP, keywords: ['charge', 'rampage'] }),

@@ -12,7 +12,7 @@ void test('Green Choir hits twice and no longer generates Energy', () => {
   const card = getCard('greenChoir');
   assert.deepEqual(card.effects, [
     { kind: 'damage', amount: 6, hits: 2, target: 'all' },
-    { kind: 'poison', amount: 1, target: 'one' },
+    { kind: 'poison', amount: 3, target: 'one' },
   ]);
   assert.equal(card.cost, 2);
 });

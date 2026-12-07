@@ -252,6 +252,9 @@ void test('Ember Parry replaces Twin Coals in the Fire set without duplicating i
 // letting them grow unnoticed. The bell curve remains the tuning target.
 const persistentHexSpread: Partial<Record<string, readonly [number, number, number]>> = {
   bluntSet: [22, 1, 6],
+  // Sam doubled every card's Poison (1 becomes 3), so most Poison cards now read past 200%.
+  rangerSet: [24, 0, 5],
+  rogueSet: [5, 0, 15],
   meleeSet: [25, 1, 3], // Sam's playtest picks: Warpath Edge at cost 2 and Wraith's Advance with Charge 2 read high.
   cursedSet: [16, 2, 6], // Dampen/Blind/Fracture removed; Panic gained Lasting 2; Consume Curses and Force Reap added.
   fireSet: [8, 2, 10], // Ember Cask payload priced; Channel growth lifts the channeled fire spells; Flamelance Piercing 3 reads high.

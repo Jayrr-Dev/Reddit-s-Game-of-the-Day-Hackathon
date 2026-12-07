@@ -52,7 +52,7 @@ void test('Hex on a hexed target bursts the new total at once', () => {
 
 void test('Per-hit Poison stacks add up before it is priced', () => {
   const parts = cardValueParts(CONFIG, getCard('venomCoat'));
-  const stacks = 2 * CONFIG.imbue.hitsPerPlay;
+  const stacks = 4 * CONFIG.imbue.hitsPerPlay;
   assert.equal(parts[0]?.points, poisonValue(CONFIG, stacks) * CONFIG.imbue.playsLeft);
 });
 

@@ -120,8 +120,8 @@ void test('Scarlet Promise reapplies its board-wide Bleed with Lasting 3', () =>
   assert.ok(startPlayerTurn(cast).heroes.every(hero => hero.statuses.bleed === 16));
 });
 
-void test('Green Hunger adds Disrupt 4 to its Poison 9', () => {
-  assert.deepEqual(describeCard('sinEnvyEpic'), ['Poison 9', 'Disrupt 4']);
+void test('Green Hunger adds Disrupt 4 to its Poison 18', () => {
+  assert.deepEqual(describeCard('sinEnvyEpic'), ['Poison 18', 'Disrupt 4']);
 });
 
 void test('Silken Hex keeps Bleed and Weaken with Lasting 4', () => {

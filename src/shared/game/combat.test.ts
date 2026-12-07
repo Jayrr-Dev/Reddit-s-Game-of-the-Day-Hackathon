@@ -2338,7 +2338,7 @@ void test('an imbued effect lands with the card, then waits in the piles', () =>
   const imbued = playCard(state, 0, uid, undefined, 1);
   const after = playCard(imbued, 0, uid);
   const hero = after.heroes.find((unit) => unit.uid === uid);
-  assert.equal(hero?.statuses.poison, 2);
+  assert.equal(hero?.statuses.poison, 4);
   assert.equal(hero?.hp, 24 - 6);
   // It lasts the battle: it goes to the pile with the Backhand.
   assert.equal(after.stowedImbues.length, 1);
@@ -2350,8 +2350,8 @@ void test('an imbue on a multi-hit card lands once per hit', () => {
   const imbued = playCard(state, 0, uid, undefined, 1);
   const after = playCard(imbued, 0, uid);
   const hero = after.heroes.find((unit) => unit.uid === uid);
-  // Flurry hits 3 times, so Poison 2 lands 3 times.
-  assert.equal(hero?.statuses.poison, 6);
+  // Flurry hits 3 times, so Poison 4 lands 3 times.
+  assert.equal(hero?.statuses.poison, 12);
 });
 
 void test("imbued damage adds to the card's own Damage (Keen Edge on Backhand: 6 + 2)", () => {
@@ -2415,7 +2415,7 @@ void test('an Imbue card needs another card in hand to imbue', () => {
 void test('Imbue cards say what they grant', () => {
   assert.equal(getCard('venomCoat').type, 'imbue');
   assert.deepEqual(describeCard('holdFast'), ['Hold', 'Destroy']);
-  assert.deepEqual(describeCard('venomCoat'), ['Poison 2', 'Destroy']);
+  assert.deepEqual(describeCard('venomCoat'), ['Poison 4', 'Destroy']);
 });
 
 void test('an imbued effect on a multi-hit card reads per hit', () => {
@@ -2653,7 +2653,7 @@ void test('each status reads as its name and number, one per line', () => {
   assert.deepEqual(describeCard('forcePull'), ['Hex 2', 'Pull 2']);
   assert.deepEqual(describeCard('forcePush'), ['Knockback 2', 'Hex 2']);
   assert.deepEqual(describeCard('plague'), ['Hex 4', 'ALL units']);
-  assert.deepEqual(describeCard('rainOfThorns'), ['Damage 5', 'Poison 2', 'Longrange', 'ALL units']);
+  assert.deepEqual(describeCard('rainOfThorns'), ['Damage 5', 'Poison 4', 'Longrange', 'ALL units']);
   assert.deepEqual(describeCard('cleave'), ['Damage 6', 'Frontline']);
   assert.deepEqual(describeCard('siegeBlast'), ['Damage 12', 'Knockback 2', 'Rampage', 'Frontline']);
   for (const id of ALL_CARD_IDS)
@@ -2711,7 +2711,7 @@ void test('a stackable effect stacks when imbued twice', () => {
   const twice = playCard({ ...once, energy: 3 }, 0, uid, undefined, 1);
   const after = playCard({ ...twice, energy: 3 }, 0, uid);
   const hero = after.heroes.find((unit) => unit.uid === uid);
-  assert.equal(hero?.statuses.poison, 4);
+  assert.equal(hero?.statuses.poison, 8);
 });
 
 void test('an effect that does not stack can not be imbued twice', () => {
@@ -3171,11 +3171,11 @@ void test('Bane adds its stacks to every affliction a card lays', () => {
   assert.equal(baned.player.statuses.bane, 1);
   assert.deepEqual(describeCard('venomDart', baned.player), [
     'Damage 3',
-    'Poison 5',
+    'Poison 9',
   ]);
   const after = playCard(baned, 0, uid);
   const hero = after.heroes.find((unit) => unit.uid === uid);
-  assert.equal(hero?.statuses.poison, 4 + 1);
+  assert.equal(hero?.statuses.poison, 8 + 1);
   assert.equal(getCard('bane').name, 'Cursed Bane');
   assert.deepEqual(describeCard('bane'), ['Bane 1', 'Remove']);
 });
@@ -3192,8 +3192,8 @@ void test('Vex adds its stacks to every affliction laid on the unit, with Bane',
   const baned = playCard(vexed, 1, uid);
   const after = playCard(baned, 0, uid);
   const poisoned = after.heroes.find((unit) => unit.uid === uid);
-  // Poison 4, +1 Bane, +1 Vex.
-  assert.equal(poisoned?.statuses.poison, 6);
+  // Poison 8, +1 Bane, +1 Vex.
+  assert.equal(poisoned?.statuses.poison, 10);
 });
 
 void test('Vexing Word bursts existing Hex without adding or consuming Hex', () => {

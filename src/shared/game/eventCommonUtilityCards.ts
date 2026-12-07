@@ -27,7 +27,7 @@ export const EVENT_COMMON_UTILITY_CARDS = {
   pineLoop: { ...eventUtility('Pine Loop', 1, { kind: 'place', count: 1, object: 'pineLoop' }), rarity: 'uncommon' },
   reedSickle: eventUtility('Reed Sickle', 1, { kind: 'damage', target: 'one', amount: 5, hits: 1 }, true),
   reedWick: eventUtility('Reed Wick', 0, { kind: 'heal', amount: 3 }),
-  thornHusk: eventUtility('Thorn Husk', 1, { kind: 'poison', target: 'one', amount: 2 }),
+  thornHusk: eventUtility('Thorn Husk', 1, { kind: 'poison', target: 'one', amount: 4 }),
   clayShell: eventUtility('Clay Shell', 0, { kind: 'guard', amount: 5 }),
   glasswingFlask: eventUtility('Glasswing Flask', 0, { kind: 'heal', amount: 5, percentMaxHp: true }),
   roostTongs: eventUtility('Roost Tongs', 0, { kind: 'guard', amount: 4 }),
