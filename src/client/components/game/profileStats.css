@@ -22,3 +22,14 @@
 .profile-quest-objective + dd small { display:block; }
 .profile-stat-panel dt svg { width:1rem; height:1rem; flex:none; }
 .profile-stat-panel dd { margin:0; font-weight:750; font-variant-numeric:tabular-nums; }
+/* CURSES: one row per curse, seal on the left, terms and time left on the right. */
+.profile-curses > ul { display:grid; margin:0; padding:0; list-style:none; }
+.profile-curses > ul > li { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:start; gap:.5rem; padding:.3rem 0; border-top:1px solid #b189534a; }
+.profile-curse-seal { display:grid; place-items:center; width:1.8rem; aspect-ratio:1; }
+.profile-curse-seal > .curse-ink-seal { width:100%; }
+.profile-curse-seal > svg { width:1.1rem; height:1.1rem; }
+.profile-curse-seal .curse-ink-seal svg { width:100%; height:auto; }
+.profile-curse-title { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:.3rem; }
+.profile-curse-duration { color:#e8c286; font-size:.74rem; font-weight:750; white-space:nowrap; }
+.profile-curse-effects { margin:.12rem 0 0; padding:0; list-style:none; font-size:.8rem; color:#a9d99b; }
+.profile-curse-effects li[data-drawback] { color:#f0a58f; }

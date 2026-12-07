@@ -176,6 +176,8 @@ export type CombatViewProps = {
   artifacts?: readonly import('../../../shared/game/hellArtifacts').RunArtifactId[] | undefined;
   /** Named event artifacts and Curio relics carried this run. */
   curioArtifacts?: readonly import('../../../shared/game/storyCurioArtifacts').CurioArtifactView[] | undefined;
+  /** Story runs only: active curses for the character sheet's Profile tab. */
+  curses?: readonly import('../../../shared/game/runCurses').RunCurseView[] | undefined;
   standaloneArtifacts?: boolean;
   tutorialCue?: { selector: string; label: string };
   allowCombatAction?: (action: RunAction) => boolean;
@@ -401,6 +403,7 @@ const PlayerBar = ({
 export const CombatView = ({
   artifacts,
   curioArtifacts,
+  curses,
   standaloneArtifacts = false,
   combat: realCombat,
   character,
@@ -1578,7 +1581,7 @@ export const CombatView = ({
           : tutorialCue)} />
       )}
       {showCharacter && (
-        <BattleCharacterSheet runQuests={runQuests} runTomes={runTomes} training={!!onRespec} deck={visibleDeck} usesSpent={combat.usesSpent} runStats={runStats ? { ...runStats, heroesSlain: runStats.heroesSlain + combat.slain, turns: runStats.turns + combat.turn } : undefined} artifacts={artifacts} curioArtifacts={curioArtifacts} standaloneArtifacts={standaloneArtifacts} levelGuide={levelGuide} vitals={{ hp: combat.player.hp, maxHp: combat.player.maxHp, guard: combat.player.guard, energy: combat.energy, maxEnergy: combatantBonuses(combat.player).maxEnergy }} onRespec={onRespec} character={character} onAction={onAction} onClose={() => { setShowCharacter(false); onCharacterClosed?.(); }} />
+        <BattleCharacterSheet runQuests={runQuests} runTomes={runTomes} training={!!onRespec} deck={visibleDeck} usesSpent={combat.usesSpent} runStats={runStats ? { ...runStats, heroesSlain: runStats.heroesSlain + combat.slain, turns: runStats.turns + combat.turn } : undefined} artifacts={artifacts} curioArtifacts={curioArtifacts} curses={curses} standaloneArtifacts={standaloneArtifacts} levelGuide={levelGuide} vitals={{ hp: combat.player.hp, maxHp: combat.player.maxHp, guard: combat.player.guard, energy: combat.energy, maxEnergy: combatantBonuses(combat.player).maxEnergy }} onRespec={onRespec} character={character} onAction={onAction} onClose={() => { setShowCharacter(false); onCharacterClosed?.(); }} />
       )}
       {testCardsOpen && testCardAction && <TestCardDialog
         handCount={realCombat.hand.length} handLimit={handCapacity(realCombat.player)}

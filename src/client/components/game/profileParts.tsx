@@ -15,6 +15,8 @@ import { QUEST_GIVERS } from '../../content/questGivers';
 import { getCard, type CardId } from '../../../shared/game/cards';
 import { stackDeck } from '../../../shared/game/deckBuilder';
 import { CardView } from './CardView';
+import { ProfileCurses } from './ProfileCurses';
+import type { RunCurseView } from '../../../shared/game/runCurses';
 
 // Faceted coins with a stamped diamond, readable at inventory-icon size.
 export const GoldCoins = () => (
@@ -70,8 +72,10 @@ function MetricPanel({ title, rows, detail }: { title:string; rows:readonly Prof
     </div>)}</dl> : <p>Totals will appear after you finish a tracked Story run.</p>}
   </section>;
 }
-export function ProfileStats({ level, vitals, cards, run, totals, practice = false }: {
+export function ProfileStats({ level, vitals, cards, run, totals, curses, practice = false }: {
   level: number; vitals?:SheetVitals | undefined; cards:number; run?:RunStats | undefined; totals?:StoryTotals | undefined; practice?:boolean;
+  /** Story runs only: the run's active curses (the box is hidden when undefined). */
+  curses?: readonly RunCurseView[] | undefined;
 }) {
   const current:ProfileMetric[] = [
     {label:'Level',icon:'crown',value:level},
@@ -94,6 +98,7 @@ export function ProfileStats({ level, vitals, cards, run, totals, practice = fal
       {label:'Waves cleared',icon:'sword',value:totals.wavesCleared},
       {label:'Regions conquered',icon:'shield',value:totals.regionsConquered},
     ] : []} />
+    {curses && <ProfileCurses curses={curses} />}
   </div>;
 }
 

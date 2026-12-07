@@ -6,6 +6,7 @@ import { campaignLocationOf } from '../../lib/locationDisplayName';
 // ===================================================================
 
 import { runCurioArtifacts } from '../../../shared/game/storyCurioArtifacts';
+import { activeRunCurses } from '../../../shared/game/runCurses';
 import { runTomesLeft } from '../../../shared/game/runTomes';
 import { BATTLE_TRIAL_NAMES } from '../../../shared/constants/battleTrials';
 import { isAmbushFight, rewardRerollsLeft, runReducer, sinCurioGold } from '../../../shared/game/run';
@@ -151,6 +152,7 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, resp
           wavePending={area?.wavePending === true || !!area?.respite}
           artifacts={run.artifacts}
           curioArtifacts={runCurioArtifacts(run)}
+          curses={activeRunCurses(run)}
           standaloneArtifacts={(run.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION}
           character={run.character} runTomes={runTomesLeft(run)}
           runQuests={activeRunQuestlines(run)} runStats={run.stats}
@@ -400,7 +402,7 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
           onOpenCharacter={() => { setDismissedLevel(levelKey); setShowCharacter('traits'); }} />
       )}
       {showCharacter && (
-        <BattleCharacterSheet initialPage={showCharacter} runTomes={runTomesLeft(run)} runQuests={activeRunQuestlines(run)} runStats={run.stats} deck={run.deck} artifacts={run.artifacts} curioArtifacts={runCurioArtifacts(run)} standaloneArtifacts={(run.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION} vitals={{ hp: run.hp, maxHp: run.maxHp }} character={run.character} onAction={onAction} onClose={() => setShowCharacter(false)} />
+        <BattleCharacterSheet initialPage={showCharacter} runTomes={runTomesLeft(run)} runQuests={activeRunQuestlines(run)} runStats={run.stats} deck={run.deck} artifacts={run.artifacts} curioArtifacts={runCurioArtifacts(run)} curses={activeRunCurses(run)} standaloneArtifacts={(run.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION} vitals={{ hp: run.hp, maxHp: run.maxHp }} character={run.character} onAction={onAction} onClose={() => setShowCharacter(false)} />
       )}
     </div>
   );

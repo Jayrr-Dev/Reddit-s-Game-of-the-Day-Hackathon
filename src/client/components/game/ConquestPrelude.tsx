@@ -1,6 +1,7 @@
 import { locationDisplayName } from '../../lib/locationDisplayName';
 import { runTomesLeft } from '../../../shared/game/runTomes';
 import { runCurioArtifacts } from '../../../shared/game/storyCurioArtifacts';
+import { activeRunCurses } from '../../../shared/game/runCurses';
 import { PRIDE_RUSH_CONQUEST_VERSION, EMBER_HEART_CONQUEST_VERSION, LEGENDARY_TOLL_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
 import { STORY_POLISH_CONQUEST_VERSION, CRIMSON_BLEED_CONQUEST_VERSION, GREED_REWARDS_CONQUEST_VERSION, HELL_DOUBLE_POOL_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, SIN_CARD_POOL_CONQUEST_VERSION, VACANT_CITY_BOSSES_CONQUEST_VERSION, type ConquestVersion } from '../../../shared/game/conquestAreas';
 import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
@@ -333,7 +334,7 @@ export function ConquestMap({
         <div className="run-map-content" inert={sheet !== undefined}>{content}</div>
         {confirmWorldExit && <WorldMapExitDialog onCancel={() => setConfirmWorldExit(false)} onExit={runControls.onMainMenu} />}
         {sheet && <BattleCharacterSheet initialPage={sheet} runTomes={runTomesLeft(runControls.run)} runQuests={activeRunQuestlines(runControls.run)} runStats={runControls.run.stats} deck={runControls.run.deck}
-          artifacts={visibleArtifacts} curioArtifacts={runCurioArtifacts(runControls.run)} standaloneArtifacts={standaloneArtifacts} character={runControls.run.character}
+          artifacts={visibleArtifacts} curioArtifacts={runCurioArtifacts(runControls.run)} curses={activeRunCurses(runControls.run)} standaloneArtifacts={standaloneArtifacts} character={runControls.run.character}
           vitals={vitals}
           onAction={runControls.onAction} onClose={() => setSheet(undefined)} />}
       </div>

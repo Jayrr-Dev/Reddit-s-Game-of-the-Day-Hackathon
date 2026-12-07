@@ -19,6 +19,7 @@ import { getItem, RESPEC_ITEM } from '../../../shared/game/items';
 import type { RespecTarget, RunAction } from '../../../shared/game/run';
 import type { QuestProgressRow } from '../../../shared/game/activeRunQuestlines';
 import type { RunStats } from '../../../shared/game/run';
+import type { RunCurseView } from '../../../shared/game/runCurses';
 
 type Props = Omit<ComponentProps<typeof RunCharacterSheet>, 'profile' | 'deck' | 'inventory' | 'album'> & {
   /** The deck in this fight, listed on the Deck tab. */
@@ -31,6 +32,8 @@ type Props = Omit<ComponentProps<typeof RunCharacterSheet>, 'profile' | 'deck' |
   /** Named event artifacts and Curio relics carried this run. */
   curioArtifacts?: readonly CurioArtifactView[] | undefined;
   standaloneArtifacts?: boolean;
+  /** Story runs only: the run's active curses for the Profile tab. */
+  curses?: readonly RunCurseView[] | undefined;
   /** Story runs only: Tomes of Regret left for an in-run respec. */
   runTomes?: number | undefined;
 };
@@ -49,7 +52,7 @@ const runRespecProps = (owned: number, onAction: (action: RunAction) => void) =>
 };
 
 /** Run character sheet plus the Profile and Inventory tabs. */
-export const BattleCharacterSheet = ({ deck, usesSpent, artifacts, curioArtifacts, standaloneArtifacts = false, training = false, runStats, runQuests, runTomes, ...sheet }: Props) => {
+export const BattleCharacterSheet = ({ deck, usesSpent, artifacts, curioArtifacts, standaloneArtifacts = false, training = false, runStats, runQuests, runTomes, curses, ...sheet }: Props) => {
   const username = useContext(PlayerName);
   const { items, discard, layout, setLayout, carryCards, wins, gold, lifetimeStats, activeQuestlines } = useSavedBag();
   const { character, onAction } = sheet;
@@ -68,7 +71,7 @@ export const BattleCharacterSheet = ({ deck, usesSpent, artifacts, curioArtifact
       profile={
         <>
           <ProfileStrip username={username} wins={wins} gold={gold} />
-          <ProfileStats level={character.level} vitals={sheet.vitals} cards={deck.length} run={runStats} totals={lifetimeStats} practice={training} />
+          <ProfileStats level={character.level} vitals={sheet.vitals} cards={deck.length} run={runStats} totals={lifetimeStats} practice={training} curses={training ? undefined : curses} />
           {!training && <ProfileQuestlines quests={activeQuestlines} items={items} runQuests={runQuests} />}
           <RunArtifacts artifacts={artifacts} curio={curioArtifacts} standalone={standaloneArtifacts} />
         </>
