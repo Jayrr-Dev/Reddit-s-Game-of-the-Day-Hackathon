@@ -267,11 +267,12 @@ export function matchesStoryRewardClass(id: CardId, starter: StarterName): boole
 /** Leave the other rolled rewards untouched. Prefer the reserved slot's exact rarity. */
 function reserveStoryClassCard(
   offers: CardId[], current: RngState, campaignRegion: number, blocked: ReadonlySet<CardId>,
-  starter: StarterName | undefined, skillPicks: readonly SkillPick[], specialImbues: boolean, omitImbues: boolean
+  starter: StarterName | undefined, skillPicks: readonly SkillPick[], specialImbues: boolean, omitImbues: boolean,
+  fixedRarity?: BossCardRarity,
 ): CardId[] {
   if (!starter || offers.some(id => matchesStoryRewardClass(id, starter))) return offers;
   const picked = new Set(offers);
-  const pool = REWARD_RARITIES.flatMap(rarity => cardsOfRarity(rarity)).filter(id =>
+  const pool = (fixedRarity ? cardsOfRarity(fixedRarity) : REWARD_RARITIES.flatMap(rarity => cardsOfRarity(rarity))).filter(id =>
     !blocked.has(id) && !picked.has(id) && (CAMPAIGN_CARD_REGIONS[id] ?? -1) <= campaignRegion &&
     (!omitImbues || !isStorySpoilsImbue(id)) &&
     (!specialImbues || getCard(id).type !== 'imbue' || STORY_PREVIEW_DECKSET_CARD_IDS.includes(id)) &&
@@ -295,7 +296,7 @@ export function rollBossCardOffers(
   seed: RngState,
   rarity: BossCardRarity,
   campaignRegion: number,
-  { exclude = [], starter, skillPicks = [], deck = [], isUnique = isUniqueCard, specialImbues = false, offerCount = OFFER_SIZE, classMatch, omitImbues = false }: StoryPreviewOptions = {},
+  { exclude = [], starter, skillPicks = [], deck = [], isUnique = isUniqueCard, specialImbues = false, offerCount = OFFER_SIZE, classMatch, omitImbues = false, strictBossRarity = false }: StoryPreviewOptions & { strictBossRarity?: boolean } = {},
 ): CardId[] {
   const blocked = new Set([...exclude, ...deck.filter(isUnique)]);
   let candidates = cardsOfRarity(rarity).filter(id => !blocked.has(id) &&
@@ -312,7 +313,9 @@ export function rollBossCardOffers(
     candidates = candidates.filter(card => card !== id);
     current = next;
   }
-  return reserveStoryClassCard(offers, current, campaignRegion, blocked, classMatch, skillPicks, specialImbues, omitImbues);
+  // Older runs reserved an off-tier class card if no on-tier match remained.
+  return reserveStoryClassCard(offers, current, campaignRegion, blocked, classMatch, skillPicks, specialImbues, omitImbues,
+    strictBossRarity ? rarity : undefined);
 }
 
 /**

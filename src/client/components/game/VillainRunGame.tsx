@@ -195,9 +195,9 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, resp
           goldReward={phase.goldEarned ?? (goldSeed && phase.source ? goldRewardFor(goldSeed, run.stop, phase.source, run.pandoraEffect, run.area?.battle, run.goldVictories.at(-1)?.waves, run.goldVictories.at(-1)?.pushes, run.goldVictories.at(-1)?.bossGoldPenalty, run.goldVictories.at(-1)?.artifactGoldPercent, run.goldVictories.at(-1)?.worldCurseGoldPercent) : undefined)}
           xpReward={run.goldVictories.at(-1)?.waves ? XP_PER_VICTORY * battleRewardMultiplier(run.goldVictories.at(-1)?.waves) : undefined}
           rerolls={rewardRerollsLeft(phase)}
-          fixedOffers={!!phase.bossCardRarity}
+          fixedOffers={!!phase.bossCardRarity && rewardRerollsLeft(phase) === 0}
           subtitle={phase.bossCardRarity && phase.offers.every(id => getCard(id).rarity === phase.bossCardRarity)
-            ? `Choose one ${phase.bossCardRarity === 'legendary' ? 'Legendary' : 'Epic'} card for your deck. Boss picks can't be rerolled.`
+            ? `Choose one ${phase.bossCardRarity === 'legendary' ? 'Legendary' : 'Epic'} card for your deck.`
             : phase.secretAftermath ?? (phase.foundCards?.length || phase.bonusImbue
             ? 'Found: ' + [...(phase.foundCards ?? []), ...(phase.bonusImbue ? [phase.bonusImbue] : [])].map(id => getCard(id).name).join(', ') + '. Choose one more card.'
             : 'Add one card to your deck.') }
