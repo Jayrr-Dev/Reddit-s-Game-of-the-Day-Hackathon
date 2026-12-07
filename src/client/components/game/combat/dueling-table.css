@@ -460,7 +460,8 @@
   --card-coin-size: clamp(17px, calc(var(--table-card-height) * .18), 32px);
 }
 .dueling-table [data-card-size='fan'] [data-card-energy],
-.dueling-table [data-card-energy][data-wait-countdown] {
+.dueling-table [data-card-energy][data-wait-countdown],
+.dueling-table [data-card-energy][data-haste-cost] {
   width: var(--card-coin-size, clamp(17px, calc(var(--table-card-height) * .18), 32px));
   height: var(--card-coin-size, clamp(17px, calc(var(--table-card-height) * .18), 32px));
   font-size: clamp(10px, calc(var(--table-card-height) * .10), 18px);
