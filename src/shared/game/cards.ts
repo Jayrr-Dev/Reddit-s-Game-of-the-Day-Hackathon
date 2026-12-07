@@ -858,7 +858,7 @@ export const CARDS = {
   }),
 
   // EXCLUSIVE SET SIGNATURES
-  arcaneCascade: card('Arcane Storm', 'magic', 5, 'epic', [hitRandomly(30, 5)], { keywords: ['unique'], waitTurns: 3 }),
+  arcaneCascade: card('Arcane Storm', 'magic', 5, 'epic', [hitRandomly(30, 5)], { keywords: ['unique'], waitTurns: 3, lastingTurns: 4 }),
   // The old single-target Arcane Cascade (117, Channel 2), kept retired for the Channel engine tests.
   arcaneTorrent: card('Arcane Torrent', 'magic', 5, 'epic', [hit(117)], { keywords: ['unique'], waitTurns: 2, retired: true }),
   rimePrism: card('Rime Prism', 'magic', 2, 'legendary', [hit(3, 4)], { ...PIERCES, pierceCount: 2, retired: true }),
