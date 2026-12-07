@@ -20,7 +20,7 @@ const framePosition = (index: number, columns: number, rows: number) => {
 function AttackPose({ clip }: { clip: PoseClip }) {
   const sprite = useRef<HTMLDivElement>(null);
   const columns = clip.columns ?? clip.frames.length;
-  const rows = Math.ceil(clip.frames.length / columns);
+  const rows = clip.rows ?? Math.ceil(clip.frames.length / columns);
   useLayoutEffect(() => {
     if (!sprite.current?.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const keyframes: Keyframe[] = clip.frames.map((offset, index) => ({
@@ -83,7 +83,7 @@ export function RosterPosePlayback({ clip, action, children }: {
         () => {
           if (!active) return;
           const columns = candidate.columns ?? candidate.frames.length;
-          const rows = Math.ceil(candidate.frames.length / columns);
+          const rows = candidate.rows ?? Math.ceil(candidate.frames.length / columns);
           if (image.naturalWidth === candidate.width * columns && image.naturalHeight === candidate.height * rows) {
             setReady(candidate);
           } else if (candidate.fallback) preload(candidate.fallback);
