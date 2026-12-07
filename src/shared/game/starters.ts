@@ -30,6 +30,8 @@ export const starterPool = (name: StarterName): CardId[] => [
     ...(name === 'Warrior' ? STARTER_DECK : []),
     signatures[name],
     'backhand',
+    // Mage's starter AoE; Bash stays in the pool so older Mage logs still replay.
+    ...(name === 'Mage' ? ['arcaneBurst' as const] : []),
     'darkCloak',
     'chainsOfGrief',
     'mourningCurse',
@@ -51,7 +53,8 @@ export function starterDeck(name: StarterName, upgraded = true): CardId[] {
     signatures[name],
     signatures[name],
     signatures[name],
-    'backhand',
+    // Mage opens with an AoE spell where the others carry Bash.
+    name === 'Mage' ? 'arcaneBurst' : 'backhand',
     name === 'Hexer' ? 'chainsOfGrief' : signatures[name],
     'darkCloak',
     'darkCloak',

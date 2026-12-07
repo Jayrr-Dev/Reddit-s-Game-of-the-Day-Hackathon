@@ -263,7 +263,9 @@ export const CARDS = {
     { kind: 'heal', amount: 25, percentMaxHp: true },
   ], { ...ONE_USE, questOnly: true, lastingTurns: 4 }),
   // STARTER DECK
-  arcaneBolt: card('Arcane Bolt', 'magic', 0, 'basic', [hit(9)], { waitTurns: 2 }),
+  arcaneBolt: card('Arcane Bolt', 'magic', 1, 'basic', [hit(9)], { waitTurns: 1 }),
+  // Mage starter AoE (Sam, 2026-12-07): replaces Bash in the Mage starter deck.
+  arcaneBurst: card('Arcane Burst', 'magic', 1, 'basic', [hitAll(5)], { waitTurns: 1 }),
   // The old instant Arcane Bolt, kept retired as the plain 1-cost Magic hit the engine tests aim with.
   manaDart: card('Mana Dart', 'magic', 1, 'basic', [hit(6)], { retired: true }),
   // The old instant Longrange Soul Lance, kept retired for the engine tests that aim a big Magic hit.
@@ -738,7 +740,7 @@ export const CARDS = {
   witherTheRoots: card('Wither the Roots', 'curse', 1, 'uncommon', [hex(1, 'all')]),
   wardbreaker: card('Wardbreaker', 'melee', 2, 'rare', [{ kind: 'dispel', amount: 1, target: 'one' }, hit(18)], { ...SHARP, keywords: ['charge'] }),
   siegeHook: card('Siege Hook', 'range', 2, 'uncommon', [pull(2), hit(8)], { ...PIERCES, pierceCount: 1 }),
-  skyAnchor: card('Sky Anchor', 'magic', 2, 'rare', [pull(2), hit(18), { kind: 'pin', amount: 1, target: 'one' }], { waitTurns: 1 }),
+  skyAnchor: card('Sky Anchor', 'magic', 2, 'rare', [pull(2), hit(18), { kind: 'pin', amount: 1, target: 'one' }]),
   cinderWard: card('Cinder Ward', 'buff', 0, 'common', [cleanse, guard(7)]),
   starLance: card('Star Lance', 'magic', 4, 'uncommon', [hit(78)], { waitTurns: 1 }),
   crownOfCinders: card('Crown of Cinders', 'buff', 3, 'epic', [buff('empower', 1)], { lastingTurns: 4, keywords: ['remove'] }),

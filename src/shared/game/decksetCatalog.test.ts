@@ -137,7 +137,7 @@ void test('Rogue and Assassin specialize in Poison and Bleed with one matching L
 
 void test('Starter Set plays one of each Basic starter card and saves as a Training choice', () => {
   assert.equal(SANDBOX_DECKSETS[0]?.id, 'starterSet');
-  const expected = ['arcaneBolt', 'arrowShot', 'backhand', 'boltShot', 'chainsOfGrief', 'chargingBash', 'darkCloak', 'healingPotion', 'mourningCurse'];
+  const expected = ['arcaneBolt', 'arcaneBurst', 'arrowShot', 'backhand', 'boltShot', 'chainsOfGrief', 'chargingBash', 'darkCloak', 'healingPotion', 'mourningCurse'];
   assert.deepEqual(sandboxDeckCards('starterSet').sort(), expected);
   assert.deepEqual(trainingDeckCards('starterSet').sort(), expected);
   assert.equal(restoreTrainingDecks({ deckId: 'starterSet' }).deckId, 'starterSet');
@@ -263,7 +263,7 @@ const persistentHexSpread: Partial<Record<string, readonly [number, number, numb
   // Arcane Charge playtest: the big Wait spells read high at the flat 8 damage per Energy;
   // they were tuned against Mikhael in the boss simulator instead.
   // Dark Surge (Energy per active Channel) and Arcane Shell (channeled Guard) score weak: the meter can't count Channels.
-  magicSet: [5, 6, 10], // The meter now counts Channel growth as spells fire (x1.25 per turn), so long Channels read high.
+  magicSet: [5, 6, 11], // The meter now counts Channel growth as spells fire (x1.25 per turn), so long Channels read high.
   healingSet: [22, 2, 4], // Channel growth on heals lifts a fourth channeled heal past 200%.
   frostSet: [12, 2, 8], // After the Frost rework; Ice summons' Frost on hit is not priced yet.
 };

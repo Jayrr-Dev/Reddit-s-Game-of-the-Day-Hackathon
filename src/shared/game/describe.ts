@@ -1639,8 +1639,9 @@ export const describeCard = (
   liveX?: number,
 ): string[] => {
   const lines = describeCardFace(cardId, attacker, target, usesSpent, imbues, repeatRemaining, liveX);
-  const { castFatigue: fatigue, releaseFatigue } = getCard(cardId);
-  if (releaseFatigue) return [...lines, `Fatigue ${releaseFatigue} on release`];
+  // Sam (2026-12-07): release Fatigue reads as plain "Fatigue N", no timing line.
+  const { castFatigue, releaseFatigue } = getCard(cardId);
+  const fatigue = releaseFatigue ?? castFatigue;
   return fatigue ? [...lines, `Fatigue ${fatigue}`] : lines;
 };
 

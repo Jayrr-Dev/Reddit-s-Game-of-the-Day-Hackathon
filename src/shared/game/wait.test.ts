@@ -83,7 +83,7 @@ void test('a shorter spell resolves before an earlier longer spell in the same q
   assert.deepEqual(opened.pendingWaitPlays?.map(spell => spell.cardId), ['arcaneTorrent']);
   assert.deepEqual(opened.discardPile, ['starLance']);
   assert.ok(opened.heroes[0]!.hp < starting.heroes[0]!.hp);
-  assert.match(describeCard('skyAnchor').join(' '), /Channel 1/);
+  assert.match(describeCard('arcaneBolt').join(' '), /Channel 1/);
   assert.match(describeCard('arcaneTorrent').join(' '), /Channel 2/);
   assert.equal(GLOSSARY.Wait?.category, 'keyword');
   assert.match(GLOSSARY.Wait?.description ?? '', /Haste/);
