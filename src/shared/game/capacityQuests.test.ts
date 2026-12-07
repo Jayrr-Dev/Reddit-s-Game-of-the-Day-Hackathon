@@ -171,6 +171,13 @@ void test('v114 inn drinks always offer eligible work or award Gold once, withou
   const run: RunState = { ...legacy, conquestVersion: GUARANTEED_INN_DRINK_CONQUEST_VERSION };
   const offered = runReducer(run, drink);
   assert.equal(capacityQuestVisit(offered)?.stage, 'offer');
+  // The spoken ask uses the run's own target: old runs hear 10, v124+ runs hear 5.
+  for (const [version, count] of [[GUARANTEED_INN_DRINK_CONQUEST_VERSION, '10'], [HALF_DESTROY_QUESTS_CONQUEST_VERSION, '5']] as const) {
+    const offer = capacityQuestVisit(runReducer({ ...run, conquestVersion: version }, drink));
+    assert.ok(offer?.stage === 'offer' && offer.item.id === 'wayfarer-cache');
+    assert.match(offer.objective, new RegExp('Destroy ' + count + ' '));
+    assert.match(offer.lines[2], new RegExp('Destroy ' + count + ' '));
+  }
   const noQuest = { ...run, startingCapacity: capacityTiersForBag({ 'wayfarer-cache': 1 }) };
   const rewarded = runReducer(noQuest, drink);
   assert.equal(capacityQuestVisit(rewarded), undefined);

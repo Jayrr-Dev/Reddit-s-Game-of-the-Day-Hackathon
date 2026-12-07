@@ -12,6 +12,7 @@ import type { RunState } from './run.ts';
 // Every offer speaks four beats: greeting, introduction, the ask, then
 // why the giver wants it (which also names the reward). The ask must
 // match capacityQuestObjective and the reward must match the item.
+// {count} is filled with the run's real target (Destroy counts are versioned).
 // Wick Underwing: a flirty moth who loves a flame. Destroyed cards "burn".
 // Grint Rivetjaw: a gruff dwarf packmaker who judges you by your haul.
 // Archivist Ione: a hushing archivist who catalogues every foe.
@@ -21,19 +22,19 @@ const QUEST_COPY = {
   'wayfarer-cache': ['A Place to Rest', [
     "Well, hello, handsome. Don't mind the wings. They flutter when I'm nervous.",
     "Wick Underwing. I keep the little chests by the hearths, for the things travelers can't carry.",
-    'Destroy 10 cards in a single run. I do love to watch things burn.',
+    'Destroy {count} cards in a single run. I do love to watch things burn.',
     'A traveler who knows what to let go knows what to keep. Do it, and my Wayfarer Cache stashes 4 cards for you.',
   ]],
   'hollow-lockbox': ['The Empty Compartment', [
     'You flew back to my light. I knew you would.',
     "It's Wick, darling. Wick Underwing. Say it slowly next time.",
-    'Destroy 15 cards in one run. Let them burn bright for me.',
+    'Destroy {count} cards in one run. Let them burn bright for me.',
     'Then this Hollow Lockbox is yours. It stashes 8 cards by the fire. Room enough for two.',
   ]],
   'vault-of-embers': ['The Last Hearth', [
     "There you are. I've been circling this lamp all night.",
     'Your Wick, still burning. Every moth in the Wilds is jealous of me.',
-    'Destroy 20 cards in a single run. Make it a bonfire.',
+    'Destroy {count} cards in a single run. Make it a bonfire.',
     'Warm me up like that, and the Vault of Embers is yours. It keeps 16 cards safe by any hearth.',
   ]],
   'wayfarer-pack': ["A Pilgrim's Load", [
@@ -83,10 +84,6 @@ export const CAPACITY_QUEST_HOSTS = {
     greeting: '“Don’t mind the portraits. They stare until you give them something to remember.”' },
 } as const;
 const trackOrder = { stash: 0, backpack: 1, carry: 2 } as const;
-export const CAPACITY_QUESTS = CAPACITY_UPGRADES.map(item => ({
-  item, requires: (item.tier - 1) * 3 + trackOrder[item.upgrade],
-  title: QUEST_COPY[item.id][0], lines: QUEST_COPY[item.id][1], host: CAPACITY_QUEST_HOSTS[item.upgrade],
-})).sort((a, b) => a.requires - b.requires);
 
 const CAPACITY_TARGETS = { stash: [10, 15, 20], backpack: [3, 5, 8], carry: [16, 40, 70] } as const;
 // --- STASH (DESTROY) TARGETS ---
@@ -100,6 +97,19 @@ function capacityTarget(item: CapacityUpgrade, halfDestroy: boolean): number {
   if (item.upgrade === 'stash' && halfDestroy) return HALF_STASH_TARGETS[item.tier - 1]!;
   return CAPACITY_TARGETS[item.upgrade][item.tier - 1]!;
 }
+
+// --- QUEST LIST ---
+/** Fill the ask with the target this run really uses, so the dialogue never disagrees with the objective. */
+function questLines(item: CapacityUpgrade, target: number): QuestBeats {
+  const fill = (line: string) => line.replace('{count}', String(target));
+  const [greeting, introduction, ask, reason] = QUEST_COPY[item.id][1];
+  return [fill(greeting), fill(introduction), fill(ask), fill(reason)];
+}
+/** Menus without a run show the latest rules. */
+export const CAPACITY_QUESTS = CAPACITY_UPGRADES.map(item => ({
+  item, requires: (item.tier - 1) * 3 + trackOrder[item.upgrade],
+  title: QUEST_COPY[item.id][0], lines: questLines(item, capacityTarget(item, true)), host: CAPACITY_QUEST_HOSTS[item.upgrade],
+})).sort((a, b) => a.requires - b.requires);
 
 const RUN_GEAR_GOALS = [
   { count: 5, text: 'Obtain 5 new pieces of equipment in a single run.', rarities: undefined },
@@ -197,7 +207,7 @@ export function capacityQuestVisit(run: RunState) {
     Number(run.redTrail?.acceptedAt !== undefined && !run.redTrail.key);
   const guaranteedDrink = approach === 'drink' && (run.conquestVersion ?? 0) >= GUARANTEED_INN_DRINK_CONQUEST_VERSION;
   if (!quest || (!guaranteedDrink && nextInt(stopSeed(run.dailyKey, 'capacity-quest:' + run.attempt + ':' + visit, run.stop), 100)[0] >= capacityOfferChance(approach === 'drink' ? 'drink' : place, unfinished))) return;
-  return { ...quest, visit, place, objective: capacityQuestObjective(quest.item, legacy, capacityQuestMetric(run, quest.item.upgrade), runGearQuest(run), halfDestroyQuests(run)), stage: 'offer' as const };
+  return { ...quest, lines: questLines(quest.item, capacityTarget(quest.item, halfDestroyQuests(run))), visit, place, objective: capacityQuestObjective(quest.item, legacy, capacityQuestMetric(run, quest.item.upgrade), runGearQuest(run), halfDestroyQuests(run)), stage: 'offer' as const };
 }
 
 export function capacityTierInRun(run: Pick<RunState, 'startingCapacity' | 'capacityQuestClaims'>, kind: CapacityUpgrade['upgrade']) {
