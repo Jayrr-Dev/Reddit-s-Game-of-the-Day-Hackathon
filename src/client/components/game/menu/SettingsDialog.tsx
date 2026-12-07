@@ -2,10 +2,13 @@ import { useId, useRef, type ReactNode } from 'react';
 import { IconButton } from '../../ui/IconButton';
 import { Button } from '../../ui/Button';
 import { MODAL_DIALOG_CLASSES } from '../../ui/ModalDialog';
+import { FullScreenButton } from '../FullScreenButton';
+import type { MapHandoff } from '../../../lib/mapExpansion';
 
-export function SettingsDialog({ children, className = '', onOpenChange, renderTrigger }: {
+export function SettingsDialog({ children, className = '', onOpenChange, renderTrigger, mapView }: {
   children: ReactNode; className?: string; onOpenChange?: (open: boolean) => void;
   renderTrigger?: (open: () => void) => ReactNode;
+  mapView?: MapHandoff | undefined;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -28,7 +31,7 @@ export function SettingsDialog({ children, className = '', onOpenChange, renderT
     >
       <div className="grid gap-3 p-4">
         <h2 id={titleId} className="font-display text-lg font-black uppercase tracking-wider text-accent">Settings</h2>
-        <div className="grid gap-2">{children}</div>
+        <div className="grid gap-2"><FullScreenButton mapView={mapView} />{children}</div>
         <Button variant="menu" onClick={() => dialog.current?.close()}>Done</Button>
       </div>
     </dialog>
