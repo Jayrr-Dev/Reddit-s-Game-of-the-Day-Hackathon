@@ -2,6 +2,7 @@
 // COMBAT ENGINE TESTS
 // ===================================================================
 
+import { frostSummonMaxHp } from './fieldObjects.ts';
 import { appendCombatHistory, recordEffects } from './combatHistory.ts';
 import { test } from 'node:test';
 import { createCharacter, IRON_RING_RESERVE, type Traits } from './character.ts';
@@ -1676,8 +1677,9 @@ const SHARP_BACK_STEP_DENSE = new Set<CardId>(['impale', 'wardbreaker']);
 void test('every card text fits on the card face', () => {
   for (const cardId of ALL_CARD_IDS) {
     const lines = describeCard(cardId);
-    // Summons print the unit's own stat block (name, HP, Trigger, attacks) and fit it as one unit.
-    if (lines.some(line => /^\d+ HP$/.test(line))) continue;
+    // Summons print the unit's own stat block (name, Trigger, attacks) and fit it as one unit. HP is hidden on cards (Sam, 2026-12-07).
+    const isSummonCard = lines[0]?.startsWith('Summon ') || getCard(cardId).effects.some(effect => effect.kind === 'place' && frostSummonMaxHp(effect.object) !== undefined);
+    if (isSummonCard) continue;
     const text = lines.join(' ').replace('Projectile Damage ', '• Damage ');
     // Riders printed on their own row (Objection's draw, Guard as Damage) count like a nested rule.
     const hasNestedRule = lines.some(line => line.startsWith('& ') || line.includes('\n') || line.includes('Guard as Damage'));

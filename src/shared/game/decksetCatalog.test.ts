@@ -265,7 +265,7 @@ const persistentHexSpread: Partial<Record<string, readonly [number, number, numb
   // Dark Surge (Energy per active Channel) and Arcane Shell (channeled Guard) score weak: the meter can't count Channels.
   magicSet: [5, 6, 11], // The meter now counts Channel growth as spells fire (x1.25 per turn), so long Channels read high.
   healingSet: [22, 2, 3], // Mage heals now carry Use N per fight (Sam, 2026-12-07), which the meter counts like Remove.
-  frostSet: [12, 2, 8], // After the Frost rework; Ice summons' Frost on hit is not priced yet.
+  frostSet: [12, 1, 8], // After the Frost rework; damaging Ice summons' Frost on hit is not priced yet. Ice Golem (Frost only) is priced by its Frost.
 };
 
 void test('every deckset meets rarity minimums and tracks its live playtest power spread', () => {

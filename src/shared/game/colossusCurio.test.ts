@@ -73,7 +73,7 @@ void test('the exclusive Legendary summon has separate HP and Blunt damage inste
   assert.equal(fieldFrostOnHit('colossus'), 0);
   assert.ok(frostSummonMaxHp('colossus')! > frostSummonMaxHp('iceGolem')!);
   assert.ok(FIELD_OBJECTS.colossus.turnAttack.amount > FIELD_OBJECTS.iceGolem.turnAttack.amount);
-  assert.deepEqual(describeCard('colossus'), ['Place 1', '54 HP', 'Trigger 5', 'Blunt Damage 13', 'Consume 3/3']);
+  assert.deepEqual(describeCard('colossus'), ['Place 1', 'Trigger 5', 'Blunt Damage 13', 'Consume 3/3']);
   const initial = startCombat({ hp: 90, maxHp: 90, deck: ['colossus'], heroIds: ['squire'], might: 1, seed: 4 });
   const tile = openPlacementSlots(initial)[0]!;
   const played = playCard({ ...initial, energy: 10 }, 0, tile, [tile]);

@@ -95,8 +95,8 @@ void test('Cryobomb counts realistic Frost prevention instead of the full stack 
 });
 
 void test('trait benchmark exposes scaling without moving the base score or the cost anchor', () => {
-  // Ice Benny's 3 Magic Damage rounds back to 3 at rank 16, so Ice Golem stands in for the summons.
-  for (const id of ['sear', 'cataclysm', 'iceWard', 'iceGolem', 'cryobomb'] as const) {
+  // Summons are left out: Ice Benny's 3 Magic Damage rounds back to 3 at rank 16, and Ice Golem is Frost only (its Frost value caps).
+  for (const id of ['sear', 'cataclysm', 'iceWard', 'cryobomb'] as const) {
     const base = scoreDecksetCard(id);
     const scaled = scoreDecksetScaling(id);
     assert.equal(base.cost, scaled.cost, id);

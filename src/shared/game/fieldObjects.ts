@@ -37,7 +37,8 @@ export const FIELD_OBJECTS = {
   explodingBarrel: { name: 'Exploding Barrel', triggerHits: 3, onDeath: { kind: 'damage', amount: 50, target: 'line' } },
   rimeFamiliar: { name: 'Rimebound Brute', triggerHits: 3, onDeath: null, turnAttack: { kind: 'damage', amount: 2, target: 'adjacent' }, frostOnAttack: 14 },
   iceBenny: { name: 'Ice Benny', triggerHits: 5, onDeath: null, turnAttack: { kind: 'damage', amount: 3, target: 'adjacent' }, frostOnAttack: 12 },
-  iceGolem: { name: 'Ice Golem', triggerHits: 5, onDeath: null, turnAttack: { kind: 'damage', amount: 5, target: 'adjacent' }, frostOnAttack: 12 },
+  // ICE GOLEM: Frost only, no direct damage (Sam, 2026-12-07). Frost 12 -> 16 offsets part of the lost 5 Damage.
+  iceGolem: { name: 'Ice Golem', triggerHits: 5, onDeath: null, turnAttack: { kind: 'damage', amount: 0, target: 'adjacent' }, frostOnAttack: 16 },
   iceBeacon: { name: 'Glacial Monolith', triggerHits: 3, onDeath: null, wrathAura: 3 },
   iceWard: { name: 'Siege Ward', triggerHits: 3, onDeath: null, triggeredGuard: 5 },
   iceWall: { name: 'Ice Rampart', triggerHits: 3, onDeath: null, interceptsRange: true },
@@ -627,7 +628,8 @@ export function attackWithFieldGolems(state: CombatState, alreadyActedUids: read
     const afterSummonHit: CombatState = { ...current, player, ...((firstHitPoison || firstHitDisrupt) && { fieldObjects: current.fieldObjects?.map(item =>
       item.uid === object.uid ? { ...item, firstHitSpent: true as const } : item) ?? [] }), heroes: current.heroes.map(unit => {
       if (!targets.includes(unit.uid)) return unit;
-      const hit = takeHit(unit, damage, object.kind === 'colossus' ? 'melee' : 'magic');
+      // A Frost-only summon (0 damage) applies its status without a hit landing.
+      const hit = damage > 0 ? takeHit(unit, damage, object.kind === 'colossus' ? 'melee' : 'magic') : unit;
       if (hit.hp <= 0) return hit;
       if (firstHitDisrupt && unit.uid === targets[0]) return hexBurst({
         ...hit, disruptedOutput: (hit.disruptedOutput ?? 0) + firstHitDisrupt, disruptCasts: (hit.disruptCasts ?? 0) + 1,

@@ -62,7 +62,7 @@ void test('Frost summons trade direct damage for setup and preserve older stats'
   const player = fight('rimeFamiliar').player;
   const legacy = { ...player, legacyFrostSummons: true as const };
   for (const [kind, current, old] of [
-    ['rimeFamiliar', [2, 14], [4, 2]], ['iceBenny', [3, 12], [6, 0]], ['iceGolem', [5, 12], [15, 0]],
+    ['rimeFamiliar', [2, 14], [4, 2]], ['iceBenny', [3, 12], [6, 0]], ['iceGolem', [0, 16], [15, 0]],
   ] as const) {
     assert.deepEqual([fieldObjectDamage(kind, player), fieldFrostOnHit(kind, player)], current);
     assert.deepEqual([fieldObjectDamage(kind, legacy), fieldFrostOnHit(kind, legacy)], old);
@@ -73,7 +73,7 @@ void test('Frost summon damage scales with the caster, but Magic Damage does not
   const player = { ...fight('rimeFamiliar').player, borrowedStats: { magicPercent: 100 } };
   const previous = { ...player, legacyIceSummonScaling: true as const };
   for (const [kind, current, frost, old] of [
-    ['rimeFamiliar', 4, 14, 2], ['iceBenny', 6, 12, 3], ['iceGolem', 10, 12, 5],
+    ['rimeFamiliar', 4, 14, 2], ['iceBenny', 6, 12, 3],
   ] as const) {
     assert.equal(fieldObjectDamage(kind, player), current);
     assert.equal(fieldFrostOnHit(kind, player), frost);
@@ -87,7 +87,7 @@ void test('Ice summon HP scales with Elemental only and hits do not spend Trigge
   const player = { ...initial.player, borrowedStats: { elementalPercent: 50, magicPercent: 100 } };
   for (const [kind, expected] of [['rimeFamiliar', 18], ['iceBenny', 24], ['iceGolem', 36]] as const) {
     assert.equal(frostSummonMaxHp(kind, player), expected);
-    assert.ok(describeCard(kind, player).includes(expected + ' HP'));
+    assert.ok(!describeCard(kind, player).includes(expected + ' HP'), 'summon cards hide HP');
   }
   const placed = playCard({ ...initial, player }, 0, openPlacementSlots(initial)[0]!);
   const object = placed.fieldObjects![0]!;

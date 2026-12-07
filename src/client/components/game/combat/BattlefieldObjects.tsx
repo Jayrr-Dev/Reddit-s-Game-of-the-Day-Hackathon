@@ -415,9 +415,9 @@ function PlacedUnit({ object, row, aim, windingUp, attacking, castingIntercept, 
     : summonArt && isGolem ? 'Moves toward grounded enemies, then deals **' + damage + ' Damage**' + summonExtra + '.\n' + countdown
     : isGolem ? [
       'Moves toward the nearest enemy at turn end.',
-      '**' + damage + (frostSummonUsesMagic(object.kind, player) ? ' Magic Damage**' : ' Ice Damage**') +
-        (object.kind === 'iceBenny' || object.kind === 'rimeFamiliar' ? ' to the nearest adjacent enemy.' : ' to all adjacent enemies.'),
-      ...(frost > 0 ? ['**Frost ' + frost + '** on hit.'] : []),
+      ...(damage > 0 ? ['**' + damage + (frostSummonUsesMagic(object.kind, player) ? ' Magic Damage**' : ' Ice Damage**') +
+        (object.kind === 'iceBenny' || object.kind === 'rimeFamiliar' ? ' to the nearest adjacent enemy.' : ' to all adjacent enemies.')] : []),
+      ...(frost > 0 ? ['**Frost ' + frost + '** ' + (damage > 0 ? 'on hit.' : 'to all adjacent enemies.')] : []),
       ...(!hasSeparateHp ? [countdown] : []),
     ].join('\n')
     : isBeacon ? 'Provides **+3 Wrath** while this beacon is on the field.\n' + countdown

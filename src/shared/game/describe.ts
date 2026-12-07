@@ -11,7 +11,7 @@ import { movesForHeroPhase, spendsBolt } from './heroPhases.ts';
 import { equipmentPrintedEffects } from './equipmentRules.ts';
 import { equipmentValue } from './equipmentCatalog.ts';
 import { placedBombOf } from './bombCards.ts';
-import { FIELD_OBJECTS, placeEffectOf, type FieldObject, fieldObjectDamage, fieldFrostOnHit, frostSummonUsesMagic, frostSummonMaxHp, summonStartingTrigger, fieldTriggeredGuard, eventSummonArt } from './fieldObjects.ts';
+import { FIELD_OBJECTS, placeEffectOf, type FieldObject, fieldObjectDamage, fieldFrostOnHit, frostSummonUsesMagic, summonStartingTrigger, fieldTriggeredGuard, eventSummonArt } from './fieldObjects.ts';
 // ===================================================================
 // DESCRIPTIONS
 // Turns game data into words and numbers for the screen. Card text and
@@ -1664,17 +1664,15 @@ const describeCardFace = (
   const placement = placeEffectOf(cardDef);
   if (placement) {
     const item = FIELD_OBJECTS[placement.object];
-    const summonHp = frostSummonMaxHp(placement.object, attacker);
-    const hpLine = summonHp === undefined ? [] : [summonHp + ' HP'];
     const uses = hasLimitedUses(cardId) ? [useCountLabel(cardId, usesSpent, attacker)] : [];
     const additional = cardDef.effects.filter(effect => effect.kind !== 'place').map(effect => describeCardEffect(effect, cardDef, attacker, target));
-    if (placement.object === 'colossus') return [PLACE_INFO.label + ' ' + placement.count, ...hpLine, TRIGGER_INFO.label + ' ' + summonStartingTrigger(placement.object, attacker),
+    if (placement.object === 'colossus') return [PLACE_INFO.label + ' ' + placement.count, TRIGGER_INFO.label + ' ' + summonStartingTrigger(placement.object, attacker),
       'Blunt Damage ' + fieldObjectDamage(placement.object, attacker), ...uses];
-    if (placement.object === 'rimeFamiliar') return ['Summon Rimebound Brute', ...hpLine, 'Trigger ' + FIELD_OBJECTS.rimeFamiliar.triggerHits,
+    if (placement.object === 'rimeFamiliar') return ['Summon Rimebound Brute', 'Trigger ' + FIELD_OBJECTS.rimeFamiliar.triggerHits,
       (frostSummonUsesMagic(placement.object, attacker) ? 'Magic Damage ' : 'Damage ') + fieldObjectDamage(placement.object, attacker), 'Frost ' + fieldFrostOnHit(placement.object, attacker), ...uses];
-    if (placement.object === 'kilnWitness') return ['Summon Kiln Witness', '24 HP', '8 Guard each turn', 'Lasting 3', ...uses];
-    if (placement.object === 'shadeclutch') return ['Summon Shadeclutch', '18 HP', 'Guard 8 on summon', 'Disrupt 1 on its first attack', ...uses];
-    if (placement.object === 'sedgeSaint') return ['Summon Sedge Saint', '18 HP',
+    if (placement.object === 'kilnWitness') return ['Summon Kiln Witness', '8 Guard each turn', 'Lasting 3', ...uses];
+    if (placement.object === 'shadeclutch') return ['Summon Shadeclutch', 'Guard 8 on summon', 'Disrupt 1 on its first attack', ...uses];
+    if (placement.object === 'sedgeSaint') return ['Summon Sedge Saint',
       'Poison 5 on its first hit', ...uses];
     if ('onEntry' in item) return [
       `${TRAP_INFO.label} ${item.triggerHits}`,
@@ -1686,7 +1684,7 @@ const describeCardFace = (
       : 'frost' in item ? ['Frost ' + elementalStacks(item.frost, 'frost', attacker) + ' · Damage ' + fieldObjectDamage(placement.object, attacker)]
       : 'burn' in item && 'turnAttack' in item ? ['Damage ' + fieldObjectDamage(placement.object, attacker), 'Burn ' + elementalStacks(item.burn, 'burn', attacker)]
       : placement.object === 'iceBenny' || placement.object === 'iceGolem'
-        ? [...(placement.object === 'iceBenny' || !attacker?.legacyFrostSummons ? [(frostSummonUsesMagic(placement.object, attacker) ? 'Magic Damage ' : 'Ice Slam ') + fieldObjectDamage(placement.object, attacker)] : []),
+        ? [...((placement.object === 'iceBenny' || !attacker?.legacyFrostSummons) && fieldObjectDamage(placement.object, attacker) > 0 ? [(frostSummonUsesMagic(placement.object, attacker) ? 'Magic Damage ' : 'Ice Slam ') + fieldObjectDamage(placement.object, attacker)] : []),
           ...(!attacker?.legacyFrostSummons ? ['Frost ' + fieldFrostOnHit(placement.object, attacker)] : [])] : [];
     const bomb = placedBombOf(placement.object);
     if (bomb) {
@@ -1699,7 +1697,7 @@ const describeCardFace = (
     if ('allyHealPercent' in item) return [`${PLACE_INFO.label} ${placement.count}, ${TRIGGER_INFO.label} ${item.triggerHits}`,
       'Damage ' + fieldObjectDamage(placement.object, attacker), '& Allies Heal ' + item.allyHealPercent + '%/hit', ...wait, ...uses];
     if (eventSummonArt(placement.object)) return [`${PLACE_INFO.label} ${placement.count}, ${TRIGGER_INFO.label} ${item.triggerHits}`, support.join(' · '), ...wait, ...uses];
-    return [`${PLACE_INFO.label} ${placement.count}`, ...hpLine, `${TRIGGER_INFO.label} ${summonStartingTrigger(placement.object, attacker)}`, ...support, ...wait, ...uses];
+    return [`${PLACE_INFO.label} ${placement.count}`, `${TRIGGER_INFO.label} ${summonStartingTrigger(placement.object, attacker)}`, ...support, ...wait, ...uses];
   }
   const lines = describeCardRules(cardId, attacker, target, imbues, liveX);
   const aim = imbues.find(({ gift }) => gift.kind === 'keyword' && (gift.keyword === 'randomAim' || gift.keyword === 'allEnemyAim'));

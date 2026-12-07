@@ -6,7 +6,7 @@
 // ===================================================================
 
 import { placedBombOf } from '../game/bombCards.ts';
-import { FIELD_OBJECTS, fieldObjectDamage, iceWardGuard } from '../game/fieldObjects.ts';
+import { FIELD_OBJECTS, fieldFrostOnHit, fieldObjectDamage, iceWardGuard } from '../game/fieldObjects.ts';
 import { healEffectBase, healingAmount } from '../game/character.ts';
 import { afflictionAmount, buffedAttackDamage, guardAmount } from '../game/combatant.ts';
 import { randomOutcomeCard, randomOutcomes } from '../game/randomEffects.ts';
@@ -308,7 +308,8 @@ const priceSelf = (config: CostCurveConfig, effect: BaseCardEffect, owner?: Comb
         const pin = 'pin' in object.onEntry ? object.onEntry.pin * prices.pinPerTurn : 0;
         return effect.count * (object.onEntry.damage + burn + pin) * object.triggerHits * PLACE_EXPLOSION_REALIZATION;
       }
-      if ('turnAttack' in object) return effect.count * fieldObjectDamage(effect.object, owner) * ESTIMATED_GOLEM_ATTACKS * ESTIMATED_GOLEM_TARGETS * PLACE_EXPLOSION_REALIZATION;
+      // A Frost-only summon (Ice Golem) is priced by its Frost; damaging summons' Frost on hit is not priced yet.
+      if ('turnAttack' in object) return effect.count * (fieldObjectDamage(effect.object, owner) || frostPreventionValue(config, fieldFrostOnHit(effect.object, owner))) * ESTIMATED_GOLEM_ATTACKS * ESTIMATED_GOLEM_TARGETS * PLACE_EXPLOSION_REALIZATION;
       if ('wrathAura' in object) return effect.count * object.wrathAura * config.buffHitsLeft.wrath;
       if ('supplyOnEmpty' in object) return effect.count * (object.supplyOnEmpty.energy * config.movement.meleeCardDamage * .3 + object.supplyOnEmpty.draw * prices.draw) * PLACE_EXPLOSION_REALIZATION;
       if ('triggeredGuard' in object) return effect.count * iceWardGuard(owner) * object.triggerHits * prices.guard;
