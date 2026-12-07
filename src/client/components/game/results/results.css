@@ -5,12 +5,12 @@
    =================================================================== */
 
 /* --- LAYOUT --- */
-.results-content { width: min(100%, 26rem); justify-self: center; animation: results-page-in .4s ease-out both; }
+.results-content { width: min(100%, 40rem); justify-self: center; animation: results-page-in .4s ease-out both; }
 .results-kicker { font: bold .78rem/1.2 var(--font-display); letter-spacing: .14em; text-transform: uppercase; color: #e7bf78; }
 
 /* --- STAT ROWS ---
    Each row fades in on its turn (inline animation-delay), then counts. */
-.results-count-list { width: 100%; display: grid; gap: .1rem; border-block: 1px solid #82613c; padding-block: .45rem; }
+.results-count-list { width: min(100%, 26rem); display: grid; gap: .1rem; border-block: 1px solid #82613c; padding-block: .45rem; }
 .results-count-stat {
   display: flex; align-items: baseline; justify-content: space-between; gap: 1rem;
   padding: .38rem .6rem; border-radius: 4px; opacity: 0;
@@ -26,6 +26,11 @@
 .results-final-score span { font-size: .4em; color: #e7bf78; }
 .results-final-score[data-done] { color: #ffdc9e; animation: results-finale .7s ease-out; text-shadow: 0 0 18px #ff8a3d99; }
 .results-note { font-size: .78rem; color: #cfbfa5; }
+
+/* --- ACTIONS ---
+   One centred row (Sam, 2026-12-07); wraps to centred rows on narrow posts. */
+.results-content .results-actions { width: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
+.results-content .results-actions > button { width: auto; flex: 0 1 auto; padding-inline: 1.6rem; }
 
 /* --- PAGE DOTS --- */
 .results-page-dots { display: flex; gap: .4rem; margin: .1rem 0 .15rem; padding: 0; list-style: none; }
