@@ -4,6 +4,7 @@ import { healthOutcomeOf, type PlayerHitPop } from '../../../hooks/useHitPops';
 import { STATUS_INFO } from '../../../../shared/game/describe';
 import { HealthOutcomeLabel } from './HitNumbers';
 import { BleedBurst } from './BleedBurst';
+import { GuardGainPops } from './GuardGainPops';
 import { isLowHealth } from './playerHealth';
 
 type PlayerHealthProps = { hp: number; maxHp: number; guard: number; hexDamage: number; incomingDamage: number; burnDamage: number; lethal: boolean; hits: readonly PlayerHitPop[]; frost?: number };
@@ -107,15 +108,17 @@ export function PlayerHealthBar({ hp, maxHp, guard, hexDamage, incomingDamage, b
         <span className="table-player-health-shock-number">-{shock.amount}</span>
       </span>;
     })}
-    {guard > 0 && (
-      <span className="table-guard-count">
+    {/* The anchor stays mounted at 0 Guard so the first gain from 0 still pops. */}
+    <span className="table-guard-count">
+      <GuardGainPops guard={guard} />
+      {guard > 0 && (
         <Tooltip opensOn="click" content={{ title: STATUS_INFO.guard.label, description: STATUS_INFO.guard.description }}>
           <button type="button" className="hand-guard" aria-label={`Guard: ${guard}`}>
             <span>{guard}</span>
           </button>
         </Tooltip>
-      </span>
-    )}
+      )}
+    </span>
   </div>;
 }
 

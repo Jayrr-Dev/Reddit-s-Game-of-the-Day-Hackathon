@@ -152,7 +152,6 @@ import { CrimsonExplosionSky, CrimsonExplosionStrike } from './combat/CrimsonExp
 import { BlackHourVignette } from './combat/BlackHourVignette';
 import { CRIMSON_EXPLOSION_CARD, crimsonCirclesOf } from '../../lib/crimsonExplosion';
 import { PlayerShots } from './combat/PlayerShots';
-import { GuardGainPops } from './combat/GuardGainPops';
 import { ChargeFeedback } from './combat/ChargeFeedback';
 import { SpeedLines } from './combat/SpeedLines';
 import { MAP_NAMES } from './combat/Backdrop';
@@ -368,7 +367,6 @@ const PlayerBar = ({
           } : undefined} />} />
       </div>
       <div className="table-energy relative flex min-w-0 flex-col items-center gap-1 pb-1">
-        <GuardGainPops guard={combat.player.guard} />
         <div className="table-health-tools">
           <div className="table-spent-counters">
             <PileStack
