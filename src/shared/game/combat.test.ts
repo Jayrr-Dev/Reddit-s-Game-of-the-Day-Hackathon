@@ -1680,8 +1680,9 @@ void test('card text in hand shows only buffs; Weaken waits for an aim', () => {
 const MAX_CARD_LINES = 3;
 const MAX_CARD_TEXT_CHARS = 48;
 
-// Wardbreaker's Sam-approved Back Step (2026-12-07) prints a 4th rule in the dense card layout.
-const SHARP_BACK_STEP_DENSE = new Set<CardId>(['wardbreaker']);
+// Sam-approved 4th rules (2026-12-07) that print in the dense card layout:
+// Wardbreaker's Back Step and Grow Dragonscales' Reinforce 1.
+const APPROVED_FOURTH_RULE_CARDS = new Set<CardId>(['wardbreaker', 'thunderBulwark']);
 const COMPACT_STORY_SUMMONS = new Set<CardId>([
   'brambleFamiliar', 'chapelSentinel', 'cinderHound', 'kilnWitness', 'lanternWhelp', 'colossus', 'sedgeSaint',
 ]);
@@ -1713,7 +1714,7 @@ void test('every card text fits on the card face', () => {
     const hasGuardScaling = getCard(cardId).effects.some(effect => effect.kind === 'damage' && effect.guardBonus);
     const hasMultiHitFrost = lines.some(line => /^Frost \d+$/.test(line)) && lines.some(line => /^Hit \d+$/.test(line));
     const extraDenseRows = detailedSummon ? 3 : hasConditionalMomentum ? 2 : hasGuardScaling || hasMultiHitFrost ? 1 : 0;
-    assert.ok(lines.length <= MAX_CARD_LINES + Math.max(extraDenseRows, Number(hasCondition)) + Number(hasRandomBackline) + Number(hasProtectionDuration) + Number(hasModifier) + Number(hasWait || hasRampageStrain) + Number(getCard(cardId).keywords.includes('penetrate')) + Number(cardId === 'hammerPursuit' || cardId === 'winterTithe' || cardId === 'runawayAnvil' || !!getCard(cardId).repeatAfterPlay) + Number(getCard(cardId).type === 'imbue') + Number(getCard(cardId).keywords.includes('fightUse')) + (cardId === 'finalMatch' ? 2 : 0) + Number(SHARP_BACK_STEP_DENSE.has(cardId)), `${cardId}: ${text}`);
+    assert.ok(lines.length <= MAX_CARD_LINES + Math.max(extraDenseRows, Number(hasCondition)) + Number(hasRandomBackline) + Number(hasProtectionDuration) + Number(hasModifier) + Number(hasWait || hasRampageStrain) + Number(getCard(cardId).keywords.includes('penetrate')) + Number(cardId === 'hammerPursuit' || cardId === 'winterTithe' || cardId === 'runawayAnvil' || !!getCard(cardId).repeatAfterPlay) + Number(getCard(cardId).type === 'imbue') + Number(getCard(cardId).keywords.includes('fightUse')) + (cardId === 'finalMatch' ? 2 : 0) + Number(APPROVED_FOURTH_RULE_CARDS.has(cardId)), `${cardId}: ${text}`);
     // Momentum's follow-up and each keyword render on their own fitted rows.
     const hasFollowUp = lines.some(line => line.startsWith('Momentum: '));
     const hasTimedStrain = getCard(cardId).effects.some(effect => effect.kind === 'strained' && effect.turns);

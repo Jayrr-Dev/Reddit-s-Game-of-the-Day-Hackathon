@@ -770,7 +770,7 @@ export const CARDS = {
   stormBrand: card('Land of Storms', 'magic', 3, 'legendary', [{ kind: 'shock', amount: 10, target: 'random', hits: 3 }], {
     ...LIGHTNING, waitTurns: 1, lastingTurns: 3,
   }),
-  thunderBulwark: card('Grow Dragonscales', 'defend', 2, 'legendary', [guard(10), { kind: 'brace', amount: 10 }], {
+  thunderBulwark: card('Grow Dragonscales', 'defend', 2, 'legendary', [guard(10), { kind: 'brace', amount: 10 }, buff('reinforce', 1)], {
     keywords: ['unique'],
   }),
   saintWard: card('Saint Ward', 'defend', 3, 'legendary', [

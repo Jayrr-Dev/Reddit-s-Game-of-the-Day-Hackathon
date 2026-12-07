@@ -534,17 +534,19 @@ void test('Eviscerate Angels immediately hits Backline or Aloft enemies randomly
   assert.equal(canPlayCard(ready, 0), false, 'cannot be played with no eligible Backline enemy');
 });
 
-void test('Grow Dragonscales retains its slot and grants Brace 10 and Guard 10', () => {
+void test('Grow Dragonscales retains its slot and grants Brace 10, Guard 10 and Reinforce 1', () => {
   const id = 'thunderBulwark';
   const card = getCard(id);
   assert.equal(card.name, 'Grow Dragonscales');
   assert.equal(card.rarity, 'legendary');
   assert.ok(describeCard(id).includes('Brace 10'));
   assert.ok(describeCard(id).includes('Guard 10'));
+  assert.ok(describeCard(id).includes('Reinforce 1'));
   const ready = loadHand([id]);
   const after = playCard(ready, 0, 0);
   assert.equal(after.player.guard - ready.player.guard, 10);
   assert.equal(after.player.statuses.brace - ready.player.statuses.brace, 10);
+  assert.equal(after.player.statuses.reinforce - ready.player.statuses.reinforce, 1);
 });
 
 void test('Adamantine Cloak grants Guard 10 and Armor 7', () => {
