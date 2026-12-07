@@ -10,8 +10,10 @@ import { createRun, type RunState } from './run.ts';
 import { ALL_CARD_IDS, STORY_PREVIEW_DECKSET_CARD_IDS, getCard, isCardInPlay } from './cards.ts';
 import { EVENT_DECKSET_CARD_IDS } from './eventDeckset.ts';
 import { draftRefreshesLeft, ENDLESS_CLASS_TYPES, GENERAL_DRAFT_POOL, endlessDraftRefreshes, endlessDraftOffers, openingClassPacks, endlessDraftSize, isSavedEndlessDraft, pendingDraftPandora, pendingDraftPower, refreshEndlessDraft, type EndlessDraft } from './endlessDraft.ts';
-import { applyBorrowedPower, isRunAction, runReducer } from './run.ts';
+import { applyBorrowedPower, claimDailyPandoraPower, isRunAction, runReducer } from './run.ts';
 import { endlessDraftMove } from './endlessPayout.ts';
+import { dailyPandoraArtifact, storyPandoraArtifact } from './pandoraArtifacts.ts';
+import { PANDORA_RUN_EFFECTS } from './pandora.ts';
 import { starterNames } from './starters.ts';
 import { GENERALIZED_DECKSET_IDS, decksetOwnerOf } from './decksetCatalog.ts';
 
@@ -409,6 +411,8 @@ void test('Daily Run Pandora rolls a replayable reward only once and continues t
   assert.equal(endlessWaveNumber(next), 6);
   assert.equal(next.phase.kind, 'combat');
   assert.deepEqual(next.phase.combat.borrowedPowers?.at(-1), reward);
+  assert.deepEqual(next.dailyPandoraPower, reward, 'wave respite grants the same recorded reward');
+  assert.equal(claimDailyPandoraPower(next, reward), next, 'the same box cannot apply its power twice');
   assert.ok(next.area?.pandoraOpened);
   assert.ok(next.area);
   const later = { ...next, area: { ...next.area, wave: 4, respite: {} } };
@@ -445,6 +449,9 @@ void test('draft Pandora appears at eight cards and uses the same box from wave 
   assert.equal(endlessWaveNumber(prepared), 1);
   assert.equal(prepared.phase.kind, 'combat');
   assert.deepEqual(prepared.phase.combat.borrowedPowers, [reward]);
+  assert.deepEqual(prepared.dailyPandoraPower, reward);
+  assert.deepEqual(dailyPandoraArtifact(prepared.dailyPandoraPower), dailyPandoraArtifact(draftPandoraReward(day, opened)));
+  assert.deepEqual(withDraftBorrowedPowers(run, day, JSON.parse(JSON.stringify(opened))), prepared);
   assert.equal(prepared.area?.pandoraOpened, true);
 });
 
@@ -587,4 +594,16 @@ void test('a 20-card draft gets ten refreshes and a 10-card draft keeps five', (
   assert.equal(draft.refreshesUsed, 10);
   assert.ok(isSavedEndlessDraft(JSON.parse(JSON.stringify(draft))));
   assert.equal(refreshEndlessDraft('2026-12-06', draft), draft);
+});
+
+void test('Pandora artifacts preserve the source benefit, but never disguise a pure curse', () => {
+  const seed = 13;
+  const power = { rarity: 'rare', benefit: { kind: 'stat', stat: 'startingEnergy', amount: 2 }, seed } as const;
+  assert.deepEqual(dailyPandoraArtifact(power), { name: 'Dawn Spark', icon: 'lightning', rarity: 'rare', effect: '+2 Energy per turn' });
+  assert.equal(dailyPandoraArtifact({ rarity: 'rare', benefit: { kind: 'curse' }, price: { kind: 'blood', percent: 20 }, seed }), undefined);
+  const story = PANDORA_RUN_EFFECTS.map(storyPandoraArtifact).filter(artifact => artifact !== undefined);
+  assert.equal(story.length, 6);
+  assert.equal(new Set(story.map(artifact => artifact.icon)).size, story.length);
+  assert.equal(storyPandoraArtifact('brittle-blood'), undefined);
+  assert.match(storyPandoraArtifact('reckless-opening')?.effect ?? '', /Draw 1 fewer card/);
 });

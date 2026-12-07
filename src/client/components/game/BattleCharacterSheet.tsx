@@ -4,6 +4,7 @@
 // sheet looks and works the same everywhere.
 import { useContext, type ComponentProps } from 'react';
 import type { RunArtifactId } from '../../../shared/game/hellArtifacts';
+import type { PandoraArtifact } from '../../../shared/game/pandoraArtifacts';
 import { RunArtifacts } from './RunArtifacts';
 import type { CurioArtifactView } from '../../../shared/game/storyCurioArtifacts';
 import type { CardId } from '../../../shared/game/cards';
@@ -32,6 +33,7 @@ type Props = Omit<ComponentProps<typeof RunCharacterSheet>, 'profile' | 'deck' |
   /** Named event artifacts and Curio relics carried this run. */
   curioArtifacts?: readonly CurioArtifactView[] | undefined;
   standaloneArtifacts?: boolean;
+  pandoraArtifact?: PandoraArtifact | undefined;
   /** Story runs only: the run's active curses for the Profile tab. */
   curses?: readonly RunCurseView[] | undefined;
   /** Story runs only: Tomes of Regret left for an in-run respec. */
@@ -52,7 +54,7 @@ const runRespecProps = (owned: number, onAction: (action: RunAction) => void) =>
 };
 
 /** Run character sheet plus the Profile and Inventory tabs. */
-export const BattleCharacterSheet = ({ deck, usesSpent, artifacts, curioArtifacts, standaloneArtifacts = false, training = false, runStats, runQuests, runTomes, curses, ...sheet }: Props) => {
+export const BattleCharacterSheet = ({ deck, usesSpent, artifacts, curioArtifacts, pandoraArtifact, standaloneArtifacts = false, training = false, runStats, runQuests, runTomes, curses, ...sheet }: Props) => {
   const username = useContext(PlayerName);
   const { items, discard, layout, setLayout, carryCards, wins, gold, lifetimeStats, activeQuestlines } = useSavedBag();
   const { character, onAction } = sheet;
@@ -73,7 +75,7 @@ export const BattleCharacterSheet = ({ deck, usesSpent, artifacts, curioArtifact
           <ProfileStrip username={username} wins={wins} gold={gold} />
           <ProfileStats level={character.level} vitals={sheet.vitals} cards={deck.length} run={runStats} totals={lifetimeStats} practice={training} curses={training ? undefined : curses} />
           {!training && <ProfileQuestlines quests={activeQuestlines} items={items} runQuests={runQuests} />}
-          <RunArtifacts artifacts={artifacts} curio={curioArtifacts} standalone={standaloneArtifacts} />
+          <RunArtifacts artifacts={artifacts} curio={curioArtifacts} pandoraArtifact={pandoraArtifact} standalone={standaloneArtifacts} />
         </>
       }
       deck={

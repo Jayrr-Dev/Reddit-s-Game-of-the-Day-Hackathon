@@ -216,6 +216,8 @@ export type RunState = {
   mapHistory?: Readonly<Record<number, number>>;
   areaTrails?: Readonly<Record<string, AreaTrail>>;
   borrowedHp?: number;
+  /** The artifact earned from the one Daily box, reconstructed by the run log. */
+  dailyPandoraPower?: BorrowedPower;
   artifacts?: readonly RunArtifactId[];
   hellGiftKey?: string;
   conquestVersion?: ConquestVersion;
@@ -1317,13 +1319,20 @@ export function applyBorrowedPower(state: RunState, power: BorrowedPower): RunSt
       borrowedPowers: [...(combat.borrowedPowers ?? []), power] } } };
 }
 
+/** Apply the one Daily box and record its ownership without applying the power twice. */
+export function claimDailyPandoraPower(state: RunState, power: BorrowedPower): RunState {
+  if (state.dailyPandoraPower) return state;
+  const next = applyBorrowedPower(state, power);
+  return next === state ? state : { ...next, dailyPandoraPower: power };
+}
+
 /** Resolves one choice at a five-wave checkpoint. */
 function resolveRespite(state: RunState, area: AreaProgress, phase: Extract<RunPhase, { kind: 'combat' }>, action: RunAction): RunState {
   const endless = area.battles[area.battle]?.finish === 'endless-boss';
   const pandora = area.respite?.pandora;
   if (endless && pandora) {
     if (action.type !== 'acceptDailyPandora') return state;
-    const next = applyBorrowedPower(state, pandora);
+    const next = claimDailyPandoraPower(state, pandora);
     return next.phase.kind === 'combat' ? continueOnslaught(next, area, next.phase) : state;
   }
   const offers = area.respite?.offers;

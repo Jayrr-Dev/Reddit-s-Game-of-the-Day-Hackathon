@@ -13,12 +13,15 @@ import { DraftedCardRow } from './DraftedCardRow';
 import { ClassPresentation } from './ClassFrame';
 import { decksetOwnerOf } from '../../../shared/game/decksetCatalog';
 import { decksetShortName } from '../../../shared/game/sandboxDecks';
+import { PandoraArtifactButton } from './PandoraArtifact';
+import type { PandoraArtifact } from '../../../shared/game/pandoraArtifacts';
 import './endlessDraft.css';
 import './classPicker.css';
 
 type DraftProps = {
   day: string;
   draft: EndlessDraft;
+  pandoraArtifact?: PandoraArtifact | undefined;
   /** The class pick also carries the chosen draft length. */
   onPick: (index: number, size?: DraftSize) => void;
   onBegin: () => void;
@@ -81,7 +84,7 @@ function useEpicOfferReveal(cardIds: readonly CardId[]) {
 }
 
 /** Preview a choice, then lock it in. Return here after leaving to continue the draft. */
-export function EndlessDraftView({ day, draft, onPick, onBegin, loading, loadError, onRefresh, onPreviewClass }: DraftProps) {
+export function EndlessDraftView({ day, draft, onPick, onBegin, loading, loadError, onRefresh, onPreviewClass, pandoraArtifact }: DraftProps) {
   const [selected, setSelected] = useState<number | null>(null);
   const [sizeTab, setSizeTab] = useState<DraftSizeTab>('20');
   const [inspect, setInspect] = useState<DraftOffer | null>(null);
@@ -104,6 +107,7 @@ export function EndlessDraftView({ day, draft, onPick, onBegin, loading, loadErr
       <h1 id="draft-title">{complete ? 'Deck ready' : count === 0 ? 'Choose your class' : 'Draft your deck'}</h1>
       {complete && <p className="mt-2 text-sm text-ink-muted" aria-live="polite">Your draft is complete.</p>}
       {count === 0 && <TabBar ids={DRAFT_SIZE_TABS} labels={DRAFT_SIZE_LABELS} tab={sizeTab} onTab={setSizeTab} className="mx-auto mt-2 w-full max-w-56" />}
+      {pandoraArtifact && <PandoraArtifactButton artifact={pandoraArtifact} />}
     </header>
     {count > 0 && <p className="draft-progress font-display text-base font-bold text-accent" aria-live="polite">
       {draft.starter ? draft.starter + ' · ' : ''}{count} / {size} cards

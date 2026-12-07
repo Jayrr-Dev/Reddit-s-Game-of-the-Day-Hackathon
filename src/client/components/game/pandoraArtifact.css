@@ -1,0 +1,12 @@
+.pandora-draft-artifact {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  padding: .125rem .25rem;
+  color: var(--color-accent, #f2cea1);
+  font-size: .825rem;
+  line-height: 1.1;
+  cursor: pointer;
+}
+.pandora-draft-artifact:hover { text-decoration: underline; }
+.pandora-draft-artifact:focus-visible { outline: 2px solid currentColor; outline-offset: .13rem; }

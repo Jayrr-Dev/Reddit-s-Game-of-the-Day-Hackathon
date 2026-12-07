@@ -9,19 +9,21 @@ import { hellCurseRule } from '../../../shared/game/hellArtifactRelics';
 import type { CurioArtifactView } from '../../../shared/game/storyCurioArtifacts';
 import { CurioArtifactArt } from './CurioArtifactArt';
 import { CurioArtifactEffects } from './CurioArtifactCard';
+import { PandoraArtifactButton } from './PandoraArtifact';
+import type { PandoraArtifact } from '../../../shared/game/pandoraArtifacts';
 import './atlasArtifacts.css';
 
 /** Show the real run-owned gifts, including a selected gift before the first area commits it. */
-export function AtlasArtifacts({ artifacts, curio, standalone = false, legendaryTollOf }: { artifacts?: readonly RunArtifactId[] | undefined; curio?: readonly CurioArtifactView[] | undefined; standalone?: boolean; legendaryTollOf?: LegendaryTollOf | undefined }) {
+export function AtlasArtifacts({ artifacts, curio, pandoraArtifact, standalone = false, legendaryTollOf }: { artifacts?: readonly RunArtifactId[] | undefined; curio?: readonly CurioArtifactView[] | undefined; pandoraArtifact?: PandoraArtifact | undefined; standalone?: boolean; legendaryTollOf?: LegendaryTollOf | undefined }) {
   const [inspected, setInspected] = useState<RunArtifactId>();
   const [inspectedCurio, setInspectedCurio] = useState<CurioArtifactView>();
   const artifact = inspected ? getRunArtifact(inspected, standalone) : undefined;
   const preview = artifact ? previewFor(artifact, standalone) : undefined;
   const curse = standalone && artifact && hellCurseRule(artifact.id);
   const close = () => setInspected(undefined);
-  if (!artifacts?.length && !curio?.length) return null;
+  if (!artifacts?.length && !curio?.length && !pandoraArtifact) return null;
   return <aside className="atlas-artifacts" aria-label="Run-only artifacts">
-    <ul>{(artifacts ?? []).map(id => {
+    <ul>{pandoraArtifact && <li><PandoraArtifactButton artifact={pandoraArtifact} compact /><span className="atlas-artifact-tooltip" aria-hidden="true">{pandoraArtifact.name}</span></li>}{(artifacts ?? []).map(id => {
       const item = getRunArtifact(id, standalone);
       const name = standalone && hellCurseRule(id) ? item.name : hellGiftArt(id)[0];
       return <li key={id}><button type="button" onClick={() => setInspected(id)} aria-haspopup="dialog" aria-label={'Inspect ' + name}>

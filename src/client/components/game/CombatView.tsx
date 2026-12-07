@@ -177,6 +177,8 @@ const ENEMY_BLOCK_GAIN = .55;
 export type CombatViewProps = {
   artifacts?: readonly import('../../../shared/game/hellArtifacts').RunArtifactId[] | undefined;
   /** Named event artifacts and Curio relics carried this run. */
+  pandoraArtifact?: import('../../../shared/game/pandoraArtifacts').PandoraArtifact | undefined;
+  dailyPandoraArtifactSeed?: number | undefined;
   curioArtifacts?: readonly import('../../../shared/game/storyCurioArtifacts').CurioArtifactView[] | undefined;
   /** Story runs only: active curses for the character sheet's Profile tab. */
   curses?: readonly import('../../../shared/game/runCurses').RunCurseView[] | undefined;
@@ -419,6 +421,8 @@ const PlayerBar = ({
 export const CombatView = ({
   artifacts,
   curioArtifacts,
+  pandoraArtifact,
+  dailyPandoraArtifactSeed,
   curses,
   standaloneArtifacts = false,
   combat: realCombat,
@@ -1376,6 +1380,8 @@ export const CombatView = ({
   const visibleDeck = combat.copies ? deck.filter((_, index) => !combat.copies?.destroyed.includes(index)) : deckWithout(deck, combat.exhausted);
   const landOfStorms = combat.lastingPlays?.find(active => active.cardId === 'stormBrand');
 
+  const visibleBorrowedPowers = (combat.borrowedPowers ?? []).filter(power => power.seed !== dailyPandoraArtifactSeed);
+
   return (
     <div
       ref={viewRef}
@@ -1409,11 +1415,11 @@ export const CombatView = ({
         />
         <StatusRow combatant={combat.player} timedBuffs={combat.timedBuffs}
           whiteoutPulse={whiteout ? `${whiteout.expiresOnTurn}:${combat.turn}` : undefined}
-          runBuff={combat.borrowedPowers?.length ? <BorrowedPowerBuff powers={combat.borrowedPowers} /> : undefined} />
+          runBuff={visibleBorrowedPowers.length ? <BorrowedPowerBuff powers={visibleBorrowedPowers} /> : undefined} />
         {/* BATTLEFIELD (fills the space between the plate and the band) */}
         <div className="relative flex min-h-0 flex-1 flex-col">
           <div ref={knockbackLens} className="player-knockback-lens" aria-hidden="true" />
-          <AtlasArtifacts artifacts={artifacts} curio={curioArtifacts} standalone={standaloneArtifacts} legendaryTollOf={combatLegendaryToll(combat)} />
+          <AtlasArtifacts artifacts={artifacts} curio={curioArtifacts} pandoraArtifact={pandoraArtifact} standalone={standaloneArtifacts} legendaryTollOf={combatLegendaryToll(combat)} />
           <ScrambleNotice combat={combat} />
           <BattlefieldView
             spellAtmosphere={spellAtmosphere}
@@ -1608,7 +1614,7 @@ export const CombatView = ({
           : tutorialCue)} />
       )}
       {showCharacter && (
-        <BattleCharacterSheet runQuests={runQuests} runTomes={runTomes} training={!!onRespec} deck={visibleDeck} usesSpent={combat.usesSpent} runStats={runStats ? { ...runStats, heroesSlain: runStats.heroesSlain + combat.slain, turns: runStats.turns + combat.turn } : undefined} artifacts={artifacts} curioArtifacts={curioArtifacts} curses={curses} standaloneArtifacts={standaloneArtifacts} levelGuide={levelGuide} vitals={{ hp: combat.player.hp, maxHp: combat.player.maxHp, guard: combat.player.guard, energy: combat.energy, maxEnergy: combatantBonuses(combat.player).maxEnergy }} onRespec={onRespec} character={character} onAction={onAction} onClose={() => { setShowCharacter(false); onCharacterClosed?.(); }} />
+        <BattleCharacterSheet runQuests={runQuests} runTomes={runTomes} training={!!onRespec} deck={visibleDeck} usesSpent={combat.usesSpent} runStats={runStats ? { ...runStats, heroesSlain: runStats.heroesSlain + combat.slain, turns: runStats.turns + combat.turn } : undefined} artifacts={artifacts} curioArtifacts={curioArtifacts} pandoraArtifact={pandoraArtifact} curses={curses} standaloneArtifacts={standaloneArtifacts} levelGuide={levelGuide} vitals={{ hp: combat.player.hp, maxHp: combat.player.maxHp, guard: combat.player.guard, energy: combat.energy, maxEnergy: combatantBonuses(combat.player).maxEnergy }} onRespec={onRespec} character={character} onAction={onAction} onClose={() => { setShowCharacter(false); onCharacterClosed?.(); }} />
       )}
       {testCardsOpen && testCardAction && <TestCardDialog
         handCount={realCombat.hand.length} handLimit={handCapacity(realCombat.player)}
