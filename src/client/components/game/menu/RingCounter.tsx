@@ -111,10 +111,14 @@ export function RingCounter({ onSale, onReroll, onBuyingChange, onEntryQuest, on
         setQuest(newQuest);
         if (result.reward) questAfterReward.current = newQuest;
         else onQuestOffered(newQuest);
-      } else if (result.status === 'bought' && !result.reward) onSale(offer);
+      } else if (result.status === 'bought' && !result.reward && offer?.slot !== 'box') onSale(offer);
       if (result.status === 'bought' && offer && offer.slot !== 'box' && !result.reward) playAcquisitionSound(offer.rarity);
       if (result.reward) { revealing = true; setReward(result.reward); }
-      setNote(result.status === 'bought' ? (offer?.slot === 'card' ? 'Added to Album.' : offer?.slot === 'box' ? 'Added to Inventory. Open it from Profile.' : offer?.slot === 'world' ? 'Added to Inventory.' : 'Bought. Equip it in Profile.') :
+      // A bought Pandora's Box opens right here; the reveal's close greets the sale.
+      const openedHere = result.status === 'bought' && offer?.slot === 'box' && !result.reward && await openBoughtBox();
+      if (openedHere) revealing = true;
+      else if (result.status === 'bought' && offer?.slot === 'box') onSale(offer);
+      setNote(result.status === 'bought' ? (offer?.slot === 'card' ? 'Added to Album.' : offer?.slot === 'box' ? (openedHere ? '' : 'Added to Inventory. Open it from Profile.') : offer?.slot === 'world' ? 'Added to Inventory.' : 'Bought. Equip it in Profile.') :
         result.status === 'owned' ? 'This offer is no longer available.' :
         result.status === 'short' ? 'Not enough Gold.' :
         result.status === 'stale' ? (expectedFree ? 'Free opening no longer available. No Gold was charged.' : 'Stock changed. Check the new offers.') :
@@ -126,6 +130,20 @@ export function RingCounter({ onSale, onReroll, onBuyingChange, onEntryQuest, on
       busyRef.current = false;
       if (!revealing) onBuyingChange(false);
       setBusy(undefined);
+    }
+  }
+
+  /** OPEN BOUGHT BOX: opens the box just bought; on failure it stays in the Inventory. */
+  async function openBoughtBox() {
+    try {
+      const opened = await apiClient.openPandoraBox();
+      setApples(opened.items);
+      setReward(opened.reward);
+      // A Gold outcome changes the wallet; reload the counter so its balance matches.
+      setRetry(value => value + 1);
+      return true;
+    } catch {
+      return false;
     }
   }
 
@@ -278,7 +296,7 @@ export function RingCounter({ onSale, onReroll, onBuyingChange, onEntryQuest, on
                     <FantasyOrnament />
                     <strong>{offer.name}</strong>
                     <p>{PANDORA_BOX_FLAVOR}</p>
-                    <span>{free ? 'Your daily box costs no Gold. It goes to your Inventory; open it from Profile when you dare.' : 'It goes to your Inventory. Open it from Profile. Anything can happen.'}</span>
+                    <span>{free ? 'Your daily box costs no Gold. It opens the moment you claim it.' : 'It opens the moment you buy it. Anything can happen.'}</span>
                   </> : offer.slot === 'world' ? <>
                     <FantasyOrnament /><strong>{offer.name}</strong><small>Rare world item</small><p className="whitespace-pre-line">{getItem(offer.id).description}</p>
                   </> : <JewelryInfo id={offer.id} name={offer.name} slot={offer.slot} givenRarity={offer.rarity} flavor={offer.flavor} effect={offer.effect} />}
