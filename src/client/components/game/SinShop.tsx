@@ -88,7 +88,7 @@ export function SinShop({ merchant, title, art, offers, gold, smith, smithName, 
         idlePromptShown.current = true;
         const line = BLACKSMITH_IDLE_LINES[Math.floor(Math.random() * BLACKSMITH_IDLE_LINES.length)]!;
         setImpatientLine(line);
-        fadeTimer = window.setTimeout(() => setImpatientLine(undefined), typedSpeechDuration(line, speechStepMs) + 3500);
+        fadeTimer = window.setTimeout(() => setImpatientLine(undefined), typedSpeechDuration(line, speechStepMs) + BLACKSMITH_DIALOGUE_TIMING.read);
       }, BLACKSMITH_DIALOGUE_TIMING.quiet);
     };
     reset();

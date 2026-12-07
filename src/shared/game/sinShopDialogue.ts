@@ -48,7 +48,8 @@ export const BLACKSMITH_IDLE_LINES = [
   "The forge won’t bank itself. Speak up when you’ve made your mind.",
 ] as const;
 
-export const BLACKSMITH_DIALOGUE_TIMING = { entry: 1450, step: 34, read: 2600, quiet: 60000 } as const;
+// read = how long a finished line lingers before it fades (Sam, 2026-12-07: raised from 2.6 s).
+export const BLACKSMITH_DIALOGUE_TIMING = { entry: 1450, step: 34, read: 6500, quiet: 60000 } as const;
 
 // --- SIN SERVICE DIALOGUE ---
 /** What each Sin says once a paid service is done (Sam, 2026-12-07). */
