@@ -431,26 +431,26 @@
 /* Only move the painted layer; the frame, glyph and rules stay put. */
 @media (prefers-reduced-motion: no-preference) {
   [data-legendary-art-motion='pulse'][data-legendary-art-visible]::before {
-    animation: legendary-art-pulse 5.2s ease-in-out infinite alternate;
+    animation: legendary-art-pulse 2.5s cubic-bezier(.4, 0, .35, 1) infinite alternate;
   }
   [data-legendary-art-motion='drift'][data-legendary-art-visible]::before {
-    animation: legendary-art-drift 6.4s ease-in-out infinite alternate;
+    animation: legendary-art-drift 2.8s cubic-bezier(.4, 0, .35, 1) infinite alternate;
   }
   [data-legendary-art-motion='lift'][data-legendary-art-visible]::before {
-    animation: legendary-art-lift 7.2s ease-in-out infinite alternate;
+    animation: legendary-art-lift 2.4s cubic-bezier(.4, 0, .35, 1) infinite alternate;
   }
 }
 @keyframes legendary-art-pulse {
   from { transform: scale(1); }
-  to { transform: scale(1.055); }
+  to { transform: scale(1.095); }
 }
 @keyframes legendary-art-drift {
-  from { transform: scale(1.02) translateX(-0.35%); }
-  to { transform: scale(1.055) translateX(1.2%); }
+  from { transform: scale(1.025) translateX(-0.7%); }
+  to { transform: scale(1.095) translateX(1.9%); }
 }
 @keyframes legendary-art-lift {
-  from { transform: scale(1.02) translateY(0.35%); }
-  to { transform: scale(1.05) translateY(-1%); }
+  from { transform: scale(1.025) translateY(0.5%); }
+  to { transform: scale(1.115) translateY(-2%); }
 }
 
 /* The legendary sun expands inside the art window, not over the rules. */
