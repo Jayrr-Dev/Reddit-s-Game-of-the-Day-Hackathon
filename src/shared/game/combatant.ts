@@ -19,6 +19,7 @@ import {
   RAMPAGE_MOMENTUM_MULTIPLIER,
   SHARPSHOOTER_DAMAGE_FACTOR,
   PHYSICAL_TYPES,
+  PARRY_COST,
   BLEED_BITE_FACTOR,
   LEGACY_BLEED_BITE_FACTOR,
   TIERED_CUT_BY_TIER,
@@ -87,6 +88,7 @@ export const NO_STATUSES: Statuses = {
   empower: 0,
   reflex: 0,
   invincible: 0,
+  parry: 0,
   reflect: 0,
   thorns: 0,
   retaliate: 0,
@@ -584,6 +586,25 @@ export const spendInvincible = <T extends Combatant>(target: T): T => ({
   statuses: { ...target.statuses, invincible: Math.max(0, target.statuses.invincible - 1) },
 });
 
+// --- PARRY ---
+/** Parry turns aside a physical hit: anything but Penetrate, Magic or Curses. */
+export const canParry = (target: Combatant, amount: number, type: CardType, bypass: boolean | 'penetrate'): boolean =>
+  bypass !== 'penetrate' && amount > 0 && target.hp > 0 && target.statuses.parry > 0 && PHYSICAL_TYPES.has(type);
+
+/**
+ * Spend one Parry stack to block a physical hit, and count it for the pop.
+ * Each parry has a cost for the parrier (Sam): the villain gains Fatigue 1
+ * (draw 1 fewer next turn); a hero, who draws no cards, gains Pin 1 instead.
+ */
+export const spendParry = <T extends Combatant>(target: T): T => {
+  const parried: T = {
+    ...target,
+    parryBlocks: (target.parryBlocks ?? 0) + 1,
+    statuses: { ...target.statuses, parry: target.statuses.parry - 1 },
+  };
+  return 'heroId' in target ? addStatus(parried, 'pin', PARRY_COST) : applyDrawFatigue(parried, PARRY_COST);
+};
+
 /**
  * Takes a hit of a type (a card's, or a hero attack's).
  * A Piercing hit skips the
@@ -601,6 +622,8 @@ export const takeHit = <T extends Combatant>(
   // Invincible blocks Piercing, but Penetrate goes through without spending a stack.
   if (bypass !== 'penetrate' && amount > 0 && target.statuses.invincible > 0)
     return spendInvincible(target);
+  // PARRY: a physical hit is blocked outright, before Protection, Armor and Guard.
+  if (canParry(target, amount, type, bypass)) return spendParry(target);
   const armor = armorOf(target);
   const legacy = target.legacyArmorBreak || source?.legacyArmorBreak;
   const wearsArmor = !source?.legacyPerHitBleed && !target.legacyPerHitBleed && amount > 0 && target.hp > 0 && armor > 0;

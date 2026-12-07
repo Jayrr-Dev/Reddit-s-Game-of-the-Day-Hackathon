@@ -25,7 +25,7 @@ export function demonArrowTarget(before: CombatState, impact: CombatState): numb
   return impact.heroes.find(unit => {
     const old = before.heroes.find(previous => previous.uid === unit.uid);
     return old && (unit.damageTaken !== old.damageTaken || unit.guard < old.guard ||
-      unit.missedShots !== old.missedShots || unit.dodgedHits !== old.dodgedHits || unit.armorSoaked !== old.armorSoaked);
+      unit.missedShots !== old.missedShots || unit.dodgedHits !== old.dodgedHits || unit.parryBlocks !== old.parryBlocks || unit.armorSoaked !== old.armorSoaked);
   })?.uid;
 }
 

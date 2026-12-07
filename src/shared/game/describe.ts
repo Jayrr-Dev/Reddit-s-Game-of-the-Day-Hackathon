@@ -316,6 +316,20 @@ export function describeFatigueRule(line: string): StatusInfo | undefined {
   return { label: 'Fatigue', description: fatigueDescription(amount) };
 }
 
+// --- PARRY ---
+/** Parry copy for an amount (Sam's wording); the glossary passes the placeholder N. */
+function parryDescription(amount: string): string {
+  const attacks = amount === '1' ? 'Physical Attack' : 'Physical Attacks';
+  return 'Block **' + amount + '** ' + attacks + ' (Melee or Range).\nAdd **1** **Fatigue** per attack blocked. An enemy gains **1** **Pin** instead.';
+}
+
+/** Use the Parry amount printed on the card ("Parry 2") rather than N. */
+export function describeParryRule(line: string): StatusInfo | undefined {
+  const amount = /\bParry\b\D*?(\d+)\b/.exec(line)?.[1];
+  if (amount === undefined) return;
+  return { label: 'Parry', description: parryDescription(amount) };
+}
+
 /** Burn as a card applies it: the opening hit, the stacks, then the tick. */
 const burnCardDescription = (stacks: string): string => [
   'Deal **' + stacks + '** initial Burn damage',
@@ -456,6 +470,10 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
     description:
       'Blocks damage except Penetrate. Uses 1 stack per blocked attack or affliction pulse. Your Invincible loses 1 stack each turn.',
   },
+  parry: {
+    label: 'Parry',
+    description: parryDescription('N'),
+  },
   reflex: {
     label: 'Reflex',
     description: `From Light Feet: a Backstep gives +${Math.round(LIGHT_FEET_PER_RANK * 100)}% dodge per rank until your next turn. Does not stack with itself.`,
@@ -531,8 +549,12 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
  * statuses): every curse status's name, plus Disrupt, a curse effect
  * with no status of its own. Tooltips tag these "Curse" (Sam, 2026-12-05).
  */
-/** A drawback you put on yourself (Strained), not a Curse an enemy lays on you (Sam, 2026-12-06). */
-const SELF_DRAWBACK_STATUSES: ReadonlySet<StatusId> = new Set(['strained']);
+/**
+ * A drawback you put on yourself, not a Curse an enemy lays on you: Strained
+ * (Sam, 2026-12-06) and Fatigue, which reads as a plain keyword (Sam, 2026-12-07;
+ * Parry and Channel spells cost it). Fatigue ALL stays a Curse.
+ */
+const SELF_DRAWBACK_STATUSES: ReadonlySet<StatusId> = new Set(['strained', 'fatigue']);
 const CURSE_KEYWORDS: ReadonlySet<string> = new Set([
   ...(Object.keys(STATUS_IS_AFFLICTION) as StatusId[])
     .filter((id) => isCurseStatus(id) && !SELF_DRAWBACK_STATUSES.has(id)).map((id) => STATUS_INFO[id].label),
@@ -2050,6 +2072,8 @@ const describeHeroEffect = (
     }
     case 'cloak':
       return { kind: 'cloak', text: String(power), label: `${STATUS_INFO.cloak.label} ${power}\n${untargetableDescription(power)}` };
+    case 'parry':
+      return { kind: 'buff', showValue: true, text: String(power), label: `Parry ${power}\n${parryDescription(String(power))}` };
     case 'guard': {
       const amount = power;
       return {
@@ -2431,4 +2455,5 @@ export const COUNTED_RULE_DESCRIBERS: Readonly<Record<string, (line: string) => 
   Reload: describeReloadRule,
   Strained: describeStrainedRule,
   Fatigue: describeFatigueRule,
+  Parry: describeParryRule,
 };

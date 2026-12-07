@@ -334,7 +334,7 @@ export const popLabelStyle = (slot = 0, baseDelayMs = 0, stagger = true): CSSPro
 
 /** Render an outcome at HP and lift it a little without covering the number on the shield. */
 export const HealthOutcomeLabel = ({ word, style, slot = 0 }: {
-  word: 'Miss' | 'Graze' | 'Resisted';
+  word: 'Miss' | 'Graze' | 'Parry' | 'Resisted';
   style?: CSSProperties;
   slot?: number | undefined;
 }) => (

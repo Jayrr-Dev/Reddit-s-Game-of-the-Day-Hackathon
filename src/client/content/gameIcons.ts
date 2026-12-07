@@ -14,7 +14,7 @@ import { SKILL_ICONS } from './skillIcons';
 export type GameIcon = { path: string; author: string; source: string };
 
 // --- ICONS ---
-export const GAME_ICONS: Record<Exclude<GlyphName, 'eyeOff' | 'vomit' | 'accuracyEye' | 'fatigueOrb' | 'strainedOrb' | 'cleanseSpark' | 'longrangeArrow' | 'buffUp' | 'ruleX' | 'ruleThen' | 'backstepDown' | 'enchantRune' | 'iceCube' | 'weaken' | 'momentum' | 'disruptSeal' | 'reflect' | 'thorns' | 'cardReturn' | 'braceShield' | 'rippedCard' | 'hexBox' | 'regretTome' | 'taunt' | 'stun' | 'heavyWeight' | 'winterHolds'>, GameIcon> = {
+export const GAME_ICONS: Record<Exclude<GlyphName, 'eyeOff' | 'vomit' | 'accuracyEye' | 'fatigueOrb' | 'cardX' | 'strainedOrb' | 'cleanseSpark' | 'longrangeArrow' | 'buffUp' | 'ruleX' | 'ruleThen' | 'backstepDown' | 'enchantRune' | 'iceCube' | 'weaken' | 'momentum' | 'disruptSeal' | 'reflect' | 'thorns' | 'cardReturn' | 'braceShield' | 'rippedCard' | 'hexBox' | 'regretTome' | 'taunt' | 'stun' | 'heavyWeight' | 'winterHolds'>, GameIcon> = {
   dispelSeal: {
     author: 'Villain Run',
     source: '',

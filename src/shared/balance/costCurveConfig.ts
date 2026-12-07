@@ -135,6 +135,8 @@ export type CostCurveConfig = {
     berserker: number;
     reflex: number;
     invincible: number;
+    /** Parry: one blocked physical hit, less the Fatigue it costs. */
+    parry: number;
     /** A timed buff: hits it boosts before it lapses. */
     hitsThisTurn: number;
     hitsThisAction: number;
@@ -298,6 +300,7 @@ export const COST_CURVE_CONFIG: CostCurveConfig = {
     berserker: 15,
     reflex: 3.75,
     invincible: 5,
+    parry: 4,
     hitsThisTurn: 2,
     hitsThisAction: 1.5,
   },

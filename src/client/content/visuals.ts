@@ -62,6 +62,8 @@ export const STATUS_LOOK: Record<StatusId | 'guard', Look> = {
   instinct: { glyph: 'dodging', toneClass: 'text-guard' },
   reflex: { glyph: 'dodging', toneClass: 'text-accent' },
   invincible: { glyph: 'aegis', toneClass: 'text-accent' },
+  // Parry turns a physical blow aside: Guard blue, a sword.
+  parry: { glyph: 'sword', toneClass: 'text-guard' },
   reflect: { glyph: 'reflect', toneClass: 'text-magic' },
   thorns: { glyph: 'thorns', toneClass: 'text-hp' },
   retaliate: { glyph: 'reflect', toneClass: 'text-hp' },
@@ -76,7 +78,8 @@ export const STATUS_LOOK: Record<StatusId | 'guard', Look> = {
   rush: { glyph: 'heartbeat', toneClass: 'text-energy' },
   armor: { glyph: 'breastplate', toneClass: 'text-guard' },
   pin: { glyph: 'anchor', toneClass: 'text-vex' },
-  fatigue: { glyph: 'fatigueOrb', toneClass: 'text-energy' },
+  // Fatigue = draw fewer cards: a crossed-out card (Sam, 2026-12-07).
+  fatigue: { glyph: 'cardX', toneClass: 'text-energy' },
   strained: { glyph: 'strainedOrb', toneClass: 'text-energy' },
   fatigueAll: { glyph: 'fatigueOrb', toneClass: 'text-energy' },
   scramble: { glyph: 'swirl', toneClass: 'text-hex' },
@@ -367,6 +370,7 @@ export const POP_LOOK: Record<Exclude<PopKind, 'hit'>, Look> = {
   instinct: STATUS_LOOK.instinct,
   reflex: STATUS_LOOK.reflex,
   invincible: STATUS_LOOK.invincible,
+  parry: STATUS_LOOK.parry,
   reflect: STATUS_LOOK.reflect,
   thorns: STATUS_LOOK.thorns,
   retaliate: STATUS_LOOK.retaliate,

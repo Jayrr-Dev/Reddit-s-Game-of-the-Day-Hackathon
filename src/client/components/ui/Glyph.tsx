@@ -27,6 +27,7 @@ export type GlyphName =
   | 'eyeOff'
   | 'accuracyEye'
   | 'fatigueOrb'
+  | 'cardX'
   | 'strainedOrb'
   | 'cleanseSpark'
   | 'dispelSeal'
@@ -107,6 +108,20 @@ const FatigueOrb = ({ className }: Pick<GlyphProps, 'className'>) => {
     </radialGradient></defs>
     <circle cx="12" cy="12" r="10" fill={`url(#${id})`} stroke="#1c1009" strokeWidth="1.4" />
     <g stroke="#2a1209" strokeWidth="2.5" strokeLinecap="round"><path d="m8.5 8.5 7 7m0-7-7 7" /></g>
+  </svg>;
+};
+
+/** Fatigue (Sam, 2026-12-07): the old Fatigue orb redrawn as a card, "draw fewer cards". */
+const FatigueCard = ({ className }: Pick<GlyphProps, 'className'>) => {
+  const id = useId();
+  return <svg className={className} viewBox="0 0 24 24" aria-hidden="true" data-glyph="cardX">
+    <defs><radialGradient id={id} cx="40%" cy="32%">
+      <stop stopColor="#fff4a5" />
+      <stop offset=".52" stopColor="#ffbf39" />
+      <stop offset=".95" stopColor="#a95813" />
+    </radialGradient></defs>
+    <rect x="5" y="2" width="14" height="20" rx="2.4" fill={`url(#${id})`} stroke="#1c1009" strokeWidth="1.4" />
+    <g stroke="#2a1209" strokeWidth="2.5" strokeLinecap="round"><path d="m9 9 6 6m0-6-6 6" /></g>
   </svg>;
 };
 
@@ -255,7 +270,7 @@ export const Glyph = ({ name, className = 'size-4' }: GlyphProps) => name === 'w
     <circle cx="12" cy="12" r="9.1" fill="#efb645" stroke="#542813" strokeWidth="2" />
     <path d="M7.8 12h8.4" stroke="#542813" strokeWidth="3" strokeLinecap="round" />
   </svg>
-) : name === 'fatigueOrb' ? <FatigueOrb className={className} /> : name === 'accuracyEye' ? (
+) : name === 'fatigueOrb' ? <FatigueOrb className={className} /> : name === 'cardX' ? <FatigueCard className={className} /> : name === 'accuracyEye' ? (
   <svg viewBox="0 0 24 24" className={className} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinejoin="round">
     <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z" />
     <circle cx="12" cy="12" r="2.7" fill="currentColor" stroke="none" />

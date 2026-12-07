@@ -199,6 +199,8 @@ const priceBuff = (
       return config.prices.reflex;
     case 'invincible':
       return amount * config.prices.invincible;
+    case 'parry':
+      return amount * config.prices.parry;
     case 'reflect':
       // First-pass estimate: one average incoming attack per charge.
       return amount * (config.battle.incomingPerTurn / config.battle.heroesInReach) * REFLECT_DAMAGE_FACTOR;

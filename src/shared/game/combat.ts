@@ -4115,7 +4115,7 @@ export function heroSupportOutput(unit: HeroUnit, effect: HeroEffect) {
         ? scaleByMight(effect.amount, unit.might) : Math.round(unit.maxHp * effect.maxHpFraction));
     case 'heal':
       return heroOutput(unit, scaleByMight(effect.amount, unit.might));
-    case 'weaken': case 'malaise': case 'pin': case 'scramble': case 'fatigue': case 'wrath': case 'hone': case 'might': case 'cloak': case 'brace': case 'armor':
+    case 'weaken': case 'malaise': case 'pin': case 'scramble': case 'fatigue': case 'wrath': case 'hone': case 'might': case 'cloak': case 'brace': case 'armor': case 'parry':
       return heroOutput(unit, effect.amount);
     case 'protect':
       return heroOutput(unit, 1);
@@ -4302,6 +4302,8 @@ const applyHeroEffect = (
       };
     case 'cloak':
       return updateHeroes(state, [actor.uid], (unit) => addStatus(unit, 'cloak', power));
+    case 'parry':
+      return updateHeroes(state, [actor.uid], (unit) => addStatus(unit, 'parry', power));
     case 'angelParry':
       return updateHeroes(state, [actor.uid], unit => unit.yulaelParryUsed ? unit : { ...unit, yulaelParryUsed: true, yulaelParryTurns: YULAEL_PARRY_TURNS });
     case 'soar':

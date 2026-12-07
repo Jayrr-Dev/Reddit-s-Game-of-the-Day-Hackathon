@@ -157,6 +157,8 @@ const supportValue = (config: CostCurveConfig, def: HeroDef, effect: HeroEffect)
       return prices.cleanse * (effect.amount ?? 1) * helpedCount(config, effect.who);
     case 'cloak':
       return effect.amount * prices.cloakPerTurn;
+    case 'parry':
+      return Math.min(villainTurn, effect.amount * villainTurn / Math.max(1, unit.allyHitsPerMove));
     case 'dispel':
       return effect.amount * prices.dispelPerBuff;
     case 'disrupt':

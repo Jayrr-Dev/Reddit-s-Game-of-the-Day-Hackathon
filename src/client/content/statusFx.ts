@@ -179,6 +179,11 @@ export const STATUS_FX: Record<FxKind, FxSpec> = {
     ],
     hasGlow: true,
   },
+  /** Parry: a quick spark of steel on steel. */
+  parry: {
+    layers: [{ shape: 'spark', motion: 'burst', count: 5, size: 10 }],
+    hasGlow: false,
+  },
   reflect: {
     layers: [{ shape: 'seal', motion: 'flash', count: 1, size: 72 }],
     hasGlow: true,

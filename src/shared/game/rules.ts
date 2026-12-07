@@ -267,6 +267,7 @@ export const STATUS_IS_AFFLICTION: Record<StatusId, boolean> = {
   empower: false,
   reflex: false,
   invincible: false,
+  parry: false,
   reflect: false,
   thorns: false,
   retaliate: false,
@@ -301,6 +302,9 @@ export const REFLECT_DAMAGE_FACTOR = 0.5;
 
 /** Energy paid for each remaining turn when rushing a queued spell. */
 export const WAIT_SKIP_ENERGY_PER_TURN = 1;
+
+/** What each parried hit costs the parrier: Fatigue on the villain, Pin on a hero. */
+export const PARRY_COST = 1;
 
 /** Hit types Armor blunts: physical blows, not Magic or Curses. */
 export const PHYSICAL_TYPES: ReadonlySet<CardType> = new Set([

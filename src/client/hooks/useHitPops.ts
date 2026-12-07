@@ -81,6 +81,8 @@ export type Hit = {
   kind: PopKind;
   amount: number;
   blocked: number;
+  /** A "dodge" pop that was really a Parry block: it reads "Parry", not "Miss". */
+  isParry?: true;
   /** For a hit on a hero: the type of the card that dealt it (its colour). */
   source?: CardType | undefined;
   /** For a Magic hit on a hero: the spell's element (its burst's look). */
@@ -153,6 +155,7 @@ type HeroLook = {
   criticalHitsTaken: number;
   grazesTaken?: number;
   dodgedHits?: number;
+  parryBlocks?: number;
   missedShots: number;
   armorSoaked: number;
   wrath: number;
@@ -252,17 +255,21 @@ const missesBetween = (
     () => ({ kind: 'miss' as const, amount: 0, blocked: 0 })
   );
 
-/** Hits and afflictions dodged between two looks (Instinct), one "Miss" pop each. */
+/**
+ * Hits dodged (Instinct) or parried (Parry) between two looks: one "Miss"
+ * pop per dodge, one "Parry" pop per parried blow.
+ */
 const dodgesBetween = (
-  before: Pick<Combatant, 'dodgedHits'>,
-  after: Pick<Combatant, 'dodgedHits'>
-): Hit[] =>
-  Array.from(
-    {
-      length: Math.max(0, (after.dodgedHits ?? 0) - (before.dodgedHits ?? 0)),
-    },
-    () => ({ kind: 'dodge' as const, amount: 0, blocked: 0 })
-  );
+  before: Pick<Combatant, 'dodgedHits' | 'parryBlocks'>,
+  after: Pick<Combatant, 'dodgedHits' | 'parryBlocks'>
+): Hit[] => {
+  const dodged = Math.max(0, (after.dodgedHits ?? 0) - (before.dodgedHits ?? 0));
+  const parried = Math.max(0, (after.parryBlocks ?? 0) - (before.parryBlocks ?? 0));
+  return [
+    ...Array.from({ length: dodged }, () => ({ kind: 'dodge' as const, amount: 0, blocked: 0 })),
+    ...Array.from({ length: parried }, () => ({ kind: 'dodge' as const, amount: 0, blocked: 0, isParry: true as const })),
+  ];
+};
 
 /**
  * Splits a hit of several blows into one hit per blow. The engine lands
@@ -443,8 +450,9 @@ export const healthPointOf = (uid: number): Point | null => {
 };
 
 /** Text that belongs at the target's HP, rather than on the point of impact. */
-export const healthOutcomeOf = (hit: Pick<Hit, 'kind' | 'grazes' | 'isQuiet'>) => {
+export const healthOutcomeOf = (hit: Pick<Hit, 'kind' | 'grazes' | 'isQuiet' | 'isParry'>) => {
   if (hit.isQuiet) return undefined;
+  if (hit.isParry) return 'Parry';
   if (hit.kind === 'miss' || hit.kind === 'dodge') return 'Miss';
   if ((hit.grazes ?? 0) > 0) return 'Graze';
   return undefined;
@@ -482,6 +490,7 @@ const lookAt = (
         criticalHitsTaken: unit.criticalHitsTaken ?? 0,
         grazesTaken: unit.grazesTaken ?? 0,
         dodgedHits: unit.dodgedHits ?? 0,
+        parryBlocks: unit.parryBlocks ?? 0,
         missedShots: unit.missedShots ?? 0,
         armorSoaked: unit.armorSoaked ?? 0,
         wrath: unit.statuses.wrath,
@@ -535,6 +544,7 @@ const heroPopsSince = (
           criticalHitsTaken: unit.criticalHitsTaken ?? 0,
         grazesTaken: unit.grazesTaken ?? 0,
         dodgedHits: unit.dodgedHits ?? 0,
+        parryBlocks: unit.parryBlocks ?? 0,
           missedShots: unit.missedShots ?? 0,
           armorSoaked: unit.armorSoaked ?? 0,
           wrath: unit.statuses.wrath,

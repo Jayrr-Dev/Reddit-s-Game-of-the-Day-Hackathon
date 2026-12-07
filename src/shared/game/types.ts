@@ -66,7 +66,9 @@ export type BuffId =
   | 'thorns'
   | 'retaliate'
   | 'instinct'
-  | 'empower';
+  | 'empower'
+  /** Parry N: blocks the next N physical (Melee/Range) hits; each block adds Fatigue 1 to the villain. */
+  | 'parry';
 export type StatusId =
   | 'hex'
   | 'poison'
@@ -233,6 +235,8 @@ export type Combatant = {
   armorSoaked?: number;
   /** Real Invincible blocks (not stack expiry), for the impact effect. */
   invincibleBlocks?: number;
+  /** Physical hits Parry has blocked in the fight, for the "Parry" pop. */
+  parryBlocks?: number;
   /** Portion of Invincible supplied by Ruthless Sun; spent before other charges. */
   ruthlessSunWardRemaining?: number;
   /** Armor points worn down by hits this round. */
@@ -661,6 +665,8 @@ export type HeroEffect =
   | { kind: 'absorbPain' }
   | { kind: 'stoneSleep'; currentHpFraction: number; pulses: number }
   | { kind: 'angelParry' }
+  /** Parry N on the acting hero: blocks its next N physical hits. */
+  | { kind: 'parry'; amount: number }
   | { kind: 'brace'; amount: number }
   | { kind: 'inertiaGather' }
   | { kind: 'inertiaShatter'; burnPercent: number; knockback: number }

@@ -131,6 +131,7 @@ const STATUS_ORDER: readonly StatusId[] = [
   'instinct',
   'reflex',
   'invincible',
+  'parry',
   'protection',
   'reflect',
   'thorns',
