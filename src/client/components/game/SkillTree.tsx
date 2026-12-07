@@ -1,4 +1,4 @@
-import { playSound } from '../../lib/gameAudio';
+import { playSound, playTraitsSaved } from '../../lib/gameAudio';
 // --- SKILL TREE ---
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { RespecDialog, type RespecItem } from './RespecDialog';
@@ -21,6 +21,7 @@ import {
   planSkillPath,
   type SkillPick,
 } from '../../../shared/game/skills';
+import { isCirclePending, replaySkillDraft, undoPendingCircle, type SkillDraftAction } from '../../../shared/game/skillDraft';
 
 const colors = ['movement', 'melee', 'range', 'utility', 'curse'];
 const overviewHeights = [-104, -144, -171, -201];
@@ -30,9 +31,10 @@ type Detail = {
   target: SVGGElement;
 };
 
-/** Activate circles directly, with rank details in a small popover. */
+/** Activate circles directly, with rank details in a small popover.
+ *  Picks stay pending (a local draft) until the player presses Save. */
 export function SkillTree({
-  character,
+  character: saved,
   onSkill,
   skillRespec,
   allowFreeRefund = true,
@@ -43,6 +45,13 @@ export function SkillTree({
   onSkill: (pick: SkillPick, rankUp?: boolean) => void;
 }) {
   const [confirmRespec, setConfirmRespec] = useState(false);
+  // --- PENDING PICKS ---
+  // The tree shows the saved character plus the draft; Save sends the draft
+  // through onSkill in order, so the server still checks every pick.
+  const [pending, setPending] = useState<SkillDraftAction[]>([]);
+  const draft = replaySkillDraft(saved, pending);
+  const character = draft.character;
+  const hasUnsaved = draft.actions.length > 0;
   const [branch, setBranch] = useState<number | null>(null);
   const [detail, setDetail] = useState<Detail | null>(null);
   const [hover, setHover] = useState<Detail | null>(null);
@@ -119,15 +128,37 @@ export function SkillTree({
     const canRankUp = skillPurchases(character, pick).steps.length > 0;
     if (ownedRank === 0) {
       for (const step of skillPurchases(character, pick).steps)
-        onSkill(step, true);
+        stage({ type: 'buySkill', pick: step });
     } else if (ownedRank < skillCap(pick.tier) && canRankUp) {
-      onSkill(pick, true);
-    } else if (allowFreeRefund) {
+      stage({ type: 'buySkill', pick });
+    } else if (canRefund(pick)) {
       // DOUBLE-CLICK REFUND: an owned circle that can't rank up refunds on
       // the second click, same as its Refund button.
-      onSkill(pick);
+      refund(pick);
       setDetail(null);
     }
+  }
+
+  /** Add one action to the draft; replay drops it if it changes nothing. */
+  function stage(action: SkillDraftAction) {
+    setPending((previous) => replaySkillDraft(saved, [...previous, action]).actions);
+  }
+
+  /** Pending circles can always be undone; saved ones only where free refunds are on (training). */
+  const canRefund = (pick: SkillPick) => allowFreeRefund || isCirclePending(saved, pick);
+
+  /** Undo a pending circle for free, or queue a free refund of a saved one. */
+  function refund(pick: SkillPick) {
+    if (isCirclePending(saved, pick)) setPending(undoPendingCircle(saved, draft.actions, pick).actions);
+    else stage({ type: 'skillPath', pick });
+  }
+
+  /** SAVE: commit every pending action through the caller, in the order it was made. */
+  function save() {
+    for (const action of draft.actions) onSkill(action.pick, action.type === 'buySkill');
+    setPending([]);
+    setDetail(null);
+    playTraitsSaved();
   }
 
   return (
@@ -352,18 +383,18 @@ export function SkillTree({
                       className="cs-rank-up"
                       type="button"
                       title={`Rank up to ${rank + 1}/${skillCap(active.tier)}`}
-                      onClick={() => onSkill(active, true)}
+                      onClick={() => stage({ type: 'buySkill', pick: active })}
                     >
                       Rank up
                     </button>
                   )}
-                  {allowFreeRefund && <button
+                  {canRefund(active) && <button
                     className="cs-refund"
                     type="button"
                     title={planSkillPath(character, active).message}
                     aria-label={planSkillPath(character, active).message}
                     onClick={() => {
-                      onSkill(active);
+                      refund(active);
                       setDetail(null);
                     }}
                   >
@@ -383,17 +414,20 @@ export function SkillTree({
           </div>
         )}
       </div>
-      {/* POINTS LEFT: under the tree, large, so it reads as the budget for it.
-          RESPEC sits to its right, since it refunds that same budget. */}
+      {/* FOOTER: Save (only with unsaved picks) | points left, large, as the tree's budget | Respec at the far right. */}
       <div className="cs-skill-respec-bar">
+        {hasUnsaved && <button type="button" className="cs-respec cs-skill-save" data-own-sound
+          title="Lock in your new skill picks. Closing without saving drops them." onClick={save}>
+          Save
+        </button>}
         <strong className="cs-skill-points" aria-live="polite">
           {skillPointsLeft(character)} {skillPointsLeft(character) === 1 ? 'skill point' : 'skill points'} available
         </strong>
-        {skillRespec && <RespecButton item={skillRespec.item} isDisabled={picks.length === 0 || skillRespec.pending}
+        {skillRespec && <RespecButton item={skillRespec.item} isDisabled={!saved.skillPicks?.length || skillRespec.pending}
           onClick={() => { setDetail(null); setHover(null); setConfirmRespec(true); }} />}
         {skillRespec && confirmRespec && <RespecDialog target="skill" item={skillRespec.item}
           onCancel={() => setConfirmRespec(false)}
-          onConfirm={() => { setConfirmRespec(false); skillRespec.onConfirm(); }} />}
+          onConfirm={() => { setConfirmRespec(false); setPending([]); skillRespec.onConfirm(); }} />}
       </div>
     </section>
   );

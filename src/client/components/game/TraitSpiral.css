@@ -17,7 +17,7 @@
   padding: .25rem .55rem;
   font-size: .8rem;
 }
-.trait-spiral .trait-save[data-pending] {
+.trait-spiral .trait-save[data-pending], .cs-skill-respec-bar .cs-skill-save {
   box-shadow: 0 0 0 2px #ab6518;
   animation: trait-save-pulse 1.4s ease-in-out infinite;
 }
@@ -26,7 +26,7 @@
   50% { box-shadow: 0 0 0 3px #bc751f, 0 0 10px #c9852e; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .trait-spiral .trait-save[data-pending] { animation: none; }
+  .trait-spiral .trait-save[data-pending], .cs-skill-respec-bar .cs-skill-save { animation: none; }
 }
 
 /* SAVED: a clear label, not a faded button. */

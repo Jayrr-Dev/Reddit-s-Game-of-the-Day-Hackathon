@@ -202,7 +202,12 @@
 }
 
 /* --- SKILL TREE --- */
-.cs-skill-respec-bar { display: flex; align-items: center; justify-content: center; gap: .5rem; margin-top: 0.4rem; }
+/* SKILL FOOTER: three columns keep the points text centred; Save hugs its left,
+   Respec sits at the far right. nowrap keeps it on one line at phone width. */
+.cs-skill-respec-bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: .4rem; margin-top: 0.4rem; }
+.cs-skill-respec-bar > .cs-skill-points { grid-column: 2; white-space: nowrap; font-size: clamp(.9rem, 4.2cqw, 1.15rem); }
+.cs-skill-respec-bar > .cs-skill-save { grid-column: 1; grid-row: 1; justify-self: end; }
+.cs-skill-respec-bar > .cs-respec:not(.cs-skill-save) { grid-column: 3; grid-row: 1; justify-self: end; }
 .cs-skill-tree {
   padding: 0.5rem;
   color: var(--color-on-parchment);
