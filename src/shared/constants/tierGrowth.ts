@@ -8,6 +8,8 @@
 // Import-free so run.ts, combat.ts and the balance code can share it.
 // ===================================================================
 export const SLOW_TIER_GROWTH_CONQUEST_VERSION = 151;
+/** Sam (2026-12-07): from v152 Officers grow the same steady ×1.70, so Officer squads stop dwarfing the rest. */
+export const SLOW_OFFICER_GROWTH_CONQUEST_VERSION = 152;
 
 /** Per-act growth (Act 2 onward) of the old normal rate and the new, slower rate. */
 const OLD_GROWTH = [2.36, 2.68, 2.51, 2.51, 2.51, 2.51, 2.51, 2.51] as const;
@@ -25,3 +27,13 @@ export const slowGrowthPowerRatio = (region: number): number =>
  * square root of the power ratio.
  */
 export const slowGrowthStatFactor = (region: number): number => Math.sqrt(slowGrowthPowerRatio(region));
+
+/** The locked Officer per-act growth (Act 2 onward) before v152. */
+const OLD_OFFICER_GROWTH = [1.72, 2.52, 2.08, 2.08, 2.08, 2.08, 2.08, 2.08] as const;
+
+/** New power over old power for an Officer in a region (0 = Act 1). */
+export const slowOfficerPowerRatio = (region: number): number =>
+  NEW_GROWTH.slice(0, region).reduce((ratio, rate, act) => ratio * rate / OLD_OFFICER_GROWTH[act]!, 1);
+
+/** Officer HP and damage factor: the square root of its power ratio. */
+export const slowOfficerStatFactor = (region: number): number => Math.sqrt(slowOfficerPowerRatio(region));

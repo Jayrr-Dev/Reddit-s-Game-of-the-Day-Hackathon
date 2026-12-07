@@ -4,7 +4,7 @@ import { SANDBOX_SCENARIOS } from './sandbox.ts';
 import { scenarioDifficultyOf } from './scenarioDifficulty.ts';
 import { groupTrainingScenariosByRegion, trainingScenarioRegion } from './trainingScenarioCatalog.ts';
 
-void test('every region meets the 5/4/3/2/1 difficulty quota, easiest first', { todo: 'v151 slower Grunt/Elite growth shifted labels; re-pick lineups (Sam to confirm)' }, () => {
+void test('every region meets the 5/4/3/2/1 difficulty quota, easiest first', () => {
   const regions = groupTrainingScenariosByRegion(SANDBOX_SCENARIOS).filter(group => group.id.startsWith('region-'));
   assert.equal(regions.length, 9);
   for (const group of regions) {

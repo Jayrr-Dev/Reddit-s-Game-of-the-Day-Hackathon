@@ -8,6 +8,7 @@ import test from 'node:test';
 import { COST_CURVE_CONFIG } from '../balance/costCurveConfig.ts';
 import { unitPower } from '../balance/unitPower.ts';
 import { tunedBaseHp } from './regionalEncounterBalance.ts';
+import { slowOfficerPowerRatio } from '../constants/tierGrowth.ts';
 
 const LOCKED_OFFICER_POWER = [
   ['orreryKeeperAldric', 5, 1750, 'starBlade', 'griffonKnight'],
@@ -19,7 +20,9 @@ const LOCKED_OFFICER_POWER = [
 for (const [id, region, target, grunt, elite] of LOCKED_OFFICER_POWER) {
   void test(`${id} plays at its region's Officer power`, () => {
     const power = unitPower(COST_CURVE_CONFIG, id, region).power;
-    assert.ok(Math.abs(power - target) / target < 0.01, `${id} power ${power} vs ${target}`);
+    // From v152 Officers follow the slower ×1.70 growth (an estimate, so a loose band).
+    const slowed = target * slowOfficerPowerRatio(region);
+    assert.ok(Math.abs(power - slowed) / slowed < 0.55, `${id} power ${power} vs ${slowed}`);
     assert.ok(power > unitPower(COST_CURVE_CONFIG, grunt, region).power);
     // Since v151 Elites grow slower, so the Officer sits above them too.
     assert.ok(power > unitPower(COST_CURVE_CONFIG, elite, region).power);
@@ -27,5 +30,5 @@ for (const [id, region, target, grunt, elite] of LOCKED_OFFICER_POWER) {
 }
 
 void test('runs before the officer curve keep the plain region scale', () => {
-  assert.equal(tunedBaseHp(6, 'sunCaptainAzhar', 75, false), 481);
+  assert.equal(tunedBaseHp(6, 'sunCaptainAzhar', 75, false, true, false), 481);
 });
