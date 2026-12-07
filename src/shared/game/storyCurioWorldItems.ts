@@ -1,7 +1,7 @@
 import { BACKPACK_COLUMNS, BACKPACK_SLOTS } from '../constants/game.ts';
 import { capacityTierInRun } from './capacityQuests.ts';
 import { STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION } from './conquestAreas.ts';
-import { victoryItemReceipts } from './gold.ts';
+import { hasPandoraDrops, victoryItemReceipts } from './gold.ts';
 import { HEX_BOX, REALM_APPLE, RESPEC_ITEM, type ItemId } from './items.ts';
 import type { RunState } from './run.ts';
 
@@ -15,7 +15,7 @@ function curioOwnedItems(run: RunState) {
   for (const { item } of run.storyCurioWorldItems ?? []) owned.add(item);
   for (const item of run.capacityQuestClaims ?? []) owned.add(item);
   if (run.hellGiftKey) {
-    for (const { item } of victoryItemReceipts(run.hellGiftKey, run.goldVictories)) owned.add(item);
+    for (const { item } of victoryItemReceipts(run.hellGiftKey, run.goldVictories, true, hasPandoraDrops(run.conquestVersion))) owned.add(item);
   }
   if (run.foundHexBox) owned.add(HEX_BOX);
   if (run.shinigamiTradedApple) owned.add(REALM_APPLE);

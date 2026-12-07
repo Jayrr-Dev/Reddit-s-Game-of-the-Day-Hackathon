@@ -1,9 +1,10 @@
-import { HEX_BOX, REALM_APPLE, RESPEC_ITEM, SHOP_APPLE, type ItemId } from './items.ts';
+import { HEX_BOX, PANDORA_BOX_ITEM, REALM_APPLE, RESPEC_ITEM, SHOP_APPLE, type ItemId } from './items.ts';
 import { pandoraTrade, type PandoraRunEffect } from './pandora.ts';
 import type { StopKind } from './kingdom.ts';
 import { hashSeed, nextInt } from './rng.ts';
 import { battleRewardMultiplier, KEEP_FIGHTING_GOLD_RATE } from './battleTiers.ts';
 import { XP_PER_VICTORY } from './rules.ts';
+import { PANDORA_DROPS_CONQUEST_VERSION } from '../constants/pandoraDrops.ts';
 import { BATTLE_TRIAL_DROP_BONUS_PERCENT, BATTLE_TRIAL_EQUIPMENT_WEIGHT, type BattleTrial } from '../constants/battleTrials.ts';
 
 export type GoldEncounter = Extract<StopKind, 'horde' | 'elite' | 'champion'>;
@@ -74,12 +75,16 @@ export const BATTLE_DROP_WEIGHTS = {
   [HEX_BOX]: 1,
   [BATTLE_JEWELRY]: 2,
 } as const;
+/** The box's weight in the pool, the same as a Hex Box. */
+export const PANDORA_BOX_DROP_WEIGHT = 1;
+/** True when a run's battle drops can include Pandora's Box. */
+export const hasPandoraDrops = (conquestVersion?: number) => (conquestVersion ?? 0) >= PANDORA_DROPS_CONQUEST_VERSION;
 
 // Weights and chances are counted in tenths and hundredths so the seeded
 // integer rolls land on exact values.
 const CHANCE_BASIS = 10_000;
 const WEIGHT_TABLE = Object.entries(BATTLE_DROP_WEIGHTS).map(([item, weight]) => ({ item: item as BattleDrop, tenths: Math.round(weight * 10) }));
-const WEIGHT_TOTAL = WEIGHT_TABLE.reduce((sum, { tenths }) => sum + tenths, 0);
+const PANDORA_WEIGHT_TABLE = [...WEIGHT_TABLE, { item: PANDORA_BOX_ITEM as BattleDrop, tenths: PANDORA_BOX_DROP_WEIGHT * 10 }];
 
 /** The drop chance, in percent, after this many Horde or Elite wins in a row without a drop. */
 export const battleDropChance = (misses: number) => Math.min(100, BATTLE_DROP_BASE_PERCENT + BATTLE_DROP_STEP_PERCENT * misses);
@@ -89,45 +94,46 @@ export const battleDropChance = (misses: number) => Math.min(100, BATTLE_DROP_BA
 export const battleReceiptId = (runId: string, stop: number, battle?: number, trial?: TrialVictory) =>
   `${runId}:${stop}${battle ? ':' + battle : ''}${trial ? ':lane' + trial.lane : ''}`;
 
-/** The drop weights, in tenths; a trial win raises Equipment's weight. */
-function dropWeights(trial?: TrialVictory) {
-  if (!trial) return { table: WEIGHT_TABLE, total: WEIGHT_TOTAL };
-  const table = WEIGHT_TABLE.map(entry => entry.item === BATTLE_JEWELRY ? { ...entry, tenths: BATTLE_TRIAL_EQUIPMENT_WEIGHT[trial.kind] * 10 } : entry);
+/** The drop weights, in tenths; a trial win raises Equipment's weight, newer runs add Pandora's Box. */
+function dropWeights(trial?: TrialVictory, pandora = false) {
+  const base = pandora ? PANDORA_WEIGHT_TABLE : WEIGHT_TABLE;
+  if (!trial) return { table: base, total: base.reduce((sum, { tenths }) => sum + tenths, 0) };
+  const table = base.map(entry => entry.item === BATTLE_JEWELRY ? { ...entry, tenths: BATTLE_TRIAL_EQUIPMENT_WEIGHT[trial.kind] * 10 } : entry);
   return { table, total: table.reduce((sum, { tenths }) => sum + tenths, 0) };
 }
 
 /** Picks which item a drop is, by weight. */
-function pickDropItem(key: string, trial?: TrialVictory): BattleDrop {
-  const { table, total } = dropWeights(trial);
+function pickDropItem(key: string, trial?: TrialVictory, pandora = false): BattleDrop {
+  const { table, total } = dropWeights(trial, pandora);
   let [roll] = nextInt(hashSeed(`villain-run:item-pick:${key}`), total);
   const pick = table.find(({ tenths }) => (roll -= tenths) < 0);
   return pick?.item ?? SHOP_APPLE;
 }
 
 /** The World Item one Horde or Elite victory drops, given the dry wins before it. */
-export function itemAtVictory(runId: string, stop: number, encounter: GoldEncounter, battle?: number, misses = 0, trial?: TrialVictory): BattleDrop | undefined {
+export function itemAtVictory(runId: string, stop: number, encounter: GoldEncounter, battle?: number, misses = 0, trial?: TrialVictory, pandora = false): BattleDrop | undefined {
   if (encounter === 'champion') return undefined;
   const key = battleReceiptId(runId, stop, battle, trial);
   const [roll] = nextInt(hashSeed(`villain-run:item-roll:${key}`), CHANCE_BASIS);
   // A trial adds flat points on top of the rising chance.
   const chance = Math.min(100, battleDropChance(misses) + (trial ? BATTLE_TRIAL_DROP_BONUS_PERCENT[trial.kind] : 0));
-  return roll < Math.round(chance * 100) ? pickDropItem(key, trial) : undefined;
+  return roll < Math.round(chance * 100) ? pickDropItem(key, trial, pandora) : undefined;
 }
 
 /** Every victory's drop in order, carrying the miss count from one win to the next. */
-export function victoryItemDrops(runId: string, victories: readonly GoldVictory[]): (BattleDrop | undefined)[] {
+export function victoryItemDrops(runId: string, victories: readonly GoldVictory[], pandora = false): (BattleDrop | undefined)[] {
   let misses = 0;
   return victories.map(({ stop, encounter, battle, trial }) => {
     if (encounter === 'champion') return undefined;
-    const item = itemAtVictory(runId, stop, encounter, battle, misses, trial);
+    const item = itemAtVictory(runId, stop, encounter, battle, misses, trial, pandora);
     misses = item ? 0 : misses + 1;
     return item;
   });
 }
 
 /** Each victory's drop with its stable receipt id, for the drops that happened. */
-export function victoryDropReceipts(runId: string, victories: readonly GoldVictory[]) {
-  const drops = victoryItemDrops(runId, victories);
+export function victoryDropReceipts(runId: string, victories: readonly GoldVictory[], pandora = false) {
+  const drops = victoryItemDrops(runId, victories, pandora);
   return victories.flatMap(({ stop, battle, trial }, index) => {
     const drop = drops[index];
     return drop ? [{ id: battleReceiptId(runId, stop, battle, trial), drop }] : [];
@@ -144,12 +150,12 @@ export function appleAtVictory(runId: string, stop: number, encounter: GoldEncou
 }
 
 /** The bag-item drops; the Spoils screen and account ledger use the same seeded rolls. Jewelry is credited separately. */
-export function victoryItemReceipts(runId: string, victories: readonly GoldVictory[], rising = true) {
+export function victoryItemReceipts(runId: string, victories: readonly GoldVictory[], rising = true, pandora = false) {
   if (!rising) return victories.flatMap(({ stop, encounter, battle }) => {
     const item = appleAtVictory(runId, stop, encounter, battle);
     return item ? [{ id: battleReceiptId(runId, stop, battle), item }] : [];
   });
-  return victoryDropReceipts(runId, victories).flatMap(({ id, drop }) => drop === BATTLE_JEWELRY ? [] : [{ id, item: drop }]);
+  return victoryDropReceipts(runId, victories, pandora).flatMap(({ id, drop }) => drop === BATTLE_JEWELRY ? [] : [{ id, item: drop }]);
 }
 
 // Older victory records stored a nonnegative wave index and paid a flat 10 Gold.

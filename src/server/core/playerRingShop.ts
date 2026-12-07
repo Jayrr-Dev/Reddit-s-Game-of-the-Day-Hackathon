@@ -12,7 +12,7 @@ import { readEndlessEarnings } from './endlessEarnings';
 import { getItems } from './playerItems';
 import { PANDORA_BOX_ITEM, spendItem } from '../../shared/game/items';
 import { soldOutJewelry } from '../../shared/game/ringShop';
-import { type AppleQuestStage, creditPandoraBox, creditTome, nextUnopenedBox, openPandoraBox, quoteShopCheckout, rollMetatronAppleQuest, completeMetatronAppleQuest, ADMIN_SHOP_GOLD, allShopJewelryOwned, assignPandoraEffect, claimPandoraBounty, pandoraStock, pendingPandoraEffect, shopGoldBalance, recoverCardFromHell, selectCarryCards, readShopWallet, shopCarryUnavailable, shopRingIds, type ShopWallet, type ShopOfferId } from '../../shared/game/ringShop';
+import { type AppleQuestStage, creditPandoraBox, creditTome, nextUnopenedBox, openPandoraBox, withFoundBoxReceipt, quoteShopCheckout, rollMetatronAppleQuest, completeMetatronAppleQuest, ADMIN_SHOP_GOLD, allShopJewelryOwned, assignPandoraEffect, claimPandoraBounty, pandoraStock, pendingPandoraEffect, shopGoldBalance, recoverCardFromHell, selectCarryCards, readShopWallet, shopCarryUnavailable, shopRingIds, type ShopWallet, type ShopOfferId } from '../../shared/game/ringShop';
 import { metatronActiveQuestlines } from '../../shared/game/activeQuestlines';
 import type { RingShopResponse, RunProfile } from '../../shared/types/api';
 import { redisKeys } from './redisKeys';
@@ -157,10 +157,12 @@ export async function openInventoryBox(id: string) {
     let committed = false;
     try {
       const [{ earned, wins, bonusXp }, raw, bag] = await Promise.all([earnings(id), redis.get(walletKey), getItems(id)]);
-      const wallet = readShopWallet(raw ?? undefined);
+      const saved = readShopWallet(raw ?? undefined);
       const spent = spendItem(bag, PANDORA_BOX_ITEM);
-      const receipt = nextUnopenedBox(wallet);
-      if (!spent || !receipt) return undefined;
+      if (!spent) return undefined;
+      // A bought box settles its purchase receipt; a box found in the world files a free one.
+      const bought = nextUnopenedBox(saved);
+      const { wallet, receipt } = bought ? { wallet: saved, receipt: bought } : withFoundBoxReceipt(saved);
       const level = progressionFromWins(wins, false, await readLevelCurveStart(id, wins), bonusXp).level;
       const opened = openPandoraBox(wallet, receipt, entropy, level, earned)!;
       const items = opened.reward.kind === 'world' ? creditTome(spent) : spent;

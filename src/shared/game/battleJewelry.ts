@@ -26,8 +26,8 @@ export function jewelryForBattle(receipt: string): ShopRingId {
 }
 
 /** Every equipment drop in a run, in battle order. */
-export function victoryJewelryDrops(runId: string, victories: readonly GoldVictory[]): BattleJewelryDrop[] {
-  return victoryDropReceipts(runId, victories)
+export function victoryJewelryDrops(runId: string, victories: readonly GoldVictory[], pandora = false): BattleJewelryDrop[] {
+  return victoryDropReceipts(runId, victories, pandora)
     .flatMap(({ id, drop }) => drop === BATTLE_JEWELRY ? [{ id, jewelry: jewelryForBattle(id) }] : []);
 }
 
@@ -49,8 +49,8 @@ export function creditBattleJewelry(wallet: ShopWallet, drops: readonly BattleJe
 
 // --- SPOILS ---
 /** What the latest victory dropped, split into a bag item or a piece of jewelry, for the Spoils screen. */
-export function latestVictoryDrop(runId: string, victories: readonly GoldVictory[]): { item?: ItemId; jewelry?: ShopRingId } {
-  const drop = victoryItemDrops(runId, victories).at(-1);
+export function latestVictoryDrop(runId: string, victories: readonly GoldVictory[], pandora = false): { item?: ItemId; jewelry?: ShopRingId } {
+  const drop = victoryItemDrops(runId, victories, pandora).at(-1);
   if (!drop) return {};
   if (drop !== BATTLE_JEWELRY) return { item: drop };
   const last = victories.at(-1)!;

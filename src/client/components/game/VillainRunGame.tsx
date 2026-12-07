@@ -23,7 +23,7 @@ import { regionIndexOf } from '../../../shared/game/kingdom';
 import { chosenRegion, regionChoices, regionOfRun } from '../../../shared/game/regionRoutes';
 import { PANDORA_CURSE_BOUNTY, pandoraRunCopy } from '../../../shared/game/pandora';
 import { localRunGoldSeed } from '../../../shared/game/run';
-import { appleAtVictory, goldRewardFor } from '../../../shared/game/gold';
+import { appleAtVictory, goldRewardFor, hasPandoraDrops } from '../../../shared/game/gold';
 import { BATTLE_DROPS_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
 import { latestVictoryDrop } from '../../../shared/game/battleJewelry';
 import { activeRunQuestlines } from '../../../shared/game/activeRunQuestlines';
@@ -189,7 +189,7 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, resp
           title={phase.trial ? BATTLE_TRIAL_NAMES[phase.trial] + ' spoils' : 'Spoils of war'}
           questReward={phase.foundCards?.includes('sinWrathLegendary') ? 'sinWrathLegendary' : undefined}
           foundDrop={runId && phase.source ? (run.conquestVersion ?? 0) >= BATTLE_DROPS_CONQUEST_VERSION
-            ? latestVictoryDrop(runId, run.goldVictories)
+            ? latestVictoryDrop(runId, run.goldVictories, hasPandoraDrops(run.conquestVersion))
             : legacyApple ? { item: legacyApple } : undefined
             : undefined}
           goldReward={phase.goldEarned ?? (goldSeed && phase.source ? goldRewardFor(goldSeed, run.stop, phase.source, run.pandoraEffect, run.area?.battle, run.goldVictories.at(-1)?.waves, run.goldVictories.at(-1)?.pushes, run.goldVictories.at(-1)?.bossGoldPenalty, run.goldVictories.at(-1)?.artifactGoldPercent, run.goldVictories.at(-1)?.worldCurseGoldPercent) : undefined)}

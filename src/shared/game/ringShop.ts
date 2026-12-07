@@ -103,9 +103,12 @@ export type ShopWallet = { tomePurchases?: Record<string, number>; appleQuest?: 
 export type ShopReward =
   | { kind: 'jewelry'; id: ShopRingId; name: string; slot: EquipmentSlot; rarity: RingRarity }
   | PandoraEvent;
+/** A box found in the world, not bought: `found.<n>:<box id>`, always free. */
+const FOUND_BOX_PREFIX = 'found.';
+const isFoundBoxStock = (stock: string | undefined) => !!stock?.startsWith(FOUND_BOX_PREFIX) && /^[1-9]\d*$/.test(stock.slice(FOUND_BOX_PREFIX.length));
 const isBoxReceipt = (key: string) => {
   const [stock, box, ...extra] = key.split(':');
-  return !extra.length && isShopStockKey(stock) && MYSTERY_BOX_IDS.some(id => id === box);
+  return !extra.length && (isShopStockKey(stock) || isFoundBoxStock(stock)) && MYSTERY_BOX_IDS.some(id => id === box);
 };
 export const ADMIN_SHOP_GOLD = 1000;
 export const MYSTERY_BOX_PRICE = 100;
@@ -474,6 +477,19 @@ export function quoteShopCheckout(earned: number, wallet: ShopWallet, offer: Sho
 
 /** The oldest bought box that is still unopened (stock keys sort by time). */
 export const nextUnopenedBox = (wallet: ShopWallet): string | undefined => Object.keys(wallet.boxPurchases ?? {}).sort()[0];
+
+/**
+ * FOUND BOX RECEIPT: a Pandora's Box found in the world has no purchase
+ * receipt, so opening one first files a free receipt under the next unused
+ * `found.<n>` key. The opening then settles it like a free daily box.
+ */
+export function withFoundBoxReceipt(wallet: ShopWallet): { wallet: ShopWallet; receipt: string } {
+  const used = new Set([...Object.keys(wallet.boxes), ...Object.keys(wallet.events ?? {}), ...Object.keys(wallet.boxPurchases ?? {})]);
+  let count = 1;
+  while (used.has(FOUND_BOX_PREFIX + count + ':' + MYSTERY_BOX_IDS[0])) count++;
+  const receipt = FOUND_BOX_PREFIX + count + ':' + MYSTERY_BOX_IDS[0];
+  return { receipt, wallet: { ...wallet, boxPurchases: { ...wallet.boxPurchases, [receipt]: 0 } } };
+}
 
 /**
  * Opens one bought box. The outcome is stored exactly like an old

@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { withFoundBoxReceipt } from './ringShop.ts';
+import { victoryItemDrops } from './gold.ts';
+import { PANDORA_BOX_ITEM } from './items.ts';
 import { MYSTERY_BOX_PRICE, nextUnopenedBox, openPandoraBox, openedShopBoxes, quoteShopCheckout, readShopWallet, shopGoldBalance, shopOffers, type ShopWallet } from './ringShop.ts';
 
 const stock = '2026-12-05T12.0';
@@ -34,4 +37,20 @@ void test('a free daily box is stored free and stays free once opened', () => {
   assert.equal(bought.status, 'buy');
   const opened = openPandoraBox(bought.next, nextUnopenedBox(bought.next)!, 'free', 1, 0)!;
   assert.equal(opened.next.freeBoxes?.[stock + ':' + box.id], true);
+});
+
+void test('a box found in the world opens free under its own receipt and survives a wallet reload', () => {
+  const first = withFoundBoxReceipt(empty);
+  const opened = openPandoraBox(first.wallet, first.receipt, 'found', 1, 200)!;
+  const saved = readShopWallet(JSON.stringify(opened.next));
+  assert.equal(saved.freeBoxes?.[first.receipt], true);
+  // Only a Gold outcome moves the balance: nothing was paid for a found box.
+  assert.equal(shopGoldBalance(200, saved), 200 + (opened.reward.kind === 'gold' ? opened.reward.change : 0));
+  assert.notEqual(withFoundBoxReceipt(saved).receipt, first.receipt);
+});
+
+void test("Pandora's Box drops from battles only in runs that opted in", () => {
+  const victories = Array.from({ length: 400 }, (_, stop) => ({ stop, encounter: 'horde' as const }));
+  assert.ok(!victoryItemDrops('run', victories).includes(PANDORA_BOX_ITEM));
+  assert.ok(victoryItemDrops('run', victories, true).includes(PANDORA_BOX_ITEM));
 });
