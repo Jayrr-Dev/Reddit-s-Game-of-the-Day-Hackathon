@@ -291,6 +291,10 @@
   --parchment-fill: radial-gradient(ellipse at center, #ffe8b5, #dfb67e);
   font-family: var(--font-georgia);
 }
+.dueling-table {
+  /* One source for the HP bar height: the bar uses it and the side piles center on it. */
+  --player-health-height: clamp(13px, min(2.2cqw, 2.7dvh), 21px);
+}
 .dueling-table .table-player-health {
   outline: 1px solid var(--brass);
 }
@@ -349,6 +353,15 @@
   gap: 8px;
   justify-self: end;
 }
+/* The piles are taller than the HP bar and set the row height, so the bar sits at the
+   row's bottom while the piles stand above it. Nudge the piles down (paint only, so the
+   row and the Energy pips keep their place) until they center on the bar. */
+.table-health-tools {
+  /* Pile row = 32px card + 2px margin; the bar rests on its bottom, so its center is
+     (34px - bar height / 2) down and the pile's is 16px down. */
+  --pile-drop: calc(18px - var(--player-health-height) / 2);
+}
+.table-spent-counters, .table-draw-counter { translate: 0 var(--pile-drop); }
 .table-health-tools {
   /* How far the Guard shield sticks out past the HP bar's right end (half its ~33px width). */
   --guard-shield-overhang: 17px;
@@ -635,7 +648,7 @@
   position:relative; align-self:center; width:min(100%,clamp(320px, 32cqw, 480px));
 }
 .table-player-health {
-  position:relative; isolation:isolate; width:100%; height:clamp(13px, min(2.2cqw, 2.7dvh), 21px);
+  position:relative; isolation:isolate; width:100%; height:var(--player-health-height);
   --health-track:#211516;
   overflow:hidden; border:1px solid var(--brass); border-radius:5px; background:var(--health-track);
   box-shadow:0 1px 4px #160c08c9; color:#fff4df; pointer-events:none;
