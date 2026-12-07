@@ -134,3 +134,15 @@
     box-shadow: 0 0 0 3px var(--color-card-trim-light), 0 0 24px 5px var(--draft-legendary-halo);
   }
 }
+
+/* CLASS PICKER ROW: when the frame is wide enough, the title shares the row with the back button and draft tools,
+   so the class cards and the Choose button fit above the fold of an inline post. */
+@container draft (min-width: 560px) {
+  .endless-draft-shell > .endless-draft[data-stage="class"] { padding-top: calc(var(--oak-frame-width) + 12px); gap: 10px; justify-content: flex-start; }
+  .endless-draft[data-stage="class"] > header { display: grid; justify-items: center; gap: 8px; }
+  .endless-draft[data-stage="class"] > header h1 { line-height: 40px; }
+  /* Spare height centers the cards and button below the title row instead of leaving a gap underneath. */
+  .endless-draft[data-stage="class"] > .endless-packs { margin-block-start: auto; }
+  .endless-draft[data-stage="class"] > .draft-primary { margin-block-end: auto; }
+  .endless-draft[data-stage="class"] > header .training-tabs { margin-top: 0; }
+}

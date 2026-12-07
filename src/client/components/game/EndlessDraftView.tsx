@@ -99,12 +99,10 @@ export function EndlessDraftView({ day, draft, onPick, onBegin, loading, loadErr
     onPick(index, count === 0 ? draftSizeOf(sizeTab) : undefined);
     setSelected(null);
   };
-  return <main className="run-results results-layout endless-draft" aria-labelledby="draft-title">
+  return <main className="run-results results-layout endless-draft" data-stage={count === 0 ? 'class' : undefined} aria-labelledby="draft-title">
     <header>
       <h1 id="draft-title">{complete ? 'Deck ready' : count === 0 ? 'Choose your class' : 'Draft your deck'}</h1>
-      {(complete || count === 0) && <p className="mt-2 text-sm text-ink-muted" aria-live="polite">
-        {complete ? 'Your draft is complete.' : 'Start with 2 class cards and 1 general card. Every offer includes a class card.'}
-      </p>}
+      {complete && <p className="mt-2 text-sm text-ink-muted" aria-live="polite">Your draft is complete.</p>}
       {count === 0 && <TabBar ids={DRAFT_SIZE_TABS} labels={DRAFT_SIZE_LABELS} tab={sizeTab} onTab={setSizeTab} className="mx-auto mt-2 w-full max-w-56" />}
     </header>
     {count > 0 && <p className="draft-progress font-display text-base font-bold text-accent" aria-live="polite">
