@@ -12,6 +12,7 @@ import { SPEECH_EXIT_MS, TypedSpeechText, typedSpeechDuration } from '../ui/Type
 import { Button } from '../ui/Button';
 import { EventOptionIcon } from './EventOptionIcon';
 import { CardView } from './CardView';
+import { CardZoom } from './CardZoom';
 import { JewelryInfo } from './JewelryInfo';
 import { GoldCoins } from './profileParts';
 import { MysteryChest } from './menu/MysteryReveal';
@@ -209,9 +210,8 @@ export function SinShop({ merchant, title, art, offers, gold, smith, smithName, 
                     <FantasyOrnament/><strong>{offer.name}</strong><p>Imbue one card here, outside battle.</p>
                   </div>
                 ) : (
-                  <div className="shop-full-card fantasy-float" id={detailsId} data-sin-shop-inspect>
-                    <FantasyOrnament/><CardView cardId={offer.id} label={'Close ' + offer.name + ' card preview'} onClick={() => setSelected(undefined)}/>
-                  </div>
+                  // A modal card zoom never collides with the Sin's speech bubble or the shelf.
+                  <CardZoom id={offer.id} onClose={() => setSelected(undefined)} />
                 ))}
                 {preview ? <span className="ring-counter-price"><GoldCoins/> {offer.price}</span> :
                   <button type="button" className="ring-counter-price" disabled={!canBuy?.(offer)}

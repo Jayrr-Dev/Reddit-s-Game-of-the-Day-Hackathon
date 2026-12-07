@@ -36,16 +36,15 @@
 .sin-shop span.ring-counter-price { pointer-events: none; }
 .sin-shop .ring-counter-item:has([aria-expanded='true']) { z-index: 5; }
 /* Envy gets a second row with the same edge alignment as the first. */
-.sin-shop .ring-counter-item :is(.ring-counter-popover, .shop-full-card) {
+.sin-shop .ring-counter-item .ring-counter-popover {
   left: 50%; right: auto; transform: translateX(-50%);
 }
-.sin-shop .ring-counter-item:is(:nth-child(5n + 1), :nth-child(5n + 2)) :is(.ring-counter-popover, .shop-full-card) {
+.sin-shop .ring-counter-item:is(:nth-child(5n + 1), :nth-child(5n + 2)) .ring-counter-popover {
   left: 0; right: auto; transform: none;
 }
-.sin-shop .ring-counter-item:is(:nth-child(5n + 4), :nth-child(5n + 5)) :is(.ring-counter-popover, .shop-full-card) {
+.sin-shop .ring-counter-item:is(:nth-child(5n + 4), :nth-child(5n + 5)) .ring-counter-popover {
   left: auto; right: 0; transform: none;
 }
-.sin-shop .shop-full-card { max-width: 76vw; }
 .sin-shop-imbue {
   position: absolute; z-index: 5; pointer-events: auto; overflow: auto; margin-inline: auto;
   inset: auto 0 .85rem; width: min(34rem, calc(100% - 1.6rem)); max-height: calc(100% - 5.65rem);
@@ -198,7 +197,6 @@
   .sin-shop .ring-counter-disc { width: min(100%, clamp(2.2rem, 11cqw, 4.5rem), 12cqh); }
   .sin-shop .ring-counter-name { font-size: clamp(.58rem, 1.55cqw, .75rem); }
   .sin-shop .ring-counter-price { min-height: 1.75rem; }
-  .sin-shop .shop-full-card { max-height: min(43cqh, 15rem); overflow: auto; }
 }
 
 @container (width < 480px) {
