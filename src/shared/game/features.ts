@@ -18,6 +18,8 @@ export const FEATURES = {
   threeRowField: true,
   /** Show the keyword badge cloud on deckset previews in Illusion Training. */
   decksetKeywordBadges: false,
+  /** Admin only: estimated power of the current build beside the Lv plate in combat (Sam, 2026-12-07). */
+  adminBuildPower: true,
 };
 
 // --- RUNTIME FLAGS ---

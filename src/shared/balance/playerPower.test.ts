@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { COST_CURVE_CONFIG, withOverride } from './costCurveConfig.ts';
-import { averageTurnDamage, playerPower, powerWithTraits, skillBonusAt } from './playerPower.ts';
+import { averageTurnDamage, currentBuildPower, playerPower, powerWithTraits, skillBonusAt } from './playerPower.ts';
+import { buildStats, CURRENT_TRAIT_BOARD } from '../game/character.ts';
+import { getCard } from '../game/cards.ts';
+import { sandboxDeckCards } from '../game/sandboxDecks.ts';
 import { PLAY_STYLES } from './playerStyles.ts';
 
 void test('Skill steps are bought in order while points last', () => {
@@ -75,4 +78,12 @@ void test('Mage skills buy Channel turns and growth, not a flat damage multiplie
   assert.equal(all.channelTurns, 1); // Herald of the Arcane
   assert.equal(all.channelGrowth, 0.05); // Overwhelming Power, 5 ranks
   assert.ok(all.bought.some((name) => name.startsWith('Herald of the Arcane')));
+});
+
+void test('current build power rises with damage traits and is zero for an empty deck', () => {
+  const deck = PLAY_STYLES.find((style) => style.id === 'melee')!.decksets.flatMap((id) => sandboxDeckCards(id)).map(getCard);
+  const base = buildStats({ traits: {}, equipment: { rings: [], amulet: null }, traitNodes: {}, ...CURRENT_TRAIT_BOARD });
+  const strong = buildStats({ traits: { strength: 32 }, equipment: { rings: [], amulet: null }, traitNodes: {}, ...CURRENT_TRAIT_BOARD });
+  assert.equal(currentBuildPower(COST_CURVE_CONFIG, [], base), 0);
+  assert.ok(currentBuildPower(COST_CURVE_CONFIG, deck, strong) > currentBuildPower(COST_CURVE_CONFIG, deck, base));
 });

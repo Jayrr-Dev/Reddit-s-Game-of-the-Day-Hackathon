@@ -372,16 +372,19 @@ const deckCards = (style: PlayStyle, mode: DeckMode): { card: CardDef; copies: n
 
 /** The deck with each card's damage, damage stopped and Distance for these stats and skills. */
 const pricedDeck = (config: CostCurveConfig, style: PlayStyle, mode: DeckMode, stats: Stats, skills: SkillBonus): DeckCard[] =>
-  deckCards(style, mode).map(({ card, copies }) => {
-    const { damage, penaltyStopped } = cardYield(config, card, stats, skills);
-    return {
-      cost: card.cost,
-      damage,
-      stopped: cardGuard(card, stats, skills) + cardHeal(card, stats, skills) + penaltyStopped,
-      distance: hasDistance(card),
-      copies,
-    };
-  });
+  deckCards(style, mode).map(({ card, copies }) => priceCard(config, card, copies, stats, skills));
+
+/** One card's cost, damage, damage stopped and Distance for these stats and skills. */
+const priceCard = (config: CostCurveConfig, card: CardDef, copies: number, stats: Stats, skills: SkillBonus): DeckCard => {
+  const { damage, penaltyStopped } = cardYield(config, card, stats, skills);
+  return {
+    cost: card.cost,
+    damage,
+    stopped: cardGuard(card, stats, skills) + cardHeal(card, stats, skills) + penaltyStopped,
+    distance: hasDistance(card),
+    copies,
+  };
+};
 
 /** A turn's Energy rules from the stats. */
 const energyRules = (stats: Stats): EnergyRules => ({
@@ -395,6 +398,28 @@ const turnDamage = (config: CostCurveConfig, deck: DeckCard[], mode: DeckMode, s
   const energy = energyRules(stats);
   if (mode === 'best') return runTurns(() => deck, energy, stats.cardsPerTurn, BEST_MODE_TURNS);
   return averageTurnDamage(deck, energy, stats.cardsPerTurn, config.player.handSamples);
+};
+
+// --- POWER ---
+/** Power from a priced deck's damage per turn and the HP it protects (same scale as unit power). */
+const powerOf = (config: CostCurveConfig, deck: DeckCard[], damage: number, cardsPerTurn: number, maxHp: number) => {
+  const blocked = averageBlock(config, deck, cardsPerTurn);
+  // HP lasts 1 / (share of a boss turn that still lands).
+  const toughness = maxHp / (1 - blocked / config.player.incomingPerTurn);
+  return { blocked, toughness, power: (damage * toughness) / villainDamagePerTurn(config) };
+};
+
+/**
+ * Estimated power of the player's CURRENT build: their real deck (each
+ * card once) priced at their real stats (traits, gear, borrowed stats).
+ * Skill tree circles are not modelled here (the style estimate guesses
+ * them), so this reads a little low for heavily skilled builds.
+ */
+export const currentBuildPower = (config: CostCurveConfig, deck: readonly CardDef[], stats: Stats, maxHp = stats.maxHp): number => {
+  const skills = skillBonusAt([], 0);
+  const priced = deck.map((card) => priceCard(config, card, 1, stats, skills));
+  const damage = averageTurnDamage(priced, energyRules(stats), stats.cardsPerTurn, config.player.handSamples);
+  return Math.round(powerOf(config, priced, damage, stats.cardsPerTurn, maxHp).power);
 };
 
 // --- TRAIT PATHS ---
@@ -438,10 +463,7 @@ const scoreTraits = (
   const key = JSON.stringify([style.damageTraits.map((trait) => traits[trait] ?? 0), energyRules(stats)]);
   const damage = damageCache.get(key) ?? turnDamage(config, deck, mode, stats);
   damageCache.set(key, damage);
-  const blocked = averageBlock(config, deck, stats.cardsPerTurn);
-  // HP lasts 1 / (share of a boss turn that still lands).
-  const toughness = stats.maxHp / (1 - blocked / config.player.incomingPerTurn);
-  const power = (damage * toughness) / villainDamagePerTurn(config);
+  const { blocked, toughness, power } = powerOf(config, deck, damage, stats.cardsPerTurn, stats.maxHp);
   return {
     traits,
     energy: stats.startingEnergy,

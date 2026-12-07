@@ -3668,6 +3668,7 @@ textarea,
 .results-board { width:min(100%,320px); color:#ddcba6; font-size:12px; }
 .results-board summary { cursor:pointer; }
 .player-identity { position:absolute; inset:auto 0 calc(100% + 3px); display:grid; grid-template-columns:minmax(0,1fr); gap:2px; pointer-events:none; }
+.portrait-level-row { justify-self:center; display:flex; gap:3px; }
 .portrait-level { justify-self:center; white-space:nowrap; padding:1px 5px; border:1px solid #bc9455; border-radius:4px; background:#2c1c13; color:#ffdf99; font:bold 11px/1.15 var(--font-display); }
 .glossary-energy-pip { display:inline-block; width:.65em; height:.65em; margin-inline-end:.22em; border-radius:50%; vertical-align:.02em; background:var(--energy-pip-fill); }
 .glossary-energy-pip { display:inline-block; width:.65em; height:.65em; margin-inline-end:.22em; border-radius:50%; vertical-align:.02em; background:var(--energy-pip-fill); }

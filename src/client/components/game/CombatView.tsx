@@ -128,6 +128,7 @@ import { CardPlayHistory } from './combat/CardPlayHistory';
 import { FanHand } from './combat/FanHand';
 import { KillBanner } from './combat/KillBanner';
 import { deckWithout } from '../../../shared/game/uses';
+import { useBuildPower } from '../../hooks/useBuildPower';
 import { CardAsh, type CardAshCue } from './combat/CardAsh';
 import { CardFlip } from './combat/CardFlip';
 import { HitNumbers } from './combat/HitNumbers';
@@ -332,6 +333,7 @@ const PlayerBar = ({
   burnDamage,
   hexDamage,
   level,
+  buildPower,
   lethal,
   hits,
   onEndTurn,
@@ -350,6 +352,8 @@ const PlayerBar = ({
   burnDamage: number;
   hexDamage: number;
   level: number;
+  /** Admin only: estimated power of the current build. */
+  buildPower: number | undefined;
   lethal: boolean;
   hits: readonly PlayerHitPop[];
   onEndTurn: () => void;
@@ -365,7 +369,7 @@ const PlayerBar = ({
   return (
     <div className="table-controls grid grid-cols-[minmax(max-content,1fr)_minmax(0,max-content)_minmax(max-content,1fr)] items-end gap-1 px-2">
       <div className="table-player flex items-end gap-2.5 justify-self-start">
-        <PlayerCorner player={{ ...combat.player, ...health }} level={level} lethal={lethal} hits={hits} stagClampFrost={stagClampFrost} onOpenCharacter={onOpenCharacter} onTargetSelf={onTargetSelf} selfTargetLocked={!!selfTargetLocked}
+        <PlayerCorner player={{ ...combat.player, ...health }} level={level} buildPower={buildPower} lethal={lethal} hits={hits} stagClampFrost={stagClampFrost} onOpenCharacter={onOpenCharacter} onTargetSelf={onTargetSelf} selfTargetLocked={!!selfTargetLocked}
           history={<CardPlayHistory entries={historyEntries} damage={combat.player.trainingImmortal ? {
             current: { turn: combat.turn, damage: trainingTurnDamage(combat) },
             completed: combat.trainingDamage?.completed ?? [],
@@ -1379,6 +1383,7 @@ export const CombatView = ({
   }), [combat, draggedCardId, draggedIndex]);
 
   const visibleDeck = combat.copies ? deck.filter((_, index) => !combat.copies?.destroyed.includes(index)) : deckWithout(deck, combat.exhausted);
+  const buildPower = useBuildPower(visibleDeck, combat.player);
   const landOfStorms = combat.lastingPlays?.find(active => active.cardId === 'stormBrand');
 
   const visibleBorrowedPowers = (combat.borrowedPowers ?? []).filter(power => power.seed !== dailyPandoraArtifactSeed);
@@ -1493,6 +1498,7 @@ export const CombatView = ({
           burnDamage={isAnimating || isShooting ? 0 : pendingPlayerBurnDamage(realCombat)}
           hexDamage={isAnimating || isShooting ? 0 : hexDamage}
           level={character.level}
+          buildPower={buildPower}
           lethal={lethal && !isAnimating}
           combat={combat}
           hits={playerHits}

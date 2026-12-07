@@ -24,11 +24,16 @@ import { ScrambleScribble } from './ScrambleScribble';
 import { ImpactOverlay } from './ImpactOverlay';
 import { Glyph } from '../../ui/Glyph';
 
+// --- CONSTANTS ---
+/** Short power label, e.g. 12.4K. */
+const COMPACT_POWER = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
+
 // --- COMPONENT ---
 /** Renders the portrait, health ring, and effects. */
 export const PlayerCorner = ({
   player,
   level,
+  buildPower,
   lethal,
   hits,
   stagClampFrost,
@@ -39,6 +44,8 @@ export const PlayerCorner = ({
 }: {
   player: Combatant;
   level: number;
+  /** Admin only: estimated power of the current build (undefined hides it). */
+  buildPower?: number | undefined;
   lethal: boolean;
   hits: readonly PlayerHitPop[];
   stagClampFrost: boolean;
@@ -92,7 +99,14 @@ export const PlayerCorner = ({
         </div>
         <div className="player-identity">
           {username && <span className="player-reddit-name" title={username}>u/{username}</span>}
-          <span className="portrait-level">Lv {level}</span>
+          <span className="portrait-level-row">
+            <span className="portrait-level">Lv {level}</span>
+            {buildPower !== undefined && (
+              <span className="portrait-level" title={'Estimated power of this build: ' + buildPower.toLocaleString('en-US')}>
+                {COMPACT_POWER.format(buildPower)}
+              </span>
+            )}
+          </span>
         </div>
         {/* THE HEX SIGIL TURNS OVER YOU WHILE YOU ARE HEXED */}
         <UnitBurn stacks={player.statuses.burn} hitId={burnHitId} dying={isDead} />
