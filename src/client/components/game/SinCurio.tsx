@@ -14,7 +14,7 @@ import { SinShop, sinMerchant } from './SinShop';
 import forge from '../../assets/terrain/blacksmith-interior.webp';
 import { SinRoomArt } from './SinRoomArt';
 import { SinServiceMenu, SinServicePicker, ViewServicesButton } from './SinServices';
-import { SIN_SERVICE_LINES } from '../../../shared/game/sinShopDialogue';
+import { SIN_SERVICE_GREETINGS, SIN_SERVICE_LINES } from '../../../shared/game/sinShopDialogue';
 import { sinServicesFor, type SinServiceId } from '../../../shared/game/sinServices';
 
 /** A bought box targets a visible deck copy, rather than waiting to draw an Imbue. */
@@ -77,6 +77,8 @@ export function SinCurio({ run, onAction }: { run: RunState; onAction: (action: 
     setPicking(undefined);
     onAction({ type: 'sinService', service, ...target });
   };
+  // Looking over services swaps the shop greeting for the Sin's service line.
+  const servicesGreeting = viewingServices || picking ? SIN_SERVICE_GREETINGS[phase.sin as keyof typeof SIN_SERVICE_GREETINGS] : undefined;
   // Services stay behind one shelf button so the stock isn't crowded (Sam, 2026-12-07).
   const servicePanel = picking ? <SinServicePicker run={run} service={picking} onBack={() => setPicking(undefined)}
     onConfirm={target => runService(picking, target)}/>
@@ -84,7 +86,7 @@ export function SinCurio({ run, onAction }: { run: RunState; onAction: (action: 
       onChoose={service => service.target === 'none' ? runService(service.id) : setPicking(service.id)}/>;
   return <SinShop merchant={merchant} runHeader
     title={smith ? 'Blacksmith' : scene.name}
-    greeting={smith ? BLACKSMITH_GREETING : lastService ? SIN_SERVICE_LINES[lastService].done : SIN_SHOP_GREETINGS[merchant]}
+    greeting={smith ? BLACKSMITH_GREETING : lastService ? SIN_SERVICE_LINES[lastService].done : servicesGreeting ?? SIN_SHOP_GREETINGS[merchant]}
     {...(services.length > 0 && { services: <ViewServicesButton onClick={() => setViewingServices(true)}/> })}
     smith={!!smith} roaming={roaming} art={smith ? <EncounterImage src={forge}/> : <SinRoomArt sin={phase.sin} roaming={roaming}/>}
     offers={phase.offers} gold={phase.offers.length ? sinCurioGold(run) : undefined}

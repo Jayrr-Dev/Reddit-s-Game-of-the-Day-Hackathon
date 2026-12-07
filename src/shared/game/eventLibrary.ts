@@ -80,6 +80,15 @@ const sins: DevEvent[] = SIN_CURIO_SCENES.map(id => {
     description:sinDetails[id],choices:shop ? [{label:'Browse stock',detail:'View items and cards offered on this visit.'},leave] : [leave]};
 });
 
+/** Roadside shops (v115) carry each Sin's paid services (v116); the admin preview runs them live. */
+export const ROADSIDE_SIN_EVENT_PREFIX = 'roadside-sin-';
+const roadsideSins: DevEvent[] = SIN_CURIO_SCENES.filter(id => id !== 'wrath').map(id => ({
+  id: ROADSIDE_SIN_EVENT_PREFIX + id, title: SIN_CURIO_NAMES[id] + ' (Roadside)', type: 'Global', rarity: 'Rare',
+  character: SIN_CURIO_NAMES[id], art: 'sin-' + id, trigger: 'Roadside Curio, 8% +2% per Curio without one.',
+  description: sinDetails[id] + ' Met on the road; View services opens this Sin\'s paid services.',
+  choices: [{ label: 'Browse stock', detail: 'Buy from the stock or use a service.' }, leave],
+}));
+
 export const BENNY_TAKE_DETAIL = 'Take his little hand.';
 export const BENNY_LEAVE_DETAIL = 'Keep walking.';
 export const BENNY_GREETING = "Benny was cold. Now Benny's only a little cold. Can Benny come?";
@@ -183,6 +192,7 @@ export const EVENT_LIBRARY: readonly DevEvent[] = [
   }),
   ...fixed,
   ...sins,
+  ...roadsideSins,
   ...STORY_CURIOS.map((entry): DevEvent => ({
     id: entry.id, title: entry.title, type: entry.triggered ? 'Triggered' : entry.siteName ? 'Area' : entry.region ? 'Region' : 'Global', rarity: entry.rarity, art: entry.art,
     description: entry.description, ...((entry.siteName || entry.region) && { location: entry.siteName || entry.region }),

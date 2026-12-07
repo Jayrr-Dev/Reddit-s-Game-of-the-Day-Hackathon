@@ -75,3 +75,12 @@ export const SIN_SERVICE_LINES = {
     done: "See how readily it closes?",
   },
 } as const satisfies Readonly<Record<SinServiceId, { done: string }>>;
+
+/** What each Sin says while you look over their services (Sam, 2026-12-07). */
+export const SIN_SERVICE_GREETINGS = {
+  gluttony: "I refuse to eat plain. Show me what you've brought.",
+  envy: "That Curse you carry. I could take it. Or lend you one of mine.",
+  sloth: "Bring it here. I'm not getting up.",
+  pride: "Show me thy steel. I keep only what is worthy.",
+  lust: "Sit. Let me see where it hurts.",
+} as const satisfies Readonly<Partial<Record<SinCurioScene, string>>>;

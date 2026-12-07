@@ -12,7 +12,7 @@ import bridge from '../../../assets/terrain/river-bridge.webp';
 import forest from '../../../assets/terrain/elven-forest.webp';
 import highlands from '../../../assets/terrain/mountain-pass.webp';
 import roadside from '../../../assets/terrain/wayside-road.webp';
-import { BENNY_GREETING, BENNY_WELL_GREETING, BENNY_WELL_ROOM, BENNY_WELL_TAKE, BENNY_LEAVE_DETAIL, HOLLOW_WATCH_GREETING } from '../../../../shared/game/eventLibrary';
+import { BENNY_GREETING, BENNY_WELL_GREETING, BENNY_WELL_ROOM, BENNY_WELL_TAKE, BENNY_LEAVE_DETAIL, HOLLOW_WATCH_GREETING, ROADSIDE_SIN_EVENT_PREFIX } from '../../../../shared/game/eventLibrary';
 import { TabBar } from '../../ui/TabBar';
 import { eventCountRows } from '../../../../shared/game/eventCountTargets';
 import { CAMPAIGN_REGION_NAMES } from '../../../../shared/game/regionBalance';
@@ -49,6 +49,7 @@ import { SinShop, sinMerchant } from '../SinShop';
 import { currentStoryStockPrices, isWorldStockMerchant, rollRoamingSlothStock, rollSinCurioStock } from '../../../../shared/game/sinCurios';
 import { hashSeed } from '../../../../shared/game/rng';
 import { HELL_HOSTS, sinFromRoomArt } from '../../../content/sinScenes';
+import { SinShopLivePreview } from './SinShopLivePreview';
 import { useSinOpeningAmbience } from '../../../lib/sinOpeningAmbience';
 import { LIVE_DEV_EVENTS, UNRELEASED_DEV_EVENTS, EVENT_TYPE_COPY, isEventDraft, type DevEvent } from './devEvents';
 import { CORRUPTED_EVENTS, devEventSectionOf, groupDevEventsBySection } from './devEventSections';
@@ -244,6 +245,7 @@ function EventPreview({ event, onClose, review }: { event: DevEvent; onClose: ()
   const [hostIndex, setHostIndex] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => { if (dialog.current && !dialog.current.open) dialog.current.showModal(); }, []);
+  const roadsideSin = event.id.startsWith(ROADSIDE_SIN_EVENT_PREFIX) ? sinFromRoomArt(event.art) : undefined;
   const merchant = sinMerchant(sinFromRoomArt(event.art));
   const previewStock = merchant ? previewShopStock(merchant) : undefined;
   const host = event.id === 'hell-artifacts' ? HELL_HOSTS[hostIndex] : undefined;
@@ -279,6 +281,7 @@ function EventPreview({ event, onClose, review }: { event: DevEvent; onClose: ()
     {event.id === 'mind-stone' ? <MindStonePreview key={String(hasMindStoneRing)} hasIronRing={hasMindStoneRing} onContinue={onClose}/> : event.id === 'vault-cache' ? <RoomEncounter mainPathCache sceneArt={eventIllustration('vault-cache') ?? eventCache}
       event={{ title: event.title, detail: event.description, reward: 'horde', ...(cacheChoice !== undefined && { result: cacheChoice ? 'Found: Ruin' : 'Left behind.' }) }}
       card={cacheChoice ? 'ruin' : undefined} onChoice={cacheChoice === undefined ? setCacheChoice : undefined} onContinue={onClose}/>
+      : roadsideSin ? <SinShopLivePreview sin={roadsideSin} onClose={onClose}/>
       : event.id === SHINIGAMI_ID ? <ShinigamiPreview onClose={onClose}/> : storyCurioFor(event.id) ? <StoryCurioPreview id={event.id} onClose={onClose}/> : exploration ? <EncounterScene title={exploration === 'ambush' ? 'Ambush' : 'A Mark in the Stone'} kicker=""
       art={<EncounterImage src={exploration === 'ambush' ? forest : ruins}/>} description={exploration === 'ambush'
         ? 'The branches go still. A blade catches the firelight.' : 'A weathered road marker bears a fresh carving.'}>
