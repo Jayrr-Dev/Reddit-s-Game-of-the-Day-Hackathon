@@ -395,7 +395,7 @@ export function localPreview(): Plugin {
         wallet = recoverCardFromHell(wallet, receipt, run.promisedToGreed) ?? wallet;
       const deck = bossRecoveryDeck(run);
       if (deck) {
-        const result = prepareBossRecovery(wallet, receipt, deck, crypto.randomUUID(), (run.conquestVersion ?? 0) >= HELL_RETURN_CONQUEST_VERSION);
+        const result = prepareBossRecovery(wallet, receipt, deck, crypto.randomUUID(), true);
         wallet = result.next ?? wallet;
         bossRecovery = result.offer;
       }

@@ -67,7 +67,7 @@ void test('only the offered choice is accepted, retry is idempotent and skip is 
   assert.deepEqual(selectBossRecovery(skipped.next, id, null), { cardId: null });
 });
 
-void test('only actual boss deaths count, excluding destroyed cards and pre-boss waves', () => {
+void test('genuine defeats count before or during a boss, but abandoning does not', () => {
   const day = '2026-12-01';
   const starting = { ...createRun(day), deck };
   const combat = startCombat({ hp: 66, maxHp: 66, deck, heroIds: ['holyKing'], seed: 23, might: 1, copyImbues: {} });
@@ -76,23 +76,39 @@ void test('only actual boss deaths count, excluding destroyed cards and pre-boss
   const death: RunState = { ...starting, phase: { kind: 'fallen', battlefield: { stop: champion, combat: fallen } } };
   assert.deepEqual(bossRecoveryDeck(death), deck.slice(1));
   assert.equal(bossRecoveryDeck(runReducer(starting, { type: 'abandon' })), undefined);
-  assert.equal(bossRecoveryDeck({ ...death, phase: { kind: 'fallen', battlefield: { stop: champion,
-    combat: { ...fallen, heroes: fallen.heroes.map(hero => ({ ...hero, hp: 0 })) } } } }), undefined);
-  assert.equal(bossRecoveryDeck({ ...death, phase: { kind: 'fallen', battlefield: { stop: { kind: 'horde', heroIds: ['holyKing'] }, combat: fallen } } }), undefined);
+  assert.deepEqual(bossRecoveryDeck({ ...death, phase: { kind: 'fallen', battlefield: { stop: champion,
+    combat: { ...fallen, heroes: fallen.heroes.map(hero => ({ ...hero, hp: 0 })) } } } }), deck.slice(1));
+  assert.deepEqual(bossRecoveryDeck({ ...death, phase: { kind: 'fallen', battlefield: { stop: { kind: 'horde', heroIds: ['holyKing'] }, combat: fallen } } }), deck.slice(1));
 });
 
-void test('modern deaths require a defeated boss and keep a fixed offer after that', () => {
+void test('early Story deaths guarantee a fixed offer, with a starter fallback', () => {
   const combat = startCombat({ hp: 66, maxHp: 66, deck, heroIds: ['squire'], seed: 23, might: 1 });
   const run: RunState = { ...createRun('death-test'), conquestVersion: HELL_RETURN_CONQUEST_VERSION, deck,
     phase: { kind: 'fallen', battlefield: { stop: { kind: 'horde', heroIds: ['squire'] }, combat: { ...combat, player: { ...combat.player, hp: 0 } } } } };
-  assert.equal(bossRecoveryDeck(run), undefined);
-  assert.equal(bossRecoveryDeck({ ...run, facedRegionBoss: true }), undefined);
-  assert.deepEqual(bossRecoveryDeck({ ...run, wonRecoveryBoss: true }), ['ruin', 'wardingBolt', 'keenEdge', 'emberRune', 'ruin']);
-  assert.equal(bossRecoveryDeck({ ...run, wonRecoveryBoss: true, deck: ['arcaneBolt'] }), undefined);
+  assert.deepEqual(bossRecoveryDeck(run), deck);
+  assert.deepEqual(bossRecoveryDeck({ ...run, wonRecoveryBoss: true }), deck);
+  assert.equal(bossRecoveryDeck({ ...run, earnedNextStashBoon: true }), undefined);
+
   const wallet = { ...readShopWallet(), bossRecovery: Object.fromEntries(Array.from({ length: 8 }, (_, i) => [runId(i), { cards: [] }])) };
-  const issue = prepareBossRecovery(wallet, runId(9), deck, 'yes', true);
-  assert.equal(issue.offer?.cards.length, 5);
+  const issue = prepareBossRecovery(wallet, runId(9), bossRecoveryDeck(run)!, 'yes', true);
+  assert.deepEqual(new Set(issue.offer?.cards), new Set(['ruin', 'wardingBolt', 'keenEdge', 'emberRune']));
   assert.deepEqual(prepareBossRecovery(issue.next!, runId(9), deck, 'refresh', true).offer, issue.offer);
+
+  const fresh = { ...run, deck: ['arcaneBolt'] as CardId[] };
+  const retry = prepareBossRecovery(wallet, runId(1), bossRecoveryDeck(fresh)!, 'starter', true);
+  assert.deepEqual(retry.offer?.cards, ['arcaneBolt']);
+  assert.equal(selectBossRecovery(retry.next!, runId(1), 'arcaneBolt')?.cardId, 'arcaneBolt');
+
+  let capped = readShopWallet();
+  capped = recoverCardFromHell(capped, runId(12), 'ruin')!;
+  capped = recoverCardFromHell(capped, runId(13), 'ruin')!;
+  assert.deepEqual(prepareBossRecovery(capped, runId(14), ['ruin', 'arcaneBolt'], 'full', true).offer?.cards, ['arcaneBolt']);
+});
+
+void test('fatal events can recover a card too, but a living retreat cannot', () => {
+  const start = createRun('event-death-test');
+  assert.deepEqual(bossRecoveryDeck({ ...start, hp: 0, phase: { kind: 'fallen' } }), start.deck);
+  assert.equal(bossRecoveryDeck({ ...start, phase: { kind: 'fallen' } }), undefined);
 });
 
 void test('winning only the city boss is enough to recover an eligible card on a later real death', () => {
@@ -147,7 +163,7 @@ void test('winning only the city boss is enough to recover an eligible card on a
     combat: { ...combat, player: { ...combat.player, hp: 0 }, copies: { ...combat.copies!, destroyed: [2] } },
   } } };
   const eligible = bossRecoveryDeck(fall);
-  assert.deepEqual(eligible, ['wardingBolt', 'keenEdge', 'emberRune', 'ruin']);
+  assert.deepEqual(eligible, deck.filter((_, index) => index !== 2));
   const offer = prepareBossRecovery(readShopWallet(), runId(11), eligible ?? [], day, true);
   assert.ok(offer.offer?.cards.includes('keenEdge'));
   assert.equal(selectBossRecovery(offer.next!, runId(11), 'keenEdge')?.cardId, 'keenEdge');
