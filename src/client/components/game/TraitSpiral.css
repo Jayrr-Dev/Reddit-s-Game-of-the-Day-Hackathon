@@ -33,6 +33,12 @@
 .trait-spiral .trait-save:disabled { opacity: 1; background: #f3dfae; color: #5c3d16; border-color: #a3824d; }
 /* SAVED NODES: a darker gold ring marks circles only a respec can refund. */
 .trait-spiral-node[data-saved='true'] .trait-spiral-disc { box-shadow: 0 0 0 2px #7a5420; }
+.trait-spiral-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+}
 .trait-spiral-title {
   display: block;
   text-align: center;
