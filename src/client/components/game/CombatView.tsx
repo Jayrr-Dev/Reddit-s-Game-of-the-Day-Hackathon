@@ -515,7 +515,7 @@ export const CombatView = ({
   const [magmaSpear, setMagmaSpear] = useState<{ id: string; plan: SpearPlan; reduced: boolean }>();
   const clearMagmaSpear = useCallback(() => setMagmaSpear(undefined), []);
   /** Crimson Explosion's strike: its sky circles flare and the laser drives down onto the field. */
-  const [crimsonStrike, setCrimsonStrike] = useState<{ id: string; circles: number; isMaxed: boolean; flight: number; reduced: boolean }>();
+  const [crimsonStrike, setCrimsonStrike] = useState<{ id: string; circles: number; isMaxed: boolean; flight: number; reduced: boolean; targets: readonly number[] }>();
   const clearCrimsonStrike = useCallback(() => setCrimsonStrike(undefined), []);
   const [funeralStar, setFuneralStar] = useState<{ id: string; point: Point; size: number; flight: number; reduced: boolean; channelLevel: number }>();
   const clearFuneralStar = useCallback(() => setFuneralStar(undefined), []);
@@ -543,6 +543,10 @@ export const CombatView = ({
   const baseCombat = cardHits.isPlaying ? cardHits.shown : heroTurn.shown;
   const combat = waitMeteor && waitMeteor.cast === waitFlight
     ? { ...baseCombat, heroes: waitMeteor.heroes } : baseCombat;
+  const crimsonTargets = useMemo(() => {
+    const pending = realCombat.pendingWaitPlays?.find(play => play.cardId === CRIMSON_EXPLOSION_CARD);
+    return pending ? waitLandingTargets(realCombat, pending) : [];
+  }, [realCombat]);
   const sunAmbience = useRef<ReturnType<typeof createKemorSunAmbience> | null>(null);
   const sunAmbienceLevel = isPaused || isSettingsOpen || respiteActive || combat.player.hp <= 0 ? 0 :
     Math.max(0, ...combat.heroes.map(unit =>
@@ -1004,7 +1008,7 @@ export const CombatView = ({
       const channelTurns = card.waitTurns ?? 1;
       setCrimsonStrike({
         id: cast.spell.id + ':' + performance.now(), circles: crimsonCirclesOf(sealed, channelTurns),
-        isMaxed: sealed >= channelTurns, ...waitMotion(cast.spell.cardId),
+        isMaxed: sealed >= channelTurns, targets: cast.targets, ...waitMotion(cast.spell.cardId),
       });
       return;
     }
@@ -1598,7 +1602,7 @@ export const CombatView = ({
       {soulBeam && <SoulLanceBeam key={soulBeam.id} {...soulBeam} onDone={clearSoulBeam} />}
       {magmaSpear && <MagmaSpear key={magmaSpear.id} {...magmaSpear} onDone={clearMagmaSpear} />}
       <BlackHourVignette pending={realCombat.pendingWaitPlays} turn={realCombat.turn} />
-      <CrimsonExplosionSky pending={realCombat.pendingWaitPlays} turn={realCombat.turn} viewRef={viewRef} isHidden={!!crimsonStrike} releaseCircles={crimsonStrike?.circles} />
+      <CrimsonExplosionSky pending={realCombat.pendingWaitPlays} turn={realCombat.turn} viewRef={viewRef} targets={crimsonTargets} isHidden={!!crimsonStrike} releaseCircles={crimsonStrike?.circles} />
       {crimsonStrike && <CrimsonExplosionStrike key={crimsonStrike.id} {...crimsonStrike} viewRef={viewRef} onDone={clearCrimsonStrike} onLand={addCrimsonCrater} />}
       <FuneralStarChannelGlow pending={realCombat.pendingWaitPlays} turn={realCombat.turn}
         releasedLevel={funeralStar && !funeralCraters.some(crater => crater.id === funeralStar.id) ? funeralStar.channelLevel : undefined} />

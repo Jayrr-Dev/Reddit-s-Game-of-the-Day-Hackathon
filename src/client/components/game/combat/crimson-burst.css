@@ -2,7 +2,7 @@
 .crimson-burst {
   position: absolute;
   left: 0;
-  top: var(--beam-length);
+  top: var(--sky-drop);
   width: 0;
   height: 0;
   --burst: min(calc(var(--field-width) * .62), 560px);
