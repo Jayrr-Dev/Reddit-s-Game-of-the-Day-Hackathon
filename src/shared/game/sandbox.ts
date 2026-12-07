@@ -13,7 +13,7 @@ import { trainingTurnDamage } from './combatHistory.ts';
 import { ARCHANGEL_BOSSES, AREA_BOSSES, GRANDANGEL_BOSSES, LOCATION_BOSSES } from './conquestAreas.ts';
 import { REGIONAL_SCENARIOS } from './regionalScenarios.ts';
 import { CONQUEST_SCENARIOS } from './conquestScenarios.ts';
-import { activeRows, advanceHeroes, cellCountOf, isAnchored } from './battlefield.ts';
+import { activeRows, advanceHeroes, cellCountOf, isAnchored, sizeOf } from './battlefield.ts';
 import { buildStats, CURRENT_TRAIT_BOARD, syncCharacterCombat, type CharacterState, type Equipment, type TraitNodes, type Traits } from './character.ts';
 import { createHeroUnit, drawCards, combatOutcome, handCapacity, endTurn, passivesOf, playCard, skipWait, startCombat, startPlayerTurn } from './combat.ts';
 import { CHAMPION_IDS, ELITE_IDS, getHero, GRUNT_IDS, HEROES, UNIT_TYPE_LABELS, UNIT_TYPES, heroArchetypeOf, unitTypeOf, type HeroId } from './heroes.ts';
@@ -244,8 +244,8 @@ export const SANDBOX_SCENARIOS: readonly SandboxScenario[] = [
   {
     id: 'lightLordMori',
     name: getHero('lightLordMori').name,
-    blurb: 'A light wielding boss shields two Elite Knights who hold the entire front line.',
-    heroIds: ['lightLordMori', 'paladin', 'hornedSentinel'],
+    blurb: 'A light wielding boss shields three Elite Knights who hold the entire front line.',
+    heroIds: ['lightLordMori', 'paladin', 'hornedSentinel', 'paladin'],
     startsInPlace: true,
   },
   {
@@ -532,7 +532,7 @@ export const describeUnitStats = (heroId: HeroId, might?: number, region?: numbe
       ...(preferredPositionLabel(heroId, region) === 'Midline / Backline' &&
         { info: 'Equal chance to favor either line when entering the fight.' }),
     },
-    { label: 'Size', value: columnsLabel(hero.size) },
+    { label: 'Size', value: columnsLabel(sizeOf({ heroId })) },
     { label: 'Speed', value: String(hero.speed), info: 'Higher acts **earlier** on the heroes\' turn' },
     ...(hero.armor ? [{ label: 'Armor', value: String(hero.armor) }] : []),
     { label: 'Moves', value: String(describeHeroMoveList(heroId, might, region).length) },

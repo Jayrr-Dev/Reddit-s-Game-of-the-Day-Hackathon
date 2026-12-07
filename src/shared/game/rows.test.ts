@@ -940,8 +940,8 @@ void test('heroes never fill more than the cell cap: summons fizzle', () => {
     ['archmage', 'back', 0],
     ['priest', 'horizon', 0],
   ]);
-  // Two large units and one grunt occupy four columns.
-  assert.equal(freeHeroCells(state.heroes), MAX_HERO_CELLS - 4);
+  // Single-cell units (Conquest v142): the Paladin and Archmage fill one cell each like the grunt.
+  assert.equal(freeHeroCells(state.heroes), MAX_HERO_CELLS - 3);
   const priest = unitAt(state, 2);
   assert.equal(summonSeats(state.heroes, priest, 1, 2).length, 2);
 });
@@ -1080,7 +1080,8 @@ void test('displaced specialists return one row at a time and respect occupied c
   const blocked = fightAt([
     ['lysa', 'front', 0],
     ['archmage', 'back', 0],
-    ['archer', 'back', 2],
+    ['archer', 'back', 1],
+    ['priest', 'back', 2],
   ]).heroes;
   assert.equal(advanceHeroes(blocked)[0]?.row, 'front');
 });

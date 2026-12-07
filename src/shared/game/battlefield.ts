@@ -101,9 +101,17 @@ export const rowShifted = (row: HeroRow, steps: number): HeroRow | null =>
 /** The farthest row's depth (Backline, or Midline with the flag off). */
 const lastRowDepth = (): number => activeRows().length - 1;
 
-/** How many columns a hero fills. */
-export const sizeOf = (unit: Pick<HeroUnit, 'heroId'>): HeroSize =>
-  getHero(unit.heroId).size;
+/**
+ * How many columns a hero fills. Since single-cell units (Sam,
+ * 2026-12-07) only bosses and field obstacles (the city Wall) keep a
+ * wide footprint; every other unit fills one cell. Runs issued before
+ * that keep the catalog size (legacyWideUnits) so replays match.
+ */
+export const sizeOf = (unit: Pick<HeroUnit, 'heroId'> & Partial<Pick<HeroUnit, 'legacyWideUnits'>>): HeroSize => {
+  const hero = getHero(unit.heroId);
+  const keepsFootprint = unit.legacyWideUnits || hero.tier === 'boss' || hero.passives?.includes('obstacle');
+  return keepsFootprint ? hero.size : 1;
+};
 
 /**
  * The column a unit is DRAWN from. A unit alone in its line is drawn
@@ -393,7 +401,8 @@ const placeHero = (
   unit: UnplacedHero,
   entryRows?: readonly HeroRow[]
 ): HeroUnit => {
-  const { row, size, backCols, tier } = getHero(unit.heroId);
+  const { row, backCols, tier } = getHero(unit.heroId);
+  const size = sizeOf(unit);
   // An obstacle is built where it stands: the Frontline, whatever the formation.
   if (isObstacle(unit)) entryRows = activeRows();
   // A deep hero only ever stands in the front row (reaching back too).
@@ -465,7 +474,7 @@ export const preferredRow = (unit: Pick<HeroUnit, 'heroId' | 'phase' | 'legacyFo
 /** Move a transforming boss to its new home without overlapping another unit. */
 export function takePhaseSeat(field: readonly HeroUnit[], unit: HeroUnit): HeroUnit {
   const row = preferredRow(unit);
-  const size = getHero(unit.heroId).size;
+  const size = sizeOf(unit);
   const otherUnits = field.filter(hero => hero.uid !== unit.uid);
   const col = firstOpenColumn(otherUnits, row, size, undefined, true);
   return col === null ? unit : { ...unit, row, col, inReserve: false };

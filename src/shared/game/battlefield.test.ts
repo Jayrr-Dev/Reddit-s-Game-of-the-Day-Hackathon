@@ -40,8 +40,12 @@ import type { CombatState, HeroUnit } from './types.ts';
 FEATURES.threeRowField = false;
 
 // --- FIXTURES ---
-/** A fresh fight against `heroIds`, as it forms up (in the back row). */
-const freshFight = (heroIds: HeroId[]): CombatState =>
+/**
+ * A fresh fight against `heroIds`, as it forms up (in the back row).
+ * These geometry checks use the wide footprints older runs keep
+ * (legacyWideUnits); the single-cell rule has its own test below.
+ */
+const freshFight = (heroIds: HeroId[], legacyWideUnits = true): CombatState =>
   startCombat({
     hp: 60,
     maxHp: 60,
@@ -49,6 +53,7 @@ const freshFight = (heroIds: HeroId[]): CombatState =>
     heroIds,
     might: 1,
     seed: 3,
+    legacyWideUnits,
   });
 
 /**
@@ -334,6 +339,15 @@ void test('two large heroes share a row and each fills exactly half', () => {
     assert.ok(heroes.every(unit => sizeOf(unit) === 1.5 && unit.row === heroes[0]?.row));
     assert.deepEqual(heroes.map(unit => unit.col).sort(), [0, 1.5]);
   }
+});
+
+void test('new runs: every non-boss unit fills one cell, bosses and the city Wall keep their footprint', () => {
+  const { heroes } = freshFight(['holt', 'paladin', 'archmage'], false);
+  assert.ok(heroes.every(unit => sizeOf(unit) === 1 && !unit.legacyWideUnits));
+  assert.equal(sizeOf({ heroId: 'holyDragon' }), 3);
+  assert.equal(sizeOf({ heroId: 'heroOfTheNorth' }), 1.5);
+  assert.equal(sizeOf({ heroId: 'wall' }), 3);
+  assert.equal(sizeOf({ heroId: 'holt', legacyWideUnits: true }), 1.5);
 });
 
 // --- DRAW COLUMN ---

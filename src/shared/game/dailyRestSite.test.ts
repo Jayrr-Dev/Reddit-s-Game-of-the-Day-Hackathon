@@ -19,7 +19,7 @@ const combatOf = (run: RunState) => { assert.equal(run.phase.kind, 'combat'); re
 
 // --- REST SITE ---
 void test('Daily Rest opens a campfire that heals once and stashes cards once', () => {
-  assert.equal(ENDLESS_BATTLE_VERSION, DAILY_REST_SITE_ENDLESS_VERSION);
+  assert.ok(ENDLESS_BATTLE_VERSION >= DAILY_REST_SITE_ENDLESS_VERSION);
   const camp = reduceEndless(atRespite(ENDLESS_BATTLE_VERSION), { type: 'battleRespite', choice: 'rest' });
   assert.deepEqual(camp.area?.respite?.restSite, {});
   const rested = reduceEndless(camp, { type: 'restSite', choice: 'rest' });

@@ -9,17 +9,17 @@ const scenario = SANDBOX_SCENARIOS.find(({ id }) => id === 'lightLordMori')!;
 
 void test('Light Lord Mori starts behind a complete line of Elite Knights', () => {
   const fight = createSandboxWith(19, scenario.heroIds, scenario.startsInPlace);
-  assert.deepEqual(fight.heroes.map(({ heroId, row, col }) => [heroId, row, col]), [
-    ['lightLordMori', 'back', 1],
-    ['paladin', 'front', 0],
-    ['hornedSentinel', 'front', 1.5],
-  ]);
+  const [boss, ...line] = fight.heroes;
+  assert.deepEqual([boss!.heroId, boss!.row, boss!.col], ['lightLordMori', 'back', 1]);
+  // Single-cell units (Conquest v142): three Knights fill the Frontline's three columns.
+  assert.ok(line.every(({ row }) => row === 'front'));
+  assert.deepEqual(line.map(({ col }) => col).sort(), [0, 1, 2]);
   const [mori, ...knights] = fight.heroes;
   assert.equal(getHero(mori!.heroId).name, 'Light Lord Mori');
   assert.equal(getHero(mori!.heroId).tier, 'boss');
   assert.equal(isImmovable(mori!), false);
   assert.ok(knights.every(({ heroId }) => getHero(heroId).tier === 'elite'));
-  assert.deepEqual(knights.flatMap(cellsOf).map(({ col }) => col), [0, 0.5, 1, 1.5, 2, 2.5]);
+  assert.deepEqual(knights.flatMap(cellsOf).map(({ col }) => col).sort(), [0, 0.5, 1, 1.5, 2, 2.5]);
   assert.deepEqual(legalTargets(fight.heroes, 'front', 'melee'), knights);
   assert.ok(![...GRUNT_IDS, ...ELITE_IDS, ...CHAMPION_IDS].includes('lightLordMori'));
 });

@@ -166,6 +166,8 @@ export type Combatant = {
   legacyStagArmorBreak?: true;
   legacyHalfArmorRecovery?: true;
   legacyFrostPenalty?: true;
+  /** Runs issued before single-cell units (Conquest v142 / Daily v29): non-boss units keep their wide footprint. */
+  legacyWideUnits?: true;
   legacyFrostSummons?: true;
   legacyIceSummonScaling?: true;
   legacyIceSummonDurability?: true;

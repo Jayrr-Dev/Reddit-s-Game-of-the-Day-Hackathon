@@ -1,3 +1,4 @@
+import { SINGLE_CELL_UNITS_CONQUEST_VERSION } from '../constants/singleCellUnits.ts';
 import { BOSS_CARD_REROLLS_CONQUEST_VERSION, REGION_ARRIVAL_HEAL_CONQUEST_VERSION } from './conquestAreas.ts';
 import { SKIRMISH_SPOILS_CONQUEST_VERSION } from '../constants/skirmishSpoils.ts';
 import { RANGER_REWORK_CONQUEST_VERSION, RANGER_SINGLE_ACTION_CONQUEST_VERSION } from '../constants/rangerRework.ts';
@@ -231,6 +232,8 @@ export type RunState = {
   currentEndlessNoSiegePull?: true;
   /** Daily Run v22+: Charge and Back Step cost 1 (see paidMoves.ts). */
   currentEndlessPaidMoves?: true;
+  /** Daily v29+: every non-boss unit fills a single cell. */
+  currentEndlessSingleCellUnits?: true;
   /** Daily runs from DOUBLE_DAMAGE_ENDLESS_VERSION use the Double Damage Momentum rule. */
   currentEndlessDoubleDamage?: true;
   /** Daily runs from KEEPSAKE_ALL_ENDLESS_VERSION give Keepsake's +1 Consume to every eligible card. */
@@ -711,6 +714,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     legacyUnitStats: (state.conquestVersion ?? 0) < GILDED_BANDS_CONQUEST_VERSION,
     legacyChargeMomentum: (state.conquestVersion ?? 0) < MOMENTUM_STACK_CONQUEST_VERSION,
     legacyFreeMoves: !state.currentEndlessPaidMoves && (state.conquestVersion ?? 0) < PAID_MOVES_CONQUEST_VERSION,
+    legacyWideUnits: keepsWideUnits(state),
     legacyDoubleDamage: !state.currentEndlessDoubleDamage && (state.conquestVersion ?? 0) < DOUBLE_DAMAGE_CONQUEST_VERSION,
     legacyUnheldConsumables: !state.currentEndlessHeldConsumables && (state.conquestVersion ?? 0) < HELD_CONSUMABLES_CONQUEST_VERSION,
     legacyKeepsake: !state.currentEndlessKeepsakeAll && (state.conquestVersion ?? 0) < KEEPSAKE_ALL_CONQUEST_VERSION,
@@ -805,6 +809,7 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
     legacyUnitStats: (state.conquestVersion ?? 0) < GILDED_BANDS_CONQUEST_VERSION,
     legacyChargeMomentum: (state.conquestVersion ?? 0) < MOMENTUM_STACK_CONQUEST_VERSION,
     legacyFreeMoves: !state.currentEndlessPaidMoves && (state.conquestVersion ?? 0) < PAID_MOVES_CONQUEST_VERSION,
+    legacyWideUnits: keepsWideUnits(state),
     legacyDoubleDamage: !state.currentEndlessDoubleDamage && (state.conquestVersion ?? 0) < DOUBLE_DAMAGE_CONQUEST_VERSION,
     legacyUnheldConsumables: !state.currentEndlessHeldConsumables && (state.conquestVersion ?? 0) < HELD_CONSUMABLES_CONQUEST_VERSION,
     legacyKeepsake: !state.currentEndlessKeepsakeAll && (state.conquestVersion ?? 0) < KEEPSAKE_ALL_CONQUEST_VERSION,
@@ -1270,6 +1275,11 @@ function settleArrivedWave(state: RunState): RunState {
 const nicknameKey = (state: RunState, area: Pick<AreaProgress, 'battle' | 'wave'>) =>
   state.dailyKey + ':' + state.attempt + ':' + state.stop + ':' + area.battle + ':' + area.wave;
 
+// --- UNIT FOOTPRINTS ---
+/** True for runs issued before single-cell units: their non-boss units keep the wide footprint so replays match. */
+const keepsWideUnits = (state: RunState): boolean =>
+  !state.currentEndlessSingleCellUnits && (state.conquestVersion ?? 0) < SINGLE_CELL_UNITS_CONQUEST_VERSION;
+
 function spawnReinforcements(state: RunState, area: AreaProgress, phase: Extract<RunPhase, { kind: 'combat' }>, index: number): RunState {
   const battle = area.battles[area.battle];
   const wave = battle?.waves[index];
@@ -1278,7 +1288,7 @@ function spawnReinforcements(state: RunState, area: AreaProgress, phase: Extract
   const might = storyWaveMight(battle, index, state.stop, state.conquestVersion);
   const regionMoves = campaignMoveRegion(state, battle);
   const spawned = formUp(wave.heroIds.map((id, index) =>
-    assignRangedHome({ ...(combat.player.legacyFrostPenalty && { legacyFrostPenalty: true as const }), ...createHeroUnit(id, combat.nextUid + index, id === 'ballista' ? 1 : might,
+    assignRangedHome({ ...(combat.player.legacyFrostPenalty && { legacyFrostPenalty: true as const }), ...(keepsWideUnits(state) && { legacyWideUnits: true as const }), ...createHeroUnit(id, combat.nextUid + index, id === 'ballista' ? 1 : might,
     false, (state.conquestVersion ?? 0) < INQUISITOR_KIT_CONQUEST_VERSION,
     (state.conquestVersion ?? 0) < HYBRID_FORMATION_CONQUEST_VERSION,
     (state.conquestVersion ?? 0) < GILDED_BANDS_CONQUEST_VERSION, regionMoves.tunedRegion), ...regionMoves }, combat.rng)), 'furthest', fieldWithObjects({ ...combat, heroes: [] }));

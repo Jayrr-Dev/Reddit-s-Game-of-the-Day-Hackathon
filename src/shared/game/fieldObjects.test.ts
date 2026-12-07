@@ -756,7 +756,7 @@ void test('a lone Archer pulled onto the displayed center tile springs its trap'
 
 void test('a centered 1.5-size unit springs a trap that only its footprint edge covers', () => {
   const start = trapFight('emberTrap');
-  const wide: CombatState = { ...start, heroes: start.heroes.map(unit => ({ ...unit, heroId: 'paladin' })) };
+  const wide: CombatState = { ...start, heroes: start.heroes.map(unit => ({ ...unit, heroId: 'paladin', legacyWideUnits: true as const })) };
   const placed = playCard(wide, 0, 1);
   assert.equal(placed.fieldObjects?.[0]?.slot, 1);
   const landing: CombatState = { ...placed, heroes: placed.heroes.map(unit => ({ ...unit, row: 'front' })) };
@@ -770,7 +770,7 @@ void test('a centered 1.5-size unit springs a trap that only its footprint edge 
 
 void test('a wide unit touching just the trap tile border does not spring it', () => {
   const start = trapFight('spikeTrap');
-  const wide: CombatState = { ...start, heroes: start.heroes.map(unit => ({ ...unit, heroId: 'paladin' })) };
+  const wide: CombatState = { ...start, heroes: start.heroes.map(unit => ({ ...unit, heroId: 'paladin', legacyWideUnits: true as const })) };
   const placed = playCard(wide, 0, 1);
   const enemy = placed.heroes[0]!;
   const moving: CombatState = { ...placed, heroes: [
