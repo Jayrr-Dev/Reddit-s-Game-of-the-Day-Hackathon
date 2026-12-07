@@ -45,3 +45,11 @@ export function curioDesigns(seed: string, ids: readonly string[], setting: Curi
   const designs = shuffledPool(seed, setting, region);
   return new Map([...new Set(ids)].sort().map((id, index) => [id, designs[index % designs.length]!]));
 }
+
+/**
+ * Design every Curio on a map. `ids` keep their original seeded order; `extraIds` (the main-path card cache and
+ * secret doors) draw from a second seed so adding them never reshuffles the art of existing Curios.
+ */
+export function curioDesignsWithExtras(seed: string, ids: readonly string[], extraIds: readonly string[], setting: CurioSetting = 'outdoor', region?: number): ReadonlyMap<string, CurioDesign> {
+  return new Map([...curioDesigns(seed + ':extra', extraIds, setting, region), ...curioDesigns(seed, ids, setting, region)]);
+}

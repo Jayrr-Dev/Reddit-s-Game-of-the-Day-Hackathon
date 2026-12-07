@@ -31,7 +31,8 @@ import cambielMapArt from '../../assets/heroes/grandangel-cambiel.webp';
 import khanMapArt from '../../assets/heroes/archangels/general-khan.webp';
 import { ProgressiveImg } from '../ui/ProgressiveImage';
 import { AreaArrival } from './AreaArrival';
-import { curioDesigns, curioSetting } from '../../../shared/game/curioDesign';
+import { curioDesignsWithExtras, curioSetting } from '../../../shared/game/curioDesign';
+import { showsStopLandmark, type PinScene } from '../../../shared/game/mapPinArt';
 import { AreaStopLandmark } from './AreaStopLandmark';
 import { AtlasLandmark } from './KingdomAtlas';
 import { VillageFacade, villageFacadeKind } from './VillageFacade';
@@ -314,15 +315,11 @@ function encounterArt(node: AreaMapNode, battle: AreaBattle | undefined) {
 function LocalPin({ node, status, reachable, selected, diagram, popup, kind, buildingArt, stopArt, fightArt, actionLabel, onClick }: {
   node: AreaMapNode; status: string; reachable?: boolean; selected: boolean; diagram?: boolean; popup?: boolean; kind?: MapVisitKind; buildingArt?: boolean; stopArt?: ReactNode; fightArt?: string | undefined; actionLabel?: string | undefined; onClick: (button: HTMLButtonElement) => void;
 }) {
-  // --- CURIO PIN CHECK ---
-  /** A Curio (shown as itself, not hidden behind an Unknown pin) carries no icon. */
-  const isCurioPin = kind === 'curio' || (!kind && node.kind === 'curio');
   return <button type="button" className="local-area-pin" data-node-id={node.id} data-building-art={buildingArt || Boolean(stopArt) || undefined} style={{ left: node.x + '%', top: node.label === 'Village Patrol' ? `max(${node.y}%, 78px)` : node.y + '%' }}
     data-village-patrol={node.label === 'Village Patrol' || undefined} data-kind={node.kind} data-visit={kind} data-status={status} data-reachable={reachable || undefined} data-fork={node.fork !== undefined || undefined} aria-disabled={status === 'Closed' || undefined}
     aria-label={actionLabel ?? node.label + ', ' + (kind && MAP_VISIT_LABELS[kind] !== node.label ? MAP_VISIT_LABELS[kind] + ', ' : '') + status + (node.fork !== undefined ? ', choose one path; the other closes' : '')} aria-pressed={selected} aria-haspopup={popup ? 'dialog' : undefined} onClick={event => onClick(event.currentTarget)}>
-    {/* Curio pins show only their label: Sam asked to drop the "?" mark above them (2026-12-07). */}
+    {/* Curio pins always get stopArt (showsStopLandmark), so none falls back to the old "?" mark. */}
     {stopArt ?? (buildingArt ? <VillageStopArt node={node} />
-      : isCurioPin ? null
       : fightArt ? <span className="local-area-pin-icon" aria-hidden="true"><img className="map-marker-art local-fight-art" src={fightArt} alt="" /></span>
       : kind ? <span className="local-area-pin-icon" aria-hidden="true"><MapVisitIcon kind={kind}/></span>
       : node.kind === 'building' && !diagram ? <AtlasLandmark mark={node.room === 2 ? 'hold' : node.room === 1 ? 'city' : 'village'} />
@@ -392,8 +389,11 @@ export function LocalAreaMap({ site, battles, heading = locationDisplayName(site
     visitKind(node, battles) !== 'boss' ? [] : [{ id: 'boss-rest-' + node.battle, label: BOSS_REST_LABEL, kind: 'building',
       battle: node.battle, x: node.x, y: streetCity ? node.y + BOSS_CITY_ROWS.respiteGap : Math.min(93, node.y + (approachCity ? 18 : 15)) }])];
   const curioArtSetting = curioSetting(site.map, site.kind === 'city' || site.kind === 'capital' || terrain === 'tunnels');
-  const curioArt = curioDesigns(JSON.stringify([branchSeed?.dailyKey, branchSeed?.stop, branchSeed?.attempt, site.name, site.map]),
-    nodes.filter(node => visitKind(node, battles) === 'curio' && node.id !== VAULT_CACHE_ID && !node.destination?.secret).map(node => node.id),
+  // Cache and secret-door Curios draw from a second seed so the regular Curios keep their art.
+  const curioNodes = nodes.filter(node => visitKind(node, battles) === 'curio');
+  const isExtraCurio = (node: AreaMapNode) => node.id === VAULT_CACHE_ID || Boolean(node.destination?.secret);
+  const curioArt = curioDesignsWithExtras(JSON.stringify([branchSeed?.dailyKey, branchSeed?.stop, branchSeed?.attempt, site.name, site.map]),
+    curioNodes.filter(node => !isExtraCurio(node)).map(node => node.id), curioNodes.filter(isExtraCurio).map(node => node.id),
     curioArtSetting, branchSeed ? region : undefined);
   const selected = nodes.find(node => node.id === selection);
   const detailNode = nodes.find(node => node.id === details?.id);
@@ -424,6 +424,7 @@ export function LocalAreaMap({ site, battles, heading = locationDisplayName(site
   const village = terrain === 'village';
   const cityScene = (terrain === "city" || terrain === "citadel") && !gildedVault;
   const atlasStops = !village && !cityScene;
+  const pinScene: PinScene = village ? 'village' : cityScene ? 'city' : 'atlas';
   const usesServiceArt = (node: AreaMapNode) => visitKind(node, battles) === 'shop' || /\b(inn|blacksmith)\b/i.test(node.label);
   const showPermanentExit = nodes.some(node => node.kind === 'battle') || village;
   const permanentExit = layout.exit;
@@ -643,7 +644,7 @@ export function LocalAreaMap({ site, battles, heading = locationDisplayName(site
         : <LocalPin key={node.id} node={node} status={status(node)} reachable={isReachable(node)} actionLabel={node === cityBossAction ? door?.label : undefined} popup={village || !!onApproach || classified || node.kind !== 'battle'}
         fightArt={encounterArt(node, battles[node.battle])}
         stopArt={cityScene && visitKind(node, battles) === "boss" ? cityBossSprite(battles[node.battle])
-          : (curioArt.has(node.id) || atlasStops && (node.kind === "building" || node.kind === "curio" && (curioArtSetting === 'outdoor' || visitKind(node, battles) !== 'curio')) || cityScene && usesServiceArt(node) || village && node.kind === "curio" && (usesServiceArt(node) || visitKind(node, battles) === "rest"))
+          : showsStopLandmark({ nodeKind: node.kind, scene: pinScene, hasCurioDesign: curioArt.has(node.id), usesServiceArt: cityScene && usesServiceArt(node) })
             ? <AreaStopLandmark terrain={terrain} location={site.name} map={site.map} node={node} visit={visitKind(node, battles)} curioDesign={curioArt.get(node.id)} /> : undefined}
         buildingArt={forwardVillage && (node.kind === 'building' || (node.kind === 'curio' && node.fork !== undefined))} selected={node.id === selection}
         {...(classified && { kind:pinVisitKind(node,battles) })}
