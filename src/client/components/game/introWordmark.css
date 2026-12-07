@@ -4,14 +4,18 @@
   max-width: 100%;
   text-align: center;
 }
+/* The glow sits on the heading, not the image: clip-path runs after a filter on
+   the same element, so a glow on the clipped image was cut at its box edges. */
+.intro-wordmark h1 {
+  filter: drop-shadow(0 1px 0 #160b0b) drop-shadow(0 -1px 0 #160b0b)
+    drop-shadow(1px 0 0 #160b0b) drop-shadow(-1px 0 0 #160b0b)
+    drop-shadow(0 0 5px #ffe9d95e) drop-shadow(0 0 12px #ffcc9a38);
+}
 .intro-wordmark h1 img {
   display: block;
   width: 100%;
   height: auto;
   clip-path: inset(0 0 41.5%);
-  filter: drop-shadow(0 1px 0 #160b0b) drop-shadow(0 -1px 0 #160b0b)
-    drop-shadow(1px 0 0 #160b0b) drop-shadow(-1px 0 0 #160b0b)
-    drop-shadow(0 0 5px #ffe9d95e) drop-shadow(0 0 12px #ffcc9a38);
 }
 .intro-wordmark-subtitle {
   position: absolute;
