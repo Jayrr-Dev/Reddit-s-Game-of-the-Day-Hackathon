@@ -267,6 +267,7 @@ export type CombatSetup = {
   approvedSignatureCombos?: boolean;
   rangerRework?: boolean;
   paladinKit?: boolean;
+  yulaelBleedKit?: boolean;
   legacyRangerSwift?: boolean;
   legendaryGiftDrawPenalty?: 0 | 1;
   /** The accepted Legendary gift's drawback, kept so the fight's artifact panel can name it. */
@@ -442,7 +443,7 @@ export const startCombat = (setup: CombatSetup): CombatState => {
     heroes: formUp(
       setup.heroIds.map((id, index) =>
         assignRangedHome({ ...(setup.legacyStagArmorBreak && id === WINTERFALL_BOSS_ID && { legacyStagArmorBreak: true as const }), ...(setup.legacyArmorBreak && { legacyArmorBreak: true as const }), ...(setup.legacyHalfArmorRecovery && { legacyHalfArmorRecovery: true as const }), ...(setup.legacyFrostPenalty && { legacyFrostPenalty: true as const }), ...(setup.legacyWideUnits && { legacyWideUnits: true as const }), ...withRegionObstacleHp(createHeroUnit(id, index + 1, setup.might, false, setup.legacyInquisitor, setup.legacyFormation, setup.legacyUnitStats, setup.tunedRegion, setup.legacyOfficerScale), setup.regionalMoveRegion), ...(setup.regionalMoveRegion !== undefined && { regionalMoveRegion: setup.regionalMoveRegion }),
-          ...(setup.mountedTactics && { mountedTactics: true as const }), ...(setup.boltReloads && { boltReloads: true as const }), ...(setup.siegeCloseKnockback && { siegeCloseKnockback: true as const }), ...(setup.legacySiegePull && { legacySiegePull: true as const }), ...(setup.approvedSignatureCombos && { approvedSignatureCombos: true as const }), ...(setup.rangerRework && id === 'lysa' && { rangerRework: true as const }), ...(setup.paladinKit && id === 'valen' && { paladinKit: true as const }), ...(setup.legacyRangerSwift && id === 'lysa' && { legacyRangerSwift: true as const }), ...(setup.trainingSniper && getHero(id).archetype === 'sniper' && { trainingSniper: true as const }) }, setup.seed)
+          ...(setup.mountedTactics && { mountedTactics: true as const }), ...(setup.boltReloads && { boltReloads: true as const }), ...(setup.siegeCloseKnockback && { siegeCloseKnockback: true as const }), ...(setup.legacySiegePull && { legacySiegePull: true as const }), ...(setup.approvedSignatureCombos && { approvedSignatureCombos: true as const }), ...(setup.rangerRework && id === 'lysa' && { rangerRework: true as const }), ...(setup.paladinKit && id === 'valen' && { paladinKit: true as const }), ...(setup.yulaelBleedKit && id === YULAEL_BOSS_ID && { yulaelBleedKit: true as const }), ...(setup.legacyRangerSwift && id === 'lysa' && { legacyRangerSwift: true as const }), ...(setup.trainingSniper && getHero(id).archetype === 'sniper' && { trainingSniper: true as const }) }, setup.seed)
       ),
       setup.formation,
       [],
@@ -967,7 +968,7 @@ export const heroAttackOf = (
     return { type: effect.type, perHit: amount, original };
   }
   const perHit = attackDamage(
-    scaleByMight(effect.amount, unit.might), unit, heroDamageBuffType(unit, effect.type), false, 1, undefined, effect.damageKind ? undefined : effect.element, debuffBonus
+    effect.fixedDamage ? effect.amount : scaleByMight(effect.amount, unit.might), unit, heroDamageBuffType(unit, effect.type), false, 1, undefined, effect.damageKind ? undefined : effect.element, debuffBonus
   );
   const factor = effect.type !== 'range' ? 1 : legacyRangeRules
     ? rowDepth(unit.row) > 0 ? LONG_RANGE_DAMAGE_FACTOR : 1
@@ -4482,9 +4483,10 @@ const afflictVillain = (
   status: StatusId,
   amount: number,
   bonusAccuracy: number,
-  forecast: boolean
+  forecast: boolean,
+  usesLandedHit = false,
 ): CombatState => {
-  const [dodged, rolled] = status === 'hex' ? [false, state] : rollDodge(state, bonusAccuracy, forecast);
+  const [dodged, rolled] = status === 'hex' || usesLandedHit ? [false, state] : rollDodge(state, bonusAccuracy, forecast);
   return {
     ...rolled,
     player: dodged
@@ -4546,7 +4548,7 @@ const heroShoots = (
   const dealHit = (player: Combatant, amount: number, spendsTotality = false): Combatant => {
     if (isBurn) return hurtByBurn(player, amount, actor);
     const target = spendsTotality ? { ...player, statuses: { ...player.statuses, burn: 0, frost: 0 } } : player;
-    const struck = takeHit(target, amount, type, false,
+    const struck = takeHit(target, amount, type, effect.penetrates ? 'penetrate' : false,
       !player.legacyCombatSkills && (effect.weapon === 'blunt' || effect.weapon === 'gun') ? effect.weapon : undefined, actor);
     // The statuses are the fuel, not an additional Frost vulnerability multiplier.
     return spendsTotality && !villainWasHit(player, struck)
@@ -4587,7 +4589,7 @@ const heroShoots = (
       : ['hit', rolled] as const;
     const isStruck = lands && naturalEvasion !== 'miss';
     let ready = evasive;
-    if (isStruck && perHit > 0 && !isBurn) {
+    if (isStruck && perHit > 0 && !isBurn && !effect.penetrates) {
       if (attackBlock.invincible) {
         current = retaliateAgainstBlocked(ready);
         recordPulse?.(current);
@@ -4635,7 +4637,7 @@ const heroShoots = (
       ? (effect.perHit ?? []).reduce(
           (laid, proc) => {
             const { amount, original } = heroProcOutput(actor, proc);
-            return amount <= 0 && original > amount ? laid : afflictVillain(laid, proc.status, amount, bonusAccuracy, forecast);
+            return amount <= 0 && original > amount ? laid : afflictVillain(laid, proc.status, amount, bonusAccuracy, forecast, effect.penetrates);
           },
           struck
         )
