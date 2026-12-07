@@ -65,7 +65,7 @@ import { cardsOfRarity, getCard, STARTER_DECK, type CardId } from './cards.ts';
 import { runHellGiftOffers } from './hellGiftRoll.ts';
 import { getRunArtifact, HELL_ARTIFACTS, hellGiftCards, hellGiftRewardBonuses, hellGiftSeed, hellGiftStats, hellRelicRule, isHellArtifact, type HellArtifactId, type RunArtifactId } from './hellArtifacts.ts';
 import { INQUISITOR_KIT_CONQUEST_VERSION } from './regionUnits.ts';
-import { HELD_CONSUMABLES_CONQUEST_VERSION, KEEPSAKE_ALL_CONQUEST_VERSION, DOUBLE_DAMAGE_CONQUEST_VERSION, PAID_MOVES_CONQUEST_VERSION, CLASS_SPOILS_CONQUEST_VERSION, HYBRID_FORMATION_CONQUEST_VERSION, MOMENTUM_STACK_CONQUEST_VERSION, GREED_REWARDS_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION } from './conquestAreas.ts';
+import { ANY_CARD_CHANNEL_CONQUEST_VERSION, HELD_CONSUMABLES_CONQUEST_VERSION, KEEPSAKE_ALL_CONQUEST_VERSION, DOUBLE_DAMAGE_CONQUEST_VERSION, PAID_MOVES_CONQUEST_VERSION, CLASS_SPOILS_CONQUEST_VERSION, HYBRID_FORMATION_CONQUEST_VERSION, MOMENTUM_STACK_CONQUEST_VERSION, GREED_REWARDS_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION } from './conquestAreas.ts';
 import type { HeroId } from './heroes.ts';
 import { combatOutcome, createHeroUnit, drawCards, endTurn, finishPlayerTurn, openPlayerRound, playCard, skipWait, startCombat, SELF_TARGET_UID } from './combat.ts';
 import { imbueBorrowedCopies, rollBorrowedPowers, rollDailyPandora, type BorrowedPower } from './borrowedPowers.ts';
@@ -89,7 +89,7 @@ import { isMovementId, move } from './movement.ts';
 import { isSinId, secretAftermath, secretUnlocked, SHRINE_WAVE_FROST, SUN_TRIAL_TURNS, type SecretProgress, type SinId } from './secretEncounters.ts';
 import { goldRewardFor, type GoldVictory } from './gold.ts';
 import { BLACKSMITH_BOX_PRICE, CHAOS_SMITH_PRICE, BLACKSMITH_IMBUES, type BlacksmithPath, ENVY_SHOP_SLOTS, isSlothAtBlacksmith, rollBlacksmithStock, currentStoryStockPrices, rollRoamingSlothStock, rollsRoamingSloth, rollSinCurio, rollSinCurioStock, type SinCurioOffer, type SinCurioScene, type SinWorldItemId } from './sinCurios.ts';
-import { canImbueOnto, imbueEffectsOf } from './imbue.ts';
+import { canImbueOnto, imbueEffectsOf, type ImbueFitRules } from './imbue.ts';
 import { SHINIGAMI_ID } from './shinigami.ts';
 import { MATCH_GIRL_ID, type MatchGirlChoice, type MatchGirlTrail } from './matchGirl.ts';
 import { WORLD_CURSES, combineWorldCurseRules, type WorldCurseId, worldCurseRules } from './worldCurses.ts';
@@ -2216,7 +2216,7 @@ export function storyCurioImbueRecipients(state: RunState, donor: CurioDeckCopy,
   const imbue = state.deckImbues?.[donor.index]?.[imbueIndex];
   if (!imbue) return [];
   return state.deck.flatMap((card, index) => index !== donor.index &&
-    canImbueOnto(imbue.gift, card, state.deckImbues?.[index] ?? []) ? [{ index, card }] : []);
+    canImbueOnto(imbue.gift, card, state.deckImbues?.[index] ?? [], imbueFitOf(state)) ? [{ index, card }] : []);
 }
 
 export function storyCurioImbueDonors(state: RunState): CurioDeckCopy[] {
@@ -2701,13 +2701,17 @@ export function canBuySinCurio(state: RunState, offer: SinCurioOffer): boolean {
     : !state.character.inventory.some(item => item.id === offer.id));
 }
 
+/** Imbue fit rules for this run's issued version (older runs keep Magic-only Channel waxes). */
+const imbueFitOf = (state: Pick<RunState, 'conquestVersion'>): ImbueFitRules =>
+  ({ anyCardChannel: (state.conquestVersion ?? 0) >= ANY_CARD_CHANNEL_CONQUEST_VERSION });
+
 /** Uses the same restrictions as hand Imbues, against exact copies in the run deck. */
-export function imbueBoxTargets(state: Pick<RunState, 'deck' | 'deckImbues'>, imbueCard: CardId): number[] {
+export function imbueBoxTargets(state: Pick<RunState, 'deck' | 'deckImbues' | 'conquestVersion'>, imbueCard: CardId): number[] {
   const bundle = imbueEffectsOf(imbueCard).map(({ gift }) => ({ gift }));
   if (!bundle.length) return [];
   return state.deck.flatMap((target, index) => {
     const installed = state.deckImbues?.[index] ?? [];
-    return bundle.every(({ gift }, offset) => canImbueOnto(gift, target, [...installed, ...bundle.slice(0, offset)])) ? [index] : [];
+    return bundle.every(({ gift }, offset) => canImbueOnto(gift, target, [...installed, ...bundle.slice(0, offset)], imbueFitOf(state))) ? [index] : [];
   });
 }
 
@@ -2718,7 +2722,7 @@ function forgeOptions(state: RunState, index: number): CardId[] {
   const applied = state.deckImbues?.[index] ?? [];
   return BLACKSMITH_IMBUES.filter(id => {
     const bundle = imbueEffectsOf(id).map(({ gift }) => ({ gift }));
-    return bundle.length > 0 && bundle.every(({ gift }, i) => canImbueOnto(gift, card, [...applied, ...bundle.slice(0, i)]));
+    return bundle.length > 0 && bundle.every(({ gift }, i) => canImbueOnto(gift, card, [...applied, ...bundle.slice(0, i)], imbueFitOf(state)));
   });
 }
 

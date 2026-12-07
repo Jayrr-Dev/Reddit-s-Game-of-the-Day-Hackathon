@@ -11,7 +11,7 @@ import { buffedAttackDamage, flamelanceBurnTotal, tickProtection } from './comba
 import { keepsUniqueLimit } from './unique.ts';
 import { usesOf } from './uses.ts';
 import { decksetPoolOf } from './decksetCatalog.ts';
-import { imbueSlotsFor, piercingCountOf } from './imbue.ts';
+import { canImbueOnto, imbueEffectsOf, imbueSlotsFor, piercingCountOf } from './imbue.ts';
 import { openPlacementSlots } from './fieldObjects.ts';
 
 /** Fixed hand and generous enemy HP keep each card test isolated. */
@@ -1550,7 +1550,31 @@ void test('Channel wax imbues give an instant Magic spell Channel 1, 2 or 3 by r
     assert.equal(spell.resolvesOnTurn, sealed.turn + turns);
     assert.equal(channelPercentOf(spell, sealed.turn + turns), Math.round((1.25 ** turns - 1) * 100));
   }
-  // Melee attacks and spells that already print a Channel keep their own timing.
-  assert.deepEqual(imbueSlotsFor(loadHand(['patientWax', 'strike']), 0), []);
+  // Spells that already print a Channel keep their own timing.
   assert.deepEqual(imbueSlotsFor(loadHand(['patientWax', 'fallenDown']), 0), []);
+});
+
+void test('Channel wax goes on any damage card and grows its damage when it releases', () => {
+  const ready = loadHand(['patientWax', 'strike']);
+  assert.deepEqual(imbueSlotsFor(ready, 0), [1]);
+  const target = ready.heroes[0]!;
+  const hpAfter = (state: CombatState) => state.heroes.find(unit => unit.uid === target.uid)!.hp;
+  const plain = playCard(loadHand(['strike']), 0, target.uid);
+  const plainDamage = target.hp - hpAfter(plain);
+  assert.ok(plainDamage > 0);
+  const waxed = playCard(ready, 0, 0, undefined, 1);
+  const sealed = playCard(waxed, 0, target.uid);
+  assert.equal(hpAfter(sealed), target.hp, 'the Melee attack seals instead of hitting now');
+  assert.equal(sealed.pendingWaitPlays?.[0]?.cardId, 'strike');
+  const released = startPlayerTurn(sealed);
+  assert.equal(released.pendingWaitPlays?.length ?? 0, 0);
+  // Channel 1 adds x1.25 to the attack percent (flat Might is added after it).
+  assert.ok(target.hp - hpAfter(released) > plainDamage);
+});
+
+void test('runs issued before Conquest v141 keep Channel waxes on Magic spells only', () => {
+  const channel = imbueEffectsOf('patientWax')[0]!.gift;
+  assert.equal(canImbueOnto(channel, 'strike'), true);
+  assert.equal(canImbueOnto(channel, 'strike', [], { anyCardChannel: false }), false);
+  assert.equal(canImbueOnto(channel, 'chaosBolt', [], { anyCardChannel: false }), true);
 });

@@ -163,21 +163,38 @@ export const imbuedChannelTurnsOf = (imbues: readonly Imbue[]): number =>
   imbues.reduce((turns, { gift }) =>
     gift.kind === 'keyword' && gift.keyword === 'channel' ? Math.max(turns, gift.channelTurns ?? 1) : turns, 0);
 
-/** True when a sealed spell channels: printed Channel, or a Magic card given Channel by an imbue. */
+/** True when a sealed card channels: printed Channel, or any card given Channel by a wax imbue. */
 export const isChannelSpell = (spell: { cardId: CardId; imbues: readonly Imbue[] }): boolean =>
   cardHasKeyword(spell.cardId, spell.imbues, 'channel');
 
-/**
- * A Channel imbue fits an instant Magic spell that does something Channel can grow:
- * damage, elemental stacks, Guard or healing. Printed Wait/Channel, Lasting, Repeat
- * and summon cards keep their own timing.
- */
-const fitsImbuedChannel = (cardId: CardId): boolean => {
+// --- CHANNEL WAX FIT ---
+/** True when a card keeps its own timing: printed Wait/Channel, Lasting, Repeat or a summon. */
+const keepsOwnTiming = (card: CardDef): boolean =>
+  !!card.waitTurns || !!card.lastingTurns || !!card.repeatAfterPlay || card.effects.some(effect => effect.kind === 'place');
+
+/** The Magic effects Channel can grow: damage, elemental stacks, Guard and healing. */
+const CHANNEL_GROWN_SPELL_KINDS: ReadonlySet<CardEffect['kind']> = new Set(['damage', 'burn', 'frost', 'shock', 'guard', 'heal']);
+
+/** Legacy fit (runs before ANY_CARD_CHANNEL_CONQUEST_VERSION): an instant Magic spell Channel can grow. */
+const fitsMagicChannel = (cardId: CardId): boolean => {
   const card = getCard(cardId);
-  return card.type === 'magic' && !card.waitTurns && !card.lastingTurns && !card.repeatAfterPlay &&
-    !card.effects.some(effect => effect.kind === 'place') &&
-    card.effects.some(effect => ['damage', 'burn', 'frost', 'shock', 'guard', 'heal'].includes(effect.kind));
+  return card.type === 'magic' && !keepsOwnTiming(card) &&
+    card.effects.some(effect => CHANNEL_GROWN_SPELL_KINDS.has(effect.kind));
 };
+
+/**
+ * A Channel imbue (the waxes) fits that Magic spell, or any other card that
+ * deals damage (Melee, Range, Curse...): sealing it grows its damage by the
+ * Channel scaling. Cards with their own timing never take it.
+ */
+const fitsImbuedChannel = (cardId: CardId): boolean =>
+  fitsMagicChannel(cardId) || (!keepsOwnTiming(getCard(cardId)) &&
+    getCard(cardId).effects.some(effect => effect.kind === 'damage' && !isSelfEffect(effect)));
+
+/** Run-version switches for imbue fits, so old runs' random picks replay unchanged. */
+export type ImbueFitRules = { anyCardChannel: boolean };
+/** The fit rules new runs (and every fight) use. */
+export const CURRENT_IMBUE_FIT: ImbueFitRules = { anyCardChannel: true };
 
 const HELD_CONSUMABLES: ReadonlySet<CardId> = new Set(HELD_CONSUMABLE_IDS);
 
@@ -328,7 +345,8 @@ export function imbueLimitFor(cardId: CardId): number {
 export const canImbueOnto = (
   gift: ImbueGift,
   cardId: CardId,
-  imbues: readonly Imbue[] = []
+  imbues: readonly Imbue[] = [],
+  rules: ImbueFitRules = CURRENT_IMBUE_FIT
 ): boolean => {
   const { type } = getCard(cardId);
   if (imbues.length >= imbueLimitFor(cardId)) return false;
@@ -342,7 +360,7 @@ export const canImbueOnto = (
         (gift.keyword === 'piercing' && cardHasKeyword(cardId, imbues, 'penetrate'))) return false;
     return (
       !cardHasKeyword(cardId, imbues, gift.keyword) &&
-      KEYWORD_FITS[gift.keyword](cardId)
+      (gift.keyword === 'channel' && !rules.anyCardChannel ? fitsMagicChannel(cardId) : KEYWORD_FITS[gift.keyword](cardId))
     );
   }
   if (gift.kind === 'damageTrade') return getCard(cardId).cost > 0 && dealsDamage(cardId) && !imbueDamageTrade(imbues);

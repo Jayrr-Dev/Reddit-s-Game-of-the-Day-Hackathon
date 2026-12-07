@@ -455,7 +455,7 @@ export const CARDS = {
   emberRune: card('Ember Rune', 'imbue', 2, 'epic', [
     imbue(giftOf({ kind: 'burn', amount: 3, target: 'one' })),
   ]),
-  // CHANNEL WAX (Sam, 2026-12-07): an instant Magic spell gains Channel N; rarer wax, longer Channel.
+  // CHANNEL WAX (Sam, 2026-12-07): any damage card (or an instant Magic spell) gains Channel N; rarer wax, longer Channel.
   patientWax: card('Patient Wax', 'imbue', 2, 'rare', [imbue(giftChannel(1))]),
   gatheringWax: card('Gathering Wax', 'imbue', 3, 'epic', [imbue(giftChannel(2))], { hpCost: 2 }),
   // The release refunds 1 Energy, so the long seal still feeds the Mage's next turn.

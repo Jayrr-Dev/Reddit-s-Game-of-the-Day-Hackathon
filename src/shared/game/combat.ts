@@ -3711,7 +3711,8 @@ export function canReleaseWaitPlay(state: CombatState, spell: PendingWaitPlay): 
 }
 
 /**
- * CHANNEL: x1.25 damage, compounding, for each turn a Magic spell actually spent channeling.
+ * CHANNEL: x1.25 damage, compounding, for each turn a sealed card actually spent channeling
+ * (a Magic spell, or any damage card given Channel by a wax).
  * Turns skipped with Haste add nothing, so Haste trades the bonus for speed.
  */
 /** The stack-based effects that grow with Channel. */
