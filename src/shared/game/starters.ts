@@ -40,6 +40,12 @@ const TEN_CARD_CUTS: Record<StarterName, readonly CardId[]> = {
 const TEN_CARD_ADDS: Partial<Record<StarterName, readonly CardId[]>> = {
   Archer: ['arrowShot'],
 };
+// --- SLOW RECOVERY SWAPS ---
+// Sam (2026-12-07): the Mage starter trades Rime Salvo for Slow Recovery.
+// Applied to the 10-card deck only, for runs from SLOW_RECOVERY_MAGE_CONQUEST_VERSION.
+const SLOW_RECOVERY_SWAPS: Partial<Record<StarterName, readonly (readonly [CardId, CardId])[]>> = {
+  Mage: [['frostBolt', 'slowRecovery']],
+};
 /** Card count of a starter deck: 10 for new runs, 11 for runs issued before the cut. */
 export const starterDeckSize = (tenCards: boolean): number => (tenCards ? 10 : STARTER_DECK.length);
 
@@ -48,6 +54,13 @@ const cutToTen = (name: StarterName, cards: CardId[]): CardId[] => {
   const kept = [...cards];
   for (const out of TEN_CARD_CUTS[name]) kept.splice(kept.indexOf(out), 1);
   return [...kept, ...(TEN_CARD_ADDS[name] ?? [])];
+};
+
+/** Swaps each Slow Recovery pair in place, so the deck order stays the same. */
+const withSlowRecovery = (name: StarterName, cards: CardId[]): CardId[] => {
+  const swapped = [...cards];
+  for (const [out, into] of SLOW_RECOVERY_SWAPS[name] ?? []) swapped[swapped.indexOf(out)] = into;
+  return swapped;
 };
 
 export const starterPool = (name: StarterName): CardId[] => [
@@ -65,16 +78,19 @@ export const starterPool = (name: StarterName): CardId[] => [
 ];
 /**
  * The default starter deck. `upgraded` adds the class cards (Story polish runs);
- * `tenCards` applies the 10-card cut (runs from TEN_CARD_STARTERS_CONQUEST_VERSION).
+ * `tenCards` applies the 10-card cut (runs from TEN_CARD_STARTERS_CONQUEST_VERSION);
+ * `slowRecovery` then applies the Slow Recovery swaps (runs from SLOW_RECOVERY_MAGE_CONQUEST_VERSION).
  */
-export function starterDeck(name: StarterName, upgraded = true, tenCards = upgraded): CardId[] {
+export function starterDeck(name: StarterName, upgraded = true, tenCards = upgraded, slowRecovery = tenCards): CardId[] {
   if (upgraded) {
     const cards = starterDeck(name, false);
     // One signature duplicate and one basic Guard become class-defining tools.
     cards[cards.indexOf(signatures[name])] = classStarterCards[name][0];
     cards[cards.indexOf('darkCloak')] = classStarterCards[name][1];
     for (const [out, into] of CLASS_SWAPS[name] ?? []) cards[cards.indexOf(out)] = into;
-    return tenCards ? cutToTen(name, cards) : cards;
+    if (!tenCards) return cards;
+    const ten = cutToTen(name, cards);
+    return slowRecovery ? withSlowRecovery(name, ten) : ten;
   }
   if (name === 'Warrior') return [...STARTER_DECK];
   return [
@@ -97,17 +113,19 @@ export function validStarter(
   name: StarterName,
   cards: unknown,
   upgraded = true,
-  tenCards = upgraded
+  tenCards = upgraded,
+  slowRecovery = tenCards
 ): cards is CardId[] {
   // The signature has its own floor below, so it is never capped as a class card
   // (Archer keeps an Arrow Shot where other classes put their first class card).
+  const swaps = [...(CLASS_SWAPS[name] ?? []), ...(tenCards && slowRecovery ? SLOW_RECOVERY_SWAPS[name] ?? [] : [])];
   const classCards = upgraded
-    ? [...classStarterCards[name], ...(CLASS_SWAPS[name] ?? []).map(([, into]) => into)].filter(id => id !== signatures[name])
+    ? [...classStarterCards[name], ...swaps.map(([, into]) => into)].filter(id => id !== signatures[name])
     : [];
   const allowed = new Set([...starterPool(name), ...classCards]);
   // Class cards may appear at most as often as the default deck has them;
   // the signature must stay at least as common as there (capped at 3).
-  const standard = starterDeck(name, upgraded, tenCards);
+  const standard = starterDeck(name, upgraded, tenCards, slowRecovery);
   const countIn = (deck: readonly unknown[], id: CardId) => deck.filter(card => card === id).length;
   return (
     Array.isArray(cards) &&
@@ -120,6 +138,6 @@ export function validStarter(
   );
 }
 
-/** Either the current 10-card shape or the 11-card shape older runs logged. */
+/** The current shape, the 10-card shape before Slow Recovery, or the 11-card shape older runs logged. */
 export const knownStarter = (name: StarterName, cards: unknown): cards is CardId[] =>
-  validStarter(name, cards) || validStarter(name, cards, true, false);
+  validStarter(name, cards) || validStarter(name, cards, true, true, false) || validStarter(name, cards, true, false);
