@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { LEGENDARY_GIFT_DRAW_CONQUEST_VERSION, LEGENDARY_TOLL_CONQUEST_VERSION, RUN_LONG_TOLLS_CONQUEST_VERSION, MOMENTUM_STACK_CONQUEST_VERSION, SIN_CARD_POOL_CONQUEST_VERSION } from './conquestAreas.ts';
-import { getRunArtifact, hellGiftOffers, hellGiftSeed, legendaryGiftDrawPenalty, legendaryGiftTollOf, LEGENDARY_GIFT_TOLLS, SIN_LEGENDARY_GIFT_POOLS, type HellArtifactId, type LegendaryGiftToll } from './hellArtifacts.ts';
+import { LEGENDARY_GIFT_DRAW_CONQUEST_VERSION, LEGENDARY_TOLL_CONQUEST_VERSION, RUN_LONG_TOLLS_CONQUEST_VERSION, REGION_MATCH_TOLL_CONQUEST_VERSION, MOMENTUM_STACK_CONQUEST_VERSION, SIN_CARD_POOL_CONQUEST_VERSION } from './conquestAreas.ts';
+import { getRunArtifact, hellGiftOffers, hellGiftSeed, legendaryGiftDrawPenalty, legendaryGiftTollOf, legendaryTollText, LEGENDARY_GIFT_TOLLS, SIN_LEGENDARY_GIFT_POOLS, type HellArtifactId, type LegendaryGiftToll } from './hellArtifacts.ts';
 import { drawCards, endTurn, startCombat } from './combat.ts';
 import { createRun, runReducer, type RunState } from './run.ts';
 import type { CardId } from './cards.ts';
+import { regionIndexOf } from './kingdom.ts';
 
 const latest = LEGENDARY_GIFT_DRAW_CONQUEST_VERSION;
 const c = (key: string, version: import('./conquestAreas.ts').ConquestVersion = latest) => createRun('gift-draw', undefined, 0, 0, [], undefined, 1, undefined,
@@ -132,4 +133,23 @@ void test('from v118 the weak tolls last the whole run; v80 runs keep 6 fights',
     const timed = takeLegendaryWithToll(toll).taken.storyCurioModifiers?.active.find(modifier => modifier.stat === stat);
     assert.equal(timed?.expiresAtCompletedFights, 6, toll);
   }
+});
+
+void test('from v129 Greed’s Last Match weak toll lasts only the next region; other gifts stay run-long', () => {
+  const version = REGION_MATCH_TOLL_CONQUEST_VERSION;
+  assert.match(legendaryTollText('greed-legend-finalMatch', 'weakGuard'), /next region/);
+  assert.match(legendaryTollText('gluttony-doom', 'weakGuard'), /this run/);
+  for (let n = 0; n < 4000; n++) {
+    const run = c('last-match-' + n, version);
+    const seed = hellGiftSeed(run);
+    const offers = hellGiftOffers(seed, run.character.inventory.map(item => item.id), run.deck, true, true, true, true, true, true, true, true, true, true);
+    if (!offers.some(offer => offer.id === 'greed-legend-finalMatch')) continue;
+    if (!['weakDamage', 'weakGuard', 'weakHealing'].includes(legendaryGiftTollOf('greed-legend-finalMatch', seed))) continue;
+    const taken = runReducer(run, choose('greed-legend-finalMatch'));
+    const toll = taken.storyCurioModifiers?.active.find(modifier => modifier.sourceId === 'legendary-toll');
+    assert.ok(toll);
+    assert.equal(toll.region, regionIndexOf(run.stop));
+    return;
+  }
+  throw new Error('no run offered Greed’s Last Match with a weak toll');
 });

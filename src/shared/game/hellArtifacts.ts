@@ -468,6 +468,15 @@ export const LEGENDARY_TOLL_TEXT: Record<LegendaryGiftToll, string> = {
   weakGuard: LEGENDARY_TOLL_WEAK_PERCENT + '% Guard gained for this run.',
   weakHealing: LEGENDARY_TOLL_WEAK_PERCENT + '% Healing received for this run.',
 };
+// --- REGION-ONLY TOLLS ---
+/** Gifts whose weak toll lasts only the next region (v129, Sam 2026-12-07): the Matchbox is a consumable. */
+const REGION_TOLL_GIFTS: ReadonlySet<string> = new Set(['greed-legend-finalMatch']);
+/** True when this gift's toll is a weak toll that lasts only the next region. */
+export const isRegionLegendaryToll = (offerId: string, toll: LegendaryGiftToll): boolean =>
+  REGION_TOLL_GIFTS.has(offerId) && toll in LEGENDARY_TOLL_MODIFIER;
+/** The drawback line for this gift and toll (after a minus sign). */
+export const legendaryTollText = (offerId: string, toll: LegendaryGiftToll): string =>
+  isRegionLegendaryToll(offerId, toll) ? LEGENDARY_TOLL_TEXT[toll].replace('for this run.', 'for the next region.') : LEGENDARY_TOLL_TEXT[toll];
 /** The timed tolls, as the run's timed fight modifiers. */
 export const LEGENDARY_TOLL_MODIFIER = { weakDamage: 'outgoingDamage', weakGuard: 'guardGained', weakHealing: 'healingReceived' } as const;
 

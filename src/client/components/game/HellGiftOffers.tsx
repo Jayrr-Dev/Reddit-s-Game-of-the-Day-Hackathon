@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { equipmentItem } from '../../../shared/game/equipmentCatalog';
-import { HELL_ARTIFACTS, hellGiftOffers, legendaryGiftDrawPenalty, LEGENDARY_TOLL_TEXT, type HellArtifactId, type LegendaryGiftToll, type LegendaryTollOf } from '../../../shared/game/hellArtifacts';
+import { HELL_ARTIFACTS, hellGiftOffers, legendaryGiftDrawPenalty, legendaryTollText, type HellArtifactId, type LegendaryGiftToll, type LegendaryTollOf } from '../../../shared/game/hellArtifacts';
 import { getCard, type CardId } from '../../../shared/game/cards';
 import { CardView } from './CardView';
 import { ArtifactIllustration, hasArtifactIllustration } from './ArtifactIllustration';
@@ -31,7 +31,7 @@ export function GiftEffects({ offer, toll }: { offer: Offer; toll?: LegendaryGif
   const parts = trade ? offer.detail.split(/(?<=\.) /, 2)
     : conditional ? offer.detail.split('; ', 2)
     : 'cards' in offer ? ['Add ' + offer.cards.map(card => getCard(card).name).join(' + ') + ' to your run deck.',
-        ...(toll && legendaryGiftDrawPenalty(offer) ? [LEGENDARY_TOLL_TEXT[toll]] : [])] : [offer.detail];
+        ...(toll && legendaryGiftDrawPenalty(offer) ? [legendaryTollText(offer.id, toll)] : [])] : [offer.detail];
   return <span className="hell-gift-effects">
     {parts.map((text, index) => <span key={text} className="hell-gift-effect" data-drawback={index > 0 || undefined}>
       <span className="hell-gift-effect-sign" aria-hidden="true">{index === 0 ? "+" : "−"}</span>
