@@ -436,7 +436,7 @@ void test('Regenerate Flesh heals 5% of max HP on cast and on the next three tur
   const id = 'regenerateFlesh';
   const ready = loadHand([id]);
   const low = { ...ready, player: { ...ready.player, hp: 50, maxHp: 200 } };
-  assert.deepEqual(describeCard(id), ['Heal 5% HP', 'Lasting 4']);
+  assert.deepEqual(describeCard(id), ['Heal 5% HP', 'Lasting 4, Use 2/2']);
   let current = playCard(low, 0, 0);
   assert.equal(current.energy, ready.energy - 2);
   assert.equal(current.player.hp, 60);

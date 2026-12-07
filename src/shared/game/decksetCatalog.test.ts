@@ -264,7 +264,7 @@ const persistentHexSpread: Partial<Record<string, readonly [number, number, numb
   // they were tuned against Mikhael in the boss simulator instead.
   // Dark Surge (Energy per active Channel) and Arcane Shell (channeled Guard) score weak: the meter can't count Channels.
   magicSet: [5, 6, 11], // The meter now counts Channel growth as spells fire (x1.25 per turn), so long Channels read high.
-  healingSet: [22, 2, 4], // Channel growth on heals lifts a fourth channeled heal past 200%.
+  healingSet: [22, 2, 3], // Mage heals now carry Use N per fight (Sam, 2026-12-07), which the meter counts like Remove.
   frostSet: [12, 2, 8], // After the Frost rework; Ice summons' Frost on hit is not priced yet.
 };
 

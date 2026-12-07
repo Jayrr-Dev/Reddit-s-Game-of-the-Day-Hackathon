@@ -890,6 +890,25 @@ export const CARDS = {
   ...BOMB_CARDS,
 } as const satisfies Record<string, CardDef>;
 
+// --- MAGE HEAL USES ---
+/**
+ * Mage heal cards get Use N (Sam, 2026-12-07): plays counted per fight, the
+ * last one Removes the copy until next fight. Small heals (9 or less) get 3,
+ * bigger or percent heals get 2. One table so balance lives in one place;
+ * Remove heals (already once per fight) are left out.
+ */
+export const MAGE_HEAL_FIGHT_USES: Readonly<Partial<Record<keyof typeof CARDS, number>>> = {
+  siphonBolt: 3, stitchFlesh: 3, bitterroot: 3, gutterTriage: 3, boneNeedle: 3,
+  candleSalve: 3, briarRemedy: 3, warmAsh: 3, mercyDraught: 3,
+  mend: 2, darkRenewal: 2, ashPoultice: 2, cinderBalm: 2, clearTheWound: 2, slowRecovery: 2,
+  restfulBreath: 2, lastStitch: 2, nightVigil: 2, restoreBreath: 2, regenerateFlesh: 2, bloodwell: 2,
+};
+// Applied once at load so every reader of CARDS sees the same definition.
+for (const [id, uses] of Object.entries(MAGE_HEAL_FIGHT_USES) as [keyof typeof CARDS, number][]) {
+  const def: CardDef = CARDS[id];
+  Object.assign(def, { uses, keywords: [...def.keywords, 'fightUse'] });
+}
+
 // --- DERIVED DATA ---
 export type CardId = keyof typeof CARDS;
 
