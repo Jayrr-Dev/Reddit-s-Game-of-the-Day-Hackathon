@@ -106,6 +106,13 @@ const TERRAIN_LABEL: Record<AreaTerrain, string> = {
   bridge: 'Crossing', woods: 'Woodland', peak: 'Highlands',
 };
 
+function MapStopCopy({ info, flavor }: { info: string; flavor: string }) {
+  return <>
+    <p>{info}</p>
+    <p className="local-area-flavor"><q>{flavor}</q></p>
+  </>;
+}
+
 const pointLinkId = (a: {x: number; y: number}, b: {x: number; y: number}) => [a.x,a.y,b.x,b.y].join(":");
 // --- BOARD SCALE ---
 /** SVG units per percent of board height on a one-screen map; a tall boss city multiplies it by its screens. */
@@ -658,12 +665,14 @@ export function LocalAreaMap({ site, battles, heading = locationDisplayName(site
           </header>
           {status(detailNode) === 'Other route' ? <p>You entered through the other route. This path is closed for this visit.</p>
           : detailHidden ? <p>{UNKNOWN_STOP_CLUE}</p>
-          : classified && visitKind(detailNode,battles) === 'rest' ? <p>{(detailNode.room === 0 || detailNode.room === REGIONAL_INN_ROOM) ? 'A crackling hearth and no questions asked. Rest your wounds, drink and listen for work, explore, or tend your stash.'
-            : detailNode.id.startsWith('boss-rest-') && !bossRestOpensFirst(battles[detailNode.battle]) ? 'Defeat the boss’s escorts to reach this ' + BOSS_REST_LABEL + ', then face the boss.'
-            : 'Rest to recover 33% max HP, explore, or open your stash.'}</p>
+          : classified && visitKind(detailNode,battles) === 'rest' ? (detailNode.room === 0 || detailNode.room === REGIONAL_INN_ROOM)
+            ? <MapStopCopy info="Rest to heal, drink to look for work, explore, or manage your stash." flavor="A crackling hearth and no questions asked." />
+            : <p>{detailNode.id.startsWith('boss-rest-') && !bossRestOpensFirst(battles[detailNode.battle])
+              ? "Defeat the boss's escorts to reach this " + BOSS_REST_LABEL + ', then face the boss.'
+              : 'Rest to recover 33% max HP, explore, or open your stash.'}</p>
           : classified && visitKind(detailNode,battles) === 'boss' ? <p>Boss Fight. You will get a {BOSS_REST_LABEL} before you face the boss.</p>
-          : classified && detailNode.kind === 'building' && (detailNode.room === 1 || detailNode.room === REGIONAL_SMITH_ROOM) ? <p>The forge never cools, and the smith never asks whose blood is on your blade. Buy Imbues, or pay to have a card reforged in the fire.</p>
-          : detailNode.label === 'Shop' ? <p>{detailNode.skirmish ? 'Win the skirmish first. ' : ''}You feel the presence of another Sin nearby. You may encounter one here. You wonder why they are roaming the world.</p>
+          : classified && detailNode.kind === 'building' && (detailNode.room === 1 || detailNode.room === REGIONAL_SMITH_ROOM) ? <MapStopCopy info="Buy Imbues or pay to reforge a card." flavor="The forge never cools, and the smith never asks whose blood is on your blade." />
+          : detailNode.label === 'Shop' ? <MapStopCopy info={detailNode.skirmish ? 'Win the skirmish first, then browse the shop.' : 'Browse the shop.'} flavor="You feel the presence of another Sin nearby. You may encounter one here. You wonder why they are roaming the world." />
           : isCurioRoute(detailNode) || detailNode.kind === 'skirmish' || detailNode.approach !== undefined
             ? <p>{detailNode.kind === 'skirmish' || detailNode.approach !== undefined
               ? status(detailNode) === 'Defeated' ? 'All is quiet again.' : detailTrial ? battleTrialClue(detailTrial) : skirmishClue
@@ -675,10 +684,11 @@ export function LocalAreaMap({ site, battles, heading = locationDisplayName(site
             <p>{detailNode.skirmish ? 'Win one skirmish. ' : ''}{detailNode.destination.heal
               ? 'Recover ' + Math.round(detailNode.destination.heal * 100) + '% max HP.'
               : detailNode.id === VAULT_CACHE_ID ? cacheIsCurio ? curioClue : 'Open this main-path cache after the final fight. It counts toward the Gilded Vault.' : 'Claim a card reward.'}</p>
-          </> : <p>{detailNode.kind === 'building'
-            ? detailNode.label === 'Village Shrine' ? 'Candles gutter before an altar where someone scratched out a name. Take a blessing for the fights ahead, or explore the shadows past the altar.'
-            : forwardVillage ? 'Enter to commit to this route. The other buildings will close.' : 'Follow the village road to the door.'
-            : status(detailNode) === 'Visited' ? 'You have already explored this spot.' : 'Explore this spot to see what’s there.'}</p>}
+          </> : detailNode.kind === 'building' && detailNode.label === 'Village Shrine'
+            ? <MapStopCopy info="Take a blessing for upcoming fights, or explore past the altar." flavor="Candles gutter before an altar where someone scratched out a name." />
+            : <p>{detailNode.kind === 'building'
+              ? forwardVillage ? 'Enter to commit to this route. The other buildings will close.' : 'Follow the village road to the door.'
+              : status(detailNode) === 'Visited' ? 'You have already explored this spot.' : 'Explore this spot to see what\'s there.'}</p>}
           {!interaction && door?.kind === 'enter' && (!village || (detailNode.kind === 'battle' && detailNode.battle === 0)) && <Button variant="menuPrimary" onClick={() => {
             setDetails(undefined);
             enterArea(door);
