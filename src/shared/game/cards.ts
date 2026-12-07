@@ -629,7 +629,7 @@ export const CARDS = {
   emberTrap: card('Ember Trap', 'utility', 1, 'rare', [{ kind: 'place', count: 1, object: 'emberTrap' }], { ...ONE_USE, trainingOnly: true }),
   explodingBarrel: card('Exploding Barrel', 'utility', 2, 'rare', [{ kind: 'place', count: 1, object: 'explodingBarrel' }], { ...ONE_USE, trainingOnly: true }),
   seethe: card('Seethe', 'utility', 0, 'uncommon', [wrath(1)], { ...EXHAUSTS, uses: 3, fixedUses: true }),
-  impale: card('Impale', 'melee', 2, 'uncommon', [hit(10), bleed(4), { kind: 'backStep' }], {
+  impale: card('Impale', 'melee', 2, 'uncommon', [hit(10), bleed(4)], {
     ...PIERCES,
     ...SHARP,
   }),

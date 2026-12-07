@@ -1672,8 +1672,8 @@ void test('card text in hand shows only buffs; Weaken waits for an aim', () => {
 const MAX_CARD_LINES = 3;
 const MAX_CARD_TEXT_CHARS = 48;
 
-// Sam-approved Sharp Back Step reworks (2026-12-07) print a 4th rule in the dense card layout.
-const SHARP_BACK_STEP_DENSE = new Set<CardId>(['impale', 'wardbreaker']);
+// Wardbreaker's Sam-approved Back Step (2026-12-07) prints a 4th rule in the dense card layout.
+const SHARP_BACK_STEP_DENSE = new Set<CardId>(['wardbreaker']);
 void test('every card text fits on the card face', () => {
   for (const cardId of ALL_CARD_IDS) {
     const lines = describeCard(cardId);
