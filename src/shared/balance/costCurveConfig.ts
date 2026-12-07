@@ -98,8 +98,16 @@ export type CostCurveConfig = {
     streakEnergySaved: number;
     /** Chance a Melee card follows Momentum this turn. */
     meleeFollowsChance: number;
-    /** Damage of the Melee card that uses Momentum. */
+    /** Damage of a typical Melee card (Imbue and Energy pricing). */
     meleeCardDamage: number;
+    /**
+     * Momentum is saved for a big swing (Sam, 2026-12-07): its follow-up is the
+     * average Melee card costing at least this much Energy, read from the live
+     * catalog and scaled by the owner's Strength like any other attack.
+     */
+    momentumFollowUpMinCost: number;
+    /** Other cards' damage (in typical Melee cards) doubled while Double Damage Momentum lasts. */
+    doubleDamageOtherCards: number;
     /** Value of +N rows on the next move (Follow Up). */
     extraRowsValue: number;
   };
@@ -277,6 +285,8 @@ export const COST_CURVE_CONFIG: CostCurveConfig = {
     streakEnergySaved: 0.5,
     meleeFollowsChance: 0.7,
     meleeCardDamage: 9,
+    momentumFollowUpMinCost: 2,
+    doubleDamageOtherCards: 0.5,
     extraRowsValue: 3,
   },
   buffHitsLeft: { might: 5, surge: 4, hone: 4, wrath: 7 },

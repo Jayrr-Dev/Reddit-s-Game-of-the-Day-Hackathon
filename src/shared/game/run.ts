@@ -65,7 +65,7 @@ import { cardsOfRarity, getCard, STARTER_DECK, type CardId } from './cards.ts';
 import { runHellGiftOffers } from './hellGiftRoll.ts';
 import { getRunArtifact, HELL_ARTIFACTS, hellGiftCards, hellGiftRewardBonuses, hellGiftSeed, hellGiftStats, hellRelicRule, isHellArtifact, type HellArtifactId, type RunArtifactId } from './hellArtifacts.ts';
 import { INQUISITOR_KIT_CONQUEST_VERSION } from './regionUnits.ts';
-import { PAID_MOVES_CONQUEST_VERSION, CLASS_SPOILS_CONQUEST_VERSION, HYBRID_FORMATION_CONQUEST_VERSION, MOMENTUM_STACK_CONQUEST_VERSION, GREED_REWARDS_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION } from './conquestAreas.ts';
+import { DOUBLE_DAMAGE_CONQUEST_VERSION, PAID_MOVES_CONQUEST_VERSION, CLASS_SPOILS_CONQUEST_VERSION, HYBRID_FORMATION_CONQUEST_VERSION, MOMENTUM_STACK_CONQUEST_VERSION, GREED_REWARDS_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION } from './conquestAreas.ts';
 import type { HeroId } from './heroes.ts';
 import { combatOutcome, createHeroUnit, drawCards, endTurn, finishPlayerTurn, openPlayerRound, playCard, skipWait, startCombat, SELF_TARGET_UID } from './combat.ts';
 import { imbueBorrowedCopies, rollBorrowedPowers, rollDailyPandora, type BorrowedPower } from './borrowedPowers.ts';
@@ -225,6 +225,8 @@ export type RunState = {
   currentEndlessNoSiegePull?: true;
   /** Daily Run v22+: Charge and Back Step cost 1 (see paidMoves.ts). */
   currentEndlessPaidMoves?: true;
+  /** Daily runs from DOUBLE_DAMAGE_ENDLESS_VERSION use the Double Damage Momentum rule. */
+  currentEndlessDoubleDamage?: true;
   currentEndlessSixCardDraw?: true;
   /** Endless v18: every new wave opens on a fresh player turn (see freshWaveTurns). */
   currentEndlessWaveTurns?: true;
@@ -688,6 +690,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     legacyUnitStats: (state.conquestVersion ?? 0) < GILDED_BANDS_CONQUEST_VERSION,
     legacyChargeMomentum: (state.conquestVersion ?? 0) < MOMENTUM_STACK_CONQUEST_VERSION,
     legacyFreeMoves: !state.currentEndlessPaidMoves && (state.conquestVersion ?? 0) < PAID_MOVES_CONQUEST_VERSION,
+    legacyDoubleDamage: !state.currentEndlessDoubleDamage && (state.conquestVersion ?? 0) < DOUBLE_DAMAGE_CONQUEST_VERSION,
     borrowedStats: runGiftStats(state),
     legendaryGiftDrawPenalty: acceptedLegendaryGiftDraw(state),
     legendaryGiftToll: acceptedLegendaryToll(state),
@@ -779,6 +782,7 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
     legacyUnitStats: (state.conquestVersion ?? 0) < GILDED_BANDS_CONQUEST_VERSION,
     legacyChargeMomentum: (state.conquestVersion ?? 0) < MOMENTUM_STACK_CONQUEST_VERSION,
     legacyFreeMoves: !state.currentEndlessPaidMoves && (state.conquestVersion ?? 0) < PAID_MOVES_CONQUEST_VERSION,
+    legacyDoubleDamage: !state.currentEndlessDoubleDamage && (state.conquestVersion ?? 0) < DOUBLE_DAMAGE_CONQUEST_VERSION,
     borrowedStats: runGiftStats(state),
     legendaryGiftDrawPenalty: acceptedLegendaryGiftDraw(state),
     legendaryGiftToll: acceptedLegendaryToll(state),

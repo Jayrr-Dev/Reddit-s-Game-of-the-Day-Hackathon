@@ -43,10 +43,10 @@ void test('Charge movement counts the next melee card’s Momentum without doubl
   const charge = scoreDecksetCard('chargeForward');
   assert.deepEqual(charge.benefitParts, [
     { label: 'charge', points: 1.8 },
-    { label: 'expected Charge Momentum', points: 3.2 },
+    { label: 'expected Charge Momentum', points: 5 },
   ]);
-  assert.equal(charge.percent, 98);
-  assert.deepEqual(charge.supportRange, { quiet: 1.8, pressured: 6.3 });
+  assert.equal(charge.percent, 135);
+  assert.deepEqual(charge.supportRange, { quiet: 1.8, pressured: 8.9 });
   assert.ok(scoreDecksetCard('ironAdvance').benefitParts.some(part => part.label === 'expected Charge Momentum'));
   assert.ok(!scoreDecksetCard('sunderingBlow').benefitParts.some(part => part.label === 'expected Charge Momentum'));
 });

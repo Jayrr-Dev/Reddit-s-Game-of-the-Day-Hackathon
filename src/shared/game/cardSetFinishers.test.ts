@@ -7,7 +7,7 @@ import { cellsOf, shufflePair, targetRuleOf } from './battlefield.ts';
 import { describeCard, GLOSSARY } from './describe.ts';
 import { randomOutcomes } from './randomEffects.ts';
 import type { CombatState, HeroUnit } from './types.ts';
-import { flamelanceBurnTotal, tickProtection } from './combatant.ts';
+import { buffedAttackDamage, flamelanceBurnTotal, tickProtection } from './combatant.ts';
 import { keepsUniqueLimit } from './unique.ts';
 import { usesOf } from './uses.ts';
 import { decksetPoolOf } from './decksetCatalog.ts';
@@ -341,7 +341,7 @@ void test('Bloodhound Step gives six Rush for one Energy and Removes for the fig
   assert.equal(after.travelRows, ready.travelRows);
 });
 
-void test("Demonlord's Assault charges immediately, doubles the next Melee card, and applies Strained 2", () => {
+void test("Demonlord's Assault charges immediately, doubles all damage while Momentum lasts, and applies Strained 2", () => {
   const id = 'ironAdvance';
   const ready = loadHand([id]);
   const initial = { ...ready, heroes: ready.heroes.map(unit => ({ ...unit, row: 'horizon' as const })) };
@@ -352,22 +352,41 @@ void test("Demonlord's Assault charges immediately, doubles the next Melee card,
   assert.equal(initial.energy - charged.energy, 2);
   assert.equal(charged.pendingWaitPlays?.length ?? 0, 0);
   assert.equal(charged.travelRows, (initial.travelRows ?? 0) + 2);
-  assert.equal(charged.player.statuses.momentum, 2);
+  assert.equal(charged.player.statuses.momentum, 1);
+  assert.equal(charged.player.momentumDoubleDamage, true);
   assert.equal(charged.player.guard, 0);
+  // DOUBLE DAMAGE (Sam): every card type is doubled while Momentum lasts; Melee also keeps Momentum's x1.5.
+  assert.equal(buffedAttackDamage(10, charged.player, 'range'), 2 * buffedAttackDamage(10, ready.player, 'range'));
+  assert.equal(buffedAttackDamage(10, charged.player, 'magic'), 2 * buffedAttackDamage(10, ready.player, 'magic'));
+  assert.equal(buffedAttackDamage(10, charged.player, 'melee'), 3 * buffedAttackDamage(10, ready.player, 'melee'));
   const prepared = { ...charged, hand: ['backhand'] as CardId[], energy: 10 };
   const target = prepared.heroes[0]!;
-  const plain = playCard({ ...prepared, player: { ...prepared.player, statuses: { ...prepared.player.statuses, momentum: 0 } } }, 0, target.uid);
+  const momentumOnly = playCard({ ...prepared, player: { ...prepared.player, momentumDoubleDamage: undefined } }, 0, target.uid);
   const boosted = playCard(prepared, 0, target.uid);
-  assert.ok(plain.heroes[0]!.hp < target.hp);
-  assert.equal(target.hp - boosted.heroes[0]!.hp, 2 * (target.hp - plain.heroes[0]!.hp));
+  assert.ok(momentumOnly.heroes[0]!.hp < target.hp);
+  assert.equal(target.hp - boosted.heroes[0]!.hp, 2 * (target.hp - momentumOnly.heroes[0]!.hp));
+  // It ends with the Momentum the Melee card spent.
   assert.equal(boosted.player.statuses.momentum, 0);
+  assert.equal(boosted.player.momentumDoubleDamage, undefined);
 
   assert.equal(charged.player.statuses.strained, 2);
   const regular = startPlayerTurn(ready).energy;
   const first = startPlayerTurn(charged);
   assert.equal(first.energy, Math.max(0, regular - 2));
   assert.equal(first.player.statuses.strained, 0);
+  assert.equal(endTurn(charged).player.momentumDoubleDamage, undefined, 'lost with Momentum at end of turn');
   assert.equal(startPlayerTurn(first).energy, regular);
+});
+
+void test("runs issued before v138 keep Demonlord's Assault as a flat x2 on the next Melee hit", () => {
+  const ready = loadHand(['ironAdvance']);
+  const legacy = { ...ready, player: { ...ready.player, legacyDoubleDamage: true as const },
+    heroes: ready.heroes.map(unit => ({ ...unit, row: 'horizon' as const })) };
+  const charged = playCard(legacy, 0, 0);
+  assert.equal(charged.player.statuses.momentum, 2);
+  assert.equal(charged.player.momentumDoubleDamage, undefined);
+  assert.equal(buffedAttackDamage(10, charged.player, 'range'), buffedAttackDamage(10, ready.player, 'range'));
+  assert.equal(buffedAttackDamage(10, charged.player, 'melee'), 2 * buffedAttackDamage(10, ready.player, 'melee'));
 });
 
 void test('Strained reduces the next Energy gain without spending held or reserved Energy', () => {

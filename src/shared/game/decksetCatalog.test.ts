@@ -251,14 +251,14 @@ void test('Ember Parry replaces Twin Coals in the Fire set without duplicating i
 // These playtest spreads document the change without hiding outliers or
 // letting them grow unnoticed. The bell curve remains the tuning target.
 const persistentHexSpread: Partial<Record<string, readonly [number, number, number]>> = {
-  bluntSet: [21, 1, 7],
+  bluntSet: [22, 0, 7], // Momentum now priced against a 2+ Energy Melee follow-up (Hammer Windup centres).
   // Sam doubled every card's Poison (1 becomes 3), so most Poison cards now read past 200%.
   rangerSet: [24, 0, 5],
   rogueSet: [5, 0, 15],
   meleeSet: [27, 1, 3], // Sharp Back Step cards (2026-12-07) add 2 centred cards. Sam's playtest picks: Warpath Edge at cost 2 and Wraith's Advance with Charge 2 read high.
   cursedSet: [17, 2, 7], // Chains of Grief joined as a Common. Dampen/Blind/Fracture removed; Panic gained Lasting 2; Consume Curses and Force Reap added. Chains of Grief went to Hex 3.
   fireSet: [8, 2, 10], // Ember Cask payload priced; Channel growth lifts the channeled fire spells; Flamelance Piercing 3 reads high.
-  movementSet: [28, 6, 0], // Includes Gale Tonic; Rush Potion reads weak since it lost Hold. Duelist footwork (2026-12-07, theme over balance): the meter barely prices Parry, so Measured Retreat and Double Back read weak.
+  movementSet: [29, 5, 1], // Demonlord's Assault doubles all damage while Momentum lasts (v138) and stands out. // Includes Gale Tonic; Rush Potion reads weak since it lost Hold. Duelist footwork (2026-12-07, theme over balance): the meter barely prices Parry, so Measured Retreat and Double Back read weak.
   otherSet: [21, 3, 4], // The new Sootcap Censer is narrow; Blood Pact is a high-payoff one-shot.
   // Arcane Charge playtest: the big Wait spells read high at the flat 8 damage per Energy;
   // they were tuned against Mikhael in the boss simulator instead.

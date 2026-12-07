@@ -5,6 +5,7 @@
 // in scripts/card-balance.ts prints what these return.
 // ===================================================================
 
+import { DOUBLE_DAMAGE_FACTOR } from '../constants/doubleDamageMomentum.ts';
 import { placedBombOf } from '../game/bombCards.ts';
 import { FIELD_OBJECTS, fieldFrostOnHit, fieldObjectDamage, iceWardGuard } from '../game/fieldObjects.ts';
 import { healEffectBase, healingAmount } from '../game/character.ts';
@@ -86,6 +87,28 @@ type EffectContext = {
 };
 
 // --- SHARED PRICES ---
+/** Average damage per play of in-play Melee cards at `minCost`+ Energy: the swing Momentum is saved for. */
+const bigSwingDamage = (() => {
+  const cache = new Map<number, number>();
+  return (minCost: number): number => {
+    const cached = cache.get(minCost);
+    if (cached !== undefined) return cached;
+    const swings = ALL_CARD_IDS.filter(isCardInPlay).map(id => getCard(id))
+      .filter(card => card.type === 'melee' && card.rarity !== 'basic' && !card.trainingOnly && card.cost >= minCost)
+      .map(card => card.effects.reduce((total, effect) => effect.kind === 'damage' ? total + effect.amount * effect.hits : total, 0))
+      .filter(damage => damage > 0);
+    const average = swings.length ? swings.reduce((total, damage) => total + damage, 0) / swings.length : 0;
+    cache.set(minCost, average);
+    return average;
+  };
+})();
+
+/** Damage of the Melee hit that spends Momentum, with the owner's Strength when given. */
+export const momentumFollowUpDamage = (config: CostCurveConfig, owner?: Combatant): number => {
+  const base = bigSwingDamage(config.movement.momentumFollowUpMinCost);
+  return owner ? buffedAttackDamage(base, owner, 'melee') : base;
+};
+
 /** A free move (keyword move, Rush): the button price, when it's useful. */
 const freeMoveValue = (config: CostCurveConfig): number =>
   config.curve.energyValue *
@@ -372,8 +395,11 @@ const priceSelf = (config: CostCurveConfig, effect: BaseCardEffect, owner?: Comb
       // Same move as the button for the same energy: it only saves the streak.
       return curve.energyValue * movement.streakEnergySaved;
     case 'momentum':
-      return (effect.doubleDamage ? 2 - MOMENTUM_DAMAGE_FACTOR : MOMENTUM_DAMAGE_FACTOR - 1) *
-        movement.meleeCardDamage * movement.meleeFollowsChance;
+      // DOUBLE DAMAGE doubles the Momentum hit (x1.5 -> x3) and any other card damage dealt before it.
+      return effect.doubleDamage
+        ? MOMENTUM_DAMAGE_FACTOR * (DOUBLE_DAMAGE_FACTOR - 1) * momentumFollowUpDamage(config, owner) * movement.meleeFollowsChance +
+          (DOUBLE_DAMAGE_FACTOR - 1) * movement.doubleDamageOtherCards * movement.meleeCardDamage
+        : (MOMENTUM_DAMAGE_FACTOR - 1) * momentumFollowUpDamage(config, owner) * movement.meleeFollowsChance;
     case 'move':
       return movement.extraRowsValue;
     default:

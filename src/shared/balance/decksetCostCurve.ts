@@ -1,4 +1,4 @@
-import { cardValueParts, verdictFor, waitPayoffFactor, type ValuePart } from './costCurve.ts';
+import { cardValueParts, momentumFollowUpDamage, verdictFor, waitPayoffFactor, type ValuePart } from './costCurve.ts';
 import { COST_CURVE_CONFIG, type CostCurveConfig } from './costCurveConfig.ts';
 import { cardHpPayment, getCard, hitsPerPlay, type CardId } from '../game/cards.ts';
 import { channelPercentForTurns, MOMENTUM_DAMAGE_FACTOR, PLAYER_MAX_HP } from '../game/rules.ts';
@@ -111,7 +111,7 @@ function contextualParts(config: CostCurveConfig, card: CardDef, scenario: Suppo
   if (!card.keywords.includes('charge') && card.effects.some(effect => effect.kind === 'charge')) {
     parts.push({
       label: 'expected Charge Momentum',
-      points: (MOMENTUM_DAMAGE_FACTOR - 1) * config.movement.meleeCardDamage * scenario.meleeFollowChance,
+      points: (MOMENTUM_DAMAGE_FACTOR - 1) * momentumFollowUpDamage(config, owner) * scenario.meleeFollowChance,
     });
   }
   const payoff = waitPayoffFactor(config, card) * (card.backlineOnly ? config.battle.backlineTargetChance : 1);

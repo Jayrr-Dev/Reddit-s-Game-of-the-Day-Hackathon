@@ -378,6 +378,10 @@ export const empowerMomentum = (state: CombatState): CombatState => {
   return raised.player.stackedMomentum ? { ...raised, player: { ...raised.player, stackedMomentum: undefined } } : raised;
 };
 
+/** DOUBLE DAMAGE (v138+): every hit is doubled while this Momentum lasts, on top of Momentum's own Melee bonus. */
+export const doubleDamageMomentum = (state: CombatState): CombatState =>
+  ({ ...state, player: { ...state.player, momentumDoubleDamage: true } });
+
 /** Makes a card's movement at its card cost without touching the button streak. */
 export const moveFromCard = (
   state: CombatState,

@@ -4,6 +4,7 @@
 // heroes are Combatants, so one set of rules covers both sides.
 // ===================================================================
 
+import { DOUBLE_DAMAGE_FACTOR } from '../constants/doubleDamageMomentum.ts';
 import { scaleStoryCurioAmount, storyCurioModifierPercent } from './storyCurioTimedModifiers.ts';
 import {
   AFTER_ACTION_DIVISOR,
@@ -298,6 +299,10 @@ export const directHitTraitDamage = (
 export const hasMomentumFor = (attacker: Combatant, type?: CardType) =>
   type === 'melee' && attacker.statuses.momentum > 0;
 
+/** True while "Momentum: Double Damage" lasts: every card type's damage is doubled. */
+export const hasDoubleDamage = (attacker: Combatant) =>
+  attacker.momentumDoubleDamage === true && attacker.statuses.momentum > 0;
+
 /** True when a card of `type` is boosted by the attacker's Sharpshooter. */
 export const hasSharpshooterFor = (attacker: Combatant, type?: CardType) =>
   type === 'range' && attacker.statuses.sharpshooter > 0;
@@ -329,6 +334,7 @@ const boostFactorOf = (
     ? 1 + edgeDamageBonusOf(attacker.skillPicks, edge) + equipmentValue(attacker.equipment, edge === 'sharp' ? 'sharpPercent' : 'bluntPercent') / 100
     : 1) *
   (hasMomentumFor(attacker, type) ? momentumFactorOf(attacker, isRampage) : 1) *
+  (hasDoubleDamage(attacker) ? DOUBLE_DAMAGE_FACTOR : 1) *
   (hasSharpshooterFor(attacker, type) ? SHARPSHOOTER_DAMAGE_FACTOR : 1);
 
 /**
@@ -1027,6 +1033,7 @@ const clearSpentStatus = <T extends Combatant>(
       }
     : {}),
   ...(!value && id === 'momentum' && unit.stackedMomentum ? { stackedMomentum: undefined } : {}),
+  ...(!value && id === 'momentum' && unit.momentumDoubleDamage ? { momentumDoubleDamage: undefined } : {}),
   ...(!value && id === 'instinct' ? { instinctTurns: 0 } : {}),
   ...(!value && id === 'empower' ? { empowerTurns: 0 } : {}),
   ...(!value && id === 'enfeeble' ? { enfeebleTurns: 0 } : {}),
@@ -1345,6 +1352,7 @@ export const endOfTurnUpkeep = <T extends Combatant>(target: T): T => {
     ...target,
     ...(target.basaltCageTurns && { basaltCageTurns: target.basaltCageTurns > 1 ? target.basaltCageTurns - 1 : undefined }),
     ...(target.stackedMomentum && { stackedMomentum: undefined }),
+    ...(target.momentumDoubleDamage && { momentumDoubleDamage: undefined }),
     statuses: {
       ...target.statuses,
       weaken: Math.max(0, weaken - 1),

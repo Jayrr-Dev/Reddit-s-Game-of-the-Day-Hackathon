@@ -1358,6 +1358,8 @@ export const GLOSSARY: Readonly<Record<string, GlossaryEntry>> =
         { label: 'Charge', description: CHARGE_MOVE_COPY },
         { label: 'Movement', description: 'Movement cards, and the basic Charge and Backstep actions.\n' + MOVE_BUTTON_COST_COPY },
         { label: 'Forward', description: 'Move this many lines closer.' },
+        // DOUBLE DAMAGE (Sam, 2026-12-07): lasts as long as the Momentum it rides on.
+        { label: 'Double Damage', description: 'Doubles **all** damage you deal while this **Momentum** lasts, on top of Momentum\'s **Melee** bonus.\nEnds when a **Melee** card spends Momentum or your turn ends.' },
         { label: 'Back', description: 'Move this many lines farther away.' },
         { label: 'Energy', description: 'Gain this much energy immediately to spend on cards or movement.' },
         IMBUE_INFO,

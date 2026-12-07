@@ -171,6 +171,9 @@ export type Combatant = {
   legacyIceSummonDurability?: true;
   /** Identifies ordinary Momentum stacks separately from explicit Double Damage. */
   stackedMomentum?: 1 | 2 | undefined;
+  /** "Momentum: Double Damage" (v138+): all damage x2 until this Momentum ends. */
+  momentumDoubleDamage?: true | undefined;
+  legacyDoubleDamage?: true;
   /** Local Illusion Training only; never set by a run or replay. */
   trainingImmortal?: true;
   borrowedStats?: import('./borrowedPowers.ts').BorrowedStats;
