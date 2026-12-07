@@ -17,6 +17,7 @@ import { GoldCoins } from './profileParts';
 import { MysteryChest } from './menu/MysteryReveal';
 import { ShopBalance, ShopHeading } from './menu/ShopChrome';
 import { ShopJewelryArt } from './menu/ShopJewelryArt';
+import { SinShopPlaque } from './SinShopPlaque';
 import './menu/metatron-shop.css';
 import './sinShops.css';
 
@@ -162,23 +163,16 @@ export function SinShop({ merchant, title, art, offers, gold, smith, smithName, 
     {!preview && onLeave && !shelfExit && (smith
       ? <Button variant="menu" className="gar-leave-shop absolute z-10" aria-label="Leave shop" onClick={onLeave}><EventOptionIcon label="Leave"/> Leave</Button>
       : <button type="button" aria-label={roaming ? 'Leave encounter' : 'Leave shop'} title={roaming ? 'Leave encounter' : 'Leave shop'} className="absolute left-3 top-3 z-10 grid size-10 place-items-center rounded-full border border-accent/35 bg-surface-sunken/85 hover:border-accent [&>svg]:size-5" onClick={onLeave}><EventOptionIcon label="Leave"/></button>)}
-    {skin ? <ShopHeading name={title} id={headingId} /> : <header className="metatron-shop-heading sin-shop-header w-fit self-end rounded-md bg-[#17111d]/90 px-3 py-2 text-right">
-      {!roaming && <h2 id={headingId} className="font-display text-sm font-black uppercase tracking-widest text-accent">{smithName ?? (smith ? 'Blacksmith' : 'Shop')}</h2>}
-      {roaming ? <>
-        <p className="sin-shop-roaming-label">Roadside encounter</p>
-        <h2 id={headingId} className="sin-shop-roaming-title">{title}</h2>
-      </> : <p className="text-xs text-ink">{title}</p>}
-      {smith && !runHeader && gold !== undefined && <div className="sin-smith-gold" aria-live="polite"><GoldAmount amount={gold}/></div>}
-      {!smith && (merchant === 'envy' || merchant === 'lust') && <p className="text-[10px] text-ink/80">
-        {merchant === 'envy' ? 'Poison and mixed goods' : 'Bleed, Magic and status amulets'}
-      </p>}
-    </header>}
+    {skin ? <ShopHeading name={title} id={headingId} /> : smith ? <header className="metatron-shop-heading sin-shop-header w-fit self-end rounded-md bg-[#17111d]/90 px-3 py-2 text-right">
+      <h2 id={headingId} className="font-display text-sm font-black uppercase tracking-widest text-accent">{smithName ?? 'Blacksmith'}</h2>
+      <p className="text-xs text-ink">{title}</p>
+      {!runHeader && gold !== undefined && <div className="sin-smith-gold" aria-live="polite"><GoldAmount amount={gold}/></div>}
+    </header> : <SinShopPlaque merchant={merchant} title={title} headingId={headingId} roaming={roaming}>
+      {!runHeader && gold !== undefined && <p className="sin-shop-plaque-gold" aria-live="polite"><GoldAmount amount={gold}/></p>}
+    </SinShopPlaque>}
     {skin && !runHeader && gold !== undefined && <ShopBalance gold={gold} />}
     {visibleSpeech && !greetingOverStock && <SpeechBubble className="sin-shop-greeting" data-speech-leaving={smith && speechStage === 'fade' ? '' : undefined} tail={smith || skin === 'caskwright' ? 'left' : 'right'}><TypedSpeechText key={visibleSpeech} text={visibleSpeech} stepMs={speechStepMs}/></SpeechBubble>}
 
-      {!skin && !smith && !runHeader && gold !== undefined && <span className="ring-counter-gold end-3 sm:end-4" aria-live="polite">
-        <GoldAmount amount={gold}/>
-      </span>}
     <div className="ring-counter sin-shop-stock-area" aria-label={title + ' stock'}>
       {children ? <div className="sin-shop-imbue fantasy-float">
         <FantasyOrnament/>

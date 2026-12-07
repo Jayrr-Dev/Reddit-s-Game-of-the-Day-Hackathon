@@ -164,21 +164,13 @@
   --cave-shadow: var(--shop-floor);
   background: radial-gradient(ellipse at 50% 45%, var(--shop-edge), var(--shop-floor) 76%);
 }
-.sin-shop:not([data-roaming]) .sin-shop-header, .sin-shop .ring-counter-name,
+.sin-shop .sin-shop-header:not(.sin-shop-plaque), .sin-shop .ring-counter-name,
 .sin-shop .ring-counter-readout p {
   background: color-mix(in srgb, var(--shop-floor) 87%, #060606);
 }
-.sin-shop[data-roaming] .sin-shop-header {
-  background: none; padding: .15rem .35rem; border: 0; border-radius: 0;
-  text-shadow: 0 1px 2px #000, 0 2px 5px #000;
-}
-.sin-shop-roaming-label { color: #ecd4a8; font: 700 .66rem/1.15 var(--font-body); text-transform: uppercase; letter-spacing: .12em; }
-.sin-shop-roaming-title { margin: .18rem 0 0; color: #fff; font: 800 clamp(1.05rem,2.8cqw,1.55rem)/1.15 var(--font-display); }
 .sin-shop .ring-counter-disc:not([data-card]) {
   background: radial-gradient(circle at 43% 34%, var(--shop-edge), var(--shop-floor) 69%);
 }
-.sin-shop > .ring-counter-gold:not(.shop-chrome-gold) { top: 4.35rem; }
-.sin-shop > .ring-counter-gold:not(.shop-chrome-gold) .profile-gold-icon { width: 1.1em; height: 1.1em; }
 
 /* Shop art and the developer toolbar share the same full-bleed stage. */
 .sin-shop .metatron-scene-frame {
@@ -206,7 +198,6 @@
   .sin-shop .ring-counter-disc { width: min(100%, clamp(2.2rem, 11cqw, 4.5rem), 12cqh); }
   .sin-shop .ring-counter-name { font-size: clamp(.58rem, 1.55cqw, .75rem); }
   .sin-shop .ring-counter-price { min-height: 1.75rem; }
-  .sin-shop > .ring-counter-gold:not(.shop-chrome-gold) { top: 3.65rem; font-size: .85rem; }
   .sin-shop .shop-full-card { max-height: min(43cqh, 15rem); overflow: auto; }
 }
 
@@ -228,3 +219,46 @@
 /* Leave and View services share one centred row under the stock. */
 .sin-shop .sin-shop-shelf-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; margin-top: .75rem; }
 .sin-shop .sin-shop-shelf-actions > .sin-shop-leave { margin: 0; }
+
+/* SIN SHOP PLAQUE: the Sin's name plate reuses the fantasy-float metal frame and ornament
+   corners; each Sin only swaps its accent so the six shops read apart at a glance. */
+.sin-shop-plaque[data-sin='greed'] { --sin-accent: #f0c560; }
+.sin-shop-plaque[data-sin='sloth'] { --sin-accent: #9db4d6; }
+.sin-shop-plaque[data-sin='envy'] { --sin-accent: #9ad46e; }
+.sin-shop-plaque[data-sin='lust'] { --sin-accent: #f08bbf; }
+.sin-shop-plaque[data-sin='pride'] { --sin-accent: #c9a2ff; }
+.sin-shop-plaque[data-sin='gluttony'] { --sin-accent: #f0915a; }
+.sin-shop .sin-shop-header.sin-shop-plaque {
+  --float-corner: .78rem;
+  --float-fill: color-mix(in srgb, var(--shop-floor, #211727) 70%, #07050a);
+  position: relative; align-self: flex-end;
+  width: max-content; max-width: min(17rem, calc(100% - 4.5rem));
+  padding: .55rem .95rem .75rem; text-align: right;
+  /* A faint wash of the Sin's colour from the corner it hangs in. */
+  background-image:
+    radial-gradient(120% 90% at 100% 0, color-mix(in srgb, var(--sin-accent) 22%, transparent), transparent 70%),
+    linear-gradient(150deg, #ffffff08, transparent 46%);
+  box-shadow: inset 0 0 0 2px var(--float-inset), inset 0 -1.2rem 1.5rem -1.2rem color-mix(in srgb, var(--sin-accent) 30%, transparent), 0 .35rem 1rem #08050bb8;
+}
+.sin-shop-plaque > .fantasy-ornament { color: color-mix(in srgb, var(--float-edge) 65%, var(--sin-accent)); }
+.sin-shop-plaque-kicker { color: var(--float-edge); font: 700 .6rem/1.1 var(--font-body); text-transform: uppercase; letter-spacing: .22em; }
+.sin-shop-plaque-title {
+  margin: .1rem 0 0; color: var(--sin-accent);
+  font: 900 clamp(1rem, 2.6cqw, 1.4rem)/1.1 var(--font-display); letter-spacing: .04em;
+  text-shadow: 0 0 .7rem color-mix(in srgb, var(--sin-accent) 45%, transparent), 0 1px 2px #000;
+}
+.sin-shop-plaque-wares { margin-top: .15rem; color: var(--float-ink); font: 600 .68rem/1.25 var(--font-body); opacity: .88; }
+/* A thin metal rule with a Sin-coloured gem between the stock and the motto. */
+.sin-shop-plaque-rule {
+  display: flex; align-items: center; gap: .35rem; margin: .35rem 0 .3rem auto; width: min(100%, 9rem);
+}
+.sin-shop-plaque-rule::before, .sin-shop-plaque-rule::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--float-edge)); }
+.sin-shop-plaque-rule::after { background: linear-gradient(90deg, var(--float-edge), transparent); }
+.sin-shop-plaque-rule > i { width: .42rem; height: .42rem; rotate: 45deg; background: var(--sin-accent); box-shadow: 0 0 .35rem var(--sin-accent); }
+.sin-shop-plaque-motto { color: #e9dcc4; font: italic 500 .7rem/1.3 var(--font-body); opacity: .9; }
+.sin-shop-plaque-gold { display: flex; justify-content: flex-end; margin-top: .3rem; color: #ffdc95; font: 750 .9rem/1.2 var(--font-body); }
+.sin-shop-plaque-gold .profile-gold-icon { width: 1.1em; height: 1.1em; }
+/* Short phone posts keep the name and stock; the motto gives way to the shelf. */
+@container (height < 420px) {
+  .sin-shop-plaque-rule, .sin-shop-plaque-motto { display: none; }
+}
