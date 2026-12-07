@@ -340,3 +340,56 @@ void test('Angel Barrier comes after the flyby, stacks Invincible and retreats t
   const edge = { ...boss, col: 2 };
   assert.notEqual(plannedHeroMove(edge, [edge])?.move.yulaelBank, 'left');
 });
+
+void test('Oathblade Feint telegraphs three Penetrate hits for 1 each and Bleed 2 per landed hit', () => {
+  const fight = startCombat({ deck: ['retreat'], heroIds: [YULAEL_BOSS_ID], hp: 500, maxHp: 500, might: 1.6, seed: 3,
+    yulaelBleedKit: true, yulaelConcentrateKit: true, yulaelStrikeTuning: true });
+  const state = inLane(fight, 'front');
+  const unit = { ...state.heroes[0]!, yulaelCombo: { recent: 'charge', followUp: 'focusStrike' } as const };
+  const player = { ...state.player, guard: 20, statuses: { ...state.player.statuses, invincible: 2 } };
+  const move = describeHeroIntent(unit, [unit], 0, player).moves[0]!;
+  assert.equal(move.name, YULAEL_FEINT);
+  assert.ok(move.intents.some(chip => chip.text === '1×3' && chip.label.includes('Penetrate')));
+  assert.ok(move.intents.some(chip => chip.kind === 'bleed' && chip.text === '2×3' && chip.label === 'Bleed 2 on every hit'));
+  const after = endTurnSteps({ ...state, player, heroes: [unit] }).find(step => step.move?.name === YULAEL_FEINT)!.state.player;
+  assert.equal(after.hp, player.hp - 3);
+  assert.equal(after.statuses.bleed, 6);
+  assert.equal(after.guard, 20);
+  assert.equal(after.statuses.invincible, 2);
+});
+
+void test('Yulael’s magic hits apply Frost 10 and no Bleed under the new strike rules', () => {
+  const fight = startCombat({ deck: ['retreat'], heroIds: [YULAEL_BOSS_ID], hp: 500, maxHp: 500, might: 1.6, seed: 3,
+    yulaelBleedKit: true, yulaelConcentrateKit: true, yulaelStrikeTuning: true });
+  const state = inLane(fight, 'back');
+  for (const [followUp, name, damage] of [['airNeedle', YULAEL_DIVE, 3], ['airRay', YULAEL_RAY, 2]] as const) {
+    const actor = { ...state.heroes[0]!, yulaelCombo: { recent: 'sky', followUp } as const };
+    const move = describeHeroIntent(actor, [actor]).moves[0]!;
+    assert.equal(move.name, name);
+    assert.ok(move.intents.some(chip => chip.kind === 'frost' && chip.text === '10'));
+    assert.ok(!move.intents.some(chip => chip.kind === 'bleed'));
+    const after = endTurnSteps({ ...state, heroes: [actor] }).find(step => step.move?.name === name)!.state.player;
+    assert.equal(after.hp, state.player.hp - damage);
+    assert.equal(after.statuses.frost, 10);
+    assert.equal(after.statuses.bleed, 0);
+  }
+});
+
+void test('Vault Charge closes the gap, follows through, and knocks the player back two rows on a hit', () => {
+  const fight = startCombat({ deck: ['retreat'], heroIds: [YULAEL_BOSS_ID], hp: 500, maxHp: 500, might: 1, seed: 3,
+    yulaelBleedKit: true, yulaelConcentrateKit: true, yulaelStrikeTuning: true });
+  const state = inLane(fight, 'back');
+  const unit = { ...state.heroes[0]!, yulaelCombo: { recent: 'oath', followUp: 'focusApproach' } as const };
+  const intent = describeHeroIntent(unit, [unit]).moves[0]!;
+  assert.equal(intent.name, YULAEL_CHARGE);
+  assert.ok(intent.intents.some(chip => chip.kind === 'knockBack' && chip.text === '2'));
+  const result = execute({ ...state, heroes: [unit] }, [YULAEL_CHARGE, YULAEL_FEINT]);
+  const hit = result.steps.find(step => step.move?.name === YULAEL_CHARGE)!.state;
+  assert.equal(hit.player.hp, fight.player.hp - 3);
+  assert.equal(hit.forcedMovement?.distance, 2);
+  assert.equal(hit.heroes[0]!.row, 'front');
+  const protectedPlayer = { ...state.player, statuses: { ...state.player.statuses, invincible: 1 } };
+  const blocked = endTurnSteps({ ...state, player: protectedPlayer, heroes: [unit] }).find(step => step.move?.name === YULAEL_CHARGE)!.state;
+  assert.equal(blocked.player.hp, protectedPlayer.hp);
+  assert.equal(blocked.forcedMovement, undefined);
+});

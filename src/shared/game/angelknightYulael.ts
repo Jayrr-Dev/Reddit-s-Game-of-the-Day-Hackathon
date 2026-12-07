@@ -6,6 +6,7 @@ export const YULAEL_SITE = 'Starvault';
 export const YULAEL_CONQUEST_VERSION = 113;
 export const YULAEL_BLEED_CONQUEST_VERSION = 145;
 export const YULAEL_CONCENTRATE_CONQUEST_VERSION = 146;
+export const YULAEL_STRIKE_TUNING_CONQUEST_VERSION = 147;
 
 export const YULAEL_CUT = 'Starsteel Cut';
 export const YULAEL_FORM = 'Starsteel Form';
@@ -102,17 +103,28 @@ const LIGHT_STRIKES = new Map<string, readonly [damage: number, bleed: number]>(
   [YULAEL_DIVE, [3, 4]],
 ]);
 
-export const yulaelMovesFor = (unit: Pick<HeroUnit, 'heroId' | 'yulaelBleedKit' | 'yulaelConcentrateKit'>, moves: readonly HeroMove[]): readonly HeroMove[] => {
+export const yulaelMovesFor = (unit: Pick<HeroUnit, 'heroId' | 'yulaelBleedKit' | 'yulaelConcentrateKit' | 'yulaelStrikeTuning'>, moves: readonly HeroMove[]): readonly HeroMove[] => {
   if (unit.heroId !== YULAEL_BOSS_ID || (!unit.yulaelBleedKit && !unit.yulaelConcentrateKit)) return moves;
   const kit = moves.map<HeroMove>(move => {
     if (unit.yulaelConcentrateKit && move.name === YULAEL_PARRY) return {
       ...move, name: YULAEL_CONCENTRATE, effects: [{ kind: 'retreatSelf', lines: 2, fullDistance: true }, { kind: 'concentratePower' }],
     };
+    if (unit.yulaelStrikeTuning && move.name === YULAEL_CHARGE) return {
+      ...move, effects: [
+        { kind: 'advanceSelf', lines: 2 },
+        { kind: 'attack', type: 'melee', amount: 3, hits: 1, fixedDamage: true },
+        { kind: 'knockBack', lines: 2 },
+      ],
+    };
     const strike = unit.yulaelBleedKit ? LIGHT_STRIKES.get(move.name) : undefined;
     if (!strike) return move;
     const [amount, bleed] = strike;
+    const flurry = move.name === YULAEL_FEINT && unit.yulaelStrikeTuning;
     return { ...move, effects: move.effects.map(effect => effect.kind === 'attack'
-      ? { ...effect, amount, fixedDamage: true, penetrates: true, perHit: [{ status: 'bleed', amount: bleed, fixed: true }] }
+      ? { ...effect, amount, hits: flurry ? 3 : effect.hits, fixedDamage: true, penetrates: true,
+        perHit: unit.yulaelStrikeTuning && effect.type === 'magic'
+          ? [{ status: 'frost', amount: 10, fixed: true }]
+          : [{ status: 'bleed', amount: flurry ? 2 : bleed, fixed: true }] }
       : effect) };
   });
   if (unit.yulaelConcentrateKit) kit.push({ name: YULAEL_BARRIER, isSignature: true, effects: [

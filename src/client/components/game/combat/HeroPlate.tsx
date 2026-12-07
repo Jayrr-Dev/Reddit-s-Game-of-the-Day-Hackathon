@@ -4,6 +4,7 @@
 // Both stay legible at screen size, independent of the sprite's scale.
 // ===================================================================
 
+import { YULAEL_BOSS_ID } from '../../../../shared/game/angelknightYulael';
 import { isKemorHovering } from '../../../../shared/game/kemor';
 import { createPortal } from 'react-dom';
 import { memo, useLayoutEffect, useRef, useState } from 'react';
@@ -132,7 +133,7 @@ const MoveChip = ({ move, legacy, kemorHover }: { move: MoveIntent; legacy?: boo
 };
 
 /**
- * The hero's next moves, stacked in action order.
+ * The hero’s next moves, in execution order. Yulael reads left to right.
  */
 const IntentChips = ({
   unit,
@@ -151,7 +152,9 @@ const IntentChips = ({
   isArriving?: boolean;
 }) => {
   const moves = isArriving ? [ARRIVING_MOVE] : describeHeroIntent(unit, field, debuffBonus, player, fieldObjects).moves;
-  return <div className="hero-action-chips">
+  const row = unit.heroId === YULAEL_BOSS_ID && moves.length > 1;
+  return <div className="hero-action-chips" data-action-layout={row ? 'row' : undefined}
+    role={row ? 'group' : undefined} aria-label={row ? 'Upcoming actions, in order' : undefined}>
     {moves.map((move, index) => (
       <MoveChip key={`${move.name}-${index}`} move={move} legacy={!!player.legacyRangeRules} kemorHover={isKemorHovering(unit)} />
     ))}

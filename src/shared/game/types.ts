@@ -891,6 +891,7 @@ export type HeroUnit = Combatant & {
   paladinKit?: true;
   yulaelBleedKit?: true;
   yulaelConcentrateKit?: true;
+  yulaelStrikeTuning?: true;
   /** Preserve Swift only for previously issued Story rules. */
   legacyRangerSwift?: true;
   signatureCombo?: { readyTurn: number; lane: number; spent?: true };

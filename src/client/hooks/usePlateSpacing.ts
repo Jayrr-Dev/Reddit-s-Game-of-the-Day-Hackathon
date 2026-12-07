@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { YULAEL_BOSS_ID } from '../../shared/game/angelknightYulael';
 import { isAnchored, rowDepth } from '../../shared/game/battlefield';
 import { prefersReducedMotion } from '../lib/motion';
 import type { HeroUnit } from '../../shared/game/types';
@@ -244,7 +245,7 @@ export const usePlateSpacing = (fieldRef: RefObject<HTMLElement | null>, heroes:
       }).filter(box => box.width > 0 && box.height > 0);
       const heldObstacles = held ? [...playerHud] : [];
       measures.forEach(({ center, scaleX, scaleY, minLift, naturalTop, healthY, nameHeight, nameWidth }, i) => {
-        const { plate, layout } = entries[i]!;
+        const { plate, layout, unit, intent } = entries[i]!;
         const target = stableTargets[i];
         if (!target) return;
         const prior = motion.get(layout);
@@ -261,6 +262,11 @@ export const usePlateSpacing = (fieldRef: RefObject<HTMLElement | null>, heroes:
         const translate = (shift / (sx * scaleX)).toFixed(3) + 'px ' + (lift / (sy * scaleY)).toFixed(3) + 'px';
         const x = center + shift;
         const left = x.toFixed(3) + 'px';
+        // Keep the wider action strip on-screen without shifting Yulael herself or her HP.
+        const intentWidth = measures[i]!.width;
+        const horizontalRow = unit.heroId === YULAEL_BOSS_ID && !!intent.querySelector('[data-action-layout="row"]');
+        const intentCenter = horizontalRow ? clamp(x, frame.left + intentWidth / 2, frame.left + frame.width - intentWidth / 2) : x;
+        const intentShift = (intentCenter - x).toFixed(1) + 'px';
         // A selected name may rise over the arena header and top frame (Sam):
         // clamping it below the header pushed a far-row boss's name and
         // intent down over its own art. Only the layer's top edge limits it.
@@ -270,8 +276,8 @@ export const usePlateSpacing = (fieldRef: RefObject<HTMLElement | null>, heroes:
         // The first pixel is transparent padding inside the intent button.
         // Still use the rest of its box when another chip displaces the name.
         const ownIntent = { ...measures[i]!.natural, top: intentTop + NAME_GAP,
-          height: Math.max(0, measures[i]!.natural.height - NAME_GAP), left: x - measures[i]!.width / 2 };
-        const centeredNameLeft = x - nameWidth / 2;
+          height: Math.max(0, measures[i]!.natural.height - NAME_GAP), left: intentCenter - intentWidth / 2 };
+        const centeredNameLeft = intentCenter - nameWidth / 2;
         const nameLeft = clamp(centeredNameLeft, frame.left, frame.left + frame.width - nameWidth);
         const nudge = nameHeight ? nameRelief(
           { left: nameLeft, top: intentTop - nameHeight - NAME_GAP, width: nameWidth, height: nameHeight },
@@ -288,6 +294,8 @@ export const usePlateSpacing = (fieldRef: RefObject<HTMLElement | null>, heroes:
         if (layout.style.translate !== translate) layout.style.translate = translate;
         if (plate.style.left !== left) plate.style.left = left;
         if (nameHeight && plate.style.getPropertyValue('--hero-name-position') !== namePosition) plate.style.setProperty('--hero-name-position', namePosition);
+        if (unit.heroId === YULAEL_BOSS_ID && plate.style.getPropertyValue('--hero-intent-shift-x') !== intentShift)
+          plate.style.setProperty('--hero-intent-shift-x', intentShift);
         if (plate.style.getPropertyValue('--hero-intent-y') !== intentY) plate.style.setProperty('--hero-intent-y', intentY);
         if (plate.style.getPropertyValue('--hero-hp-y') !== hpY) plate.style.setProperty('--hero-hp-y', hpY);
         if (plate.style.visibility !== 'visible') plate.style.visibility = 'visible';

@@ -616,6 +616,7 @@ const sandboxSetup = (
     paladinKit: true,
     yulaelBleedKit: true,
     yulaelConcentrateKit: true,
+    yulaelStrikeTuning: true,
     mountedTactics: true as const,
   };
 };
