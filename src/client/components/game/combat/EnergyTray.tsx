@@ -1,4 +1,6 @@
 // --- ENERGY TRAY ---
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { createPortal } from 'react-dom';
 import { equipmentValue } from '../../../../shared/game/equipmentCatalog';
 import { combatantBonuses } from '../../../../shared/game/combatant';
 import type { Combatant } from '../../../../shared/game/types';
@@ -34,6 +36,48 @@ const trayFill = (energy: number, reserve: number, startingEnergy: number, retai
   };
 };
 
+// --- POP LAYER ---
+/** Table layer that sits above the HP bar, unit plates and stats (see CombatView). */
+const POP_LAYER_SELECTOR = '.energy-pop-layer';
+
+type PopAnchor = { layer: HTMLElement; box: CSSProperties };
+
+/**
+ * Finds the table's pop layer and where the tray sits inside it, measured
+ * when pops appear. The tray lives in the hand console (z-30), whose
+ * stacking context sits under the unit plate layer (z-32), so a pop drawn
+ * inside the tray would hide behind a unit's HP and stats. Dividing by the
+ * layer's scale keeps the box right if the table is CSS-scaled.
+ */
+const usePopAnchor = (trayRef: RefObject<HTMLElement | null>, hasPops: boolean): PopAnchor | null => {
+  const [anchor, setAnchor] = useState<PopAnchor | null>(null);
+  useLayoutEffect(() => {
+    if (!hasPops) return;
+    const tray = trayRef.current;
+    const layer = tray?.closest('.dueling-table')?.querySelector<HTMLElement>(POP_LAYER_SELECTOR);
+    if (!tray || !layer) return setAnchor(null);
+    const trayBox = tray.getBoundingClientRect();
+    const layerBox = layer.getBoundingClientRect();
+    const scale = layer.offsetWidth ? layerBox.width / layer.offsetWidth : 1;
+    setAnchor({
+      layer,
+      box: {
+        left: (trayBox.left - layerBox.left) / scale,
+        top: (trayBox.top - layerBox.top) / scale,
+        width: trayBox.width / scale,
+        height: trayBox.height / scale,
+      },
+    });
+  }, [hasPops, trayRef]);
+  return anchor;
+};
+
+/** Draws the pops on the top layer over the tray, or in place when no layer exists. */
+const TrayPops = ({ anchor, children }: { anchor: PopAnchor | null; children: ReactNode }) =>
+  anchor
+    ? createPortal(<div className="pointer-events-none absolute" style={anchor.box}>{children}</div>, anchor.layer)
+    : <>{children}</>;
+
 // --- COMPONENT ---
 /** Renders the energy pips and the reserve slots in their tray. */
 export const EnergyTray = ({
@@ -61,10 +105,13 @@ export const EnergyTray = ({
   const { pipCount, litPips, litReserve } = trayFill(energy, reserve, startingEnergy, retainEnergy);
   const gains = useGainPops(bonusEnergyGained);
   const spends = useGainPops(energySpent);
+  const trayRef = useRef<HTMLElement>(null);
+  const popAnchor = usePopAnchor(trayRef, !infinite && (gains.length > 0 || spends.length > 0));
   const showCount = pipCount + retainEnergy > MAX_VISIBLE_PIPS;
   const Tray = inspectable ? 'button' : 'div';
   return (
     <Tray
+      ref={trayRef as RefObject<HTMLButtonElement & HTMLDivElement>}
       role={inspectable ? undefined : 'img'}
       className="table-pips relative flex items-center"
       data-inspectable={inspectable || undefined}
@@ -89,6 +136,7 @@ export const EnergyTray = ({
       ))}
       </>}
       {(equipmentValue(equipment, 'thirdDraw') || equipmentValue(equipment, 'bloodToll')) > 0 && <span className="ml-1 text-xs tabular-nums text-ink" title="Manual card plays this turn; the reward triggers once at three." aria-label={Math.min(3, manualPlays) + ' of 3 manual plays'}>{Math.min(3, manualPlays)}/3</span>}
+      <TrayPops anchor={popAnchor}>
       {!infinite && spends.map((spend, index) => (
         <strong key={spend.id} aria-hidden="true" className="table-energy-spend motion-safe:animate-gain-float" style={{ marginBottom: index * 14 }}>
           -{spend.amount} Energy
@@ -100,6 +148,7 @@ export const EnergyTray = ({
           {`+${gain.amount}`}
         </strong>
       ))}
+      </TrayPops>
     </Tray>
   );
 };

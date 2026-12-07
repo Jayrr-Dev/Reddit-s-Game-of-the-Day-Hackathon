@@ -1527,6 +1527,8 @@ export const CombatView = ({
         />
       )}
       <div className="hero-plate-layer pointer-events-none absolute inset-0 z-[32]" />
+      {/* ENERGY POPS: "-1 Energy" / "+1" sit above unit plates, HP and stats */}
+      <div className="energy-pop-layer pointer-events-none absolute inset-0 z-[33]" />
       {bossEntrance.entering && <BossEntrance boss={bossEntrance.entering} onSkip={bossEntrance.skip} />}
       <AutoAimPreview
         uids={controls.autoAimUids}
