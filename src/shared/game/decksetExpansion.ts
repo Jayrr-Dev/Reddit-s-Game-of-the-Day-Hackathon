@@ -202,6 +202,21 @@ export function createDecksetExpansion(define: Define) {
     lastFooting: define('Last Footing', 'movement', 2, 'rare', [{ kind: 'rush', amount: 2 }, { kind: 'energy', amount: 4 }], { keywords: ['remove'] }),
     pilgrimsReversal: define('Pilgrim\'s Reversal', 'movement', 2, 'epic', [{ kind: 'charge' }, { kind: 'draw', amount: 4 }]),
     hellroadRush: define('Hellroad Rush', 'movement', 1, 'epic', [{ kind: 'move', amount: 1 }, { kind: 'guard', amount: 10 }]),
+    // --- DUELIST FOOTWORK (Sam, 2026-12-07) ---
+    // A rogue duelist who parries and slips blows: every card moves you and none deals damage.
+    // Each name is the motion the card makes. Back Step and Charge share a card only at Rare+.
+    measuredRetreat: define('Measured Retreat', 'movement', 1, 'common', [{ kind: 'backStep' }, { kind: 'buff', buff: 'parry', amount: 1 }]),
+    closeTheDistance: define('Close the Distance', 'movement', 1, 'common', [{ kind: 'charge' }, { kind: 'buff', buff: 'parry', amount: 1 }]),
+    sidestep: define('Sidestep', 'movement', 1, 'common', [{ kind: 'buff', buff: 'instinct', amount: 1 }, { kind: 'move', amount: 1 }, { kind: 'buff', buff: 'parry', amount: 1 }]),
+    balestra: define('Balestra', 'movement', 0, 'common', [{ kind: 'rush', amount: 1 }, { kind: 'buff', buff: 'parry', amount: 1 }]),
+    fadeBack: define('Fade Back', 'movement', 1, 'uncommon', [{ kind: 'backStep' }, { kind: 'buff', buff: 'invincible', amount: 1 }]),
+    fullLunge: define('Lunge', 'movement', 2, 'uncommon', [{ kind: 'charge', rows: 2 }, { kind: 'buff', buff: 'parry', amount: 1 }]),
+    spinningParry: define('Spinning Parry', 'movement', 1, 'uncommon', [{ kind: 'buff', buff: 'parry', amount: 2 }, { kind: 'move', amount: 1 }]),
+    doubleBack: define('Double Back', 'movement', 1, 'uncommon', [{ kind: 'backStep', rows: 2 }, { kind: 'buff', buff: 'parry', amount: 1 }]),
+    feintStep: define('Feint', 'movement', 2, 'rare', [{ kind: 'backStep' }, { kind: 'buff', buff: 'parry', amount: 1 }, { kind: 'charge' }]),
+    shadowDance: define('Shadow Dance', 'movement', 2, 'epic', [{ kind: 'backStep', rows: 2 }, { kind: 'cloak', amount: 1, untilNextAction: true }, { kind: 'buff', buff: 'parry', amount: 2 }, { kind: 'rush', amount: 1 }]),
+    // Sam's own Legendary: sealed for 2 turns, then Back Step 2 into Instinct IV (the 95% top tier) and Parry 3.
+    ultimateInstincts: define('Ultimate Instincts', 'movement', 2, 'legendary', [{ kind: 'backStep', rows: 2 }, { kind: 'buff', buff: 'instinct', amount: 4 }, { kind: 'buff', buff: 'parry', amount: 3 }], { keywords: ['remove'], waitTurns: 2 }),
   };
   const imbueSet = {
     ashwakeCompass: define('Ashwake Compass', 'imbue', 1, 'uncommon', [{ kind: 'imbue', gift: { kind: 'effect', effect: { kind: 'move', amount: 1 } } }], { trainingOnly: true }),

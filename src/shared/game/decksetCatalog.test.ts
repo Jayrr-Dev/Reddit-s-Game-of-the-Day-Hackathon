@@ -156,9 +156,9 @@ void test('Frostguard keeps its summons and gives its light attacks distinct con
   assert.equal(getCard('whiteout').lastingTurns, 3);
 });
 
-void test("Movement has two Legendary cards, Demonlord's Assault and Bloodhound Step", () => {
+void test("Movement has three Legendary cards: Demonlord's Assault, Bloodhound Step and Ultimate Instincts", () => {
   const legends = sandboxDeckCards('movementSet').filter(id => getCard(id).rarity === 'legendary');
-  assert.deepEqual(legends.sort(), ['crosswindStep', 'ironAdvance']);
+  assert.deepEqual(legends.sort(), ['crosswindStep', 'ironAdvance', 'ultimateInstincts']);
   assert.ok(!sandboxDeckCards('otherSet').includes('crosswindStep'));
 });
 
@@ -258,7 +258,7 @@ const persistentHexSpread: Partial<Record<string, readonly [number, number, numb
   meleeSet: [27, 1, 3], // Sharp Back Step cards (2026-12-07) add 2 centred cards. Sam's playtest picks: Warpath Edge at cost 2 and Wraith's Advance with Charge 2 read high.
   cursedSet: [16, 2, 7], // Dampen/Blind/Fracture removed; Panic gained Lasting 2; Consume Curses and Force Reap added. Chains of Grief went to Hex 3.
   fireSet: [8, 2, 10], // Ember Cask payload priced; Channel growth lifts the channeled fire spells; Flamelance Piercing 3 reads high.
-  movementSet: [23, 4, 0], // Includes Gale Tonic; Rush Potion reads weak since it lost Hold.
+  movementSet: [28, 6, 0], // Includes Gale Tonic; Rush Potion reads weak since it lost Hold. Duelist footwork (2026-12-07, theme over balance): the meter barely prices Parry, so Measured Retreat and Double Back read weak.
   otherSet: [21, 3, 4], // The new Sootcap Censer is narrow; Blood Pact is a high-payoff one-shot.
   // Arcane Charge playtest: the big Wait spells read high at the flat 8 damage per Energy;
   // they were tuned against Mikhael in the boss simulator instead.

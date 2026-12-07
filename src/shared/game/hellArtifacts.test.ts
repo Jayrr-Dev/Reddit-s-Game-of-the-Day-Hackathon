@@ -453,3 +453,13 @@ void test('from v127 the card gift is a titled random Legendary from the host de
   }
   assert.ok(seen.size > 6, 'offers vary by seed');
 });
+
+// --- V136 LATE SIN LEGENDARIES ---
+void test('Greed rolls Ultimate Instincts only for runs issued at v136 or later', () => {
+  const greedSeeds = Array.from({ length: 400 }, (_, day) => 'late-legend-' + day).filter(seed => pickHellHost(seed) === 'greed');
+  const cardOf = (seed: string, late: boolean) => hellGiftOffers(seed, [], [], true, true, true, true, true, true, true, true, true, true, false, late)
+    .find(gift => gift.effect === 'card');
+  const rolls = (late: boolean) => greedSeeds.map(seed => cardOf(seed, late)).flatMap(gift => gift?.effect === 'card' ? [gift.cards[0]] : []);
+  assert.ok(!rolls(false).includes('ultimateInstincts'), 'older runs replay their original gifts');
+  assert.ok(rolls(true).includes('ultimateInstincts'));
+});

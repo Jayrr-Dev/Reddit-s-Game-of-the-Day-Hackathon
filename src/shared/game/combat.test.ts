@@ -2847,6 +2847,22 @@ void test('Epic Cataclysm applies only its charged Burn to every enemy', () => {
 });
 
 
+void test('Ultimate Instincts waits 2 turns, then Back Steps 2 lines into Instinct IV and Parry 3', () => {
+  const state = { ...withHand(fightWith(['backhand']), ['ultimateInstincts']), energy: 3 };
+  const squire = state.heroes[0]!;
+  assert.equal(squire.row, 'front');
+  const sealed = playCard(state, 0, squire.uid);
+  assert.equal(sealed.pendingWaitPlays?.[0]?.resolvesOnTurn, state.turn + 2);
+  assert.equal(sealed.player.statuses.parry, 0, 'nothing happens while it waits');
+  const waiting = startPlayerTurn(finishPlayerTurn(sealed));
+  assert.equal(waiting.heroes[0]?.row, 'front');
+  const released = startPlayerTurn(finishPlayerTurn(waiting));
+  assert.equal(released.pendingWaitPlays?.length ?? 0, 0);
+  assert.equal(released.heroes[0]?.row, 'horizon', 'Back Step 2 opens two lines');
+  assert.equal(released.player.statuses.instinct, 4);
+  assert.equal(released.player.statuses.parry, 3);
+});
+
 void test('Buff cards can not be imbued', () => {
   // Hold Fast fits any card, but never a Buff card (Imbue cards included).
   const state = cloakFight(['holdFast', 'bane', 'ironRune', 'backhand']);
