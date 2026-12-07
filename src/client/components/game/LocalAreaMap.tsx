@@ -71,6 +71,7 @@ import { opensFixedMainCache, VAULT_CACHE_ID, VAULT_CACHE_ROOM } from '../../../
 import { OUTDOOR_AREA_EXIT } from '../../../shared/game/roadsideCurios';
 import { BOSS_REST_LABEL, MAP_VISIT_LABELS, MAP_VISITS_CONQUEST_VERSION, storyFightTier, type MapVisitKind } from '../../../shared/game/mapVisits';
 import { battleNeedsRest, bossRestOpensFirst, CAMPFIRE_ROOM } from '../../../shared/game/restSites';
+import { pinVisitKind, visitKind } from '../../../shared/game/mapVisitKind';
 import { MapVisitIcon } from './MapVisitIcon';
 import { isUnknownStop, UNKNOWN_STOP_CLUE, UNKNOWN_STOP_LABEL, UNKNOWN_STOPS_CONQUEST_VERSION } from '../../../shared/game/unknownStops';
 import type { UnknownStopKind } from '../../../shared/constants/unknownStops';
@@ -120,20 +121,6 @@ const Y_UNIT = 4.2;
 /** A point in the 800-wide map SVG; screens > 1 for the tall, scrolling boss city board. */
 const nodePoint = (node: { x: number; y: number }, screens = 1) => (node.x * 8) + ' ' + (node.y * Y_UNIT * screens);
 
-/** Keep the map's location art and route geometry separate from visit categories. */
-function visitKind(node: AreaMapNode, battles: readonly AreaBattle[]): Exclude<MapVisitKind, 'respite'> {
-  if (node.label === 'Shop') return 'shop';
-  if (node.id.startsWith('boss-rest-') || node.room === CAMPFIRE_ROOM || node.room === REGIONAL_INN_ROOM || (node.kind === 'building' && node.room === 0)) return 'rest';
-  if (node.kind === 'battle' || node.kind === 'skirmish') return node.approach === undefined &&
-    node.kind === 'battle' && battleNeedsRest(battles[node.battle]) ? 'boss' : 'fight';
-  return node.kind;
-}
-
-/** The pin and legend category: the pre-boss rest stop behaves like a Rest Site but shows as a Respite. */
-function pinVisitKind(node: AreaMapNode, battles: readonly AreaBattle[]): MapVisitKind {
-  return node.id.startsWith('boss-rest-') ? 'respite' : visitKind(node, battles);
-}
-
 /** The stop type an Unknown pin may hide; encounters, bosses, the main cache and secrets always show. */
 function unknownStopKind(node: AreaMapNode, battles: readonly AreaBattle[]): UnknownStopKind | undefined {
   if (node.kind === 'battle' || node.id.startsWith('boss-rest-') || node.id === VAULT_CACHE_ID || node.destination?.secret || node.destination?.greed) return undefined;
@@ -150,9 +137,10 @@ const CHAMBERS_BY_REGION: Readonly<Record<number, Record<ChamberRole, ChamberSha
 
 /** Route roles stay legible even when the regional architecture changes. */
 function chamberRole(node: AreaMapNode): ChamberRole {
+  if (node.kind === 'skirmish') return 'fight'; // a lane guard copies its guarded stop's room
   if (node.room === CAMPFIRE_ROOM || node.id.startsWith('boss-rest-') || node.label === 'Rest Site') return 'rest';
   if (node.kind === 'battle' && /boss|guardian angel|dragon|champion/i.test(node.label)) return 'boss';
-  return node.kind === 'battle' || node.kind === 'skirmish' ? 'fight' : 'curio';
+  return node.kind === 'battle' ? 'fight' : 'curio';
 }
 
 /** Shorten neighboring rooms on crowded lanes to leave a strip of visible corridor. */
