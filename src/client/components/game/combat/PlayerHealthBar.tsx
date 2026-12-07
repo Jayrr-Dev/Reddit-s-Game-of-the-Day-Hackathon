@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { Tooltip } from '../../ui/Tooltip';
 import { healthOutcomeOf, type PlayerHitPop } from '../../../hooks/useHitPops';
 import { STATUS_INFO } from '../../../../shared/game/describe';
@@ -6,7 +6,7 @@ import { HealthOutcomeLabel } from './HitNumbers';
 import { BleedBurst } from './BleedBurst';
 import { isLowHealth } from './playerHealth';
 
-type PlayerHealthProps = { hp: number; maxHp: number; guard: number; hexDamage: number; incomingDamage: number; burnDamage: number; lethal: boolean; hits: readonly PlayerHitPop[]; frost?: number; handCount: number; handLimit: number; energyTray?: ReactNode };
+type PlayerHealthProps = { hp: number; maxHp: number; guard: number; hexDamage: number; incomingDamage: number; burnDamage: number; lethal: boolean; hits: readonly PlayerHitPop[]; frost?: number };
 
 /** Remember only the current gain; taking damage or changing max HP clears it. */
 function useHealFill(hp: number, maxHp: number) {
@@ -19,7 +19,7 @@ function useHealFill(hp: number, maxHp: number) {
 }
 
 /** Preview Burn in orange, incoming hits in light red, and Hex in purple. */
-export function PlayerHealthBar({ hp, maxHp, guard, hexDamage, incomingDamage, burnDamage, lethal, hits, frost = 0, handCount, handLimit, energyTray }: PlayerHealthProps) {
+export function PlayerHealthBar({ hp, maxHp, guard, hexDamage, incomingDamage, burnDamage, lethal, hits, frost = 0 }: PlayerHealthProps) {
   const heal = useHealFill(hp, maxHp);
   const healStart = heal.healFrom / Math.max(1, maxHp) * 100;
   const percent = Math.max(0, Math.min(100, hp / Math.max(1, maxHp) * 100));
@@ -46,16 +46,6 @@ export function PlayerHealthBar({ hp, maxHp, guard, hexDamage, incomingDamage, b
   const lowHealth = isLowHealth(hp, maxHp);
   return <div className="table-player-health-frame">
     <div className="table-player-resources">
-      <span className="table-hand-count" role="img" aria-label={`${handCount} of ${handLimit} cards in hand`}>
-        <svg aria-hidden="true" viewBox="0 0 24 20" fill="none" strokeLinejoin="round">
-          <path d="M6 17 1.8 5.4a1.4 1.4 0 0 1 .8-1.8l6-2.1a1.4 1.4 0 0 1 1.8.8l4.2 11.6a1.4 1.4 0 0 1-.8 1.8l-6 2.1a1.4 1.4 0 0 1-1.8-.8Z" fill="#bda471" stroke="#241611" />
-          <rect x="7" y="1.5" width="10" height="15" rx="1.5" fill="#d9c294" stroke="#241611" />
-          <rect x="12" y="3" width="10" height="15" rx="1.5" transform="rotate(15 17 10.5)" fill="#fff1d6" stroke="#241611" />
-          <path d="m17 7 2 3.5-2 3.5-2-3.5Z" transform="rotate(15 17 10.5)" fill="#7d3036" />
-        </svg>
-        <span aria-hidden="true">{handCount} / {handLimit}</span>
-      </span>
-      {energyTray}
       <MoveDirectionHint />
     </div>
     {hits.map(hit => {
@@ -131,7 +121,7 @@ export function PlayerHealthBar({ hp, maxHp, guard, hexDamage, incomingDamage, b
 
 // --- MOVE PREVIEW ---
 /**
- * Chevrons beside the energy pips (over the HP line) showing where a hovered or dragged Charge/Backstep card will
+ * Chevrons over the HP line showing where a hovered or dragged Charge/Backstep card will
  * move you. Always rendered; CSS shows the matching one while such a card is hovered (:has),
  * so no hover state has to be threaded through the hand.
  */

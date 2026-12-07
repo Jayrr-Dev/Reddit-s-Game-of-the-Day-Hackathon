@@ -3914,6 +3914,17 @@ void test('Vigor and Endurance use the same Guard in hand and on resolution', ()
   assert.equal(playCard(imbued, 0, imbued.heroes[0]!.uid).player.guard, 54);
 });
 
+void test('Energy spent tracks paid cost even if playing the card immediately earns Energy back', () => {
+  const base = fightWith(['darkCloak']);
+  const paid = playCard({
+    ...base,
+    handImbues: [[{ gift: { kind: 'effect', effect: { kind: 'energy', amount: 3 } } }]],
+  }, 0, -1);
+  assert.ok(paid.energy >= base.energy, 'card grants its cost back');
+  assert.equal(paid.energySpent, getCard('darkCloak').cost);
+  assert.equal(playCard({ ...base, trainingInfiniteEnergy: true }, 0, -1).energySpent, undefined);
+});
+
 void test('Endurance sets turn energy, retention and the cap on energy gains', () => {
   const traits = { ...createCharacter().traits, endurance: 64 };
   const battle = startCombat({ hp: 60, maxHp: 60, deck: ['bloodPact'], heroIds: ['squire'], might: 1, seed: 1, traits });

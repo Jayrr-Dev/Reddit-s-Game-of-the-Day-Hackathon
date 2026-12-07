@@ -114,6 +114,9 @@ void test('paying one Energy per remaining turn skips Wait without paying the ca
   const cast = playCard(first, 0, -1);
   const seal = cast.pendingWaitPlays![0]!;
   assert.equal(waitSkipCost(cast, seal), 2);
+  assert.equal(cast.energySpent, 5);
+  assert.equal(endTurn(cast).energySpent, 5, 'refilling after a cast is not spending');
+  assert.equal(endTurn(endTurn(cast)).energySpent, 5, 'natural release is free');
   const broke = { ...cast, energy: 1 };
   assert.strictEqual(skipWait(broke, seal.id), broke);
   const action = { type: 'skipWait' as const, waitId: seal.id };
@@ -121,6 +124,7 @@ void test('paying one Energy per remaining turn skips Wait without paying the ca
   assert.ok(!isRunAction({ ...action, waitId: '8' }));
   const done = sandboxReducer(cast, action);
   assert.equal(done.energy, 0);
+  assert.equal(done.energySpent, 7, 'add only the actual two Energy paid to skip');
   assert.ok(done.heroes[0]!.hp < first.heroes[0]!.hp);
   assert.deepEqual(done.discardPile, ['arcaneTorrent']);
   assert.strictEqual(skipWait(done, seal.id), done);

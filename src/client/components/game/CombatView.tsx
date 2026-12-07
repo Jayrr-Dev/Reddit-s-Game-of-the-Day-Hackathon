@@ -13,8 +13,8 @@ import { playerKnockbackCue, showPlayerIceCrack } from '../../lib/knockbackCue';
 // Charges on its own (a Distance kill Back Steps), with the same burst.
 // End Turn plays the heroes' turn out (useHeroTurn): heroes attack in
 // speed order, staggered, before the real state takes over.
-//   Bottom band   PlayerCorner (portrait + HP) + discard pile | your
-//                 effects + energy | TurnCorner (draw pile + End Turn),
+//   Bottom band   PlayerCorner (portrait) | your HP,
+//                 effects + energy, and card piles | End Turn,
 //                 then the hand. A "+N" chip floats up when you gain
 //                 Guard.
 //   DraggedCard   the card under the finger while it is dragged
@@ -315,10 +315,10 @@ const pileCards = (combat: CombatState, pile: PileId): readonly CardId[] =>
 
 // --- SUBCOMPONENTS ---
 /**
- * The row above the hand: portrait + discard pile | effects + energy |
- * draw pile + End Turn. A 3-column grid whose side columns share the
- * leftover space equally, so the energy tray sits exactly on the
- * screen's centre line (the hand's axis) whatever the corners' widths.
+ * The row above the hand: portrait | health, energy and card piles |
+ * End Turn. A 3-column grid whose side columns share the
+ * leftover space equally. A second grid centers the energy tray on the
+ * hand axis, independent of the pile widths.
  */
 const PlayerBar = ({
   combat,
@@ -336,6 +336,7 @@ const PlayerBar = ({
   selfTargetLocked,
   historyEntries,
   energyInspectable,
+  energySpent,
   stagClampFrost,
 }: {
   combat: CombatState;
@@ -353,6 +354,7 @@ const PlayerBar = ({
   selfTargetLocked?: boolean;
   historyEntries: readonly CombatHistoryRecord[];
   energyInspectable: boolean;
+  energySpent: number;
   stagClampFrost: boolean;
 }) => {
   return (
@@ -363,36 +365,45 @@ const PlayerBar = ({
             current: { turn: combat.turn, damage: trainingTurnDamage(combat) },
             completed: combat.trainingDamage?.completed ?? [],
           } : undefined} />} />
-        <PileStack
-          count={combat.discardPile.length}
-          label="Cards in the discard pile"
-          tone="discard"
-          side="left"
-          pile="discard"
-          onOpen={() => onOpenPile('discard')}
-        />
-        <PileStack
-          count={combat.removedPile.length}
-          label="Cards removed from play this fight"
-          tone="removed"
-          side="left"
-          pile="removed"
-          onOpen={() => onOpenPile('removed')}
-        />
       </div>
       <div className="table-energy relative flex min-w-0 flex-col items-center gap-1 pb-1">
         <GuardGainPops guard={combat.player.guard} />
         <PlayerHealthBar {...health} guard={combat.player.guard} incomingDamage={incomingDamage} burnDamage={burnDamage} lethal={lethal} hexDamage={hexDamage} hits={hits} frost={combat.player.statuses.frost}
-          handCount={combat.hand.length} handLimit={handCapacity(combat.player)}
-          energyTray={<EnergyTray manualPlays={combat.equipmentManualTurn === combat.turn ? combat.equipmentManualCount ?? 0 : 0} inspectable={energyInspectable} energy={combat.energy} bonusEnergyGained={combat.bonusEnergyGained ?? 0} infinite={!!combat.trainingInfiniteEnergy} reserve={combat.reserve} player={combat.player} />}
         />
+        <div className="table-hand-resources" role="group" aria-label="Energy and card piles">
+          <div className="table-draw-counter">
+            <PileStack
+              count={combat.drawPile.length}
+              label="Cards left to draw"
+              tone="deck"
+              side="left"
+              pile="draw"
+              onOpen={() => onOpenPile('draw')}
+            />
+          </div>
+          <EnergyTray manualPlays={combat.equipmentManualTurn === combat.turn ? combat.equipmentManualCount ?? 0 : 0} inspectable={energyInspectable} energy={combat.energy} energySpent={energySpent} bonusEnergyGained={combat.bonusEnergyGained ?? 0} infinite={!!combat.trainingInfiniteEnergy} reserve={combat.reserve} player={combat.player} />
+          <div className="table-spent-counters">
+            <PileStack
+              count={combat.discardPile.length}
+              label="Cards in the discard pile"
+              tone="discard"
+              side="right"
+              pile="discard"
+              onOpen={() => onOpenPile('discard')}
+            />
+            <PileStack
+              count={combat.removedPile.length}
+              label="Cards removed from play this fight"
+              tone="removed"
+              side="right"
+              pile="removed"
+              onOpen={() => onOpenPile('removed')}
+            />
+          </div>
+        </div>
       </div>
       <div className="table-turn justify-self-end">
-        <TurnCorner
-          drawCount={combat.drawPile.length}
-          onEndTurn={onEndTurn}
-          onOpenDraw={() => onOpenPile('draw')}
-        />
+        <TurnCorner onEndTurn={onEndTurn} />
       </div>
     </div>
   );
@@ -1457,6 +1468,7 @@ export const CombatView = ({
       <div inert={!!bossEntrance.entering} className="table-console relative z-30 flex shrink-0 flex-col">
         <PlayerBar
           health={playerHealth}
+          energySpent={realCombat.energySpent ?? 0}
           energyInspectable={tutorialCue?.selector === '.table-pips'}
           incomingDamage={isAnimating || isShooting ? 0 : incomingDamage}
           burnDamage={isAnimating || isShooting ? 0 : pendingPlayerBurnDamage(realCombat)}
