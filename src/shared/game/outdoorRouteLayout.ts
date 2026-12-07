@@ -78,7 +78,9 @@ export function outdoorRouteLayout(originals: readonly AreaMapNode[], bridge: bo
     const corridorStop = restNode ?? cacheNode;
     if (directGuard && corridorStop) {
       // Too little height to stack it under the Rest Site: the guard steps beside the straight path instead.
-      const guardStop = { ...directGuard, x: start.x + (step < PIN_CLEARANCE.y ? 12 : 0), y: rowY('guards') };
+      // On a crossing's river encounter, beside the path is water, so the guard stays on the deck (Sam, 2026-12-07).
+      const onRiver = bridge && !hasBridgeDeck;
+      const guardStop = { ...directGuard, x: start.x + (step < PIN_CLEARANCE.y && !onRiver ? 12 : 0), y: rowY('guards') };
       placed.set(guardStop.id, guardStop);
       add('direct-'+i,start,guardStop,corridorStop);
       add('direct-reward-'+i,guardStop,rejoin,corridorStop);

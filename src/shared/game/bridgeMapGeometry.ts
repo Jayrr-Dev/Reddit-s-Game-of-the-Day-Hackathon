@@ -7,6 +7,15 @@ import { VAULT_CACHE_ID } from './vaultCaches.ts';
 // The encounter occupies the deck; the shared far-bank approach precedes the fork.
 const CROSSING = { center: 50, deckEncounter: 70, secondEncounter: 83, skirmish: 35, destination: 14, commonRoom: 18 } as const;
 
+// --- BRIDGE DECK ---
+/** The stone deck's half width in map percent (RiverBridgePlan draws it from x 367 to 433 of 800). */
+export const BRIDGE_DECK_HALF_WIDTH = 4;
+
+/** True when a pin stands on the bridge deck rather than out in the water. */
+export function onBridgeDeck(node: AreaMapNode): boolean {
+  return Math.abs(node.x - CROSSING.center) <= BRIDGE_DECK_HALF_WIDTH;
+}
+
 // --- RIVER DECLUTTER ---
 /** Optional side stops of an encounter before the far bank would sit in the water, so the crossing drops them. */
 function isRiverSideStop(node: AreaMapNode, farBankBattle: number): boolean {
