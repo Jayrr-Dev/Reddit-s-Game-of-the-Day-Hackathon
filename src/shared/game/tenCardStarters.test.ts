@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { starterDeck, starterNames, validStarter } from './starters.ts';
 import { createRun, isRunAction, runReducer } from './run.ts';
-import { REGION_ARRIVAL_HEAL_CONQUEST_VERSION, SLOW_RECOVERY_MAGE_CONQUEST_VERSION, TEN_CARD_STARTERS_CONQUEST_VERSION, VOLLEY_ARCHER_CONQUEST_VERSION } from './conquestAreas.ts';
+import { REGION_ARRIVAL_HEAL_CONQUEST_VERSION, SLOW_RECOVERY_MAGE_CONQUEST_VERSION, TEN_CARD_STARTERS_CONQUEST_VERSION, VOLLEY_ARCHER_CONQUEST_VERSION, FORCE_PUSH_HEXER_CONQUEST_VERSION } from './conquestAreas.ts';
 import { describeCard } from './describe.ts';
 import { currentDecksOnly, isPlayerBuild, defaultBuild } from './playerBuild.ts';
 import { getCard, type CardId } from './cards.ts';
@@ -84,4 +84,19 @@ void test('the Archer starter swaps one Arrow Shot for Volley from its Conquest 
   const older = createRun('volley', undefined, 0, 0, [], undefined, 1, undefined, false, SLOW_RECOVERY_MAGE_CONQUEST_VERSION);
   assert.deepEqual(runReducer(older, { type: 'starterDeck', name: 'Archer', cards: before }).deck, before);
   assert.equal(runReducer(older, { type: 'starterDeck', name: 'Archer', cards: archer }), older);
+});
+
+void test('the Hexer starter swaps Chains of Grief for Force Push from its Conquest version; older runs keep Chains of Grief', () => {
+  assert.equal(getCard('chainsOfGrief').rarity, 'common');
+  const hexer = starterDeck('Hexer');
+  const before = starterDeck('Hexer', true, true, VOLLEY_ARCHER_CONQUEST_VERSION);
+  assert.equal(hexer.length, 10);
+  assert.deepEqual([count(hexer, 'forcePush'), count(hexer, 'chainsOfGrief')], [1, 0]);
+  assert.deepEqual([count(before, 'forcePush'), count(before, 'chainsOfGrief')], [0, 1]);
+  assert.ok(validStarter('Hexer', hexer));
+  const fresh = createRun('force-push', undefined, 0, 0, [], undefined, 1, undefined, false, FORCE_PUSH_HEXER_CONQUEST_VERSION);
+  assert.deepEqual(runReducer(fresh, { type: 'starterDeck', name: 'Hexer', cards: hexer }).deck, hexer);
+  const older = createRun('force-push', undefined, 0, 0, [], undefined, 1, undefined, false, VOLLEY_ARCHER_CONQUEST_VERSION);
+  assert.deepEqual(runReducer(older, { type: 'starterDeck', name: 'Hexer', cards: before }).deck, before);
+  assert.equal(runReducer(older, { type: 'starterDeck', name: 'Hexer', cards: hexer }), older);
 });

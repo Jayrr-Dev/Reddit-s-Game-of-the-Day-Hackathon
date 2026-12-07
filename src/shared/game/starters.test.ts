@@ -9,7 +9,8 @@ void test('each starter is Basic and its edited deck is identical in a score rep
   for (const name of starterNames) {
     const cards = starterDeck(name, false);
     assert.equal(cards.length, 11);
-    assert.ok(cards.every(id => getCard(id).rarity === 'basic'));
+    // Chains of Grief was promoted to a Common (Conquest v137) but old 11-card decks still hold it.
+    assert.ok(cards.every(id => id === 'chainsOfGrief' || getCard(id).rarity === 'basic'));
     cards[cards.length - 1] = 'darkCloak';
     const action: RunAction = { type: 'starterDeck', name, cards };
     assert.ok(isRunAction(action));

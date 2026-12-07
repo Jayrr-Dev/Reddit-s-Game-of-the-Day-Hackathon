@@ -3,6 +3,7 @@ import { keepsUniqueLimit } from './unique.ts';
 import { SLOW_RECOVERY_MAGE_CONQUEST_VERSION } from '../constants/slowRecoveryMage.ts';
 import { TEN_CARD_STARTERS_CONQUEST_VERSION } from '../constants/tenCardStarters.ts';
 import { VOLLEY_ARCHER_CONQUEST_VERSION } from '../constants/volleyArcher.ts';
+import { FORCE_PUSH_HEXER_CONQUEST_VERSION } from '../constants/forcePushHexer.ts';
 
 export const starterNames = ['Warrior', 'Mage', 'Hexer', 'Archer'] as const;
 export type StarterName = (typeof starterNames)[number];
@@ -48,12 +49,14 @@ const TEN_CARD_ADDS: Partial<Record<StarterName, readonly CardId[]>> = {
 // A run replays with the swaps its version had, so older logs stay valid.
 // - Sam (2026-12-07): the Mage starter trades Rime Salvo for Slow Recovery.
 // - Sam (2026-12-07): the Archer starter trades one Arrow Shot for Volley.
+// - Sam (2026-12-07): the Hexer starter trades Chains of Grief (now a Common) for Force Push.
 const LATE_STARTER_SWAPS: readonly {
   readonly version: number;
   readonly swaps: Partial<Record<StarterName, readonly (readonly [CardId, CardId])[]>>;
 }[] = [
   { version: SLOW_RECOVERY_MAGE_CONQUEST_VERSION, swaps: { Mage: [['frostBolt', 'slowRecovery']] } },
   { version: VOLLEY_ARCHER_CONQUEST_VERSION, swaps: { Archer: [['arrowShot', 'volley']] } },
+  { version: FORCE_PUSH_HEXER_CONQUEST_VERSION, swaps: { Hexer: [['chainsOfGrief', 'forcePush']] } },
 ];
 /** Every Conquest version that changed a 10-card starter, so validation can accept each shape. */
 const LATE_SWAP_VERSIONS = [TEN_CARD_STARTERS_CONQUEST_VERSION, ...LATE_STARTER_SWAPS.map(entry => entry.version)];

@@ -326,7 +326,7 @@ export const CARDS = {
   mourningCurse: card('Repelling Curse', 'curse', 1, 'basic', [hit(4), hex(1), push(1)]),
   // The old Mourning Curse, kept retired as the plain Hex 3 curse the engine tests aim with.
   mourningHex: card('Mourning Hex', 'curse', 1, 'basic', [hex(3)], { retired: true }),
-  chainsOfGrief: card('Chains of Grief', 'curse', 1, 'basic', [
+  chainsOfGrief: card('Chains of Grief', 'curse', 1, 'common', [
     hit(3),
     hex(3),
     { kind: 'pin', amount: 1, target: 'one' },
