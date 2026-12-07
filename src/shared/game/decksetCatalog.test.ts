@@ -12,10 +12,10 @@ import { isActiveCard } from './cardAvailability.ts';
 void test('deck categories show shared and special pools without duplicate entries', () => {
   const [shared, specialized, special] = SANDBOX_DECKSET_GROUPS;
   assert.deepEqual(shared.decks.map(deck => deck.id), ['starterSet', 'guardSet', 'movementSet', 'healingSet']);
-  assert.deepEqual(special.decks.map(deck => deck.id), ['imbueSet', 'otherSet', 'eventDeckset']);
+  assert.deepEqual(special.decks.map(deck => deck.id), ['imbueSet', 'otherSet', 'questRewardsPlaytest', 'eventDeckset']);
   assert.equal(specialized.decks.length, 11);
   const all = SANDBOX_DECKSET_GROUPS.flatMap(group => group.decks.map(deck => deck.id));
-  assert.equal(new Set(all).size, 18);
+  assert.equal(new Set(all).size, 19);
 });
 
 void test('each active non-basic card has one owner and its deckset plays one copy', () => {

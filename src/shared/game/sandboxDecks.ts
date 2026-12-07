@@ -69,9 +69,24 @@ const DECK_COPIES = 2;
 
 const EVENT_DECKSET_CARDS: ReadonlySet<CardId> = new Set(EVENT_DECKSET_CARD_IDS);
 const EVENT_DECKSET: SandboxDeck = {
-  id: 'eventDeckset', name: 'Event Deckset', blurb: 'Cards earned through Story events.', copies: 1,
+  id: 'eventDeckset', name: 'Event Reward Deckset', blurb: 'Cards found through choices and discoveries in Story events.', copies: 1,
   fits: (_card, id) => EVENT_DECKSET_CARDS.has(id),
 };
+
+const QUEST_REWARD_DECKSET: SandboxDeck = {
+  // Keep the existing ID so saved Training selections still work.
+  id: 'questRewardsPlaytest', name: 'Quest Reward Deckset',
+  blurb: 'Cards unlocked by finishing quests or progressing through a questline.', copies: 1,
+  fits: (card, id) => card.questOnly === true && !EVENT_DECKSET_CARDS.has(id),
+};
+const REWARD_DECKSETS = [QUEST_REWARD_DECKSET, EVENT_DECKSET] as const;
+
+/** The reward collections are disjoint even where the legacy availability flag marks both. */
+export function rewardDecksetOf(id: CardId): 'eventDeckset' | 'questRewardsPlaytest' | undefined {
+  if (EVENT_DECKSET_CARDS.has(id)) return 'eventDeckset';
+  if (QUEST_REWARD_DECKSET.fits(getCard(id), id)) return 'questRewardsPlaytest';
+  return undefined;
+}
 
 /** Keep this many new releases alongside the recent reworks. */
 export const NEW_CARDS_COUNT = 20;
@@ -124,8 +139,6 @@ export const PLAYTEST_DECKS: readonly SandboxDeck[] = [
   NEW_PREVIEW_DECK,
   { id: 'metatronAppleTest', name: 'Metatron’s Apples', blurb: 'Try both Legendary Apples without unlocking either quest.', copies: 1,
     fits: (_card, id) => id === 'goldenApple' || id === 'enchantedGoldenApple' || id === 'backhand' || id === 'bulwark' },
-  { id: 'questRewardsPlaytest', name: 'Quest Rewards', blurb: 'Try every quest reward card without unlocking its quest.', copies: 1,
-    fits: card => card.questOnly === true },
   { id: 'legendaryPlaytest', name: 'Legendary Deck', blurb: 'Every playable Legendary.', copies: 1, fits: card => card.rarity === 'legendary' },
   { id: 'epicPlaytest', name: 'Epic Deck', blurb: 'Every playable Epic.', copies: 1, fits: card => card.rarity === 'epic' },
   ICE_WALL_TEST_DECK, ICE_SUPPORT_TEST_DECK, CRYOBOMB_TEST_DECK, ...(TRAPS_ENABLED ? [TRAP_TEST_DECK] : []), BARREL_KNOCKBACK_DECK,
@@ -231,11 +244,11 @@ const NAMED_SETS = [...SANDBOX_DECKSETS, ...SANDBOX_ELEMENTAL_DECKSETS];
 
 /** Short display name of a deck pack, e.g. 'Fire' for fireSet ('Fire Deckset'). */
 export const decksetShortName = (id: SandboxDeckId): string =>
-  (NAMED_SETS.find(deck => deck.id === id)?.name ?? id).replace(/ Deckset$/, '');
+  ([...NAMED_SETS, ...REWARD_DECKSETS].find(deck => deck.id === id)?.name ?? id).replace(/ Deckset$/, '');
 export const SANDBOX_DECKSET_GROUPS = [
   { label: 'Generalized Decksets', decks: NAMED_SETS.filter(deck => GENERALIZED_SETS.has(deck.id)) },
   { label: 'Specialized Decksets', decks: NAMED_SETS.filter(deck => !GENERALIZED_SETS.has(deck.id) && !SPECIAL_POOLS.has(deck.id)) },
-  { label: 'Special Card Pools', decks: [...NAMED_SETS.filter(deck => SPECIAL_POOLS.has(deck.id)), EVENT_DECKSET] },
+  { label: 'Special Card Pools', decks: [...NAMED_SETS.filter(deck => SPECIAL_POOLS.has(deck.id)), ...REWARD_DECKSETS] },
 ] as const;
 
 export const SANDBOX_DECKS: readonly SandboxDeck[] = [
@@ -247,6 +260,7 @@ export const SANDBOX_DECKS: readonly SandboxDeck[] = [
   },
   ...SANDBOX_DECKSETS,
   ...SANDBOX_ELEMENTAL_DECKSETS,
+  ...REWARD_DECKSETS,
   ...PLAYTEST_DECKS,
   {
     id: 'stackedBuffs',
