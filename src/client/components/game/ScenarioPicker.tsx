@@ -70,6 +70,8 @@ import { decksetKeywordsOf } from '../../../shared/game/decksetKeywords';
 import { FEATURES } from '../../../shared/game/features';
 import { DecksetPowerSummary } from './combat/DecksetPowerGraph';
 import { LockedPreview } from '../ui/LockedPreview';
+import { SearchField } from '../ui/SearchField';
+import { filterSectionsByName } from '../../lib/sectionNameSearch';
 import './trainingRosterFilter.css';
 import './trainingPreviewLoading.css';
 
@@ -748,6 +750,8 @@ export const ScenarioPicker = ({
 }) => {
   const [tab, setTab] = useState<PickerTab>('scenarios');
   const [featuredUnits, setFeaturedUnits] = useState(false);
+  // Typed unit name; narrows whichever roster filter is active.
+  const [unitQuery, setUnitQuery] = useState('');
   const [editing, setEditing] = useState<string | null>(null);
   const [viewedDeck, setViewedDeck] = useState<ViewedDeck | null>(null);
   // The scenario waiting on the fight-or-not answer, if any.
@@ -761,6 +765,7 @@ export const ScenarioPicker = ({
     setPending(scenario);
   };
   const draft = customDecks.find((deck) => deck.id === editing);
+  const shownUnitGroups = filterSectionsByName(featuredUnits ? FEATURED_UNIT_GROUPS : UNIT_GROUPS, unitQuery);
 
   // Closing the menu (resume, pause toggle) ends any theme preview.
   const stopPreview = themePreview.stop;
@@ -814,11 +819,16 @@ export const ScenarioPicker = ({
               onClick={() => setFeaturedUnits(false)}>All Units</Button>
             <Button variant={featuredUnits ? 'menuPrimary' : 'menu'} aria-pressed={featuredUnits}
               onClick={() => setFeaturedUnits(true)}>New Officers &amp; Elites</Button>
+            <SearchField className="training-unit-search" label="Search units" placeholder="Search units…"
+              value={unitQuery} onChange={setUnitQuery} />
           </div>
+        )}
+        {tab === 'units' && shownUnitGroups.length === 0 && (
+          <p className="training-unit-search-empty">No units match “{unitQuery.trim()}”.</p>
         )}
         {tab === 'scenarios' || tab === 'units' ? (
           <ScenarioSections
-            groups={tab === 'units' ? (featuredUnits ? FEATURED_UNIT_GROUPS : UNIT_GROUPS) : SCENARIO_GROUPS}
+            groups={tab === 'units' ? shownUnitGroups : SCENARIO_GROUPS}
             featuredPractice={tab === 'units' && featuredUnits}
             access={access}
             terrainIndex={terrainIndex}

@@ -17,6 +17,7 @@ import { RARITY_GEM, RARITY_LABEL } from '../../../content/visuals';
 import { FantasyOrnament } from '../../ui/FantasyOrnament';
 import { Glyph } from '../../ui/Glyph';
 import { RarityGem } from '../../ui/RarityGem';
+import { SearchField } from '../../ui/SearchField';
 import { CardView } from '../CardView';
 import { SEARCH_INDEX, normalizeSearch } from '../deckCardSearch';
 import './testCardDialog.css';
@@ -95,8 +96,7 @@ const ShelfView = ({ shelf, full, onPick }: { shelf: TestCardShelf; full: boolea
 /** Search box, deck select and rarity toggles. */
 const FilterBar = ({ filters, input }: { filters: ReturnType<typeof useTestCardShelves>; input: RefObject<HTMLInputElement | null> }) =>
   <div className="test-card-filters">
-    <input ref={input} type="search" aria-label="Search cards" placeholder="Search cards…" value={filters.query}
-      onChange={event => filters.setQuery(event.currentTarget.value)} />
+    <SearchField ref={input} label="Search cards" placeholder="Search cards…" value={filters.query} onChange={filters.setQuery} />
     <select aria-label="Deck" value={filters.deck} onChange={event => filters.setDeck(event.currentTarget.value)}>
       <option value={ALL}>All decks</option>
       {TEST_CARD_SHELF_NAMES.map(shelf => <option key={shelf.id} value={shelf.id}>{shelf.name}</option>)}

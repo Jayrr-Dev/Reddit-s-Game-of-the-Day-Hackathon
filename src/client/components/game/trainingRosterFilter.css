@@ -9,3 +9,25 @@
   width: auto;
   padding-inline: 0.85rem;
 }
+
+/* Search sits at the row's right end; on narrow screens it wraps to a
+   full-width row of its own under the filter buttons. */
+.training-unit-search {
+  flex: 1 1 12rem;
+  max-width: 18rem;
+  margin-left: auto;
+}
+
+@media (max-width: 520px) {
+  .training-unit-search {
+    max-width: none;
+  }
+}
+
+.training-unit-search-empty {
+  grid-column: 1 / -1;
+  margin: 1rem 0;
+  text-align: center;
+  color: var(--color-parchment);
+  font: 600 0.9rem/1.3 var(--font-body);
+}
