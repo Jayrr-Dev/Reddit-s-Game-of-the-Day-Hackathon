@@ -5,7 +5,7 @@ import { describeCard } from './describe.ts';
 import { arrangeBag } from './bagLayout.ts';
 import { CAPACITY_QUESTS, backpackRunProgress, capacityQuestMetric, capacityQuestObjective, illusionQuestTarget, capacityOfferChance, capacityQuestDrops, capacityQuestVisit } from './capacityQuests.ts';
 import { backpackSlotsForBag, capacityTiersForBag, carrySlotsForBag } from './capacityUpgrades.ts';
-import { CAPACITY_GOALS_CONQUEST_VERSION, GUARANTEED_INN_DRINK_CONQUEST_VERSION, INN_DRINK_CONQUEST_VERSION, RUN_GEAR_QUEST_CONQUEST_VERSION, WORLD_CAPACITY_CONQUEST_VERSION, type AreaSite } from './conquestAreas.ts';
+import { CAPACITY_GOALS_CONQUEST_VERSION, HALF_DESTROY_QUESTS_CONQUEST_VERSION, HALF_SKILL_POINTS_CONQUEST_VERSION, GUARANTEED_INN_DRINK_CONQUEST_VERSION, INN_DRINK_CONQUEST_VERSION, RUN_GEAR_QUEST_CONQUEST_VERSION, WORLD_CAPACITY_CONQUEST_VERSION, type AreaSite } from './conquestAreas.ts';
 import { implementedEquipment } from './equipmentCatalog.ts';
 import { restStashCapacity, restStashDeckFloor } from './restSites.ts';
 import { beginAreaBattle, createRun, isRunAction, runReducer, sinCurioGold, type RunState } from './run.ts';
@@ -29,7 +29,8 @@ void test('inventory, stash and bag quests read different progress and preserve 
   assert.equal(capacityQuestMetric(run, 'stash'), 0, 'utility plays alone never count');
   assert.equal(capacityQuestMetric({ ...run, capacityCardsDestroyed: 10 }, 'stash'), 10);
   const stash = CAPACITY_QUESTS.filter(q => q.item.upgrade === 'stash');
-  assert.deepEqual(stash.map(q => capacityQuestObjective(q.item)), [10, 15, 20].map(n => 'Destroy ' + n + ' cards in one run.'));
+  assert.deepEqual(stash.map(q => capacityQuestObjective(q.item)), [5, 8, 10].map(n => 'Destroy ' + n + ' cards in one run.'));
+  assert.deepEqual(stash.map(q => capacityQuestObjective(q.item, false, 0, true, false)), [10, 15, 20].map(n => 'Destroy ' + n + ' cards in one run.'));
   const pack = CAPACITY_QUESTS.find(q => q.item.upgrade === 'backpack' && q.item.tier === 1)!;
   assert.equal(capacityQuestObjective(pack.item, false, 0, false), 'Find 3 pieces of equipment, then return.');
   assert.equal(capacityQuestMetric(run, 'carry'), 2);
@@ -220,6 +221,16 @@ void test('active quests show only accepted and unclaimed objectives', () => {
     id: 'wayfarer-cache', title: 'A Place to Rest', giver: 'stash', objective: 'Destroy 10 cards in one run.', current: 7, target: 10,
   }]);
   assert.deepEqual(activeRunQuestlines({ ...ongoing, capacityQuestClaims: ['wayfarer-cache'] }), []);
+});
+
+void test('Conquest v124 runs need half the Destroyed cards; older runs keep the old count', () => {
+  const half: RunState = { ...initial(), conquestVersion: HALF_DESTROY_QUESTS_CONQUEST_VERSION,
+    capacityQuestStarted: { 'wayfarer-cache': 0 }, capacityCardsDestroyed: 5 };
+  assert.deepEqual(activeRunQuestlines(half), [{
+    id: 'wayfarer-cache', title: 'A Place to Rest', giver: 'stash', objective: 'Destroy 5 cards in one run.', current: 5, target: 5,
+  }]);
+  const older: RunState = { ...half, conquestVersion: HALF_SKILL_POINTS_CONQUEST_VERSION };
+  assert.equal(activeRunQuestlines(older)[0]?.target, 10);
 });
 
 void test('Fang First prints its draw bonus before the Momentum condition', () => {

@@ -1,5 +1,6 @@
 import { CAPACITY_UPGRADES, type CapacityUpgrade, type CapacityUpgradeId } from './capacityUpgrades.ts';
 import { CAPACITY_GOALS_CONQUEST_VERSION, GUARANTEED_INN_DRINK_CONQUEST_VERSION, INN_DRINK_CONQUEST_VERSION, RUN_GEAR_QUEST_CONQUEST_VERSION, WORLD_CAPACITY_CONQUEST_VERSION } from './conquestAreas.ts';
+import { HALF_DESTROY_QUESTS_CONQUEST_VERSION } from '../constants/halfDestroyQuests.ts';
 import { equipmentItem } from './equipmentCatalog.ts';
 import { stopSeed } from './kingdom.ts';
 import { nextInt } from './rng.ts';
@@ -33,6 +34,17 @@ export const CAPACITY_QUESTS = CAPACITY_UPGRADES.map(item => ({
 })).sort((a, b) => a.requires - b.requires);
 
 const CAPACITY_TARGETS = { stash: [10, 15, 20], backpack: [3, 5, 8], carry: [16, 40, 70] } as const;
+// --- STASH (DESTROY) TARGETS ---
+/** Half the original Destroy counts, rounded up (Conquest v124+). */
+const HALF_STASH_TARGETS = CAPACITY_TARGETS.stash.map(count => Math.ceil(count / 2));
+/** True when the run uses the halved Destroy counts; menus without a run show the latest rules. */
+const halfDestroyQuests = (run?: Pick<RunState, 'conquestVersion'>) =>
+  !run || (run.conquestVersion ?? 0) >= HALF_DESTROY_QUESTS_CONQUEST_VERSION;
+/** The base target for a quest tier, with the run's Destroy rules applied. */
+function capacityTarget(item: CapacityUpgrade, halfDestroy: boolean): number {
+  if (item.upgrade === 'stash' && halfDestroy) return HALF_STASH_TARGETS[item.tier - 1]!;
+  return CAPACITY_TARGETS[item.upgrade][item.tier - 1]!;
+}
 
 const RUN_GEAR_GOALS = [
   { count: 5, text: 'Obtain 5 new pieces of equipment in a single run.', rarities: undefined },
@@ -60,9 +72,9 @@ export function illusionQuestTarget(tier: CapacityUpgrade['tier'], acceptedWith 
 }
 
 /** Describe the objective, not the hidden eligibility conditions. */
-export function capacityQuestObjective(item: CapacityUpgrade, legacy = false, unlocked = 0, newGearRules = true): string {
+export function capacityQuestObjective(item: CapacityUpgrade, legacy = false, unlocked = 0, newGearRules = true, halfDestroy = true): string {
   if (legacy) return 'Win a battle, then return to an inn or chapel.';
-  const target = CAPACITY_TARGETS[item.upgrade][item.tier - 1]!;
+  const target = capacityTarget(item, halfDestroy);
   if (item.upgrade === 'backpack' && newGearRules) return RUN_GEAR_GOALS[item.tier - 1]!.text;
   if (item.upgrade === 'backpack') return 'Find ' + target + ' pieces of equipment, then return.';
   if (item.upgrade === 'stash') return 'Destroy ' + target + ' cards in one run.';
@@ -84,7 +96,8 @@ export function capacityQuestProgress(run: RunState, item: CapacityUpgrade) {
   const progress = capacityQuestMetric(run, item.upgrade);
   const gear = runGearQuest(run);
   let current = progress;
-  let target: number = CAPACITY_TARGETS[item.upgrade][item.tier - 1]!;
+  const halfDestroy = halfDestroyQuests(run);
+  let target = capacityTarget(item, halfDestroy);
   if (legacy) { current -= acceptedWith; target = 1; }
   else if (item.upgrade === 'backpack' && gear) {
     const { found, count } = backpackRunProgress(run, item.tier);
@@ -92,7 +105,7 @@ export function capacityQuestProgress(run: RunState, item: CapacityUpgrade) {
     target = count;
   } else if (item.upgrade === 'carry') target = illusionQuestTarget(item.tier, acceptedWith);
   else if (item.upgrade === 'backpack') current -= acceptedWith;
-  return { current, target, objective: capacityQuestObjective(item, legacy, acceptedWith, gear) };
+  return { current, target, objective: capacityQuestObjective(item, legacy, acceptedWith, gear, halfDestroy) };
 }
 
 function questReady(run: RunState, item: CapacityUpgrade): boolean {
@@ -129,7 +142,7 @@ export function capacityQuestVisit(run: RunState) {
     Number(run.redTrail?.acceptedAt !== undefined && !run.redTrail.key);
   const guaranteedDrink = approach === 'drink' && (run.conquestVersion ?? 0) >= GUARANTEED_INN_DRINK_CONQUEST_VERSION;
   if (!quest || (!guaranteedDrink && nextInt(stopSeed(run.dailyKey, 'capacity-quest:' + run.attempt + ':' + visit, run.stop), 100)[0] >= capacityOfferChance(approach === 'drink' ? 'drink' : place, unfinished))) return;
-  return { ...quest, visit, place, objective: capacityQuestObjective(quest.item, legacy, capacityQuestMetric(run, quest.item.upgrade), runGearQuest(run)), stage: 'offer' as const };
+  return { ...quest, visit, place, objective: capacityQuestObjective(quest.item, legacy, capacityQuestMetric(run, quest.item.upgrade), runGearQuest(run), halfDestroyQuests(run)), stage: 'offer' as const };
 }
 
 export function capacityTierInRun(run: Pick<RunState, 'startingCapacity' | 'capacityQuestClaims'>, kind: CapacityUpgrade['upgrade']) {
