@@ -115,6 +115,11 @@ export type HeroOnFieldProps = {
   fieldObjects?: readonly FieldObject[] | undefined;
   onTap: (uid: number) => void;
   onHover: (uid: number | null) => void;
+  /**
+   * SEE-THROUGH: set while a card is aimed at a hero standing behind this
+   * one, so a big front unit fades instead of hiding its target.
+   */
+  seeThrough?: boolean;
 };
 
 // --- CONSTANTS ---
@@ -610,6 +615,7 @@ export const HeroOnField = memo(function HeroOnField({
   field,
   formation,
   fieldObjects,
+  seeThrough = false,
   onTap,
   onHover,
 }: HeroOnFieldProps) {
@@ -652,6 +658,8 @@ export const HeroOnField = memo(function HeroOnField({
   const size = drawSizeOf(unit);
   // The glow only marks a choice: with one hero left there is nothing to pick between.
   const isOutlined = isFocused && field.length > 1;
+  // While a held card can pick this hero, its plate is a second way to tap it.
+  const targetable = !beforeDeath && (aim === 'legal' || aim === 'locked');
   const slothShatterWindup = unit.heroId === 'sloth' && action?.moveName === 'Adamantium Inertia: Shatter' && action.isCharging;
   const slothInertiaCharging = unit.heroId === 'sloth' && !unit.stunTurns &&
     (action?.moveName !== 'Adamantium Inertia: Shatter' || slothShatterWindup) &&
@@ -713,7 +721,7 @@ export const HeroOnField = memo(function HeroOnField({
       data-kemor-air-lane={kemorAirLane ? '' : undefined}
       data-kemor-hover={kemorHover ? '' : undefined}
       aria-label={`${unit.nickname ? unit.nickname + ' (' + hero.name + ')' : hero.name}, ${unit.hp} of ${unit.maxHp} HP, ${rowLabel(combatRowOf(unit))}`}
-      className={`${beforeDeath ? 'pointer-events-none' : 'pointer-events-auto'} field-hero-slot absolute ${AIM_CLASS[aim]} ${action && unit.heroId !== 'kemor' && unit.heroId !== 'mammothRider' && unit.heroId !== 'bard' && unit.heroId !== 'holyKing' && !hasGlacierClip(unit.heroId, action.style) && !hasPaintedRegionalPose(unit.heroId, action) ? (LIFT_ACTION_CLASS[action.style] ?? '') : ''}`}
+      className={`${beforeDeath || seeThrough ? 'pointer-events-none' : 'pointer-events-auto'} field-hero-slot absolute ${AIM_CLASS[aim]} ${seeThrough ? 'opacity-30' : ''} ${action && unit.heroId !== 'kemor' && unit.heroId !== 'mammothRider' && unit.heroId !== 'bard' && unit.heroId !== 'holyKing' && !hasGlacierClip(unit.heroId, action.style) && !hasPaintedRegionalPose(unit.heroId, action) ? (LIFT_ACTION_CLASS[action.style] ?? '') : ''}`}
       style={slot}
       data-aloft={isAloft(unit) ? unit.statuses.aloft : undefined}
       data-mikhael-horizon={isMikhael && isAloft(unit) ? aloftDistance(unit.statuses.aloft, aloftApproachOf(unit)) : undefined}
@@ -828,7 +836,9 @@ export const HeroOnField = memo(function HeroOnField({
                       <MagicCircle complexity="large" seed={327} color="#ffe4a0" />
                     </div>
                   )}
-                  <HeroPlate unit={unit} field={field} fieldObjects={fieldObjects} player={player} showName={showName} formationDelay={formationDelay} isArriving={isArriving} />
+                  <HeroPlate unit={unit} field={field} fieldObjects={fieldObjects} player={player} showName={showName} formationDelay={formationDelay} isArriving={isArriving}
+                    onTarget={targetable ? () => onTap(unit.uid) : undefined}
+                    onHover={hovered => onHover(hovered ? unit.uid : null)} />
                 </div>
               </div>
             </div>

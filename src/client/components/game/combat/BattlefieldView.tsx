@@ -19,7 +19,7 @@ import type { Combatant, HeroRow, HeroUnit, ObstacleRuin } from '../../../../sha
 import { weatherOf } from '../../../content/fieldWeather';
 import { isBoss, type HeroAction } from '../../../content/heroLooks';
 import { FieldWeather } from './FieldWeather';
-import { FIELD_ATTR } from '../../../hooks/useCardDrag';
+import { FIELD_ATTR, HERO_UID_ATTR } from '../../../hooks/useCardDrag';
 import { playSound } from '../../../lib/gameAudio';
 import './wavePresentation.css';
 import { cssVars, depthStyle } from '../../../lib/cssVars';
@@ -29,6 +29,7 @@ import { KemorBackdrop } from './KemorBackdrop';
 import { hasKemorReleasedSun } from '../../../../shared/game/kemor';
 import type { BossArena } from '../../../content/bossArenas';
 import type { AimState, PickMarker } from '../../../hooks/useCombatControls';
+import { seeThroughUids } from '../../../lib/seeThrough';
 import type { SpellAtmosphereLayer } from '../../../hooks/useSpellAtmosphere';
 import { SceneEmbers } from '../menu/SceneEmbers';
 import type { useBossEntrance } from '../../../hooks/useBossEntrance';
@@ -156,6 +157,7 @@ function useDelayedName(uid: number | null, delayMs: number): number | null {
 }
 
 // --- COMPONENT ---
+
 /** Renders the scene with every hero in its row and columns. */
 export const BattlefieldView = memo(function BattlefieldView({
   bossEntrance,
@@ -216,6 +218,14 @@ export const BattlefieldView = memo(function BattlefieldView({
   const tapHero = useCallback((uid: number) => tapHeroRef.current(uid), []);
   const [hoveredUid, setHoveredUid] = useState<number | null>(null);
   const activeHover = heroes.some(unit => unit.uid === hoveredUid) ? hoveredUid : null;
+  const [seeThrough, setSeeThrough] = useState<ReadonlySet<number>>(() => new Set());
+  const hoverAim = activeHover === null ? 'idle' : aimOf(activeHover);
+  useLayoutEffect(() => {
+    const stage = fieldRef.current;
+    const boxOf = (uid: number) => stage?.querySelector(`[${HERO_UID_ATTR}="${uid}"] [data-hero-visual-box]`)?.getBoundingClientRect() ?? null;
+    const next = seeThroughUids(heroes, activeHover, aimOf, boxOf);
+    setSeeThrough(current => current.size === next.size && [...next].every(uid => current.has(uid)) ? current : next);
+  }, [heroes, activeHover, hoverAim, aimOf]);
   const selectedName = useDelayedName(selectedUid, SELECTED_NAME_REVEAL_MS);
   const hoveredName = useDelayedName(activeHover, HOVER_NAME_REVEAL_MS);
   const nameUid = activeHover === null ? selectedName : hoveredName;
@@ -309,7 +319,8 @@ export const BattlefieldView = memo(function BattlefieldView({
               lastHitId={isDying ? null : lastHitIds.get(unit.uid) ?? null}
               burnHitId={burnHitIds.get(unit.uid) ?? null}
               hexHitId={hexHitIds.get(unit.uid) ?? null}
-              field={heroes} formation={formation} onTap={tapHero} onHover={setHoveredUid} />
+              field={heroes} formation={formation} onTap={tapHero} onHover={setHoveredUid}
+              seeThrough={!isDying && seeThrough.has(unit.uid)} />
           </RowLayer>
         ))}
       </div>

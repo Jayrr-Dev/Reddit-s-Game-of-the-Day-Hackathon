@@ -46,6 +46,14 @@ export type HeroPlateProps = {
   fieldObjects?: readonly FieldObject[] | undefined;
   /** True on a fresh wave's arrival turn: heroes walk in and do not attack. */
   isArriving?: boolean;
+  /**
+   * Set while a held card can target this hero. The plate (health and
+   * intent) then takes the tap too, so a hero standing behind a big front
+   * unit can still be picked by its plate.
+   */
+  onTarget?: (() => void) | undefined;
+  /** Hovering the plate counts as hovering its hero (mouse only). */
+  onHover?: ((hovered: boolean) => void) | undefined;
 };
 
 // --- SUBCOMPONENTS ---
@@ -163,7 +171,7 @@ const StunStars = () => (
 
 // --- COMPONENT ---
 /** Renders one hero's plate, with color-coded names for elites and bosses. */
-export const HeroPlate = memo(function HeroPlate({ unit, field, fieldObjects, player, showName, formationDelay, isArriving = false }: HeroPlateProps) {
+export const HeroPlate = memo(function HeroPlate({ unit, field, fieldObjects, player, showName, formationDelay, isArriving = false, onTarget, onHover }: HeroPlateProps) {
   const anchorRef = useRef<HTMLDivElement>(null);
   const [layer, setLayer] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => {
@@ -187,9 +195,12 @@ export const HeroPlate = memo(function HeroPlate({ unit, field, fieldObjects, pl
         createPortal(
           <div
             {...{ [FLOATING_UID_ATTR]: unit.uid }}
-            onClick={(event) => event.stopPropagation()}
+            onClick={(event) => { event.stopPropagation(); onTarget?.(); }}
+            onPointerEnter={onTarget && onHover ? event => { if (event.pointerType === 'mouse') onHover(true); } : undefined}
+            onPointerLeave={onTarget && onHover ? event => { if (event.pointerType === 'mouse') onHover(false); } : undefined}
             data-hero-kind={unit.heroId}
-            className={`hero-plate pointer-events-none absolute top-0 invisible ${formationDelay === undefined ? '' : 'formation-plate-arrival'}`}
+            data-plate-target={onTarget ? '' : undefined}
+            className={`hero-plate ${onTarget ? 'pointer-events-auto cursor-pointer' : 'pointer-events-none'} absolute top-0 invisible ${formationDelay === undefined ? '' : 'formation-plate-arrival'}`}
             style={formationDelay === undefined ? undefined : { animationDelay: `${formationDelay + FORMATION_PLATE_LAG_MS}ms` }}
           >
             <div className="hero-plate-head">
