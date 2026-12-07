@@ -1,6 +1,6 @@
 import { GODLY_BLESSING, godlyBlessingTitle, godlyBossPassiveOf, godlyMoveBoostLabel } from '../../../shared/game/godlyBlessing';
 import { armorOf, momentumMultiplierOf } from '../../../shared/game/combatant';
-import { YULAEL_PARRY_DODGE, YULAEL_STARSTEP_DODGE } from '../../../shared/game/angelknightYulael';
+import { YULAEL_PARRY_DODGE, YULAEL_STARSTEP_DODGE, yulaelLastStandBonus } from '../../../shared/game/angelknightYulael';
 import { ironMightPercent } from '../../../shared/game/winterfallStag';
 // ===================================================================
 // STATUS ROW
@@ -202,7 +202,8 @@ const passiveChipsOf = (passives: readonly PassiveId[], combatant: HeroUnit): St
     key: id,
     ...PASSIVE_LOOK[id],
     text: id === 'hellsDomain' ? String(nextHellsDomainBurn(combatant.hellsDomainBurn))
-      : id === 'ironMight' ? '+' + ironMightPercent(armorOf(combatant)) + '%' : PASSIVE_LOOK[id].text,
+      : id === 'ironMight' ? '+' + ironMightPercent(armorOf(combatant)) + '%'
+        : id === 'heroicLastStand' ? ['', '+1', '+2'][yulaelLastStandBonus(combatant.hp, combatant.maxHp)]! : PASSIVE_LOOK[id].text,
     // Innate boss powers use gold ink, not a black glyph on a gold fill.
     isBossPassive: PASSIVE_LOOK[id].toneClass === 'text-accent',
     fill: PASSIVE_LOOK[id].toneClass === 'text-accent' ? undefined : toneVarOf(PASSIVE_LOOK[id]),
