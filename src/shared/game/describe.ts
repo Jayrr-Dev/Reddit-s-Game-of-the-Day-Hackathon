@@ -11,7 +11,7 @@ import { movesForHeroPhase, spendsBolt } from './heroPhases.ts';
 import { equipmentPrintedEffects } from './equipmentRules.ts';
 import { equipmentValue } from './equipmentCatalog.ts';
 import { placedBombOf } from './bombCards.ts';
-import { FIELD_OBJECTS, placeEffectOf, type FieldObject, fieldObjectDamage, fieldFrostOnHit, frostSummonUsesMagic, summonStartingTrigger, fieldTriggeredGuard, eventSummonArt } from './fieldObjects.ts';
+import { FIELD_OBJECTS, placeEffectOf, type FieldObject, fieldObjectDamage, fieldFrostOnHit, frostSummonUsesMagic, summonStartingTrigger, fieldTriggeredGuard } from './fieldObjects.ts';
 // ===================================================================
 // DESCRIPTIONS
 // Turns game data into words and numbers for the screen. Card text and
@@ -1670,6 +1670,37 @@ export const describeCard = (
   return fatigue ? [...lines, `Fatigue ${fatigue}`] : lines;
 };
 
+/** Event summons use the same five-row maximum as the compact Frostguard cards. */
+const eventSummonCardRows = (
+  { object, count }: NonNullable<ReturnType<typeof placeEffectOf>>,
+  attacker?: Combatant,
+): string[] | undefined => {
+  const place = `${PLACE_INFO.label} ${count}`;
+  const trigger = () => `${TRIGGER_INFO.label} ${summonStartingTrigger(object, attacker)}`;
+  const damage = () => `Damage ${fieldObjectDamage(object, attacker)}`;
+  switch (object) {
+    case 'brambleFamiliar':
+      return [place, trigger(), damage(), `Heal ${FIELD_OBJECTS.brambleFamiliar.allyHealPercent}%/hit`];
+    case 'chapelSentinel':
+      return [place, trigger(), `Guard ${fieldTriggeredGuard(object, attacker)}/Trigger`];
+    case 'cinderHound':
+    case 'lanternWhelp':
+      return [place, trigger(), damage(), `Burn ${elementalStacks(FIELD_OBJECTS[object].burn, 'burn', attacker)}`];
+    case 'colossus':
+      return [place, trigger(), `Blunt ${damage()}`];
+    case 'kilnWitness': {
+      const { triggerHits: hp, fixedGuard, lifetime } = FIELD_OBJECTS.kilnWitness;
+      return [place, `HP ${hp}`, `Guard ${fixedGuard}/turn`, `Lasting ${lifetime}`];
+    }
+    case 'sedgeSaint': {
+      const { triggerHits: hp, firstHitPoison } = FIELD_OBJECTS.sedgeSaint;
+      return [place, `HP ${hp}`, damage(), `Poison ${firstHitPoison} first hit`];
+    }
+    default:
+      return undefined;
+  }
+};
+
 const describeCardFace = (
   cardId: CardId,
   attacker?: Combatant,
@@ -1685,14 +1716,11 @@ const describeCardFace = (
     const item = FIELD_OBJECTS[placement.object];
     const uses = hasLimitedUses(cardId) ? [useCountLabel(cardId, usesSpent, attacker)] : [];
     const additional = cardDef.effects.filter(effect => effect.kind !== 'place').map(effect => describeCardEffect(effect, cardDef, attacker, target));
-    if (placement.object === 'colossus') return [PLACE_INFO.label + ' ' + placement.count, TRIGGER_INFO.label + ' ' + summonStartingTrigger(placement.object, attacker),
-      'Blunt Damage ' + fieldObjectDamage(placement.object, attacker), ...uses];
+    const summonRows = eventSummonCardRows(placement, attacker);
+    if (summonRows) return [...summonRows, ...uses];
     if (placement.object === 'rimeFamiliar') return ['Summon Rimebound Brute', 'Trigger ' + FIELD_OBJECTS.rimeFamiliar.triggerHits,
       (frostSummonUsesMagic(placement.object, attacker) ? 'Magic Damage ' : 'Damage ') + fieldObjectDamage(placement.object, attacker), 'Frost ' + fieldFrostOnHit(placement.object, attacker), ...uses];
-    if (placement.object === 'kilnWitness') return ['Summon Kiln Witness', '8 Guard each turn', 'Lasting 3', ...uses];
     if (placement.object === 'shadeclutch') return ['Summon Shadeclutch', 'Guard 8 on summon', 'Disrupt 1 on its first attack', ...uses];
-    if (placement.object === 'sedgeSaint') return ['Summon Sedge Saint',
-      'Poison 5 on its first hit', ...uses];
     if ('onEntry' in item) return [
       `${TRAP_INFO.label} ${item.triggerHits}`,
       'pin' in item.onEntry ? 'Pin ' + item.onEntry.pin : 'Damage ' + item.onEntry.damage + ('burn' in item.onEntry ? ' · Burn ' + item.onEntry.burn : ''), ...additional.map(rule => `& ${rule}`), ...uses,
@@ -1713,9 +1741,6 @@ const describeCardFace = (
         bomb.onDeath.target === 'line' ? '& This line' : '& Nearby', ...uses];
     }
     const wait = cardDef.waitTurns ? ['Wait ' + cardDef.waitTurns] : [];
-    if ('allyHealPercent' in item) return [`${PLACE_INFO.label} ${placement.count}, ${TRIGGER_INFO.label} ${item.triggerHits}`,
-      'Damage ' + fieldObjectDamage(placement.object, attacker), '& Allies Heal ' + item.allyHealPercent + '%/hit', ...wait, ...uses];
-    if (eventSummonArt(placement.object)) return [`${PLACE_INFO.label} ${placement.count}, ${TRIGGER_INFO.label} ${item.triggerHits}`, support.join(' · '), ...wait, ...uses];
     return [`${PLACE_INFO.label} ${placement.count}`, `${TRIGGER_INFO.label} ${summonStartingTrigger(placement.object, attacker)}`, ...support, ...wait, ...uses];
   }
   const lines = describeCardRules(cardId, attacker, target, imbues, liveX);

@@ -237,6 +237,7 @@ const glowOf = (glowVar: string, isImbueTarget: boolean): string => {
 /** Short rules can stay on one line; prose should still wrap normally. */
 const isCompactRule = (text: string): boolean => {
   if (text === 'Momentum:' || /^Energy \d+, Draw \d+$/.test(text)) return true;
+  if (/^(?:HP \d+|Guard \d+\/(?:turn|Trigger)|Heal \d+%\/hit|Poison \d+ first hit)$/.test(text)) return true;
   const keyword = text.replace(/ (?:[+\-−]?\d+(?:\.\d+)?(?:%|\/\d+)?|\?|I{1,3}|IV)$/, '');
   return Object.hasOwn(GLOSSARY, keyword) || ['Accuracy', 'Double Shock', 'Double Burn', 'Energy Cost', 'Direct Damage', 'Use'].includes(keyword);
 };
@@ -388,7 +389,9 @@ const RulesLine = ({ text, printed, useInfo = null, card, stackedTurns, legacyPe
       stackedInfo={stackedInfo}
       isInlineCurse={isConsumeLine && isCurseKeyword(part)}
       legacyPerHitBleed={legacyPerHitBleed}
-      countedInfo={COUNTED_RULE_DESCRIBERS[part]?.(ruleText)}
+      countedInfo={part === 'Lasting' && card?.effects.some(effect => effect.kind === 'place' && effect.object === 'kilnWitness')
+        ? { label: 'Lasting', description: `The summon vanishes after **${ruleText.slice('Lasting '.length)} turns**.` }
+        : COUNTED_RULE_DESCRIBERS[part]?.(ruleText)}
       changeClassName={changeClass(part, printedParts[index])} />
   ) : <Fragment key={index}>{part}</Fragment>);
   return (
