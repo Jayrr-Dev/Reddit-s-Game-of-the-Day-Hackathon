@@ -127,7 +127,7 @@ import { FOURTH_SHADOW_ID, FOURTH_SHADOW_LIFT_ID, FORGE_LIFT_ROOM, FORGE_LIFT_NA
 import { advanceStoryCurioChain, closeStoryCurioChainsOutsideRegion, pendingStoryCurioChain, storyCurioChainEntry, type StoryCurioChainRef, type StoryCurioChains } from './storyCurioChains.ts';
 import { buildCurioAmbush } from './curioAmbush.ts';
 import { NO_RARITY_MISSES, nextRarityMisses, type RarityMisses } from './eventRarity.ts';
-import { SIN_SERVICES, LUST_HEAL_FRACTIONS, PRIDE_BLADE_RARITY, greedTradeRarity, prideBladePool, baseMaxHpWithout, buyableCurses, gearSalePrice, isSinServiceId, liftableCurses, sinServicesFor, type SinServiceId } from './sinServices.ts';
+import { SIN_SERVICES, LUST_HEAL_FRACTIONS, GLUTTONY_BITES, gluttonyBites, sinServiceFor, PRIDE_BLADE_RARITY, greedTradeRarity, prideBladePool, baseMaxHpWithout, buyableCurses, gearSalePrice, isSinServiceId, liftableCurses, sinServicesFor, type SinServiceId } from './sinServices.ts';
 import { curioMissesIn, nextCurioOdds, ROADSIDE_SINS_CONQUEST_VERSION, roadsideStepPercent, rollCurioOutcome, type CurioOdds } from './curioOdds.ts';
 
 // --- TYPES ---
@@ -417,7 +417,7 @@ export type RunAction =
   | { type: 'graveChoice'; choice: GraveChoice }
   | { type: 'sinCurioBuy'; index: number }
   /** Index is the deck copy a card service targets; itemId is the gear Pride buys. */
-  | { type: 'sinService'; service: SinServiceId; index?: number; itemId?: string }
+  | { type: 'sinService'; service: SinServiceId; index?: number; itemId?: string; indices?: number[] }
   | { type: 'applyImbueBox'; index: number }
   | { type: 'blacksmithPath'; path: BlacksmithPath; currentPrice?: true }
   | { type: 'blacksmithForge'; index: number }
@@ -2769,12 +2769,15 @@ export function canUseSinService(state: RunState, service: SinServiceId): boolea
 export function sinServiceCardTargets(state: RunState, service: SinServiceId): number[] {
   if (!canUseSinService(state, service)) return [];
   return state.deck.flatMap((card, index) => {
-    if (service === 'devour') return curioCanDestroyCopy(state, card, index, 'eligible') && state.deck.length > 1 ? [index] : [];
-    if (service === 'tradeSame' || service === 'tradeUp') return greedTradePool(state, card, service).length && curioCanDestroyCopy(state, card, index, 'eligible') && state.deck.length > 1 ? [index] : [];
-    if (service === 'feast') {
-      const copies = feastCopies(state, card).length;
-      return copies && state.deck.length > copies ? [index] : [];
+    if (service === 'devour' || service === 'feast' || service === 'banquet') {
+      const bites = gluttonyBites(service, state.conquestVersion ?? 0);
+      if (bites === 'every') {
+        const copies = feastCopies(state, card).length;
+        return copies && state.deck.length > copies ? [index] : [];
+      }
+      return curioCanDestroyCopy(state, card, index, 'eligible') && state.deck.length > bites! ? [index] : [];
     }
+    if (service === 'tradeSame' || service === 'tradeUp') return greedTradePool(state, card, service).length && curioCanDestroyCopy(state, card, index, 'eligible') && state.deck.length > 1 ? [index] : [];
     if (service === 'imbue') return forgeOptions(state, index).length ? [index] : [];
     if (service === 'unimbue') return state.deckImbues?.[index]?.length ? [index] : [];
     return [];
@@ -2793,6 +2796,15 @@ function greedTradePool(state: RunState, given: CardId, service: 'tradeSame' | '
   });
 }
 
+/** Gluttony eats exactly `bites` distinct copies the player chose, all of them edible. */
+function eatCourse(state: RunState, service: SinServiceId, bites: number, indices?: readonly number[]): RunState | undefined {
+  const targets = sinServiceCardTargets(state, service);
+  const chosen = [...new Set(indices ?? [])];
+  if (chosen.length !== bites || indices?.length !== bites || !chosen.every(index => targets.includes(index))) return undefined;
+  const destruction = prepareCurioDeckDestruction(state, chosen.map(index => ({ index, card: state.deck[index]! })), bites);
+  return destruction && { ...state, ...destruction };
+}
+
 /** Every copy of a card Gluttony can eat in one Full Feast. */
 function feastCopies(state: RunState, card: CardId): CurioDeckCopy[] {
   return state.deck.flatMap((owned, index) => owned === card && curioCanDestroyCopy(state, owned, index, 'eligible') ? [{ index, card }] : []);
@@ -2805,19 +2817,22 @@ export function sinServiceGearTargets(state: RunState): string[] {
 }
 
 /** One paid Sin service. Every check runs before anything changes, so a bad request is a no-op. */
-function applySinService(state: RunState, service: SinServiceId, index?: number, itemId?: string): RunState {
+function applySinService(state: RunState, service: SinServiceId, index?: number, itemId?: string, indices?: readonly number[]): RunState {
   const { phase } = state;
   if (phase.kind !== 'sin-curio' || !canUseSinService(state, service)) return state;
-  const changed = sinServiceChange(state, service, index, itemId);
+  const changed = sinServiceChange(state, service, index, itemId, indices);
   if (!changed) return state;
-  const price = SIN_SERVICES[service].price;
+  const price = sinServiceFor(service, state.conquestVersion ?? 0).price;
   const visit = changed.phase.kind === 'sin-curio' ? changed.phase : phase;
   return { ...changed, ...(price && { sinCurioSpent: (changed.sinCurioSpent ?? 0) + price }),
     phase: { ...visit, servicesUsed: [...(phase.servicesUsed ?? []), service] } };
 }
 
 /** The service's own effect, or undefined when it has nothing to act on. */
-function sinServiceChange(state: RunState, service: SinServiceId, index?: number, itemId?: string): RunState | undefined {
+function sinServiceChange(state: RunState, service: SinServiceId, index?: number, itemId?: string, indices?: readonly number[]): RunState | undefined {
+  const bites = gluttonyBites(service, state.conquestVersion ?? 0);
+  // Multi-card plates name every copy in `indices`; the rest name one copy in `index`.
+  if (typeof bites === 'number' && bites > 1) return eatCourse(state, service, bites, indices);
   const targetsCard = SIN_SERVICES[service].target === 'card';
   if (targetsCard && (index === undefined || !sinServiceCardTargets(state, service).includes(index))) return undefined;
   const seed = stopSeed(rewardSeedKey(state), 'sin-service:' + service + ':' + state.attempt + ':' + (state.phase.kind === 'sin-curio' ? state.phase.explored : 0), state.stop);
@@ -3291,7 +3306,7 @@ const reduceRunAction = (state: RunState, action: RunAction): RunState => {
     case 'sinCurioBuy':
       return buySinCurio(state, action.index);
     case 'sinService':
-      return applySinService(state, action.service, action.index, action.itemId);
+      return applySinService(state, action.service, action.index, action.itemId, action.indices);
     case 'applyImbueBox':
       return applyImbueBox(state, action.index);
     case 'sinCurioExit':
@@ -3535,7 +3550,8 @@ export const isRunAction = (value: unknown): value is RunAction => {
     case 'sinService':
       return 'service' in value && isSinServiceId(value.service) &&
         (!('index' in value) || value.index === undefined || isIndex(value.index)) &&
-        (!('itemId' in value) || value.itemId === undefined || typeof value.itemId === 'string');
+        (!('itemId' in value) || value.itemId === undefined || typeof value.itemId === 'string') &&
+        (!('indices' in value) || value.indices === undefined || (Array.isArray(value.indices) && value.indices.length <= GLUTTONY_BITES.banquet && value.indices.every(isIndex)));
     case 'sinCurioExit':
       return true;
     case 'sealHexBox': return 'index' in value && isIndex(value.index);
