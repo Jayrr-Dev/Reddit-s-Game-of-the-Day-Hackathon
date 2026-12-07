@@ -217,11 +217,14 @@ const TooltipLabel = ({
 };
 
 /**
- * Where the label renders: inside an open modal dialog (the character
- * sheet sits in the top layer, above body), otherwise in body.
+ * Where the label renders: inside an open modal dialog or popover (both
+ * sit in the top layer, above body, so a label portalled to body would
+ * draw behind them, e.g. a keyword tip under a gift card preview),
+ * otherwise in body. A trigger is only visible inside a popover while
+ * that popover is open, so `[popover]` needs no open check.
  */
 const labelHostOf = (trigger: Element | null): Element =>
-  trigger?.closest('dialog[open]') ?? document.body;
+  trigger?.closest('dialog[open], [popover]') ?? document.body;
 
 // --- HOOKS ---
 /**
