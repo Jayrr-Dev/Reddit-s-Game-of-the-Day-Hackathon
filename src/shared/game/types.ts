@@ -174,6 +174,8 @@ export type Combatant = {
   /** "Momentum: Double Damage" (v138+): all damage x2 until this Momentum ends. */
   momentumDoubleDamage?: true | undefined;
   legacyDoubleDamage?: true;
+  /** Runs issued before v140: potion and food cards discard at end of turn. */
+  legacyUnheldConsumables?: true;
   /** Local Illusion Training only; never set by a run or replay. */
   trainingImmortal?: true;
   borrowedStats?: import('./borrowedPowers.ts').BorrowedStats;

@@ -464,9 +464,11 @@ void test('Overflow: Utility cards get +1 use', () => {
   assert.equal(bonusUsesOf('utility', []), 0);
 });
 
-void test('Overflow no longer gives Utility cards Hold', () => {
-  const potionKept = (
-    picks: { branch: number; tier: number; slot: number }[]
+void test('Overflow gives no Hold; potions Hold on their own except in pre-v140 runs', () => {
+  const kept = (
+    cardId: 'ascendance' | 'antidote',
+    picks: { branch: number; tier: number; slot: number }[],
+    legacyUnheldConsumables = false,
   ) => {
     const state = startCombat({
       hp: 50,
@@ -476,18 +478,21 @@ void test('Overflow no longer gives Utility cards Hold', () => {
       might: 1,
       seed: 3,
       skillPicks: picks,
+      legacyUnheldConsumables,
     });
     const held = {
       ...state,
-      hand: ['antidote' as const],
+      hand: [cardId],
       handImbues: [[]],
       drawPile: Array.from({ length: 12 }, () => 'backhand' as const),
       discardPile: [],
     };
-    return !endTurn(held).discardPile.includes('antidote');
+    return !endTurn(held).discardPile.includes(cardId);
   };
-  assert.equal(potionKept([]), false);
-  assert.equal(potionKept([{ branch: 3, tier: 3, slot: 1 }]), false);
+  assert.equal(kept('ascendance', []), false);
+  assert.equal(kept('ascendance', [{ branch: 3, tier: 3, slot: 1 }]), false);
+  assert.equal(kept('antidote', []), true);
+  assert.equal(kept('antidote', [], true), false);
 });
 
 void test('Empower: 5% more buff stacks per rank, rounded to nearest', () => {

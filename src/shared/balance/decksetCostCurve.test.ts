@@ -60,8 +60,8 @@ void test('all playable cards have a finite comparison and a positive play cost'
 
 void test('support scores cap healing and guard and discount situational cleanse', () => {
   const antidote = scoreDecksetCard('antidote');
-  assert.equal(antidote.benefit, 7.5);
-  assert.deepEqual(antidote.supportRange, { quiet: 0, pressured: 9 });
+  assert.equal(antidote.benefit, 9); // Hold (v140) prices the kept heal higher.
+  assert.deepEqual(antidote.supportRange, { quiet: 1.5, pressured: 10.5 });
   assert.deepEqual(scoreDecksetCard('darkRenewal').benefitParts.find(part => part.label === 'usable healing'), { label: 'usable healing', points: 10 });
   assert.equal(scoreDecksetCard('boneWard').supportRange?.quiet, 0);
   assert.equal(scoreDecksetCard('flurry').supportRange, null);

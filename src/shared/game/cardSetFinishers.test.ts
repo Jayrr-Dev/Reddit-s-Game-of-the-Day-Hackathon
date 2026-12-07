@@ -495,7 +495,7 @@ void test('Angel Heart Elixir heals 10% of max HP on cast and on the next nine t
   const low = { ...ready, player: { ...ready.player, hp: 30, maxHp: 200 } };
   assert.equal(getCard(id).name, 'Angel Heart Elixir');
   assert.equal(getCard(id).type, 'utility');
-  assert.deepEqual(describeCard(id), ['Heal 10% HP', 'Lasting 10, Consume 3/3']);
+  assert.deepEqual(describeCard(id), ['Heal 10% HP', 'Lasting 10, Hold, Consume 3/3']);
   let current = playCard(low, 0, 0);
   assert.equal(current.energy, low.energy - 1);
   assert.equal(current.player.hp, 50);

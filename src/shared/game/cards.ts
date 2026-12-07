@@ -916,6 +916,25 @@ for (const [id, uses] of Object.entries(MAGE_HEAL_FIGHT_USES) as [keyof typeof C
   Object.assign(def, { uses, keywords: [...def.keywords, 'fightUse'] });
 }
 
+// --- HELD CONSUMABLES ---
+/**
+ * Potions and food keep in hand (Sam, 2026-12-07): every drinkable or edible
+ * Utility card prints Hold, so a heal or tonic waits for the right turn.
+ * Thrown items (bombs, White Ember Flask) stay out. One list, applied at load.
+ */
+export const HELD_CONSUMABLE_IDS = [
+  // Potions, tonics, elixirs, draughts, flasks and vials.
+  'healingPotion', 'rushPotion', 'antidote', 'swiftTonic', 'bloodmossTonic', 'galeTonic',
+  'bastionDraught', 'starheartElixir', 'pilgrimStep', 'tyrantsStance', 'saintsaltFlask',
+  'echoVial', 'adrenalPhial', 'hoarfrostFlask', 'glasswingFlask', 'marshCounterdose',
+  // Food: rations, bread, peppers, apples.
+  'tombRations', 'crowbread', 'ashPepper', 'ghostPepper', 'fieldRation', 'goldenApple', 'enchantedGoldenApple',
+] as const satisfies readonly (keyof typeof CARDS)[];
+for (const id of HELD_CONSUMABLE_IDS) {
+  const def: CardDef = CARDS[id];
+  if (!def.keywords.includes('hold')) Object.assign(def, { keywords: [...def.keywords, 'hold'] });
+}
+
 // --- DERIVED DATA ---
 export type CardId = keyof typeof CARDS;
 

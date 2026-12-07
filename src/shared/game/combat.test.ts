@@ -9,7 +9,7 @@ import { createCharacter, IRON_RING_RESERVE, type Traits } from './character.ts'
 import { usesOf } from './uses.ts';
 import assert from 'node:assert/strict';
 import { advanceHeroes, cellsOf, displacementDestinations, targetRuleOf } from './battlefield.ts';
-import { ALL_CARD_IDS, getCard, isCardInPlay, push, type CardId } from './cards.ts';
+import { ALL_CARD_IDS, getCard, HELD_CONSUMABLE_IDS, isCardInPlay, push, type CardId } from './cards.ts';
 import { canMove, hasPlayLeft, move, moveFree, movementCost, movementUsesRush } from './movement.ts';
 import {
   attackDamage,
@@ -1730,7 +1730,9 @@ void test('every card text fits on the card face', () => {
       // "Consume" prints three letters longer than the old "Uses".
       + (getCard(cardId).keywords.includes('exhaust') ? 3 : 0)
       // Mage heals print a "Use N/N" row (Sam, 2026-12-07).
-      + (getCard(cardId).keywords.includes('fightUse') ? 8 : 0), `${cardId}: ${text}`);
+      + (getCard(cardId).keywords.includes('fightUse') ? 8 : 0)
+      // Potions and food print Hold on the keyword row (Sam, 2026-12-07).
+      + (getCard(cardId).keywords.includes('hold') ? 6 : 0), `${cardId}: ${text}`);
   }
 });
 
@@ -2306,11 +2308,16 @@ void test('the Holy Dragon blesses its host; its angels cleanse it', () => {
 });
 
 // --- HOLD ---
-void test('only Cleansing Draught prints Hold and no card in play grants it', () => {
-  const inPlay = ALL_CARD_IDS.filter(isCardInPlay).map(getCard);
-  assert.deepEqual(inPlay.filter(card => card.keywords.includes('hold')).map(card => card.name), ['Cleansing Draught']);
+void test('only potion and food Utility cards (and Cleansing Draught) print Hold, and no card grants it', () => {
+  const inPlay = ALL_CARD_IDS.filter(isCardInPlay);
+  const printed = inPlay.filter(id => getCard(id).keywords.includes('hold'));
+  // Cleansing Draught prints Hold on its own (#96); the rest come from the gated list.
+  assert.deepEqual([...printed].sort(), [...HELD_CONSUMABLE_IDS.filter(isCardInPlay), 'purge'].sort());
+  assert.ok(printed.includes('healingPotion') && printed.includes('crowbread'));
+  assert.ok(printed.every(id => getCard(id).type === 'utility'));
+  const inPlayCards = inPlay.map(getCard);
   const grantsHold = (card: CardDef) => card.effects.some(effect => effect.kind === 'imbue' && effect.gift.kind === 'keyword' && effect.gift.keyword === 'hold');
-  assert.deepEqual(inPlay.filter(grantsHold).map(card => card.name), []);
+  assert.deepEqual(inPlayCards.filter(grantsHold).map(card => card.name), []);
 });
 
 // --- AFFLICTION CARDS ---

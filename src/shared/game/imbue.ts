@@ -23,7 +23,7 @@
 // ===================================================================
 
 import { isSelfEffect, targetRuleOf } from './battlefield.ts';
-import { getCard, hasKeyword, hitsPerPlay, type CardId } from './cards.ts';
+import { getCard, hasKeyword, HELD_CONSUMABLE_IDS, hitsPerPlay, type CardId } from './cards.ts';
 import {
   BUFF_KEYWORDS,
   DEFAULT_PIERCE_COUNT,
@@ -179,9 +179,17 @@ const fitsImbuedChannel = (cardId: CardId): boolean => {
     card.effects.some(effect => ['damage', 'burn', 'frost', 'shock', 'guard', 'heal'].includes(effect.kind));
 };
 
-/** True when a card stays in hand at end of turn (printed or imbued). */
-const holdsCard = (cardId: CardId, imbues: readonly Imbue[]): boolean =>
-  cardHasKeyword(cardId, imbues, 'hold');
+const HELD_CONSUMABLES: ReadonlySet<CardId> = new Set(HELD_CONSUMABLE_IDS);
+
+/**
+ * True when a card stays in hand at end of turn (printed or imbued).
+ * Runs issued before potions and food printed Hold keep discarding them,
+ * unless an imbue gave that copy Hold.
+ */
+const holdsCard = (cardId: CardId, imbues: readonly Imbue[], legacyUnheldConsumables?: boolean): boolean =>
+  legacyUnheldConsumables && HELD_CONSUMABLES.has(cardId)
+    ? imbues.some(imbue => imbue.gift.kind === 'keyword' && imbue.gift.keyword === 'hold')
+    : cardHasKeyword(cardId, imbues, 'hold');
 
 // --- STACKING ---
 /**
@@ -458,7 +466,7 @@ export const discardHand = (state: CombatState, keep?: (cardId: CardId) => boole
   const slots = state.hand.map((cardId, index) => ({
     cardId,
     imbues: imbuesAt(state, index),
-    isHeld: !!keep?.(cardId) || holdsCard(cardId, cardImbuesAt(state, index)),
+    isHeld: !!keep?.(cardId) || holdsCard(cardId, cardImbuesAt(state, index), state.player.legacyUnheldConsumables),
     copy: state.copies?.hand[index],
   }));
   const kept = slots.filter((slot) => slot.isHeld);

@@ -33,8 +33,8 @@ void test('Uses tooltip matches three-use Apples, three-use potions, and spent u
 
 void test('Uses tooltip matches the bonus use from Overflow', () => {
   const player = { ...createCombatant(50, 50), skillPicks: [{ branch: 3, tier: 3, slot: 1 }] };
-  assert.ok(describeCard('healingPotion', player).includes('Consume 4/4'));
-  assert.ok(describeCard('healingPotion', player, undefined, 1).includes('Consume 3/4'));
+  assert.ok(describeCard('healingPotion', player).includes('Consume 4/4, Hold'));
+  assert.ok(describeCard('healingPotion', player, undefined, 1).includes('Consume 3/4, Hold'));
   assert.ok(describeCard('ascendance', player).includes('Consume 3/3'));
   assert.match(describeCardUse('healingPotion', 0, player)?.description ?? '', /\*\*4\*\* plays left/);
   assert.match(describeCardUse('healingPotion', 1, player)?.description ?? '', /\*\*3\*\* plays left/);
