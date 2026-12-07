@@ -1,0 +1,26 @@
+.charge-feedback {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  font-family: var(--font-display);
+  font-size: clamp(1.15rem, 4vw, 2.25rem);
+  font-weight: 800;
+  color: #ffd17a;
+  text-shadow: 0 2px 2px #000, 0 0 8px #000;
+}
+
+.charge-feedback > span {
+  animation: charge-feedback-fade 1150ms ease-out both;
+}
+
+@keyframes charge-feedback-fade {
+  0%, 66% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .charge-feedback > span { animation: none; }
+}

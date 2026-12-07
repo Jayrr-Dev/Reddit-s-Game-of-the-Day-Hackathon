@@ -153,6 +153,7 @@ import { BlackHourVignette } from './combat/BlackHourVignette';
 import { CRIMSON_EXPLOSION_CARD, crimsonCirclesOf } from '../../lib/crimsonExplosion';
 import { PlayerShots } from './combat/PlayerShots';
 import { GuardGainPops } from './combat/GuardGainPops';
+import { ChargeFeedback } from './combat/ChargeFeedback';
 import { SpeedLines } from './combat/SpeedLines';
 import { MAP_NAMES } from './combat/Backdrop';
 import { TopBar } from './combat/TopBar';
@@ -1462,6 +1463,7 @@ export const CombatView = ({
           <MoveFailPops pops={moveFails} />
         </div>
       </div>
+      {burst?.meleeBonusPercent !== undefined && <ChargeFeedback key={burst.count} percent={burst.meleeBonusPercent} />}
       <KillBanner combat={combat} />
       {ashCues.map(cue => cue.kind === 'flip' ? <CardFlip key={cue.id} cue={cue} onEnd={clearAsh} /> : <CardAsh key={cue.id} cue={cue} onEnd={clearAsh} />)}
       {/* BOTTOM BAND: rises over the field's foreground */}
