@@ -361,9 +361,14 @@ const firstOpenColumn = (
   row: HeroRow,
   size: HeroSize,
   backCols: readonly number[] = [],
-  centerBoss = false
+  centerBoss = false,
+  edgeFirst = false
 ): number | null => {
-  const preferred = PREFERRED_COLUMNS[row][size];
+  // An anchored engine takes a side column, so the rest of its line stays one open run
+  // and a wide unit placed after it still fits beside it.
+  const preferred = edgeFirst
+    ? PREFERRED_COLUMNS[row][size].toSorted((a, b) => Math.abs(b - (BATTLEFIELD_COLUMNS - size) / 2) - Math.abs(a - (BATTLEFIELD_COLUMNS - size) / 2))
+    : PREFERRED_COLUMNS[row][size];
   const center = (BATTLEFIELD_COLUMNS - size) / 2;
   const columns = centerBoss && preferred.includes(center)
     ? [center, ...preferred.filter((col) => col !== center)]
@@ -397,7 +402,7 @@ const placeHero = (
     return { ...unit, row: 'front', col: col ?? 0 };
   }
   for (const candidate of entryRows ?? rowsByNearnessTo(preferredRow(unit))) {
-    const col = firstOpenColumn(placed, candidate, size, undefined, tier === 'boss');
+    const col = firstOpenColumn(placed, candidate, size, undefined, tier === 'boss', isAnchored(unit));
     if (col !== null) return { ...unit, row: candidate, col };
   }
   // Hordes are sized to fit, so this only guards against a bad catalog.
@@ -534,9 +539,11 @@ export const formUp = (
   const entryRows =
     formation === 'furthest' ? activeRows().toReversed() : undefined;
   const leads = (unit: UnplacedHero) => frontSloth && unit.heroId === 'sloth';
-  // Obstacles take their Frontline seats before anyone else.
+  // Obstacles take their Frontline seats before anyone else. Anchored siege engines
+  // come next: they never walk, so a wide Officer seated first would strand them on a nearer line.
   const bySizeDesc = [...units].sort((a, b) => Number(leads(b)) - Number(leads(a)) ||
-    Number(isObstacle(b)) - Number(isObstacle(a)) || cellCountOf(b) - cellCountOf(a));
+    Number(isObstacle(b)) - Number(isObstacle(a)) || Number(isAnchored(b)) - Number(isAnchored(a)) ||
+    cellCountOf(b) - cellCountOf(a));
   const placed = bySizeDesc.reduce<HeroUnit[]>(
     (field, unit) => [...field, placeHero(field, unit, leads(unit) ? ['front', 'back', 'horizon'] : entryRows)],
     [...occupied]
