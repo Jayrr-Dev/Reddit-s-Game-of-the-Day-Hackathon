@@ -231,3 +231,12 @@
   transform: translateY(-50%);
   background: radial-gradient(ellipse 47% 50% at center, #1d131ce0 0%, #1d131cc0 58%, #1d131c70 80%, transparent);
 }
+
+/* SMALL SCREENS, TALL ART (Sam): the lair art fills the top two thirds, and the
+   gift list sits at the bottom, laid over the lower part of the art instead of
+   pushing it up. The spacer only takes the room the list leaves free. */
+@container sin-prelude (width <= 820px) or (height <= 470px) {
+  .sin-prelude-content:has(> .sin-opening-layer) { --opening-stage: 66.6667cqh; }
+  .sin-prelude-content:has(> .sin-opening-layer) > .sin-lair-art { flex: 1 1 0; height: auto; min-height: 0; }
+  .sin-prelude-content:has(> .sin-opening-layer) > .sin-artifacts { position: relative; z-index: 1; }
+}
