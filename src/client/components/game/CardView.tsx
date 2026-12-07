@@ -90,6 +90,7 @@ import { Glyph, type GlyphName } from '../ui/Glyph';
 import { cardTargetDetailLabel, cardTargetDetailTerm, cardTargetRows, isCardTargetDetail } from '../../../shared/game/cardTargetCopy';
 import { cardBadgesOf } from '../../content/cardBadges';
 import { cardDecksetBadgeOf, type CardDecksetBadge } from '../../content/cardDecksetBadge';
+import { decksetIconOf } from '../../content/decksetIcon';
 import { Tooltip, TooltipKeyboardAccess, type TooltipContent } from '../ui/Tooltip';
 import { CARD_PLATE_DESCRIPTION, cardPlateIdOf, cardPlateLabelOf, type CardPlateId } from '../../content/cardPlateInfo';
 import { RichText } from '../ui/RichText';
@@ -507,10 +508,6 @@ const CARD_PICTURES: Partial<Record<CardId, string>> = {
   crownOfCinders: crownOfCindersArt,
   sunderingBlow: sunderingBlowArt,
 };
-const DECKSET_ICONS = import.meta.glob<string>('../../assets/decksets/icons/*.svg', {
-  eager: true, query: '?url&no-inline', import: 'default',
-});
-
 /** Keep the icon in the existing artwork corner; inspecting it never plays the card. */
 const DecksetCornerIcon = ({ badge, icon }: { badge: CardDecksetBadge; icon: string }) => (
   <Tooltip opensOn="hover-or-tap" triggerClassName="card-deckset-icon"
@@ -560,7 +557,7 @@ export const CardArtwork = ({ cardId, size = 'offer', showGlyph = true, deckset 
   cardId: CardId; size?: CardSize; showGlyph?: boolean; deckset?: CardDecksetBadge | undefined;
 }) => {
   const card = getCard(cardId);
-  const decksetIcon = deckset && DECKSET_ICONS['../../assets/decksets/icons/' + deckset.id + '.svg'];
+  const decksetIcon = deckset && decksetIconOf(deckset.id);
   const look = CARD_LOOK[card.type];
   const illustration = illustrationOf(cardId);
   const itemArt = utilityItemArtOf(cardId);

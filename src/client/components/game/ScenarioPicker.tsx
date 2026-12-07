@@ -67,6 +67,7 @@ import { featuredTrainingUnitIds, groupTrainingUnitsByRegion, trainingUnitLabels
 import { groupTrainingScenariosByRegion } from '../../../shared/game/trainingScenarioCatalog';
 import { useIsAdmin } from '../../lib/adminRole';
 import { decksetKeywordsOf } from '../../../shared/game/decksetKeywords';
+import { decksetIconOf } from '../../content/decksetIcon';
 import { FEATURES } from '../../../shared/game/features';
 import { DecksetPowerSummary } from './combat/DecksetPowerGraph';
 import { LockedPreview } from '../ui/LockedPreview';
@@ -79,7 +80,7 @@ import './trainingPreviewLoading.css';
 type PickerTab = 'units' | 'scenarios' | 'decks' | 'map';
 
 /** One entry in either tab; nameClass colours the name (scenario tier). */
-type PickerEntry = { id: string; name: string; blurb?: string; nameClass?: string; legendaryTarget?: number };
+type PickerEntry = { id: string; name: string; blurb?: string; nameClass?: string; legendaryTarget?: number; icon?: string | undefined };
 
 /** One region or general practice section. */
 type PickerSection = { id: string; label: string; scenarios: readonly SandboxScenario[] };
@@ -382,6 +383,7 @@ const EntryButton = ({
     <span className="training-entry-copy">
       <span className="training-entry-name">
         <span className={`font-display text-sm font-black ${entry.nameClass ?? 'text-ink'}`}>
+          {entry.icon && <img src={entry.icon} alt="" className="mr-1 inline-block size-4 align-text-bottom" />}
           {entry.name}
         </span>
         {!!entry.legendaryTarget && (
@@ -638,6 +640,7 @@ const TrainingDeckEntries = ({
                 ...deck,
                 blurb: cards.length + ' cards, one copy each. ' + deck.blurb,
                 legendaryTarget,
+                icon: deck.id === 'eventDeckset' || deck.id === 'questRewardsPlaytest' || deck.id === 'starterSet' ? decksetIconOf(deck.id) : undefined,
               }}
               preview={splash ? <DecksetSplash src={splash} /> : <DeckPreview cards={DECK_EXAMPLES[deck.id] ?? cards.slice(0, 3)} />}
               details={<>

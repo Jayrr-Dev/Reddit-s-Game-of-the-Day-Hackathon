@@ -12,15 +12,24 @@ test('Cleave shows Sharp Deckset copy rather than a generic melee description', 
   assert.match(badge.blurb, /Momentum to power blade attacks/i);
 });
 
-test('story event rewards use the special Event Deckset badge', () => {
-  assert.equal(cardDecksetBadgeOf('colossus')?.id, 'eventDeckset');
-  assert.equal(cardDecksetBadgeOf('iceGolem')?.id, 'frostSet');
+test('story event and quest rewards use different corner icons and descriptions', () => {
+  const event = cardDecksetBadgeOf('colossus');
+  const quest = cardDecksetBadgeOf('goldenApple');
+  assert.equal(event?.id, 'eventDeckset');
+  assert.equal(event?.name, 'Event Reward Deckset');
+  assert.match(event.blurb, /Story events/);
+  assert.equal(quest?.id, 'questRewardsPlaytest');
+  assert.equal(quest?.name, 'Quest Reward Deckset');
+  assert.match(quest.blurb, /finishing quests/);
+  assert.equal(cardDecksetBadgeOf('reedSickle')?.id, 'eventDeckset');
+  assert.equal(cardDecksetBadgeOf('iceGolem')?.id, 'eventDeckset');
 });
 
-test('each featured set has real member cards and all Basic cards keep their original glyph', () => {
+test('each featured set has real member cards and active Basic cards show the Starter Set', () => {
   const sets = new Set(ALL_CARD_IDS.map(id => cardDecksetBadgeOf(id)?.id));
   for (const id of [...CORE_DECKSET_IDS, ...ELEMENTAL_DECKSET_IDS]) assert.ok(sets.has(id), id);
   for (const id of ALL_CARD_IDS) {
-    if (getCard(id).rarity === 'basic' || !isActiveCard(id)) assert.equal(cardDecksetBadgeOf(id), undefined, id);
+    if (!isActiveCard(id)) assert.equal(cardDecksetBadgeOf(id), undefined, id);
+    else if (getCard(id).rarity === 'basic') assert.equal(cardDecksetBadgeOf(id)?.id, 'starterSet', id);
   }
 });

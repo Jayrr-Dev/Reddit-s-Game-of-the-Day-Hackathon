@@ -5,6 +5,7 @@
 // ===================================================================
 
 import { test } from 'node:test';
+import { EVENT_DECKSET_CARD_IDS } from './eventDeckset.ts';
 import assert from 'node:assert/strict';
 void test('admin training adds a fresh hand copy without changing the draw or original combat', () => {
   const opening = createSandboxWith(101, ['squire'], true, ['backhand', 'arcaneBolt']);
@@ -342,11 +343,21 @@ void test('test decks hold at least 4 cards in play, except the focused three-ca
     const questOnly = cards.filter(card => !isCardInPlay(card));
     if (deck.id === 'metatronAppleTest') assert.deepEqual(new Set(questOnly), new Set(['goldenApple', 'enchantedGoldenApple']));
     else if (deck.id === 'questRewardsPlaytest') {
-      assert.deepEqual(cards, ALL_CARD_IDS.filter(id => getCard(id).questOnly && isActiveCard(id)));
+      assert.deepEqual(cards, ALL_CARD_IDS.filter(id => getCard(id).questOnly && isActiveCard(id) && !EVENT_DECKSET_CARD_IDS.includes(id)));
       assert.ok(cards.includes('sinWrathEpic') && cards.includes('sinWrathLegendary'));
       assert.ok(cards.includes('goldenApple') && cards.includes('enchantedGoldenApple'));
+    } else if (deck.id === 'eventDeckset') {
+      assert.deepEqual(cards, EVENT_DECKSET_CARD_IDS.filter(isActiveCard));
+      assert.ok(cards.includes('colossus') && cards.includes('reedSickle'));
     } else assert.deepEqual(questOnly, [], deck.id);
   }
+});
+
+void test('Quest and Event Reward Decksets are disjoint and persist as Training selections', () => {
+  const event = new Set(sandboxDeckCards('eventDeckset'));
+  assert.ok(sandboxDeckCards('questRewardsPlaytest').every(card => !event.has(card)));
+  assert.equal(restoreTrainingDecks({ deckId: 'eventDeckset' }).deckId, 'eventDeckset');
+  assert.equal(restoreTrainingDecks({ deckId: 'questRewardsPlaytest' }).deckId, 'questRewardsPlaytest');
 });
 
 void test('deckset pools show only real, playable cards and preserve their signatures', () => {
