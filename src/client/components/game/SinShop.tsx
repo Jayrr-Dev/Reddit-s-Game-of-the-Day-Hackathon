@@ -26,9 +26,11 @@ export function sinMerchant(sin: SinCurioScene | undefined) {
   return sin === 'wrath' ? undefined : sin;
 }
 
-export function SinShop({ merchant, title, art, offers, gold, smith, smithName, roaming, preview, skin, displayCards, greeting, greetingLines, repeatGreetingFrom, result, children, canBuy, onBuy, onLeave, runHeader }: {
+export function SinShop({ merchant, title, art, offers, gold, smith, smithName, roaming, preview, skin, displayCards, greeting, greetingLines, repeatGreetingFrom, result, children, services, canBuy, onBuy, onLeave, runHeader }: {
   merchant: Merchant; title: string; art: ReactNode; offers: readonly (SinCurioOffer | null)[];
   gold?: number | undefined; skin?: 'caskwright'; displayCards?: boolean; greeting?: string; greetingLines?: readonly string[]; repeatGreetingFrom?: number; smith?: boolean; smithName?: string; roaming?: boolean; preview?: boolean; result?: string | undefined; children?: ReactNode;
+  /** Paid services shown under the stock. */
+  services?: ReactNode;
   runHeader?: boolean;
   canBuy?: (offer: SinCurioOffer) => boolean; onBuy?: (index: number) => void; onLeave?: (() => void) | undefined;
 }) {
@@ -229,6 +231,7 @@ export function SinShop({ merchant, title, art, offers, gold, smith, smithName, 
           {(result || stock.length === 0) && <div className="ring-counter-readout">
             <p role="status">{result ?? 'No stock available on this visit.'}</p>
           </div>}
+          {services}
           {/* Leave sits under the wares, sized like a button rather than a bar. */}
           {shelfExit && <Button variant="menu" className="sin-shop-leave" aria-label={roaming ? "Leave encounter" : "Leave shop"} onClick={onLeave}>
             <EventOptionIcon label="Leave"/> Leave

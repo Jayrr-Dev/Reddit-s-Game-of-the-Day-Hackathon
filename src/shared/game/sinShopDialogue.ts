@@ -1,5 +1,6 @@
 // --- SHOP CHARACTER DIALOGUE ---
 import type { SinCurioScene } from './sinCurios.ts';
+import type { SinServiceId } from './sinServices.ts';
 
 /** Character greetings shared by live shops and the Dev previews. */
 export const SIN_SHOP_GREETINGS = {
@@ -48,3 +49,36 @@ export const BLACKSMITH_IDLE_LINES = [
 ] as const;
 
 export const BLACKSMITH_DIALOGUE_TIMING = { entry: 1450, step: 34, read: 2600, quiet: 60000 } as const;
+
+// --- SIN SERVICE DIALOGUE ---
+/** What each Sin says when offering a paid service, and once it is done (Sam, 2026-12-07). */
+export const SIN_SERVICE_LINES = {
+  devour: {
+    offer: "Got a card you're tired of carrying? Hand it here. I'll make it disappear. Properly.",
+    done: "Mm. Paper, ink, a little bit of your bad habits. Not bad. Bring me another one sometime.",
+  },
+  cleanse: {
+    offer: "That Curse sits on you all wrong. Give it to me. It'll look better on someone who appreciates it.",
+    done: "Mine now. Don't look at it like that. You didn't even know how to wear it.",
+  },
+  curse: {
+    offer: "Want something nobody else has? I've got a Curse with your name on it. Well, it'll have your name on it.",
+    done: "There. Now everyone will stare at you. You're welcome. I hate it.",
+  },
+  imbue: {
+    offer: "Leave the card on my belly. I'll put something in it. What? No idea. Surprise yourself.",
+    done: "Done. Don't ask what it is. Read it yourself. I'm resting.",
+  },
+  unimbue: {
+    offer: "Too much going on with that card? I can pull the newest one out. Slowly.",
+    done: "Out. It was clinging on. Now I need a nap.",
+  },
+  sellGear: {
+    offer: "My armoury has room for three more pieces. If yours are good enough. Show me.",
+    done: "Acceptable. It will look far better on my wall than it ever did on you.",
+  },
+  heal: {
+    offer: "You're bleeding on my rug. Sit. Let me fix that. It isn't free, but it is gentle.",
+    done: "There. Feel that? That's what being wanted feels like. Come back hurt again.",
+  },
+} as const satisfies Readonly<Record<SinServiceId, { offer: string; done: string }>>;

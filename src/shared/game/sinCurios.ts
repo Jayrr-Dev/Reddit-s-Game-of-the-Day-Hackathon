@@ -54,7 +54,7 @@ const GREED_AMULETS: ReadonlySet<string> = new Set([
   'vr-a014', 'vr-a015', 'vr-a017', 'vr-a019', 'vr-a020', 'vr-a021',
   'vr-a022', 'vr-a023', 'vr-a024', 'vr-a025', 'vr-a027', 'vr-a030', 'vr-a031', FATEWEAVER,
 ]);
-const SLOT_PRICE: Record<RingRarity, number> = { Common: 28, Uncommon: 52, Rare: 94, Epic: 158, Legendary: 245 };
+export const SLOT_PRICE: Record<RingRarity, number> = { Common: 28, Uncommon: 52, Rare: 94, Epic: 158, Legendary: 245 };
 const STANDARD = [{ item: 'Common', weight: 55 }, { item: 'Uncommon', weight: 35 }, { item: 'Rare', weight: 10 }] as const;
 const ENVY = [{ item: 'Common', weight: 66 }, { item: 'Uncommon', weight: 28 }, { item: 'Rare', weight: 5 }, { item: 'Epic', weight: .8 }, { item: 'Legendary', weight: .2 }] as const;
 const PREMIUM = [{ item: 'Rare', weight: 45 }, { item: 'Epic', weight: 40 }, { item: 'Legendary', weight: 15 }] as const;

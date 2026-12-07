@@ -123,6 +123,7 @@ import { FOURTH_SHADOW_ID, FOURTH_SHADOW_LIFT_ID, FORGE_LIFT_ROOM, FORGE_LIFT_NA
 import { advanceStoryCurioChain, closeStoryCurioChainsOutsideRegion, pendingStoryCurioChain, storyCurioChainEntry, type StoryCurioChainRef, type StoryCurioChains } from './storyCurioChains.ts';
 import { buildCurioAmbush } from './curioAmbush.ts';
 import { NO_RARITY_MISSES, nextRarityMisses, type RarityMisses } from './eventRarity.ts';
+import { SIN_SERVICES, LUST_HEAL_FRACTION, baseMaxHpWithout, buyableCurses, gearSalePrice, isSinServiceId, liftableCurses, sinServicesFor, type SinServiceId } from './sinServices.ts';
 import { curioMissesIn, nextCurioOdds, ROADSIDE_SINS_CONQUEST_VERSION, roadsideStepPercent, rollCurioOutcome, type CurioOdds } from './curioOdds.ts';
 
 // --- TYPES ---
@@ -153,6 +154,8 @@ export type RunPhase =
   | { kind: 'sin-curio'; sin: SinCurioScene; offers: (SinCurioOffer | null)[]; explored: number; visited?: readonly number[];
       /** A roaming roadside shop met at a Curio, not a Shop stop on the map. */
       roadside?: true;
+      /** Paid services already used on this visit, one entry per use. */
+      servicesUsed?: readonly SinServiceId[];
       worldPurchase?: SinWorldItemId;
       blacksmith?: { sloth: boolean; revealed?: CardId; applied?: CardId; appliedIndex?: number; path?: BlacksmithPath; forgePrice?: typeof CHAOS_SMITH_PRICE; fulfilled?: true; forged?: CardId } }
   | { kind: 'greed-bargain'; explored?: number; event?: RoomEvent; visited?: readonly number[] }
@@ -401,6 +404,8 @@ export type RunAction =
   | { type: 'rerollReward' }
   | { type: 'graveChoice'; choice: GraveChoice }
   | { type: 'sinCurioBuy'; index: number }
+  /** Index is the deck copy a card service targets; itemId is the gear Pride buys. */
+  | { type: 'sinService'; service: SinServiceId; index?: number; itemId?: string }
   | { type: 'applyImbueBox'; index: number }
   | { type: 'blacksmithPath'; path: BlacksmithPath; currentPrice?: true }
   | { type: 'blacksmithForge'; index: number }
@@ -2693,6 +2698,110 @@ function buySinCurio(state: RunState, index: number): RunState {
   };
 }
 
+// --- SIN SHOP SERVICES ---
+/** Whether this visit's Sin still offers the service, with uses left and the Gold for it. */
+export function canUseSinService(state: RunState, service: SinServiceId): boolean {
+  const { phase } = state;
+  if (phase.kind !== 'sin-curio' || phase.blacksmith) return false;
+  const offered = sinServicesFor(phase.sin, state.conquestVersion ?? 0).find(entry => entry.id === service);
+  if (!offered) return false;
+  const uses = (phase.servicesUsed ?? []).filter(id => id === service).length;
+  return uses < offered.usesPerVisit && sinCurioGold(state) >= offered.price;
+}
+
+/** Deck copies a card service can work on right now. */
+export function sinServiceCardTargets(state: RunState, service: SinServiceId): number[] {
+  if (!canUseSinService(state, service)) return [];
+  return state.deck.flatMap((card, index) => {
+    if (service === 'devour') return curioCanDestroyCopy(state, card, index, 'eligible') && state.deck.length > 1 ? [index] : [];
+    if (service === 'imbue') return forgeOptions(state, index).length ? [index] : [];
+    if (service === 'unimbue') return state.deckImbues?.[index]?.length ? [index] : [];
+    return [];
+  });
+}
+
+/** Equipment Pride will buy: anything found this run, equipped or in the bag. */
+export function sinServiceGearTargets(state: RunState): string[] {
+  if (!canUseSinService(state, 'sellGear')) return [];
+  return state.character.inventory.filter(item => !state.startingGearIds?.includes(item.id) && equipmentItem(item.id)).map(item => item.id);
+}
+
+/** One paid Sin service. Every check runs before anything changes, so a bad request is a no-op. */
+function applySinService(state: RunState, service: SinServiceId, index?: number, itemId?: string): RunState {
+  const { phase } = state;
+  if (phase.kind !== 'sin-curio' || !canUseSinService(state, service)) return state;
+  const changed = sinServiceChange(state, service, index, itemId);
+  if (!changed) return state;
+  const price = SIN_SERVICES[service].price;
+  return { ...changed, ...(price && { sinCurioSpent: (changed.sinCurioSpent ?? 0) + price }),
+    phase: { ...phase, servicesUsed: [...(phase.servicesUsed ?? []), service] } };
+}
+
+/** The service's own effect, or undefined when it has nothing to act on. */
+function sinServiceChange(state: RunState, service: SinServiceId, index?: number, itemId?: string): RunState | undefined {
+  const targetsCard = SIN_SERVICES[service].target === 'card';
+  if (targetsCard && (index === undefined || !sinServiceCardTargets(state, service).includes(index))) return undefined;
+  const seed = stopSeed(state.dailyKey, 'sin-service:' + service + ':' + state.attempt + ':' + (state.phase.kind === 'sin-curio' ? state.phase.explored : 0), state.stop);
+  switch (service) {
+    case 'devour': {
+      const destruction = prepareCurioDeckDestruction(state, [{ index: index!, card: state.deck[index!]! }], 1);
+      return destruction && { ...state, ...destruction };
+    }
+    case 'imbue': {
+      const forged = pickOne(seed, forgeOptions(state, index!))[0];
+      const gifts = imbueEffectsOf(forged).map(({ gift }) => ({ gift }));
+      return { ...state, deckImbues: { ...state.deckImbues, [index!]: [...(state.deckImbues?.[index!] ?? []), ...gifts] } };
+    }
+    case 'unimbue':
+      return { ...state, deckImbues: { ...state.deckImbues, [index!]: (state.deckImbues?.[index!] ?? []).slice(0, -1) } };
+    case 'cleanse':
+      return liftCurse(state, seed);
+    case 'curse': {
+      const pool = buyableCurses(state);
+      if (!pool.length) return undefined;
+      const curse = pickOne(seed, pool)[0];
+      const oldBase = state.baseMaxHp ?? PLAYER_MAX_HP;
+      const baseMaxHp = Math.max(1, Math.round(oldBase * (100 + (worldCurseRules(curse)?.maxHpPercent ?? 0)) / 100));
+      const runMaxHpPercent = state.storyCurioMaxHp?.percent;
+      const maxHp = scaleRunMaxHp(Math.max(1, unscaleRunMaxHp(state.maxHp, runMaxHpPercent) + baseMaxHp - oldBase), runMaxHpPercent);
+      return { ...state, baseMaxHp, maxHp, hp: Math.max(1, Math.min(state.hp, maxHp)), storyCurioCurses: [...(state.storyCurioCurses ?? []), curse] };
+    }
+    case 'sellGear': {
+      const item = itemId && sinServiceGearTargets(state).includes(itemId) ? equipmentItem(itemId) : undefined;
+      if (!item) return undefined;
+      const sold = runReducer(state, { type: 'discardItem', itemId: itemId! });
+      if (sold.character.inventory.some(owned => owned.id === itemId)) return undefined;
+      return { ...sold, storyCurioGold: (sold.storyCurioGold ?? 0) + gearSalePrice(item.rarity) };
+    }
+    case 'heal': {
+      if (state.hp >= state.maxHp) return undefined;
+      const healed = healInStoryRun(state, Math.ceil(state.maxHp * LUST_HEAL_FRACTION), state.character);
+      return { ...state, hp: Math.min(state.maxHp, state.hp + healed) };
+    }
+  }
+}
+
+/** Envy takes one random Curse; its max HP penalty goes with it. */
+function liftCurse(state: RunState, seed: RngState): RunState | undefined {
+  const curses = liftableCurses(state);
+  if (!curses.length) return undefined;
+  const curse = pickOne(seed, curses)[0];
+  const oldBase = state.baseMaxHp ?? PLAYER_MAX_HP;
+  const baseMaxHp = baseMaxHpWithout(oldBase, curse);
+  const runMaxHpPercent = state.storyCurioMaxHp?.percent;
+  const maxHp = scaleRunMaxHp(Math.max(1, unscaleRunMaxHp(state.maxHp, runMaxHpPercent) + baseMaxHp - oldBase), runMaxHpPercent);
+  const stories = state.storyCurioCurses ?? [];
+  const storyIndex = stories.indexOf(curse);
+  const lifted: RunState = { ...state, baseMaxHp, maxHp, hp: Math.min(state.hp, maxHp) };
+  if (storyIndex >= 0) return { ...lifted, storyCurioCurses: stories.filter((_, i) => i !== storyIndex) };
+  if (curse === state.matchGirlCurse) {
+    const { matchGirlCurse: _lifted, ...rest } = lifted;
+    return rest;
+  }
+  const { blackNoteCurse: _lifted, ...rest } = lifted;
+  return rest;
+}
+
 /** Applies the grave choice: heal now, or grow stronger for later. */
 const visitGrave = (state: RunState, choice: GraveChoice): RunState => {
   if (choice === 'mourn') {
@@ -3069,6 +3178,8 @@ const reduceRunAction = (state: RunState, action: RunAction): RunState => {
       return forgeBlacksmithCard(state, action.index);
     case 'sinCurioBuy':
       return buySinCurio(state, action.index);
+    case 'sinService':
+      return applySinService(state, action.service, action.index, action.itemId);
     case 'applyImbueBox':
       return applyImbueBox(state, action.index);
     case 'sinCurioExit':
@@ -3309,6 +3420,10 @@ export const isRunAction = (value: unknown): value is RunAction => {
       return 'index' in value && Number.isSafeInteger(value.index) && isIndex(value.index);
     case 'sinCurioBuy':
       return 'index' in value && isIndex(value.index) && value.index < ENVY_SHOP_SLOTS;
+    case 'sinService':
+      return 'service' in value && isSinServiceId(value.service) &&
+        (!('index' in value) || value.index === undefined || isIndex(value.index)) &&
+        (!('itemId' in value) || value.itemId === undefined || typeof value.itemId === 'string');
     case 'sinCurioExit':
       return true;
     case 'sealHexBox': return 'index' in value && isIndex(value.index);

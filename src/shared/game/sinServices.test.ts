@@ -1,0 +1,112 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { ROADSIDE_SINS_CONQUEST_VERSION, type ConquestVersion } from './conquestAreas.ts';
+import { blacksmithForgeTargets, createRun, runReducer, sinCurioGold, type RunState } from './run.ts';
+import type { SinCurioScene } from './sinCurios.ts';
+import { implementedEquipment } from './equipmentCatalog.ts';
+import { SIN_SERVICES, SIN_SERVICES_CONQUEST_VERSION, baseMaxHpWithout, gearSalePrice, sinServicesFor } from './sinServices.ts';
+import { WORLD_CURSES, worldCurseRules } from './worldCurses.ts';
+
+// --- FIXTURES ---
+/** A run standing in a Sin's shop with 500 spare Gold. */
+function atShop(sin: SinCurioScene, version: ConquestVersion = SIN_SERVICES_CONQUEST_VERSION): RunState {
+  const base = createRun('sin-service-test:' + sin, undefined, 0, 0, [], undefined, 1, undefined, false, version);
+  return { ...base, storyCurioGold: 500, phase: { kind: 'sin-curio', sin, offers: [], explored: 1 } };
+}
+const used = (run: RunState) => (run.phase.kind === 'sin-curio' ? run.phase.servicesUsed ?? [] : []);
+const HP_CURSE = WORLD_CURSES.find((curse) => (worldCurseRules(curse.id)?.maxHpPercent ?? 0) < 0)!.id;
+
+// --- OFFERS ---
+void test('Gluttony, Envy and Sloth offer their services from v116 only', () => {
+  assert.deepEqual(sinServicesFor('gluttony', SIN_SERVICES_CONQUEST_VERSION).map((service) => service.id), ['devour']);
+  assert.deepEqual(sinServicesFor('envy', SIN_SERVICES_CONQUEST_VERSION).map((service) => service.id), ['cleanse', 'curse']);
+  assert.deepEqual(sinServicesFor('sloth', SIN_SERVICES_CONQUEST_VERSION).map((service) => service.id), ['imbue', 'unimbue']);
+  assert.deepEqual(sinServicesFor('gluttony', ROADSIDE_SINS_CONQUEST_VERSION), []);
+});
+
+// --- GLUTTONY ---
+void test('Gluttony eats the chosen copy once per visit for its fee', () => {
+  const run = atShop('gluttony');
+  const gold = sinCurioGold(run);
+  const eaten = runReducer(run, { type: 'sinService', service: 'devour', index: 0 });
+  assert.equal(eaten.deck.length, run.deck.length - 1);
+  assert.deepEqual(eaten.deck, run.deck.slice(1));
+  assert.equal(sinCurioGold(eaten), gold - SIN_SERVICES.devour.price);
+  assert.deepEqual(used(eaten), ['devour']);
+  assert.equal(runReducer(eaten, { type: 'sinService', service: 'devour', index: 0 }), eaten);
+  // Older runs and the wrong Sin do nothing.
+  const old = atShop('gluttony', ROADSIDE_SINS_CONQUEST_VERSION);
+  assert.equal(runReducer(old, { type: 'sinService', service: 'devour', index: 0 }), old);
+  const envy = atShop('envy');
+  assert.equal(runReducer(envy, { type: 'sinService', service: 'devour', index: 0 }), envy);
+});
+
+void test('no service without the Gold for it', () => {
+  const run = { ...atShop('gluttony'), storyCurioGold: 0, goldVictories: [] };
+  assert.equal(runReducer(run, { type: 'sinService', service: 'devour', index: 0 }), run);
+});
+
+// --- ENVY ---
+void test('Envy lifts a Curse and gives back the max HP it cost', () => {
+  const run = { ...atShop('envy'), storyCurioCurses: [HP_CURSE], baseMaxHp: 72, maxHp: 72, hp: 50 };
+  const lifted = runReducer(run, { type: 'sinService', service: 'cleanse' });
+  assert.deepEqual(lifted.storyCurioCurses, []);
+  assert.equal(lifted.baseMaxHp, baseMaxHpWithout(72, HP_CURSE));
+  assert.ok(lifted.maxHp > run.maxHp);
+  assert.equal(lifted.maxHp - run.maxHp, lifted.baseMaxHp! - 72);
+  assert.equal(sinCurioGold(lifted), sinCurioGold(run) - SIN_SERVICES.cleanse.price);
+  // Nothing to lift, nothing to pay.
+  const clean = atShop('envy');
+  assert.equal(runReducer(clean, { type: 'sinService', service: 'cleanse' }), clean);
+});
+
+void test('Envy sells a Curse the run does not already carry', () => {
+  const run = { ...atShop('envy'), storyCurioCurses: [HP_CURSE] };
+  const cursed = runReducer(run, { type: 'sinService', service: 'curse' });
+  assert.equal(cursed.storyCurioCurses?.length, 2);
+  assert.notEqual(cursed.storyCurioCurses?.[1], HP_CURSE);
+  assert.equal(sinCurioGold(cursed), sinCurioGold(run) - SIN_SERVICES.curse.price);
+});
+
+// --- SLOTH ---
+void test('Sloth adds one random fitting Imbue, then can strip the newest one', () => {
+  const run = atShop('sloth');
+  const target = blacksmithForgeTargets(run)[0]!;
+  const imbued = runReducer(run, { type: 'sinService', service: 'imbue', index: target });
+  assert.equal(imbued.deckImbues?.[target]?.length, 1);
+  assert.equal(sinCurioGold(imbued), sinCurioGold(run) - SIN_SERVICES.imbue.price);
+  const stripped = runReducer(imbued, { type: 'sinService', service: 'unimbue', index: target });
+  assert.equal(stripped.deckImbues?.[target]?.length ?? 0, 0);
+  assert.deepEqual(used(stripped), ['imbue', 'unimbue']);
+  // A card with no Imbue has nothing to strip.
+  assert.equal(runReducer(run, { type: 'sinService', service: 'unimbue', index: target }), run);
+});
+
+// --- PRIDE ---
+void test('Pride buys up to 3 pieces of equipment at half the shop price', () => {
+  const shop = atShop('pride');
+  const gear = implementedEquipment.filter((item) => !shop.character.inventory.some((owned) => owned.id === item.id)).slice(0, 4);
+  const run = { ...shop, character: { ...shop.character, inventory: [...shop.character.inventory,
+    ...gear.map((item) => ({ id: item.id, name: item.name, slot: item.slot }))] } };
+  let sold = run;
+  for (const item of gear.slice(0, 3)) {
+    const before = sinCurioGold(sold);
+    sold = runReducer(sold, { type: 'sinService', service: 'sellGear', itemId: item.id });
+    assert.equal(sinCurioGold(sold) - before, gearSalePrice(item.rarity));
+    assert.ok(!sold.character.inventory.some((owned) => owned.id === item.id));
+  }
+  assert.equal(runReducer(sold, { type: 'sinService', service: 'sellGear', itemId: gear[3]!.id }), sold);
+  // Gear the run started with stays.
+  const starting = shop.character.inventory[0];
+  if (starting) assert.equal(runReducer(shop, { type: 'sinService', service: 'sellGear', itemId: starting.id }), shop);
+});
+
+// --- LUST ---
+void test('Lust heals half your max HP for her fee, never at full HP', () => {
+  const run = { ...atShop('lust'), hp: 10 };
+  const healed = runReducer(run, { type: 'sinService', service: 'heal' });
+  assert.ok(healed.hp > run.hp && healed.hp <= run.maxHp);
+  assert.equal(sinCurioGold(healed), sinCurioGold(run) - SIN_SERVICES.heal.price);
+  const full = atShop('lust');
+  assert.equal(runReducer({ ...full, hp: full.maxHp }, { type: 'sinService', service: 'heal' }).hp, full.maxHp);
+});
