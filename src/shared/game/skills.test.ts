@@ -65,6 +65,17 @@ void test('a path entry circle costs 3 skill points', () => {
   assert.equal(skillPointsLeft({ ...c, level: 4 }), 1);
 });
 
+void test('buying or refunding an entry circle names its skill point cost', () => {
+  const entry = { branch: 1, tier: 0, slot: 0 };
+  const ready = { ...createCharacter(), level: 3 };
+  assert.equal(skillPurchases(ready, entry).message, 'Spend 3 skill points');
+  assert.equal(planSkillPath(ready, entry).message, 'Spend 3 skill points');
+  const short = { ...createCharacter(), level: 2 };
+  assert.equal(skillPurchases(short, entry).steps.length, 0, 'two points cannot buy it');
+  const owned = buySkill(ready, entry);
+  assert.equal(planSkillPath(owned, entry).message, 'Refund 3 skill points');
+});
+
 void test('Endurance (Movement entry) grants a 1-energy streak discount', () => {
   assert.equal(movementDiscountOf([]), 0);
   assert.equal(movementDiscountOf([{ branch: 0, tier: 0, slot: 0 }]), 1);

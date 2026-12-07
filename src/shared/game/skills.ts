@@ -52,6 +52,10 @@ export const ENTRY_SKILL_COST = 3;
 /** Points one rank of a circle on `tier` costs. */
 export const skillCost = (tier: number): number =>
   tier === 0 ? ENTRY_SKILL_COST : 1;
+/** Skill points a list of rank purchases costs. */
+const skillPointsOf = (picks: readonly SkillPick[]): number => picks.reduce((sum, pick) => sum + skillCost(pick.tier), 0);
+/** "Spend 3 skill points": one wording for the tooltip, the button and the check. */
+const skillPointsMessage = (verb: string, points: number): string => verb + ' ' + points + (points === 1 ? ' skill point' : ' skill points');
 // --- SKILL POINT INCOME ---
 /**
  * Skill points earned by this character's level: 1 per level, or 1 every second
@@ -513,10 +517,9 @@ export function planSkillPath(
       if (waiting.length === deferred.length) break;
       waiting = deferred;
     }
-    const count = picks.length - (next.skillPicks?.length ?? 0);
     return {
       character: next,
-      message: 'Refund ' + count + (count === 1 ? ' point' : ' points'),
+      message: skillPointsMessage('Refund', skillPointsOf(picks) - skillPointsOf(next.skillPicks ?? [])),
     };
   }
   /** Enumerate connected routes from existing ranks to the requested circle. */
@@ -581,10 +584,9 @@ export function planSkillPath(
     }
   }
   if (!best) return { character: c, message: reason };
-  const count = best.skillPicks!.length - picks.length;
   return {
     character: best,
-    message: 'Spend ' + count + (count === 1 ? ' point' : ' points'),
+    message: skillPointsMessage('Spend', skillPointsOf(best.skillPicks!.slice(picks.length))),
   };
 }
 
@@ -615,14 +617,8 @@ export function skillPurchases(c: CharacterState, pick: SkillPick) {
     };
   }
   steps.push(pick);
-  if (steps.length > skillPointsLeft(c))
-    return {
-      steps: [],
-      message:
-        'Requires ' +
-        steps.length +
-        (steps.length === 1 ? ' point' : ' points'),
-    };
+  if (skillPointsOf(steps) > skillPointsLeft(c))
+    return { steps: [], message: skillPointsMessage('Requires', skillPointsOf(steps)) };
   let next = c;
   for (const step of steps) {
     const blocked = skillRequirement(next, step);
@@ -631,7 +627,6 @@ export function skillPurchases(c: CharacterState, pick: SkillPick) {
   }
   return {
     steps,
-    message:
-      'Spend ' + steps.length + (steps.length === 1 ? ' point' : ' points'),
+    message: skillPointsMessage('Spend', skillPointsOf(steps)),
   };
 }
