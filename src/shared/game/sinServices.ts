@@ -15,7 +15,7 @@ import { WORLD_CURSES, worldCurseRules, type WorldCurseId } from './worldCurses.
 import { SIN_SERVICES_CONQUEST_VERSION } from '../constants/sinServices.ts';
 export { SIN_SERVICES_CONQUEST_VERSION };
 
-export const SIN_SERVICE_IDS = ['devour', 'cleanse', 'curse', 'imbue', 'unimbue', 'sellGear', 'heal'] as const;
+export const SIN_SERVICE_IDS = ['devour', 'cleanse', 'curse', 'imbue', 'unimbue', 'sellGear', 'healLight', 'healMid', 'heal'] as const;
 export type SinServiceId = (typeof SIN_SERVICE_IDS)[number];
 
 /** What the player points the service at: a deck copy, a piece of equipment, or nothing. */
@@ -30,8 +30,8 @@ export type SinService = {
   target: SinServiceTarget;
   usesPerVisit: number;
 };
-/** Share of Lust's heal, as a fraction of max HP. */
-export const LUST_HEAL_FRACTION = 0.5;
+/** Lust's heals, as a fraction of max HP (Sam, 2026-12-07: 10%, 25% and 50%). */
+export const LUST_HEAL_FRACTIONS = { healLight: 0.1, healMid: 0.25, heal: 0.5 } as const;
 /** Pride pays half of what a Sin shop asks for the same rarity. */
 export const gearSalePrice = (rarity: RingRarity): number => Math.round(SLOT_PRICE[rarity] / 2);
 
@@ -59,6 +59,14 @@ export const SIN_SERVICES: Readonly<Record<SinServiceId, SinService>> = {
   sellGear: {
     id: 'sellGear', merchant: 'pride', label: 'Worthy of the Wall', price: 0, target: 'item', usesPerVisit: 3,
     detail: 'He buys up to 3 pieces at half price.',
+  },
+  healLight: {
+    id: 'healLight', merchant: 'lust', label: 'A Silken Touch', price: 20, target: 'none', usesPerVisit: 1,
+    detail: 'Heal 10% of your max HP.',
+  },
+  healMid: {
+    id: 'healMid', merchant: 'lust', label: 'A Silken Stitch', price: 50, target: 'none', usesPerVisit: 1,
+    detail: 'Heal 25% of your max HP.',
   },
   heal: {
     id: 'heal', merchant: 'lust', label: 'A Silken Mend', price: 100, target: 'none', usesPerVisit: 1,

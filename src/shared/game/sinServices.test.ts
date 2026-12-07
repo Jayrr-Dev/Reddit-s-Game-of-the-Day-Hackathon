@@ -102,6 +102,15 @@ void test('Pride buys up to 3 pieces of equipment at half the shop price', () =>
 });
 
 // --- LUST ---
+void test('Lust offers 10%, 25% and 50% heals, cheapest first', () => {
+  assert.deepEqual(sinServicesFor('lust', SIN_SERVICES_CONQUEST_VERSION).map((service) => [service.id, service.price]),
+    [['healLight', 20], ['healMid', 50], ['heal', 100]]);
+  const run = { ...atShop('lust'), hp: 1 };
+  const light = runReducer(run, { type: 'sinService', service: 'healLight' });
+  const mid = runReducer(run, { type: 'sinService', service: 'healMid' });
+  assert.ok(light.hp > run.hp && mid.hp > light.hp);
+});
+
 void test('Lust heals half your max HP for her fee, never at full HP', () => {
   const run = { ...atShop('lust'), hp: 10 };
   const healed = runReducer(run, { type: 'sinService', service: 'heal' });

@@ -72,6 +72,12 @@ export const SIN_SERVICE_LINES = {
   sellGear: {
     done: "It shall hang among the worthy. Few do.",
   },
+  healLight: {
+    done: "Only a little? Then come back sooner.",
+  },
+  healMid: {
+    done: "There. Neater than when you came.",
+  },
   heal: {
     done: "See how readily it closes?",
   },

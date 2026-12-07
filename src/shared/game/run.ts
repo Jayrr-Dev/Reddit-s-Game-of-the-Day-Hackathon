@@ -123,7 +123,7 @@ import { FOURTH_SHADOW_ID, FOURTH_SHADOW_LIFT_ID, FORGE_LIFT_ROOM, FORGE_LIFT_NA
 import { advanceStoryCurioChain, closeStoryCurioChainsOutsideRegion, pendingStoryCurioChain, storyCurioChainEntry, type StoryCurioChainRef, type StoryCurioChains } from './storyCurioChains.ts';
 import { buildCurioAmbush } from './curioAmbush.ts';
 import { NO_RARITY_MISSES, nextRarityMisses, type RarityMisses } from './eventRarity.ts';
-import { SIN_SERVICES, LUST_HEAL_FRACTION, baseMaxHpWithout, buyableCurses, gearSalePrice, isSinServiceId, liftableCurses, sinServicesFor, type SinServiceId } from './sinServices.ts';
+import { SIN_SERVICES, LUST_HEAL_FRACTIONS, baseMaxHpWithout, buyableCurses, gearSalePrice, isSinServiceId, liftableCurses, sinServicesFor, type SinServiceId } from './sinServices.ts';
 import { curioMissesIn, nextCurioOdds, ROADSIDE_SINS_CONQUEST_VERSION, roadsideStepPercent, rollCurioOutcome, type CurioOdds } from './curioOdds.ts';
 
 // --- TYPES ---
@@ -2782,9 +2782,11 @@ function sinServiceChange(state: RunState, service: SinServiceId, index?: number
       if (sold.character.inventory.some(owned => owned.id === itemId)) return undefined;
       return { ...sold, storyCurioGold: (sold.storyCurioGold ?? 0) + gearSalePrice(item.rarity) };
     }
+    case 'healLight':
+    case 'healMid':
     case 'heal': {
       if (state.hp >= state.maxHp) return undefined;
-      const healed = healInStoryRun(state, Math.ceil(state.maxHp * LUST_HEAL_FRACTION), state.character);
+      const healed = healInStoryRun(state, Math.ceil(state.maxHp * LUST_HEAL_FRACTIONS[service]), state.character);
       return { ...state, hp: Math.min(state.maxHp, state.hp + healed) };
     }
   }
