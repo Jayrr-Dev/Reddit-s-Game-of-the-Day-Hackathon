@@ -21,11 +21,11 @@ function summon(id: typeof SUMMONS[number]) {
   return { placed, object: object! };
 }
 
-test('all seven event summons can be played onto a legal combat tile', () => {
+void test('all seven event summons can be played onto a legal combat tile', () => {
   for (const id of SUMMONS) summon(id);
 });
 
-test('the five attackers emit their existing combat cue when striking forward', () => {
+void test('the five attackers emit their existing combat cue when striking forward', () => {
   for (const id of ['brambleFamiliar', 'cinderHound', 'lanternWhelp', 'colossus', 'sedgeSaint'] as const) {
     const { placed, object } = summon(id);
     const hit = attackWithFieldGolems(placed);
@@ -41,7 +41,7 @@ test('the five attackers emit their existing combat cue when striking forward', 
   }
 });
 
-test('the two defensive summons do not attack and keep their separate Guard mechanics', () => {
+void test('the two defensive summons do not attack and keep their separate Guard mechanics', () => {
   const chapel = summon('chapelSentinel');
   const chapelTick = tickFieldTriggers(chapel.placed);
   assert.equal(attackWithFieldGolems(chapel.placed), chapel.placed);
