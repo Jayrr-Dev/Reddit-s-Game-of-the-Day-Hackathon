@@ -331,11 +331,10 @@ export function ConquestMap({
     const vitals = runVitals(runControls.run, isHellArtifact(gift) ? gift : undefined);
     return (
       <div className="run-board relative flex h-full w-full flex-col overflow-hidden">
-        <RunHud run={runControls.run} vitals={vitals} location={location} onMainMenu={runControls.onMainMenu}
+        <RunHud run={runControls.run} vitals={vitals} location={location}
           onMapBack={{ region: goToRegion, world: goToWorld, 'main-menu': () => setConfirmWorldExit(true) }[mapBack.to]}
           mapBackLabel={mapBack.label} mapSettings={mapHandoff}
-          onOpenCharacter={() => setSheet('deck')} onOpenProfile={() => setSheet('profile')}
-          onOpenWorldMap={goToWorld} onOpenRegionMap={returnToCurrentRegion} mapToolsRef={setMapToolbar} />
+          onOpenCharacter={() => setSheet('deck')} onOpenProfile={() => setSheet('profile')} mapToolsRef={setMapToolbar} />
         <div className="run-map-content" inert={sheet !== undefined}>{content}</div>
         {confirmWorldExit && <WorldMapExitDialog onCancel={() => setConfirmWorldExit(false)} onExit={runControls.onMainMenu} />}
         {sheet && <BattleCharacterSheet initialPage={sheet} runTomes={runTomesLeft(runControls.run)} runQuests={activeRunQuestlines(runControls.run)} runStats={runControls.run.stats} deck={runControls.run.deck}

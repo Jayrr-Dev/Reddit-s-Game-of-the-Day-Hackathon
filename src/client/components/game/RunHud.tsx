@@ -13,23 +13,20 @@ import { Glyph } from '../ui/Glyph';
 import { AtlasSettings } from './AtlasPlayerControls';
 import type { MapHandoff } from '../../lib/mapExpansion';
 import { GoldAmount } from './GoldAmount';
-import { useCrowdedFlag } from '../../hooks/useCrowdedFlag';
 import portrait from '../../assets/table/portrait.webp';
 import './runHud.css';
 
 /** Shows region, progress through it, HP, deck and score. */
-export const RunHud = ({ run, vitals, onOpenCharacter, onOpenProfile, onReturnFromEndless, onOpenWorldMap, onOpenRegionMap, mapToolsRef, onMainMenu, onMapBack, mapBackLabel = 'Back', mapSettings, location, inert }:  {
+export const RunHud = ({ run, vitals, onOpenCharacter, onOpenProfile, onReturnFromEndless, mapToolsRef, onMapBack, mapBackLabel = 'Back', mapSettings, location, inert }:  {
   run: RunState; vitals?: ReturnType<typeof runVitals>; inert?: boolean; onOpenCharacter: () => void; onOpenProfile?: () => void; onReturnFromEndless?: () => void;
-  mapSettings?: MapHandoff | undefined; onMainMenu?: (() => void) | undefined; onMapBack?: () => void; mapBackLabel?: string; location?: string | undefined;
-  onOpenWorldMap?: () => void; onOpenRegionMap?: () => void; mapToolsRef?: (el: HTMLSpanElement | null) => void;
+  mapSettings?: MapHandoff | undefined; onMapBack?: () => void; mapBackLabel?: string; location?: string | undefined;
+  mapToolsRef?: (el: HTMLSpanElement | null) => void;
 }) => {
   const stepInRegion = ((run.stop - 1) % STOPS_PER_REGION) + 1;
   const { hp, maxHp } = vitals ?? runVitals(run);
   const locationName = locationDisplayName(location ?? (onReturnFromEndless ? 'Daily Run' : areaPhaseLocationOf(run.phase.kind, run.area) ?? regionOfRun(run)));
-  // Home, World map and Region map are shortcuts; they hide when the bar runs out of room.
-  const hudRef = useCrowdedFlag<HTMLElement>('.run-hud-location, .run-hud-location-name', locationName);
   return (
-    <header ref={hudRef} inert={inert} className="run-hud flex w-full items-center justify-between gap-2 border-b border-edge px-3 py-1 text-xs">
+    <header inert={inert} className="run-hud flex w-full items-center justify-between gap-2 border-b border-edge px-3 py-1 text-xs">
       <div className="run-hud-location flex min-w-0 items-center gap-2">
         {onMapBack && <button type="button" className="run-hud-back" aria-label={mapBackLabel} title={mapBackLabel} onClick={onMapBack}><Glyph name="back" /></button>}
         <span className="run-hud-location-name truncate font-display text-sm font-bold text-accent">{locationName}</span>
@@ -48,21 +45,6 @@ export const RunHud = ({ run, vitals, onOpenCharacter, onOpenProfile, onReturnFr
       </div>
       <div className="run-hud-vitals flex shrink-0 items-center gap-2">
         {onReturnFromEndless && <button type="button" aria-label="Daily Run menu" title="Daily Run menu" className="text-accent" onClick={onReturnFromEndless}><Glyph name="back" className="size-5" /></button>}
-        {onMainMenu && <button type="button" className="run-hud-world" aria-label="Main menu" title="Main menu" onClick={onMainMenu}>
-          <svg viewBox="0 0 24 24" className="run-hud-glyph" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m3 11 9-7 9 7M6 10v10h12V10m-8 10v-6h4v6" /></svg>
-        </button>}
-        {onOpenWorldMap && <button type="button" className="run-hud-world" aria-label="World map" title="World map" onClick={onOpenWorldMap}>
-          <svg viewBox="0 0 24 24" className="run-hud-glyph" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-            <circle cx="12" cy="12" r="8.8"/><ellipse cx="12" cy="12" rx="4.1" ry="8.8"/>
-            <path d="M3.5 12h17M5.5 7.5h13m-13 9h13"/>
-          </svg>
-        </button>}
-        {onOpenRegionMap && <button type="button" className="run-hud-world run-hud-region" aria-label="Region map" title="Region map" onClick={onOpenRegionMap}>
-          <svg viewBox="0 0 24 24" className="run-hud-glyph" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true">
-            <path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2Zm6-2v16m6-14v16"/><path d="m5 15 3-4 4 3 5-5 2 1"/>
-          </svg>
-          {location === 'World map' && <span className="run-hud-region-label" aria-hidden="true">Region</span>}
-        </button>}
         {!mapSettings && <button type="button" aria-label={'Character sheet, ' + run.deck.length + ' cards'} title="Character sheet" className="run-hud-deck" onClick={onOpenCharacter}>
           <Glyph name="cards" className="run-hud-glyph" />
           <span aria-hidden="true">{run.deck.length}</span>

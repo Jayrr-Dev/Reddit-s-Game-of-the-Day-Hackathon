@@ -37,7 +37,7 @@
 .local-area-map[data-terrain='village'] .local-area-header > div:not(.local-area-settings),
 .local-area-map[data-terrain='village'] .local-area-header > button { color: #f8e4b9; text-shadow: 0 1px 3px #28190f; }
 .local-area-map[data-terrain='village'] .local-area-header h1 { color: #382719; text-shadow: 0 1px #efdeb6; white-space: nowrap; }
-.local-area-header > button.local-area-world-link, .run-hud-world {
+.local-area-header > button.local-area-world-link {
   display: inline-flex; width: auto; height: 44px; align-items: center; gap: .3rem;
   white-space: nowrap; color: #f3d6a0; font-weight: 750; cursor: pointer; padding-inline: .24rem;
 }
@@ -51,7 +51,6 @@
 .run-world-overlay { position: absolute; inset: 0; z-index: 70; display: flex; background: #160f15; }
 .run-world-overlay > .world-atlas { flex: 1; }
 @media (max-width: 510px) {
-  .run-hud-world > span { display: none; }
   .run-hud .run-hud-vitals { gap: .4rem; }
   .run-hud .run-hud-location { gap: .2rem; }
 }

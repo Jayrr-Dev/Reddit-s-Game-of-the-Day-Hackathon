@@ -368,8 +368,6 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
         {...(run.phase.kind === 'area-camp' && {
           location: openAtlas === 'world' ? 'World map' : openAtlas === 'region' ? areaPreview?.name ?? (previewRegion === undefined ? undefined : ATLAS_REGIONS[previewRegion]?.name) ?? regionOfRun(run) : undefined,
           mapSettings: { world: openAtlas === 'world', ...(previewRegion !== undefined && { browseRegion: previewRegion }) },
-          onMainMenu, onOpenWorldMap: openWorld,
-          onOpenRegionMap: openCurrentRegion,
           onMapBack: mapBack.onBack, mapBackLabel: mapBack.label,
           mapToolsRef: setMapToolbar,
         })}
