@@ -1,6 +1,7 @@
 import { regionIndexOf, regionName } from './kingdom.ts';
 import type { ConquestVersion } from './conquestAreas.ts';
 import { STOPS_PER_REGION } from './rules.ts';
+import { CAMPAIGN_REGION_NAMES } from './regionBalance.ts';
 
 export type RegionChoice = 0 | 1;
 
@@ -32,9 +33,12 @@ const CAMPAIGN_REGIONS = [
   [{"name":"The Last Dominion","map":"Throne Hall"},{"name":"Heaven's Gate","map":"Castle Gates"}],
 ] as const;
 
-/** V4 names follow the regional atlas without changing earlier saves. */
+/** Story runs (v4 and later) follow the regional atlas; older daily runs keep the Kingdom routes. */
+const isCampaign = (conquest: boolean | ConquestVersion | undefined): boolean => typeof conquest === 'number' && conquest >= 4;
+
+/** V4+ names follow the regional atlas without changing earlier saves. */
 export const regionChoices = (index: number, conquest: boolean | ConquestVersion = false) =>
-  (conquest === 4 ? CAMPAIGN_REGIONS[index] : undefined) ??
+  (isCampaign(conquest) ? CAMPAIGN_REGIONS[index] : undefined) ??
   REGIONS[index - 1] ?? (conquest ? LATE_REGIONS[index - 6] : undefined) ?? UPRISING;
 export const isRegionChoice = (value: unknown): value is RegionChoice => value === 0 || value === 1;
 
@@ -45,7 +49,9 @@ export const chosenRegion = (run: Pick<RegionState, 'stop' | 'regionPath'>) =>
 export function regionOfRun(run: Pick<RegionState, 'stop' | 'regionPath' | 'conquestVersion'>) {
   const index = regionIndexOf(run.stop);
   const choice = chosenRegion(run);
-  return choice === undefined ? regionName(index) : regionChoices(index, run.conquestVersion)[choice].name;
+  // Story regions are atlas regions; both of their routes lead into the same one.
+  const campaign = isCampaign(run.conquestVersion) ? CAMPAIGN_REGION_NAMES[index] : undefined;
+  return campaign ?? (choice === undefined ? regionName(index) : regionChoices(index, run.conquestVersion)[choice].name);
 }
 
 export function canChooseRegion(run: RegionState) {

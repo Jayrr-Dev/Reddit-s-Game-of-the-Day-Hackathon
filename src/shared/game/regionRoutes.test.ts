@@ -26,3 +26,14 @@ void test('a verified clear opens two destinations and the choice sets the regio
   assert.equal(stopLocation(17, 0, 'horde', 1).name, 'Mines');
   assert.equal(stopLocation(18, 0, 'horde', 1).name, 'Cave');
 });
+
+void test('Story runs past v4 name and draw the campaign regions, not the old Kingdom routes', () => {
+  const latest = 125 as const;
+  assert.deepEqual(regionChoices(0, latest).map(x => x.map), ["King's Road", 'River Bridge'], 'the Lowlands backdrop is not the snowy pass');
+  assert.deepEqual(regionChoices(1, latest).map(x => x.name), ['White March', 'Frozen Crossing'], 'the two Glacier March routes have their own names');
+  const start = createRun('regions', undefined, 0, 0, [], undefined, 1, undefined, false, latest);
+  assert.equal(regionOfRun(start), 'Gilded Lowlands');
+  const glacier: RunState = { ...start, stop: 6, stats: { ...start.stats, regionsConquered: 1 }, regionPath: { 1: 1 } };
+  assert.equal(regionOfRun(glacier), 'Glacier March');
+  assert.equal(regionOfRun({ stop: 6, regionPath: { 1: 1 } }), 'Riverlands', 'legacy daily runs keep their route names');
+});
