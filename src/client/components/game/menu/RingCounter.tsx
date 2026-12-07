@@ -19,8 +19,6 @@ import { APPLE_QUEST_COUNT, REALM_APPLE_QUEST_COUNT, isAppleQuestStage, PANDORA_
 import { MysteryChest, MysteryReveal } from './MysteryReveal';
 import { ShopJewelryArt } from './ShopJewelryArt';
 
-import { CardBack } from '../../ui/CardBack';
-
 export function RingCounter({ onSale, onReroll, onBuyingChange, onEntryQuest, onQuestComplete, onQuestOffered }: { onSale: (purchase?: Pick<ShopOffer, 'slot' | 'rarity'>) => void; onReroll: (item: ShopApple) => void; onBuyingChange: (buying: boolean) => void; onEntryQuest: (status?: AppleQuestStatus) => void; onQuestComplete: (stage: AppleQuestStage) => void; onQuestOffered: (stage: AppleQuestStage) => void }) {
   const account = useAccountId();
   const [appleReward, setAppleReward] = useState<{ id: 'goldenApple' | 'enchantedGoldenApple'; stage: AppleQuestStage}>();
@@ -278,15 +276,22 @@ export function RingCounter({ onSale, onReroll, onBuyingChange, onEntryQuest, on
               const detailsId = 'shop-details-' + offer.id;
               const short = shop.gold < offer.price;
               const free = box && !owned && offer.price === 0;
+              // TOGGLE INSPECT: opens or closes this offer's detail popover.
+              const toggleInspect = () => { setNote(''); setSelected(previous => previous === offer.id ? undefined : offer.id); };
               const priceLabel = owned ? offer.name + (box ? ' bought' : ' owned') : free ? 'Claim ' + offer.name + ' for free' :
                 'Buy ' + offer.name + ' for ' + offer.price + ' Gold' + (short ? ', not enough Gold' : '');
               return <li key={offer.id} className="ring-counter-item" style={{ '--shop-slot': slot } as CSSProperties} data-rarity={offer.rarity} data-box={box || undefined}>
+                {/* CARD OFFERS: show the real card face, like the Sin shops; the face already carries the name. */}
+                {offer.slot === 'card' ? <div className="ring-counter-card" data-shop-inspect>
+                  <CardView cardId={offer.cardId} label={'Inspect ' + offer.name} onClick={toggleInspect} />
+                </div> : <>
                 <span className="ring-counter-name" title={offer.name}>{offer.name}</span>
-                <button type="button" className="ring-counter-disc" data-card={offer.slot === 'card' || undefined} aria-expanded={inspecting} aria-controls={inspecting ? detailsId : undefined} data-shop-inspect
-                  aria-label={'Inspect ' + offer.name} onClick={() => { setNote(''); setSelected(previous => previous === offer.id ? undefined : offer.id); }}>
+                <button type="button" className="ring-counter-disc" aria-expanded={inspecting} aria-controls={inspecting ? detailsId : undefined} data-shop-inspect
+                  aria-label={'Inspect ' + offer.name} onClick={toggleInspect}>
                   {free && <span className="pandora-free-ribbon" aria-hidden="true">Free</span>}
-                  {offer.slot === 'box' ? <MysteryChest /> : offer.slot === 'card' ? <CardBack className="shop-card-back" /> : offer.slot === 'world' ? <WorldItemArt item={getItem(offer.id)} className="shop-item-art" /> : <ShopJewelryArt offer={offer} showPlaceholder />}
+                  {offer.slot === 'box' ? <MysteryChest /> : offer.slot === 'world' ? <WorldItemArt item={getItem(offer.id)} className="shop-item-art" /> : <ShopJewelryArt offer={offer} showPlaceholder />}
                 </button>
+                </>}
                 {inspecting && offer.slot === 'card' && <div className="shop-full-card fantasy-float" id={detailsId} data-shop-inspect>
                   <FantasyOrnament />
                   <CardView cardId={offer.cardId} label={'Close ' + offer.name + ' card preview'} onClick={() => setSelected(undefined)} />

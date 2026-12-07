@@ -55,7 +55,11 @@
 .ring-counter-disc[data-card]:hover, .ring-counter-disc[data-card][aria-expanded='true'] {
   filter: drop-shadow(0 0 6px var(--item-rim));
 }
-.card-back.shop-card-back { width: auto; height: 100%; max-height: 100%; aspect-ratio: 54 / 80; filter: drop-shadow(0 2px 3px #100a16b0); }
+/* FACE-UP CARD OFFER: the real card face, shrunk with zoom to sit on the shelf beside the discs. */
+.ring-counter-card { pointer-events: auto; filter: drop-shadow(0 2px 3px #100a16b0); }
+.ring-counter-card > .card-face { zoom: .62; }
+@container (width <= 760px) or (aspect-ratio <= 1/1) { .ring-counter-card > .card-face { zoom: .5; } }
+@container (width <= 420px) { .ring-counter-card > .card-face { zoom: .42; } }
 .shop-full-card {
   position: absolute; z-index: 5; bottom: calc(100% + .5rem); left: 50%;
   transform: translateX(-50%); pointer-events: auto; padding: .16rem;
