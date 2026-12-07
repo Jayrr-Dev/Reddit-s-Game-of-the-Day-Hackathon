@@ -10,7 +10,7 @@
 // ===================================================================
 
 import { HELLS_DOMAIN, KEMOR_ASHFALL_LAND_MS, KEMOR_MOVES, RUTHLESS_SUN, RUTHLESS_SUN_REVEAL_MS, RUTHLESS_SUN_WINDUP_MS } from '../../shared/game/kemor';
-import { YULAEL_ASCENT, YULAEL_BOSS_ID, YULAEL_VERDICT } from '../../shared/game/angelknightYulael';
+import { YULAEL_ASCENT, YULAEL_BOSS_ID, YULAEL_CHARGE, YULAEL_VERDICT } from '../../shared/game/angelknightYulael';
 import { yulaelAttackMs } from '../content/yulaelAttackMotion';
 import { STAG_CLAMP, WINTERFALL_BOSS_ID } from '../../shared/game/winterfallStag';
 import { newCryobombs, type FieldExplosion } from '../../shared/game/fieldObjects';
@@ -239,6 +239,15 @@ const withSignatureCharges = (steps: readonly TurnStep[]): Beat[] =>
     }
     const before = steps[index - 1];
     if (!before) return [step];
+    // Move Yulael into range before the charge strike and its impact are shown.
+    if (step.move?.name === YULAEL_CHARGE && step.attackType && step.actorUid !== null) {
+      const landed = step.state.heroes.find(unit => unit.uid === step.actorUid);
+      const previous = before.state.heroes.find(unit => unit.uid === step.actorUid);
+      if (landed?.heroId === YULAEL_BOSS_ID && previous && landed.row !== previous.row) {
+        const heroes = before.state.heroes.map(unit => unit.uid === landed.uid ? { ...unit, row: landed.row, col: landed.col } : unit);
+        return [{ ...step, attackType: null, isCharge: true, state: { ...before.state, heroes } }, step];
+      }
+    }
     // Show the existing mounted advance on its own beat, before damage and Guard settle.
     if (step.move?.name === 'Judgment' && step.actorUid !== null) {
       const rider = step.state.heroes.find(unit => unit.uid === step.actorUid && unit.heroId === 'mammothRider');

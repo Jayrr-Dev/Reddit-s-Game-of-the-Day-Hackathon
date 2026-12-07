@@ -109,6 +109,13 @@ export const yulaelMovesFor = (unit: Pick<HeroUnit, 'heroId' | 'yulaelBleedKit' 
     if (unit.yulaelConcentrateKit && move.name === YULAEL_PARRY) return {
       ...move, name: YULAEL_CONCENTRATE, effects: [{ kind: 'retreatSelf', lines: 2, fullDistance: true }, { kind: 'concentratePower' }],
     };
+    if (unit.yulaelStrikeTuning && move.name === YULAEL_CHARGE) return {
+      ...move, effects: [
+        { kind: 'advanceSelf', lines: 2 },
+        { kind: 'attack', type: 'melee', amount: 3, hits: 1, fixedDamage: true },
+        { kind: 'knockBack', lines: 2 },
+      ],
+    };
     const strike = unit.yulaelBleedKit ? LIGHT_STRIKES.get(move.name) : undefined;
     if (!strike) return move;
     const [amount, bleed] = strike;

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { HeroAction } from '../../../content/heroLooks';
+import { YULAEL_CHARGE, YULAEL_VERDICT } from '../../../../shared/game/angelknightYulael';
 import { yulaelAttackMs } from '../../../content/yulaelAttackMotion';
 
 const assets = import.meta.glob('../../../assets/heroes/yulael-attacks/*.webp', {
@@ -57,7 +58,7 @@ export function YulaelAttackPlayback({ action, children }: { action?: HeroAction
     return () => { mounted = false; };
   }, []);
   const move = action?.moveName;
-  const slug = move && slugOf(move);
+  const slug = move && slugOf(move === YULAEL_CHARGE && action?.style === 'melee' ? YULAEL_VERDICT : move);
   const clip = slug && urlOf(slug) ? clips[slug] : undefined;
   return move && clip && !action?.isCharging ? <AttackCel key={move} move={move} pose={clip} /> : children;
 }

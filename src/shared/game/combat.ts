@@ -621,10 +621,14 @@ const plannedHeroMoveInFormation = (
       return { index, yulaelCombo, move: canMakeMove(move, unit, heroes) ? move : { ...move, effects: [] } };
     }
     const field = [...heroes.filter(hero => hero.uid !== unit.uid), unit, ...fieldUnitAnchors({ fieldObjects: [...objects] })];
-    const canCharge = unit.row !== 'front' && advanceHeroBy(field, unit, 2).some(hero => hero.uid === unit.uid && hero.row !== unit.row);
+    const charged = unit.row !== 'front' ? advanceHeroBy(field, unit, 2).find(hero => hero.uid === unit.uid) : undefined;
+    const canCharge = !!charged && charged.row !== unit.row;
     const beat = yulaelNextBeat(unit.yulaelCombo, unit.row === 'front', isAloft(unit), isPinned(unit), canCharge, unit.yulaelBackstepSide, unit.yulaelParryUsed, unit.yulaelFlank, unit.yulaelConcentrateKit, unit.yulaelBarrierUsed);
     const index = liveMoves.findIndex(move => move.name === beat.name);
-    const move = liveMoves[index]!;
+    const authored = liveMoves[index]!;
+    // A partial advance cannot land its melee strike through an occupied lane.
+    const move = authored.name === YULAEL_CHARGE && unit.yulaelStrikeTuning && charged?.row !== 'front'
+      ? { ...authored, effects: authored.effects.filter(effect => effect.kind === 'advanceSelf') } : authored;
     const retreat = move.effects.find(effect => effect.kind === 'retreatSelf');
     const banks = retreat ? retreatYulael(field, unit, retreat.lines, retreat.side)
       : move.name === YULAEL_ASCENT ? repositionYulael(field, unit, 'takeoff')
@@ -4751,17 +4755,19 @@ const heroActs = (
     if (effect.kind === 'knockBack' && !hasLanded && attackBlock.interceptedUid !== undefined) {
       return knockSummonFromEnemy(current, attackBlock.interceptedUid, effect.lines);
     }
-    // A pull-then-strike can only land its melee hit if the pull closed the gap.
-    if (effects[0]?.kind === 'pullPlayer' && effect.kind === 'attack' && effect.type === 'melee' &&
+    // A pull or Vault Charge can only land its melee hit if it closed the gap.
+    if ((effects[0]?.kind === 'pullPlayer' || name === YULAEL_CHARGE && effects[0]?.kind === 'advanceSelf') &&
+        effect.kind === 'attack' && effect.type === 'melee' &&
         freshActor.row !== 'front' && !isAloft(freshActor)) return current;
     const isSkipped = hasAttack && !hasLanded && isOnVillain(effect);
     if (isSkipped) return current;
     if (effect.kind === 'attack' && planned?.move.element) effect = { ...effect, element: planned.move.element };
     firedBolt ||= spendsBolt(freshActor, effect);
     // This shoves the player, so the Colossus's own Heavy cannot absorb its setup.
-    const effectResult = effect.kind === 'knockBack' && (planned?.move.colossusCombo === 'setup' || actor.heroId === WINTERFALL_BOSS_ID)
+    const vaultCharge = actor.heroId === YULAEL_BOSS_ID && name === YULAEL_CHARGE;
+    const effectResult = effect.kind === 'knockBack' && (planned?.move.colossusCombo === 'setup' || actor.heroId === WINTERFALL_BOSS_ID || vaultCharge)
       ? forcePlayerMovement(current, false, effect.lines, true, true,
-        actor.heroId === WINTERFALL_BOSS_ID && name === STAG_ANTLER_CHARGE ? uid : undefined)
+        (actor.heroId === WINTERFALL_BOSS_ID && name === STAG_ANTLER_CHARGE) || vaultCharge ? uid : undefined)
       : applyHeroEffect(current, freshActor, effect, attackBlock, forecast, judgment || name === TAXIARCH_STORM ? recordAttack : undefined);
     const next = flushEquipmentDraw(effectResult);
     if (effect.kind === 'advanceSelf') afterAdvance?.(next);
