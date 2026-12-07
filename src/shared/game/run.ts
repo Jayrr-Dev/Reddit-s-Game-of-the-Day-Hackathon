@@ -30,7 +30,7 @@ import { CURIO_COOLDOWN_CONQUEST_VERSION, MATCH_GIRL_CONQUEST_VERSION, HOLLOW_WA
 import { legendaryGiftDrawPenalty, legendaryGiftTollOf, legendaryTollStats, isRegionLegendaryToll, type LegendaryTollOf, LEGENDARY_TOLL_DAMAGE, LEGENDARY_TOLL_MAX_HP_PERCENT, LEGENDARY_TOLL_MODIFIER, LEGENDARY_TOLL_WEAK_FIGHTS, LEGENDARY_TOLL_WEAK_PERCENT, type LegendaryGiftToll } from './hellArtifacts.ts';
 import { ENERGY_ACCURACY_CONQUEST_VERSION, GILDED_BANDS_CONQUEST_VERSION, REGIONAL_MOVES_CONQUEST_VERSION } from './conquestAreas.ts';
 import { tunedRegionFor } from './regionalEncounterBalance.ts';
-import { CAMPAIGN_CARD_REGIONS, NEW_STORY_UTILITY_CARD_IDS, isCardId, isCardInPlay } from './cards.ts';
+import { ALL_CARD_IDS, CAMPAIGN_CARD_REGIONS, NEW_STORY_UTILITY_CARD_IDS, isCardId, isCardInPlay } from './cards.ts';
 import { CAMPAIGN_REGION_NAMES } from './regionBalance.ts';
 import { implementedEquipment } from './equipmentCatalog.ts';
 import { isWellOffering, rollWishingWell, type WellOffering, type WellFortune } from './wishingWell.ts';
@@ -127,7 +127,7 @@ import { FOURTH_SHADOW_ID, FOURTH_SHADOW_LIFT_ID, FORGE_LIFT_ROOM, FORGE_LIFT_NA
 import { advanceStoryCurioChain, closeStoryCurioChainsOutsideRegion, pendingStoryCurioChain, storyCurioChainEntry, type StoryCurioChainRef, type StoryCurioChains } from './storyCurioChains.ts';
 import { buildCurioAmbush } from './curioAmbush.ts';
 import { NO_RARITY_MISSES, nextRarityMisses, type RarityMisses } from './eventRarity.ts';
-import { SIN_SERVICES, LUST_HEAL_FRACTIONS, PRIDE_BLADE_RARITY, prideBladePool, baseMaxHpWithout, buyableCurses, gearSalePrice, isSinServiceId, liftableCurses, sinServicesFor, type SinServiceId } from './sinServices.ts';
+import { SIN_SERVICES, LUST_HEAL_FRACTIONS, PRIDE_BLADE_RARITY, greedTradeRarity, prideBladePool, baseMaxHpWithout, buyableCurses, gearSalePrice, isSinServiceId, liftableCurses, sinServicesFor, type SinServiceId } from './sinServices.ts';
 import { curioMissesIn, nextCurioOdds, ROADSIDE_SINS_CONQUEST_VERSION, roadsideStepPercent, rollCurioOutcome, type CurioOdds } from './curioOdds.ts';
 
 // --- TYPES ---
@@ -2770,6 +2770,7 @@ export function sinServiceCardTargets(state: RunState, service: SinServiceId): n
   if (!canUseSinService(state, service)) return [];
   return state.deck.flatMap((card, index) => {
     if (service === 'devour') return curioCanDestroyCopy(state, card, index, 'eligible') && state.deck.length > 1 ? [index] : [];
+    if (service === 'tradeSame' || service === 'tradeUp') return greedTradePool(state, card, service).length && curioCanDestroyCopy(state, card, index, 'eligible') && state.deck.length > 1 ? [index] : [];
     if (service === 'feast') {
       const copies = feastCopies(state, card).length;
       return copies && state.deck.length > copies ? [index] : [];
@@ -2777,6 +2778,18 @@ export function sinServiceCardTargets(state: RunState, service: SinServiceId): n
     if (service === 'imbue') return forgeOptions(state, index).length ? [index] : [];
     if (service === 'unimbue') return state.deckImbues?.[index]?.length ? [index] : [];
     return [];
+  });
+}
+
+/** Class cards Greed could deal back for a traded card: the right rarity, in play, not a Unique already owned. */
+function greedTradePool(state: RunState, given: CardId, service: 'tradeSame' | 'tradeUp'): CardId[] {
+  const rarity = greedTradeRarity(getCard(given).rarity, service);
+  if (!rarity) return [];
+  const owned = runOwnedCards(state);
+  return ALL_CARD_IDS.filter(id => {
+    const card = getCard(id);
+    return id !== given && card.rarity === rarity && isCardInPlay(id) && !card.trainingOnly && !card.questOnly &&
+      (!state.rewardStarter || matchesStoryRewardClass(id, state.rewardStarter)) && !isUniqueInDeck(owned, id);
   });
 }
 
@@ -2817,6 +2830,15 @@ function sinServiceChange(state: RunState, service: SinServiceId, index?: number
       const copies = feastCopies(state, state.deck[index!]!);
       const destruction = prepareCurioDeckDestruction(state, copies, copies.length);
       return destruction && { ...state, ...destruction };
+    }
+    case 'tradeSame':
+    case 'tradeUp': {
+      const given = state.deck[index!]!;
+      const dealt = pickOne(seed, greedTradePool(state, given, service))[0];
+      const destruction = prepareCurioDeckDestruction(state, [{ index: index!, card: given }], 1);
+      if (!destruction || state.phase.kind !== 'sin-curio') return undefined;
+      const traded = { ...state, ...destruction };
+      return { ...traded, deck: [...traded.deck, dealt], phase: { ...state.phase, serviceCard: dealt } };
     }
     case 'bladeRare':
     case 'bladeEpic': {

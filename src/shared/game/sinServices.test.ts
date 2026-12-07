@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ROADSIDE_SINS_CONQUEST_VERSION, type ConquestVersion } from './conquestAreas.ts';
-import { blacksmithForgeTargets, createRun, runReducer, sinCurioGold, type RunState } from './run.ts';
+import { getCard } from './cards.ts';
+import { matchesStoryRewardClass } from './rewards.ts';
+import { blacksmithForgeTargets, createRun, sinServiceCardTargets, runReducer, sinCurioGold, type RunState } from './run.ts';
 import { CHAOS_SMITH_PRICE, type SinCurioScene } from './sinCurios.ts';
 import { implementedEquipment } from './equipmentCatalog.ts';
-import { SIN_SERVICES, SIN_SERVICES_CONQUEST_VERSION, baseMaxHpWithout, gearSalePrice, prideBladePool, sinServicesFor } from './sinServices.ts';
+import { SIN_SERVICES, SIN_SERVICES_CONQUEST_VERSION, baseMaxHpWithout, gearSalePrice, greedTradeRarity, prideBladePool, sinServicesFor } from './sinServices.ts';
 import { WORLD_CURSES, worldCurseRules } from './worldCurses.ts';
 
 // --- FIXTURES ---
@@ -24,7 +26,8 @@ void test('each Sin menu holds 2 to 3 options, cheapest first, from v116 only', 
   assert.deepEqual(ids('sloth'), ['unimbue', 'imbue']);
   assert.deepEqual(ids('pride'), ['sellGear', 'bladeRare', 'bladeEpic']);
   assert.deepEqual(ids('lust'), ['healLight', 'healMid', 'heal']);
-  for (const sin of ['gluttony', 'envy', 'sloth', 'pride', 'lust'] as const) {
+  assert.deepEqual(ids('greed'), ['tradeSame', 'tradeUp']);
+  for (const sin of ['gluttony', 'envy', 'sloth', 'pride', 'lust', 'greed'] as const) {
     const prices = sinServicesFor(sin, SIN_SERVICES_CONQUEST_VERSION).map((service) => service.price);
     assert.deepEqual(prices, [...prices].sort((a, b) => a - b), sin);
   }
@@ -74,6 +77,23 @@ void test('Pride hands over one random weapon card of each blade rarity', () => 
     assert.equal(sinCurioGold(armed), sinCurioGold(run) - SIN_SERVICES[service].price);
     assert.equal(runReducer(armed, { type: 'sinService', service }), armed);
   }
+});
+
+// --- GREED TRADES ---
+void test('Greed swaps a card for a random class card of the same rarity, or one higher', () => {
+  const run = { ...atShop('greed'), rewardStarter: 'Warrior' as const };
+  for (const service of ['tradeSame', 'tradeUp'] as const) {
+    const index = sinServiceCardTargets(run, service)[0]!;
+    const given = run.deck[index]!;
+    const traded = runReducer(run, { type: 'sinService', service, index });
+    const dealt = traded.deck.at(-1)!;
+    assert.equal(traded.deck.length, run.deck.length);
+    assert.equal(getCard(dealt).rarity, greedTradeRarity(getCard(given).rarity, service));
+    assert.ok(matchesStoryRewardClass(dealt, 'Warrior'), dealt);
+    assert.equal(sinCurioGold(traded), sinCurioGold(run) - SIN_SERVICES[service].price);
+  }
+  assert.equal(greedTradeRarity('basic', 'tradeSame'), 'common');
+  assert.equal(greedTradeRarity('legendary', 'tradeUp'), undefined);
 });
 
 // --- ENVY ---

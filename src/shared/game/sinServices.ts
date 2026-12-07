@@ -5,9 +5,11 @@
 // - Sloth adds 1 random Imbue to a card, or strips the newest Imbue from one.
 // - Pride buys up to 3 pieces of equipment for his armoury, and hands out a random Rare or Epic weapon card.
 // - Lust heals you.
+// - Greed trades a card you hand him for a random class card of the same rarity, or one rarity higher.
 // Each menu lists 2-3 options, cheapest first (Sam, 2026-12-07). Each service has a use limit per visit. Rules live in run.ts (useSinService).
 
 import { ALL_CARD_IDS, getCard, isCardInPlay, type CardId } from './cards.ts';
+import type { CardRarity } from './types.ts';
 import type { RingRarity } from './ringShop.ts';
 import { CHAOS_SMITH_PRICE, SLOT_PRICE, type SinCurioScene } from './sinCurios.ts';
 import { WORLD_CURSES, worldCurseRules, type WorldCurseId } from './worldCurses.ts';
@@ -17,7 +19,7 @@ import { SIN_SERVICES_CONQUEST_VERSION } from '../constants/sinServices.ts';
 export { SIN_SERVICES_CONQUEST_VERSION };
 
 /** Menu order: within a Sin, cheapest first. */
-export const SIN_SERVICE_IDS = ['devour', 'feast', 'curse', 'cleanse', 'unimbue', 'imbue', 'sellGear', 'bladeRare', 'bladeEpic', 'healLight', 'healMid', 'heal'] as const;
+export const SIN_SERVICE_IDS = ['devour', 'feast', 'curse', 'cleanse', 'unimbue', 'imbue', 'sellGear', 'bladeRare', 'bladeEpic', 'healLight', 'healMid', 'heal', 'tradeSame', 'tradeUp'] as const;
 export type SinServiceId = (typeof SIN_SERVICE_IDS)[number];
 
 /** What the player points the service at: a deck copy, a piece of equipment, or nothing. */
@@ -41,6 +43,12 @@ export const prideBladePool = (rarity: 'rare' | 'epic'): CardId[] => ALL_CARD_ID
   const card = getCard(id);
   return card.rarity === rarity && (card.type === 'melee' || card.type === 'range') && isCardInPlay(id) && !card.trainingOnly && !card.questOnly;
 });
+/** Rarity Greed deals back for a traded card. Basic counts as Common; nothing beats Legendary. */
+const TRADE_LADDER = ['common', 'uncommon', 'rare', 'epic', 'legendary'] as const;
+export function greedTradeRarity(given: CardRarity, service: 'tradeSame' | 'tradeUp'): CardRarity | undefined {
+  const rung = Math.max(0, TRADE_LADDER.indexOf(given as (typeof TRADE_LADDER)[number]));
+  return TRADE_LADDER[rung + (service === 'tradeUp' ? 1 : 0)];
+}
 /** Pride pays half of what a Sin shop asks for the same rarity. */
 export const gearSalePrice = (rarity: RingRarity): number => Math.round(SLOT_PRICE[rarity] / 2);
 
@@ -80,6 +88,14 @@ export const SIN_SERVICES: Readonly<Record<SinServiceId, SinService>> = {
   bladeEpic: {
     id: 'bladeEpic', merchant: 'pride', label: 'A Blade Worth Bearing', price: 140, target: 'none', usesPerVisit: 1,
     detail: 'From his own rack, for one who could be worthy. Gain 1 random Epic Melee or Range card.',
+  },
+  tradeSame: {
+    id: 'tradeSame', merchant: 'greed', label: 'A Fair Exchange', price: 40, target: 'card', usesPerVisit: 1,
+    detail: 'Every card owes me rent. Hand 1 over for a random class card of the same rarity.',
+  },
+  tradeUp: {
+    id: 'tradeUp', merchant: 'greed', label: 'Trading Up', price: 120, target: 'card', usesPerVisit: 1,
+    detail: 'Pay the interest and I deal from the top. Hand 1 over for a random class card one rarity higher.',
   },
   healLight: {
     id: 'healLight', merchant: 'lust', label: 'A Silken Touch', price: 20, target: 'none', usesPerVisit: 1,

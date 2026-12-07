@@ -57,6 +57,12 @@ export const SIN_SERVICE_LINES = {
   devour: {
     done: "Rich. A little overcooked. I will allow it.",
   },
+  tradeSame: {
+    done: "Square. I'd have taken worse.",
+  },
+  tradeUp: {
+    done: "Interest paid. Pleasure doing business.",
+  },
   feast: {
     done: "All of it. Every last bite.",
   },
@@ -99,4 +105,5 @@ export const SIN_SERVICE_GREETINGS = {
   sloth: "Bring it here. I'm not getting up.",
   pride: "Show me thy steel. I keep only what is worthy.",
   lust: "Sit. Let me see where it hurts.",
+  greed: "Every card in that deck owes me rent. Let's settle one.",
 } as const satisfies Readonly<Partial<Record<SinCurioScene, string>>>;
