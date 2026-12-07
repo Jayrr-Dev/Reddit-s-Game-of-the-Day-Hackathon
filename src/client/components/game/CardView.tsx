@@ -89,6 +89,7 @@ import {
 import { Glyph, type GlyphName } from '../ui/Glyph';
 import { cardTargetDetailLabel, cardTargetDetailTerm, cardTargetRows, isCardTargetDetail } from '../../../shared/game/cardTargetCopy';
 import { cardBadgesOf } from '../../content/cardBadges';
+import { cardDecksetBadgeOf, type CardDecksetBadge } from '../../content/cardDecksetBadge';
 import { Tooltip, TooltipKeyboardAccess, type TooltipContent } from '../ui/Tooltip';
 import { CARD_PLATE_DESCRIPTION, cardPlateIdOf, cardPlateLabelOf, type CardPlateId } from '../../content/cardPlateInfo';
 import { RichText } from '../ui/RichText';
@@ -506,6 +507,18 @@ const CARD_PICTURES: Partial<Record<CardId, string>> = {
   crownOfCinders: crownOfCindersArt,
   sunderingBlow: sunderingBlowArt,
 };
+const DECKSET_ICONS = import.meta.glob<string>('../../assets/decksets/icons/*.svg', {
+  eager: true, query: '?url&no-inline', import: 'default',
+});
+
+/** Keep the icon in the existing artwork corner; inspecting it never plays the card. */
+const DecksetCornerIcon = ({ badge, icon }: { badge: CardDecksetBadge; icon: string }) => (
+  <Tooltip opensOn="hover-or-tap" triggerClassName="card-deckset-icon"
+    content={{ title: badge.name, description: badge.blurb }}>
+    <img src={icon} alt="" draggable={false} />
+  </Tooltip>
+);
+
 const DECKSET_PICTURES = import.meta.glob<string>('../../assets/table/decksets/*.webp', {
   eager: true, query: '?url', import: 'default',
 });
@@ -543,10 +556,11 @@ const TYPE_PICTURES: Readonly<Partial<Record<keyof typeof CARD_LOOK, string>>> =
 };
 
 /** The same artwork used on the playable card, without its interactive frame. */
-export const CardArtwork = ({ cardId, size = 'offer', showGlyph = true }: {
-  cardId: CardId; size?: CardSize; showGlyph?: boolean;
+export const CardArtwork = ({ cardId, size = 'offer', showGlyph = true, deckset }: {
+  cardId: CardId; size?: CardSize; showGlyph?: boolean; deckset?: CardDecksetBadge | undefined;
 }) => {
   const card = getCard(cardId);
+  const decksetIcon = deckset && DECKSET_ICONS['../../assets/decksets/icons/' + deckset.id + '.svg'];
   const look = CARD_LOOK[card.type];
   const illustration = illustrationOf(cardId);
   const itemArt = utilityItemArtOf(cardId);
@@ -559,6 +573,7 @@ export const CardArtwork = ({ cardId, size = 'offer', showGlyph = true }: {
     blueArt={cardId === 'foldingGuard'}
     appleFraming={cardId === 'goldenApple' ? 'golden' : cardId === 'enchantedGoldenApple' ? 'enchanted' : undefined}
     showGlyph={showGlyph}
+    icon={showGlyph && deckset && decksetIcon ? <DecksetCornerIcon badge={deckset} icon={decksetIcon} /> : undefined}
   />;
 };
 
@@ -748,6 +763,7 @@ export const CardView = ({
   const cardDef = cardForCombat(cardId, attacker?.legacyEnergyAccuracy);
   const catalogDisabled = isCardDisabled(cardId, attacker?.legacyStoryPolish);
   const typeLook = CARD_LOOK[cardDef.type];
+  const deckset = cardDecksetBadgeOf(cardId);
   // Compare against the same permanent progression, without active combat effects.
   const baseline = attacker && {
     ...createCombatant(attacker.hp, attacker.maxHp),
@@ -776,6 +792,8 @@ export const CardView = ({
     <Surface
       {...(!isPreview ? { type: 'button', onClick, onDoubleClick, disabled: isDisabled, 'aria-pressed': selected ?? (isSelected || undefined) } : {})}
       aria-label={catalogDisabled ? (label ?? cardDef.name) + ', disabled' : label}
+      aria-description={deckset ? deckset.name + ': ' + deckset.blurb : undefined}
+      data-card-deckset={deckset?.id}
       data-card-disabled={catalogDisabled || undefined}
       data-card-highlighted={(isSelected || selected) || undefined}
       data-card-type={cardDef.type}
@@ -795,7 +813,7 @@ export const CardView = ({
     >
       {!hideEnergy && <EnergyCost cost={paidCost ?? imbuedEnergyCost(cardCost(cardId, killsThisTurn, followUpReady), imbues) + fatigue}
         base={cardDef.cost} orbClass={look.orb} />}
-      <CardArtwork cardId={cardId} size={size} />
+      <CardArtwork cardId={cardId} size={size} deckset={deckset} />
       {catalogDisabled && <CardDisabledIcon className="card-disabled-icon" aria-hidden="true" /> }
       {isImbueAimed && (
         <span
