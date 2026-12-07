@@ -10,7 +10,7 @@ import { BATTLE_TRIAL_DROP_BONUS_PERCENT, BATTLE_TRIAL_EQUIPMENT_WEIGHT, type Ba
 export type GoldEncounter = Extract<StopKind, 'horde' | 'elite' | 'champion'>;
 /** A Challenge, Gauntlet or Siege win and the lane it guarded (two lanes of one area are separate receipts). */
 export type TrialVictory = { kind: BattleTrial; lane: number };
-export type GoldVictory = { stop: number; encounter: GoldEncounter; battle?: number; trial?: TrialVictory; waves?: number; pushes?: number; xp?: number; bossGoldPenalty?: number; artifactGoldPercent?: number; worldCurseGoldPercent?: number };
+export type GoldVictory = { stop: number; encounter: GoldEncounter; battle?: number; trial?: TrialVictory; lane?: number; waves?: number; pushes?: number; xp?: number; bossGoldPenalty?: number; artifactGoldPercent?: number; worldCurseGoldPercent?: number };
 
 export const GOLD_RANGES = {
   horde: [10, 20],
@@ -91,8 +91,8 @@ export const battleDropChance = (misses: number) => Math.min(100, BATTLE_DROP_BA
 
 // --- ROLLS ---
 /** The stable receipt id of one battle's drop. */
-export const battleReceiptId = (runId: string, stop: number, battle?: number, trial?: TrialVictory) =>
-  `${runId}:${stop}${battle ? ':' + battle : ''}${trial ? ':lane' + trial.lane : ''}`;
+export const battleReceiptId = (runId: string, stop: number, battle?: number, trial?: TrialVictory, lane = trial?.lane) =>
+  `${runId}:${stop}${battle ? ':' + battle : ''}${lane !== undefined ? ':lane' + lane : ''}`;
 
 /** The drop weights, in tenths; a trial win raises Equipment's weight, newer runs add Pandora's Box. */
 function dropWeights(trial?: TrialVictory, pandora = false) {
@@ -111,9 +111,9 @@ function pickDropItem(key: string, trial?: TrialVictory, pandora = false): Battl
 }
 
 /** The World Item one Horde or Elite victory drops, given the dry wins before it. */
-export function itemAtVictory(runId: string, stop: number, encounter: GoldEncounter, battle?: number, misses = 0, trial?: TrialVictory, pandora = false): BattleDrop | undefined {
+export function itemAtVictory(runId: string, stop: number, encounter: GoldEncounter, battle?: number, misses = 0, trial?: TrialVictory, pandora = false, lane = trial?.lane): BattleDrop | undefined {
   if (encounter === 'champion') return undefined;
-  const key = battleReceiptId(runId, stop, battle, trial);
+  const key = battleReceiptId(runId, stop, battle, trial, lane);
   const [roll] = nextInt(hashSeed(`villain-run:item-roll:${key}`), CHANCE_BASIS);
   // A trial adds flat points on top of the rising chance.
   const chance = Math.min(100, battleDropChance(misses) + (trial ? BATTLE_TRIAL_DROP_BONUS_PERCENT[trial.kind] : 0));
@@ -123,9 +123,9 @@ export function itemAtVictory(runId: string, stop: number, encounter: GoldEncoun
 /** Every victory's drop in order, carrying the miss count from one win to the next. */
 export function victoryItemDrops(runId: string, victories: readonly GoldVictory[], pandora = false): (BattleDrop | undefined)[] {
   let misses = 0;
-  return victories.map(({ stop, encounter, battle, trial }) => {
+  return victories.map(({ stop, encounter, battle, trial, lane }) => {
     if (encounter === 'champion') return undefined;
-    const item = itemAtVictory(runId, stop, encounter, battle, misses, trial, pandora);
+    const item = itemAtVictory(runId, stop, encounter, battle, misses, trial, pandora, trial?.lane ?? lane);
     misses = item ? 0 : misses + 1;
     return item;
   });
@@ -134,9 +134,9 @@ export function victoryItemDrops(runId: string, victories: readonly GoldVictory[
 /** Each victory's drop with its stable receipt id, for the drops that happened. */
 export function victoryDropReceipts(runId: string, victories: readonly GoldVictory[], pandora = false) {
   const drops = victoryItemDrops(runId, victories, pandora);
-  return victories.flatMap(({ stop, battle, trial }, index) => {
+  return victories.flatMap(({ stop, battle, trial, lane }, index) => {
     const drop = drops[index];
-    return drop ? [{ id: battleReceiptId(runId, stop, battle, trial), drop }] : [];
+    return drop ? [{ id: battleReceiptId(runId, stop, battle, trial, trial?.lane ?? lane), drop }] : [];
   });
 }
 

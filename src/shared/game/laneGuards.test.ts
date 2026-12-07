@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { areaMapNodes, type AreaMapNode } from './areaMap.ts';
 import { outdoorRouteLayout } from './outdoorRouteLayout.ts';
 import { pinsClash } from './pinSpacing.ts';
-import { buildAreaBattles, DIRECT_LANE_CONQUEST_VERSION, EVEN_LANES_CONQUEST_VERSION, FIRST_WAVE_HOME_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION, type AreaSite, type ConquestVersion } from './conquestAreas.ts';
+import { buildAreaBattles, DIRECT_LANE_CONQUEST_VERSION, HALF_DESTROY_QUESTS_CONQUEST_VERSION, SKIRMISH_SPOILS_CONQUEST_VERSION, EVEN_LANES_CONQUEST_VERSION, FIRST_WAVE_HOME_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION, type AreaSite, type ConquestVersion } from './conquestAreas.ts';
 import { laneGuard, withLaneGuards } from './laneGuards.ts';
 import { createHeroUnit } from './combat.ts';
 import { bonusShop } from './mapShops.ts';
@@ -94,4 +94,45 @@ void test('a guarded middle lane never sits on a lane stop or its guard', () => 
   const { nodes } = outdoorRouteLayout(guarded, false);
   assert.ok(nodes.some(node => node.kind === 'skirmish' && node.room === CAMPFIRE_ROOM), 'the middle lane is guarded');
   for (const [i, a] of nodes.entries()) for (const b of nodes.slice(i + 1)) assert.ok(!pinsClash(a, b), a.id + ' / ' + b.id);
+});
+
+// --- SKIRMISH SPOILS (v125) ---
+/** Win the running side fight with one controlled hit on its only enemy. */
+function winSideFight(started: RunState): RunState {
+  assert.equal(started.phase.kind, 'combat');
+  const uid = started.phase.combat.heroes[0]!.uid;
+  return runReducer({ ...started, phase: { ...started.phase, combat: { ...started.phase.combat,
+    heroes: [{ ...createHeroUnit('squire', uid, 1), hp: 1, guard: 0, row: 'front', col: 1 }],
+    hand: ['backhand'], energy: 5, waveArrival: false } } }, { type: 'playCard', handIndex: 0, targetUid: uid });
+}
+
+/** A plain Skirmish lane guard on the road map, found by trying each side lane. */
+function plainGuardLane(run: RunState): { room: number; started: RunState } {
+  for (const room of [PILGRIM_CAIRN, PILGRIM_CAIRN + 1, PILGRIM_CAIRN + 2, 0, 1, 2]) {
+    const started = runReducer(run, { ...choose(room), manualCurio: true, manualShop: true });
+    const guard = started.area?.battles.at(-1);
+    if (started.area?.branchCombat && !guard?.trial) return { room, started };
+  }
+  throw new Error('no plain Skirmish lane on this map');
+}
+
+void test('from v125 an optional Skirmish pays Spoils of War, then returns to the map once', () => {
+  const run = camp(SKIRMISH_SPOILS_CONQUEST_VERSION);
+  const { room, started } = plainGuardLane(run);
+  const won = winSideFight(started);
+  assert.equal(won.phase.kind, 'reward');
+  assert.ok((won.phase.goldEarned ?? 0) > 0, 'the Skirmish pays Gold');
+  assert.ok(won.phase.offers.length > 0, 'the Skirmish offers a card');
+  assert.equal(won.goldVictories.length, run.goldVictories.length + 1);
+  assert.equal(won.goldVictories.at(-1)?.lane, room, 'the receipt is the lane fight, not the main battle');
+  const back = runReducer(won, { type: 'pickCard', offerIndex: 0 });
+  assert.equal(back.phase.kind, 'area-camp');
+  assert.equal(back.area?.branchWon?.room, room);
+  assert.equal(back.deck.length, run.deck.length + 1);
+  assert.equal(runReducer(back, { type: 'pickCard', offerIndex: 0 }), back, 'Spoils are claimed once');
+});
+
+void test('before v125 an optional Skirmish still returns straight to the map', () => {
+  const { started } = plainGuardLane(camp(HALF_DESTROY_QUESTS_CONQUEST_VERSION));
+  assert.equal(winSideFight(started).phase.kind, 'area-camp');
 });
