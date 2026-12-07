@@ -52,6 +52,7 @@ import { STACKING_BUFF_TURNS } from '../../../shared/game/rules';
 import { MOVEMENTS } from '../../../shared/game/movement';
 import {
   describeCard,
+  describeCardSummon,
   describeCardDamagePenalties,
   type CardDamagePenalty,
   describeCardUse,
@@ -313,10 +314,11 @@ const FittedRuleText = ({ children, text, italic = false }: { children: ReactNod
  * same line without the villain's statuses; both come from the same
  * template, so the Nth number of each lines up for the comparison.
  */
-const RulesLine = ({ text, printed, useInfo = null, card, stackedTurns, legacyPerHitBleed, damagePenalties = [] }: {
+const RulesLine = ({ text, printed, useInfo = null, summonInfo, card, stackedTurns, legacyPerHitBleed, damagePenalties = [] }: {
   text: string;
   printed: string;
   useInfo?: StatusInfo | null;
+  summonInfo?: StatusInfo | undefined;
   card?: ReturnType<typeof getCard>;
   stackedTurns?: number;
   legacyPerHitBleed?: boolean | undefined;
@@ -356,6 +358,14 @@ const RulesLine = ({ text, printed, useInfo = null, card, stackedTurns, legacyPe
       </FittedRuleText>
     </span>;
   }
+  if (summonInfo && /^Summon \d+$/.test(text)) return <span className="card-rule-line" data-card-summon="">
+    <span className="card-rule-icon"><CardRuleIcon line={text} onParchment /></span>
+    <FittedRuleText text={text}>
+      <Tooltip content={{ title: summonInfo.label, description: summonInfo.description }} isInline>
+        <b className="font-black">{text}</b>
+      </Tooltip>
+    </FittedRuleText>
+  </span>;
   const isJoinedEffect = text.startsWith('& ');
   const effectText = isJoinedEffect ? text.slice(2) : text;
   const damage = damageRuleOf(effectText, card);
@@ -801,6 +811,7 @@ export const CardView = ({
   const rules = cardRuleRows(cardTargetRows(describeCard(cardId, attacker, target, usesSpent, imbues, repeatRemaining, liveX), cardDef), groupRulesOf(cardDef));
   const printedLines = printedRulesFor(cardRuleRows(cardTargetRows(describeCard(cardId, baseline), cardDef), groupRulesOf(cardDef)), rules);
   const useInfo = describeCardUse(cardId, usesSpent, attacker);
+  const summonInfo = describeCardSummon(cardDef, attacker);
   const damagePenalties = describeCardDamagePenalties(cardId, attacker, target, imbues);
   const look = SIZE_LOOK[size];
   const glow = glowOf(typeLook.glowVar, isImbueTarget);
@@ -857,6 +868,7 @@ export const CardView = ({
               text={line}
               printed={printedLines[index] ?? line}
               useInfo={useInfo}
+              summonInfo={summonInfo}
               damagePenalties={damagePenalties}
               card={cardDef}
               legacyPerHitBleed={attacker?.legacyPerHitBleed}
