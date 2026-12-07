@@ -1127,8 +1127,8 @@ void test('Might, Surge and Hone each power up only their own card type', () => 
   // The Squire is in Frontline: half Range damage after Hone, rounded.
   assert.equal(damageWith('spiteBolt', { hone: 3 }), 5);
   assert.equal(damageWith('manaDart', { surge: 1 }), 7);
-  // A curse deals no direct hit, buffed or not.
-  assert.equal(damageWith('mourningCurse', { might: 5, surge: 5 }), 0);
+  // Repelling Curse's small hit (Sam, 2026-12-07) is a curse hit: Might and Surge leave it at 4.
+  assert.equal(damageWith('mourningCurse', { might: 5, surge: 5 }), 4);
 });
 
 void test('a type buff adds to every hit of a multi-hit card', () => {
@@ -2651,7 +2651,9 @@ void test('Piercing can be imbued onto a single-target attack, for the turn', ()
 // --- CURSES ---
 void test('Curse cards use controlled effects instead of direct damage', () => {
   const curses = ALL_CARD_IDS.filter((id) => getCard(id).type === 'curse');
-  for (const id of curses)
+  // Sam (2026-12-07): the two basic Push/Pull curses also hit, so they still help while forced moves are blocked.
+  const DAMAGING_CURSES: readonly CardId[] = ['mourningCurse', 'chainsOfGrief'];
+  for (const id of curses.filter((id) => !DAMAGING_CURSES.includes(id)))
     assert.ok(
       !getCard(id).effects.some((effect) => effect.kind === 'damage'),
       `${id} deals direct damage`
@@ -3726,13 +3728,15 @@ void test('Force Pull resolves Hex before moving the target', () => {
   assert.equal(fresh?.statuses.hex, 2);
 });
 
-void test('Chains of Grief applies Hex 2 before Pull 1 and logs the fresh Hex burst', () => {
+void test('Chains of Grief hits for 3, applies Hex 2 before Pull 1 and logs the fresh Hex burst', () => {
   const battle = knockbackFight('chainsOfGrief', 'back');
   const unit = battle.heroes[0]!;
   const steps = playCardSteps(battle, 0, unit.uid);
-  assert.deepEqual(describeCard('chainsOfGrief'), ['Hex 2', 'Pull 1']);
-  assert.equal(steps[0]?.heroes[0]?.row, 'back');
-  assert.equal(steps[0]?.heroes[0]?.statuses.hex, 2);
+  assert.deepEqual(describeCard('chainsOfGrief'), ['Damage 3', 'Hex 2', 'Pull 1']);
+  assert.deepEqual(describeCard('mourningCurse'), ['Damage 4', 'Hex 1', 'Push 2']);
+  assert.equal(steps[0]?.heroes[0]?.hp, unit.hp - 3, 'the hit lands first');
+  const hexed = steps.find(step => step.heroes[0]?.statuses.hex === 2);
+  assert.equal(hexed?.heroes[0]?.row, 'back');
   const result = steps.at(-1)!;
   assert.equal(result.heroes[0]?.row, 'front');
   assert.equal(result.heroes[0]?.hexDamageTaken, 2);

@@ -323,10 +323,11 @@ export const CARDS = {
     EXHAUSTS
   ),
   // Hex triggers on reapplication, Disrupt, or forced displacement without consuming stacks.
-  mourningCurse: card('Repelling Curse', 'curse', 1, 'basic', [hex(1), push(2)]),
+  mourningCurse: card('Repelling Curse', 'curse', 1, 'basic', [hit(4), hex(1), push(2)]),
   // The old Mourning Curse, kept retired as the plain Hex 3 curse the engine tests aim with.
   mourningHex: card('Mourning Hex', 'curse', 1, 'basic', [hex(3)], { retired: true }),
   chainsOfGrief: card('Chains of Grief', 'curse', 1, 'basic', [
+    hit(3),
     hex(2),
     pull(1),
   ]),
