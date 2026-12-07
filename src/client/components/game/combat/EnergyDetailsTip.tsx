@@ -1,32 +1,35 @@
 // ===================================================================
 // ENERGY DETAILS TIP
 // The energy tray's tooltip body: Energy now, per-turn refill, max cap
-// and Reserve slots, each with where its number comes from, then any
+// and Reserve slots as colour-coded framed rows, then any
 // one-off effects on the next refill (Mana Well, Strained, no carryover).
 // ===================================================================
 
 import type { ReactNode } from 'react';
-import type { EnergyDetails, EnergyStatSplit } from '../../../../shared/game/energyDetails';
+import type { EnergyDetails } from '../../../../shared/game/energyDetails';
+import { Glyph, type GlyphName } from '../../ui/Glyph';
 
 // --- HELPERS ---
-/** "+2" / "−1" with a real minus sign, for source amounts. */
+/** "+2" / "−1" with a real minus sign. */
 const signed = (amount: number) => (amount < 0 ? `−${-amount}` : `+${amount}`);
 
-/** "Base 3 · Traits & gear +1 · Powers & tolls −1", skipping empty parts. */
-const sourcesOf = ({ base, build, run }: EnergyStatSplit): string =>
-  [`Base ${base}`, build && `Traits & gear ${signed(build)}`, run && `Powers & tolls ${signed(run)}`]
-    .filter(Boolean)
-    .join(' · ');
+// --- ROW STYLES ---
+/** One colour per stat, from the design tokens: gold energy, green gain, blue max, silver reserve. */
+type StatTone = 'energy' | 'heal' | 'magic' | 'range';
+const TONE_CLASS: Record<StatTone, string> = {
+  energy: 'text-energy border-energy/50 bg-energy/10',
+  heal: 'text-heal border-heal/50 bg-heal/10',
+  magic: 'text-magic border-magic/50 bg-magic/10',
+  range: 'text-range border-range/50 bg-range/10',
+};
 
 // --- SUBCOMPONENTS ---
-/** One stat: name and value on a line, its sources muted under it. */
-const StatRow = ({ label, value, note }: { label: string; value: ReactNode; note?: string | undefined }) => (
-  <li>
-    <p className="flex justify-between gap-2 text-ink">
-      <span>{label}</span>
-      <b className="font-bold tabular-nums text-energy">{value}</b>
-    </p>
-    {note && <p className="text-[10px] leading-tight text-ink-muted">{note}</p>}
+/** One framed stat: icon and name on the left, value on the right, tinted by its tone. */
+const StatRow = ({ label, value, icon, tone }: { label: string; value: ReactNode; icon: GlyphName; tone: StatTone }) => (
+  <li className={`flex items-center gap-1.5 rounded border px-1.5 py-0.5 ${TONE_CLASS[tone]}`}>
+    <Glyph name={icon} className="size-3.5 shrink-0" />
+    <span className="flex-1 text-ink">{label}</span>
+    <b className="font-bold tabular-nums">{value}</b>
   </li>
 );
 
@@ -43,11 +46,10 @@ export const EnergyDetailsBody = ({ details }: { details: EnergyDetails }) => {
   return (
     <div className="flex flex-col gap-1">
       <ul className="flex flex-col gap-1">
-        <StatRow label="Energy now" value={`${energy} / ${max.total}`} />
-        <StatRow label="Gain per turn" value={signed(perTurn.total)} note={sourcesOf(perTurn)} />
-        <StatRow label="Max Energy" value={max.total} note={sourcesOf(max)} />
-        <StatRow label="Reserve" value={`${reserve} / ${reserveSlots.total}`}
-          note={`${reserveSlots.total ? `Up to ${reserveSlots.total} unspent Energy carries to next turn. ` : 'No unspent Energy carries over. '}${sourcesOf(reserveSlots)}`} />
+        <StatRow label="Energy now" icon="bolt" tone="energy" value={`${energy} / ${max.total}`} />
+        <StatRow label="Gain per turn" icon="buffUp" tone="heal" value={signed(perTurn.total)} />
+        <StatRow label="Max Energy" icon="crown" tone="magic" value={max.total} />
+        <StatRow label="Reserve" icon="hourglass" tone="range" value={`${reserve} / ${reserveSlots.total}`} />
       </ul>
       {hasEffects && <ul className="flex flex-col gap-0.5 border-t border-edge pt-1">
         {manaWell > 0 && <EffectLine tone="good">Mana Well {manaWell}: end the turn at 0 Energy to bank +{manaWell} next turn, past the cap.</EffectLine>}
