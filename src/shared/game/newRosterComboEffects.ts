@@ -3,8 +3,6 @@ import { afterActionLeft, burnTick } from './combatant.ts';
 import type { CombatState, Combatant, HeroUnit } from './types.ts';
 
 export const AZHAR_MIRAGE_CHANCE = 0.5;
-export const TREBUCHET_SHATTER_THRESHOLD = 5;
-export const TREBUCHET_SHATTER_FACTOR = 1.5;
 export const BOMBARD_ROOTED_HEAL = 3;
 
 export const rosterVillainLine = (state: Pick<CombatState, 'travelRows'>): number =>
@@ -44,7 +42,6 @@ const MOVE_TRAITS: Partial<Record<HeroUnit['heroId'], Readonly<Record<string, st
     'Sun Edge': 'Totality: If you have Burn and Frost, the next landed hit consumes both and adds their combined stacks as damage.',
     'Moon Edge': 'Totality: If you have Burn and Frost, the next landed hit consumes both and adds their combined stacks as damage.',
   },
-  frostTrebuchet: { 'Glacier Stone': 'Shatter: Deals 50% more damage if you already have Frost 5 or more.' },
   thornpodBombard: { Regrow: 'Rooted: Heals 3 HP at the start of its turn.' },
   hymnEngine: { 'Hymn Blast': 'Resonance: Hits through Cloak.' },
   starfallLens: { Starbeam: 'Fixed Sight: Ignores Out of Range.' },
