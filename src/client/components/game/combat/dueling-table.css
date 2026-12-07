@@ -609,9 +609,8 @@
 .layout-guides .guide-center { position:absolute; top:50%; left:50%; translate:-50% -50%; border:2px solid white; outline:1px solid #16222d; border-radius:50%; width:11px; height:11px; }
 .layout-guides .guide-center span { position:absolute; left:12px; top:-3px; background:#132431e8; padding:1px 4px; }
 
-.table-energy { --hp-raise:8px; }
 .table-player-health-frame {
-  position:relative; align-self:center; width:min(100%,clamp(320px, 32cqw, 480px)); inset-block-end:var(--hp-raise);
+  position:relative; align-self:center; width:min(100%,clamp(320px, 32cqw, 480px));
 }
 .table-player-health {
   position:relative; isolation:isolate; width:100%; height:clamp(13px, min(2.2cqw, 2.7dvh), 21px);

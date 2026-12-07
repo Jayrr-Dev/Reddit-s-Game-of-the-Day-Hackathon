@@ -369,8 +369,6 @@ const PlayerBar = ({
       </div>
       <div className="table-energy relative flex min-w-0 flex-col items-center gap-1 pb-1">
         <GuardGainPops guard={combat.player.guard} />
-        <PlayerHealthBar {...health} guard={combat.player.guard} incomingDamage={incomingDamage} burnDamage={burnDamage} lethal={lethal} hexDamage={hexDamage} hits={hits} frost={combat.player.statuses.frost}
-        />
         <div className="table-hand-resources" role="group" aria-label="Energy and card piles">
           <div className="table-draw-counter">
             <PileStack
@@ -402,6 +400,8 @@ const PlayerBar = ({
             />
           </div>
         </div>
+        <PlayerHealthBar {...health} guard={combat.player.guard} incomingDamage={incomingDamage} burnDamage={burnDamage} lethal={lethal} hexDamage={hexDamage} hits={hits} frost={combat.player.statuses.frost}
+        />
       </div>
       <div className="table-turn justify-self-end">
         <TurnCorner onEndTurn={onEndTurn} />
