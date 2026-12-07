@@ -614,9 +614,7 @@ const illustrationOf = (id: CardId): string | undefined => {
     : id.replace(/[A-Z]/g, (char) => '-' + char.toLowerCase());
   const replacement = id === 'tyrantsStance' ? 'tyrants-draught' : id === 'sinWrathEpic' ? 'old-wrath-red-verdict'
     : id === 'sinWrathLegendary' ? 'old-wrath-ruin-unbound'
-    : id === 'protectionBarrier' ? 'protection-barrier-v2'
-    // Volley borrows the Arrow Rain painting (Sam: use existing arrow art).
-    : id === 'volley' ? 'arrow-rain' : undefined;
+    : id === 'protectionBarrier' ? 'protection-barrier-v2' : undefined;
   const picture = (key: string) => ILLUSTRATIONS['../../assets/table/illustrations/card-illustration-' + key + '.webp'];
   return (replacement ? picture(replacement) : undefined) ?? picture(stem) ?? (id === 'goldenApple' ? goldenAppleArt : undefined);
 };
