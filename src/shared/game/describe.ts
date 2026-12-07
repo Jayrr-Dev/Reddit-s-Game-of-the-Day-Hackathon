@@ -840,7 +840,7 @@ export const KEYWORD_INFO: Record<CardKeyword, StatusInfo> = {
   },
   fightUse: {
     label: 'Use',
-    description: 'Limited plays per fight\nThe final use **Removes** this copy for the rest of the fight. It comes back next fight with full uses.'
+    description: '**Remove** after **N** plays from your deck\nOnly for the current battle'
   },
   charge: {
     label: 'Charge',
@@ -1244,6 +1244,14 @@ export function describeDrawRule(line: string): StatusInfo | undefined {
   return { ...DRAW_INFO, description: 'Add ' + count + (count === '1' ? ' card' : ' cards') + ' to your hand' };
 }
 
+/** Use the Heal amount printed on the card ("Heal 12" or "Heal 25% HP") in its tooltip. */
+export function describeHealRule(line: string): StatusInfo | undefined {
+  const match = /\bHeal (\d+)(%)?/.exec(line);
+  if (!match) return;
+  const [, amount, percent = ''] = match;
+  return { ...HEAL_INFO, description: 'Heal **' + amount + percent + '** HP, up to the target’s maximum.' };
+}
+
 /** Use the Guard amount printed on the card ("Guard 5") in its tooltip. */
 export function describeGuardRule(line: string): StatusInfo | undefined {
   const amount = /\bGuard (\d+)\b/.exec(line)?.[1];
@@ -1393,7 +1401,7 @@ export const describeCardUse = (
   return {
     label: useLabel(cardId),
     description: isFightUse(cardId)
-      ? `**${left}** ${left === 1 ? 'play' : 'plays'} left this fight\nThe final use **Removes** this copy for the rest of the fight. It comes back next fight with full uses.`
+      ? `**Remove** after **${left}** ${left === 1 ? 'play' : 'plays'} from your deck\nOnly for the current battle`
       : runLimited
       ? `**${left}** ${left === 1 ? 'play' : 'plays'} left this run\nThe final use **destroys** this copy for the rest of the run.`
       : `**${left}** ${left === 1 ? 'play' : 'plays'} left this fight\nThe final use **destroys** this copy for the fight.`,
@@ -2405,6 +2413,7 @@ export const COUNTED_RULE_DESCRIBERS: Readonly<Record<string, (line: string) => 
   Charge: describeChargeRule,
   Hit: describeHitRule,
   Guard: describeGuardRule,
+  Heal: describeHealRule,
   Burn: describeBurnRule,
   Pin: describePinRule,
   Might: describeMightRule,
