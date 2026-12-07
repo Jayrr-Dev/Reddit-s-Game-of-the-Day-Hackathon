@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { describeBurnRule, describeMightRule, describePiercingRule, describeReinforceRule, describeDispelRule, describeStrainedRule, describeFatigueRule, describePinRule, describeGuardRule, describeHitRule, describeKnockbackRule, describePullRule, isCurseKeyword } from './describe.ts';
+import { describeBurnRule, describeMightRule, describePiercingRule, describeReinforceRule, describeDispelRule, describeStrainedRule, describeFatigueRule, describePinRule, describeGuardRule, describeHitRule, describeKnockbackRule, describePullRule, describeChargeRule, GLOSSARY, isCurseKeyword } from './describe.ts';
 
 void test('Knockback tooltips print the card distance and only the two core rules', () => {
   assert.equal(describeKnockbackRule('Knockback 2')?.description,
@@ -8,6 +8,13 @@ void test('Knockback tooltips print the card distance and only the two core rule
   assert.equal(describeKnockbackRule('Knockback 1')?.description,
     'Knocks the target **1 line** back\nAdds **25% of the damage dealt** for each line moved');
   assert.equal(describeKnockbackRule('Damage 12'), undefined);
+});
+
+void test('Charge tooltips print the card distance, bare Charge moves 1', () => {
+  const momentumLine = 'Gain stacking **Momentum** (+50% **Melee** Damage up to 2x)';
+  assert.equal(GLOSSARY['Charge']?.description, 'Move forward 1 if clear\n' + momentumLine);
+  assert.equal(describeChargeRule('Charge 2')?.description, 'Move forward 2 if clear\n' + momentumLine);
+  assert.equal(describeChargeRule('Charge'), undefined);
 });
 
 void test('Pull tooltips print the card distance and the blocked rule', () => {

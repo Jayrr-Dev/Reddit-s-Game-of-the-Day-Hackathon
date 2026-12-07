@@ -1248,9 +1248,18 @@ const DESTROY_INFO: StatusInfo = { label: 'Destroy', description: 'Permanently l
 const MOVE_BUTTON_COST_COPY =
   `**Charge** (**${CHARGE_COST}** Energy) and **Backstep** (**${BACK_STEP_COST}** Energy) cost **+${MOVEMENT_STREAK_COST}** more for each move in a row. A full turn without moving resets it.`;
 
-/** The Charge move. Printed below a card's attack, it moves after the hits, so its Momentum carries to your next Melee. */
-const CHARGE_MOVE_COPY =
-  `Move forward when the ${ROW_LABEL.front} is empty and gain **Momentum**\nPrinted below an attack, it moves after the hits and the **Momentum** carries to your next **Melee** card`;
+/** The Charge move copy for a distance: step forward when clear and gain a stack of Momentum. */
+const chargeMoveDescription = (distance: string): string =>
+  'Move forward ' + distance + ' if clear\nGain stacking **Momentum** (+50% **Melee** Damage up to 2x)';
+/** A bare Charge (the button, or a card without a number) moves one line. */
+const CHARGE_MOVE_COPY = chargeMoveDescription('1');
+
+/** Use the Charge distance printed on the card ("Charge 2") rather than 1. */
+export function describeChargeRule(line: string): StatusInfo | undefined {
+  const distance = /\bCharge (\d+)\b/.exec(line)?.[1];
+  if (distance === undefined) return;
+  return { label: 'Charge', description: chargeMoveDescription(distance) };
+}
 
 export const GLOSSARY: Readonly<Record<string, GlossaryEntry>> =
   // Later entries win a shared label: the movement Charge replaces the
@@ -2367,6 +2376,7 @@ export const COUNTED_RULE_DESCRIBERS: Readonly<Record<string, (line: string) => 
   Draw: describeDrawRule,
   Knockback: describeKnockbackRule,
   Pull: describePullRule,
+  Charge: describeChargeRule,
   Hit: describeHitRule,
   Guard: describeGuardRule,
   Burn: describeBurnRule,
