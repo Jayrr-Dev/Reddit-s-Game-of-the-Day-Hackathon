@@ -138,7 +138,8 @@ export const longRangeRule = (side: 'player' | 'enemy', bold: boolean): string =
  * bullet per line ("\n"), and **bold** for key words and numbers (a
  * bold glossary word also shows its icon, see Tooltip).
  */
-export type StatusInfo = { label: string; description: string };
+/** A status's name, its rules (a line per bullet) and optional muted italic flavour text. */
+export type StatusInfo = { label: string; description: string; flavor?: string };
 
 /** Sharpshooter's Range boost as a percentage ("+20%"). */
 export const SHARPSHOOTER_BONUS_TEXT = `+${Math.round((SHARPSHOOTER_DAMAGE_FACTOR - 1) * 100)}%`;
@@ -397,7 +398,8 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   },
   momentum: {
     label: 'Momentum',
-    description: 'Your next **Melee** card this turn deals **+50%**. Gain Momentum again while it’s active to upgrade to **Momentum 2 (+75%)**.',
+    description: '**+50%** **Melee** damage to your next attack.\nUpgradable by stacking Momentum up to **x2**.',
+    flavor: 'Never stop moving. The faster you come, the harder they fall.',
   },
   protection: {
     label: 'Protection',

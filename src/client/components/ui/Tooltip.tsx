@@ -51,6 +51,8 @@ export type TooltipContent = {
   /** Glossary markup: a line per bullet, **bold** words (RichText). */
   description?: string;
   boostedNumber?: BoostedNumber | undefined;
+  /** Flavour text: one muted italic line under the description. */
+  flavor?: string | undefined;
   /** The title's icon and colour; a glossary word finds its own. */
   look?: Look;
   /**
@@ -202,6 +204,7 @@ const TooltipLabel = ({
           <RichText text={content.description} boostedNumber={content.boostedNumber} />
         </div>
       )}
+      {content.flavor && <p className={`mt-1 italic leading-snug text-ink-muted ${placement.size === 'large' ? 'text-base' : placement.size === 'medium' ? 'text-sm' : 'text-[11px]'}`} data-tooltip-flavor>{content.flavor}</p>}
       {/* CURSE TAG: a curse keyword is marked Curse, in red, at the bottom right */}
       {isCurseKeyword(content.title) && <p className="mt-0.5 text-right text-[10px] font-bold uppercase tracking-wide text-blood">Curse</p>}
       {content.action && <button type="button" className="mt-2 min-h-8 w-full rounded border border-edge bg-surface px-2 text-xs font-bold text-ink hover:text-accent focus-visible:outline focus-visible:outline-accent"

@@ -99,8 +99,17 @@ type StatusChip = Required<Pick<ChipProps, 'glyph' | 'text' | 'toneClass'>> &
     key: StatusId | PassiveId | 'guard' | 'disrupt' | 'intercept' | 'summonTrigger' | 'taunt' | 'stun' | 'angelParry' | 'starstepDodge';
     title: string;
     description: string;
+    /** Muted italic line under the rules (STATUS_INFO flavor). */
+    flavor?: string | undefined;
     boostedNumber?: BoostedNumber | undefined;
   };
+
+// --- HELPERS ---
+/** MOMENTUM TOOLTIP: the live Melee bonus first, then how to upgrade it (x2 cap). */
+const momentumDescriptionOf = (combatant: Combatant): string => {
+  const percent = Math.round((momentumMultiplierOf(combatant) - 1) * 100);
+  return `**+${percent}%** **Melee** damage to your next attack.\nUpgradable by stacking Momentum up to **x2**.`;
+};
 
 // --- CONSTANTS ---
 const IMPORTANT_PLAYER_STATUSES: readonly StatusId[] = ['momentum', 'hex', 'poison', 'burn', 'bleed', 'shock'];
@@ -384,8 +393,8 @@ const statusChipsOf = (
           ? `Cannot use Buff cards or buff moves for ${total} more ${total === 1 ? 'turn' : 'turns'}.`
           : id === 'cloak'
           ? untargetableDescription(total)
-          : [id === 'momentum' && total >= 2 ? (combatant.stackedMomentum === 2
-            ? 'Your next **Melee** card this turn deals **+75%**.' : 'Your next **Melee** card this turn deals at least double damage.') : STATUS_INFO[id].description, !handModifier && owner === 'player' && once === total ? 'Expires after your next card.' : id === 'momentum' ? '' : durationText].filter(Boolean).join('\n'),
+          : [id === 'momentum' ? momentumDescriptionOf(combatant) : STATUS_INFO[id].description, !handModifier && owner === 'player' && once === total ? 'Expires after your next card.' : id === 'momentum' ? '' : durationText].filter(Boolean).join('\n'),
+      ...(id in STATUS_INFO && { flavor: STATUS_INFO[id].flavor }),
       ...afflictionChipOf(id, total, combatant, source, owner === 'player'),
     }];
   });
@@ -433,6 +442,7 @@ const StatusChipView = ({ chip, pending }: { chip: StatusChip; pending: boolean 
   <Tooltip opensOn="click" content={{
     title: chip.title,
     boostedNumber: chip.boostedNumber,
+    flavor: chip.flavor,
     description: [chip.description, chip.key !== 'hex' && chip.key !== 'strained' && chip.text ? `Current: **${chip.text}**.` : '']
       .filter(Boolean).join('\n'),
   }}>
