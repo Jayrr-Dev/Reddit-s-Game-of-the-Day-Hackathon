@@ -402,6 +402,13 @@
 .table-pips span {
   flex: none;
 }
+/* Energy shows as orbs. Only phones swap them for the "7 / 15" count, once
+   more orbs than fit over the HP bar there (PHONE_MAX_PIPS in EnergyTray). */
+.table-pips-count { display: none; }
+@container duel (max-width: 600px) {
+  .table-pips[data-phone-count] .table-pip { display: none; }
+  .table-pips[data-phone-count] .table-pips-count { display: inline; }
+}
 .dueling-table [data-card-size='fan'] {
   width: var(--table-card-width, 68px);
 }

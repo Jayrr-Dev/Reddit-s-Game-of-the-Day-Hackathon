@@ -8,8 +8,13 @@ import { useGainPops } from '../../../hooks/useGainPops';
 import { Glyph } from '../../ui/Glyph';
 
 // --- CONSTANTS ---
-const MAX_VISIBLE_PIPS = 6;
-const PIP_SHAPE = 'size-3 rounded-full border border-black';
+/**
+ * Most orbs (pips + reserve slots) that fit on one line over the HP bar on
+ * a phone (measured at 360 px wide). Past this, phones swap the orbs for
+ * the "7 / 15" count; wider screens keep showing orbs (see .table-pips-count).
+ */
+const PHONE_MAX_PIPS = 14;
+const PIP_SHAPE = 'table-pip size-3 rounded-full border border-black';
 const LIT_PIP = 'bg-energy shadow-[0_0_6px_var(--color-energy)]';
 /** Black stroke drawn under the fill so the gold count reads like the other battle numbers. */
 const COUNT_OUTLINE = '[paint-order:stroke_fill] [-webkit-text-stroke:3px_black]';
@@ -107,7 +112,7 @@ export const EnergyTray = ({
   const spends = useGainPops(energySpent);
   const trayRef = useRef<HTMLElement>(null);
   const popAnchor = usePopAnchor(trayRef, !infinite && (gains.length > 0 || spends.length > 0));
-  const showCount = pipCount + retainEnergy > MAX_VISIBLE_PIPS;
+  const hasPhoneCount = pipCount + retainEnergy > PHONE_MAX_PIPS;
   const Tray = inspectable ? 'button' : 'div';
   return (
     <Tray
@@ -115,11 +120,14 @@ export const EnergyTray = ({
       role={inspectable ? undefined : 'img'}
       className="table-pips relative flex items-center"
       data-inspectable={inspectable || undefined}
+      data-phone-count={hasPhoneCount || undefined}
       aria-label={infinite ? 'Infinite energy' : `${energy} of ${maxEnergy} energy, ${reserve} stored, retains up to ${retainEnergy}`}
     >
-      {infinite ? <strong aria-hidden="true" className={`text-lg leading-none text-energy ${COUNT_OUTLINE}`}>&#8734;</strong> : showCount ? <strong className={`text-sm leading-none text-energy tabular-nums ${COUNT_OUTLINE}`}>
+      {infinite ? <strong aria-hidden="true" className={`text-lg leading-none text-energy ${COUNT_OUTLINE}`}>&#8734;</strong> : <>
+      {/* PHONE COUNT: rendered only past PHONE_MAX_PIPS; CSS shows it (and hides the orbs) on phone widths only */}
+      {hasPhoneCount && <strong className={`table-pips-count text-sm leading-none text-energy tabular-nums ${COUNT_OUTLINE}`}>
         {reserve ? `${reserve} held` : `${energy} / ${maxEnergy}`}
-      </strong> : <>
+      </strong>}
       {Array.from({ length: pipCount }, (_, index) => (
         <span
           key={index}
