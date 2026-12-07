@@ -958,6 +958,17 @@
   }
 }
 
+/* --- COMBAT LAYERS ---
+   One stacking order for the combat table, lowest first. Unit plates (enemy
+   HP, intent and status chips) sit under every piece of player UI: the top
+   bar, the hand console (HP bar, Guard, stat chips, Forward/Back hint) and
+   the energy pops. Aim arrows and dragged cards sit higher still (z-40+). */
+:root {
+  --combat-layer-unit-plates: 29;
+  --combat-layer-hud: 30;
+  --combat-layer-energy-pops: 33;
+}
+
 /* --- PARALLAX ---
    The battlefield is a stack of layers. Each layer sets --depth (0 far,
    1 front row, above 1 foreground). The camera leans toward the focused target in proportion to each layer's depth. */

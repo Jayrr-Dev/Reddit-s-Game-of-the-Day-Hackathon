@@ -1472,7 +1472,7 @@ export const CombatView = ({
       <KillBanner combat={combat} />
       {ashCues.map(cue => cue.kind === 'flip' ? <CardFlip key={cue.id} cue={cue} onEnd={clearAsh} /> : <CardAsh key={cue.id} cue={cue} onEnd={clearAsh} />)}
       {/* BOTTOM BAND: rises over the field's foreground */}
-      <div inert={!!bossEntrance.entering} className="table-console relative z-30 flex shrink-0 flex-col">
+      <div inert={!!bossEntrance.entering} className="table-console relative z-(--combat-layer-hud) flex shrink-0 flex-col">
         <PlayerBar
           health={playerHealth}
           energySpent={realCombat.energySpent ?? 0}
@@ -1529,9 +1529,10 @@ export const CombatView = ({
           impactIndex={gateImpactIndex}
         />
       )}
-      <div className="hero-plate-layer pointer-events-none absolute inset-0 z-[32]" />
+      {/* UNIT PLATES: under the HUD so player UI always reads over enemy HP */}
+      <div className="hero-plate-layer pointer-events-none absolute inset-0 z-(--combat-layer-unit-plates)" />
       {/* ENERGY POPS: "-1 Energy" / "+1" sit above unit plates, HP and stats */}
-      <div className="energy-pop-layer pointer-events-none absolute inset-0 z-[33]" />
+      <div className="energy-pop-layer pointer-events-none absolute inset-0 z-(--combat-layer-energy-pops)" />
       {bossEntrance.entering && <BossEntrance boss={bossEntrance.entering} onSkip={bossEntrance.skip} />}
       <AutoAimPreview
         uids={controls.autoAimUids}

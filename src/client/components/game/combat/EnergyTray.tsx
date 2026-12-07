@@ -49,9 +49,9 @@ type PopAnchor = { layer: HTMLElement; box: CSSProperties };
 
 /**
  * Finds the table's pop layer and where the tray sits inside it, measured
- * when pops appear. The tray lives in the hand console (z-30), whose
- * stacking context sits under the unit plate layer (z-32), so a pop drawn
- * inside the tray would hide behind a unit's HP and stats. Dividing by the
+ * when pops appear. The tray lives in the hand console, whose stacking
+ * context (--combat-layer-hud) traps a pop drawn inside it under later
+ * table effects, so pops draw in their own higher layer. Dividing by the
  * layer's scale keeps the box right if the table is CSS-scaled.
  */
 const usePopAnchor = (trayRef: RefObject<HTMLElement | null>, hasPops: boolean): PopAnchor | null => {

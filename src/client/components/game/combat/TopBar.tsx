@@ -56,7 +56,7 @@ export const TopBar = ({
   testCardsDisabled = false,
   onExitBattle,
 }: TopBarProps) => (
-  <header className="table-header relative z-30 shrink-0">
+  <header className="table-header relative z-(--combat-layer-hud) shrink-0">
     {/* Pinned under the arena plaque so the name keeps its centred plaque. */}
     {onExitBattle && (
       <button type="button" className="table-exit" title="Exit Battle" aria-label="Exit Battle" onClick={onExitBattle}>
