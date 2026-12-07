@@ -297,7 +297,7 @@ const BASE_HEROES = {
     move('Snare', weaken(2), guard(6)),
     move('Piercing Shot', shoot(12)),
   ]),
-  maren: hero('High Priestess', 'officer', 55, 55, 4, WIDE_BACK, [
+  maren: hero('Priestess', 'officer', 55, 55, 4, WIDE_BACK, [
     move('Sanctuary', guard(6, 'allies'), heal(6, 'self')),
     move('Holy Fire', burn(5), dispel()),
     move('Smite the Wicked', spell(11)),
@@ -311,12 +311,12 @@ const BASE_HEROES = {
     ]),
     3
   ),
-  seris: hero("Queen's Blade", 'officer', 58, 330, 9, CHAMPION, [
+  seris: hero('Assassin', 'officer', 58, 330, 9, CHAMPION, [
     move('Dance of Blades', strike(4, 4)),
     move('Feint', weaken(2), guard(8)),
     move('Execution', strike(20)),
   ]),
-  valen: hero('Battlemage', 'officer', 90, 48, 6, { row: 'horizon', size: 1.5 }, [
+  valen: hero('Mage', 'officer', 90, 48, 6, { row: 'horizon', size: 1.5 }, [
     move('Radiance', wrath(2), guard(12)),
     move('Lightbringer', spell(9, 2)),
     move('Brand of Light', hex(6)),

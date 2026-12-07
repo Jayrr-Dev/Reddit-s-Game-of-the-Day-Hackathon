@@ -34,11 +34,11 @@ export function tickRosterBurn(player: Combatant, siphonStacks = 0): Combatant {
 
 /** Explain the unique rider on its relevant intent without misleading static damage values. */
 const MOVE_TRAITS: Partial<Record<HeroUnit['heroId'], Readonly<Record<string, string>>>> = {
-  ragnaFrostmantle: { 'Rime Cleave': 'Winter Holds: Your Frost does not thaw while the Thane lives.' },
-  vesperThreeBells: { 'First Bell': 'Final Toll: When the Canoness falls, she guards, protects, heals and cleanses survivors, and dispels one of your buffs.' },
-  hildeBrassbeard: { 'Mark the Range': 'Spotter: Allied guns ignore Out of Range while the Master Gunner lives.' },
+  ragnaFrostmantle: { 'Rime Cleave': 'Winter Holds: Your Frost does not thaw while the Chief lives.' },
+  vesperThreeBells: { 'First Bell': 'Final Toll: When the Cleric falls, she guards, protects, heals and cleanses survivors, and dispels one of your buffs.' },
+  hildeBrassbeard: { 'Mark the Range': 'Spotter: Allied guns ignore Out of Range while the Gunner lives.' },
   orreryKeeperAldric: { Conjunction: 'Fixed Stars: Move to another line after Align the Stars to halve this hit. Being Aloft will not evade it.' },
-  sunCaptainAzhar: { 'Noon Charge': 'Heat Haze: The first hit aimed at the Sun-Captain each turn has a 50% chance to miss.' },
+  sunCaptainAzhar: { 'Noon Charge': 'Heat Haze: The first hit aimed at the Captain each turn has a 50% chance to miss.' },
   eclipseMarshalDaerys: {
     'Sun Edge': 'Totality: If you have Burn and Frost, the next landed hit consumes both and adds their combined stacks as damage.',
     'Moon Edge': 'Totality: If you have Burn and Frost, the next landed hit consumes both and adds their combined stacks as damage.',
