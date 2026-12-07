@@ -328,7 +328,7 @@ export function ConquestMap({
       <div className="run-board relative flex h-full w-full flex-col overflow-hidden">
         <RunHud run={runControls.run} vitals={vitals} location={location} onMainMenu={runControls.onMainMenu}
           onMapBack={{ region: goToRegion, world: goToWorld, 'main-menu': () => setConfirmWorldExit(true) }[mapBack.to]}
-          mapBackLabel={mapBack.label}
+          mapBackLabel={mapBack.label} mapSettings={mapHandoff}
           onOpenCharacter={() => setSheet('deck')} onOpenProfile={() => setSheet('profile')}
           onOpenWorldMap={goToWorld} onOpenRegionMap={returnToCurrentRegion} mapToolsRef={setMapToolbar} />
         <div className="run-map-content" inert={sheet !== undefined}>{content}</div>
@@ -386,10 +386,10 @@ export function ConquestMap({
         setShowWorld(true);
       }}>World map</button>
     </div>}
-    {!readOnly && (isCampaign || runControls) && !showWorld && <AtlasSettings view={mapHandoff} />}
+    {!readOnly && !runControls && isCampaign && !showWorld && <AtlasSettings view={mapHandoff} />}
     {runControls && !readOnly && !exploring && !showWorld && <AtlasArtifacts legendaryTollOf={legendaryTollOfRun(runControls.run)} standalone={standaloneArtifacts} artifacts={visibleArtifacts} curio={runCurioArtifacts(runControls.run)} />}
     {showWorld && <WorldAtlas current={regionIndexOf(runStop)} conquestVersion={mapVersion} showBack={!runControls}
-      controls={<AtlasSettings view={mapHandoff} />}
+      {...(!runControls && { controls: <AtlasSettings view={mapHandoff} /> })}
       {...(!readOnly && (runControls || isCampaign) && { onEnterCurrent: () => {
         returnToCurrentRegion();
         requestAnimationFrame(() => map.current?.focus({ preventScroll: true }));

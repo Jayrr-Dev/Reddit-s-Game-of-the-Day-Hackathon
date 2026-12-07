@@ -39,6 +39,7 @@ const trayFill = (energy: number, reserve: number, startingEnergy: number, retai
 export const EnergyTray = ({
   inspectable = false,
   energy,
+  energySpent,
   manualPlays = 0,
   bonusEnergyGained,
   infinite = false,
@@ -47,6 +48,7 @@ export const EnergyTray = ({
 }: {
   inspectable?: boolean;
   energy: number;
+  energySpent: number;
   manualPlays?: number | undefined;
   bonusEnergyGained: number;
   infinite?: boolean;
@@ -58,6 +60,7 @@ export const EnergyTray = ({
   const { startingEnergy, retainEnergy, maxEnergy } = combatantBonuses(player);
   const { pipCount, litPips, litReserve } = trayFill(energy, reserve, startingEnergy, retainEnergy);
   const gains = useGainPops(bonusEnergyGained);
+  const spends = useGainPops(energySpent);
   const showCount = pipCount + retainEnergy > MAX_VISIBLE_PIPS;
   const Tray = inspectable ? 'button' : 'div';
   return (
@@ -86,6 +89,11 @@ export const EnergyTray = ({
       ))}
       </>}
       {(equipmentValue(equipment, 'thirdDraw') || equipmentValue(equipment, 'bloodToll')) > 0 && <span className="ml-1 text-xs tabular-nums text-ink" title="Manual card plays this turn; the reward triggers once at three." aria-label={Math.min(3, manualPlays) + ' of 3 manual plays'}>{Math.min(3, manualPlays)}/3</span>}
+      {!infinite && spends.map((spend, index) => (
+        <strong key={spend.id} aria-hidden="true" className="table-energy-spend motion-safe:animate-gain-float" style={{ marginBottom: index * 14 }}>
+          -{spend.amount} Energy
+        </strong>
+      ))}
       {!infinite && gains.map((gain, index) => (
         <strong key={gain.id} aria-hidden="true" className="pointer-events-none absolute bottom-full right-0 z-10 flex items-center gap-0.5 whitespace-nowrap text-sm font-black leading-none text-energy tabular-nums drop-shadow-[0_1px_2px_black] motion-safe:animate-gain-float" style={{ marginBottom: index * 14 }}>
           <Glyph name="bolt" className="size-[0.9em]" />

@@ -192,8 +192,7 @@
   padding: 4px 8px 0;
   gap: 2px;
 }
-.table-player,
-.table-turn > div {
+.table-player {
   align-items: center;
   gap: 6px;
 }
@@ -306,7 +305,7 @@
   pointer-events: none;
 }
 .table-controls {
-  --corner-space: 140px;
+  --corner-space: clamp(64px, 12cqw, 140px);
   grid-template-columns: var(--corner-space) minmax(0, 1fr) var(--corner-space);
   margin-top: -24px;
   align-items: end;
@@ -325,32 +324,39 @@
   align-items: end;
   z-index: 2;
 }
-.table-hand-count {
-  display: inline-flex;
+/* Draw lives left; spent piles live right. Equal outer tracks center the pips,
+   even when the visible pile widths differ. */
+.table-hand-resources {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  gap: 3px;
+  gap: clamp(6px, 1.2cqw, 16px);
+  padding-top: 6px; /* space for the edges of stacked cards */
+}
+.table-draw-counter { justify-self: end; }
+.table-spent-counters {
+  display: flex;
+  gap: 9px;
   justify-self: start;
-  white-space: nowrap;
-  color: #fff1d6;
-  font: 700 clamp(9px, 1.55cqw, 13px)/1 var(--font-georgia);
-  font-variant-numeric: tabular-nums;
-  /* BLACK OUTLINE: the stroke keeps the count readable on light parchment and wood */
-  -webkit-text-stroke: 2px #000; paint-order: stroke fill;
-  text-shadow: 0 1px 2px #000, 0 0 3px #000;
 }
-.table-hand-count svg {
-  width: clamp(14px, 2.4cqw, 22px);
-  height: auto;
-  filter: drop-shadow(0 1px 1px #0009);
-}
-@container duel (max-width: 470px) {
-  .table-player-resources { display: flex; justify-content: space-between; gap: 2px; }
-  .table-player-resources > .table-pips { min-width: 0; }
-  .table-player-resources > .table-pips span { width: clamp(6px, 2.2cqw, 12px); height: auto; aspect-ratio: 1; }
-}
-.table-player-resources > .table-pips[data-inspectable] {
+.table-player-resources > .table-move-hint { grid-column: 3; }
+.table-pips[data-inspectable] {
   pointer-events: auto;
   cursor: pointer;
+}
+.table-energy-spend {
+  position: absolute;
+  inset-block-end: 100%;
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  z-index: 10;
+  pointer-events: none;
+  white-space: nowrap;
+  color: var(--color-energy);
+  font: 900 clamp(10px, 1.6cqw, 14px)/1 var(--font-display);
+  -webkit-text-stroke: 2px #000;
+  paint-order: stroke fill;
 }
 .table-hero-row { top: var(--horizon); bottom: var(--hand-zone); }
 .table-pips {
@@ -425,8 +431,7 @@
   .table-player-health-frame { max-width: min(42cqw, 480px); }
 }
 @container duel (max-width: 470px) {
-  .table-player,
-  .table-turn > div {
+  .table-player {
     gap: 3px;
   }
   .table-player > :first-child > div,
@@ -445,7 +450,7 @@
     gap: 5px;
   }
   .table-controls {
-    --corner-space: 108px;
+    --corner-space: 48px;
     padding-inline: 4px;
   }
 }

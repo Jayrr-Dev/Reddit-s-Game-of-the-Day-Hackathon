@@ -1046,6 +1046,8 @@ export type CombatState = {
   energy: number;
   /** Running total of bonus Energy actually gained this fight, for the HUD. */
   bonusEnergyGained?: number;
+  /** Actual Energy paid in this battle, independent of Energy gained or refilled. */
+  energySpent?: number;
   /** Unspent energy carried over from last turn. */
   reserve: number;
   hand: CardId[];

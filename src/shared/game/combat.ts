@@ -2466,7 +2466,7 @@ const payForCard = (state: CombatState, handIndex: number, resolvingNow = true):
   const albumSlot = copy === undefined || cardId === undefined || getCard(cardId).type !== 'utility' ? undefined : state.albumUtilitySlots?.[copy];
   const used = state.consumedAlbumUtilitySlots ?? [];
   return removeFromHand({ ...recordEquipmentPlay(equipmentPaid),
-    ...(albumSlot !== undefined && !used.includes(albumSlot) && { consumedAlbumUtilitySlots: [...used, albumSlot] }), equipmentResolvingManual: !state.equipmentAutomatic, equipmentPaidEnergy: cost, equipmentRepeatPlay: cardId !== undefined && (state.repeatsSpent?.[repeatKey(cardId, state.copies?.hand[handIndex])] ?? 0) > 0, player, energy: state.energy - cost, ...(cardId === 'followUp' && { followUpReady: false }) }, handIndex);
+    ...(albumSlot !== undefined && !used.includes(albumSlot) && { consumedAlbumUtilitySlots: [...used, albumSlot] }), equipmentResolvingManual: !state.equipmentAutomatic, equipmentPaidEnergy: cost, equipmentRepeatPlay: cardId !== undefined && (state.repeatsSpent?.[repeatKey(cardId, state.copies?.hand[handIndex])] ?? 0) > 0, player, energy: state.energy - cost, ...(cost > 0 && { energySpent: (state.energySpent ?? 0) + cost }), ...(cardId === 'followUp' && { followUpReady: false }) }, handIndex);
 };
 
 // --- TIMED BUFFS ---
@@ -3733,7 +3733,7 @@ function releaseWaitPlay(state: CombatState, spell: PendingWaitPlay, extraCost: 
   if (!picks) return state;
   const pendingWaitPlays = state.pendingWaitPlays?.filter(play => play.id !== spell.id) ?? [];
   const glacier = natural && equipmentValue(state.player.equipment, 'glacierGlass') > 0 && getCard(spell.cardId).effects.some(effect => effect.kind === 'frost');
-  const paid = { ...state, equipmentNaturalFrost: glacier, equipmentResolvingManual: false, energy: state.energy - extraCost, pendingWaitPlays, player: revealCloak(state.player) };
+  const paid = { ...state, equipmentNaturalFrost: glacier, equipmentResolvingManual: false, energy: state.energy - extraCost, ...(extraCost > 0 && { energySpent: (state.energySpent ?? 0) + extraCost }), pendingWaitPlays, player: revealCloak(state.player) };
   // A manual aimed drop can redirect the first pick without changing the cast's other picks.
   const channelPercent = channelPercentOf(spell, state.turn);
   const plan = { ...spell.plan, picks: targetUid === undefined ? picks : [targetUid, ...picks.slice(1)], ...(channelPercent && { channelPercent }) };
