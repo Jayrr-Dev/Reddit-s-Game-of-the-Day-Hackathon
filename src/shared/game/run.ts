@@ -909,7 +909,7 @@ const settleCombat = (
   if (state.shrineBlessedFights) state = { ...state, shrineBlessedFights: state.shrineBlessedFights - 1 };
   const waves = battle?.waves.length;
   const campaignXp = (state.conquestVersion ?? 0) >= 4 && battle && battle.finish !== 'endless-boss'
-    ? regionBattleXp(regionIndexOf(state.stop), state.character.level, waves) : undefined;
+    ? regionBattleXp(regionIndexOf(state.stop), state.character.level, waves, state.conquestVersion) : undefined;
   const character = awardCharacterVictory(state.character, campaignXp ?? XP_PER_VICTORY * battleRewardMultiplier(waves));
   const levelsGained = character.level - state.character.level;
   const isChampion = source === 'champion';

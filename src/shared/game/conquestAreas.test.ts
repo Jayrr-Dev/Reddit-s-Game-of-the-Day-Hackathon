@@ -8,7 +8,7 @@ import { combatantBonuses } from './combatant.ts';
 import { ARCHANGEL_BOSSES, AREA_BOSSES, areaCounts, areaRoomEvent, BATTLE_WAVES, battleTierName, buildAreaBattles, CAMPAIGN_LENGTH, COLOSSUS_CURIO_CONQUEST_VERSION, CONQUEST_VERSION, conquestStops, FIRST_WAVE_HOME_CONQUEST_VERSION, issuedLocalRunVersion, LATEST_CONQUEST_VERSION, localRunId, REST_FINDS_CONQUEST_VERSION, GILDED_BANDS_CONQUEST_VERSION, PR_BATCH_CONQUEST_VERSION, WAVE_TURN_CONQUEST_VERSION, GRANDANGEL_BOSSES, LOCATION_BOSSES, MAX_WAVE_SIZE } from './conquestAreas.ts';
 import { CONQUEST_SCENARIOS } from './conquestScenarios.ts';
 import { CHAMPION_IDS, getHero, REGIONAL_UNIT_IDS } from './heroes.ts';
-import { regionBalanceOf, regionBattleXp } from './regionBalance.ts';
+import { regionBalanceOf, regionBattleXp, SLOW_LEVELING_CONQUEST_VERSION } from './regionBalance.ts';
 import { canChooseRegion, regionChoices } from './regionRoutes.ts';
 import { PLAYER_HP_CAP, STOPS_PER_REGION } from './rules.ts';
 import { createRun, freshWaveTurns, isRunAction, isRunOver, optionsFor, runReducer, type RunState } from './run.ts';
@@ -537,4 +537,10 @@ void test('local preview runs are issued the latest rules, so Rest Site finds an
   assert.equal(issuedLocalRunVersion(localRunId(COLOSSUS_CURIO_CONQUEST_VERSION, 'abc')), COLOSSUS_CURIO_CONQUEST_VERSION, 'older local runs keep their rules');
   assert.equal(issuedLocalRunVersion('local-tactics-v54:abc'), undefined, 'pre-v74 ids still go through the prefix list');
   assert.equal(issuedLocalRunVersion('local-tactics-v999:abc'), undefined);
+});
+
+void test('slow leveling runs earn half the Story battle XP; older runs keep full XP', () => {
+  assert.equal(regionBattleXp(0, 1, undefined, SLOW_LEVELING_CONQUEST_VERSION), Math.round(regionBattleXp(0, 1) / 2));
+  assert.equal(regionBattleXp(1, 1, 10, SLOW_LEVELING_CONQUEST_VERSION), Math.round(regionBattleXp(1, 1, 10) / 2));
+  assert.equal(regionBattleXp(0, 1, undefined, SLOW_LEVELING_CONQUEST_VERSION - 1), regionBattleXp(0, 1));
 });

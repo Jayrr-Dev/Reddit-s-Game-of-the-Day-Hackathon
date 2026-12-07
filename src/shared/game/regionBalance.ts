@@ -22,9 +22,20 @@ export const REGION_BALANCE = [
 export const regionBalanceOf = (index: number) =>
   REGION_BALANCE[index] ?? REGION_BALANCE[REGION_BALANCE.length - 1]!;
 
+// --- SLOW LEVELING ---
+/** Runs issued from this version level half as fast (Sam, 2026-12-07: "double the exp needed"). */
+export const SLOW_LEVELING_CONQUEST_VERSION = 120;
+/**
+ * Share of battle XP a slow-leveling run earns. Halving the XP earned doubles the
+ * fights per level without changing the level curve, so nobody's saved profile
+ * level drops: the profile level is rebuilt from lifetime XP earned, not stored.
+ */
+const SLOW_LEVELING_XP_PERCENT = 50;
+
 /** Full XP up to the region's expected arrival level, then 15 points less per level to a 10% floor. */
-export function regionBattleXp(index: number, playerLevel: number, waves?: number) {
+export function regionBattleXp(index: number, playerLevel: number, waves?: number, conquestVersion = 0) {
   const { arrival, skirmishXp } = regionBalanceOf(index);
   const percent = Math.max(10, 100 - 15 * Math.max(0, playerLevel - arrival));
-  return Math.round(skirmishXp * battleRewardMultiplier(waves) * percent / 100);
+  const pace = conquestVersion >= SLOW_LEVELING_CONQUEST_VERSION ? SLOW_LEVELING_XP_PERCENT : 100;
+  return Math.round(skirmishXp * battleRewardMultiplier(waves) * percent / 100 * pace / 100);
 }
