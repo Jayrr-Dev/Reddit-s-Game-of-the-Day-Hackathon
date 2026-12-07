@@ -4,7 +4,7 @@ import { JUDGMENT_HALO_CHARGE, JUDGMENT_SPEAR_OF_HEAVEN } from './approvedRoster
 import { approvedSignatureMove, cannonBacklashDamage, isNextToCannon } from './existingSignatureCombos.ts';
 import { usesRangerRework } from './rangerRework.ts';
 import { aldricDamageFactor, AZHAR_MIRAGE_CHANCE, BOMBARD_ROOTED_HEAL, isGlared, rosterAllyAlive, rosterVillainLine, tickRosterBurn, totalityBonus } from './newRosterComboEffects.ts';
-import { YULAEL_BOSS_ID, YULAEL_ASCENT, YULAEL_BACKSTEP, YULAEL_CHARGE, YULAEL_DIVE, YULAEL_RAY, YULAEL_BARRIER, YULAEL_CONCENTRATE, YULAEL_CONCENTRATE_ACTIONS, YULAEL_CONCENTRATE_PARRY, YULAEL_FORM, YULAEL_PARRY_DODGE, YULAEL_PARRY_TURNS, YULAEL_STARSTEP_DODGE, YULAEL_WARD, isYulaelFlyby, yulaelNextBeat, type YulaelComboState, type YulaelSide } from './angelknightYulael.ts';
+import { YULAEL_BOSS_ID, YULAEL_ASCENT, YULAEL_BACKSTEP, YULAEL_CHARGE, YULAEL_DIVE, YULAEL_RAY, YULAEL_BARRIER, YULAEL_CONCENTRATE, YULAEL_CONCENTRATE_ACTIONS, YULAEL_CONCENTRATE_CLEANSE, YULAEL_CONCENTRATE_PARRY, YULAEL_FORM, YULAEL_PARRY_DODGE, YULAEL_PARRY_TURNS, YULAEL_STARSTEP_DODGE, YULAEL_WARD, isYulaelFlyby, yulaelNextBeat, type YulaelComboState, type YulaelSide } from './angelknightYulael.ts';
 import { ironMightPercent, legacyStagWindup, stagIronAvalancheMove, stagLockMove, STAG_ANTLER_CHARGE, STAG_CLAMP, stagClampMove, STAG_IRON_AVALANCHE_HP, STAG_LOCK, STAG_SLAM, STAG_SWEEP, STAG_WINDUP, WINTERFALL_BOSS_ID } from './winterfallStag.ts';
 import { advanceStoryCurioMovementWindow, storyCurioModifierPercent, storyCurioOpeningRushAmount, type StoryCurioMovementWindow } from './storyCurioTimedModifiers.ts';
 import type { LegendaryGiftToll } from './hellArtifacts.ts';
@@ -5440,6 +5440,10 @@ const resolveTurnSteps = (raw: CombatState, forecast = false): TurnStep[] => {
       current = updateHeroes(current, [uid], unit => ({
         ...unit, ruthlessSun: 4, ruthlessSunWardRemaining: 0,
       }));
+    }
+    if (heroId === YULAEL_BOSS_ID && current.heroes.some(unit => unit.uid === uid && unit.yulaelFocusTurns === 1)) {
+      current = cleanseHeroes(current, [uid], YULAEL_CONCENTRATE_CLEANSE);
+      steps.push({ actorUid: null, attackType: null, move: { name: 'Concentrate Power: Cleanse 3', effects: [] }, state: current });
     }
     const halted = current.heroes.find(unit => unit.uid === uid);
     const stunned = (halted?.stunTurns ?? 0) > 0;

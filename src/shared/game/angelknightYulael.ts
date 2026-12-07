@@ -23,6 +23,7 @@ export const YULAEL_CONCENTRATE = 'Concentrate Power';
 export const YULAEL_BARRIER = 'Angel Barrier';
 export const YULAEL_CONCENTRATE_PARRY = 3;
 export const YULAEL_CONCENTRATE_ACTIONS = 2;
+export const YULAEL_CONCENTRATE_CLEANSE = 3;
 export const YULAEL_PARRY_TURNS = 3;
 export const YULAEL_PARRY_DODGE = .20;
 export const YULAEL_STARSTEP_DODGE = .15;
@@ -105,7 +106,7 @@ export const yulaelMovesFor = (unit: Pick<HeroUnit, 'heroId' | 'yulaelBleedKit' 
   if (unit.heroId !== YULAEL_BOSS_ID || (!unit.yulaelBleedKit && !unit.yulaelConcentrateKit)) return moves;
   const kit = moves.map<HeroMove>(move => {
     if (unit.yulaelConcentrateKit && move.name === YULAEL_PARRY) return {
-      ...move, name: YULAEL_CONCENTRATE, effects: [{ kind: 'retreatSelf', lines: 2, fullDistance: true }, { kind: 'cleanse', who: 'self', amount: 3 }, { kind: 'concentratePower' }],
+      ...move, name: YULAEL_CONCENTRATE, effects: [{ kind: 'retreatSelf', lines: 2, fullDistance: true }, { kind: 'concentratePower' }],
     };
     const strike = unit.yulaelBleedKit ? LIGHT_STRIKES.get(move.name) : undefined;
     if (!strike) return move;

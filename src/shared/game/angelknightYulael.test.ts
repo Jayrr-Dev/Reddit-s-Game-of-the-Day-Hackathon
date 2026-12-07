@@ -265,7 +265,7 @@ void test('Concentrate Power retreats twice, grants standard Parry, then gives f
   const unit = { ...state.heroes[0]!, yulaelCombo: { recent: 'oath', followUp: 'verdict' } as const };
   const ready = { ...state, heroes: [unit] };
   const intent = describeHeroIntent(unit, [unit]);
-  assert.ok(intent.moves.find(move => move.name === YULAEL_CONCENTRATE)?.intents.some(chip => chip.label.includes('Next turn: +2 actions')));
+  assert.ok(intent.moves.find(move => move.name === YULAEL_CONCENTRATE)?.intents.some(chip => chip.label.includes('Next turn: Cleanse 3 first, then +2 actions')));
   const focused = execute(ready, [YULAEL_VERDICT, YULAEL_CONCENTRATE]).next;
   const boss = focused.heroes[0]!;
   assert.equal(boss.row, 'horizon');
@@ -296,18 +296,24 @@ void test('Concentrate Power still grants Parry if pinned and queues no extra tu
   assert.ok(!next.heroes[0]!.yulaelCombo?.followUp?.startsWith('focus'));
 });
 
-void test('Concentrate Power cleanses three afflictions on cast before the bonus turn', () => {
+void test('Concentrate Power cleanses three afflictions first on the bonus turn, not on cast', () => {
   const fight = startCombat({ deck: ['retreat'], heroIds: [YULAEL_BOSS_ID], hp: 500, maxHp: 500, might: 1, seed: 3, yulaelConcentrateKit: true });
   const state = inLane(fight, 'front');
   const actor = state.heroes[0]!;
   const boss = { ...actor, yulaelCombo: { recent: 'oath', followUp: 'parry' } as const,
     statuses: { ...actor.statuses, hex: 4, weaken: 3, vex: 3 } };
   const intent = describeHeroIntent(boss, [boss]);
-  assert.ok(intent.intents.some(chip => chip.kind === 'cleanse' && chip.text === '3'));
-  const after = execute({ ...state, heroes: [boss] }, [YULAEL_CONCENTRATE]).next.heroes[0]!;
-  assert.deepEqual([after.statuses.hex, after.statuses.weaken, after.statuses.vex], [0, 0, 0]);
+  assert.ok(intent.intents.some(chip => chip.label.includes('Next turn: Cleanse 3 first')));
+  const charged = execute({ ...state, heroes: [boss] }, [YULAEL_CONCENTRATE]).next;
+  const after = charged.heroes[0]!;
+  assert.ok(after.statuses.hex && after.statuses.weaken && after.statuses.vex);
   assert.equal(after.row, 'horizon');
   assert.equal(after.yulaelFocusTurns, 2);
+  const steps = execute(charged, [YULAEL_CHARGE, YULAEL_FEINT, YULAEL_FORM, YULAEL_ASCENT]).steps;
+  const cleanseIndex = steps.findIndex(step => step.move?.name === 'Concentrate Power: Cleanse 3');
+  assert.ok(cleanseIndex >= 0 && cleanseIndex < steps.findIndex(step => step.actorUid === boss.uid));
+  const cleaned = steps[cleanseIndex]!.state.heroes[0]!.statuses;
+  assert.deepEqual([cleaned.hex, cleaned.weaken, cleaned.vex], [0, 0, 0]);
 });
 
 void test('Angel Barrier comes after the flyby, stacks Invincible and retreats to the right once', () => {
