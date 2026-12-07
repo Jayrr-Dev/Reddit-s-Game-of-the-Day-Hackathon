@@ -295,6 +295,7 @@
 .local-area-popover-content { padding: .6rem .7rem; }
 .local-area-popover-content > small { color: #deb47c; font-size: .73rem; }
 .local-area-popover-content > p { font-size: .83rem; line-height: 1.4; margin-block: .45rem; }
+.local-area-popover-content > .local-area-flavor { color: #dec7a8; font-style: italic; }
 .local-area-popover-content > button { margin-top: .35rem; min-height: 44px; width: 100%; }
 .village-plan g[data-closed] { opacity: .35; }
 .village-plan g[data-closed] .village-side-path { stroke-dasharray: 3 7; }
