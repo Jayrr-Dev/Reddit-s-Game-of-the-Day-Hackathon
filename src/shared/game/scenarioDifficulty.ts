@@ -41,9 +41,28 @@ const regionBaseline = (region: number): number | undefined => {
 export const isBossScenario = (scenario: Pick<SandboxScenario, 'heroIds'>): boolean =>
   scenario.heroIds.some(id => getCatalogHero(id).tier === 'boss');
 
-/** The difficulty band of a regional lineup, or undefined for bosses and unregioned presets. */
-export function scenarioDifficultyOf(scenario: Pick<SandboxScenario, 'heroIds'>, region: number | undefined) {
-  if (region === undefined || isBossScenario(scenario)) return undefined;
+/**
+ * Boss Support bands, measured against the lead boss fighting alone
+ * (a region's Easy lineups mean nothing next to a boss).
+ */
+const BOSS_SUPPORT_BANDS = [
+  { ratio: 2, id: 'hard' }, { ratio: 4, id: 'challenging' }, { ratio: Infinity, id: 'impossible' },
+] as const;
+
+/** The band of a boss-led lineup: its power over the lead boss's solo power. */
+function bossSupportDifficultyOf(scenario: Pick<SandboxScenario, 'heroIds'>, region: number) {
+  const [lead] = scenario.heroIds;
+  if (lead === undefined) return undefined;
+  const ratio = lineupPowerOf(scenario, region) / lineupPowerOf({ heroIds: [lead] }, region);
+  const id = BOSS_SUPPORT_BANDS.find(band => ratio < band.ratio)!.id;
+  return SCENARIO_DIFFICULTY.find(band => band.id === id)!;
+}
+
+/** The difficulty band of a lineup, or undefined for solo bosses and unregioned presets. */
+export function scenarioDifficultyOf(scenario: Pick<SandboxScenario, 'heroIds' | 'section'>, region: number | undefined) {
+  if (region === undefined) return undefined;
+  if (scenario.section === 'bossSupport') return bossSupportDifficultyOf(scenario, region);
+  if (isBossScenario(scenario)) return undefined;
   const baseline = regionBaseline(region);
   if (!baseline) return undefined;
   const ratio = lineupPowerOf(scenario, region) / baseline;

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ARMOR_THREE_QUARTERS_CONQUEST_VERSION, buildAreaBattles, conquestStops } from './conquestAreas.ts';
+import { heal, takeDamage } from './combatant.ts';
 import { actionsOf, dodgeChanceAgainst, playCard, passivesOf, scrambleHero, plannedHeroMove, plannedHeroMoves, startCombat, endTurnSteps } from './combat.ts';
 import { YULAEL_ASCENT, YULAEL_BARRIER, YULAEL_BACKSTEP, YULAEL_BOSS_ID, YULAEL_CHARGE, YULAEL_CONQUEST_VERSION, YULAEL_CONCENTRATE, YULAEL_CUT, YULAEL_DIVE, YULAEL_FEINT, YULAEL_FORM, YULAEL_PARRY, YULAEL_RAY, YULAEL_SWEEP, YULAEL_WARD, YULAEL_VERDICT } from './angelknightYulael.ts';
 import { describeHeroIntent } from './describe.ts';
@@ -420,4 +421,19 @@ void test('Heroic Last Stand replaces Vigor and adds a move at each exact HP thr
   assert.ok([YULAEL_DIVE, YULAEL_RAY].some(name => name === forecast[4]));
   const after = execute({ ...state, heroes: [focused] }, forecast).next.heroes[0]!;
   assert.equal(actionsOf(after), 3, 'the two Concentrate actions do not persist another turn');
+});
+
+void test('living Yulael grounds and permanently awakens on crossing one-third HP', () => {
+  const state = startCombat({ deck: ['retreat'], heroIds: [YULAEL_BOSS_ID], hp: 500, maxHp: 500, might: 1, seed: 3, yulaelLastStand: true });
+  const unit = { ...state.heroes[0]!, hp: 102, maxHp: 300, approachedAloft: 2,
+    statuses: { ...state.heroes[0]!.statuses, aloft: 2 } };
+  assert.equal(takeDamage(unit, 1).yulaelAwakened, undefined);
+  const awakened = takeDamage(unit, 2);
+  assert.equal(awakened.hp, 100);
+  assert.equal(awakened.statuses.aloft, 0);
+  assert.equal(awakened.approachedAloft, 0);
+  assert.equal(awakened.yulaelAwakened, true);
+  assert.equal(heal(awakened, 99).yulaelAwakened, true);
+  assert.equal(takeDamage(unit, 102).yulaelAwakened, undefined, 'a lethal hit does not queue an awakening');
+  assert.equal(takeDamage({ ...unit, statuses: { ...unit.statuses, invincible: 1 } }, 5).yulaelAwakened, undefined);
 });

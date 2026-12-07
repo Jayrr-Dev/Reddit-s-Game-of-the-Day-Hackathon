@@ -56,3 +56,36 @@
   }
   .angel-parry-glints { display: none; }
 }
+
+/* Drawn cels: fall, hold the kneel for one second, rise, then stand. */
+.yulael-last-stand-pose {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  translate: -50% 0;
+  height: 100%;
+  aspect-ratio: 1;
+  background-repeat: no-repeat;
+  background-size: 200% 200%;
+  animation: yulael-last-stand-cels 1.7s steps(1, end) both;
+  pointer-events: none;
+}
+@keyframes yulael-last-stand-cels {
+  0% { background-position: 0 0; }
+  12% { background-position: 100% 0; }
+  71% { background-position: 0 100%; }
+  86%, 100% { background-position: 100% 100%; }
+}
+.yulael-last-stand-flare {
+  position: absolute;
+  inset: 14% 14% 0;
+  background: radial-gradient(ellipse at 50% 61%, #fff1b58a, #ffe58f22 44%, transparent 71%);
+  opacity: 0;
+  pointer-events: none;
+  animation: yulael-last-stand-flare 510ms 1.19s ease-out both;
+}
+@keyframes yulael-last-stand-flare {
+  0% { opacity: 0; scale: .75; }
+  33% { opacity: 1; }
+  100% { opacity: 0; scale: 1.22; }
+}

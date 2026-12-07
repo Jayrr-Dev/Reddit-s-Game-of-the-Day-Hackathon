@@ -16,3 +16,13 @@ void test('every region meets the 5/4/3/2/1 difficulty quota, easiest first', ()
     assert.deepEqual(labels, [...labels].sort((a, b) => order.indexOf(a) - order.indexOf(b)), group.label);
   }
 });
+
+void test('Boss Support and Walls and Gates are their own labelled sections, Mikhael never helped', () => {
+  const groups = groupTrainingScenariosByRegion(SANDBOX_SCENARIOS);
+  for (const id of ['bossSupport', 'terrain']) {
+    const section = groups.find(group => group.id === id);
+    assert.ok(section && section.scenarios.length > 0, id);
+    for (const scenario of section.scenarios) assert.ok(scenarioDifficultyOf(scenario, scenario.region), scenario.id);
+  }
+  assert.ok(!SANDBOX_SCENARIOS.some(scenario => scenario.heroIds.length > 1 && scenario.heroIds.includes('archangelMikhael')));
+});

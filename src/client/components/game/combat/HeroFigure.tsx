@@ -20,7 +20,7 @@ import { MammothRiderFigure } from './MammothRiderFigure';
 // opacity only.
 // ===================================================================
 
-import { useId, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { getHero, heroVisualTemplateOf, heroWeaponOf, type HeroId, type LegacyHeroId } from '../../../../shared/game/heroes';
 import type { HeroSize } from '../../../../shared/game/types';
 import {
@@ -71,6 +71,8 @@ import { DwarfCannonMuzzle } from './DwarfCannonMuzzle';
 import { PaintedRegionalPose } from './PaintedRegionalPose';
 import { glacierClipOf } from './glacierClips';
 import { HeroOfTheNorthPose } from './HeroOfTheNorthPose';
+import { prefersReducedMotion } from '../../../lib/motion';
+import yulaelLastStandAtlas from '../../../assets/heroes/regions/angelknight-yulael-last-stand.webp';
 import yulaelFlightAtlas from '../../../assets/heroes/regions/angelknight-yulael-flight.webp';
 import wyvernFlightAtlas from '../../../assets/heroes/regions/wyvern-flight-atlas.webp';
 
@@ -83,6 +85,7 @@ export type HeroFigureProps = {
   phase?: 2 | undefined;
   aloft?: boolean;
   angelParryActive?: boolean;
+  yulaelAwakened?: boolean;
   /** The attack playing right now, if any. */
   action?: HeroAction | null;
   /** Training stills can draw a lightweight silhouette during asset load. */
@@ -1636,23 +1639,47 @@ const LegacyFigure = (props: HeroFigureProps & { heroId: LegacyHeroId }) => {
   );
 };
 
+const YULAEL_POWER_UP_MS = 1700;
+const YulaelRegionalSprite = ({ src, props, onError }: { src: string; props: HeroFigureProps; onError: () => void }) => {
+  const awakened = !!props.yulaelAwakened;
+  const previous = useRef(awakened);
+  const [playing, setPlaying] = useState(false);
+  useEffect(() => {
+    if (previous.current === awakened) return;
+    previous.current = awakened;
+    if (!awakened || prefersReducedMotion()) return;
+    // Playback follows the one-time combat flag and never replays after reopening the fight.
+    const start = window.requestAnimationFrame(() => setPlaying(true));
+    const finish = window.setTimeout(() => setPlaying(false), YULAEL_POWER_UP_MS);
+    return () => { window.cancelAnimationFrame(start); window.clearTimeout(finish); };
+  }, [awakened]);
+  const shimmering = !playing && (awakened || !!props.angelParryActive);
+  return (
+    <div className="regional-figure" data-regional-sprite={props.heroId} data-angel-parry={shimmering || undefined}
+      data-yulael-awakened={awakened || undefined}>
+      <img src={yulaelLastStandAtlas} hidden aria-hidden="true" alt="" />
+      {playing ? <>
+        <div className="yulael-last-stand-pose" style={{ backgroundImage: `url("${yulaelLastStandAtlas}")` }} aria-hidden="true" />
+        <span className="yulael-last-stand-flare" aria-hidden="true" />
+      </> : <>
+        <YulaelAttackPlayback action={props.action}>
+          <div data-yulael-flight="" hidden={!props.aloft} aria-hidden="true" style={{ backgroundImage: `url("${yulaelFlightAtlas}")` }} />
+          <img hidden={props.aloft} aria-hidden="true" alt="" className="pointer-events-none size-full select-none object-contain object-bottom"
+            draggable={false} src={src} onError={onError} />
+          {shimmering && !props.aloft && <img alt="" aria-hidden="true" draggable={false} src={src}
+            className="angel-parry-armor pointer-events-none absolute inset-0 size-full select-none object-contain object-bottom" />}
+        </YulaelAttackPlayback>
+        {shimmering && <span className="angel-parry-glints" aria-hidden="true"><i /><i /><i /><i /><i /></span>}
+        {props.action && <RegionalAttack key={props.action.moveName} action={props.action} weapon={heroWeaponOf(props.heroId)} />}
+      </>}
+    </div>
+  );
+};
+
 const RegionalSprite = ({ src, props }: { src: string; props: HeroFigureProps }) => {
   const [failed, setFailed] = useState(false);
   if (failed) return <LegacyFigure {...props} heroId={heroVisualTemplateOf(props.heroId)} />;
-  if (props.heroId === 'angelknightYulael') return (
-    <div className="regional-figure" data-regional-sprite={props.heroId} data-angel-parry={props.angelParryActive || undefined}>
-      {/* Keep the atlas resident so the first Ascent never flashes the fallback. */}
-      <YulaelAttackPlayback action={props.action}>
-        <div data-yulael-flight="" hidden={!props.aloft} aria-hidden="true" style={{ backgroundImage: 'url("' + yulaelFlightAtlas + '")' }} />
-        <img hidden={props.aloft} aria-hidden="true" alt="" className="pointer-events-none size-full select-none object-contain object-bottom"
-          draggable={false} src={src} onError={() => setFailed(true)} />
-        {props.angelParryActive && !props.aloft && <img alt="" aria-hidden="true" draggable={false} src={src}
-          className="angel-parry-armor pointer-events-none absolute inset-0 size-full select-none object-contain object-bottom" />}
-      </YulaelAttackPlayback>
-      {props.angelParryActive && <span className="angel-parry-glints" aria-hidden="true"><i /><i /><i /><i /><i /></span>}
-      {props.action && <RegionalAttack key={props.action.moveName} action={props.action} weapon={heroWeaponOf(props.heroId)} />}
-    </div>
-  );
+  if (props.heroId === 'angelknightYulael') return <YulaelRegionalSprite src={src} props={props} onError={() => setFailed(true)} />;
   const rosterClip = rosterPosesOf(props.heroId);
   if (rosterClip) return (
     <div className="regional-figure" data-regional-sprite={props.heroId}>

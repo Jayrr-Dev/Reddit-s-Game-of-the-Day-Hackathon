@@ -4,6 +4,7 @@
 // heroes are Combatants, so one set of rules covers both sides.
 // ===================================================================
 
+import { YULAEL_BOSS_ID, yulaelLastStandBonus } from './angelknightYulael.ts';
 import { DOUBLE_DAMAGE_FACTOR } from '../constants/doubleDamageMomentum.ts';
 import { scaleStoryCurioAmount, storyCurioModifierPercent } from './storyCurioTimedModifiers.ts';
 import {
@@ -524,7 +525,14 @@ function settleHpDamage<T extends Combatant>(before: T, after: T, payment = fals
   after = spendTemporaryGuard(after, before.guard - after.guard);
   const brokeInertia = !payment && 'inertiaReady' in before && before.inertiaReady &&
     before.guard > 0 && after.guard === 0 && after.hp > 0;
-  const resolved = interveneAtHealthGate(before, brokeInertia ? { ...after, stunTurns: 1 } : after);
+  let resolved = interveneAtHealthGate(before, brokeInertia ? { ...after, stunTurns: 1 } : after);
+  // The one-third HP transition is stored on the unit so replay, healing, and UI remounts cannot replay it.
+  if (!payment && resolved.hp > 0 && resolved.hp < before.hp &&
+      'heroId' in before && before.heroId === YULAEL_BOSS_ID &&
+      'yulaelLastStand' in before && before.yulaelLastStand && !('yulaelAwakened' in before && before.yulaelAwakened) &&
+      yulaelLastStandBonus(resolved.hp, resolved.maxHp) === 2) {
+    resolved = { ...resolved, yulaelAwakened: true, approachedAloft: 0, statuses: { ...resolved.statuses, aloft: 0 } };
+  }
   if (payment || before.sunclayGuardSpent || after.hp >= before.hp || resolved.hp <= 0) return resolved;
   const guard = equipmentValue(resolved.equipment, 'sunclayFirstDamageGuard');
   return guard ? addFixedGuard({ ...resolved, sunclayGuardSpent: true }, guard) : resolved;

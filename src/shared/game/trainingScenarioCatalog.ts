@@ -27,15 +27,19 @@ export function groupTrainingScenariosByRegion(scenarios: readonly SandboxScenar
     id: 'region-' + index, label, scenarios: [] as SandboxScenario[],
   }));
   const playtest = { id: 'playtest', label: 'Playtest', scenarios: [] as SandboxScenario[] };
+  const bossSupport = { id: 'bossSupport', label: 'Boss Support', scenarios: [] as SandboxScenario[] };
+  const terrain = { id: 'terrain', label: 'Walls and Gates', scenarios: [] as SandboxScenario[] };
   const other = { id: 'practice', label: 'General Practice', scenarios: [] as SandboxScenario[] };
   for (const scenario of scenarios) {
     if (scenario.adminOnly) { playtest.scenarios.push(scenario); continue; }
+    if (scenario.section) { (scenario.section === 'bossSupport' ? bossSupport : terrain).scenarios.push(scenario); continue; }
     const region = trainingScenarioRegion(scenario);
     const group = region === undefined ? other : groups[region] ?? other;
     group.scenarios.push(scenario);
   }
   for (const [region, group] of groups.entries()) group.scenarios = sortByDifficulty(group.scenarios, region);
-  return [playtest, ...groups, other].filter(group => group.scenarios.length > 0);
+  for (const section of [bossSupport, terrain]) section.scenarios = sortSectionByDifficulty(section.scenarios);
+  return [playtest, ...groups, bossSupport, terrain, other].filter(group => group.scenarios.length > 0);
 }
 
 /** Easiest lineup first; bosses keep their order at the end of the region. */
@@ -44,4 +48,10 @@ function sortByDifficulty(scenarios: readonly SandboxScenario[], region: number)
     .map(scenario => ({ scenario, power: lineupPowerOf(scenario, region) }))
     .sort((a, b) => a.power - b.power).map(entry => entry.scenario);
   return [...lineups, ...scenarios.filter(isBossScenario)];
+}
+
+/** Section lists run in campaign order, then easiest first within a region. */
+function sortSectionByDifficulty(scenarios: readonly SandboxScenario[]): SandboxScenario[] {
+  const ranked = scenarios.map(scenario => ({ scenario, region: scenario.region ?? 0, power: lineupPowerOf(scenario, scenario.region ?? 0) }));
+  return ranked.sort((a, b) => a.region - b.region || a.power - b.power).map(entry => entry.scenario);
 }
