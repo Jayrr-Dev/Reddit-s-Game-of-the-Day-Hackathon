@@ -92,16 +92,19 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
     try { return !window.sessionStorage.getItem(resultsKey); } catch { return true; }
   });
   const [confirmReset, setConfirmReset] = useState(false);
+  // The Hex Box is used from the Backpack, so its provider wraps the whole run screen.
+  const withHexBox = (content: ReactNode) => profile?.id && canOpenHexBox(run)
+    ? <HexBoxControl runId={profile.id} actions={actions} deck={run.deck}
+      blocked={run.deck.flatMap((_, index) => !canOpenHexBox(run, index) ? [index] : [])} found={run.foundHexBox === true} onSeal={act}>{content}</HexBoxControl>
+    : content;
   const withMapScope = (content: ReactNode) => <MapExpansionScope.Provider value={mapScope}>
-    {content}
+    {withHexBox(content)}
     {data.isAdmin && <Button variant="menu" className="admin-run-reset" disabled={isStarting}
       onClick={() => setConfirmReset(true)}>Reset run</Button>}
     {data.isAdmin && confirmReset && <ConfirmDialog title="Reset this run?" confirmLabel="Reset run" cancelLabel="Keep playing"
       onCancel={() => setConfirmReset(false)} onConfirm={() => { setConfirmReset(false); void handleStart(undefined, undefined, true); }}>
       <p>The current run will be replaced. Your profile and earned rewards will be kept.</p>
     </ConfirmDialog>}
-    {profile?.id && canOpenHexBox(run) && <HexBoxControl runId={profile.id} actions={actions} deck={run.deck}
-      blocked={run.deck.flatMap((_, index) => !canOpenHexBox(run, index) ? [index] : [])} found={run.foundHexBox === true} onSeal={act} />}
   </MapExpansionScope.Provider>;
   const onMainMenu = () => setIsPlaying(false);
   const [choosing, setChoosing] = useState(false);

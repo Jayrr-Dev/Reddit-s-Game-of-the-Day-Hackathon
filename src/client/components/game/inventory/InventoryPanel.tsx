@@ -4,12 +4,13 @@
 // trash slot. Wearing jewelry stays on the Equipment tab.
 // Drag to move a stack, or tap it to see its details.
 // ===================================================================
-import { useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
+import { useContext, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { stackKey, type InventoryOwner, type InventorySlot } from '../../../../shared/game/inventory';
 import type { BagArea } from '../../../../shared/game/bagLayout';
 import { Button } from '../../ui/Button';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
-import { PANDORA_BOX_ITEM } from '../../../../shared/game/items';
+import { HEX_BOX, PANDORA_BOX_ITEM } from '../../../../shared/game/items';
+import { HexBoxOpener } from '../hexBoxOpener';
 import { ItemInfoPopover } from '../../ui/ItemInfoPopover';
 import { SlotShell, TrashSlot } from './BagSlots';
 import { BeltRulesInfo } from './BeltRulesInfo';
@@ -69,10 +70,14 @@ const BagGrid = ({ area, actions, dnd, className, onInfo, children }: {
 const InventoryDetails = ({ stack, anchor, onClose, onOpenBox }: { stack: InventorySlot; anchor: HTMLElement; onClose: () => void; onOpenBox?: (() => void) | undefined }) => {
   const look = slotLook(stack);
   const canOpen = stack.kind === 'item' && stack.id === PANDORA_BOX_ITEM && stack.quantity > 0 && onOpenBox;
+  // The Hex Box is only usable inside a Story run, where HexBoxControl provides the opener.
+  const openHexBox = useContext(HexBoxOpener);
+  const canUseHexBox = stack.kind === 'item' && stack.id === HEX_BOX && stack.quantity > 0 && openHexBox;
   return <ItemInfoPopover title={'About ' + stack.name} anchor={anchor} onDismiss={onClose}>
     {stack.kind === 'jewelry' ? look.details : <div className="item-info-popover-copy">
       <strong>{stack.name}</strong><p>{look.subtitle}</p>{look.details}
       {canOpen && <Button variant="menuPrimary" className="mt-2 w-full" onClick={() => { onClose(); onOpenBox(); }}>Open Box</Button>}
+      {canUseHexBox && <Button variant="menuPrimary" className="mt-2 w-full" onClick={() => { onClose(); openHexBox(); }}>Use Hex Box</Button>}
     </div>}
   </ItemInfoPopover>;
 };

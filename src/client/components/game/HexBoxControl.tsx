@@ -1,18 +1,24 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { getCard, type CardId } from '../../../shared/game/cards';
 import { albumCopyLimit, type CarryCard } from '../../../shared/game/carryCards';
 import { HEX_BOX, itemQuantity } from '../../../shared/game/items';
 import type { RunAction, SealHexBoxAction } from '../../../shared/game/run';
 import { apiClient } from '../../lib/apiClient';
 import { Button } from '../ui/Button';
-import { Glyph } from '../ui/Glyph';
 import { ModalDialog } from '../ui/ModalDialog';
 import { CardView } from './CardView';
+import { HexBoxOpener } from './hexBoxOpener';
 import './hexBox.css';
 
-export function HexBoxControl({ runId, actions, deck, blocked, found, onSeal }: {
+// --- HEX BOX PROVIDER ---
+/**
+ * Owns the Hex Box seal dialog for a Story run. There is no on-screen button:
+ * the player opens it from the Hex Box item in their Backpack, which reads
+ * HexBoxOpener (Sam, 2026-12-07: the floating button sat under the admin reset).
+ */
+export function HexBoxControl({ runId, actions, deck, blocked, found, onSeal, children }: {
   runId: string; actions: RunAction[]; deck: CardId[]; blocked: readonly number[]; found: boolean;
-  onSeal: (action: SealHexBoxAction) => void;
+  onSeal: (action: SealHexBoxAction) => void; children: ReactNode;
 }) {
   const [count, setCount] = useState(0);
   const [album, setAlbum] = useState<CarryCard[]>([]);
@@ -49,12 +55,8 @@ export function HexBoxControl({ runId, actions, deck, blocked, found, onSeal }: 
     }
   };
 
-  if (!count && !open) return null;
-  return <>
-    <button type="button" className="hex-box-control" onClick={() => setOpen(true)} aria-label={'Hex Box, ' + count + ' available'}>
-      <Glyph name="hexBox" className="size-8" />
-      <span>Hex Box <strong>{count}</strong></span>
-    </button>
+  return <HexBoxOpener.Provider value={count ? () => setOpen(true) : undefined}>
+    {children}
     {open && <ModalDialog title="Hex Box" header={<p>Seal one card. It leaves your deck now and reaches your Hell Coffin when this run ends.</p>}
       onDismiss={close} isWide actions={<>
         <Button variant="menu" onClick={close} disabled={saving}>Cancel</Button>
@@ -71,5 +73,5 @@ export function HexBoxControl({ runId, actions, deck, blocked, found, onSeal }: 
       </div>
       {error && <p role="alert">{error}</p>}
     </ModalDialog>}
-  </>;
+  </HexBoxOpener.Provider>;
 }
