@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { type CarryCard } from '../../../../shared/game/carryCards';
 import { getCard } from '../../../../shared/game/cards';
+import { CAPACITY_QUEST_HOSTS } from '../../../../shared/game/capacityQuests';
 import { ModalDialog } from '../../ui/ModalDialog';
 import { Button } from '../../ui/Button';
 import { IconButton } from '../../ui/IconButton';
@@ -14,7 +15,7 @@ const PAGE_ARROW_CLASS = 'size-8 disabled:cursor-default disabled:opacity-35';
 const ALBUM_RULES = [
   { term: '2 copies', text: 'of each card max (1 if Unique).' },
   { term: 'Bring a Card', text: 'packs Album cards into Story Mode.' },
-  { term: 'Bag size', text: 'sets how many you can pack.' },
+  { term: 'Bag size', text: 'sets how many you can pack. Upgrade it through ' + CAPACITY_QUEST_HOSTS.carry.name + '’s questline.' },
   { term: 'Utility', text: 'cards you pack are used up when played.' },
   { term: 'Destroyed', text: 'for good removes that copy from your Album.' },
   { term: 'Discard', text: 'or removed for one fight? Your Album keeps it.' },
