@@ -2,7 +2,7 @@ import { APPROVED_ROSTER_MOVES, isApprovedRosterId } from './approvedRoster.ts';
 import { regionBalanceOf } from './regionBalance.ts';
 import type { HeroId } from './heroes.ts';
 import type { HeroMove } from './types.ts';
-import { applyLaterMoves, laterProfile, type LaterRegion } from './laterRegionBalance.ts';
+import { applyLaterMoves, laterProfile, LATEST_REGION_BALANCE_VERSION, type EnemyBalance, type LaterRegion } from './laterRegionBalance.ts';
 import { GLACIER_MARCH_BALANCE_VERSION, GLACIER_MARCH_BOSS_MIGHT, GLACIER_MARCH_REGION, glacierMarchBaseHp, glacierMarchMoves } from './glacierMarchBalance.ts';
 import { VEILED_WILDS_BALANCE_VERSION, VEILED_WILDS_BOSS_MIGHT, VEILED_WILDS_HP, VEILED_WILDS_REGION, veiledWildsMoves } from './veiledWildsBalance.ts';
 
@@ -24,29 +24,36 @@ export function tunedBossMight(region: TunedRegion | undefined, id: HeroId): num
 
 // --- APPROVED OFFICER CURVE (Conquest v144) ---
 /**
- * Extra multiplier on the region scale so each of these four lands on the
- * locked Officer power for its act (docs/BALANCING.md: Act 6 1,750, Act 7
- * 3,636, Act 8 7,555, Act 9 15,698), between the region's grunts and Elites.
- * The region scale alone left them at about grunt power or below. Applied to
- * both HP and attack, so power grows by roughly the square of the boost.
+ * Home-region stats for the four late approved Officers, in the same
+ * hp / damage / maxDamage shape as every regional unit in laterRegionBalance.ts.
+ * Fitted so each scores the locked Officer power for its act in docs/BALANCING.md
+ * (Act 6 1,750, Act 7 3,636, Act 8 7,555, Act 9 15,698): above the region's
+ * grunts, below its Elites. Re-fit with `npm run power -- --unit=<id>` if a kit changes.
  */
-export const APPROVED_OFFICER_CURVE_BOOST: Readonly<Partial<Record<HeroId, number>>> = {
-  orreryKeeperAldric: 1.48,
-  sunCaptainAzhar: 2.4,
-  eclipseMarshalDaerys: 2.5,
-  judgmentEngine: 4.64,
+export const OFFICER_CURVE_UNITS: Readonly<Partial<Record<HeroId, EnemyBalance>>> = {
+  orreryKeeperAldric: { hp: 495, damage: 7.73, maxDamage: 139 },
+  sunCaptainAzhar: { hp: 1154, damage: 15.4, maxDamage: 154 },
+  eclipseMarshalDaerys: { hp: 1414, damage: 17.78, maxDamage: 160 },
+  judgmentEngine: { hp: 1036, damage: 34.5, maxDamage: 483 },
 };
 
+/** True when this unit fights in the region its approved kit was authored for. */
+const isApprovedHome = (region: TunedRegion | undefined, id: HeroId): region is TunedRegion =>
+  region !== undefined && isApprovedRosterId(id) && APPROVED_ROSTER_MOVES[id].act === region + 1;
+
+/** The fitted Officer stats, or undefined for older runs and every other unit. */
+const officerCurveOf = (region: TunedRegion | undefined, id: HeroId, officerCurve: boolean): EnemyBalance | undefined =>
+  officerCurve && isApprovedHome(region, id) ? OFFICER_CURVE_UNITS[id] : undefined;
+
 /** The approved units specify Act 1 kit numbers; tune them to their intended home region. */
-function approvedScale(region: TunedRegion | undefined, id: HeroId, officerCurve: boolean): number {
-  if (region === undefined || !isApprovedRosterId(id) || APPROVED_ROSTER_MOVES[id].act !== region + 1) return 1;
-  const boost = officerCurve ? APPROVED_OFFICER_CURVE_BOOST[id] ?? 1 : 1;
-  return regionBalanceOf(region).scale * boost;
-}
+const approvedScale = (region: TunedRegion | undefined, id: HeroId): number =>
+  isApprovedHome(region, id) ? regionBalanceOf(region).scale : 1;
 
 /** `officerCurve` is false only for units spawned by runs issued before Conquest v144. */
 export function tunedBaseHp(region: TunedRegion | undefined, id: HeroId, baseHp: number, officerCurve = true): number {
-  const scale = approvedScale(region, id, officerCurve);
+  const fitted = officerCurveOf(region, id, officerCurve);
+  if (fitted) return fitted.hp;
+  const scale = approvedScale(region, id);
   if (scale !== 1) return Math.round(baseHp * scale);
   if (region === GLACIER_MARCH_REGION) return glacierMarchBaseHp(id, baseHp);
   if (region === VEILED_WILDS_REGION) return VEILED_WILDS_HP[id] ?? baseHp;
@@ -54,9 +61,11 @@ export function tunedBaseHp(region: TunedRegion | undefined, id: HeroId, baseHp:
 }
 
 export function tunedMoves(region: TunedRegion | undefined, id: HeroId, moves: readonly HeroMove[], officerCurve = true): readonly HeroMove[] {
-  const scale = approvedScale(region, id, officerCurve);
+  const support = laterProfile(region)?.support ?? 1;
+  const fitted = officerCurveOf(region, id, officerCurve);
+  if (fitted) return applyLaterMoves({ version: LATEST_REGION_BALANCE_VERSION, support, units: { [id]: fitted }, bossMight: {} }, id, moves);
+  const scale = approvedScale(region, id);
   if (scale !== 1) {
-    const support = laterProfile(region)?.support ?? 1;
     return moves.map(move => ({ ...move, effects: move.effects.map(effect => {
       if (effect.kind === 'attack') return { ...effect, amount: Math.round(effect.amount * scale) };
       if (effect.kind === 'heal' || (effect.kind === 'guard' && effect.amount !== undefined))
