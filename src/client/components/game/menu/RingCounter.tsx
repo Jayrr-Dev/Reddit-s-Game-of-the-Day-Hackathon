@@ -285,7 +285,7 @@ export function RingCounter({ onSale, onReroll, onBuyingChange, onEntryQuest, on
                 <button type="button" className="ring-counter-disc" data-card={offer.slot === 'card' || undefined} aria-expanded={inspecting} aria-controls={inspecting ? detailsId : undefined} data-shop-inspect
                   aria-label={'Inspect ' + offer.name} onClick={() => { setNote(''); setSelected(previous => previous === offer.id ? undefined : offer.id); }}>
                   {free && <span className="pandora-free-ribbon" aria-hidden="true">Free</span>}
-                  {offer.slot === 'box' ? <MysteryChest /> : offer.slot === 'card' ? <CardBack className="shop-card-back" /> : offer.slot === 'world' ? <WorldItemArt item={getItem(offer.id)} className="shop-item-art" /> : <ShopJewelryArt offer={offer} />}
+                  {offer.slot === 'box' ? <MysteryChest /> : offer.slot === 'card' ? <CardBack className="shop-card-back" /> : offer.slot === 'world' ? <WorldItemArt item={getItem(offer.id)} className="shop-item-art" /> : <ShopJewelryArt offer={offer} showPlaceholder />}
                 </button>
                 {inspecting && offer.slot === 'card' && <div className="shop-full-card fantasy-float" id={detailsId} data-shop-inspect>
                   <FantasyOrnament />

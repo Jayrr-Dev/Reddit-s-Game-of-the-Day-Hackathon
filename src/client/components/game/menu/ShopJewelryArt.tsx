@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { RingOffer } from '../../../../shared/game/ringShop';
 import { equipmentItem } from '../../../../shared/game/equipmentCatalog';
 import { EquipmentArt } from '../EquipmentArt';
@@ -19,9 +20,24 @@ const metal: Partial<Record<RingOffer['id'], readonly [string, string, string]>>
 };
 
 /** A faceted item illustration with a material palette unique to its listing. */
-export function ShopJewelryArt({ offer }: { offer: Pick<RingOffer, 'id' | 'slot'> }) {
+export function ShopJewelryArt({ offer, showPlaceholder = false }: { offer: Pick<RingOffer, 'id' | 'slot'>; showPlaceholder?: boolean }) {
   const item = equipmentItem(offer.id);
-  if (item) return <EquipmentArt item={item} className="shop-item-art" size={64} />;
+  if (!item) return <JewelrySilhouette offer={offer} />;
+  if (showPlaceholder) return <ShelfJewelryArt key={item.id} item={item} offer={offer} />;
+  return <EquipmentArt item={item} className="shop-item-art" size={64} />;
+}
+
+function ShelfJewelryArt({ item, offer }: { item: NonNullable<ReturnType<typeof equipmentItem>>; offer: Pick<RingOffer, 'id' | 'slot'> }) {
+  const [state, setState] = useState<'loading' | 'ready' | 'unavailable'>('loading');
+  return <span className="shop-item-art metatron-stock-art" data-item-image-state={state} aria-hidden="true">
+    {state !== 'ready' && <JewelrySilhouette offer={offer} />}
+    {state !== 'unavailable' && <img src={'/equipment/' + item.art} alt="" width={64} height={64}
+      data-ring-rarity={item.slot === 'ring' ? item.rarity.toLowerCase() : undefined} decoding="async"
+      onLoad={() => setState('ready')} onError={() => setState('unavailable')} />}
+  </span>;
+}
+
+function JewelrySilhouette({ offer }: { offer: Pick<RingOffer, 'id' | 'slot'> }) {
   const [light, shadow, stone] = metal[offer.id] ?? ['#bdd2d9', '#437080', '#7effdf'];
   const flat = offer.id === 'rook-signet' || offer.id === 'gatewarden-seal';
   const simple = offer.id === 'cinder-band' || offer.id === 'quarry-ring' || offer.id === 'ashwood-ring' || offer.id === 'bellfounder-band';
