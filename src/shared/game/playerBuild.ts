@@ -4,6 +4,7 @@ import { STORY_CURIO_PACT_CONQUEST_VERSION } from './conquestAreas.ts';
 import type { ShopRingId } from './ringShop.ts';
 import {
   isStarterName,
+  knownStarter,
   validStarter,
   starterNames,
   type StarterName,
@@ -45,9 +46,16 @@ export function isPlayerBuild(data: unknown): data is PlayerBuild {
     ('bag' in data && !isBagLayout(data.bag))
   )
     return false;
+  // Saved 11-card decks from before the 10-card cut still parse, so the rest of the profile survives.
   return Object.entries(data.decks).every(([key, list]) =>
-    starterNames.some((name) => name === key && validStarter(name, list))
+    starterNames.some((name) => name === key && knownStarter(name, list))
   );
+}
+/** Drops saved decks that no longer fit the current starter rules, so the class default is used. */
+export function currentDecksOnly(build: PlayerBuild): PlayerBuild {
+  const decks = Object.fromEntries(Object.entries(build.decks).filter(([key, list]) =>
+    starterNames.some((name) => name === key && validStarter(name, list))));
+  return Object.keys(decks).length === Object.keys(build.decks).length ? build : { ...build, decks };
 }
 
 // --- PROFILE CHARACTER ---

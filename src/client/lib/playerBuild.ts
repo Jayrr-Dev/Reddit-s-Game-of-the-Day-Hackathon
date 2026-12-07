@@ -1,4 +1,5 @@
 import {
+  currentDecksOnly,
   defaultBuild,
   isPlayerBuild,
   type PlayerBuild,
@@ -9,8 +10,8 @@ const key = (id?: string) => 'villain-run:build:' + (id ?? 'guest');
 export function localBuild(id?: string): PlayerBuild {
   try {
     const data: unknown = JSON.parse(localStorage.getItem(key(id)) ?? 'null');
-    if (isPlayerBuild(data)) return data;
-    if (data && typeof data === 'object' && 'build' in data && isPlayerBuild(data.build)) return data.build;
+    if (isPlayerBuild(data)) return currentDecksOnly(data);
+    if (data && typeof data === 'object' && 'build' in data && isPlayerBuild(data.build)) return currentDecksOnly(data.build);
   } catch { /* Ignore a missing or unreadable local save. */ }
   return defaultBuild();
 }

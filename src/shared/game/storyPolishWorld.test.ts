@@ -77,6 +77,7 @@ void test('all nine named Grand Angels are distinct bosses; Zeruel is playable w
 void test('unselected new Story starts with the improved Warrior deck; old saves keep the basic deck', () => {
   const run = (version: 52 | 53) => createRun('starter-polish', undefined, 0, 0, [], undefined, 1, undefined, false, version);
   assert.deepEqual(run(52).deck, starterDeck('Warrior', false));
-  assert.deepEqual(run(v).deck, starterDeck('Warrior'));
+  // v53 predates the 10-card cut, so it keeps the 11-card improved deck.
+  assert.deepEqual(run(v).deck, starterDeck('Warrior', true, false));
   assert.equal(run(v).character.twoPointVigor, true);
 });

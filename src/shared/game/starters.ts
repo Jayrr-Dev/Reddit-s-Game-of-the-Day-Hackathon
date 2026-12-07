@@ -26,6 +26,30 @@ const CLASS_SWAPS: Partial<Record<StarterName, readonly (readonly [CardId, CardI
   Archer: [['arrowShot', 'boltShot'], ['arrowShot', 'boltShot'], ['backhand', 'arrowRain']],
 };
 
+// --- TEN-CARD CUTS ---
+// Sam (2026-12-07): starter decks hold 10 cards. Each card listed here is taken
+// out of the 11-card upgraded deck once (Archer loses Arrow Rain and a Bolt Shot,
+// then gets a 4th Arrow Shot back so it still has 10).
+const TEN_CARD_CUTS: Record<StarterName, readonly CardId[]> = {
+  Warrior: ['backhand'],
+  Mage: ['arcaneBolt'],
+  Hexer: ['backhand'],
+  Archer: ['arrowRain', 'boltShot'],
+};
+// Cards added back after the cuts, so every class lands on exactly 10.
+const TEN_CARD_ADDS: Partial<Record<StarterName, readonly CardId[]>> = {
+  Archer: ['arrowShot'],
+};
+/** Card count of a starter deck: 10 for new runs, 11 for runs issued before the cut. */
+export const starterDeckSize = (tenCards: boolean): number => (tenCards ? 10 : STARTER_DECK.length);
+
+/** Removes one copy of each cut card, then appends the class's add-backs. */
+const cutToTen = (name: StarterName, cards: CardId[]): CardId[] => {
+  const kept = [...cards];
+  for (const out of TEN_CARD_CUTS[name]) kept.splice(kept.indexOf(out), 1);
+  return [...kept, ...(TEN_CARD_ADDS[name] ?? [])];
+};
+
 export const starterPool = (name: StarterName): CardId[] => [
   ...new Set<CardId>([
     ...(name === 'Warrior' ? STARTER_DECK : []),
@@ -39,14 +63,18 @@ export const starterPool = (name: StarterName): CardId[] => [
     'healingPotion',
   ]),
 ];
-export function starterDeck(name: StarterName, upgraded = true): CardId[] {
+/**
+ * The default starter deck. `upgraded` adds the class cards (Story polish runs);
+ * `tenCards` applies the 10-card cut (runs from TEN_CARD_STARTERS_CONQUEST_VERSION).
+ */
+export function starterDeck(name: StarterName, upgraded = true, tenCards = upgraded): CardId[] {
   if (upgraded) {
     const cards = starterDeck(name, false);
     // One signature duplicate and one basic Guard become class-defining tools.
     cards[cards.indexOf(signatures[name])] = classStarterCards[name][0];
     cards[cards.indexOf('darkCloak')] = classStarterCards[name][1];
     for (const [out, into] of CLASS_SWAPS[name] ?? []) cards[cards.indexOf(out)] = into;
-    return cards;
+    return tenCards ? cutToTen(name, cards) : cards;
   }
   if (name === 'Warrior') return [...STARTER_DECK];
   return [
@@ -64,10 +92,12 @@ export function starterDeck(name: StarterName, upgraded = true): CardId[] {
     'healingPotion',
   ];
 }
+/** Whether a chosen starter deck fits the class's pool, caps and size for these rules. */
 export function validStarter(
   name: StarterName,
   cards: unknown,
-  upgraded = true
+  upgraded = true,
+  tenCards = upgraded
 ): cards is CardId[] {
   // The signature has its own floor below, so it is never capped as a class card
   // (Archer keeps an Arrow Shot where other classes put their first class card).
@@ -77,11 +107,11 @@ export function validStarter(
   const allowed = new Set([...starterPool(name), ...classCards]);
   // Class cards may appear at most as often as the default deck has them;
   // the signature must stay at least as common as there (capped at 3).
-  const standard = starterDeck(name, upgraded);
+  const standard = starterDeck(name, upgraded, tenCards);
   const countIn = (deck: readonly unknown[], id: CardId) => deck.filter(card => card === id).length;
   return (
     Array.isArray(cards) &&
-    cards.length === STARTER_DECK.length &&
+    cards.length === starterDeckSize(tenCards) &&
     cards.every((id) => allowed.has(id)) &&
     classCards.every(id => countIn(cards, id) <= countIn(standard, id)) &&
     countIn(cards, signatures[name]) >= Math.min(3, countIn(standard, signatures[name])) &&
@@ -89,3 +119,7 @@ export function validStarter(
     keepsUniqueLimit(cards)
   );
 }
+
+/** Either the current 10-card shape or the 11-card shape older runs logged. */
+export const knownStarter = (name: StarterName, cards: unknown): cards is CardId[] =>
+  validStarter(name, cards) || validStarter(name, cards, true, false);

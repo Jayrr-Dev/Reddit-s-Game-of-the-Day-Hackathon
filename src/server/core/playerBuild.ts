@@ -1,5 +1,5 @@
 import { redis } from '@devvit/web/server';
-import { defaultBuild, isPlayerBuild, profileRun, type PlayerBuild } from '../../shared/game/playerBuild';
+import { currentDecksOnly, defaultBuild, isPlayerBuild, profileRun, type PlayerBuild } from '../../shared/game/playerBuild';
 import { allowsSkillEdits, respecBuildSkills } from '../../shared/game/skillRespec';
 import type { ShopRingId } from '../../shared/game/ringShop';
 import { getItems } from './playerItems';
@@ -8,7 +8,7 @@ import { redisKeys } from './redisKeys';
 export async function getBuild(id: string) {
   const raw = await redis.get(redisKeys.playerBuild(id));
   const data: unknown = raw ? JSON.parse(raw) : null;
-  return isPlayerBuild(data) ? data : defaultBuild();
+  return isPlayerBuild(data) ? currentDecksOnly(data) : defaultBuild();
 }
 
 type Progress = { wins: number; xpStartWins?: number | undefined; bonusXp?: number | undefined; shopRings: ShopRingId[] };

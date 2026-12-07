@@ -9,18 +9,18 @@ import { storyCurioFor } from './storyCurios.ts';
 import { STORY_POLISH_CONQUEST_VERSION as current } from './conquestAreas.ts';
 import { starterDeck, starterNames, signatures, validStarter } from './starters.ts';
 
-void test('new starting decks retain 11 cards and introduce two class Commons; historical decks stay valid', () => {
+void test('new starting decks hold 10 cards and introduce class Commons; historical decks stay valid', () => {
   for (const name of starterNames) {
     const current = starterDeck(name);
     const legacy = starterDeck(name, false);
-    assert.equal(current.length, 11);
-    // Two class Commons (Warrior's second Cleave makes three); the signature stays at least a pair.
-    assert.ok(current.filter(id => getCard(id).rarity === 'common').length >= 2);
+    assert.equal(current.length, 10);
+    // Two class Commons, except Archer, which lost Arrow Rain in the 10-card cut; the signature stays at least a pair.
+    assert.ok(current.filter(id => getCard(id).rarity === 'common').length >= (name === 'Archer' ? 1 : 2));
     assert.ok(current.filter(id => id === signatures[name]).length >= 2);
     assert.ok(validStarter(name, current));
     assert.equal(validStarter(name, current, false), false);
     assert.ok(validStarter(name, legacy, false));
-    assert.ok(validStarter(name, legacy));
+    assert.ok(validStarter(name, legacy, true, false));
   }
 });
 

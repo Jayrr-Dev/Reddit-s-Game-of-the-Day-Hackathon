@@ -38,7 +38,7 @@ import { HEX_BOX, RESPEC_ITEM, type ItemId } from './items.ts';
 import { runTomesLeft } from './runTomes.ts';
 import { curioBagCanFitNewStack, canGrantCurioWorldItem, type CurioWorldItemFind, type CurioWorldItemGrant } from './storyCurioWorldItems.ts';
 import { bonusShop, GUARANTEED_SHOP_ROOM, isSharedServiceRoom, mapSinMerchant, regionalService, roadsideSinMerchant, REGIONAL_INN_ROOM, REGIONAL_SMITH_ROOM } from './mapShops.ts';
-import { isStarterName, starterDeck, starterNames, starterPool, validStarter, type StarterName } from './starters.ts';
+import { isStarterName, knownStarter, starterDeck, starterNames, starterPool, validStarter, type StarterName } from './starters.ts';
 import { planSkillPath, buySkill, isSkillPick, type SkillPick } from './skills.ts';
 import { bossPassiveTrade, rollBossEquipment, type BossEquipmentId } from './bossEquipment.ts';
 import { AZRAELS_REMEMBRANCE } from './equipmentCatalog.ts';
@@ -71,7 +71,7 @@ import { imbueBorrowedCopies, rollBorrowedPowers, rollDailyPandora, type Borrowe
 import { addFixedGuard, combatantBonuses } from './combatant.ts';
 import { formUp } from './battlefield.ts';
 import { activateGolemIntercept, disarmTrap, fieldWithObjects } from './fieldObjects.ts';
-import { SIEGE_CLOSE_KNOCKBACK_CONQUEST_VERSION, LEGENDARY_TOLL_CONQUEST_VERSION, SIN_DECKSET_LEGENDARIES_CONQUEST_VERSION, RUN_LONG_TOLLS_CONQUEST_VERSION, REGION_MATCH_TOLL_CONQUEST_VERSION, ARCANE_CHARGE_CONQUEST_VERSION, EDGE_ARMS_CONQUEST_VERSION, SPECIFIC_ARMS_CONQUEST_VERSION, GREED_TOLL_CONQUEST_VERSION, BALANCED_TRAITS_CONQUEST_VERSION, ENDURANCE_HAND_CONQUEST_VERSION, ICE_SUMMON_HP_CONQUEST_VERSION, MAGIC_ICE_SUMMONS_CONQUEST_VERSION, FROST_SUMMONS_CONQUEST_VERSION, FROST_VULNERABILITY_CONQUEST_VERSION, ATTACK_BLEED_CONQUEST_VERSION, ENDURANCE_DRAW_CONQUEST_VERSION, SIX_CARD_DRAW_CONQUEST_VERSION, BOLT_RELOAD_CONQUEST_VERSION, RANGE_DAMAGE_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, ELEMENTAL_HIT_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, LOCAL_TACTICS_CONQUEST_VERSION, LOCAL_VILLAGE_CONQUEST_VERSION, OUTDOOR_ROUTE_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION, areaRoomEvent, buildAreaBattles, hasAreaApproaches, isAreaApproach, type AreaApproach, storyWaveMight, conquestStops, isLastRegion, REST_FRACTION, type AreaBattle, type AreaSite, type ConquestVersion, type RoomEvent } from './conquestAreas.ts';
+import { TEN_CARD_STARTERS_CONQUEST_VERSION, SIEGE_CLOSE_KNOCKBACK_CONQUEST_VERSION, LEGENDARY_TOLL_CONQUEST_VERSION, SIN_DECKSET_LEGENDARIES_CONQUEST_VERSION, RUN_LONG_TOLLS_CONQUEST_VERSION, REGION_MATCH_TOLL_CONQUEST_VERSION, ARCANE_CHARGE_CONQUEST_VERSION, EDGE_ARMS_CONQUEST_VERSION, SPECIFIC_ARMS_CONQUEST_VERSION, GREED_TOLL_CONQUEST_VERSION, BALANCED_TRAITS_CONQUEST_VERSION, ENDURANCE_HAND_CONQUEST_VERSION, ICE_SUMMON_HP_CONQUEST_VERSION, MAGIC_ICE_SUMMONS_CONQUEST_VERSION, FROST_SUMMONS_CONQUEST_VERSION, FROST_VULNERABILITY_CONQUEST_VERSION, ATTACK_BLEED_CONQUEST_VERSION, ENDURANCE_DRAW_CONQUEST_VERSION, SIX_CARD_DRAW_CONQUEST_VERSION, BOLT_RELOAD_CONQUEST_VERSION, RANGE_DAMAGE_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, ELEMENTAL_HIT_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, LOCAL_TACTICS_CONQUEST_VERSION, LOCAL_VILLAGE_CONQUEST_VERSION, OUTDOOR_ROUTE_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION, areaRoomEvent, buildAreaBattles, hasAreaApproaches, isAreaApproach, type AreaApproach, storyWaveMight, conquestStops, isLastRegion, REST_FRACTION, type AreaBattle, type AreaSite, type ConquestVersion, type RoomEvent } from './conquestAreas.ts';
 import { areaTerrain, areaVisitCount, areaVisitedRooms, isMileMarkerRoom } from './areaMap.ts';
 import { CENTER_OUTDOOR_CURIO, roadsideCurios } from './roadsideCurios.ts';
 import { mainCacheBehindService, oneWayOutdoorRoutes, outdoorSideRouteClosed, serviceSpurPassesCache } from './outdoorRoutes.ts';
@@ -465,7 +465,7 @@ export const createRun = (dailyKey: string, ringProgress?: RingProgress, attempt
   shopRings: readonly ShopRingId[] = [], pandoraEffect?: PandoraRunEffect, cardRules?: 1, carried?: CardId | readonly CardId[], legacyProgression = false, conquestVersion?: ConquestVersion, xpStartWins?: number, legacyVigor = false, bonusXp = 0, defeatedSins: readonly SinId[] = [], localMaps = false, spoilsFive = false, hellGiftKey?: string, startingTomes?: number, startingCapacity?: CapacityTiers, startingStashBoon?: true): RunState => {
   const character = initialCharacter(ringProgress, wins, shopRings, legacyProgression, xpStartWins, bonusXp);
   if ((conquestVersion ?? 0) < CLASS_SPOILS_CONQUEST_VERSION) character.equipment.legacyTravelersDraw = true;
-  const startingDeck = (conquestVersion ?? 0) >= STORY_POLISH_CONQUEST_VERSION ? starterDeck('Warrior') : STARTER_DECK;
+  const startingDeck = (conquestVersion ?? 0) >= STORY_POLISH_CONQUEST_VERSION ? starterDeck('Warrior', true, (conquestVersion ?? 0) >= TEN_CARD_STARTERS_CONQUEST_VERSION) : STARTER_DECK;
   const disabledCards = disabledCardExclusions(conquestVersion === undefined ? {} : { conquestVersion });
   const carriedCards = (typeof carried === 'string' ? [carried] : carried ?? []).filter(id => !disabledCards.includes(id));
   const maxHp = Math.round(PLAYER_MAX_HP * (100 + (worldCurseRules(pandoraEffect)?.maxHpPercent ?? 0)) / 100) + (pandoraEffect === 'lasting-vigor' ? PANDORA_MAX_HP_GAIN : pandoraEffect === 'brittle-blood' ? -PANDORA_MAX_HP_LOSS : 0);
@@ -3067,7 +3067,7 @@ const reduceRunAction = (state: RunState, action: RunAction): RunState => {
     case 'finishSealing':
       return state;
     case 'starterDeck':
-      return state.stop === 1 && phase.kind === 'route' && !state.sealedHexCard && !state.giftedRunCopies && validStarter(action.name, action.cards, (state.conquestVersion ?? 0) >= STORY_POLISH_CONQUEST_VERSION)
+      return state.stop === 1 && phase.kind === 'route' && !state.sealedHexCard && !state.giftedRunCopies && validStarter(action.name, action.cards, (state.conquestVersion ?? 0) >= STORY_POLISH_CONQUEST_VERSION, (state.conquestVersion ?? 0) >= TEN_CARD_STARTERS_CONQUEST_VERSION)
         ? { ...state, ...((action.favorStarter || (state.conquestVersion ?? 0) >= CLASS_SPOILS_CONQUEST_VERSION) && { rewardStarter: action.name }), deck: appendCarriedCards(action.cards, state.carriedCards ?? []), ...(state.carriedCards?.length && { albumUtilitySlots: albumUtilitySlotsFor(action.cards, state.carriedCards, (state.conquestVersion ?? 0) >= HELL_RETURN_CONQUEST_VERSION) }) } : state;
     case 'syncLevel': {
       // Level changes only between fights, the same as a normal level-up.
@@ -3358,7 +3358,7 @@ export const isRunAction = (value: unknown): value is RunAction => {
     case 'capacityQuest':
     case 'envyQuestVisit':
     case 'redTrailVisit': return 'accept' in value && typeof value.accept === 'boolean';
-    case 'starterDeck': return (!('favorStarter' in value) || value.favorStarter === true) && 'name' in value && isStarterName(value.name) && 'cards' in value && validStarter(value.name,value.cards);
+    case 'starterDeck': return (!('favorStarter' in value) || value.favorStarter === true) && 'name' in value && isStarterName(value.name) && 'cards' in value && knownStarter(value.name,value.cards);
     case 'setTraitNode':
       return 'trait' in value && isTrait(value.trait) && 'node' in value &&
         isTraitNode(value.node) && 'owned' in value && typeof value.owned === 'boolean';

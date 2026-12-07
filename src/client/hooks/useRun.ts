@@ -1,7 +1,7 @@
 import { acquisitionCueOf, type AcquisitionCue } from '../lib/acquisition';
 import { isLegendaryGain } from '../lib/acquisitionRarity';
 import { useAcquisitionCue } from './useAcquisitionCue';
-import { CLASS_SPOILS_CONQUEST_VERSION, LATEST_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION } from '../../shared/game/conquestAreas';
+import { CLASS_SPOILS_CONQUEST_VERSION, LATEST_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION, TEN_CARD_STARTERS_CONQUEST_VERSION } from '../../shared/game/conquestAreas';
 import { useCallback, useEffect, useReducer } from 'react';
 import { localBuild } from '../lib/playerBuild';
 import { starterDeck, validStarter } from '../../shared/game/starters';
@@ -88,8 +88,9 @@ export const useRun = (dailyKey: string, accountId?: string, localMaps = false) 
       const chosen = build ?? localBuild(accountId);
       const actions:RunAction[] = [...chosen.character];
       const upgraded = (next.run.conquestVersion ?? 0) >= STORY_POLISH_CONQUEST_VERSION;
+      const tenCards = (next.run.conquestVersion ?? 0) >= TEN_CARD_STARTERS_CONQUEST_VERSION;
       const saved = chosen.decks[chosen.selected];
-      const cards = saved && validStarter(chosen.selected, saved, upgraded) ? saved : starterDeck(chosen.selected, upgraded);
+      const cards = saved && validStarter(chosen.selected, saved, upgraded, tenCards) ? saved : starterDeck(chosen.selected, upgraded, tenCards);
       actions.unshift({type:'starterDeck',favorStarter:true,name:chosen.selected,cards});
       for(const action of actions) {
         const updated=runReducer(next.run,action);
