@@ -6,6 +6,9 @@ import { combatantBonuses } from '../../../../shared/game/combatant';
 import type { Combatant } from '../../../../shared/game/types';
 import { useGainPops } from '../../../hooks/useGainPops';
 import { Glyph } from '../../ui/Glyph';
+import { Tooltip } from '../../ui/Tooltip';
+import type { EnergyDetails } from '../../../../shared/game/energyDetails';
+import { EnergyDetailsBody } from './EnergyDetailsTip';
 
 // --- CONSTANTS ---
 /**
@@ -94,6 +97,7 @@ export const EnergyTray = ({
   infinite = false,
   reserve,
   player,
+  details,
 }: {
   inspectable?: boolean;
   energy: number;
@@ -104,6 +108,8 @@ export const EnergyTray = ({
   reserve: number;
   /** The villain in combat; energy limits come from the same stats combat uses. */
   player: Combatant;
+  /** Per-turn gain, cap and Reserve with their sources; shown on hover or tap. */
+  details?: EnergyDetails | undefined;
 }) => {
   const { equipment } = player;
   const { startingEnergy, retainEnergy, maxEnergy } = combatantBonuses(player);
@@ -114,7 +120,7 @@ export const EnergyTray = ({
   const popAnchor = usePopAnchor(trayRef, !infinite && (gains.length > 0 || spends.length > 0));
   const hasPhoneCount = pipCount + retainEnergy > PHONE_MAX_PIPS;
   const Tray = inspectable ? 'button' : 'div';
-  return (
+  const tray = (
     <Tray
       ref={trayRef as RefObject<HTMLButtonElement & HTMLDivElement>}
       role={inspectable ? undefined : 'img'}
@@ -138,7 +144,6 @@ export const EnergyTray = ({
       {Array.from({ length: retainEnergy }, (_, index) => (
         <span
           key={`reserve-${index}`}
-          title="Reserve: unspent energy carries over to your next turn"
           className={`${PIP_SHAPE} ${index < litReserve ? LIT_PIP : 'bg-transparent'}`}
         />
       ))}
@@ -158,5 +163,16 @@ export const EnergyTray = ({
       ))}
       </TrayPops>
     </Tray>
+  );
+  // DETAILS TIP: hover with a mouse, tap on touch (inline Reddit posts are tap-only).
+  if (!details || infinite) return tray;
+  return (
+    <span data-tooltip-size="medium" className="inline-flex">
+      <Tooltip opensOn="hover-or-tap" content={{
+        title: 'Energy',
+        description: `${details.energy} of ${details.max.total} Energy. Gain ${details.perTurn.total} per turn. Reserve ${details.reserve} of ${details.reserveSlots.total}.`,
+        body: <EnergyDetailsBody details={details} />,
+      }}>{tray}</Tooltip>
+    </span>
   );
 };

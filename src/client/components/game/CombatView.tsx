@@ -121,6 +121,7 @@ import { DEMON_ARROW_FALL_MS, demonArrowTarget, FUNERAL_LANDING, isBlackNoteCard
 import { CATACLYSM_CARD, isBurnMeteorShower, meteorDelayOf, meteorImpactBeats } from '../../lib/meteorShower';
 import { DraggedCard } from './combat/DraggedCard';
 import { EnergyTray } from './combat/EnergyTray';
+import { energyDetails } from '../../../shared/game/energyDetails';
 import { handCardCost, positionForCard, soleTargetFor } from '../../../shared/game/combat';
 import { ScrambleNotice } from './combat/ScrambleNotice';
 import { CardPlayHistory } from './combat/CardPlayHistory';
@@ -392,7 +393,7 @@ const PlayerBar = ({
           </div>
           <div className="table-health-center">
             <div className="table-hand-resources">
-          <EnergyTray manualPlays={combat.equipmentManualTurn === combat.turn ? combat.equipmentManualCount ?? 0 : 0} inspectable={energyInspectable} energy={combat.energy} energySpent={energySpent} bonusEnergyGained={combat.bonusEnergyGained ?? 0} infinite={!!combat.trainingInfiniteEnergy} reserve={combat.reserve} player={combat.player} />
+          <EnergyTray manualPlays={combat.equipmentManualTurn === combat.turn ? combat.equipmentManualCount ?? 0 : 0} inspectable={energyInspectable} energy={combat.energy} energySpent={energySpent} bonusEnergyGained={combat.bonusEnergyGained ?? 0} infinite={!!combat.trainingInfiniteEnergy} reserve={combat.reserve} player={combat.player} details={energyDetails(combat)} />
             </div>
             <PlayerHealthBar {...health} guard={combat.player.guard} incomingDamage={incomingDamage} burnDamage={burnDamage} lethal={lethal} hexDamage={hexDamage} hits={hits} frost={combat.player.statuses.frost}
             />
