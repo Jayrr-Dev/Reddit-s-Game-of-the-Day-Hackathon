@@ -411,7 +411,7 @@ export function legendaryGiftDrawPenalty(offer: LegacyGift | ThemedGift | undefi
  */
 export const LEGENDARY_GIFT_TOLLS = ['draw', 'maxEnergy', 'reserveEnergy', 'maxHp', 'damage', 'weakDamage', 'weakGuard', 'weakHealing'] as const;
 export type LegendaryGiftToll = (typeof LEGENDARY_GIFT_TOLLS)[number];
-/** Max HP lost (percent), damage taken at once, and the timed tolls' cut and length. */
+/** Max HP lost (percent), damage taken at once, and the weak tolls' cut and their length before v118 (run-long since). */
 export const LEGENDARY_TOLL_MAX_HP_PERCENT = 10;
 export const LEGENDARY_TOLL_DAMAGE = 25;
 export const LEGENDARY_TOLL_WEAK_PERCENT = 25;
@@ -423,9 +423,9 @@ export const LEGENDARY_TOLL_TEXT: Record<LegendaryGiftToll, string> = {
   reserveEnergy: '1 Energy Reserve capacity for this run.',
   maxHp: LEGENDARY_TOLL_MAX_HP_PERCENT + '% max HP for this run.',
   damage: 'Take ' + LEGENDARY_TOLL_DAMAGE + ' damage now.',
-  weakDamage: LEGENDARY_TOLL_WEAK_PERCENT + '% damage dealt for the next ' + LEGENDARY_TOLL_WEAK_FIGHTS + ' fights.',
-  weakGuard: LEGENDARY_TOLL_WEAK_PERCENT + '% Guard gained for the next ' + LEGENDARY_TOLL_WEAK_FIGHTS + ' fights.',
-  weakHealing: LEGENDARY_TOLL_WEAK_PERCENT + '% Healing received for the next ' + LEGENDARY_TOLL_WEAK_FIGHTS + ' fights.',
+  weakDamage: LEGENDARY_TOLL_WEAK_PERCENT + '% damage dealt for this run.',
+  weakGuard: LEGENDARY_TOLL_WEAK_PERCENT + '% Guard gained for this run.',
+  weakHealing: LEGENDARY_TOLL_WEAK_PERCENT + '% Healing received for this run.',
 };
 /** The timed tolls, as the run's timed fight modifiers. */
 export const LEGENDARY_TOLL_MODIFIER = { weakDamage: 'outgoingDamage', weakGuard: 'guardGained', weakHealing: 'healingReceived' } as const;

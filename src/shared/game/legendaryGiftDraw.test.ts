@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { LEGENDARY_GIFT_DRAW_CONQUEST_VERSION, LEGENDARY_TOLL_CONQUEST_VERSION, MOMENTUM_STACK_CONQUEST_VERSION, SIN_CARD_POOL_CONQUEST_VERSION } from './conquestAreas.ts';
+import { LEGENDARY_GIFT_DRAW_CONQUEST_VERSION, LEGENDARY_TOLL_CONQUEST_VERSION, RUN_LONG_TOLLS_CONQUEST_VERSION, MOMENTUM_STACK_CONQUEST_VERSION, SIN_CARD_POOL_CONQUEST_VERSION } from './conquestAreas.ts';
 import { getRunArtifact, hellGiftOffers, hellGiftSeed, legendaryGiftDrawPenalty, legendaryGiftTollOf, LEGENDARY_GIFT_TOLLS, SIN_LEGENDARY_GIFT_POOLS, type HellArtifactId, type LegendaryGiftToll } from './hellArtifacts.ts';
 import { drawCards, endTurn, startCombat } from './combat.ts';
 import { createRun, runReducer, type RunState } from './run.ts';
@@ -81,9 +81,9 @@ void test('a Legendary gift rolls a stable toll per run and offer, and older run
 });
 
 /** Takes the first offered Legendary card gift whose toll is the wanted one. */
-function takeLegendaryWithToll(toll: LegendaryGiftToll) {
+function takeLegendaryWithToll(toll: LegendaryGiftToll, version: import('./conquestAreas.ts').ConquestVersion = LEGENDARY_TOLL_CONQUEST_VERSION) {
   for (let n = 0; n < 600; n++) {
-    const run = c('legend-toll-' + n, LEGENDARY_TOLL_CONQUEST_VERSION);
+    const run = c('legend-toll-' + n, version);
     const gift = offersOf(run).find(offer => legendaryGiftDrawPenalty(offer) && legendaryGiftTollOf(offer.id, hellGiftSeed(run)) === toll);
     const other = offersOf(run).find(offer => offer.effect !== 'card');
     if (!gift || !other) continue;
@@ -122,5 +122,14 @@ void test('each v80 toll costs what its offer says, and only the Draw toll costs
     assert.ok(active && 'percent' in active, toll);
     assert.equal(active.percent, -25);
     assert.equal(weak.passed.storyCurioModifiers?.active.some(modifier => modifier.stat === stat) ?? false, false);
+  }
+});
+
+void test('from v118 the weak tolls last the whole run; v80 runs keep 6 fights', () => {
+  for (const [toll, stat] of [['weakDamage', 'outgoingDamage'], ['weakGuard', 'guardGained'], ['weakHealing', 'healingReceived']] as const) {
+    const runLong = takeLegendaryWithToll(toll, RUN_LONG_TOLLS_CONQUEST_VERSION).taken.storyCurioModifiers?.active.find(modifier => modifier.stat === stat);
+    assert.equal(runLong?.expiresAtCompletedFights, null, toll);
+    const timed = takeLegendaryWithToll(toll).taken.storyCurioModifiers?.active.find(modifier => modifier.stat === stat);
+    assert.equal(timed?.expiresAtCompletedFights, 6, toll);
   }
 });
