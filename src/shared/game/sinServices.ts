@@ -38,39 +38,39 @@ export const gearSalePrice = (rarity: RingRarity): number => Math.round(SLOT_PRI
 export const SIN_SERVICES: Readonly<Record<SinServiceId, SinService>> = {
   devour: {
     id: 'devour', merchant: 'gluttony', label: 'A Second Supper', price: 75, target: 'card', usesPerVisit: 1,
-    detail: 'He eats 1 card you choose.',
+    detail: 'He tucks a napkin under his chins. He eats 1 card you choose.',
   },
   cleanse: {
     id: 'cleanse', merchant: 'envy', label: 'Borrowed Crown', price: 150, target: 'none', usesPerVisit: 1,
-    detail: 'She consumes 1 random Curse.',
+    detail: 'She leans in, already hungry for it. She consumes 1 random Curse.',
   },
   curse: {
     id: 'curse', merchant: 'envy', label: 'A Curse to Covet', price: 100, target: 'none', usesPerVisit: 1,
-    detail: 'Gain 1 random Curse.',
+    detail: 'She lends what she could never keep. Gain 1 random Curse.',
   },
   imbue: {
     id: 'imbue', merchant: 'sloth', label: 'Idle Hands', price: 75, target: 'card', usesPerVisit: 1,
-    detail: 'Add 1 random Imbue to a card.',
+    detail: 'He hums a spell without opening his eyes. Add 1 random Imbue to a card.',
   },
   unimbue: {
     id: 'unimbue', merchant: 'sloth', label: 'Let It Rest', price: 50, target: 'card', usesPerVisit: 1,
-    detail: "Remove a card's newest Imbue.",
+    detail: "One slow claw, one loose thread. Remove a card's newest Imbue.",
   },
   sellGear: {
     id: 'sellGear', merchant: 'pride', label: 'Worthy of the Wall', price: 0, target: 'item', usesPerVisit: 3,
-    detail: 'He buys up to 3 pieces at half price.',
+    detail: 'Only the worthy hang on his wall. He buys up to 3 pieces at half price.',
   },
   healLight: {
     id: 'healLight', merchant: 'lust', label: 'A Silken Touch', price: 20, target: 'none', usesPerVisit: 1,
-    detail: 'Heal 10% of your max HP.',
+    detail: 'A fingertip traced along the cut. Heal 10% of your max HP.',
   },
   healMid: {
     id: 'healMid', merchant: 'lust', label: 'A Silken Stitch', price: 50, target: 'none', usesPerVisit: 1,
-    detail: 'Heal 25% of your max HP.',
+    detail: 'One red thread, drawn tight. Heal 25% of your max HP.',
   },
   heal: {
     id: 'heal', merchant: 'lust', label: 'A Silken Mend', price: 100, target: 'none', usesPerVisit: 1,
-    detail: 'Heal half your max HP.',
+    detail: 'Her silk closes what the road opened. Heal half your max HP.',
   },
 };
 
