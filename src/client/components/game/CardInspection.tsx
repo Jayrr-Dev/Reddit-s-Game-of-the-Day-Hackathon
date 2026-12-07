@@ -94,7 +94,6 @@ export const CardInspection = ({ id, onClose, closeLabel = 'Back to deck' }: {
               return <p key={i} className="card-inspection-effect stat-ink" data-stat={effectTone(line)}
                 data-card-condition={condition?.label}>
                 {damage && <DamageIcon kind={damage.kind} isBuff={damage.text.startsWith('Damage +')} />}
-                {condition && <Glyph name="ruleIf" className="card-rule-if" />}
                 {!isCardModifier(line) && !condition && <CardRuleIcon line={line} />}
                 {isCardModifier(line) ? <i>{line}</i> : condition ? <u>{line}</u> : damage?.text ?? (line.startsWith('& ') ? line.slice(2) : line)}
               </p>;

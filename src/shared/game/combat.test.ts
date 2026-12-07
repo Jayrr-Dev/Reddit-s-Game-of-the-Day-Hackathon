@@ -146,8 +146,9 @@ void test('Decimate spends one less energy per kill this turn, down to zero', ()
   assert.equal(GLOSSARY['Cost per Kill']?.category, 'condition');
   assert.equal(isCardModifier('This Turn'), true);
   assert.equal(GLOSSARY['This Turn']?.category, 'modifier');
-  for (const slain of [0, 1, 2, 3, 4]) {
-    const cost = Math.max(0, 3 - slain);
+  assert.equal(card.cost, 4);
+  for (const slain of [0, 1, 2, 3, 4, 5]) {
+    const cost = Math.max(0, 4 - slain);
     const state = { ...battle, slain: slain + 5, killsThisTurn: slain, energy: cost };
     if (cost > 0) assert.equal(canPlayCard({ ...state, energy: cost - 1 }, 0), false);
     assert.equal(canPlayCard(state, 0), true);

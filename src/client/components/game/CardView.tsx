@@ -332,7 +332,6 @@ const RulesLine = ({ text, printed, useInfo = null, summonInfo, card, stackedTur
   </span>;
   if (condition) {
     return <span className="card-rule-line" data-card-condition={condition.label}>
-      <Glyph name="ruleIf" className="card-rule-if" />
       <FittedRuleText text={text}>
         <Tooltip isInline content={{ title: condition.label, description: condition.description }}>{text}</Tooltip>
       </FittedRuleText>

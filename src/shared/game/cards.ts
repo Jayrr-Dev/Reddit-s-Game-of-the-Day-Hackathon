@@ -710,7 +710,7 @@ export const CARDS = {
     ...BLUNT,
     ...RAMPAGES,
   }),
-  decimate: card('Decimate', 'melee', 3, 'epic', [hit(50)], {
+  decimate: card('Decimate', 'melee', 4, 'epic', [hit(50)], {
     ...BLUNT,
     ...RAMPAGES,
     costReductionPerKill: 1,
