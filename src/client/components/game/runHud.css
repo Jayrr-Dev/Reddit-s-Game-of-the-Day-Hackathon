@@ -49,4 +49,5 @@
 button.admin-run-reset {
   position: fixed; bottom: max(.5rem, env(safe-area-inset-bottom)); right: max(.5rem, env(safe-area-inset-right)); z-index: 95;
   width: auto; min-height: 44px; padding-inline: .65rem;
-}
+}/* NO ROOM: drop the Home, World map and Region map shortcuts (useCrowdedFlag). */
+.run-hud[data-crowded] .run-hud-world { display: none; }

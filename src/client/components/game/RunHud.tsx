@@ -11,6 +11,7 @@ import { computeScore, runVitals, sinCurioGold, type RunState } from '../../../s
 import { endlessWaveNumber } from '../../../shared/game/endless';
 import { Glyph } from '../ui/Glyph';
 import { GoldAmount } from './GoldAmount';
+import { useCrowdedFlag } from '../../hooks/useCrowdedFlag';
 import portrait from '../../assets/table/portrait.webp';
 import './runHud.css';
 
@@ -22,13 +23,14 @@ export const RunHud = ({ run, vitals, onOpenCharacter, onOpenProfile, onReturnFr
 }) => {
   const stepInRegion = ((run.stop - 1) % STOPS_PER_REGION) + 1;
   const { hp, maxHp } = vitals ?? runVitals(run);
+  const locationName = locationDisplayName(location ?? (onReturnFromEndless ? 'Daily Run' : run.phase.kind === 'area-camp' ? run.area?.site.name ?? regionOfRun(run) : regionOfRun(run)));
+  // Home, World map and Region map are shortcuts; they hide when the bar runs out of room.
+  const hudRef = useCrowdedFlag<HTMLElement>('.run-hud-location, .run-hud-location-name', locationName);
   return (
-    <header inert={inert} className="run-hud flex w-full items-center justify-between gap-2 border-b border-edge px-3 py-1 text-xs">
+    <header ref={hudRef} inert={inert} className="run-hud flex w-full items-center justify-between gap-2 border-b border-edge px-3 py-1 text-xs">
       <div className="run-hud-location flex min-w-0 items-center gap-2">
         {onMapBack && <button type="button" className="run-hud-back" aria-label={mapBackLabel} title={mapBackLabel} onClick={onMapBack}><Glyph name="back" /></button>}
-        <span className="truncate font-display text-sm font-bold text-accent">
-          {locationDisplayName(location ?? (onReturnFromEndless ? 'Daily Run' : run.phase.kind === 'area-camp' ? run.area?.site.name ?? regionOfRun(run) : regionOfRun(run)))}
-        </span>
+        <span className="run-hud-location-name truncate font-display text-sm font-bold text-accent">{locationName}</span>
         {mapToolsRef && <span className="run-hud-map-tools" ref={mapToolsRef} />}
         <span className="run-hud-progress text-ink-muted">
           {!onReturnFromEndless && <span className="run-hud-stop" aria-label={`Stop ${stepInRegion} of ${STOPS_PER_REGION}`} title={`Stop ${stepInRegion} of ${STOPS_PER_REGION}`}>
