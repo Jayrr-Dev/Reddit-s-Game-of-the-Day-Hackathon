@@ -4,11 +4,11 @@
 // funnelling down toward the ground, threaded by a thin hot line. When it fires: a red
 // lens-flare frame, a white-gold column through the rings, a dome of fire that swells on
 // the ground and rises into a glowing sphere in smoke, then the screen whites out.
-import { useEffect, useLayoutEffect, useState, type CSSProperties, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { getCard } from '../../../../shared/game/cards';
 import { sealedTurnsOf, type PendingWaitPlay } from '../../../../shared/game/combat';
-import { FIELD_ATTR } from '../../../hooks/useCardDrag';
-import { CRIMSON_EXPLOSION_CARD, crimsonCirclesOf } from '../../../lib/crimsonExplosion';
+import { FIELD_ATTR, HERO_UID_ATTR, type Point } from '../../../hooks/useCardDrag';
+import { CRIMSON_EXPLOSION_CARD, crimsonCirclesOf, crimsonGroundPoint } from '../../../lib/crimsonExplosion';
 import { playSound } from '../../../lib/gameAudio';
 import { shakeElement } from '../../../lib/screenShake';
 import { CrimsonBurst } from './CrimsonBurst';
@@ -33,9 +33,8 @@ const TOP_RING_SHARE = .62;
 const TOP_RING_MAX_PX = 540;
 /** The white-gold column is this share of the field wide. */
 const BEAM_FIELD_SHARE = .2;
-/** The top ring hangs this far down the field; the impact point sits at GROUND_SHARE. */
+/** The first ring is high in the sky, but its whole funnel shares the impact axis. */
 const SKY_ANCHOR_SHARE = .045;
-const GROUND_SHARE = .62;
 /** After landing: the dome swells, rises into a sphere, then the screen whites out and clears. */
 const STRIKE_HOLD_MS = 3000;
 const STRIKE_FADE_MS = 700;
@@ -43,28 +42,34 @@ const MAX_SHAKE_SCALE = 2;
 
 type SkyBox = { x: number; top: number; width: number; groundY: number };
 
-// --- HOOKS ---
-/**
- * Track the field's box so the sky sits over its centre on any screen size. The field can
- * move without a window resize (the inline post's frame settling, the table scaling in), so
- * it is re-measured every frame while active and only re-rendered when the box changes.
- */
-function useFieldSky(viewRef: RefObject<HTMLElement | null>, isActive: boolean): SkyBox | undefined {
+function measureSky(view: HTMLElement | null, targets: readonly number[], impact?: Point) {
+  const field = view?.querySelector(`[${FIELD_ATTR}]`)?.getBoundingClientRect();
+  if (!field?.width || !field.height) return;
+  const feet = impact ? [] : targets.flatMap(uid => {
+    // Measure the lane slot, not the moving or airborne sprite inside it.
+    const slot = view?.querySelector(`[${HERO_UID_ATTR}="${uid}"].field-hero-slot`)?.getBoundingClientRect();
+    return slot?.width && slot.height ? [slot] : [];
+  });
+  const point = impact ? { x: field.left + impact.x * field.width, y: field.top + impact.y * field.height } : crimsonGroundPoint(field, feet);
+  const top = field.top + field.height * SKY_ANCHOR_SHARE;
+  const groundY = Math.max(top + 1, point.y);
+  return { box: { x: point.x, top, width: field.width, groundY }, impact: { x: (point.x - field.left) / field.width, y: (groundY - field.top) / field.height } };
+}
+
+/** Track embed and camera movement. After impact, keep the blast on the tile it hit. */
+function useFieldSky(viewRef: RefObject<HTMLElement | null>, isActive: boolean, targets: readonly number[], landed?: RefObject<Point | undefined>): SkyBox | undefined {
   const [box, setBox] = useState<SkyBox>();
   useLayoutEffect(() => {
     if (!isActive) return;
     let frame = 0;
     const measure = () => {
-      const field = viewRef.current?.querySelector(`[${FIELD_ATTR}]`)?.getBoundingClientRect();
-      if (field?.width) {
-        const next = { x: field.left + field.width / 2, top: field.top + field.height * SKY_ANCHOR_SHARE, width: field.width, groundY: field.top + field.height * GROUND_SHARE };
-        setBox(old => old && sameBox(old, next) ? old : next);
-      }
+      const next = measureSky(viewRef.current, targets, landed?.current)?.box;
+      if (next) setBox(old => old && sameBox(old, next) ? old : next);
       frame = window.requestAnimationFrame(measure);
     };
     measure();
     return () => window.cancelAnimationFrame(frame);
-  }, [viewRef, isActive]);
+  }, [viewRef, isActive, targets, landed]);
   return isActive ? box : undefined;
 }
 
@@ -74,7 +79,7 @@ const sameBox = (a: SkyBox, b: SkyBox) =>
 
 /** The CSS variables every layer positions itself from. */
 const skyVariables = (box: SkyBox): Record<string, string> => ({
-  '--sky-drop': Math.max(80, box.groundY - box.top) + 'px',
+  '--sky-drop': (box.groundY - box.top) + 'px',
   '--top-ring': Math.min(TOP_RING_MAX_PX, box.width * TOP_RING_SHARE) + 'px',
   '--field-width': box.width + 'px',
 });
@@ -156,11 +161,11 @@ function RingFunnel({ count }: { count: number }) {
 
 // --- CHARGING SKY ---
 /** While a Crimson Explosion is sealed, its rings hang over the field. */
-export function CrimsonExplosionSky({ pending, turn, viewRef, isHidden, releaseCircles = 0 }: {
-  pending: readonly PendingWaitPlay[] | undefined; turn: number; viewRef: RefObject<HTMLElement | null>; isHidden: boolean; releaseCircles?: number | undefined;
+export function CrimsonExplosionSky({ pending, turn, viewRef, targets, isHidden, releaseCircles = 0 }: {
+  pending: readonly PendingWaitPlay[] | undefined; turn: number; viewRef: RefObject<HTMLElement | null>; targets: readonly number[]; isHidden: boolean; releaseCircles?: number | undefined;
 }) {
   const spell = pending?.find(play => play.cardId === CRIMSON_EXPLOSION_CARD);
-  const box = useFieldSky(viewRef, !!spell && !isHidden);
+  const box = useFieldSky(viewRef, !!spell && !isHidden, targets);
   const count = spell ? crimsonCirclesOf(sealedTurnsOf(spell, turn), getCard(spell.cardId).waitTurns ?? 1) : 0;
   const finalRing = (isHidden ? releaseCircles : count) >= RING_LAYERS.length;
   return (
@@ -178,39 +183,38 @@ export function CrimsonExplosionSky({ pending, turn, viewRef, isHidden, releaseC
  * The release, on the engine's Burn frame (`flight`): a red lens flare, the white-gold
  * column, then the dome, the rising sphere and the whiteout. A full Channel also shakes.
  */
-export function CrimsonExplosionStrike({ circles, isMaxed, flight, reduced, viewRef, onDone, onLand }: {
-  circles: number; isMaxed: boolean; flight: number; reduced: boolean; viewRef: RefObject<HTMLElement | null>; onDone: () => void;
+export function CrimsonExplosionStrike({ circles, isMaxed, flight, reduced, viewRef, targets, onDone, onLand }: {
+  circles: number; isMaxed: boolean; flight: number; reduced: boolean; viewRef: RefObject<HTMLElement | null>; targets: readonly number[]; onDone: () => void;
   onLand: (point: { x: number; y: number }, size: number) => void;
 }) {
-  const box = useFieldSky(viewRef, true);
+  const landed = useRef<Point | undefined>(undefined);
+  const box = useFieldSky(viewRef, true, targets, landed);
   // TIMELINE: boom and shake on impact, then let the parent unmount the strike.
   useEffect(() => {
     // The column charges as the rings flare, then the blast booms on the Burn frame.
     playSound('mikhaelRaptureBeam', .8, .7);
     const land = window.setTimeout(() => {
       playSound('barrelExplosion', isMaxed ? .55 : .7, isMaxed ? 1 : .8);
-      const field = viewRef.current?.querySelector(`[${FIELD_ATTR}]`)?.getBoundingClientRect();
+      const hit = measureSky(viewRef.current, targets);
       const ground = viewRef.current?.querySelector<HTMLElement>('[data-heaven-seal-plane]');
       const plane = ground?.getBoundingClientRect();
-      if (field?.width && field.height && plane?.width && plane.height) {
-        const strikeX = field.left + field.width / 2;
-        const strikeY = field.top + Math.max(field.height * GROUND_SHARE, field.height * SKY_ANCHOR_SHARE + 80);
-        onLand({ x: (strikeX - plane.left) / plane.width, y: (strikeY - plane.top) / plane.height },
-          Math.min(460, field.width * (isMaxed ? .58 : .4)) * ((ground?.offsetWidth || plane.width) / plane.width));
+      if (hit) landed.current = hit.impact;
+      if (hit && plane?.width && plane.height) {
+        onLand({ x: (hit.box.x - plane.left) / plane.width, y: (hit.box.groundY - plane.top) / plane.height },
+          Math.min(460, hit.box.width * (isMaxed ? .58 : .4)) * ((ground?.offsetWidth || plane.width) / plane.width));
       }
 
       if (isMaxed && !reduced) shakeElement(document.body, MAX_SHAKE_SCALE);
     }, flight);
     const finish = window.setTimeout(onDone, flight + STRIKE_HOLD_MS + STRIKE_FADE_MS);
     return () => { window.clearTimeout(land); window.clearTimeout(finish); };
-  }, [flight, isMaxed, reduced, onDone, onLand, viewRef]);
+  }, [flight, isMaxed, reduced, onDone, onLand, viewRef, targets]);
   if (!box) return null;
   const timing = {
     '--strike-ms': flight + 'ms', '--hold-ms': STRIKE_HOLD_MS + 'ms', '--fade-ms': STRIKE_FADE_MS + 'ms',
   };
   const style = {
     left: box.x, top: box.top, ...skyVariables(box), ...timing,
-    '--beam-length': Math.max(80, box.groundY - box.top) + 'px',
     '--beam-rise': Math.max(64, box.top + 64) + 'px',
     '--beam-width': Math.max(70, box.width * BEAM_FIELD_SHARE) + 'px',
   } as CSSProperties;

@@ -11,11 +11,12 @@
 /* RINGS: round discs tilted into the ground plane, so each reads as a flat halo in the sky. */
 .crimson-ring {
   position: absolute;
-  left: 0;
-  top: calc(var(--sky-drop) * var(--ring-drop));
-  width: calc(var(--field-width) * var(--ring-scale));
-  aspect-ratio: 1;
-  translate: -50% -50%;
+  /* Center the layout box before tilt/scale, so compositing cannot shift the axis. */
+  --ring-size: calc(var(--field-width) * var(--ring-scale));
+  left: calc(var(--ring-size) / -2);
+  top: calc(var(--sky-drop) * var(--ring-drop) - var(--ring-size) / 2);
+  width: var(--ring-size);
+  height: var(--ring-size);
   transform: perspective(900px) rotateX(78deg);
   animation:
     crimson-ring-open 700ms cubic-bezier(.2, .9, .3, 1.2) both,
@@ -91,11 +92,10 @@
 /* The strike enters from offscreen; width blooms only once the thin ray lands. */
 .crimson-beam {
   position: absolute;
-  left: 0;
+  left: calc(var(--beam-width) / -2);
   top: calc(-1 * var(--beam-rise));
   width: var(--beam-width);
-  height: calc(var(--beam-length) + var(--beam-rise));
-  translate: -50% 0;
+  height: calc(var(--sky-drop) + var(--beam-rise));
   transform-origin: 50% 0;
   background: linear-gradient(to right, transparent, #ff6a1aaa 14%, #ffd27a 34%, #ffffff 50%, #ffd27a 66%, #ff6a1aaa 86%, transparent);
   filter: drop-shadow(0 0 14px #ffb04a) drop-shadow(0 0 36px #ff4a0088);
