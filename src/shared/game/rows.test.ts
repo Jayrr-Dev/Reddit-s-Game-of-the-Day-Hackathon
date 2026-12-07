@@ -1,5 +1,5 @@
 import { offeredMovements } from './movement.ts';
-import { heroAttackOf } from './combat.ts';
+import { createHeroUnit, heroAttackOf } from './combat.ts';
 // ===================================================================
 // THREE-ROW FIELD TESTS
 // The Front line, the Backline and the Horizon: moving between rows,
@@ -12,6 +12,7 @@ import assert from 'node:assert/strict';
 import {
   advanceHeroes,
   canPull,
+  formUp,
   canPush,
   forcedMoveBlockReason,
   cellsOf,
@@ -1189,4 +1190,14 @@ void test('aimed Bash and Charging Slash show their actual first hit after Armor
   const after = playCard({ ...state, heroes: [target], rng: 7 }, 0, target.uid);
   assert.equal(target.hp - after.heroes[0]!.hp, 3);
   assert.deepEqual(describeCard('manaDart', state.player, target), describeCard('manaDart', state.player, unit));
+});
+
+// A Siege wave 10 lineup: two wide Officers and an anchored Ballista. The Ballista
+// can never walk, so it must claim Backline before the Officers fill it.
+void test('a reinforcement Ballista takes Backline before wide Officers fill it', () => {
+  const lineup = (['holt', 'gildedHalberdier', 'ballista', 'archer'] as const).map((id, index) => createHeroUnit(id, 100 + index, 1));
+  for (const formation of ['furthest', 'home', 'march'] as const) {
+    const ballista = formUp(lineup, formation).find(unit => unit.heroId === 'ballista')!;
+    assert.equal(ballista.row, 'horizon', formation);
+  }
 });
