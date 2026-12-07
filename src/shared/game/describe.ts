@@ -6,7 +6,7 @@ import { YULAEL_ASCENT, YULAEL_BACKSTEP, YULAEL_BOSS_ID, YULAEL_CHARGE, YULAEL_D
 import { stagIronAvalancheMove, stagLockMove, STAG_CLAMP, stagClampMove, STAG_IRON_AVALANCHE, STAG_LOCK, STAG_SLAM, STAG_SWEEP, STAG_WINDUP, WINTERFALL_BOSS_ID } from './winterfallStag.ts';
 import { HELLS_DOMAIN, HELLS_DOMAIN_START_BURN, RUTHLESS_SUN, ruthlessSunBurn } from './kemor.ts';
 import { tunedMoves, tunedRegionFor } from './regionalEncounterBalance.ts';
-import { assignRangedHome, canHoldBackline } from './battlefield.ts';
+import { assignRangedHome, canHoldBackline, isPinned } from './battlefield.ts';
 import { movesForHeroPhase, spendsBolt } from './heroPhases.ts';
 import { equipmentPrintedEffects } from './equipmentRules.ts';
 import { equipmentValue } from './equipmentCatalog.ts';
@@ -2123,12 +2123,25 @@ export type MoveIntent = {
 };
 
 /** The chips for one move: one per effect, in order. */
+/**
+ * A mounted charge (Mammoth Rider, cavalry) gains Momentum as it advances,
+ * before its melee strike lands, so the chip must count it too. A pinned
+ * rider cannot charge and gains none.
+ */
+const withChargeMomentum = (unit: HeroUnit, heroMove: HeroMove): HeroUnit => {
+  const charge = heroMove.effects.findIndex(effect => effect.kind === 'advanceSelf' && effect.mountedCharge);
+  const strikes = heroMove.effects.slice(charge + 1).some(effect => effect.kind === 'attack' && effect.type === 'melee');
+  if (charge < 0 || !strikes || isPinned(unit)) return unit;
+  return { ...unit, statuses: { ...unit.statuses, momentum: unit.statuses.momentum > 0 ? 2 : 1 } };
+};
+
 const describeMove = (
-  unit: HeroUnit,
+  moving: HeroUnit,
   heroMove: HeroMove,
   debuffBonus = 0,
   player?: Combatant
 ): MoveIntent => {
+  const unit = withChargeMomentum(moving, heroMove);
   const windup = approvedRosterWindup(unit.heroId, heroMove.name);
   const traitNote = newRosterTraitNote(unit, heroMove.name);
   return {

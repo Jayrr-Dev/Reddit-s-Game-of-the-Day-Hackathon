@@ -56,11 +56,14 @@ export function BlacksmithEvent({ run, onAction, runHeader }: Props) {
   if (smith.fulfilled) return <EncounterScene title={BLACKSMITH_NAME} art={forgePaint(true)} kicker=" ">
     <EncounterChoice label="Continue" detail="Leave him to the fire." onClick={leave}/>
   </EncounterScene>;
+  // CHAOS SMITH AVAILABILITY: a blocked choice says why instead of its flavour line.
+  const chaosBlockedReason = sinCurioGold(run) < CHAOS_SMITH_PRICE ? `Need ${CHAOS_SMITH_PRICE} Gold.`
+    : !blacksmithForgeTargets(run).length ? 'No card can take an Imbue.' : undefined;
   return <EncounterScene title="Blacksmith" art={forgePaint()} kicker="" choiceLayout="stack">
     <EncounterChoice label="Look for the Blacksmith" actionCue="forge" icon={<BlacksmithCardsIcon/>} detail="Browse the forge's Imbues."
       onClick={() => onAction({ type: 'blacksmithPath', path: 'cards' })}/>
-    <EncounterChoice label="Chaos Smith" actionCue="forge" icon={<EventOptionIcon label="Chaos Smith" icon="forge"/>} disabled={sinCurioGold(run) < CHAOS_SMITH_PRICE || !blacksmithForgeTargets(run).length}
-      detail="Hand a card to the fire. What comes back out is anyone's guess." goldCost={CHAOS_SMITH_PRICE} onClick={() => onAction({ type: 'blacksmithPath', path: 'forge', currentPrice: true })}/>
+    <EncounterChoice label="Chaos Smith" actionCue="forge" icon={<EventOptionIcon label="Chaos Smith" icon="forge"/>} disabled={chaosBlockedReason !== undefined}
+      detail={chaosBlockedReason ?? "Hand a card to the fire. What comes back out is anyone's guess."} goldCost={CHAOS_SMITH_PRICE} onClick={() => onAction({ type: 'blacksmithPath', path: 'forge', currentPrice: true })}/>
     <EncounterChoice label="Leave" detail="Back to the road." onClick={leave}/>
   </EncounterScene>;
 }

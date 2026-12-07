@@ -2036,70 +2036,77 @@ export function storyCurioRewardClasses(state: RunState): readonly StarterName[]
   return starterNames.filter(name => name !== (state.rewardStarter ?? 'Warrior'));
 }
 
-export function canChooseStoryCurio(state: RunState, option: StoryCurioChoice) {
-  if (storyCurioChoiceHasDisabledCard(state, option)) return false;
-  if (option.effect.kind === 'skillReshape' && !storyCurioSkillReshapeCount(state)) return false;
-  if (option.ivenBottle && !isStoryCurioChoiceVisible(state, option)) return false;
-  if (option.equipmentStake && !storyCurioEquipmentStakeChoices(state, option).length) return false;
-  if (option.effect.kind === 'equipmentSalvage' && !canGrantCurioEquipmentSalvage(state, option.effect, !!option.equipmentStake)) return false;
-  if (option.effect.kind === 'albumTransfer' && storyCurioAlbumCandidates(state, option.effect.count).length < (option.effect.count ?? 1)) return false;
-  if (option.pellaReceipt === 'consume' && state.pellaReceipt !== 'held') return false;
-  if (option.effect.kind === 'holyRelicChoice' && HEAVEN_SERVICE_RELICS.some(relic => state.storyCurioRelics?.includes(relic))) return false;
+// STORY CURIO CHOICE AVAILABILITY
+/** Why a Curio choice can't be taken right now, or undefined when it can. One source of truth for the button and the reducer. */
+export function storyCurioChoiceBlockReason(state: RunState, option: StoryCurioChoice): string | undefined {
+  if (storyCurioChoiceHasDisabledCard(state, option)) return 'That card is switched off.';
+  if (option.effect.kind === 'skillReshape' && !storyCurioSkillReshapeCount(state)) return 'No Attacks to reshape.';
+  if (option.ivenBottle && !isStoryCurioChoiceVisible(state, option)) return "You don't carry the bottle.";
+  if (option.equipmentStake && !storyCurioEquipmentStakeChoices(state, option).length) return 'No gear to stake.';
+  if (option.effect.kind === 'equipmentSalvage' && !canGrantCurioEquipmentSalvage(state, option.effect, !!option.equipmentStake)) return 'No gear it can use.';
+  if (option.effect.kind === 'albumTransfer' && storyCurioAlbumCandidates(state, option.effect.count).length < (option.effect.count ?? 1)) return 'Not enough cards for the Album.';
+  if (option.pellaReceipt === 'consume' && state.pellaReceipt !== 'held') return "You need Pella's receipt.";
+  if (option.effect.kind === 'holyRelicChoice' && HEAVEN_SERVICE_RELICS.some(relic => state.storyCurioRelics?.includes(relic))) return 'You already carry a holy relic.';
   const resolved = resolveStoryCurioEffect(option.effect, storyCurioEffectContext(state));
-  if (resolved.kind === 'scornRanks' && (state.storyCurioScornRanks || effectiveRunScornRank(state.character.traits.scorn, resolved.amount) === state.character.traits.scorn)) return false;
-  if (resolved.kind === 'maxHpGrowth' && state.storyCurioMaxHp) return false;
-  if (option.effect.kind === 'curioArtifact' && state.storyCurioArtifacts?.includes(option.effect.artifact)) return false;
-  if (option.effect.kind === 'runRelic' && state.storyCurioRelics?.includes(option.effect.relic)) return false;
+  if (resolved.kind === 'scornRanks' && (state.storyCurioScornRanks || effectiveRunScornRank(state.character.traits.scorn, resolved.amount) === state.character.traits.scorn)) return "Your Scorn can't rise further.";
+  if (resolved.kind === 'maxHpGrowth' && state.storyCurioMaxHp) return 'Already taken this run.';
+  if (option.effect.kind === 'curioArtifact' && state.storyCurioArtifacts?.includes(option.effect.artifact)) return 'You already have this Artifact.';
+  if (option.effect.kind === 'runRelic' && state.storyCurioRelics?.includes(option.effect.relic)) return 'You already have this relic.';
   if ((option.effect.kind === 'lethalRevive' || option.effect.kind === 'openingGuard' && option.effect.revive) &&
       (state.storyCurioRevive || storyCurioOpeningGuardReviveSource(snapshotStoryCurioFight(state.storyCurioModifiers, regionIndexOf(state.stop))) || equipmentValue(state.character.equipment, 'lastBreath') ||
-       combineWorldCurseRules(state.pandoraEffect, state.matchGirlCurse, state.blackNoteCurse, ...(state.storyCurioCurses ?? []))?.survive)) return false;
+       combineWorldCurseRules(state.pandoraEffect, state.matchGirlCurse, state.blackNoteCurse, ...(state.storyCurioCurses ?? []))?.survive)) return 'You already have a revive.';
   const limits = storyCurioDeckWagerLimits(state, option);
-  if (option.effect.kind === 'imbueTransfer' && !storyCurioImbueDonors(state).length) return false;
-  if (limits && limits.max < limits.min) return false;
+  if (option.effect.kind === 'imbueTransfer' && !storyCurioImbueDonors(state).length) return 'No Imbues to move.';
+  if (limits && limits.max < limits.min) return 'Not enough cards to wager.';
   if (option.effect.kind === 'drawOrder' && (state.phase.kind !== 'area-camp' || !state.phase.storyCurio ||
-      !storyCurioDrawOrderTargets(state, state.phase.storyCurio.id, option.effect).length)) return false;
+      !storyCurioDrawOrderTargets(state, state.phase.storyCurio.id, option.effect).length)) return 'No cards to set in order.';
   if (option.effect.kind === 'worldItem' && (state.phase.kind !== 'area-camp' || !state.phase.storyCurio ||
-      !canGrantCurioWorldItem(state, state.phase.storyCurio.id, option.effect))) return false;
-  if (option.randomWorldCurse && !storyCurioCursePool(state, 'any').length) return false;
-  if (option.effect.kind === 'tieredCard' && !storyCurioHasFilteredReward(state, option.effect.primary) && !storyCurioHasFilteredReward(state, option.effect.fallback)) return false;
-  if (option.curseFamily && !storyCurioCursePool(state, option.curseFamily, option.effect.kind === 'lethalRevive').length) return false;
+      !canGrantCurioWorldItem(state, state.phase.storyCurio.id, option.effect))) return curioBagCanFitNewStack(state) ? 'Already found here.' : 'Your pack is full.';
+  if (option.randomWorldCurse && !storyCurioCursePool(state, 'any').length) return 'No Curse left to give.';
+  if (option.effect.kind === 'tieredCard' && !storyCurioHasFilteredReward(state, option.effect.primary) && !storyCurioHasFilteredReward(state, option.effect.fallback)) return 'No cards left to offer.';
+  if (option.curseFamily && !storyCurioCursePool(state, option.curseFamily, option.effect.kind === 'lethalRevive').length) return 'No Curse left to give.';
   if (option.effect.kind === 'colossusDuel' && (!state.area || state.phase.kind !== 'area-camp' || !state.phase.storyCurio ||
-      !rollColossusAmulet(state, state.phase.storyCurio.id))) return false;
+      !rollColossusAmulet(state, state.phase.storyCurio.id))) return 'Not available here.';
   if (option.effect.kind === 'card' &&
       (option.effect.card === 'colossus' || option.effect.card === 'corruptedSun') &&
-      runOwnsUnique(state, state.deck, option.effect.card)) return false;
+      runOwnsUnique(state, state.deck, option.effect.card)) return 'You already own this card.';
   if (option.effect.kind === 'randomLegendaryEquipment' && (state.phase.kind !== 'area-camp' || !state.phase.storyCurio ||
-      !randomStoryCurioLegendaryEquipment(state, state.phase.storyCurio.id))) return false;
-  if (option.effect.kind === 'fixedEquipment' && !fixedCurioEquipment(state, option.effect.id)) return false;
+      !randomStoryCurioLegendaryEquipment(state, state.phase.storyCurio.id))) return 'No Legendary gear left.';
+  if (option.effect.kind === 'fixedEquipment' && !fixedCurioEquipment(state, option.effect.id)) return 'You already have this gear.';
   // Gluttony's jewelry needs a free bag slot before he takes the card.
-  if (option.effect.kind === 'gluttonyFeast' && !curioBagCanFitNewStack(state)) return false;
-  if (option.effect.kind === 'envyCurse' && !storyCurioCursePool(state, 'any').length) return false;
+  if (option.effect.kind === 'gluttonyFeast' && !curioBagCanFitNewStack(state)) return 'Your pack is full.';
+  if (option.effect.kind === 'envyCurse' && !storyCurioCursePool(state, 'any').length) return 'No Curse left to give.';
   if (option.effect.kind === 'legendaryEquipmentOffer' && (state.phase.kind !== 'area-camp' || !state.phase.storyCurio ||
-      storyCurioLegendaryEquipmentOffers(state, state.phase.storyCurio.id).length !== 2)) return false;
+      storyCurioLegendaryEquipmentOffers(state, state.phase.storyCurio.id).length !== 2)) return 'No Legendary gear left.';
   if (option.effect.kind === 'pellaRingOffer' && (state.phase.kind !== 'area-camp' || !state.phase.storyCurio ||
-      storyCurioPellaRingOffers(state, state.phase.storyCurio.id).length !== 3)) return false;
+      storyCurioPellaRingOffers(state, state.phase.storyCurio.id).length !== 3)) return 'No rings left to offer.';
   if (option.effect.kind === 'rareRingOffer' && (state.phase.kind !== 'area-camp' || !state.phase.storyCurio ||
-      storyCurioRareRingOffers(state, state.phase.storyCurio.id).length !== 2)) return false;
+      storyCurioRareRingOffers(state, state.phase.storyCurio.id).length !== 2)) return 'No rings left to offer.';
   if (option.effect.kind === 'curioRisk' && (!hasValidCurioRiskWeights(option.effect) ||
       option.effect.outcomes.some(({ result }) => result.kind === 'curse' ? !storyCurioCursePool(state, result.family).length :
-        (result.kind === 'card' || result.kind === 'cardOffer') && !(result.withoutEligible && !option.cost) && !eligibleStoryCurioCardRewards(storyCurioFilteredCardFilter(result.group, regionIndexOf(state.stop), curioRewardExclusions(state))).length))) return false;
+        (result.kind === 'card' || result.kind === 'cardOffer') && !(result.withoutEligible && !option.cost) && !eligibleStoryCurioCardRewards(storyCurioFilteredCardFilter(result.group, regionIndexOf(state.stop), curioRewardExclusions(state))).length))) return 'No rewards left to risk.';
   if (option.effect.kind === 'goldWager' && (option.cost?.kind !== 'gold' || option.cost.amount <= 0 ||
       !Number.isSafeInteger(option.effect.chance) || option.effect.chance < 1 || option.effect.chance > 100 ||
       !Number.isSafeInteger(option.effect.gross) || option.effect.gross <= 0 ||
-      !!option.effect.missCurse && !storyCurioCursePool(state, option.effect.missCurse).length)) return false;
-  if (option.effect.kind === 'card' && runOwnedCards(state).includes(option.effect.card)) return false;
+      !!option.effect.missCurse && !storyCurioCursePool(state, option.effect.missCurse).length)) return 'Not available here.';
+  if (option.effect.kind === 'card' && runOwnedCards(state).includes(option.effect.card)) return 'You already own this card.';
   if (option.effect.kind === 'revealedCard' &&
       ((state.conquestVersion ?? 0) < FILTERED_CURIO_REWARDS_CONQUEST_VERSION ||
-       eligibleStoryCurioCardRewards(curioRevealedFilter(state, option.effect)).length < option.effect.offerCount)) return false;
+       eligibleStoryCurioCardRewards(curioRevealedFilter(state, option.effect)).length < option.effect.offerCount)) return 'No cards left to offer.';
   if (option.effect.kind === 'filteredCard' &&
       ((state.conquestVersion ?? 0) < FILTERED_CURIO_REWARDS_CONQUEST_VERSION ||
-       !eligibleStoryCurioCardRewards(storyCurioFilteredCardFilter(option.effect.group, regionIndexOf(state.stop), curioRewardExclusions(state))).length)) return false;
+       !eligibleStoryCurioCardRewards(storyCurioFilteredCardFilter(option.effect.group, regionIndexOf(state.stop), curioRewardExclusions(state))).length)) return 'No cards left to offer.';
   if (option.effect.kind === 'utilityCard' &&
       ((state.conquestVersion ?? 0) < FILTERED_CURIO_REWARDS_CONQUEST_VERSION ||
-       eligibleStoryCurioCardRewards(storyCurioUtilityFilter(state, option.effect.rarity)).length === 0)) return false;
-  if (option.cost?.kind === 'gold') return sinCurioGold(state) >= option.cost.amount;
-  if (option.cost?.kind === 'hp') return option.cost.lethal ? state.hp > 0 : state.hp > storyCurioHpCost(state.maxHp, option.cost.amount);
-  return true;
+       eligibleStoryCurioCardRewards(storyCurioUtilityFilter(state, option.effect.rarity)).length === 0)) return 'No cards left to offer.';
+  if (option.cost?.kind === 'gold' && sinCurioGold(state) < option.cost.amount) return `Need ${option.cost.amount} Gold.`;
+  if (option.cost?.kind === 'hp' && !(option.cost.lethal ? state.hp > 0 : state.hp > storyCurioHpCost(state.maxHp, option.cost.amount))) return 'Not enough HP.';
+  return undefined;
+}
+
+/** A Curio choice is open exactly when nothing blocks it. */
+export function canChooseStoryCurio(state: RunState, option: StoryCurioChoice): boolean {
+  return storyCurioChoiceBlockReason(state, option) === undefined;
 }
 
 /** Keep the existing deck floor and at least one Attack. Replacements are replay-generated, never client-submitted. */
