@@ -6,7 +6,7 @@
 // showing.
 // ===================================================================
 
-import { useCallback, useEffect, useState, useRef, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState, useRef, type ReactNode } from 'react';
 import { showToast } from '@devvit/web/client';
 import { HELL_RETURN_CONQUEST_VERSION } from '../../shared/game/conquestAreas';
 import { bossRecoveryDeck } from '../../shared/game/bossRecovery';
@@ -31,24 +31,33 @@ import { IsAdmin } from '../lib/adminRole';
 import { isPlayerViewEnabled, setPlayerViewEnabled } from '../lib/playerView';
 import { journeys } from '../lib/journeys';
 import { MapExpansionScope, mapExpansionScope, readMapHandoff } from '../lib/mapExpansion';
-import { MikhaelEnding } from './game/MikhaelEnding';
-import { MindStoneEncounter } from './game/MindStoneEncounter';
 import { canFindMindStone, canRememberWithIronRing } from '../../shared/game/mindStone';
 import { goldRewardFor } from '../../shared/game/gold';
 import { localRunGoldSeed, optionsFor, sinCurioGold } from '../../shared/game/run';
 import { regionConqueredSummary } from '../lib/regionSummary';
-import { ConquestPrelude, RegionCrossroads } from './game/ConquestPrelude';
-import { StarterPicker } from './game/StarterPicker';
 import type { PlayerBuild } from '../../shared/game/playerBuild';
 import { IntroView } from './game/IntroView';
-import { EndlessView } from './game/EndlessView';
 import { HexBoxControl } from './game/HexBoxControl';
-import { ResultsView } from './game/ResultsView';
-import { SandboxView } from './game/SandboxView';
-import { StoryDefeat, VillainRunGame } from './game/VillainRunGame';
 import { Button } from './ui/Button';
 import { ConfirmDialog } from './ui/ConfirmDialog';
 import { Screen } from './ui/Screen';
+
+const EndlessView = lazy(() => import('./game/EndlessView').then(module => ({ default: module.EndlessView })));
+const SandboxView = lazy(() => import('./game/SandboxView').then(module => ({ default: module.SandboxView })));
+
+const MikhaelEnding = lazy(() => import('./game/MikhaelEnding').then(module => ({ default: module.MikhaelEnding })));
+
+const MindStoneEncounter = lazy(() => import('./game/MindStoneEncounter').then(module => ({ default: module.MindStoneEncounter })));
+
+const ConquestPrelude = lazy(() => import('./game/ConquestPrelude').then(module => ({ default: module.ConquestPrelude })));
+const RegionCrossroads = lazy(() => import('./game/ConquestPrelude').then(module => ({ default: module.RegionCrossroads })));
+
+const StarterPicker = lazy(() => import('./game/StarterPicker').then(module => ({ default: module.StarterPicker })));
+
+const ResultsView = lazy(() => import('./game/ResultsView').then(module => ({ default: module.ResultsView })));
+
+const StoryDefeat = lazy(() => import('./game/VillainRunGame').then(module => ({ default: module.StoryDefeat })));
+const VillainRunGame = lazy(() => import('./game/VillainRunGame').then(module => ({ default: module.VillainRunGame })));
 
 // --- TYPES ---
 type SessionProps = {
@@ -188,11 +197,11 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
     }
   };
 
-  if (endlessOpen) return <EndlessView key={data.dailyKey} data={data} onStreak={setStreak}
-    rings={run.character.ringProgress} onBack={() => { setEndlessOpen(false); void refresh(); }} />;
+  if (endlessOpen) return <Suspense fallback={<Screen>Loading Daily Run…</Screen>}><EndlessView key={data.dailyKey} data={data} onStreak={setStreak}
+    rings={run.character.ringProgress} onBack={() => { setEndlessOpen(false); void refresh(); }} /></Suspense>;
   if (conquestEnabled && choosing) return <StarterPicker accountId={data.accountId} starting={isStarting} onBack={()=>setChoosing(false)} onConfirm={(build, bringCard) => void handleStart(build, bringCard)} />;
   if (isPracticing)
-    return <SandboxView onExit={() => setIsPracticing(false)} />;
+    return <Suspense fallback={<Screen>Loading Illusion Training…</Screen>}><SandboxView onExit={() => setIsPracticing(false)} /></Suspense>;
   if (!conquestEnabled || !isPlaying) {
     return (
       <IntroView
@@ -296,8 +305,10 @@ export const GameScreen = () => {
     <PlayerName.Provider value={data.username}>
       <AccountId.Provider value={data.accountId}>
         <IsAdmin.Provider value={data.isAdmin}>
+          <Suspense fallback={<Screen>Loading the next screen…</Screen>}>
           <GameSession key={data.accountId} data={data} startRun={startRun} finishRun={finishRun}
             {...(admin && (asPlayer ? { onExitPlayerView: () => switchView(false) } : { onEnterPlayerView: () => switchView(true) }))} />
+          </Suspense>
         </IsAdmin.Provider>
       </AccountId.Provider>
     </PlayerName.Provider>

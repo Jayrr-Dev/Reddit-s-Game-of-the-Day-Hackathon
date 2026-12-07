@@ -30,6 +30,12 @@ const mergeFinish = (
   streak: result.streak,
 });
 
+// Coalesce mounts while the initial request is in flight; never cache stale player data.
+let pendingInit: Promise<InitResponse> | undefined;
+function loadDailyInit() {
+  return pendingInit ??= apiClient.init().finally(() => { pendingInit = undefined; });
+}
+
 // --- HOOK ---
 /** Returns the current game state plus actions to start and finish a run. */
 export const useDailyGame = () => {
@@ -37,19 +43,21 @@ export const useDailyGame = () => {
 
   // LOAD INITIAL STATE ONCE PER MOUNT
   useEffect(() => {
-    apiClient
-      .init()
+    let active = true;
+    void loadDailyInit()
       .then((data) => {
+        if (!active) return;
         // Before the run screen mounts, so a resumed run replays with them.
         setUnitOverrides(data.unitOverrides);
         setState({ status: 'ready', data });
       })
-      .catch((error: unknown) =>
-        setState({
+      .catch((error: unknown) => {
+        if (active) setState({
           status: 'error',
           message: error instanceof Error ? error.message : 'Failed to load',
-        })
-      );
+        });
+      });
+    return () => { active = false; };
   }, []);
 
   /** Claims a run with the server; returns true when it is the ranked run. */

@@ -12,7 +12,7 @@
 // ===================================================================
 
 import { FullScreenButton } from './FullScreenButton';
-import { useEffect, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { lazy, Suspense, useEffect, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { getVolume, playDoorFor, subscribeVolume } from '../../lib/gameAudio';
 import { TITLE_AMBIENCE, useMapAudio } from '../../lib/mapAudio';
 import { GAME_TITLE } from '../../../shared/constants/game';
@@ -36,15 +36,19 @@ import { SceneEmbers } from './menu/SceneEmbers';
 import { useGameSettings } from '../../hooks/useGameSettings';
 import { SettingsDialog } from './menu/SettingsDialog';
 import { MenuPanel } from './menu/MenuPanel';
-import { MetatronShop } from './menu/MetatronShop';
-import { DevPanel } from './menu/DevPanel';
 import { ProfileView } from './ProfileView';
 import { GoldCoins } from './profileParts';
 import { apiClient } from '../../lib/apiClient';
 import { progressionFromWins } from '../../../shared/game/character';
 import type { RingProgress } from '../../../shared/game/character';
-import { FirstFight } from './FirstFight';
+import { preloadMetatronBackdrop } from './menu/metatronBackdrop';
 import { useIsAdmin } from '../../lib/adminRole';
+
+const FirstFight = lazy(() => import('./FirstFight').then(module => ({ default: module.FirstFight })));
+const loadMetatronShop = () => import('./menu/MetatronShop');
+const warmMetatronShop = () => { void preloadMetatronBackdrop(); void loadMetatronShop().catch(() => {}); };
+const MetatronShop = lazy(() => loadMetatronShop().then(module => ({ default: module.MetatronShop })));
+const DevPanel = lazy(() => import('./menu/DevPanel').then(module => ({ default: module.DevPanel })));
 
 // --- TYPES ---
 export type IntroViewProps = {
@@ -271,7 +275,8 @@ export const IntroView = ({
           <div className="grid w-full grid-cols-2 gap-2">
             <Button variant="menu" onClick={() => setSheet('profile')}>Profile</Button>
             <Button variant="menu" className="home-shop-button" data-own-sound aria-label={freePandora ? "Shop, free Pandora's Box" : undefined}
-              onClick={() => { playDoorFor('Open Shop Door'); setSheet('shop'); }}>
+              onPointerEnter={warmMetatronShop} onFocus={warmMetatronShop}
+              onClick={() => { warmMetatronShop(); playDoorFor('Open Shop Door'); setSheet('shop'); }}>
               Shop{freePandora && <span className="pandora-free-ribbon" aria-hidden="true">Free</span>}
             </Button>
           </div>
@@ -313,8 +318,8 @@ export const IntroView = ({
         <span>Level {level}</span>
         <span className="home-player-gold"><GoldCoins /> <span>{playerTotals.gold.toLocaleString()} Gold</span></span>
       </aside>}
-      {sheet === 'shop' && <MetatronShop onClose={closeSheet} />}
-      {sheet === 'dev' && isAdmin && <DevPanel onClose={closeSheet} conquestEnabled={publicStoryEnabled} onConquestChange={onConquestChange} {...(onEnterPlayerView && { onEnterPlayerView })} />}
+      {sheet === 'shop' && <Suspense fallback={<MenuPanel title="Shop" onClose={closeSheet}><p role="status">Opening the shop…</p></MenuPanel>}><MetatronShop onClose={closeSheet} /></Suspense>}
+      {sheet === 'dev' && isAdmin && <Suspense fallback={<MenuPanel title="Developer tools" onClose={closeSheet}><p role="status">Loading developer tools…</p></MenuPanel>}><DevPanel onClose={closeSheet} conquestEnabled={publicStoryEnabled} onConquestChange={onConquestChange} {...(onEnterPlayerView && { onEnterPlayerView })} /></Suspense>}
       {sheet === 'rules' && (
         <MenuPanel title="Combat Rules" backLabel="Back to How to Play" onClose={() => setSheet('tutorial')} wide>
           <CombatRulesSlides />
