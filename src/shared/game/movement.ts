@@ -9,8 +9,10 @@
 // kind. Each move costs its base cost plus MOVEMENT_STREAK_COST per
 // move made in a row. The streak survives the turn it was made and the
 // next one; it resets only after one full turn with no movement.
-// Example: Charge on turn 3 (0), Back Step on turn 3 (1), Charge on
-// turn 4 (2). Nothing on turn 5. Turn 6: back to 0.
+// Example: Charge on turn 3 (1), Back Step on turn 3 (2), Charge on
+// turn 4 (3). Nothing on turn 5. Turn 6: back to 1. Endurance takes 1
+// off the base cost (runs before PAID_MOVES_CONQUEST_VERSION: base 0,
+// Endurance off the streak surcharge instead).
 // ===================================================================
 
 import { equipmentValue } from './equipmentCatalog.ts';
@@ -26,6 +28,7 @@ import {
   BACK_STEP_ROWS,
   CHARGE_COST,
   CHARGE_ROWS,
+  LEGACY_FREE_MOVE_COST,
   MOVEMENT_STREAK_COST,
 } from './rules.ts';
 import type {
@@ -135,11 +138,21 @@ const streakOf = (state: CombatState): number => {
   return isRunning ? last.streak : 0;
 };
 
+/**
+ * Base cost plus streak surcharge, after Endurance. Current runs: base 1,
+ * Endurance takes 1 off the base. Legacy runs: base 0, Endurance takes 1
+ * off the streak surcharge (kept so old replays match).
+ */
+const discountedMoveCost = (state: CombatState, move: MovementId): number => {
+  const discount = movementDiscountOf(state.player.skillPicks);
+  const surcharge = streakOf(state) * MOVEMENT_STREAK_COST;
+  if (state.player.legacyFreeMoves) return LEGACY_FREE_MOVE_COST + Math.max(0, surcharge - discount);
+  return Math.max(0, MOVEMENTS[move].baseCost - discount) + surcharge;
+};
+
 /** The real cost before Rush, including discounts and Fatigue. */
 const movementCostWithoutRush = (state: CombatState, move: MovementId): number =>
-  MOVEMENTS[move].baseCost +
-      // ENDURANCE discounts the shared streak surcharge, not Fatigue.
-      Math.max(0, streakOf(state) * MOVEMENT_STREAK_COST - movementDiscountOf(state.player.skillPicks)) +
+  discountedMoveCost(state, move) +
       // FATIGUE ALL Movement: Charge and Back Step cost more this turn.
       (state.movementFatigue ?? 0) + (state.player.borrowedStats?.movementToll ?? 0);
 

@@ -140,6 +140,8 @@ export type Combatant = {
   legacyTraitLayout?: true;
   /** Old signed runs keep the previous rules for repeated Momentum gains. */
   legacyChargeMomentum?: true;
+  /** Old signed runs keep free first moves and the Endurance streak discount. */
+  legacyFreeMoves?: true;
   /** Existing run logs keep their original Energy cap and accuracy crit rolls. */
   legacyEnergyAccuracy?: true;
   /** Preserve legacy traps, potion exhaustion and Cyclone behavior for issued replays. */

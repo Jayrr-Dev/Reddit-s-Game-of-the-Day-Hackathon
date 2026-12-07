@@ -189,7 +189,7 @@ void test('movement cards follow formation rules and Jump grants Momentum', () =
   assert.equal(canPlayCard(chargeReady, 0), true);
   const charged = playCard(chargeReady, 0, 0);
   assert.equal(charged.energy, 0);
-  assert.deepEqual(charged.heroes, move(chargeReady, 'charge').heroes);
+  assert.deepEqual(charged.heroes, move({ ...chargeReady, energy: 9 }, 'charge').heroes);
   assert.equal(charged.player.statuses.momentum, 1);
   assert.equal(charged.freeMove?.move, 'charge');
   assert.equal(charged.lastMovement, retreat.lastMovement);
@@ -1621,8 +1621,9 @@ void test('a Range hero shoots normally from Midline and at half damage from Fro
   assert.deepEqual([strike?.kind, strike?.text, strike?.hoverText], ['range', '1×3', '3']);
 });
 
-void test('the first Back Step is usable at 0 energy', () => {
-  const state = { ...fightWith(['backhand']), energy: 0 };
+void test('the first Back Step costs 1 energy', () => {
+  assert.equal(canMove({ ...fightWith(['backhand']), energy: 0 }, 'backStep'), false);
+  const state = { ...fightWith(['backhand']), energy: 1 };
   assert.ok(canMove(state, 'backStep'));
   const after = move(state, 'backStep');
   assert.ok(after.heroes.every((unit) => unit.row === 'back'));
@@ -1710,28 +1711,28 @@ void test('moving with a card does not raise or reset an existing button streak'
   assert.equal(charged.freeMove?.move, 'charge');
   assert.equal(charged.energy, retreated.energy);
   assert.equal(charged.lastMovement, retreated.lastMovement);
-  assert.equal(movementCost(charged, 'charge'), 1);
-  assert.equal(movementCost(charged, 'backStep'), 1);
+  assert.equal(movementCost(charged, 'charge'), 2);
+  assert.equal(movementCost(charged, 'backStep'), 2);
   const next = move(charged, 'backStep');
-  assert.equal(next.energy, charged.energy - 1);
+  assert.equal(next.energy, charged.energy - 2);
   assert.equal(next.lastMovement?.streak, 2);
 });
 
 void test('movement buttons share one streak; a full turn off resets it', () => {
   const start = { ...fightWith(['backhand']), energy: 9 };
-  assert.equal(movementCost(start, 'backStep'), 0);
+  assert.equal(movementCost(start, 'backStep'), 1);
   // Back Step, Charge, Back Step in one turn: a different move still
-  // counts toward the streak, so they cost 0, 1 and 2.
+  // counts toward the streak, so they cost 1, 2 and 3.
   const mixed = move(move(move(start, 'backStep'), 'charge'), 'backStep');
-  assert.equal(mixed.energy, 9 - 3);
+  assert.equal(mixed.energy, 9 - 6);
   assert.equal(mixed.lastMovement?.streak, 3);
   // Every kind of movement prices off the same streak.
-  assert.equal(movementCost(mixed, 'charge'), 3);
-  assert.equal(movementCost(mixed, 'backStep'), 3);
+  assert.equal(movementCost(mixed, 'charge'), 4);
+  assert.equal(movementCost(mixed, 'backStep'), 4);
   // The next turn doesn't reset it: the turn it was made never counts.
-  assert.equal(movementCost({ ...mixed, turn: mixed.turn + 1 }, 'charge'), 3);
+  assert.equal(movementCost({ ...mixed, turn: mixed.turn + 1 }, 'charge'), 4);
   // Only after one full turn without moving does it go back to base.
-  assert.equal(movementCost({ ...mixed, turn: mixed.turn + 2 }, 'charge'), 0);
+  assert.equal(movementCost({ ...mixed, turn: mixed.turn + 2 }, 'charge'), 1);
 });
 
 void test('playDamageFactor combines Charge, Weaken and the target bonus', () => {
@@ -3099,9 +3100,11 @@ void test('a turn has a play left while a card or a move can be made', () => {
   const state = squireAndArcher(['backhand']);
   assert.equal(hasPlayLeft(state), true, 'Backhand is affordable');
   const broke = { ...state, energy: 0 };
-  assert.equal(hasPlayLeft(broke), true, 'first Back Step is free');
+  assert.equal(hasPlayLeft(broke), false, 'Back Step costs 1');
+  const one = { ...broke, energy: 1 };
   const streak = { move: 'charge' as const, streak: 1, turn: state.turn };
-  assert.equal(hasPlayLeft({ ...broke, lastMovement: streak }), false, 'paid Back Step is unaffordable');
+  assert.equal(hasPlayLeft({ ...one, hand: [] }), true, 'first Back Step is affordable at 1');
+  assert.equal(hasPlayLeft({ ...one, hand: [], lastMovement: streak }), false, 'consecutive Back Step is unaffordable');
   // An empty hand still has a Back Step (the Squire has room behind).
   const empty = { ...state, hand: [] };
   assert.equal(hasPlayLeft(empty), true, 'a Back Step is left');
@@ -3112,8 +3115,8 @@ void test('a turn has a play left while a card or a move can be made', () => {
     heroes: state.heroes.map((unit) => ({ ...unit, row: 'back' })),
   };
   assert.equal(hasPlayLeft(allBack), true);
-  assert.equal(hasPlayLeft({ ...allBack, energy: 0 }), true, 'first Charge is free');
-  assert.equal(hasPlayLeft({ ...allBack, energy: 0, lastMovement: streak }), false, 'paid Charge is unaffordable');
+  assert.equal(hasPlayLeft({ ...allBack, energy: 1 }), true, 'first Charge costs 1');
+  assert.equal(hasPlayLeft({ ...allBack, energy: 1, lastMovement: streak }), false, 'consecutive Charge is unaffordable');
 });
 
 // --- SHARPSHOOTER ---
@@ -3269,16 +3272,19 @@ void test('Rush spends a stack only when it covers a paid movement', () => {
   };
   assert.equal(rushed.player.statuses.rush, 2);
   assert.equal(movementCost(rushed, 'backStep'), 0);
-  assert.equal(movementUsesRush(rushed, 'backStep'), false, 'no Rush badge on the naturally free step');
-  assert.equal(movementUsesRush({ ...rushed, movementFatigue: 2 }, 'backStep'), true);
+  assert.equal(movementUsesRush(rushed, 'backStep'), true, 'Rush pays for the first step now that it costs 1');
+  // Endurance makes the first step free again: no Rush is spent on it.
+  const enduring = { ...rushed, player: { ...rushed.player, skillPicks: [{ branch: 0, tier: 0, slot: 0 }] } };
+  assert.equal(movementUsesRush(enduring, 'backStep'), false, 'no Rush badge on a naturally free step');
+  assert.equal(move(enduring, 'backStep').player.statuses.rush, 2);
   const moved = move(rushed, 'backStep');
   assert.equal(moved.energy, rushed.energy, 'the Back Step was free');
-  assert.equal(moved.player.statuses.rush, 2, 'the first step was already free');
+  assert.equal(moved.player.statuses.rush, 1, 'one stack spent to waive an energy cost');
   assert.equal(movementUsesRush(moved, 'charge'), true);
   assert.equal(movementUsesRush({ ...moved, trainingInfiniteEnergy: true }, 'charge'), false);
   const second = move(moved, 'charge');
   assert.equal(second.energy, rushed.energy, 'Rush pays for the consecutive move');
-  assert.equal(second.player.statuses.rush, 1, 'one stack spent to waive an energy cost');
+  assert.equal(second.player.statuses.rush, 0);
   assert.deepEqual(describeCard('adrenaline'), ['Rush 2', 'Draw 1']);
   const triple = {
     ...state,
@@ -3287,7 +3293,7 @@ void test('Rush spends a stack only when it covers a paid movement', () => {
       statuses: { ...state.player.statuses, rush: 3 },
     },
   };
-  assert.equal(move(triple, 'backStep').player.statuses.rush, 3);
+  assert.equal(move(triple, 'backStep').player.statuses.rush, 2);
   assert.equal(moveFree(triple, 'backStep').player.statuses.rush, 3, 'card-granted moves do not consume Rush');
 });
 

@@ -121,7 +121,7 @@ void test('each path ends at two gated endpoints (both can be taken) and restore
   }
 });
 
-void test('Charge and Back Step start free, and Endurance knocks one off consecutive moves', () => {
+void test('Charge and Back Step cost 1, and Endurance knocks one off the base cost', () => {
   const setup = {
     hp: 50,
     maxHp: 50,
@@ -135,15 +135,21 @@ void test('Charge and Back Step start free, and Endurance knocks one off consecu
     ...setup,
     skillPicks: [{ branch: 0, tier: 0, slot: 0 }],
   });
+  const legacyPlain = startCombat({ ...setup, legacyFreeMoves: true });
+  const legacyEnduring = startCombat({ ...setup, legacyFreeMoves: true, skillPicks: [{ branch: 0, tier: 0, slot: 0 }] });
   for (const button of ['backStep', 'charge'] as const) {
-    assert.equal(movementCost(plain, button), 0);
+    assert.equal(movementCost(plain, button), 1);
     assert.equal(movementCost(enduring, button), 0);
     for (const streak of [1, 2, 3]) {
       const lastMovement = { move: button, streak, turn: plain.turn };
-      assert.equal(movementCost({ ...plain, lastMovement }, button), streak);
-      assert.equal(movementCost({ ...enduring, lastMovement }, button), streak - 1);
+      assert.equal(movementCost({ ...plain, lastMovement }, button), streak + 1);
+      assert.equal(movementCost({ ...enduring, lastMovement }, button), streak);
       assert.equal(movementCost({ ...enduring, lastMovement, turn: enduring.turn + 2 }, button), 0);
+      // Runs issued before paid moves: free first move, Endurance trims the streak.
+      assert.equal(movementCost({ ...legacyPlain, lastMovement }, button), streak);
+      assert.equal(movementCost({ ...legacyEnduring, lastMovement }, button), streak - 1);
     }
+    assert.equal(movementCost(legacyPlain, button), 0);
     assert.equal(movementCost({ ...enduring, movementFatigue: 2 }, button), 2);
   }
 });
