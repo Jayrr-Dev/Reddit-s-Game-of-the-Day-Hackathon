@@ -359,9 +359,15 @@ function standaloneGift(gift: ThemedGift): ThemedGift {
 /** The relic effect is drawn from the independent pool, not permanent gear. */
 export const hellRelicRule = (id: HellArtifactId) => Object.hasOwn(HELL_RELIC_RULES, id) ? HELL_RELIC_RULES[id as HellRelicId] : undefined;
 
+// REROLL RULE
+/** One reroll per Hell visit: appended to the gift seed for the rerolled offers; the original seed stays untouched for replays. */
+const HELL_GIFT_REROLL_SUFFIX = ':reroll';
+
 /** Roll three distinct gifts without changing legacy order or eligibility. */
-export function hellGiftOffers(seed: string, ownedItems: readonly string[] = [], deck: readonly CardId[] = [], expandedGreed = true, standalone = false, doubledPool = false, crimsonBleed = false, prideJump = false, gluttonyHeart = false, prideRush = false, sinCardPool = false, sinLegendaryPool = false, decksetLegendary = false): readonly ThemedGift[] {
+export function hellGiftOffers(seed: string, ownedItems: readonly string[] = [], deck: readonly CardId[] = [], expandedGreed = true, standalone = false, doubledPool = false, crimsonBleed = false, prideJump = false, gluttonyHeart = false, prideRush = false, sinCardPool = false, sinLegendaryPool = false, decksetLegendary = false, rerolled = false): readonly ThemedGift[] {
+  // The Sin host always comes from the base seed, so a reroll swaps the gifts but keeps the same host.
   const host = pickHellHost(seed);
+  const roll = rerolled ? seed + HELL_GIFT_REROLL_SUFFIX : seed;
   const doubled = [...HELL_GIFT_POOLS[host], ...EXPANDED_HELL_GIFT_POOLS[host]];
   // v47 appends its card gifts after the v17 pool, so older seeds keep their exact offers.
   // v80 appends its Legendary gifts after those, for the same reason.
@@ -371,22 +377,22 @@ export function hellGiftOffers(seed: string, ownedItems: readonly string[] = [],
     (expandedGreed || gift.effect !== 'spoils') &&
     (standalone || gift.effect !== 'item' || !ownedItems.includes(gift.item)) &&
     (gift.effect !== 'card' || gift.cards.every(card => !deck.includes(card))));
-  const [ordered] = shuffle(hashSeed('conquest-gift:' + seed), eligible);
+  const [ordered] = shuffle(hashSeed('conquest-gift:' + roll), eligible);
   if (standalone) {
     const artifacts = ordered.filter(gift => gift.effect !== 'card' && !hellCurseRule(gift.id));
     // Keep Curse/Card rolls and existing artifact order unchanged. Only the artifact slot can roll the addition.
     const hasJump = prideJump && host === 'pride' &&
-      pickOne(hashSeed('conquest-pride-jump:' + seed), [...artifacts, prideJumpAttack])[0] === prideJumpAttack;
+      pickOne(hashSeed('conquest-pride-jump:' + roll), [...artifacts, prideJumpAttack])[0] === prideJumpAttack;
     const hasHeart = gluttonyHeart && host === 'gluttony' &&
-      pickOne(hashSeed('conquest-gluttony-ember:' + seed), [...artifacts, gluttonyEmberHeart])[0] === gluttonyEmberHeart;
+      pickOne(hashSeed('conquest-gluttony-ember:' + roll), [...artifacts, gluttonyEmberHeart])[0] === gluttonyEmberHeart;
     const hasRush = prideRush && host === 'pride' && !hasJump &&
-      pickOne(hashSeed('conquest-pride-rush:' + seed), [...artifacts, ...artifacts, prideRushToll])[0] === prideRushToll;
+      pickOne(hashSeed('conquest-pride-rush:' + roll), [...artifacts, ...artifacts, prideRushToll])[0] === prideRushToll;
     const artifact = hasRush ? prideRushToll : hasJump ? prideJumpAttack : hasHeart ? gluttonyEmberHeart : artifacts[0];
     const curse = ordered.find(gift => hellCurseRule(gift.id));
     // v127: the card slot is one random Legendary from the Sin's decksets that the deck doesn't hold yet.
     const legendaries = sinDecksetLegendaries(host).filter(gift => !deck.includes(gift.cards[0]));
     const card = decksetLegendary && legendaries.length
-      ? pickOne(hashSeed('conquest-sin-legend:' + seed), legendaries)[0]
+      ? pickOne(hashSeed('conquest-sin-legend:' + roll), legendaries)[0]
       : ordered.find(gift => gift.effect === 'card');
     const picks = [artifact, curse, card].filter((gift): gift is ThemedGift => Boolean(gift));
     return [...picks, ...ordered.filter(gift => !picks.includes(gift))].slice(0, HELL_GIFT_OFFER_COUNT);

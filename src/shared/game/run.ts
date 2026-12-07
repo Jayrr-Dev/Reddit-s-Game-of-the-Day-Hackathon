@@ -26,7 +26,7 @@ import { prepareCurioAlbumDeckRemoval, prepareCurioDeckDestruction, type CurioDe
 import { storyCurioFor, storyCurioChoices, storyCurioHpCost, type StoryCurioChoice } from './storyCurios.ts';
 import { resolveShrine, resolveShrineOffering, shrineOfferingBlessing, shrineOfferingTier, SHRINE_BLESSED_FIGHTS, SHRINE_DAMAGE_BONUS, type ShrineOfferingBlessingId, type ShrineOfferingTierId } from './shrineBlessing.ts';
 import { capacityQuestVisit, resolveCapacityQuest } from './capacityQuests.ts';
-import { CURIO_COOLDOWN_CONQUEST_VERSION, MATCH_GIRL_CONQUEST_VERSION, HOLLOW_WATCH_CONQUEST_VERSION, BLACKSMITH_EVENT_CONQUEST_VERSION, GUARANTEED_INN_DRINK_CONQUEST_VERSION, INN_DRINK_CONQUEST_VERSION, RUN_GEAR_QUEST_CONQUEST_VERSION, CAPACITY_GOALS_CONQUEST_VERSION, WORLD_CAPACITY_CONQUEST_VERSION, HELL_RETURN_CONQUEST_VERSION, TOME_SHOPS_CONQUEST_VERSION, REGIONAL_SPOILS_CONQUEST_VERSION, ROAMING_SLOTH_CONQUEST_VERSION, PRIDE_RUSH_CONQUEST_VERSION, DAWNFIRE_PRIDE_CONQUEST_VERSION, RED_TRAIL_CONQUEST_VERSION, EMBER_HEART_CONQUEST_VERSION, EVENT_RARITY_CONQUEST_VERSION, LEGENDARY_GIFT_DRAW_CONQUEST_VERSION, RARE_PITY_CONQUEST_VERSION, CURIO_AMBUSH_CONQUEST_VERSION } from './conquestAreas.ts';
+import { CURIO_COOLDOWN_CONQUEST_VERSION, MATCH_GIRL_CONQUEST_VERSION, HOLLOW_WATCH_CONQUEST_VERSION, BLACKSMITH_EVENT_CONQUEST_VERSION, GUARANTEED_INN_DRINK_CONQUEST_VERSION, INN_DRINK_CONQUEST_VERSION, RUN_GEAR_QUEST_CONQUEST_VERSION, CAPACITY_GOALS_CONQUEST_VERSION, WORLD_CAPACITY_CONQUEST_VERSION, HELL_RETURN_CONQUEST_VERSION, TOME_SHOPS_CONQUEST_VERSION, REGIONAL_SPOILS_CONQUEST_VERSION, ROAMING_SLOTH_CONQUEST_VERSION, DAWNFIRE_PRIDE_CONQUEST_VERSION, RED_TRAIL_CONQUEST_VERSION, EVENT_RARITY_CONQUEST_VERSION, LEGENDARY_GIFT_DRAW_CONQUEST_VERSION, RARE_PITY_CONQUEST_VERSION, CURIO_AMBUSH_CONQUEST_VERSION } from './conquestAreas.ts';
 import { legendaryGiftDrawPenalty, legendaryGiftTollOf, legendaryTollStats, isRegionLegendaryToll, type LegendaryTollOf, LEGENDARY_TOLL_DAMAGE, LEGENDARY_TOLL_MAX_HP_PERCENT, LEGENDARY_TOLL_MODIFIER, LEGENDARY_TOLL_WEAK_FIGHTS, LEGENDARY_TOLL_WEAK_PERCENT, type LegendaryGiftToll } from './hellArtifacts.ts';
 import { ENERGY_ACCURACY_CONQUEST_VERSION, GILDED_BANDS_CONQUEST_VERSION, REGIONAL_MOVES_CONQUEST_VERSION } from './conquestAreas.ts';
 import { tunedRegionFor } from './regionalEncounterBalance.ts';
@@ -62,16 +62,17 @@ import { effectiveRunScornRank, scaleRunMaxHp, unscaleRunMaxHp, playerHpCap, pro
 // ===================================================================
 
 import { cardsOfRarity, getCard, STARTER_DECK, type CardId } from './cards.ts';
-import { getRunArtifact, HELL_ARTIFACTS, hellGiftCards, hellGiftOffers, hellGiftRewardBonuses, hellGiftSeed, hellGiftStats, hellRelicRule, isHellArtifact, type HellArtifactId, type RunArtifactId } from './hellArtifacts.ts';
+import { runHellGiftOffers } from './hellGiftRoll.ts';
+import { getRunArtifact, HELL_ARTIFACTS, hellGiftCards, hellGiftRewardBonuses, hellGiftSeed, hellGiftStats, hellRelicRule, isHellArtifact, type HellArtifactId, type RunArtifactId } from './hellArtifacts.ts';
 import { INQUISITOR_KIT_CONQUEST_VERSION } from './regionUnits.ts';
-import { PAID_MOVES_CONQUEST_VERSION, CLASS_SPOILS_CONQUEST_VERSION, CRIMSON_BLEED_CONQUEST_VERSION, HYBRID_FORMATION_CONQUEST_VERSION, MOMENTUM_STACK_CONQUEST_VERSION, GREED_REWARDS_CONQUEST_VERSION, HELL_DOUBLE_POOL_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION, SIN_CARD_POOL_CONQUEST_VERSION } from './conquestAreas.ts';
+import { PAID_MOVES_CONQUEST_VERSION, CLASS_SPOILS_CONQUEST_VERSION, HYBRID_FORMATION_CONQUEST_VERSION, MOMENTUM_STACK_CONQUEST_VERSION, GREED_REWARDS_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION } from './conquestAreas.ts';
 import type { HeroId } from './heroes.ts';
 import { combatOutcome, createHeroUnit, drawCards, endTurn, finishPlayerTurn, openPlayerRound, playCard, skipWait, startCombat, SELF_TARGET_UID } from './combat.ts';
 import { imbueBorrowedCopies, rollBorrowedPowers, rollDailyPandora, type BorrowedPower } from './borrowedPowers.ts';
 import { addFixedGuard, combatantBonuses } from './combatant.ts';
 import { formUp } from './battlefield.ts';
 import { activateGolemIntercept, disarmTrap, fieldWithObjects } from './fieldObjects.ts';
-import { TEN_CARD_STARTERS_CONQUEST_VERSION, SIEGE_CLOSE_KNOCKBACK_CONQUEST_VERSION, LEGENDARY_TOLL_CONQUEST_VERSION, SIN_DECKSET_LEGENDARIES_CONQUEST_VERSION, RUN_LONG_TOLLS_CONQUEST_VERSION, REGION_MATCH_TOLL_CONQUEST_VERSION, ARCANE_CHARGE_CONQUEST_VERSION, EDGE_ARMS_CONQUEST_VERSION, SPECIFIC_ARMS_CONQUEST_VERSION, GREED_TOLL_CONQUEST_VERSION, BALANCED_TRAITS_CONQUEST_VERSION, ENDURANCE_HAND_CONQUEST_VERSION, ICE_SUMMON_HP_CONQUEST_VERSION, MAGIC_ICE_SUMMONS_CONQUEST_VERSION, FROST_SUMMONS_CONQUEST_VERSION, FROST_VULNERABILITY_CONQUEST_VERSION, ATTACK_BLEED_CONQUEST_VERSION, ENDURANCE_DRAW_CONQUEST_VERSION, SIX_CARD_DRAW_CONQUEST_VERSION, BOLT_RELOAD_CONQUEST_VERSION, RANGE_DAMAGE_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, ELEMENTAL_HIT_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, LOCAL_TACTICS_CONQUEST_VERSION, LOCAL_VILLAGE_CONQUEST_VERSION, OUTDOOR_ROUTE_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION, areaRoomEvent, buildAreaBattles, hasAreaApproaches, isAreaApproach, type AreaApproach, storyWaveMight, conquestStops, isLastRegion, REST_FRACTION, type AreaBattle, type AreaSite, type ConquestVersion, type RoomEvent } from './conquestAreas.ts';
+import { TEN_CARD_STARTERS_CONQUEST_VERSION, SIEGE_CLOSE_KNOCKBACK_CONQUEST_VERSION, LEGENDARY_TOLL_CONQUEST_VERSION, RUN_LONG_TOLLS_CONQUEST_VERSION, REGION_MATCH_TOLL_CONQUEST_VERSION, ARCANE_CHARGE_CONQUEST_VERSION, EDGE_ARMS_CONQUEST_VERSION, SPECIFIC_ARMS_CONQUEST_VERSION, GREED_TOLL_CONQUEST_VERSION, BALANCED_TRAITS_CONQUEST_VERSION, ENDURANCE_HAND_CONQUEST_VERSION, ICE_SUMMON_HP_CONQUEST_VERSION, MAGIC_ICE_SUMMONS_CONQUEST_VERSION, FROST_SUMMONS_CONQUEST_VERSION, FROST_VULNERABILITY_CONQUEST_VERSION, ATTACK_BLEED_CONQUEST_VERSION, ENDURANCE_DRAW_CONQUEST_VERSION, SIX_CARD_DRAW_CONQUEST_VERSION, BOLT_RELOAD_CONQUEST_VERSION, RANGE_DAMAGE_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, ELEMENTAL_HIT_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, LOCAL_TACTICS_CONQUEST_VERSION, LOCAL_VILLAGE_CONQUEST_VERSION, OUTDOOR_ROUTE_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION, areaRoomEvent, buildAreaBattles, hasAreaApproaches, isAreaApproach, type AreaApproach, storyWaveMight, conquestStops, isLastRegion, REST_FRACTION, type AreaBattle, type AreaSite, type ConquestVersion, type RoomEvent } from './conquestAreas.ts';
 import { areaTerrain, areaVisitCount, areaVisitedRooms, isMileMarkerRoom } from './areaMap.ts';
 import { CENTER_OUTDOOR_CURIO, roadsideCurios } from './roadsideCurios.ts';
 import { mainCacheBehindService, oneWayOutdoorRoutes, outdoorSideRouteClosed, serviceSpurPassesCache } from './outdoorRoutes.ts';
@@ -389,7 +390,7 @@ export type RunAction =
   /** Lifts the run to the profile level (XP earned in other modes counts too). The server checks the totals. */
   | { type: 'syncLevel'; wins: number; xpStartWins: number; bonusXp: number }
   | { type: 'chooseRegion'; option: RegionChoice }
-  | { type: 'chooseStop'; option: number; hellArtifact?: HellArtifactId; approach?: AreaApproach; localBranches?: true }
+  | { type: 'chooseStop'; option: number; hellArtifact?: HellArtifactId; hellReroll?: true; approach?: AreaApproach; localBranches?: true }
   | { type: 'nextBattleWave' }
   | { type: 'battleRespite'; choice: 'rest' | 'explore' | 'fight' | 'borrow' | 'pandora' }
   | { type: 'acceptDailyPandora' }
@@ -3183,11 +3184,8 @@ const reduceRunAction = (state: RunState, action: RunAction): RunState => {
         ((state.conquestVersion ?? 0) < 3 || !isAreaApproach(action.approach) || !chosen.site || !hasAreaApproaches(chosen.site)))) return state;
       if (action.hellArtifact) {
         const themed = (state.conquestVersion ?? 0) >= HELL_GIFTS_CONQUEST_VERSION;
-        if (themed && (state.stop !== 1 || !hellGiftOffers(hellGiftSeed(state), state.character.inventory.map(item => item.id), state.deck,
-          (state.conquestVersion ?? 0) >= GREED_REWARDS_CONQUEST_VERSION, (state.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION, (state.conquestVersion ?? 0) >= HELL_DOUBLE_POOL_CONQUEST_VERSION,
-          (state.conquestVersion ?? 0) >= CRIMSON_BLEED_CONQUEST_VERSION,
-          (state.conquestVersion ?? 0) >= 21, (state.conquestVersion ?? 0) >= EMBER_HEART_CONQUEST_VERSION, (state.conquestVersion ?? 0) >= PRIDE_RUSH_CONQUEST_VERSION, (state.conquestVersion ?? 0) >= SIN_CARD_POOL_CONQUEST_VERSION,
-          (state.conquestVersion ?? 0) >= LEGENDARY_TOLL_CONQUEST_VERSION, (state.conquestVersion ?? 0) >= SIN_DECKSET_LEGENDARIES_CONQUEST_VERSION)
+        // The gift must come from the offers the player saw: the original roll, or the one-time reroll.
+        if (themed && (state.stop !== 1 || !runHellGiftOffers(state, action.hellReroll)
           .some(gift => gift.id === action.hellArtifact))) return state;
         if (!themed && state.stop === 1 && !HELL_ARTIFACTS.some(gift => gift.id === action.hellArtifact)) return state;
       }
@@ -3449,7 +3447,8 @@ export const isRunAction = (value: unknown): value is RunAction => {
       return 'option' in value && isIndex(value.option) &&
         (!('localBranches' in value) || value.localBranches === true) &&
         (!('approach' in value) || isAreaApproach(value.approach)) &&
-        (!('hellArtifact' in value) || value.hellArtifact === undefined || isHellArtifact(value.hellArtifact));
+        (!('hellArtifact' in value) || value.hellArtifact === undefined || isHellArtifact(value.hellArtifact)) &&
+        (!('hellReroll' in value) || value.hellReroll === true);
     case 'golemIntercept':
     case 'disarmTrap':
       return 'uid' in value && isIndex(value.uid);

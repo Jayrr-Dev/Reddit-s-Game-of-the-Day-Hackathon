@@ -18,11 +18,14 @@ type GiftSceneProps = ComponentProps<typeof HellGiftOffers> & {
   host: (typeof HELL_HOSTS)[number];
   sceneSeed: string;
   onAccept: (id: HellArtifactId) => void;
+  /** Present only where a reroll is allowed; `rerollUsed` greys it out after the one reroll. */
+  onReroll?: (() => void) | undefined;
+  rerollUsed?: boolean | undefined;
 };
 
 /** The live opening and its Dev preview share the same stage and gift controls. */
 export function HellGiftScene({ host, sceneSeed, offers, standalone = false, themed, legendaryTollOf,
-  selected, onSelect: setSelected, onAccept }: GiftSceneProps) {
+  selected, onSelect: setSelected, onAccept, onReroll, rerollUsed = false }: GiftSceneProps) {
   const scene = useRef<HTMLElement>(null);
   const openingLine = hellOpeningLine(host.id, sceneSeed, host.line, standalone);
   const chosen = offers.find(offer => offer.id === selected);
@@ -92,10 +95,26 @@ export function HellGiftScene({ host, sceneSeed, offers, standalone = false, the
       {!openingLairPlate(host.id) && <SpeechBubble className="sin-speech-mobile" tail="right" data-speech-leaving={leavingSpeech || undefined} aria-hidden={leavingSpeech || undefined}><TypedSpeechText key={visibleSpeech} text={visibleSpeech} /></SpeechBubble>}
       {openingLairPlate(host.id) && <SpeechBubble className="sin-opening-fallback" tail="up-left" data-speech-leaving={leavingSpeech || undefined} aria-hidden={leavingSpeech || undefined}><TypedSpeechText key={visibleSpeech} text={visibleSpeech} /></SpeechBubble>}
       <div className="sin-artifacts">
-        <header><h2>Artifacts from Hell</h2><p>Take one in to the world</p></header>
+        <header>
+          <div className="sin-artifacts-title"><h2>Artifacts from Hell</h2>{onReroll && <HellGiftRerollButton used={rerollUsed} onReroll={onReroll} />}</div>
+          <p>Take one in to the world</p>
+        </header>
         <HellGiftOffers legendaryTollOf={legendaryTollOf} offers={offers} themed={themed} standalone={standalone} selected={selected} onSelect={setSelected} />
         <Button className="sin-artifact-action" variant="menuPrimary" disabled={!chosen} onClick={() => { if (!chosen) return; playSound('hellGiftAccept'); onAccept(chosen.id); }}>{standalone && chosen && hellCurseRule(chosen.id) ? 'Bring curse' : standalone && chosen && ('cards' in chosen || 'card' in chosen) ? 'Bring card' : 'Bring artifact'}</Button>
       </div>
     </div>
   </section>;
+}
+
+// REROLL BUTTON
+/** Small circular-arrow button beside the title; one press swaps the offers, then it stays disabled. */
+function HellGiftRerollButton({ used, onReroll }: { used: boolean; onReroll: () => void }) {
+  const label = used ? 'Gifts already rerolled' : 'Reroll the gifts (once)';
+  return <button type="button" className="sin-artifacts-reroll" disabled={used} aria-label={label} title={label}
+    onClick={() => { playSound('shuffle'); onReroll(); }}>
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M20 12a8 8 0 1 1-2.34-5.66" />
+      <path d="M20 4v5h-5" />
+    </svg>
+  </button>;
 }

@@ -246,7 +246,7 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
     const seed = id ?? [data.accountId ?? 'guest', run.dailyKey, run.attempt].join(':');
     return withMapScope(<ConquestPrelude key={seed} seed={seed} options={run.phase.options} worldSeed={run.dailyKey} atlasOptions={at => optionsFor(run, at)}
       runControls={{ run, onAction: act, onMainMenu }}
-      onChoose={(option, hellArtifact, approach) => act({ type: 'chooseStop', option, ...(hellArtifact && { hellArtifact }), ...(approach !== undefined && { approach }) })} />);
+      onChoose={(option, hellArtifact, approach, hellReroll) => act({ type: 'chooseStop', option, ...(hellArtifact && { hellArtifact }), ...(hellArtifact && hellReroll && { hellReroll: true as const }), ...(approach !== undefined && { approach }) })} />);
   }
   if (run.phase.kind === 'sealing') {
     const goldSeed = id ?? ((run.conquestVersion ?? 0) >= 5 ? localRunGoldSeed(run) : undefined);

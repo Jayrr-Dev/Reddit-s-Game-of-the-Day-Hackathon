@@ -2,8 +2,7 @@ import { locationDisplayName } from '../../lib/locationDisplayName';
 import { runTomesLeft } from '../../../shared/game/runTomes';
 import { runCurioArtifacts } from '../../../shared/game/storyCurioArtifacts';
 import { activeRunCurses } from '../../../shared/game/runCurses';
-import { PRIDE_RUSH_CONQUEST_VERSION, EMBER_HEART_CONQUEST_VERSION, LEGENDARY_TOLL_CONQUEST_VERSION, SIN_DECKSET_LEGENDARIES_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
-import { STORY_POLISH_CONQUEST_VERSION, CRIMSON_BLEED_CONQUEST_VERSION, GREED_REWARDS_CONQUEST_VERSION, HELL_DOUBLE_POOL_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, SIN_CARD_POOL_CONQUEST_VERSION, VACANT_CITY_BOSSES_CONQUEST_VERSION, type ConquestVersion } from '../../../shared/game/conquestAreas';
+import { STORY_POLISH_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, VACANT_CITY_BOSSES_CONQUEST_VERSION, type ConquestVersion } from '../../../shared/game/conquestAreas';
 import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { hashSeed, nextFloat } from '../../../shared/game/rng';
 import { buildAreaBattles, conquestStops, hasAreaApproaches, CONQUEST_VERSION, type AreaApproach, isCampaignArchangelRegion, PURGATORY_ARENA_LORE, PURGATORY_ARENA_TITLE } from '../../../shared/game/conquestAreas';
@@ -24,7 +23,8 @@ import { Button } from '../ui/Button';
 import { WorldMapExitDialog } from './WorldMapExitDialog';
 import { AtlasArtifacts } from './AtlasArtifacts';
 import { HellGiftScene } from './HellGiftScene';
-import { HELL_ARTIFACTS, hellGiftOffers, hellGiftSeed, isHellArtifact, pickHellHost, type HellArtifactId } from '../../../shared/game/hellArtifacts';
+import { runHellGiftOffers } from '../../../shared/game/hellGiftRoll';
+import { HELL_ARTIFACTS, hellGiftSeed, isHellArtifact, pickHellHost, type HellArtifactId } from '../../../shared/game/hellArtifacts';
 import { HELL_HOSTS as HOSTS } from '../../content/sinScenes';
 import { AtlasInk, AtlasLandmark, landmarkOf, ATLAS_HEIGHT, ATLAS_WIDTH, type AtlasLink, type AtlasPoint } from './KingdomAtlas';
 import { ATLAS_REGIONS } from './AtlasRegions';
@@ -515,9 +515,10 @@ export function RegionCrossroads({ stop, conquered, campaign, summary, onChoose 
 export function ConquestPrelude({ seed, options, worldSeed, atlasOptions, runControls, onChoose }: {
   seed: string; options: readonly Stop[]; worldSeed?: string; atlasOptions?: (stop: number) => readonly Stop[];
   runControls?: AtlasRunControls | undefined;
-  onChoose: (option: number, artifact?: HellArtifactId, approach?: AreaApproach) => void;
+  onChoose: (option: number, artifact?: HellArtifactId, approach?: AreaApproach, rerolled?: boolean) => void;
 }) {
   const saveKey = 'villain-arc:conquest-gift:' + seed;
+  const rerollKey = saveKey + ':reroll';
   const scope = useMapExpansionScope();
   const [accepted, setAccepted] = useState<HellArtifactId | 'accepted' | undefined>(() => {
     const carried = readMapHandoff(scope)?.artifact;
@@ -528,21 +529,27 @@ export function ConquestPrelude({ seed, options, worldSeed, atlasOptions, runCon
     } catch { return undefined; }
   });
   const [selected, setSelected] = useState<HellArtifactId>();
+  // Remember the one reroll for this visit so a reload shows the same (rerolled) gifts.
+  const [rerolled, setRerolled] = useState(() => { try { return sessionStorage.getItem(rerollKey) === '1'; } catch { return false; } });
   const run = runControls?.run;
   const themed = run && (run.conquestVersion ?? 0) >= HELL_GIFTS_CONQUEST_VERSION;
   const sceneSeed = themed ? hellGiftSeed(run) : seed;
   const host = HOSTS.find(entry => entry.id === pickHellHost(sceneSeed))!;
   useSinOpeningAmbience(host.id, !accepted);
-  const expandedGreed = (run?.conquestVersion ?? 0) >= GREED_REWARDS_CONQUEST_VERSION;
   const standalone = (run?.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION;
   const offers = themed
-    ? hellGiftOffers(sceneSeed, run.character.inventory.map(item => item.id), run.deck, expandedGreed, standalone, (run.conquestVersion ?? 0) >= HELL_DOUBLE_POOL_CONQUEST_VERSION, (run.conquestVersion ?? 0) >= CRIMSON_BLEED_CONQUEST_VERSION, (run.conquestVersion ?? 0) >= 21, (run.conquestVersion ?? 0) >= EMBER_HEART_CONQUEST_VERSION, (run.conquestVersion ?? 0) >= PRIDE_RUSH_CONQUEST_VERSION, (run.conquestVersion ?? 0) >= SIN_CARD_POOL_CONQUEST_VERSION, (run.conquestVersion ?? 0) >= LEGENDARY_TOLL_CONQUEST_VERSION, (run.conquestVersion ?? 0) >= SIN_DECKSET_LEGENDARIES_CONQUEST_VERSION)
+    ? runHellGiftOffers(run, rerolled)
     : HELL_ARTIFACTS;
   if (accepted && (accepted === 'accepted' || offers.some(offer => offer.id === accepted))) return <ConquestMap gift={accepted} runControls={runControls} options={options} {...(worldSeed && {worldSeed})} {...(atlasOptions && {atlasOptions})}
-    onChoose={(option, approach) => onChoose(option, isHellArtifact(accepted) ? accepted : undefined, approach)} />;
+    onChoose={(option, approach) => onChoose(option, isHellArtifact(accepted) ? accepted : undefined, approach, themed && rerolled)} />;
   return <HellGiftScene host={host} sceneSeed={sceneSeed} offers={offers} themed={Boolean(themed)}
     standalone={standalone} selected={selected} onSelect={setSelected}
     legendaryTollOf={run && legendaryTollOfRun(run)}
+    {...(themed && { rerollUsed: rerolled, onReroll: () => {
+      try { sessionStorage.setItem(rerollKey, '1'); } catch { /* storage is optional */ }
+      setSelected(undefined);
+      setRerolled(true);
+    } })}
     onAccept={id => {
       try { sessionStorage.setItem(saveKey, id); } catch { /* storage is optional */ }
       setAccepted(id);

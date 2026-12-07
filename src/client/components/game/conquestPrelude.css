@@ -82,6 +82,17 @@
 .sin-artifacts header { margin-bottom: .45rem; }
 .sin-artifacts h2 { margin: 0; font: 750 1.04rem/1.2 var(--font-display, Georgia, serif); color: #f8d9a5; }
 .sin-artifacts header p { margin: .12rem 0 0; font-size: .7rem; color: #e8cfbb; }
+/* The reroll button hangs off the title's right edge so the title itself stays centred. */
+.sin-artifacts-title { position: relative; display: inline-block; }
+.sin-artifacts-reroll {
+  position: absolute; left: calc(100% + .4rem); top: 50%; translate: 0 -50%;
+  display: grid; place-items: center; width: 1.6rem; height: 1.6rem; padding: .3rem;
+  border: 1px solid #f8d9a566; border-radius: 50%; background: #2a0f0fcc; color: #f8d9a5; cursor: pointer;
+  transition: background-color .15s, color .15s, rotate .3s;
+}
+.sin-artifacts-reroll svg { width: 100%; height: 100%; }
+.sin-artifacts-reroll:hover:not(:disabled), .sin-artifacts-reroll:focus-visible { background: #5a1d14; color: #fff1d6; rotate: 90deg; }
+.sin-artifacts-reroll:disabled { opacity: .35; cursor: default; }
 .sin-artifact-list { list-style: none; padding: 0; margin: 0 0 .6rem; display: grid; gap: .18rem; }
 .sin-artifact {
   display: grid;
