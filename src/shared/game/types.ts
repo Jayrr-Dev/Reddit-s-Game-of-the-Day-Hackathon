@@ -908,6 +908,8 @@ export type HeroUnit = Combatant & {
   legacyTierGrowth?: true;
   /** Spawned by a run issued before Conquest v152: Officers keep the faster growth. */
   legacyOfficerGrowth?: true;
+  /** Spawned by a v151-v152 run: the steady growth stays ×1.70. */
+  legacySteadyGrowth?: true;
   mountedTactics?: true;
   /** Rolled once for an eligible Midline unit on entry. */
   rangedHomeRow?: 'back' | 'horizon';
