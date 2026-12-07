@@ -319,7 +319,7 @@ const Equipment = ({
                   ? (starterOnly ? 'Empty' : ringRequirement(character, ringIndex))
                   : 'Empty'}
               </small>
-              {starterOnly && <small>Iron Ring only until you defeat the first story region champion.</small>}
+              {starterOnly && <small>Defeat the first region boss to equip other rings here.</small>}
             </span>
             {selectedItem && <div className="cs-equipment-actions">
               <button type="button" className="cs-item-info" aria-haspopup="dialog" aria-expanded={inspected?.id === selectedItem.id} aria-label={`About ${selectedItem.name}`}
@@ -350,30 +350,34 @@ const Equipment = ({
             const slotName = destination === undefined ? 'amulet slot' : `ring slot ${destination + 1}`;
             return (
             <div className="cs-bag-item" key={item.id}>
+              <div className="cs-bag-header">
                 <div className="cs-inspect-bag">
                   <JewelryIcon slot={item.slot} id={item.id} />
-                  <span>
-                <b>{item.name}</b>
+                  <span><b>{item.name}</b></span>
+                </div>
+                <div className="cs-equipment-actions">
+                  <button type="button" className="cs-item-info" aria-haspopup="dialog" title={`About ${item.name}`}
+                    aria-label={`About ${item.name}`} aria-expanded={inspected?.id === item.id}
+                    onClick={event => setInspected({ id: item.id, anchor: event.currentTarget })}>i</button>
+                  <button
+                    type="button"
+                    disabled={unavailable}
+                    data-own-sound
+                    aria-label={broken ? `${item.name} is broken for this run` : unavailable ? `No unlocked slot for ${item.name}` : `Equip ${item.name} in ${slotName}`}
+                    onClick={() => {
+                      setSelected(destination ?? 'amulet');
+                      onEquip(item.slot, item.id, destination);
+                    }}
+                  >
+                    Equip
+                  </button>
+                </div>
+              </div>
+              <div className="cs-bag-effects">
                 {/* Catalog jewelry uses the same rule lines as its Effects panel; starters keep the one-line bonus. */}
                 {equipmentRuleLines(item.id) ? <EquipmentRules id={item.id} className="cs-inline-rules" /> :
                 <small><span className="cs-inline-bonus stat-ink" data-stat={itemInk(item.id)}>{itemInk(item.id) && <Glyph name={itemInk(item.id) === 'draw' ? 'cards' : 'bolt'} />}{itemBonusSummary(item.id, character.equipment)}</span></small>}
-                  </span>
-                </div>
-              <button type="button" className="cs-item-info" aria-haspopup="dialog" title={`About ${item.name}`}
-                aria-label={`About ${item.name}`} aria-expanded={inspected?.id === item.id}
-                onClick={event => setInspected({ id: item.id, anchor: event.currentTarget })}>i</button>
-              <button
-                type="button"
-                disabled={unavailable}
-                data-own-sound
-                aria-label={broken ? `${item.name} is broken for this run` : unavailable ? `No unlocked slot for ${item.name}` : `Equip ${item.name} in ${slotName}`}
-                onClick={() => {
-                  setSelected(destination ?? 'amulet');
-                  onEquip(item.slot, item.id, destination);
-                }}
-              >
-                Equip
-              </button>
+              </div>
             </div>
           );})}
           </div>}

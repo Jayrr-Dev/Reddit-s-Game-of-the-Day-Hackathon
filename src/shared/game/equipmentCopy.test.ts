@@ -15,6 +15,10 @@ void test('equipment copy uses numeric keyword lines and separate conditions', (
   assert.deepEqual(equipmentRuleLines('vr-r041'), [
     { text: 'Hit +1' }, { text: 'First card with Hit 2+ each turn', modifier: true },
   ]);
+  assert.deepEqual(equipmentRuleLines('vr-r065'), [
+    { text: 'Damage +4' },
+    { text: 'After Backstep: next Rush’s first landed hit. Once per turn.', modifier: true },
+  ]);
   for (const item of EQUIPMENT_CATALOG) assert.ok(equipmentRuleLines(item.id)?.length, item.id);
 });
 

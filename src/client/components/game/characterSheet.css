@@ -1018,13 +1018,31 @@ img.cs-jewelry { background: var(--color-parchment); border-radius: 4px; padding
   border-radius: .28rem; background: color-mix(in srgb, var(--paper-shadow) 42%, transparent);
 }
 .cs-loadout-case .cs-bag-item + .cs-bag-item { margin-top: 0; }
-.cs-loadout-case .cs-inspect-bag { gap: .5rem; }
+.cs-loadout-case .cs-bag-item { display: grid; grid-template-columns: minmax(0, 1fr); gap: .25rem; align-items: start; }
+.cs-bag-header { display: flex; align-items: center; justify-content: space-between; gap: .45rem; }
+.cs-bag-header .cs-equipment-actions { flex: none; }
+.cs-bag-effects { min-width: 0; padding: 0 .2rem .15rem; }
+.cs-loadout-case .cs-inspect-bag { gap: .5rem; padding: 0; border: 0; }
 .cs-loadout-case .cs-inspect-bag .cs-jewelry {
   width: 2.35rem; height: 2.35rem; object-fit: contain; border: 1px solid var(--line); border-radius: .28rem; background: var(--paper-shadow);
 }
 .cs-loadout-case .cs-inspect-bag > span > b { line-height: 1.16; }
-/* Rule lines in the jewelry list: same layout as the Effects panel, sized for the row. */
-.cs-inline-rules { margin-top: .1rem; font-size: .74rem; line-height: 1.2; }
+/* Keep the parchment row readable without changing the dark Effects tooltip. */
+.cs-loadout-case .cs-inspect-bag .cs-jewelry { flex: none; }
+.cs-loadout-case .cs-inspect-bag > span { min-width: 0; }
+.cs-inline-rules {
+  margin-top: .15rem;
+  color: var(--color-on-parchment);
+  font-size: .8rem;
+  line-height: 1.32;
+  overflow-wrap: break-word;
+}
+.cs-inline-rules .equipment-rule--condition {
+  padding-left: 0;
+  color: var(--color-on-parchment);
+  font-style: normal;
+}
+.cs-inline-rules .equipment-rule b { display: inline; }
 .cs-loadout-case .cs-bag-item button:not(.cs-item-info), .cs-loadout-case .cs-selected button:not(.cs-item-info) {
   min-height: 2rem; min-width: 3.45rem; padding-inline: .52rem; border-color: var(--line);
   color: var(--color-on-parchment); border-radius: .26rem; background: color-mix(in srgb, var(--paper-shadow) 42%, transparent); font-size: .77rem;
