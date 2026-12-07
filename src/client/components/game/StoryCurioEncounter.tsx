@@ -20,18 +20,8 @@ import type { StarterName } from '../../../shared/game/starters';
 import { getCard, type CardId } from '../../../shared/game/cards';
 import { storyCurioEquipmentStakeChoices } from '../../../shared/game/storyCurioEquipment';
 import type { CurioDeckCopy } from '../../../shared/game/storyCurioDeckOperations';
-import { storyCurioFor, storyCurioChoices, storyCurioChoiceDetail, STORY_CURIO_LEAVE_DETAIL, type StoryCurio } from '../../../shared/game/storyCurios';
+import { storyCurioFor, storyCurioChoices, storyCurioChoiceDetail, STORY_CURIO_LEAVE_DETAIL } from '../../../shared/game/storyCurios';
 import { SHRINE_DAMAGE_BONUS } from '../../../shared/game/shrineBlessing';
-import snow from '../../assets/terrain/snowfield.webp';
-import forest from '../../assets/terrain/elven-forest.webp';
-import highlands from '../../assets/terrain/volcanic-pass.webp';
-import roadside from '../../assets/terrain/wayside-road.webp';
-import bridge from '../../assets/terrain/river-bridge.webp';
-import starfall from '../../assets/terrain/starfall-plateau.webp';
-import summit from '../../assets/terrain/mountain-pass.webp';
-import cathedral from '../../assets/terrain/cathedral-nave.webp';
-import ruins from '../../assets/terrain/ancient-ruins.webp';
-import dunes from '../../assets/terrain/dune-sea.webp';
 import { EncounterChoice, EncounterImage, EncounterScene } from './EncounterScene';
 import { EventCurseSeal, EventGainOverlay, type EventGain } from './EventGainOverlay';
 import { playStoryCurioActionCue, useStoryCurioAudio } from '../../lib/storyCurioAudio';
@@ -50,6 +40,7 @@ import './shinigamiEncounter.css';
 import './storyCurio.css';
 import { eventIllustration } from './menu/eventIllustrations';
 import { SinRoomArt } from './SinRoomArt';
+import { CURIO_DEPARTURE, terrainArt } from './storyCurioScenery';
 
 /** Overlay kind and colour per stat; the words come from the shared stat text. */
 const TIMED_REWARD_READOUT = {
@@ -81,14 +72,6 @@ const TIMED_REWARD_READOUT = {
 const timedDurationText = (duration: StoryCurioModifierDuration) => duration.kind === 'run' ? ' for this run'
   : duration.kind === 'region' ? ' for the rest of this region' : duration.count === 1 ? ' in the next fight' : ' for the next ' + duration.count + ' fights';
 
-const terrainArt: Record<StoryCurio['art'], string> = { snow, forest, highlands, roadside, starfall, summit, cathedral, ruins, dunes, bridge };
-const CURIO_DEPARTURE: Record<StoryCurio['art'], string> = {
-  snow: 'Follow your tracks back.', forest: 'Slip back beneath the trees.',
-  highlands: 'Leave the heat behind.', roadside: 'Take the road again.',
-  starfall: 'Follow the starlight back.', summit: 'Turn back into the wind.',
-  cathedral: 'Leave the echoes behind.', ruins: 'Step out of the rubble.',
-  dunes: 'Walk on before the wind rises.', bridge: 'Leave the toll bell behind.',
-};
 type Choice = Extract<RunAction, { type: 'storyCurioChoice' }>['choice'];
 
 /** Dev sees the same presentation and real reducer, but never touches a saved run. */

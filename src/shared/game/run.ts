@@ -24,6 +24,7 @@ import { eligibleStoryCurioCardRewards, isStoryCurioAttackCard, pickStoryCurioCa
 import { curioAlbumSelectedCopies, isCurioAlbumTransferAction, type CurioAlbumTransferAction } from './storyCurioAlbumTransfer.ts';
 import { prepareCurioAlbumDeckRemoval, prepareCurioDeckDestruction, type CurioDeckCopy } from './storyCurioDeckOperations.ts';
 import { storyCurioFor, storyCurioChoices, storyCurioHpCost, type StoryCurioChoice } from './storyCurios.ts';
+import { dailyEventChoices, rollDailyExploreEvent, type DailyEventChoice, type DailyExploreOdds } from './dailyExploreEvents.ts';
 import { resolveShrine, resolveShrineOffering, shrineOfferingBlessing, shrineOfferingTier, SHRINE_BLESSED_FIGHTS, SHRINE_DAMAGE_BONUS, type ShrineOfferingBlessingId, type ShrineOfferingTierId } from './shrineBlessing.ts';
 import { capacityQuestVisit, resolveCapacityQuest } from './capacityQuests.ts';
 import { CURIO_COOLDOWN_CONQUEST_VERSION, MATCH_GIRL_CONQUEST_VERSION, HOLLOW_WATCH_CONQUEST_VERSION, BLACKSMITH_EVENT_CONQUEST_VERSION, GUARANTEED_INN_DRINK_CONQUEST_VERSION, INN_DRINK_CONQUEST_VERSION, RUN_GEAR_QUEST_CONQUEST_VERSION, CAPACITY_GOALS_CONQUEST_VERSION, WORLD_CAPACITY_CONQUEST_VERSION, HELL_RETURN_CONQUEST_VERSION, TOME_SHOPS_CONQUEST_VERSION, REGIONAL_SPOILS_CONQUEST_VERSION, ROAMING_SLOTH_CONQUEST_VERSION, DAWNFIRE_PRIDE_CONQUEST_VERSION, RED_TRAIL_CONQUEST_VERSION, EVENT_RARITY_CONQUEST_VERSION, LEGENDARY_GIFT_DRAW_CONQUEST_VERSION, RARE_PITY_CONQUEST_VERSION, CURIO_AMBUSH_CONQUEST_VERSION } from './conquestAreas.ts';
@@ -192,7 +193,7 @@ type AreaProgress = {
   branchCombat?: { battle: number; wave: number; room: number; chooseReward?: true; eventLibrary?: true; shopMap?: true; worldStock?: true; curatedEvents?: true; manualCurio?: true; currentShopStock?: true; discountLimitedUses?: true; camp: Extract<RunPhase, { kind: 'area-camp' }> };
   site: AreaSite; stop: Stop; battles: AreaBattle[]; battle: number; wave: number; wavePending?: boolean; approach?: AreaApproach;
   waveRefillPending?: boolean;
-  waveBase?: number; respite?: { offers?: CardId[]; powers?: BorrowedPower[]; pandora?: BorrowedPower }; pandoraOpened?: true; pushes?: number; finds?: CardId[];
+  waveBase?: number; respite?: { offers?: CardId[]; powers?: BorrowedPower[]; pandora?: BorrowedPower; event?: DailyExploreScene }; pandoraOpened?: true; pushes?: number; finds?: CardId[];
 };
 
 export type AreaTrail = {
@@ -236,6 +237,10 @@ export type RunState = {
   currentEndlessKeepsakeAll?: true;
   /** Daily runs from HELD_CONSUMABLES_ENDLESS_VERSION: potion and food cards Hold. */
   currentEndlessHeldConsumables?: true;
+  /** Daily runs from EXPLORE_EVENTS_ENDLESS_VERSION: Explore can find a Story event (dailyExploreEvents.ts). */
+  currentEndlessExploreEvents?: true;
+  /** Daily Explore misses, rarity misses and events found, for the rising event odds. */
+  dailyExploreOdds?: DailyExploreOdds;
   currentEndlessSixCardDraw?: true;
   /** Endless v18: every new wave opens on a fresh player turn (see freshWaveTurns). */
   currentEndlessWaveTurns?: true;
@@ -409,6 +414,8 @@ export type RunAction =
   /** `targets`: deck copies to Destroy/Transform, or the offered card index for Add card. */
   | { type: 'takeBorrowedPower'; index: number; targets?: number[] }
   | { type: 'closeBorrowedPowers' }
+  /** A Daily Explore event: pick a choice, leave, or continue after reading the outcome. */
+  | { type: 'dailyEventChoice'; choice: number | 'leave' | 'continue' }
   | { type: 'finishSealing' }
   | { type: 'mindStoneChoice'; choice: MindStoneChoice }
   | { type: 'areaCamp'; choice: 'explore' | 'rest' | 'continue'; room?: number; chooseReward?: true; eventLibrary?: true; shopMap?: true; worldStock?: true; curatedEvents?: true; manualCurio?: true; manualShop?: true; currentShopStock?: true; discountLimitedUses?: true; eventDraft?: true; draftPick?: DraftPick }
@@ -1354,6 +1361,8 @@ function resolveRespite(state: RunState, area: AreaProgress, phase: Extract<RunP
     if (next === state) return state;
     return next.phase.kind === 'combat' ? continueOnslaught(next, area, next.phase) : state;
   }
+  const event = area.respite?.event;
+  if (endless && event) return resolveDailyExploreEvent(state, area, phase, event, action);
   if (endless && offers) {
     if (action.type !== 'pickCard') return state;
     const card = action.offerIndex === null ? undefined : offers[action.offerIndex];
@@ -1385,6 +1394,7 @@ function resolveRespite(state: RunState, area: AreaProgress, phase: Extract<RunP
   const hp = Math.min(state.maxHp, combat.player.hp + healInStoryRun(state, Math.ceil(state.maxHp * fraction),
     { ...state.character, ...(combat.player.borrowedStats && { borrowedStats: combat.player.borrowedStats }) }));
   const healed = { ...combat, player: { ...combat.player, hp } };
+  if (endless && choice === 'explore' && state.currentEndlessExploreEvents) return exploreForDailyEvent(state, area, { ...phase, combat: healed });
   if (endless) return continueOnslaught(state, area, { ...phase, combat: choice === 'explore' ? drawCards(healed, 1) : healed });
   const { respite: _respite, ...progress } = area;
   const found = choice === 'explore' ? respiteFind(state, area) : undefined;
@@ -1393,6 +1403,51 @@ function resolveRespite(state: RunState, area: AreaProgress, phase: Extract<RunP
   return settleCombat({ ...state, area: nextArea }, phase.stop, healed, true);
 }
 
+
+// --- DAILY EXPLORE EVENTS ---
+/** The found event, and the choice index once one is picked (its outcome shows before the onslaught resumes). */
+export type DailyExploreScene = { id: string; picked?: number };
+
+/** Explore keeps its resupply (heal now, one draw on leaving) and may also find a Story event on the rising odds. */
+function exploreForDailyEvent(state: RunState, area: AreaProgress, phase: Extract<RunPhase, { kind: 'combat' }>): RunState {
+  const wave = (area.waveBase ?? 0) + area.wave + 1;
+  const { event, odds } = rollDailyExploreEvent(stopSeed(state.dailyKey, 'endless-explore', wave), state.dailyExploreOdds);
+  const next = { ...state, dailyExploreOdds: odds };
+  if (!event) return continueOnslaught(next, area, { ...phase, combat: drawCards(phase.combat, 1) });
+  return { ...next, area: { ...area, respite: { event: { id: event.id } } }, phase };
+}
+
+/** Pick a choice, then continue (applying it) or leave (applying nothing). */
+function resolveDailyExploreEvent(state: RunState, area: AreaProgress, phase: Extract<RunPhase, { kind: 'combat' }>,
+  scene: DailyExploreScene, action: RunAction): RunState {
+  if (action.type !== 'dailyEventChoice') return state;
+  const story = storyCurioFor(scene.id);
+  const choices = story ? dailyEventChoices(story) : undefined;
+  if (action.choice === 'leave') return scene.picked === undefined ? leaveDailyEvent(state, area, phase) : state;
+  if (action.choice !== 'continue') {
+    if (scene.picked !== undefined || !choices?.some(choice => choice.index === action.choice)) return state;
+    return { ...state, area: { ...area, respite: { event: { ...scene, picked: action.choice } } } };
+  }
+  const picked = choices?.find(choice => choice.index === scene.picked);
+  return picked ? leaveDailyEvent(state, area, phase, picked) : state;
+}
+
+/** Apply the picked choice's HP cost, heal, stats or card, then draw Explore's card and resume the onslaught. */
+function leaveDailyEvent(state: RunState, area: AreaProgress, phase: Extract<RunPhase, { kind: 'combat' }>, picked?: DailyEventChoice): RunState {
+  const { player } = phase.combat;
+  const effect = picked?.effect;
+  const cost = picked?.hpCostPercent ? storyCurioHpCost(player.maxHp, picked.hpCostPercent) : 0;
+  const owner = { ...state.character, ...(player.borrowedStats && { borrowedStats: player.borrowedStats }) };
+  const heal = effect?.kind === 'healFull' ? player.maxHp
+    : effect?.kind === 'heal' ? healInStoryRun(state, Math.ceil(player.maxHp * effect.percent / 100), owner) : 0;
+  const stats = { ...player.borrowedStats };
+  if (effect?.kind === 'stats') for (const stat of effect.stats) stats[stat] = (stats[stat] ?? 0) + effect.percent;
+  // An event can hurt, but never knocks the villain out between waves.
+  const hp = Math.max(1, Math.min(player.maxHp, player.hp - cost + heal));
+  const combat = drawCards({ ...phase.combat, player: { ...player, hp, borrowedStats: stats } }, 1);
+  const card = effect?.kind === 'card' && !runOwnsUnique(state, state.deck, effect.card) ? effect.card : undefined;
+  return continueOnslaught(state, area, { ...phase, combat }, card);
+}
 
 /** A temporary stash must not allow a second copy of a Unique card. */
 function runOwnsUnique(state: Pick<RunState, 'restStash'>, deck: readonly CardId[], id: CardId): boolean {
@@ -3240,6 +3295,7 @@ const reduceRunAction = (state: RunState, action: RunAction): RunState => {
     case 'takeBorrowedPower':
     case 'acceptDailyPandora':
     case 'closeBorrowedPowers':
+    case 'dailyEventChoice':
       return state;
     case 'areaCamp':
       return visitAreaCamp(state, action);
@@ -3565,6 +3621,8 @@ export const isRunAction = (value: unknown): value is RunAction => {
         (!('targets' in value) || (Array.isArray(value.targets) && value.targets.length <= 3 && value.targets.every(isIndex)));
     case 'closeBorrowedPowers':
       return true;
+    case 'dailyEventChoice':
+      return 'choice' in value && (value.choice === 'leave' || value.choice === 'continue' || (isIndex(value.choice) && value.choice < 3));
     case 'move':
       return 'move' in value && isMovementId(value.move);
     case 'endTurn':

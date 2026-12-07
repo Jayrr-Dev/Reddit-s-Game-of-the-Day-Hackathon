@@ -14,6 +14,7 @@ import { PANDORA_BOX_NAME } from '../../../shared/game/ringShop';
 import { MysteryReveal } from './menu/MysteryReveal';
 import { BorrowedPowerChoices } from './BorrowedPowerView';
 import { activeCopies } from '../../../shared/game/borrowedPowers';
+import { DailyExploreEvent } from './DailyExploreEvent';
 
 /** The player can recover, search, or press on without resetting the battle. */
 export function BattleRespite({ run, endless, onAction, onExit }: {
@@ -29,6 +30,9 @@ export function BattleRespite({ run, endless, onAction, onExit }: {
     deck={{ cards: run.deck, live: activeCopies(combat), imbues: combat.copies?.gifts ?? {} }}
     onPick={(index, targets) => onAction({ type: 'takeBorrowedPower', index, ...(targets && { targets }) })}
     onBack={() => onAction({ type: 'closeBorrowedPowers' })} />;
+  if (area.respite?.event) return <main className="run-results results-layout">
+    <DailyExploreEvent scene={area.respite.event} onAction={onAction} />
+  </main>;
   const offers = area.respite?.offers;
   if (offers) return <main className="run-results results-layout">
     <OfferView title="Marching spoils" subtitle="Pick a card to add to your discard pile, or skip." offers={offers} onAction={onAction} />
@@ -47,8 +51,8 @@ export function BattleRespite({ run, endless, onAction, onExit }: {
     <div className="battle-respite__choices" role="group" aria-label="Respite choices">
       <RespiteChoice title="Rest" tone="rest" art={respiteRest}
         detail={'Recover ' + recover(REST_FRACTION) + ' HP'} onClick={() => onAction({ type: 'battleRespite', choice: 'rest' })} />
-      <RespiteChoice title="Explore" tone="explore" art={respiteExplore} disabled={endless}
-        detail="Search where the fighting has fallen quiet."
+      <RespiteChoice title="Explore" tone="explore" art={respiteExplore} disabled={endless && !run.currentEndlessExploreEvents}
+        detail={endless ? 'Search the quiet field. You may find an event.' : 'Search where the fighting has fallen quiet.'}
         onClick={() => onAction({ type: 'battleRespite', choice: 'explore' })} />
       <RespiteChoice title={endless ? 'Borrowed Power' : 'Keep Fighting'} tone="fight" art={respiteFight}
         detail={endless ? 'Choose one of three run-only powers' : '+' + KEEP_FIGHTING_GOLD_RATE * 100 + '% battle Gold; better card odds'}
