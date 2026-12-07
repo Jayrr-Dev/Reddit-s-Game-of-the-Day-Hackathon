@@ -1,6 +1,7 @@
 import { locationDisplayName } from '../../lib/locationDisplayName';
 import { eventIllustration } from './menu/eventIllustrations';
 import { battleTrialClue } from '../../../shared/game/battleTrials';
+import type { BattleTrial } from '../../../shared/constants/battleTrials';
 import { CAMPAIGN_REGION_NAMES } from '../../../shared/game/regionBalance';
 import { isSharedServiceRoom, REGIONAL_INN_ROOM, REGIONAL_SMITH_ROOM } from '../../../shared/game/mapShops';
 import { createPortal } from 'react-dom';
@@ -37,6 +38,9 @@ import { AtlasSettings } from './AtlasPlayerControls';
 import openDoorArt from '../../assets/ui/map-door-open.svg';
 import lockedDoorArt from '../../assets/ui/map-door-locked.svg';
 import skirmishArt from '../../assets/ui/map-skirmish.svg';
+import challengeArt from '../../assets/ui/map-challenge.svg';
+import gauntletArt from '../../assets/ui/map-gauntlet.svg';
+import siegeArt from '../../assets/ui/map-siege.svg';
 import battleArt from '../../assets/ui/map-battle.svg';
 import grandBattleArt from '../../assets/ui/map-grand-battle.svg';
 import mainCacheArt from '../../assets/terrain/event-card-cache.webp';
@@ -275,8 +279,15 @@ function cityBossSprite(battle: AreaBattle | undefined) {
   </span>;
 }
 
-/** Use the map's existing encounter tiers to pick a distinct silhouette. */
+const TRIAL_ART = {
+  challenge: challengeArt,
+  gauntlet: gauntletArt,
+  siege: siegeArt,
+} satisfies Record<BattleTrial, string>;
+
+/** Use actual trial type before falling back to the story battle tiers. */
 function encounterArt(node: AreaMapNode, battle: AreaBattle | undefined) {
+  if (battle?.trial) return TRIAL_ART[battle.trial];
   if (node.kind === 'skirmish') return skirmishArt;
   if (node.kind !== 'battle') return undefined;
   if (node.approach !== undefined || battle?.villageStage === 'approach') return skirmishArt;
