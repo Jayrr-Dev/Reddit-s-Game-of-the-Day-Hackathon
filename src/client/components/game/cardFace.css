@@ -140,7 +140,8 @@
 /* Match the lit tray orb: black outline like the other card elements, then a soft halo. */
 .card-face [data-card-energy],
 .card-inspection [data-card-energy],
-[data-card-energy][data-wait-countdown] {
+[data-card-energy][data-wait-countdown],
+[data-card-energy][data-haste-cost] {
   color: #fff;
   paint-order: stroke fill;
   -webkit-text-stroke: 3px #000;

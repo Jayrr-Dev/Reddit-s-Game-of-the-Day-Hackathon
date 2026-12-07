@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { describeBurnRule, describeMightRule, describePiercingRule, describeReinforceRule, describeDispelRule, describeStrainedRule, describeFatigueRule, describePinRule, describeGuardRule, describeHitRule, describeKnockbackRule, describeBackstepRule, describePullRule, describeDistanceRule, describeChargeRule, GLOSSARY, isCurseKeyword } from './describe.ts';
+import { describeBurnRule, describeMightRule, describePiercingRule, describeReinforceRule, describeDispelRule, describeStrainedRule, describeFatigueRule, describePinRule, describeGuardRule, describeHealRule, describeHitRule, describeKnockbackRule, describeBackstepRule, describePullRule, describeDistanceRule, describeChargeRule, GLOSSARY, isCurseKeyword } from './describe.ts';
 
 void test('Knockback tooltips print the card distance and only the two core rules', () => {
   assert.equal(describeKnockbackRule('Knockback 2')?.description,
@@ -85,4 +85,10 @@ void test('Backstep tooltips say only how far you move back', () => {
   assert.equal(describeBackstepRule('Backstep 2')?.description, 'Move back **2**');
   assert.equal(describeBackstepRule('Backstep')?.description, 'Move back **1**');
   assert.equal(describeBackstepRule('Damage 6'), undefined);
+});
+
+void test('Heal tooltips use the card amount, flat or percent', () => {
+  assert.equal(describeHealRule('Heal 12')?.description, 'Heal **12** HP, up to the target’s maximum.');
+  assert.equal(describeHealRule('Heal 25% HP')?.description, 'Heal **25%** HP, up to the target’s maximum.');
+  assert.equal(describeHealRule('Healing Potion'), undefined);
 });

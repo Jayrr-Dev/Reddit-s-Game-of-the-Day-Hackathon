@@ -107,6 +107,13 @@ export const WaitSeal = ({ element, turns, cost, canRelease, blockedByPlacement,
         )}
       </div>
     )}
+    {/* HASTE COST ORB: a channeling card keeps its gold Energy orb, showing what Haste costs now. */}
+    {isChanneling && !releasing && (
+      <span aria-hidden="true" data-card-energy="" data-haste-cost={cost}
+        className="absolute -top-1.5 -left-1.5 z-10 flex size-5 items-center justify-center font-display text-[11px] font-black tabular-nums">
+        <span className="num-center">{cost}</span>
+      </span>
+    )}
     {lasting && (
       <span aria-hidden="true" data-card-energy="" data-wait-countdown={turns} data-lasting-countdown=""
         className="absolute -top-1.5 -left-1.5 z-10 flex size-5 items-center justify-center gap-px font-display text-[11px] font-black tabular-nums">
