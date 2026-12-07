@@ -1,4 +1,5 @@
 import { SINGLE_CELL_UNITS_CONQUEST_VERSION } from '../constants/singleCellUnits.ts';
+import { PALADIN_OFFICER_CONQUEST_VERSION } from '../constants/paladinOfficer.ts';
 import { BOSS_CARD_REROLLS_CONQUEST_VERSION, REGION_ARRIVAL_HEAL_CONQUEST_VERSION } from './conquestAreas.ts';
 import { SKIRMISH_SPOILS_CONQUEST_VERSION } from '../constants/skirmishSpoils.ts';
 import { RANGER_REWORK_CONQUEST_VERSION, RANGER_SINGLE_ACTION_CONQUEST_VERSION } from '../constants/rangerRework.ts';
@@ -693,6 +694,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     legacySiegePull: !state.currentEndlessNoSiegePull && (state.conquestVersion ?? 0) < NO_SIEGE_PULL_CONQUEST_VERSION,
     approvedSignatureCombos: (state.conquestVersion ?? 0) >= APPROVED_ROSTER_CONQUEST_VERSION,
     rangerRework: (state.conquestVersion ?? 0) >= RANGER_REWORK_CONQUEST_VERSION,
+    paladinKit: (state.conquestVersion ?? 0) >= PALADIN_OFFICER_CONQUEST_VERSION,
     legacyRangerSwift: (state.conquestVersion ?? 0) < RANGER_SINGLE_ACTION_CONQUEST_VERSION,
     runWideUses: usesLastAllRun(state),
     ...(rushTurnsOpened !== undefined && { storyCurioRushTurnsOpened: rushTurnsOpened }),
@@ -800,6 +802,7 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
     legacySiegePull: !state.currentEndlessNoSiegePull && (state.conquestVersion ?? 0) < NO_SIEGE_PULL_CONQUEST_VERSION,
     approvedSignatureCombos: (state.conquestVersion ?? 0) >= APPROVED_ROSTER_CONQUEST_VERSION,
     rangerRework: (state.conquestVersion ?? 0) >= RANGER_REWORK_CONQUEST_VERSION,
+    paladinKit: (state.conquestVersion ?? 0) >= PALADIN_OFFICER_CONQUEST_VERSION,
     legacyRangerSwift: (state.conquestVersion ?? 0) < RANGER_SINGLE_ACTION_CONQUEST_VERSION,
     runWideUses: usesLastAllRun(state),
     legacyEnergyAccuracy: (state.conquestVersion ?? 0) < ENERGY_ACCURACY_CONQUEST_VERSION,

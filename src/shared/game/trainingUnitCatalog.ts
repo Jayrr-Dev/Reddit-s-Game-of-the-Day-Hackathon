@@ -17,6 +17,8 @@ const RACE_DETAILS: Partial<Record<HeroId, string>> = {
 const STYLE_NAMES = {
   fighter: 'Fighter', tank: 'Tank', assassin: 'Rogue', ranged: 'Ranged', sniper: 'Sniper', mage: 'Mage', support: 'Support',
 } satisfies Record<HeroArchetype, string>;
+/** Units whose style tag reads differently from their combat archetype. */
+const STYLE_DETAILS: Partial<Record<HeroId, string>> = { wolfCentaur: STYLE_NAMES.mage, valen: 'Paladin' };
 const TIERS: readonly HeroTier[] = ['grunt', 'elite', 'officer', 'boss', 'summon'];
 const ROSTER_REGIONS = new Map<HeroId, number>();
 for (const [region, roster] of REGIONAL_UNIT_IDS.entries()) {
@@ -27,7 +29,7 @@ for (const [region, roster] of REGIONAL_UNIT_IDS.entries()) {
 
 /** Presentation labels only; they never alter combat classifications. */
 export function trainingUnitLabels(id: HeroId) {
-  return { race: RACE_DETAILS[id] ?? RACE_NAMES[unitTypeOf(id)], style: id === 'wolfCentaur' ? STYLE_NAMES.mage : STYLE_NAMES[heroArchetypeOf(id)] };
+  return { race: RACE_DETAILS[id] ?? RACE_NAMES[unitTypeOf(id)], style: STYLE_DETAILS[id] ?? STYLE_NAMES[heroArchetypeOf(id)] };
 }
 
 /** Home roster wins; encounter-only units use their primary campaign appearance. */

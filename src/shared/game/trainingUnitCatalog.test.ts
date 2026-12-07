@@ -23,6 +23,7 @@ void test('unit card labels distinguish race from combat style', () => {
   assert.deepEqual(trainingUnitLabels('dwarfMusketeer'), { race: 'Dwarf', style: 'Sniper' });
   assert.deepEqual(trainingUnitLabels('shieldmaiden'), { race: 'Human', style: 'Tank' });
   assert.deepEqual(trainingUnitLabels('hedgeWizard'), { race: 'Human', style: 'Mage' });
+  assert.deepEqual(trainingUnitLabels('valen'), { race: 'Human', style: 'Paladin' });
   for (const id of ALL_HERO_IDS) {
     assert.ok(trainingUnitLabels(id).race && trainingUnitLabels(id).style, id);
   }

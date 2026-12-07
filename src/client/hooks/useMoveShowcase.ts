@@ -6,6 +6,7 @@
 // ===================================================================
 
 import { regionalMovesOf } from '../../shared/game/regionalHeroMoves';
+import { currentPaladinMoves } from '../../shared/game/paladinOfficer';
 import { useEffect, useState } from 'react';
 import { describeHeroMoveList, type MoveIntent } from '../../shared/game/describe';
 import { getHero, heroWeaponOf, type HeroId } from '../../shared/game/heroes';
@@ -74,7 +75,7 @@ export const useMoveShowcase = (heroId: HeroId, isPlaying: boolean, region?: num
     action.style = action.colossusCharging ? 'support' : 'melee';
   }
   if (regionalSpriteOf(heroId)) {
-    const source = regionalMovesOf(heroId, getHero(heroId), region).find(candidate => candidate.name === move.name);
+    const source = currentPaladinMoves(heroId, regionalMovesOf(heroId, getHero(heroId), region)).find(candidate => candidate.name === move.name);
     const elementalEffect = source?.effects.find(effect => effect.kind === 'burn' || effect.kind === 'frost' || effect.kind === 'shock');
     const element = source?.element ?? (elementalEffect?.kind === 'burn' ? 'fire'
       : elementalEffect?.kind === 'frost' ? 'ice' : elementalEffect?.kind === 'shock' ? 'lightning' : undefined);

@@ -611,6 +611,7 @@ const sandboxSetup = (
     siegeCloseKnockback: true,
     approvedSignatureCombos: true,
     rangerRework: true,
+    paladinKit: true,
     mountedTactics: true as const,
   };
 };

@@ -316,7 +316,8 @@ const BASE_HEROES = {
     move('Feint', weaken(2), guard(8)),
     move('Execution', strike(20)),
   ]),
-  valen: hero('Mage', 'officer', 90, 48, 6, { row: 'horizon', size: 1.5 }, [
+  // Shown as the Paladin (Sam, 2026-12-07); its v143 kit lives in paladinOfficer.ts.
+  valen: hero('Paladin', 'officer', 90, 48, 6, { row: 'horizon', size: 1.5 }, [
     move('Radiance', wrath(2), guard(12)),
     move('Lightbringer', spell(9, 2)),
     move('Brand of Light', hex(6)),

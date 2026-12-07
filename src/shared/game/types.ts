@@ -881,6 +881,8 @@ export type HeroUnit = Combatant & {
   approvedSignatureCombos?: true;
   /** Conquest v126+: Snare Hones the Ranger itself. */
   rangerRework?: true;
+  /** Conquest v143+: the valen Officer fights as a Paladin. */
+  paladinKit?: true;
   /** Preserve Swift only for previously issued Story rules. */
   legacyRangerSwift?: true;
   signatureCombo?: { readyTurn: number; lane: number; spent?: true };
