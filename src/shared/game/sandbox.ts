@@ -14,6 +14,7 @@ import { trainingTurnDamage } from './combatHistory.ts';
 import { ARCHANGEL_BOSSES, AREA_BOSSES, GRANDANGEL_BOSSES, LOCATION_BOSSES } from './conquestAreas.ts';
 import { REGIONAL_SCENARIOS } from './regionalScenarios.ts';
 import { TRAINING_LINEUP_SCENARIOS } from './trainingLineups.ts';
+import { BOSS_SUPPORT_SCENARIOS, TERRAIN_SCENARIOS } from './bossSupportLineups.ts';
 import { CONQUEST_SCENARIOS } from './conquestScenarios.ts';
 import { activeRows, advanceHeroes, cellCountOf, isAnchored, sizeOf } from './battlefield.ts';
 import { buildStats, CURRENT_TRAIT_BOARD, syncCharacterCombat, type CharacterState, type Equipment, type TraitNodes, type Traits } from './character.ts';
@@ -80,6 +81,8 @@ export type SandboxScenario = {
   leadHeroId?: HeroId;
   /** Godly Blessing tier per hero slot (index-aligned with heroIds; 0 = none). */
   blessings?: readonly (GodlyBlessingTier | 0)[];
+  /** Own Scenarios section instead of the region list (bosses with support, city obstacles). */
+  section?: 'bossSupport' | 'terrain';
 };
 
 /** One unit type's heading and the scenarios led by that kind of hero. */
@@ -121,6 +124,8 @@ export const SANDBOX_SCENARIOS: readonly SandboxScenario[] = [
     heroIds: ['kemor'], startsInPlace: true },
   ...REGIONAL_SCENARIOS,
   ...TRAINING_LINEUP_SCENARIOS,
+  ...BOSS_SUPPORT_SCENARIOS,
+  ...TERRAIN_SCENARIOS,
   { id: 'godlyBlessingTest', name: 'Godly Blessing Test', adminOnly: true, startsInPlace: true,
     blurb: 'Four Horned Sentinels: plain, then Godly Blessing I, II and III.',
     heroIds: ['hornedSentinel', 'hornedSentinel', 'hornedSentinel', 'hornedSentinel'], blessings: [0, 1, 2, 3] },
