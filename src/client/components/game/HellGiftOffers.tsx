@@ -87,12 +87,14 @@ function GiftPreview({ id, name, preview }: { id: string; name: string; preview:
       ];
       const voices = speech.map(element => element.getBoundingClientRect())
         .filter(rect => rect.width && rect.height);
-      // If a tiny embed offers no clear strip, use a viewport-fitted top-layer
-      // preview as the fallback instead of shrinking the text to an unreadable sliver.
-      const usable = zones.map((zone, side) => ({ zone, side }))
+      // CANDIDATES: the four clear strips around the list, plus an overlay over the
+      // whole scene. A clipped preview hides card text, so any clipping costs more
+      // than covering other rows; the overlay only has to keep the hovered row visible.
+      const strips = zones.map((zone, side) => ({ zone, side, blocked: voices }))
         .filter(({ zone }) => zone.right - zone.left >= Math.min(targetWidth, 236) && zone.bottom - zone.top >= 96);
+      const overlay = { zone: boundsBox, side: 4, blocked: [spot, ...voices] };
       let best: { left: number; top: number; width: number; maxHeight: number; score: number } | undefined;
-      for (const { zone, side } of usable.length ? usable : [{ zone: boundsBox, side: 4 }]) {
+      for (const { zone, side, blocked } of [...strips, overlay]) {
         const width = Math.min(targetWidth, Math.max(0, zone.right - zone.left));
         const maxHeight = Math.max(0, zone.bottom - zone.top);
         node.style.width = width + 'px';
@@ -100,9 +102,12 @@ function GiftPreview({ id, name, preview }: { id: string; name: string; preview:
         const naturalHeight = node.offsetHeight;
         const height = Math.min(naturalHeight, maxHeight);
         const x = side === 0 ? zone.right - width : side === 1 ? zone.left : spot.left + (spot.width - width) / 2;
-        const y = side === 2 ? zone.bottom - height : side === 3 ? zone.top : spot.top + (spot.height - height) / 2;
-        const position = placeClear({ left: x, top: y, right: x + width, bottom: y + height }, zone, voices);
-        const score = (targetWidth - width) ** 2 + (naturalHeight - height) ** 2 + position.overlap * 100 + side;
+        const y = side === 2 || side === 4 ? Math.min(zone.bottom, spot.top - gap) - height
+          : side === 3 ? zone.top : spot.top + (spot.height - height) / 2;
+        const position = placeClear({ left: x, top: y, right: x + width, bottom: y + height }, zone, blocked);
+        const clipped = naturalHeight - height;
+        const score = (targetWidth - width) ** 2 + (clipped > 0 ? 1e6 + clipped ** 2 : 0)
+          + position.overlap * 100 + side;
         if (!best || score < best.score) best = { ...position, width, maxHeight, score };
       }
       if (!best) return;

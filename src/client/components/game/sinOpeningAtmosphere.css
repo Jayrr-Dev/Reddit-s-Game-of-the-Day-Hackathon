@@ -72,7 +72,10 @@
   .sin-opening-dust::before, .sin-opening-dust::after, .sin-opening-dust > span { animation: none; }
 }
 .sin-opening-fallback { display: none; }
-@container (width <= 680px) or (height <= 350px) {
+/* Query the whole scene by name: the voice also sits inside the room art's own size
+   container, whose short compact stage would otherwise hide it on every small screen. */
+.sin-prelude { container-name: sin-prelude; }
+@container sin-prelude (width <= 680px) or (height <= 350px) {
   .sin-prelude .sin-opening-voice.game-speech-bubble { display: none; }
   .sin-prelude .sin-opening-fallback {
     display: block;
@@ -152,9 +155,6 @@
     height: var(--opening-stage);
     bottom: auto;
   }
-  .sin-prelude .sin-room-art[data-sin-backdrop='opening'] {
-    --sin-layout-x: 63cqw;
-  }
   .sin-prelude .sin-room-art[data-sin-backdrop='opening'][data-sin-room='sloth'] {
     --sin-host-height: min(73cqw, 22rem, calc(100cqh - var(--sin-foot)));
   }
@@ -202,29 +202,21 @@
     mask-image: linear-gradient(to top, #000 20%, transparent 100%);
   }
 }
-/* Keep both speakers on the left in the compact Reddit stage. */
+/* SMALL SCREENS: every Sin stands on the left, opposite the name plate, and the
+   speech bubble sits to their right with its tail pointing back at them. */
 @container (width <= 820px) or (height <= 470px) {
-  .sin-prelude[data-opening-host='greed'] .sin-room-art[data-sin-backdrop='opening'],
-  .sin-prelude[data-opening-host='envy'] .sin-room-art[data-sin-backdrop='opening'] {
+  .sin-prelude .sin-room-art[data-sin-backdrop='opening'] {
     --sin-layout-x: 31cqw;
   }
-  .sin-prelude:is([data-opening-host='greed'], [data-opening-host='envy']) .sin-opening-voice.game-speech-bubble {
+  .sin-prelude .sin-opening-voice.game-speech-bubble {
     --sin-speech-width: min(18rem, 43cqw);
     --voice-anchor-x: calc(var(--sin-layout-x) + var(--sin-host-height) * .40);
     left: clamp(51cqw, calc(var(--voice-anchor-x) + .55rem), calc(100% - var(--sin-speech-width) - .55rem));
   }
-  .sin-prelude:is([data-opening-host='greed'], [data-opening-host='envy']) .sin-opening-voice.game-speech-bubble[data-tail='right']::before {
+  .sin-prelude .sin-opening-voice.game-speech-bubble[data-tail='right']::before {
     left: 0;
     right: auto;
     transform: translate(-60%, -50%) rotate(45deg);
-  }
-  .sin-prelude:is([data-opening-host='greed'], [data-opening-host='envy'])[data-label-side='right'] .sin-host-voice {
-    inset-inline-start: clamp(.65rem, 3cqw, 1.4rem);
-    inset-inline-end: auto;
-    justify-items: start;
-  }
-  .sin-prelude:is([data-opening-host='greed'], [data-opening-host='envy'])[data-label-side='right'] .sin-host-name {
-    text-align: start;
   }
 }
 
