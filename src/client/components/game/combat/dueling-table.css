@@ -349,7 +349,16 @@
   gap: 8px;
   justify-self: end;
 }
-.table-draw-counter { grid-column: 3; justify-self: start; }
+.table-health-tools {
+  /* How far the Guard shield sticks out past the HP bar's right end (half its ~33px width). */
+  --guard-shield-overhang: 17px;
+}
+/* The draw pile starts past the Guard shield so the shield never covers its count. */
+.table-draw-counter {
+  grid-column: 3;
+  justify-self: start;
+  margin-inline-start: max(0px, calc(var(--guard-shield-overhang) - 8px + 4px));
+}
 .table-health-center { position: relative; grid-column: 2; min-width: 0; }
 .table-health-center > .table-player-health-frame { width: 100%; }
 .table-health-center .table-player-resources { inset-block-end: calc(100% + 24px); }
@@ -786,6 +795,8 @@
 @container duel (max-width:470px) {
   .table-player-health-frame { width:calc(100% - 8px); }
   .table-guard-count { inset-inline-end: -14px; }
+  /* The shield sits 14px further out on narrow tables, so the draw pile steps out with it. */
+  .table-health-tools { --guard-shield-overhang: 31px; }
 }
 @media (prefers-reduced-motion:reduce) {
   .table-player-health-trail { transition:none; }
