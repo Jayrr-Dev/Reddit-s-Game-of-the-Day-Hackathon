@@ -37,32 +37,32 @@ export const gearSalePrice = (rarity: RingRarity): number => Math.round(SLOT_PRI
 
 export const SIN_SERVICES: Readonly<Record<SinServiceId, SinService>> = {
   devour: {
-    id: 'devour', merchant: 'gluttony', label: 'Feed Gluttony a card', price: 75, target: 'card', usesPerVisit: 1,
-    detail: 'Gluttony eats 1 card you choose. It is gone for the rest of the run.',
+    id: 'devour', merchant: 'gluttony', label: 'A Second Supper', price: 75, target: 'card', usesPerVisit: 1,
+    detail: 'He eats 1 card you choose.',
   },
   cleanse: {
-    id: 'cleanse', merchant: 'envy', label: 'Give Envy a Curse', price: 125, target: 'none', usesPerVisit: 1,
-    detail: 'Envy takes 1 random Curse off you and keeps it for herself.',
+    id: 'cleanse', merchant: 'envy', label: 'Borrowed Crown', price: 125, target: 'none', usesPerVisit: 1,
+    detail: 'She takes 1 random Curse off you.',
   },
   curse: {
-    id: 'curse', merchant: 'envy', label: 'Buy a Curse', price: 40, target: 'none', usesPerVisit: 1,
-    detail: 'Envy lays 1 random Curse on you, with its benefits and its drawbacks.',
+    id: 'curse', merchant: 'envy', label: 'A Curse to Covet', price: 40, target: 'none', usesPerVisit: 1,
+    detail: 'Gain 1 random Curse.',
   },
   imbue: {
-    id: 'imbue', merchant: 'sloth', label: 'Random Imbue', price: 75, target: 'card', usesPerVisit: 1,
-    detail: 'Sloth adds 1 random Imbue that fits the card you choose.',
+    id: 'imbue', merchant: 'sloth', label: 'Idle Hands', price: 75, target: 'card', usesPerVisit: 1,
+    detail: 'Add 1 random Imbue to a card.',
   },
   unimbue: {
-    id: 'unimbue', merchant: 'sloth', label: 'Strip an Imbue', price: 50, target: 'card', usesPerVisit: 1,
-    detail: 'Sloth pulls the newest Imbue off the card you choose.',
+    id: 'unimbue', merchant: 'sloth', label: 'Let It Rest', price: 50, target: 'card', usesPerVisit: 1,
+    detail: "Remove a card's newest Imbue.",
   },
   sellGear: {
-    id: 'sellGear', merchant: 'pride', label: 'Sell Pride equipment', price: 0, target: 'item', usesPerVisit: 3,
-    detail: 'Pride buys up to 3 pieces of equipment for his armoury, at half the shop price.',
+    id: 'sellGear', merchant: 'pride', label: 'Worthy of the Wall', price: 0, target: 'item', usesPerVisit: 3,
+    detail: 'He buys up to 3 pieces at half price.',
   },
   heal: {
-    id: 'heal', merchant: 'lust', label: 'Let Lust tend you', price: 60, target: 'none', usesPerVisit: 1,
-    detail: 'Lust heals you for half your max HP.',
+    id: 'heal', merchant: 'lust', label: 'A Silken Mend', price: 60, target: 'none', usesPerVisit: 1,
+    detail: 'Heal half your max HP.',
   },
 };
 

@@ -1,13 +1,16 @@
 import { getCard } from '../../../shared/game/cards';
 import { equipmentItem } from '../../../shared/game/equipmentCatalog';
 import { canUseSinService, sinServiceCardTargets, sinServiceGearTargets, type RunState } from '../../../shared/game/run';
-import { SIN_SERVICE_LINES } from '../../../shared/game/sinShopDialogue';
 import { SIN_SERVICES, gearSalePrice, type SinService, type SinServiceId } from '../../../shared/game/sinServices';
+import { Button } from '../ui/Button';
 import { CardView } from './CardView';
+import { EventOptionIcon } from './EventOptionIcon';
+import { ShopJewelryArt } from './menu/ShopJewelryArt';
+import { GoldCoins } from './profileParts';
 import { EncounterChoice } from './EncounterScene';
 
 // --- TYPES ---
-type BarProps = { run: RunState; services: readonly SinService[]; onChoose: (service: SinService) => void };
+type MenuProps = { run: RunState; services: readonly SinService[]; onChoose: (service: SinService) => void; onBack: () => void };
 type PickerProps = {
   run: RunState; service: SinServiceId; onBack: () => void;
   onConfirm: (target: { index?: number; itemId?: string }) => void;
@@ -19,15 +22,41 @@ const hasTarget = (run: RunState, service: SinService) =>
   service.target === 'card' ? sinServiceCardTargets(run, service.id).length > 0
     : service.target === 'item' ? sinServiceGearTargets(run).length > 0 : true;
 
-// --- SERVICE BAR ---
-/** One button per service this Sin offers, under the stock. */
-export function SinServiceBar({ run, services, onChoose }: BarProps) {
-  return <div className="sin-shop-services" role="group" aria-label="Services">
+// --- SERVICE MENU ---
+/** The shelf button that swaps the stock for this Sin's services. */
+export function ViewServicesButton({ onClick }: { onClick: () => void }) {
+  return <Button variant="menu" className="sin-shop-leave" onClick={onClick}>
+    <EventOptionIcon label="Services"/> View services
+  </Button>;
+}
+
+/** One choice per service this Sin offers, then a way back to the stock. */
+export function SinServiceMenu({ run, services, onChoose, onBack }: MenuProps) {
+  return <div className="sin-service-picker" role="group" aria-label="Services">
     {services.map(service => <EncounterChoice key={service.id} label={service.label}
-      detail={SIN_SERVICE_LINES[service.id].offer} {...(service.price > 0 && { goldCost: service.price })}
+      detail={service.detail} {...(service.price > 0 && { goldCost: service.price })}
       disabled={!canUseSinService(run, service.id) || !hasTarget(run, service)}
       onClick={() => onChoose(service)}/>)}
+    <EncounterChoice label="Back to the wares" detail="Look over the stock again." onClick={onBack}/>
   </div>;
+}
+
+// --- PRIDE'S SHELF ---
+/** Gear Pride will buy, drawn like shop stock: the piece's art, its name, and what he pays. */
+function GearSaleShelf({ run, onSell }: { run: RunState; onSell: (itemId: string) => void }) {
+  return <ul className="ring-counter-stock sin-service-gear" aria-label="Equipment Pride will buy">
+    {sinServiceGearTargets(run).map(itemId => {
+      const item = equipmentItem(itemId);
+      if (!item) return null;
+      const price = gearSalePrice(item.rarity);
+      return <li key={itemId} className="ring-counter-item" data-rarity={item.rarity}>
+        <span className="ring-counter-name" title={item.name}>{item.name}</span>
+        <span className="ring-counter-disc"><ShopJewelryArt offer={{ id: item.id, slot: item.slot }}/></span>
+        <button type="button" className="ring-counter-price" aria-label={'Sell ' + item.name + ' for ' + price + ' Gold'}
+          onClick={() => onSell(itemId)}><GoldCoins/> {price}</button>
+      </li>;
+    })}
+  </ul>;
 }
 
 // --- TARGET PICKER ---
@@ -42,11 +71,7 @@ export function SinServicePicker({ run, service, onBack, onConfirm }: PickerProp
           imbues={run.deckImbues?.[index] ?? []} label={'Choose ' + getCard(run.deck[index]!).name + ', deck position ' + (index + 1)}
           onClick={() => onConfirm({ index })}/>)}
       </div>
-      : sinServiceGearTargets(run).map(itemId => {
-        const item = equipmentItem(itemId);
-        return item && <EncounterChoice key={itemId} label={'Sell ' + item.name}
-          detail={item.rarity + ' ' + item.slot + ' for ' + gearSalePrice(item.rarity) + ' Gold'} onClick={() => onConfirm({ itemId })}/>;
-      })}
-    <EncounterChoice label="Back" onClick={onBack}/>
+      : <GearSaleShelf run={run} onSell={itemId => onConfirm({ itemId })}/>}
+    <EncounterChoice label="Step back" detail="Choose another service." onClick={onBack}/>
   </div>;
 }

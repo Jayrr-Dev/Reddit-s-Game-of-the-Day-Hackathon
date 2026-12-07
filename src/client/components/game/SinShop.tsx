@@ -135,7 +135,8 @@ export function SinShop({ merchant, title, art, offers, gold, smith, smithName, 
   const [selected, setSelected] = useState<number>();
   const inspected = selected === undefined || children ? undefined : offers[selected];
   const stock = offers.flatMap((offer, index) => offer?.kind === 'card' && !isActiveCard(offer.id) ? [] : [{ offer, index }]);
-  const shelfExit = Boolean(!preview && onLeave && !smith && !children);
+  // A shop with services keeps Leave in the corner; the shelf button opens the services instead.
+  const shelfExit = Boolean(!preview && onLeave && !smith && !children && !services);
   const greetingOverStock = !skin && (merchant === 'envy' || merchant === 'sloth') && !smith && !children;
   useEffect(() => {
     if (!inspected) return;

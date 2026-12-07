@@ -13,7 +13,7 @@ import { EncounterChoice, EncounterImage, EncounterScene } from './EncounterScen
 import { SinShop, sinMerchant } from './SinShop';
 import forge from '../../assets/terrain/blacksmith-interior.webp';
 import { SinRoomArt } from './SinRoomArt';
-import { SinServiceBar, SinServicePicker } from './SinServices';
+import { SinServiceMenu, SinServicePicker, ViewServicesButton } from './SinServices';
 import { SIN_SERVICE_LINES } from '../../../shared/game/sinShopDialogue';
 import { sinServicesFor, type SinServiceId } from '../../../shared/game/sinServices';
 
@@ -51,6 +51,7 @@ export function SinCurio({ run, onAction }: { run: RunState; onAction: (action: 
   const spent = run.sinCurioSpent ?? 0;
   const previousSpent = useRef(spent);
   const [picking, setPicking] = useState<SinServiceId>();
+  const [viewingServices, setViewingServices] = useState(false);
   useSinTheme(phase.kind === 'sin-curio' && !phase.blacksmith ? phase.sin : undefined, true);
   useEffect(() => {
     // An actual debit confirms a sale; opening a saved shop stays silent.
@@ -76,18 +77,20 @@ export function SinCurio({ run, onAction }: { run: RunState; onAction: (action: 
     setPicking(undefined);
     onAction({ type: 'sinService', service, ...target });
   };
-  const picker = picking && <SinServicePicker run={run} service={picking} onBack={() => setPicking(undefined)}
-    onConfirm={target => runService(picking, target)}/>;
+  // Services stay behind one shelf button so the stock isn't crowded (Sam, 2026-12-07).
+  const servicePanel = picking ? <SinServicePicker run={run} service={picking} onBack={() => setPicking(undefined)}
+    onConfirm={target => runService(picking, target)}/>
+    : viewingServices && <SinServiceMenu run={run} services={services} onBack={() => setViewingServices(false)}
+      onChoose={service => service.target === 'none' ? runService(service.id) : setPicking(service.id)}/>;
   return <SinShop merchant={merchant} runHeader
     title={smith ? 'Blacksmith' : scene.name}
     greeting={smith ? BLACKSMITH_GREETING : lastService ? SIN_SERVICE_LINES[lastService].done : SIN_SHOP_GREETINGS[merchant]}
-    {...(services.length > 0 && { services: <SinServiceBar run={run} services={services}
-      onChoose={service => service.target === 'none' ? runService(service.id) : setPicking(service.id)}/> })}
+    {...(services.length > 0 && { services: <ViewServicesButton onClick={() => setViewingServices(true)}/> })}
     smith={!!smith} roaming={roaming} art={smith ? <EncounterImage src={forge}/> : <SinRoomArt sin={phase.sin} roaming={roaming}/>}
     offers={phase.offers} gold={phase.offers.length ? sinCurioGold(run) : undefined}
     result={smith?.revealed ? 'Revealed: ' + getCard(smith.revealed).name : smith?.applied ? 'Imbued: ' + getCard(smith.applied).name : phase.worldPurchase ? 'Bought: ' + getItem(phase.worldPurchase).name : undefined}
     canBuy={offer => canBuySinCurio(run, offer)} onBuy={index => onAction({ type: 'sinCurioBuy', index })}
     onLeave={smith?.revealed ? undefined : leave}>
-    {smith?.revealed ? <ImbueBoxChoice run={run} cardId={smith.revealed} onAction={onAction}/> : picker || undefined}
+    {smith?.revealed ? <ImbueBoxChoice run={run} cardId={smith.revealed} onAction={onAction}/> : servicePanel || undefined}
   </SinShop>;
 }

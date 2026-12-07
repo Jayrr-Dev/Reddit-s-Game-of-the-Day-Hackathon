@@ -219,10 +219,9 @@
   }
 }
 /* SIN SERVICES: paid services sit in a row under the stock and wrap on phones. */
-.sin-shop .sin-shop-services { position: relative; z-index: 3; pointer-events: auto; display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; margin: .6rem auto 0; max-width: 46rem; }
-.sin-shop .sin-shop-services > .encounter-choice { flex: 1 1 16rem; max-width: 22rem; }
 /* The picker stacks: rule text, a scrolling row of targets, then Back. */
 .sin-shop .sin-service-picker { display: flex; flex-direction: column; align-items: stretch; gap: .6rem; min-width: 0; width: 100%; }
 .sin-shop .sin-service-cards { display: flex; gap: .5rem; overflow-x: auto; padding-block: .25rem; scroll-snap-type: x proximity; }
 .sin-shop .sin-service-cards > * { flex: none; scroll-snap-align: start; }
-.sin-shop .sin-service-picker > .encounter-choice:last-child { align-self: center; }
+/* Pride's buyback shelf reuses the shop stock look; centre the row inside the service panel. */
+.sin-shop .sin-service-gear { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; margin: 0; padding: 0; list-style: none; }
