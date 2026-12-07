@@ -5,15 +5,17 @@
 // so the effect grows exactly as the damage does.
 // ===================================================================
 
-import { hasMomentumFor, momentumMultiplierOf } from '../../shared/game/combatant';
-import type { Combatant } from '../../shared/game/types';
-import type { Point } from '../hooks/useCardDrag';
+import { hasMomentumFor, momentumMultiplierOf } from '../../shared/game/combatant.ts';
+import type { Combatant } from '../../shared/game/types.ts';
+import type { Point } from '../hooks/useCardDrag.ts';
 
 // --- TYPES ---
 /** 1 = x1.5 (mild), 2 = x1.75, 3 = x2 or more (strongest). */
 export type MomentumTier = 1 | 2 | 3;
 /** One dust burst on screen, in viewport pixels. */
 export type MomentumDust = { id: number; point: Point; tier: MomentumTier };
+/** A Momentum gain worth announcing: the new Melee bonus and its tier. */
+export type MomentumGain = { percent: number; tier: MomentumTier };
 
 // --- CONSTANTS ---
 /** How long a dust burst stays mounted (matches index.css "MOMENTUM DUST"). */
@@ -29,3 +31,12 @@ export const momentumTierOfMultiplier = (multiplier: number): MomentumTier =>
 /** The Momentum tier a Melee card plays with, or undefined without Momentum. */
 export const momentumTierOf = (player: Combatant): MomentumTier | undefined =>
   hasMomentumFor(player, 'melee') ? momentumTierOfMultiplier(momentumMultiplierOf(player)) : undefined;
+
+/**
+ * MOMENTUM GAIN: what the Momentum popup should announce when the Melee
+ * multiplier moves from `before` to `after` (1 = no Momentum). Only a rise
+ * counts, from any source (Charge, a card, Rampage), so holding, spending
+ * or losing Momentum stays quiet. The percent is the new total bonus.
+ */
+export const momentumGainOf = (before: number, after: number): MomentumGain | undefined =>
+  after > before ? { percent: Math.round((after - 1) * 100), tier: momentumTierOfMultiplier(after) } : undefined;

@@ -70,6 +70,7 @@ import { beatCueOf, GRIFFON_DIVE_LAND_MS, HERO_SHOT_FLIGHT_MS, HERO_SHOT_RELEASE
 import { useEnemyDustTrail } from '../../hooks/useEnemyDustTrail';
 import { useMoveFailPops } from '../../hooks/useMoveFailPops';
 import { useMovementBurst } from '../../hooks/useMovementBurst';
+import { useMomentumFeedback } from '../../hooks/useMomentumFeedback';
 import {
   flightTimeOf,
   MELEE_SWEEP_MS,
@@ -152,7 +153,7 @@ import { CrimsonExplosionSky, CrimsonExplosionStrike } from './combat/CrimsonExp
 import { BlackHourVignette } from './combat/BlackHourVignette';
 import { CRIMSON_EXPLOSION_CARD, crimsonCirclesOf } from '../../lib/crimsonExplosion';
 import { PlayerShots } from './combat/PlayerShots';
-import { ChargeFeedback } from './combat/ChargeFeedback';
+import { MomentumFeedback } from './combat/MomentumFeedback';
 import { SpeedLines } from './combat/SpeedLines';
 import { MAP_NAMES } from './combat/Backdrop';
 import { TopBar } from './combat/TopBar';
@@ -835,6 +836,8 @@ export const CombatView = ({
   }>();
   // Speed lines for every movement, Rampage Charges included.
   const burst = useMovementBurst(combat);
+  // Momentum popup on every Momentum rise, Charge or not.
+  const momentumFeedback = useMomentumFeedback(combat);
   useEffect(() => {
     if (!burst || burst.label || viewRef.current?.closest('[inert]')) return;
     playSound(burst.move === 'backStep' ? 'backstep' : 'charge', 1, .82);
@@ -1465,7 +1468,7 @@ export const CombatView = ({
           <MoveFailPops pops={moveFails} />
         </div>
       </div>
-      {burst?.meleeBonusPercent !== undefined && <ChargeFeedback key={burst.count} percent={burst.meleeBonusPercent} />}
+      {momentumFeedback && <MomentumFeedback key={momentumFeedback.count} percent={momentumFeedback.percent} tier={momentumFeedback.tier} />}
       <KillBanner combat={combat} />
       {ashCues.map(cue => cue.kind === 'flip' ? <CardFlip key={cue.id} cue={cue} onEnd={clearAsh} /> : <CardAsh key={cue.id} cue={cue} onEnd={clearAsh} />)}
       {/* BOTTOM BAND: rises over the field's foreground */}
