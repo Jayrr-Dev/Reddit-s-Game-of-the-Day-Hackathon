@@ -13,6 +13,7 @@ import { NO_RARITY_MISSES, nextRarityMisses, risingRarityOdds, type RarityMisses
 import { getItem, isItemBag, itemQuantity, PANDORA_BOX_ITEM, REALM_APPLE, RESPEC_ITEM, SHOP_APPLE, TOME_STOCK_CHANCE, TOME_STOCK_PRICE, spendItem, type ItemBag, type ShopApple } from './items.ts';
 
 import { usesOf } from './uses.ts';
+import { metatronRarityOdds } from './metatronRarity.ts';
 
 // --- STOCK AND PRICES ---
 export const RING_RARITIES = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'] as const;
@@ -25,7 +26,6 @@ const PRICE_RANGE: Readonly<Record<RingRarity, readonly [number, number]>> = {
   Legendary: [230, 290],
 };
 const RING_SLOTS = 3;
-const FOURTH_RARE_CHANCE = 40;
 const AMULET_CHANCE = 12;
 const SHOP_IMBUE_CHANCE = 65;
 const PANDORA_CARD_CHANCE = 20;
@@ -167,25 +167,30 @@ const shopOrder = (id: ShopRingId) => SHOP_IDS.findIndex(known => known === base
 export const shopRingIds = (value: unknown): ShopRingId[] =>
   Array.isArray(value) ? [...new Set(value.filter(isShopRingId))].sort((a, b) => shopOrder(a) - shopOrder(b)) : [];
 
-/** Five offers, with at most one Pandora box. An amulet can only appear in slot five. */
-export function shopOffers(day: string, admin = false, ensurePandora = false): ShopOffer[] {
+/** Five offers, with at most one Pandora box. An amulet can only appear in slot five. Rarity odds rise with player level. */
+export function shopOffers(day: string, admin = false, ensurePandora = false, level = 1): ShopOffer[] {
   const premium = day.endsWith('p');
+  const odds = metatronRarityOdds(level);
   const seed = (label: string) => hashSeed('metatron:stock:' + day + ':' + label);
   const [regular] = pickDistinct(seed('regular'), everydayRings, RING_SLOTS);
   const remaining = everydayRings.filter(candidate => !regular.includes(candidate));
   const [fourthRoll] = nextInt(seed('fourth-rarity'), 100);
-  const [fourth] = pickOne(seed('fourth-item'), premium ? rings.filter(item => item.rarity === 'Legendary') : fourthRoll < FOURTH_RARE_CHANCE ? rareRings : remaining);
+  const [fourth] = pickOne(seed('fourth-item'), premium ? rings.filter(item => item.rarity === 'Legendary') : fourthRoll < odds.fourthRare ? rareRings : remaining);
   const [roll] = nextInt(seed('fifth-rarity'), 100);
   let fifth: StockItem;
   if (roll < AMULET_CHANCE) {
     const [tier] = nextInt(seed('amulet-tier'), 100);
-    const rarity = tier < 60 ? 'Rare' : tier < 90 ? 'Epic' : 'Legendary';
+    const rarity = tier < 100 - odds.amuletEpic - odds.amuletLegendary ? 'Rare' : tier < 100 - odds.amuletLegendary ? 'Epic' : 'Legendary';
     const pool: ShopRingId[] = [...ACTIVE_AMULET_IDS.filter(id => AMULET_RARITY[id] === rarity), ...implementedEquipment.filter(item => item.slot === 'amulet' && item.rarity === rarity).map(item => item.id)];
     const [id] = pickOne(seed('amulet-item'), pool);
     fifth = { id, rarity };
   } else {
     const low = remaining.filter(candidate => candidate.id !== fourth.id);
-    const target = roll < (premium ? 33 : 18) ? 'Legendary' : roll < (premium ? 63 : 33) ? 'Epic' : roll < (premium ? 90 : 65) || !low.length ? 'Rare' : undefined;
+    // Premium refreshes keep fixed odds; the normal stock uses the level odds as stacked cutoffs.
+    const legendaryCut = premium ? 33 : odds.fifthLegendary;
+    const epicCut = premium ? 63 : legendaryCut + odds.fifthEpic;
+    const rareCut = premium ? 90 : epicCut + odds.fifthRare;
+    const target = roll < legendaryCut ? 'Legendary' : roll < epicCut ? 'Epic' : roll < rareCut || !low.length ? 'Rare' : undefined;
     const preferred = target ? rings.filter(candidate => candidate.id !== fourth.id && candidate.rarity === target) : low;
     const fallback = [...RING_RARITIES].reverse().flatMap(rarity => rings.filter(candidate => candidate.id !== fourth.id && !regular.some(item => item.id === candidate.id) && candidate.rarity === rarity));
     [fifth] = pickOne(seed('fifth-item'), preferred.length ? preferred : fallback);
@@ -428,11 +433,11 @@ export const openedShopBoxes = (day: string, wallet: ShopWallet): MysteryBoxId[]
   MYSTERY_BOX_IDS.filter(box => wallet.boxes[day + ':' + box] || wallet.events?.[day + ':' + box] || wallet.boxPurchases?.[day + ':' + box] !== undefined);
 
 /** One box is guaranteed while the daily claim is available. After claiming, keep its slot for this visit. */
-export function pandoraStock(stock: string, wallet: ShopWallet, admin: boolean, claimDay?: string) {
+export function pandoraStock(stock: string, wallet: ShopWallet, admin: boolean, claimDay?: string, level = 1) {
   const opened = openedShopBoxes(stock, wallet);
   const free = !opened.length && claimDay !== stock.slice(0, 10);
   const hasFreeReceipt = opened.some(id => wallet.freeBoxes?.[stock + ':' + id] || wallet.boxPurchases?.[stock + ':' + id] === 0);
-  const offers = shopOffers(stock, admin, free || hasFreeReceipt).map(offer =>
+  const offers = shopOffers(stock, admin, free || hasFreeReceipt, level).map(offer =>
     offer.slot === 'box' && free ? { ...offer, price: 0 } : offer);
   if (nextInt(hashSeed('metatron:tome-stock:' + stock), 100)[0] < TOME_STOCK_CHANCE) {
     const index = offers.findIndex((offer, i) => i < RING_SLOTS && offer.slot === 'ring');

@@ -62,6 +62,11 @@ async function readLevelCurveStart(id: string, wins: number): Promise<number> {
   return baseline == null ? wins : Number(baseline);
 }
 
+/** The one player level from lifetime totals; Metatron's stock rarity and Pandora rewards read it. */
+async function playerLevel(id: string, wins: number, bonusXp: number): Promise<number> {
+  return progressionFromWins(wins, false, await readLevelCurveStart(id, wins), bonusXp).level;
+}
+
 export async function readPlayerProgress(id: string) {
   const [{ wins, earned, bonusXp }, raw, claimDay, transformed] = await Promise.all([
     earnings(id), redis.get(redisKeys.ringPurchases(id)), redis.get(redisKeys.pandoraDailyClaim(id)), redis.get(redisKeys.azraelRemembrance(id)),
@@ -73,9 +78,9 @@ export async function readPlayerProgress(id: string) {
   return { activeQuestlines: metatronActiveQuestlines(wallet.appleQuest), ...(nextEffect && { nextEffect }), ...(claimDay !== today && { pandoraFreeDay: today }), wins, xpStartWins, bonusXp, gold: shopGoldBalance(earned, wallet), shopRings: shopRingIds([...Object.keys(wallet.items), ...(transformed === '1' ? [AZRAELS_REMEMBRANCE] : [])]), carryCards: availableCarryCards(wallet.carry) };
 }
 
-function response(offerDay: string, earned: number, wallet: ShopWallet, claimDay?: string): RingShopResponse {
+function response(offerDay: string, earned: number, wallet: ShopWallet, claimDay: string | null | undefined, level: number): RingShopResponse {
   const nextEffect = pendingPandoraEffect(wallet);
-  const { offers, opened } = pandoraStock(offerDay, wallet, false, claimDay);
+  const { offers, opened } = pandoraStock(offerDay, wallet, false, claimDay ?? undefined, level);
   const card = offers.find(offer => offer.slot === 'card');
   return {
     ...(nextEffect && { nextEffect }),
@@ -88,8 +93,8 @@ function response(offerDay: string, earned: number, wallet: ShopWallet, claimDay
 }
 
 export async function getRingShop(id: string, day: string): Promise<RingShopResponse> {
-  const [{ earned }, raw, claimDay] = await Promise.all([earnings(id), redis.get(redisKeys.ringPurchases(id)), redis.get(redisKeys.pandoraDailyClaim(id))]);
-  return response(day, earned, readShopWallet(raw), claimDay);
+  const [{ earned, wins, bonusXp }, raw, claimDay] = await Promise.all([earnings(id), redis.get(redisKeys.ringPurchases(id)), redis.get(redisKeys.pandoraDailyClaim(id))]);
+  return response(day, earned, readShopWallet(raw), claimDay, await playerLevel(id, wins, bonusXp));
 }
 
 const testExpiry = () => new Date(Date.now() + 60 * 60 * 1000);
@@ -105,11 +110,12 @@ export async function buyRing(id: string, offerDay: string, ringId: ShopOfferId,
     let inMulti = false;
     let completed = false;
     try {
-      const [{ earned }, raw, claimDay, stock] = await Promise.all([
+      const [{ earned, wins, bonusXp }, raw, claimDay, stock] = await Promise.all([
         earnings(id), redis.get(key), redis.get(claimKey), currentShopStock(id),
       ]);
       const wallet = readShopWallet(raw);
-      const shop = response(stock, earned, wallet, claimDay);
+      const level = await playerLevel(id, wins, bonusXp);
+      const shop = response(stock, earned, wallet, claimDay, level);
       if (stock !== offerDay) return { status: 'stale', shop } as const;
       const offer = shop.offers.find(item => item.id === ringId);
       const free = offer?.slot === 'box' && offer.price === 0;
@@ -130,7 +136,7 @@ export async function buyRing(id: string, offerDay: string, ringId: ShopOfferId,
       const result = await transaction.exec();
       completed = true;
       if (result.length === 1 + Number(free) + Number(!!items) && result.every(entry => entry === 'OK'))
-        return { status: 'bought', paidGold: offer.price, ...(items && { items }), shop: response(stock, earned, nextWallet, claimedDay) } as const;
+        return { status: 'bought', paidGold: offer.price, ...(items && { items }), shop: response(stock, earned, nextWallet, claimedDay, level) } as const;
     } finally {
       if (!completed) {
         if (inMulti) await transaction.discard().catch(() => {});
@@ -163,7 +169,7 @@ export async function openInventoryBox(id: string) {
       // A bought box settles its purchase receipt; a box found in the world files a free one.
       const bought = nextUnopenedBox(saved);
       const { wallet, receipt } = bought ? { wallet: saved, receipt: bought } : withFoundBoxReceipt(saved);
-      const level = progressionFromWins(wins, false, await readLevelCurveStart(id, wins), bonusXp).level;
+      const level = await playerLevel(id, wins, bonusXp);
       const opened = openPandoraBox(wallet, receipt, entropy, level, earned)!;
       const items = opened.reward.kind === 'world' ? creditTome(spent) : spent;
       await tx.multi(); active = true;

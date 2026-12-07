@@ -17,7 +17,7 @@ import { canAccessStoryMode, DEFAULT_CONQUEST_ENABLED, isConquestFlag, isPlayerV
 import { defaultBuild, isPlayerBuild } from '../src/shared/game/playerBuild';
 import { allowsSkillEdits, respecBuildSkills } from '../src/shared/game/skillRespec';
 import { CLASS_SPOILS_CONQUEST_VERSION, CRIMSON_BLEED_CONQUEST_VERSION, HYBRID_FORMATION_CONQUEST_VERSION, MOMENTUM_STACK_CONQUEST_VERSION, HELL_DOUBLE_POOL_CONQUEST_VERSION, CONQUEST_VERSION, ELEMENTAL_HIT_CONQUEST_VERSION, GREED_REWARDS_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, LOCAL_BRANCH_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, LOCAL_TACTICS_CONQUEST_VERSION, LOCAL_VILLAGE_CONQUEST_VERSION, OUTDOOR_ROUTE_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION } from '../src/shared/game/conquestAreas';
-import { trainingRingProgress } from '../src/shared/game/character';
+import { progressionFromWins, trainingRingProgress } from '../src/shared/game/character';
 import { hexBoxLogAllowed, pendingHexSeal, releaseHexCards, reserveHexCard, type HexBoxApproval } from '../src/shared/game/hexBox';
 import { storyCurioWorldItemReceipts } from '../src/shared/game/storyCurioWorldItems';
 import { HEX_BOX, itemQuantity, RESPEC_ITEM, spendItem, startingBag } from '../src/shared/game/items';
@@ -98,7 +98,8 @@ export function localPreview(): Plugin {
   const endlessPaid = new Map<string, EndlessPayout>();
   const snapshot = (): RingShopResponse => {
     const nextEffect = pendingPandoraEffect(wallet);
-    const { offers, opened } = pandoraStock(day, wallet, true, day);
+    const level = progressionFromWins(profile.wins, false, profile.xpStartWins, profile.bonusXp ?? 0).level;
+    const { offers, opened } = pandoraStock(day, wallet, true, day, level);
     const card = offers.find(offer => offer.slot === 'card');
     return {
       ...(wallet.appleQuest && { appleQuest: wallet.appleQuest }),
