@@ -547,14 +547,15 @@ void test('Grow Dragonscales retains its slot and grants Brace 10 and Guard 10',
   assert.equal(after.player.statuses.brace - ready.player.statuses.brace, 10);
 });
 
-void test('Adamantine Cloak grants Armor 7 without any Guard', () => {
+void test('Adamantine Cloak grants Guard 10 and Armor 7', () => {
   const id = 'oathOfStone';
   assert.equal(getCard(id).name, 'Adamantine Cloak');
-  assert.deepEqual(getCard(id).effects, [{ kind: 'armor', amount: 7 }]);
+  assert.ok(describeCard(id).includes('Guard 10'));
+  assert.ok(describeCard(id).includes('Armor 7'));
   const ready = loadHand([id]);
   const after = playCard(ready, 0, 0);
   assert.equal(after.player.statuses.armor - ready.player.statuses.armor, 7);
-  assert.equal(after.player.guard, ready.player.guard);
+  assert.equal(after.player.guard - ready.player.guard, 10);
   assert.ok(after.removedPile.includes(id));
 });
 

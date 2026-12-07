@@ -778,7 +778,7 @@ export const CARDS = {
   ], {
     waitTurns: 1, lastingTurns: 4,
   }),
-  oathOfStone: card('Adamantine Cloak', 'defend', 2, 'legendary', [{ kind: 'armor', amount: 7 }], {
+  oathOfStone: card('Adamantine Cloak', 'defend', 2, 'legendary', [guard(10), { kind: 'armor', amount: 7 }], {
     keywords: ['unique', 'remove'],
   }),
   pilgrimStep: card('Angel Heart Elixir', 'utility', 1, 'legendary', [
