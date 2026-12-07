@@ -17,12 +17,15 @@ test('each placement card uses the correct name in its tooltip and keeps the fac
       continue;
     }
     assert.equal(describeCard(id)[0], `Summon ${placement.count}`, id);
-    assert.ok(!describeCard(id).some(line => /^(?:HP|Trigger|Damage|Magic Damage|Blunt Damage) /u.test(line)), id);
+    assert.ok(!describeCard(id).some(line => /^(?:HP|Damage|Magic Damage|Blunt Damage) /u.test(line)), id);
+    assert.equal(describeCard(id).find(line => line.startsWith('Trigger ')), stats?.description.split('\n').find(line => line.startsWith('Trigger ')), id);
     assert.equal(stats?.label, FIELD_OBJECTS[placement.object].name, id);
     assert.match(stats!.description, /^HP |^Trigger /u, id);
   }
-  assert.deepEqual(describeCard('iceGolem'), ['Summon 1', 'Wait 2']);
-  assert.deepEqual(describeCard('cinderHound', undefined, undefined, 1), ['Summon 1', 'Consume 2/3']);
+  assert.deepEqual(describeCard('iceGolem'), ['Summon 1', 'Trigger 5', 'Wait 2']);
+  assert.deepEqual(describeCard('rimeFamiliar'), ['Summon 1', 'Trigger 3']);
+  assert.deepEqual(describeCard('shadeclutch'), ['Summon 1', 'Consume 3/3']);
+  assert.deepEqual(describeCard('cinderHound', undefined, undefined, 1), ['Summon 1', 'Trigger 3', 'Consume 2/3']);
 });
 
 test('tooltips preserve real HP, damage, and summon effects', () => {

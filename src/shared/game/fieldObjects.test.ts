@@ -28,7 +28,7 @@ void test('Matchbox places on the frontline with Trigger 10 and grants its suppl
   const fight = barrelFight();
   const start: CombatState = { ...fight, hand: ['finalMatch'], usesSpent: { finalMatch: 2 }, drawPile: Array(14).fill('backhand') };
   const slot = openPlacementSlots(start)[0]!;
-  assert.deepEqual(describeCard('finalMatch'), ['Summon 1', 'Consume 3/3']);
+  assert.deepEqual(describeCard('finalMatch'), ['Summon 1', 'Trigger 10', 'Consume 3/3']);
   const placed = playCard(start, 0, slot, [slot]);
   assert.equal(placed.energy, start.energy - 3);
   // Its last run use destroys the copy outright, so it skips the Removed pile.
@@ -104,7 +104,7 @@ void test('Repair 1 adds a Trigger to exactly the chosen summon and cannot targe
 });
 void test('Exploding Barrel is a Utility card with the new Place and On Death rules', () => {
   assert.equal(decksetOwnerOf('explodingBarrel'), 'otherSet');
-  assert.deepEqual(describeCard('explodingBarrel'), ['Summon 1', 'Consume 3/3']);
+  assert.deepEqual(describeCard('explodingBarrel'), ['Summon 1', 'Trigger 3', 'Consume 3/3']);
   assert.equal(GLOSSARY['On Death']?.category, 'modifier');
   assert.equal(GLOSSARY.Summon?.category, 'keyword');
   assert.equal(GLOSSARY.Trigger?.category, 'keyword');
@@ -295,7 +295,7 @@ void test('Ice Wall places all three pieces atomically and melts on the third pl
   const initial = barrelFight();
   const heroes = initial.heroes.map((unit, i) => ({ ...unit, row: i === 2 ? 'back' as const : 'horizon' as const }));
   const start: CombatState = { ...initial, heroes, hand: ['iceWall'] };
-  assert.deepEqual(describeCard('iceWall'), ['Summon 3']);
+  assert.deepEqual(describeCard('iceWall'), ['Summon 3', 'Trigger 3']);
   assert.equal(getCard('iceWall').element, 'ice');
   assert.deepEqual(openPlacementSlots(start), [1, 2, 3]);
   assert.equal(playCard(start, 0, 1, [2]), start);
@@ -357,7 +357,7 @@ void test('Ice Golem frosts nearby enemies on each end turn without dealing dama
   }));
   const start: CombatState = { ...initial, heroes, hand: ['iceGolem'] };
   assert.equal(getCard('iceGolem').element, 'ice');
-  assert.deepEqual(describeCard('iceGolem'), ['Summon 1', 'Wait 2']);
+  assert.deepEqual(describeCard('iceGolem'), ['Summon 1', 'Trigger 5', 'Wait 2']);
   const sealed = playCard(start, 0, 1);
   const placed = skipWait(sealed, sealed.pendingWaitPlays![0]!.id);
   const golem = placed.fieldObjects?.[0];
@@ -486,7 +486,7 @@ void test('Epic Cryobomb triggers exactly once at 4, damaging and frosting its c
   }));
   const start: CombatState = { ...initial, heroes, hand: ['cryobomb'] };
   assert.equal(getCard('cryobomb').rarity, 'epic');
-  assert.deepEqual(describeCard('cryobomb'), ['Summon 1']);
+  assert.deepEqual(describeCard('cryobomb'), ['Summon 1', 'Trigger 4']);
   const placed = playCard(start, 0, 1);
   assert.equal(placed.fieldObjects?.[0]?.hitsRemaining, 4);
   const primed = tickFieldTriggers(tickFieldTriggers(tickFieldTriggers(placed)));
@@ -557,7 +557,7 @@ void test('Ice Benny costs one energy and hits only the nearest adjacent enemy b
     { ...initial.heroes[1]!, heroId: 'archer', row: 'back', col: -.5 },
   ] };
   assert.equal(getCard('iceBenny').rarity, 'uncommon');
-  assert.deepEqual(describeCard('iceBenny'), ['Summon 1']);
+  assert.deepEqual(describeCard('iceBenny'), ['Summon 1', 'Trigger 5']);
   const placed = playCard(start, 0, 1);
   assert.equal(placed.energy, start.energy - 1);
   assert.equal(placed.fieldObjects?.[0]?.kind, 'iceBenny');
