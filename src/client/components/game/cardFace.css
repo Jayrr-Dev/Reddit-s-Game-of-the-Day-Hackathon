@@ -137,7 +137,7 @@
   z-index: 1;
 }
 
-/* Match the lit tray orb, with a soft halo instead of the old black ring. */
+/* Match the lit tray orb: black outline like the other card elements, then a soft halo. */
 .card-face [data-card-energy],
 .card-inspection [data-card-energy],
 [data-card-energy][data-wait-countdown] {
@@ -147,14 +147,14 @@
   border: 1px solid rgb(255 220 156 / 72%);
   border-radius: 50%;
   background: var(--energy-pip-fill);
-  box-shadow: 0 0 .4em .15em rgb(255 188 78 / 50%);
+  box-shadow: 0 0 0 1px #000, 0 0 .4em .15em rgb(255 188 78 / 50%);
 }
 
 /* Active Lasting is silver; pending Wait still has the original gold orb. */
 [data-card-energy][data-wait-countdown][data-lasting-countdown] {
   border-color: #e2e8f0;
   background: radial-gradient(circle at 35% 26%, #fff 2%, #e5eaf0 28%, #a6afbb 61%, #5b6573 100%);
-  box-shadow: 0 0 .4em .15em rgb(220 230 245 / 50%);
+  box-shadow: 0 0 0 1px #000, 0 0 .4em .15em rgb(220 230 245 / 50%);
 }
 [data-lasting-countdown] .wait-orb-hourglass { filter: drop-shadow(0 1px 0 #f4f7fb); }
 
@@ -172,7 +172,7 @@
 .card-face [data-card-energy][data-cost-increased] {
   color: #ff525c;
   border-color: #c4222b;
-  box-shadow: 0 0 0 1px #8a151c, 0 0 .4em .15em rgb(197 34 43 / 58%);
+  box-shadow: 0 0 0 1px #000, 0 0 .4em .15em rgb(197 34 43 / 58%);
 }
 
 .card-face [data-card-energy][data-rush-discount] {
