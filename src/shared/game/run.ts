@@ -1,5 +1,6 @@
 import { SINGLE_CELL_UNITS_CONQUEST_VERSION } from '../constants/singleCellUnits.ts';
 import { PALADIN_OFFICER_CONQUEST_VERSION } from '../constants/paladinOfficer.ts';
+import { OFFICER_CURVE_CONQUEST_VERSION } from '../constants/officerCurve.ts';
 import { BOSS_CARD_REROLLS_CONQUEST_VERSION, REGION_ARRIVAL_HEAL_CONQUEST_VERSION } from './conquestAreas.ts';
 import { SKIRMISH_SPOILS_CONQUEST_VERSION } from '../constants/skirmishSpoils.ts';
 import { RANGER_REWORK_CONQUEST_VERSION, RANGER_SINGLE_ACTION_CONQUEST_VERSION } from '../constants/rangerRework.ts';
@@ -575,6 +576,7 @@ const campaignMoveRegion = (state: RunState, battle?: AreaBattle) => {
     ? tunedRegionFor(regionIndexOf(state.stop), state.conquestVersion ?? 0) : undefined;
   return {
     ...(tuning !== undefined && { tunedRegion: tuning }),
+    ...(tuning !== undefined && (state.conquestVersion ?? 0) < OFFICER_CURVE_CONQUEST_VERSION && { legacyOfficerScale: true as const }),
     ...((state.conquestVersion ?? 0) >= REGIONAL_MOVES_CONQUEST_VERSION && battle?.finish !== 'endless-boss' && { regionalMoveRegion: regionIndexOf(state.stop) }),
     ...(((state.conquestVersion ?? 0) >= WORLD_CAPACITY_CONQUEST_VERSION || state.currentMountedTactics) && { mountedTactics: true as const }),
   };
@@ -1294,7 +1296,7 @@ function spawnReinforcements(state: RunState, area: AreaProgress, phase: Extract
     assignRangedHome({ ...(combat.player.legacyFrostPenalty && { legacyFrostPenalty: true as const }), ...(keepsWideUnits(state) && { legacyWideUnits: true as const }), ...createHeroUnit(id, combat.nextUid + index, id === 'ballista' ? 1 : might,
     false, (state.conquestVersion ?? 0) < INQUISITOR_KIT_CONQUEST_VERSION,
     (state.conquestVersion ?? 0) < HYBRID_FORMATION_CONQUEST_VERSION,
-    (state.conquestVersion ?? 0) < GILDED_BANDS_CONQUEST_VERSION, regionMoves.tunedRegion), ...regionMoves }, combat.rng)), 'furthest', fieldWithObjects({ ...combat, heroes: [] }));
+    (state.conquestVersion ?? 0) < GILDED_BANDS_CONQUEST_VERSION, regionMoves.tunedRegion, regionMoves.legacyOfficerScale), ...regionMoves }, combat.rng)), 'furthest', fieldWithObjects({ ...combat, heroes: [] }));
   const heroes = withUnitNicknames(spawned, state.conquestVersion ?? 0, regionIndexOf(state.stop), nicknameKey(state, { ...area, wave: index }));
   const { waveRefillPending, ...progress } = area;
   const player = area.site.secretBoss === 'sloth' && area.battle === 0 ? shrineFrost(combat.player) : combat.player;
