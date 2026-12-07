@@ -312,7 +312,8 @@ const decksetSplashOf = (id: SandboxDeckId) => DECKSET_SPLASH[
   `../../assets/decksets/splash/deckset-splash-${id}.webp`
 ];
 
-function DecksetSplash({ src }: { src: string }) {
+/** A deckset's splash art, with its mark overlaid in the bottom-left corner. */
+function DecksetSplash({ src, icon }: { src: string; icon?: string | undefined }) {
   const root = useRef<HTMLSpanElement>(null);
   const [visible, setVisible] = useState(typeof IntersectionObserver === 'undefined');
   useEffect(() => {
@@ -327,6 +328,7 @@ function DecksetSplash({ src }: { src: string }) {
   }, [visible]);
   return <span className="training-art training-deckset-splash" ref={root} aria-hidden="true">
     {visible && <ProgressiveImg src={src} alt="" decoding="async" fetchPriority="low" />}
+    {icon && <span className="training-deckset-mark"><img src={icon} alt="" /></span>}
   </span>;
 }
 
@@ -625,6 +627,7 @@ const TrainingDeckEntries = ({
           const cards = sandboxDeckCards(deck.id);
           const legendaryTarget = plannedLegendaries(deck.id);
           const splash = decksetSplashOf(deck.id);
+          const icon = decksetIconOf(deck.id);
           // A player's tap opens the cards (blurring unseen ones); an admin's picks the deck.
           const view = (opener: HTMLButtonElement) => onView({ name: deck.name, cards, lockUnseen: limited, showCardPower: true, groupByRarity: legendaryTarget !== 0 || deck.id === 'imbueSet' || deck.id === 'starterSet', preserveOrder: deck.id === 'newCards', opener });
           return <div className="training-custom-tile" key={deck.id}>
@@ -632,9 +635,10 @@ const TrainingDeckEntries = ({
               entry={{
                 ...deck,
                 blurb: deck.blurb,
-                icon: decksetIconOf(deck.id), // Every deckset with a mark in assets/decksets/icons shows it.
+                // The mark sits on the splash art; only art-less tiles keep it by the name.
+                icon: splash ? undefined : icon,
               }}
-              preview={splash ? <DecksetSplash src={splash} /> : <DeckPreview cards={DECK_EXAMPLES[deck.id] ?? cards.slice(0, 3)} />}
+              preview={splash ? <DecksetSplash src={splash} icon={icon} /> : <DeckPreview cards={DECK_EXAMPLES[deck.id] ?? cards.slice(0, 3)} />}
               details={<>
                 {FEATURES.decksetKeywordBadges && <DecksetKeywordBadges cards={cards} />}
                 {(legendaryTarget !== 0 || deck.id === 'imbueSet') && <DecksetRarityCounts access={access} cards={cards} legendaryTarget={legendaryTarget} />}
