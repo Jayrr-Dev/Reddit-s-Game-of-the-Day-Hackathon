@@ -748,7 +748,7 @@ export const CARDS = {
   cinderWard: card('Cinder Ward', 'buff', 0, 'common', [cleanse, guard(7)]),
   starLance: card('Star Lance', 'magic', 4, 'uncommon', [hit(78)], { waitTurns: 1 }),
   crownOfCinders: card('Crown of Cinders', 'buff', 3, 'epic', [buff('empower', 1)], { lastingTurns: 4, keywords: ['remove'] }),
-  sunderingBlow: card('Sundering Blow', 'melee', 5, 'legendary', [hit(45), knockback(2)], { ...BLUNT, keywords: ['charge'] }),
+  sunderingBlow: card('Sundering Blow', 'melee', 5, 'legendary', [hit(50), knockback(4)], { ...BLUNT, ...RAMPAGES }),
   // CARD SET FINISHERS: each answers a distinct fight pattern.
   sunspike: card('Angelkiller Bolt', 'range', 5, 'legendary', [hit(100), { kind: 'strained', amount: 2 }], {
     projectile: 'bolt',

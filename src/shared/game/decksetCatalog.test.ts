@@ -66,10 +66,10 @@ void test('Improvised Shot is exclusive to Ranger rather than Utility', () => {
   assert.ok(!sandboxDeckCards('otherSet').includes('improvisedShot'));
 });
 
-void test('Sundering Blow belongs to Blunt even though its melee attack has Charge', () => {
+void test('Sundering Blow is a Blunt Knockback 4 + Rampage card without Charge', () => {
   assert.equal(getCard('sunderingBlow').type, 'melee');
   assert.equal(getCard('sunderingBlow').edge, 'blunt');
-  assert.ok(getCard('sunderingBlow').keywords.includes('charge'));
+  assert.deepEqual(getCard('sunderingBlow').keywords, ['rampage']);
   assert.equal(decksetOwnerOf('sunderingBlow'), 'bluntSet');
   assert.ok(sandboxDeckCards('bluntSet').includes('sunderingBlow'));
   assert.ok(!sandboxDeckCards('movementSet').includes('sunderingBlow'));
