@@ -238,6 +238,40 @@ const isCompactRule = (text: string): boolean => {
   return Object.hasOwn(GLOSSARY, keyword) || ['Accuracy', 'Double Shock', 'Double Burn', 'Energy Cost', 'Direct Damage', 'Use'].includes(keyword);
 };
 
+// --- RULES BOX FIT ---
+/** The smallest the whole rules box may shrink to, as a share of its styled size. */
+const RULES_MIN_SCALE = 0.7;
+/** One shrink step, in pixels. */
+const RULES_FIT_STEP_PX = 0.5;
+
+/**
+ * The parchment that holds a card's rules. When long effects wrap past its
+ * height (Wardplate Retort's Damage and Brace lines slid under the name and
+ * the type ribbon), the text shrinks step by step until every line fits.
+ */
+const FittedRules = ({ className, fitKey, children }: { className: string; fitKey: string; children: ReactNode }) => {
+  const boxRef = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    if (!box) return;
+    const fit = () => {
+      box.style.fontSize = '';
+      const base = Number.parseFloat(getComputedStyle(box).fontSize);
+      if (!(base > 0) || box.clientHeight <= 0) return;
+      for (let size = base; box.scrollHeight > box.clientHeight + .5 && size - RULES_FIT_STEP_PX >= base * RULES_MIN_SCALE;) {
+        size -= RULES_FIT_STEP_PX;
+        box.style.fontSize = size + 'px';
+      }
+    };
+    fit();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(fit);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [fitKey]);
+  return <span ref={boxRef} className={className}>{children}</span>;
+};
+
 /** Only shrink when the rendered label is wider than its text column. */
 const FittedRuleText = ({ children, text, italic = false }: { children: ReactNode; text: string; italic?: boolean }) => {
   const labelRef = useRef<HTMLSpanElement>(null);
@@ -768,7 +802,7 @@ export const CardView = ({
         rarity={cardDef.rarity}
         look={look}
       />
-      <span
+      <FittedRules fitKey={rules.join('|')}
         className={`card-rules flex w-full min-h-0 flex-1 flex-col justify-center rounded-b-sm bg-parchment text-on-parchment ${look.rules}`}
       >
         {rules.map(
@@ -785,7 +819,7 @@ export const CardView = ({
             />
           )
         )}
-      </span>
+      </FittedRules>
       <TypeRibbon plateId={cardPlateIdOf(cardDef)} element={cardDef.element} look={look} />
       {/* LEGENDARY SHEEN: a soft light sweep across the card while hovered (cardFace.css). */}
       {cardDef.rarity === 'legendary' && <span className="card-legendary-sheen" aria-hidden="true" />}
