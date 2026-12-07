@@ -2,9 +2,8 @@ import { useEffect, useState } from 'react';
 import { playSound } from '../../lib/gameAudio';
 import { borrowedBenefit, borrowedPrice, type BorrowedPower } from '../../../shared/game/borrowedPowers';
 import { Button } from '../ui/Button';
-import { Glyph } from '../ui/Glyph';
 import { ModalDialog } from '../ui/ModalDialog';
-import { BorrowedPowerArt, powerPlate } from './BorrowedPowerArt';
+import { BorrowedPowerArt, BorrowedPowerMark, powerPlate } from './BorrowedPowerArt';
 import { BorrowedPowerTargets, type PowerDeck } from './BorrowedPowerTargets';
 import { powerTargetCount } from '../../../shared/game/borrowedDeckEdits';
 import './borrowedPower.css';
@@ -76,18 +75,41 @@ export function BorrowedPowerBuff({ powers }: { powers: readonly BorrowedPower[]
   return <>
     <button className="borrowed-power-buff" type="button" aria-label={'Borrowed Power, ' + powers.length + ' active'}
       title="Borrowed Power" aria-haspopup="dialog" onClick={() => setOpen(true)}>
-      <Glyph name="swirl" className="size-3.5" />
+      <BorrowedPowerMark className="borrowed-power-mark" />
       <span>{powers.length}</span>
     </button>
-    {open && <ModalDialog title="Borrowed Power" onDismiss={() => setOpen(false)}
-      actions={<Button className="col-span-2" variant="menu" onClick={() => setOpen(false)}>Done</Button>}>
-      <ul className="borrowed-options">
-        {powers.map((power, index) => <li className="borrowed-option" key={index} data-power-rarity={power.rarity}>
-          <span><LegendaryText text={power.rarity} /></span>
-          <strong>{borrowedBenefit(power)}</strong>
-          {borrowedPrice(power) && <small>{borrowedPrice(power)}</small>}
-        </li>)}
-      </ul>
-    </ModalDialog>}
+    {open && <BorrowedPowerLedger powers={powers} onClose={() => setOpen(false)} />}
   </>;
+}
+
+/** Owned powers as a grid of square art tiles; tapping one shows its name, tier, effect and debt below. */
+function BorrowedPowerLedger({ powers, onClose }: { powers: readonly BorrowedPower[]; onClose: () => void }) {
+  const [inspected, setInspected] = useState(0);
+  const power = powers[inspected];
+  return <ModalDialog title="Borrowed Power" onDismiss={onClose}
+    actions={<Button className="col-span-2" variant="menu" onClick={onClose}>Done</Button>}>
+    <div className="borrowed-ledger-grid" role="group" aria-label="Owned powers">
+      {powers.map((owned, index) => {
+        const plate = powerPlate(owned);
+        return <button key={index} type="button" className="borrowed-ledger-tile" data-power-rarity={owned.rarity}
+          data-frame={plate.frame} aria-pressed={index === inspected} aria-label={plate.name + ': ' + borrowedBenefit(owned)}
+          onClick={() => setInspected(index)}>
+          <BorrowedPowerArt plate={plate} square />
+        </button>;
+      })}
+    </div>
+    {power && <BorrowedPowerDetail power={power} />}
+  </ModalDialog>;
+}
+
+/** The inspected power: its family name, tier, what it gives and what it costs. */
+function BorrowedPowerDetail({ power }: { power: BorrowedPower }) {
+  const plate = powerPlate(power);
+  const price = borrowedPrice(power);
+  return <div className="borrowed-ledger-detail" data-power-rarity={power.rarity} aria-live="polite">
+    <span className="borrowed-ledger-name" style={{ color: plate.color }}>{plate.name}</span>
+    <span className="borrowed-ledger-tier"><LegendaryText text={power.rarity} /></span>
+    <strong>{borrowedBenefit(power)}</strong>
+    {price && <small>Debt: {price}</small>}
+  </div>;
 }

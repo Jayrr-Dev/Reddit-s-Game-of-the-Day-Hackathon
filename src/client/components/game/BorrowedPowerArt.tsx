@@ -63,10 +63,11 @@ function Sigil({ emblem }: { emblem: Emblem }) {
 }
 
 /** Render a unique color and composition while keeping the card copy accessible. */
-export function BorrowedPowerArt({ plate }: { plate: ReturnType<typeof powerPlate> }) {
+export function BorrowedPowerArt({ plate, square = false }: { plate: ReturnType<typeof powerPlate>; square?: boolean }) {
   const id = useId();
   const { emblem, color, shadow } = plate;
-  return <svg className="borrowed-power-art" viewBox="0 0 150 108" aria-hidden="true">
+  // The square crop keeps the centred emblem for the ledger's grid tiles.
+  return <svg className="borrowed-power-art" viewBox={square ? '21 0 108 108' : '0 0 150 108'} aria-hidden="true">
     <defs>
       <radialGradient id={id + 'ground'}><stop stopColor={shadow}/><stop offset="1" stopColor="#1a151a"/></radialGradient>
       <linearGradient id={id + 'emblem'} x2="0.6" y2="1"><stop stopColor="#fff1ca"/><stop offset="1" stopColor={color}/></linearGradient>
@@ -81,5 +82,15 @@ export function BorrowedPowerArt({ plate }: { plate: ReturnType<typeof powerPlat
     <g fill={'url(#' + id + 'emblem)'} stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <Sigil emblem={emblem}/>
     </g>
+  </svg>;
+}
+
+/** HUD mark for Borrowed Power: a borrowed flame held in a shackle, its chain still running back to the lender. */
+export function BorrowedPowerMark({ className }: { className?: string }) {
+  return <svg className={className} viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor"
+    strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M12 2.5c.4 2.4 3.6 3.9 3.6 7a3.6 3.6 0 0 1-7.2 0c0-1.8 1.3-2.7 1.9-4 .6 1 .4 2 .9 2.6.6-1.6.6-3.6.8-5.6Z" fill="currentColor" fillOpacity=".35"/>
+    <path d="M6.5 13.5h11l-1.3 4.2a2 2 0 0 1-1.9 1.4H9.7a2 2 0 0 1-1.9-1.4Z"/>
+    <path d="M12 19.1v1.4m-2.4 0h4.8M4 15.5h2.6M17.4 15.5H20"/>
   </svg>;
 }

@@ -941,6 +941,7 @@
   place-items: center;
 }
 .player-aura-run .borrowed-power-buff > span { display: none; }
+.player-aura-run .borrowed-power-mark { width: calc(var(--aura-size) * .78); height: calc(var(--aura-size) * .78); }
 
 .guide-lanes {
   position:absolute;

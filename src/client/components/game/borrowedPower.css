@@ -82,3 +82,21 @@
 .borrowed-power-targets { display:flex; flex-wrap:wrap; justify-content:center; gap:.5rem; width:min(100%,56rem);
   max-height:60vh; overflow-y:auto; padding:.25rem; }
 .borrowed-power-targets > * { flex:none; }
+
+/* LEDGER: owned powers as square art tiles with a rarity border; the tapped one is read out below. */
+.borrowed-ledger-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(3.4rem,1fr)); gap:.45rem; padding:.2rem .1rem .6rem; }
+.borrowed-ledger-tile { --tier:#ac9570; aspect-ratio:1; padding:2px; border:2px solid var(--tier); border-radius:.45rem;
+  background:#1a151a; cursor:pointer; overflow:hidden; }
+.borrowed-ledger-tile[data-power-rarity=uncommon] { --tier:#7baf75; }
+.borrowed-ledger-tile[data-power-rarity=rare] { --tier:#90aee9; box-shadow:0 0 6px color-mix(in srgb,var(--tier) 40%,transparent); }
+.borrowed-ledger-tile[data-power-rarity=legendary] { --tier:#f3b854; box-shadow:0 0 9px color-mix(in srgb,var(--tier) 55%,transparent); }
+.borrowed-ledger-tile .borrowed-power-art { height:100%; border:0; border-radius:.3rem; }
+.borrowed-ledger-tile[aria-pressed=true] { outline:2px solid #ffd88a; outline-offset:2px; }
+.borrowed-ledger-tile:focus-visible { outline:2px dashed #ffdf9b; outline-offset:2px; }
+.borrowed-ledger-detail { display:grid; gap:.15rem; padding:.55rem .7rem; margin-bottom:.2rem; border:1px solid #8f7752; border-radius:6px;
+  background:#241911; color:var(--color-ink); text-align:center; }
+.borrowed-ledger-name { font-size:.68rem; font-weight:750; letter-spacing:.07em; text-transform:uppercase; }
+.borrowed-ledger-tier { text-transform:capitalize; font-size:.7rem; color:var(--color-ink-muted); }
+.borrowed-ledger-detail > strong { font-family:var(--font-display); color:#fff0ca; line-height:1.2; }
+.borrowed-ledger-detail > small { color:#efb1a3; font-size:.72rem; }
+.borrowed-power-mark { width:14px; height:14px; }
