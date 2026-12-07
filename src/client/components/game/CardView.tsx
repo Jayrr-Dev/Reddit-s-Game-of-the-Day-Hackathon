@@ -546,17 +546,31 @@ const ILLUSTRATIONS = import.meta.glob<string>('../../assets/table/illustrations
   eager: true, query: '?url', import: 'default',
 });
 
-// The newest class starters have approved individual art; leave older Basic cards alone.
-const ILLUSTRATED_BASIC_CARDS = new Set<CardId>(['arcaneBurst', 'chargingBash', 'boltShot']);
+// Standard card paintings replace the earlier generic and icon-only faces.
+const STANDARD_CARD_PAINTINGS = new Set<CardId>([
+  'penumbra', 'starhook', 'hoarfrostFlask', 'graveGlass', 'paperOath',
+  'cinderMirror', 'objection', 'sillSpike', 'pineLoop', 'reedSickle',
+  'reedWick', 'thornHusk', 'clayShell', 'glasswingFlask', 'roostTongs',
+  'whiteEmberFlask', 'offcutBandage', 'spareWedge', 'woundThread', 'snowSlits',
+  'marshCounterdose', 'hailkeepersKnuckle', 'foldStar', 'shadeclutch', 'cinderSutures',
+  'goldenApple', 'arcaneBolt', 'arrowShot', 'backhand', 'darkCloak',
+  'healingPotion', 'bloodmossTonic', 'galeTonic', 'bastionDraught', 'starheartElixir',
+  'mourningCurse', 'chainsOfGrief', 'firstLightSigil', 'cryobomb', 'iceBeacon',
+  'iceWard', 'iceBenny', 'iceGolem', 'iceWall', 'returningEdge',
+  'ebbAndFlow', 'emberCask', 'rimeGlobe', 'stormLantern', 'sootcapCenser',
+  'cinderPip', 'frostBead', 'duskAmpoule',
+]);
+
+// Keep intentional starter fallbacks unless a dedicated painting exists.
+const ILLUSTRATED_BASIC_CARDS = new Set<CardId>(['arcaneBurst', 'chargingBash', 'boltShot', 'arcaneBolt', 'arrowShot', 'backhand', 'darkCloak', 'healingPotion', 'mourningCurse', 'chainsOfGrief']);
 const COMPACT_PREVIEW_ILLUSTRATIONS = new Set<CardId>([
-  ...ILLUSTRATED_BASIC_CARDS, 'recoilCut', 'feintAndSlip', 'rimeRam', 'rimeFamiliar',
+  ...STANDARD_CARD_PAINTINGS, ...ILLUSTRATED_BASIC_CARDS, 'recoilCut', 'feintAndSlip', 'rimeRam', 'rimeFamiliar',
   'wintersGrasp', 'avalancheBell', 'fallenDown', 'repellingShot', 'arrowRain', 'curaga',
-  'protectionBarrier',
+  'protectionBarrier', 'sunderingBlow',
 ]);
 
 /** Unfinished cards fall back to their current art, including older Basic starters. */
 const illustrationOf = (id: CardId): string | undefined => {
-  if (id === 'goldenApple') return goldenAppleArt;
   if (getCard(id).rarity === 'basic' && !ILLUSTRATED_BASIC_CARDS.has(id)) return undefined;
   const stem = id === 'bloodTithe' ? 'cursed-doll' : id === 'winterTithe' ? 'panic'
     : id.replace(/[A-Z]/g, (char) => '-' + char.toLowerCase());
@@ -564,7 +578,7 @@ const illustrationOf = (id: CardId): string | undefined => {
     : id === 'sinWrathLegendary' ? 'old-wrath-ruin-unbound'
     : id === 'protectionBarrier' ? 'protection-barrier-v2' : undefined;
   const picture = (key: string) => ILLUSTRATIONS['../../assets/table/illustrations/card-illustration-' + key + '.webp'];
-  return (replacement ? picture(replacement) : undefined) ?? picture(stem);
+  return (replacement ? picture(replacement) : undefined) ?? picture(stem) ?? (id === 'goldenApple' ? goldenAppleArt : undefined);
 };
 
 const APPROVED_ITEM_ILLUSTRATIONS = new Set<CardId>([
@@ -587,7 +601,7 @@ export const CardArtwork = ({ cardId, size = 'offer', showGlyph = true, deckset 
   const look = CARD_LOOK[card.type];
   const illustration = illustrationOf(cardId);
   const itemArt = utilityItemArtOf(cardId);
-  const customArt = APPROVED_ITEM_ILLUSTRATIONS.has(cardId) ? illustration ?? itemArt : itemArt ?? illustration;
+  const customArt = STANDARD_CARD_PAINTINGS.has(cardId) || APPROVED_ITEM_ILLUSTRATIONS.has(cardId) ? illustration ?? itemArt : itemArt ?? illustration;
   const picture = customArt ?? decksetPictureOf(cardId) ?? CARD_PICTURES[cardId] ?? TYPE_PICTURES[card.type];
   const previewPicture = picture && illustration === picture && COMPACT_PREVIEW_ILLUSTRATIONS.has(cardId)
     ? placeholderFor(picture)?.src : undefined;
@@ -598,7 +612,7 @@ export const CardArtwork = ({ cardId, size = 'offer', showGlyph = true, deckset 
     picture={picture}
     previewPicture={previewPicture}
     blueArt={cardId === 'foldingGuard'}
-    appleFraming={cardId === 'goldenApple' ? 'golden' : cardId === 'enchantedGoldenApple' ? 'enchanted' : undefined}
+    appleFraming={cardId === 'goldenApple' && illustration === goldenAppleArt ? 'golden' : cardId === 'enchantedGoldenApple' ? 'enchanted' : undefined}
     showGlyph={showGlyph}
     icon={showGlyph && deckset && decksetIcon ? <DecksetCornerIcon badge={deckset} icon={decksetIcon} /> : undefined}
   />;
