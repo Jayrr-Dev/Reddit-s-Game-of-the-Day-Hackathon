@@ -132,13 +132,6 @@ export function SkillTree({
 
   return (
     <section className="cs-skill-tree cs-paper" aria-label="Skill tree">
-      {skillRespec && <div className="cs-skill-respec-bar">
-        <RespecButton item={skillRespec.item} isDisabled={picks.length === 0 || skillRespec.pending}
-          onClick={() => { setDetail(null); setHover(null); setConfirmRespec(true); }} />
-        {confirmRespec && <RespecDialog target="skill" item={skillRespec.item}
-          onCancel={() => setConfirmRespec(false)}
-          onConfirm={() => { setConfirmRespec(false); skillRespec.onConfirm(); }} />}
-      </div>}
       <div className="cs-branch-picker" role="group" aria-label="Path view">
         {[null, ...branchNames.keys()].map((b) => (
           <button
@@ -390,10 +383,18 @@ export function SkillTree({
           </div>
         )}
       </div>
-      {/* POINTS LEFT: under the tree, large, so it reads as the budget for it. */}
-      <strong className="cs-skill-points" aria-live="polite">
-        {skillPointsLeft(character)} {skillPointsLeft(character) === 1 ? 'skill point' : 'skill points'} available
-      </strong>
+      {/* POINTS LEFT: under the tree, large, so it reads as the budget for it.
+          RESPEC sits to its right, since it refunds that same budget. */}
+      <div className="cs-skill-respec-bar">
+        <strong className="cs-skill-points" aria-live="polite">
+          {skillPointsLeft(character)} {skillPointsLeft(character) === 1 ? 'skill point' : 'skill points'} available
+        </strong>
+        {skillRespec && <RespecButton item={skillRespec.item} isDisabled={picks.length === 0 || skillRespec.pending}
+          onClick={() => { setDetail(null); setHover(null); setConfirmRespec(true); }} />}
+        {skillRespec && confirmRespec && <RespecDialog target="skill" item={skillRespec.item}
+          onCancel={() => setConfirmRespec(false)}
+          onConfirm={() => { setConfirmRespec(false); skillRespec.onConfirm(); }} />}
+      </div>
     </section>
   );
 }
