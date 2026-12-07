@@ -28,7 +28,7 @@ const STORY_RELICS = {
 
 export type PandoraArtifactIcon =
   | typeof DAILY_RELICS[BorrowedStat][1] | typeof STORY_RELICS[keyof typeof STORY_RELICS]
-  | 'heartstone' | 'bloodseed' | 'ward-seal' | 'mend-seal' | 'strike-seal';
+  | 'heartstone' | 'bloodseed' | 'ward-seal' | 'mend-seal' | 'strike-seal' | 'wild-seal';
 
 export type PandoraArtifact = {
   name: string;
@@ -45,7 +45,7 @@ export function dailyPandoraArtifact(power: BorrowedPower | undefined): PandoraA
   if (!power || !benefit || benefit.kind === 'curse' || benefit.kind === 'destroy' || benefit.kind === 'transform' || benefit.kind === 'addCard') return undefined;
   const [name, icon] = benefit.kind === 'stat' ? DAILY_RELICS[benefit.stat]
     : benefit.kind === 'hp' ? benefit.percent ? ['Heartstone', 'heartstone'] as const : ['Bloodseed', 'bloodseed'] as const
-    : benefit.kind === 'randomImbue' ? ['Wild Seal', 'strike-seal'] as const
+    : benefit.kind === 'randomImbue' ? ['Wild Seal', 'wild-seal'] as const
     : benefit.gift.kind === 'effect' && benefit.gift.effect.kind === 'guard' ? ['Seal of Warding', 'ward-seal'] as const
     : benefit.gift.kind === 'effect' && benefit.gift.effect.kind === 'heal' ? ['Seal of Mending', 'mend-seal'] as const
     : ['Seal of Striking', 'strike-seal'] as const;

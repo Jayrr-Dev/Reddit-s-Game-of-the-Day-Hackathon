@@ -219,6 +219,8 @@ export type RunState = {
   borrowedHp?: number;
   /** The artifact earned from the one Daily box, reconstructed by the run log. */
   dailyPandoraPower?: BorrowedPower;
+  /** New Daily runs only: use the expanded seeded power pool. */
+  wildImbues?: true;
   artifacts?: readonly RunArtifactId[];
   hellGiftKey?: string;
   conquestVersion?: ConquestVersion;
@@ -1364,13 +1366,13 @@ function resolveRespite(state: RunState, area: AreaProgress, phase: Extract<RunP
   if (choice === 'pandora') {
     if (!endless || area.pandoraOpened) return state;
     const wave = (area.waveBase ?? 0) + area.wave + 1;
-    const pandora = rollDailyPandora(state.dailyKey, wave, combat, state.deck);
+    const pandora = rollDailyPandora(state.dailyKey, wave, combat, state.deck, state.wildImbues === true);
     return { ...state, area: { ...area, pandoraOpened: true, respite: { pandora } } };
   }
   if (choice === 'borrow') {
     if (!endless) return state;
     const wave = (area.waveBase ?? 0) + area.wave + 1;
-    const powers = rollBorrowedPowers(state.dailyKey + ':' + state.deck.join(','), wave, combat, state.deck, state.rewardStarter);
+    const powers = rollBorrowedPowers(state.dailyKey + ':' + state.deck.join(','), wave, combat, state.deck, state.rewardStarter, { legacyPool: !state.wildImbues });
     return { ...state, area: { ...area, respite: { powers } } };
   }
   if (endless && choice === 'fight') {

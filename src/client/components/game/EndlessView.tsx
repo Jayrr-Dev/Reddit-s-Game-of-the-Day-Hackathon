@@ -3,7 +3,7 @@ import { acquisitionCueOf, type AcquisitionCue } from '../../lib/acquisition';
 import { isLegendaryGain } from '../../lib/acquisitionRarity';
 import { getCard, type CardId } from '../../../shared/game/cards';
 import { useCallback, useEffect, useReducer, useRef, useState, useSyncExternalStore } from 'react';
-import { createEndless, draftBorrowedOffers, draftPowerTargets, draftPandoraReward, ENDLESS_BATTLE_VERSION, endlessClearedWaves, endlessDraftCardChoiceBonus, endlessWaveNumber, isEndlessBattleVersion, reduceEndless, restoreEndlessProfile, withDraftBorrowedPowers, type EndlessBattleVersion, type EndlessProfile } from '../../../shared/game/endless';
+import { createEndless, draftBorrowedOffers, draftPowerTargets, draftPandoraReward, ENDLESS_BATTLE_VERSION, endlessClearedWaves, endlessDraftCardChoiceBonus, endlessWaveNumber, isEndlessBattleVersion, PRE_WILD_IMBUE_ENDLESS_VERSION, WILD_IMBUE_ENDLESS_VERSION, reduceEndless, restoreEndlessProfile, withDraftBorrowedPowers, type EndlessBattleVersion, type EndlessProfile } from '../../../shared/game/endless';
 import { progressionFromWins, type RingProgress } from '../../../shared/game/character';
 import type { InitResponse, StreakSummary } from '../../../shared/types/api';
 import { CommentScoreButton } from './CommentScoreButton';
@@ -85,7 +85,8 @@ function update(session: Session, event: Event): Session {
     const { rewardRunId: _rewardRunId, rewardXpCap: _rewardXpCap, draftMoves: _draftMoves, ...rest } = session;
     const { start } = event;
     return { ...rest, actions: [], started: false, draft: { number: start?.number ?? (draft?.number ?? session.lastDraftNumber ?? 0) + 1, cards: [],
-      ...(event.cardChoiceBonus && { cardChoiceBonus: event.cardChoiceBonus }) },
+      ...(event.cardChoiceBonus && { cardChoiceBonus: event.cardChoiceBonus }),
+      ...((start ? start.battleVersion ?? 6 : ENDLESS_BATTLE_VERSION) >= WILD_IMBUE_ENDLESS_VERSION && { wildImbues: true }) },
       ...(start && { rewardRunId: start.runId, profile: start.profile, battleVersion: start.battleVersion ?? 6, draftMoves: [] }),
       ...(start?.xpCap !== undefined && { rewardXpCap: start.xpCap }) };
   }
@@ -98,7 +99,7 @@ function update(session: Session, event: Event): Session {
   }
   if (event.type === 'begin') {
     if (started || !draft || draft.cards.length !== endlessDraftSize(draft) || pendingDraftPandora(draft) || pendingDraftPower(draft)) return session;
-    const battleVersion = session.rewardRunId ? session.battleVersion ?? 6 : ENDLESS_BATTLE_VERSION;
+    const battleVersion = session.rewardRunId ? session.battleVersion ?? 6 : draft.wildImbues ? ENDLESS_BATTLE_VERSION : PRE_WILD_IMBUE_ENDLESS_VERSION;
     const run = createEndless(session.day, draft.cards, battleVersion, event.profile, draft.starter);
     return { ...session, run: withDraftBorrowedPowers(run, session.day, draft), actions: [], started: true,
       battleVersion, profile: event.profile };

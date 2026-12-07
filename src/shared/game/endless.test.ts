@@ -651,3 +651,26 @@ void test('Pandora artifacts preserve the source benefit, but never disguise a p
   assert.equal(storyPandoraArtifact('brittle-blood'), undefined);
   assert.match(storyPandoraArtifact('reckless-opening')?.effect ?? '', /Draw 1 fewer card/);
 });
+
+void test('old Daily drafts keep their revealed Pandora reward and indexed Borrowed Power picks after Wild Imbue ships', () => {
+  const day = '2026-12-07';
+  const old: EndlessDraft = { number: 1, starter: 'Warrior', size: 10,
+    cards: ['cleave', 'darkCloak', 'flurry', 'chargeForward', 'backhand', 'ironHide', 'keenEdge', 'healingPotion', 'arrowShot', 'boltShot'],
+    pandora: 'opened', powerPicks: { 10: 0, 20: 0 } };
+  const serialized: unknown = JSON.parse(JSON.stringify(old));
+  assert.ok(isSavedEndlessDraft(serialized));
+  const preWildArtifact: BorrowedPower = { rarity: 'uncommon', benefit: { kind: 'stat', stat: 'retainEnergy', amount: 2 }, seed: 338258326 };
+  const preWildPick: BorrowedPower = { rarity: 'uncommon', benefit: { kind: 'stat', stat: 'accuracyPercent', amount: 18 }, seed: 2831178999 };
+  assert.deepEqual(draftPandoraReward(day, serialized), preWildArtifact);
+  assert.deepEqual(draftBorrowedOffers(day, serialized, 10)[0], preWildPick);
+  const replayed = withDraftBorrowedPowers(createEndless(day, old.cards, 25), day, serialized);
+  assert.equal(replayed.phase.kind, 'combat');
+  assert.deepEqual(replayed.dailyPandoraPower, preWildArtifact);
+  assert.deepEqual(replayed.phase.combat.borrowedPowers?.[1], preWildPick);
+  const fresh: EndlessDraft = { ...old, wildImbues: true };
+  const newArtifact = draftPandoraReward(day, fresh);
+  assert.equal(newArtifact?.benefit.kind, 'randomImbue');
+  assert.equal(dailyPandoraArtifact(newArtifact)?.icon, 'wild-seal');
+  assert.notDeepEqual(draftBorrowedOffers(day, fresh, 10)[0], preWildPick);
+  assert.equal(createEndless(day, fresh.cards, ENDLESS_BATTLE_VERSION).wildImbues, true);
+});
