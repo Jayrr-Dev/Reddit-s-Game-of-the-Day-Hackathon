@@ -210,7 +210,7 @@ export const SANDBOX_DECKSETS: readonly SandboxDeck[] = [
   {
     id: 'starterSet',
     name: 'Starter Set',
-    blurb: 'The Basic cards from Warrior, Mage, Hexer and Archer. No Legendaries.',
+    blurb: 'The Basic cards from Warrior, Mage, Hexer and Archer.',
     copies: 1,
     fits: card => card.rarity === 'basic',
   },
