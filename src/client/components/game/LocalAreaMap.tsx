@@ -1,4 +1,5 @@
 import { locationDisplayName } from '../../lib/locationDisplayName';
+import { SHRINE_BLESSED_FIGHTS, SHRINE_DAMAGE_BONUS } from '../../../shared/game/shrineBlessing';
 import { eventIllustration } from './menu/eventIllustrations';
 import { battleTrialClue, fightStartLabel } from '../../../shared/game/battleTrials';
 import { BATTLE_TRIAL_NAMES, BATTLE_TRIAL_WAVES, type BattleTrial } from '../../../shared/constants/battleTrials';
@@ -676,7 +677,8 @@ export function LocalAreaMap({ site, battles, heading = locationDisplayName(site
               ? 'Recover ' + Math.round(detailNode.destination.heal * 100) + '% max HP.'
               : detailNode.id === VAULT_CACHE_ID ? cacheIsCurio ? curioClue : 'Open this main-path cache after the final fight. It counts toward the Gilded Vault.' : 'Claim a card reward.'}</p>
           </> : <p>{detailNode.kind === 'building'
-            ? forwardVillage ? (detailNode.label === 'Village Shrine' ? 'Candles gutter before an altar where someone scratched out a name. ' : '') + 'Enter to commit to this route. The other buildings will close.' : 'Follow the village road to the door.'
+            ? detailNode.label === 'Village Shrine' ? 'Candles gutter before an altar where someone scratched out a name. Pray for ' + SHRINE_DAMAGE_BONUS + '% more damage in your next ' + SHRINE_BLESSED_FIGHTS + ' fights, or explore the side aisles.'
+            : forwardVillage ? 'Enter to commit to this route. The other buildings will close.' : 'Follow the village road to the door.'
             : status(detailNode) === 'Visited' ? 'You have already explored this spot.' : 'Explore this spot to see what’s there.'}</p>}
           {!interaction && door?.kind === 'enter' && (!village || (detailNode.kind === 'battle' && detailNode.battle === 0)) && <Button variant="menuPrimary" onClick={() => {
             setDetails(undefined);
