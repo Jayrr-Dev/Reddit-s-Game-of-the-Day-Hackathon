@@ -84,3 +84,7 @@
 .atlas-city-boss-sprite[data-city-boss="twinAxeKnight"] > img {
   transform: scale(1.15); transform-origin: center bottom;
 }
+/* Respite on city floor plans has no pin disc, so its pale outline chair vanished on the parchment
+   until selected (Sam, 2026-12-07). Draw it as a solid dusk-purple chair at all times. */
+.local-area-map[data-urban-stops] .local-area-pin[data-visit='respite'] .local-area-pin-icon { color: #463b6e; }
+.local-area-map[data-urban-stops] .local-area-pin[data-visit='respite'] .local-area-pin-icon svg path { fill: currentColor; fill-opacity: 1; }
