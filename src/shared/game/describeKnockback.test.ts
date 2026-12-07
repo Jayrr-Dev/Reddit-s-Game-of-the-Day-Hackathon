@@ -13,7 +13,8 @@ void test('Knockback tooltips print the card distance and only the two core rule
 void test('Charge tooltips print the card distance, bare Charge moves 1', () => {
   const momentumLine = 'Gain stacking **Momentum** (+50% **Melee** Damage up to 2x)';
   assert.equal(GLOSSARY['Charge']?.description, 'Move forward 1 if clear\n' + momentumLine);
-  assert.equal(describeChargeRule('Charge 2')?.description, 'Move forward 2 if clear\n' + momentumLine);
+  assert.equal(describeChargeRule('Charge 2')?.description,
+    'Move forward 2 if clear\nGain stacking **Momentum** 2 (+75% **Melee** Damage up to 2x)\nMomentum depends on distance reached');
   assert.equal(describeChargeRule('Charge'), undefined);
 });
 

@@ -80,6 +80,8 @@ import {
   CHARGE_COST,
   BACK_STEP_COST,
   MOVEMENT_STREAK_COST,
+  MOMENTUM_DAMAGE_FACTOR,
+  CHARGE_MOMENTUM_DAMAGE_FACTOR,
 } from './rules.ts';
 import { hasLimitedUses, hasRunUses, isFightUse, usesOf } from './uses.ts';
 import {
@@ -1248,9 +1250,21 @@ const DESTROY_INFO: StatusInfo = { label: 'Destroy', description: 'Permanently l
 const MOVE_BUTTON_COST_COPY =
   `**Charge** (**${CHARGE_COST}** Energy) and **Backstep** (**${BACK_STEP_COST}** Energy) cost **+${MOVEMENT_STREAK_COST}** more for each move in a row. A full turn without moving resets it.`;
 
-/** The Charge move copy for a distance: step forward when clear and gain a stack of Momentum. */
-const chargeMoveDescription = (distance: string): string =>
-  'Move forward ' + distance + ' if clear\nGain stacking **Momentum** (+50% **Melee** Damage up to 2x)';
+/** Momentum's Melee bonus as a whole percent: 1.5 -> 50. */
+const momentumBonusPercent = (factor: number): number => Math.round((factor - 1) * 100);
+
+/**
+ * The Charge move copy for a distance: step forward when clear and gain Momentum.
+ * Charge 2+ names its stacks and shows the stacked bonus (+75%), per Sam.
+ */
+const chargeMoveDescription = (distance: string): string => {
+  const isStacked = Number(distance) >= 2;
+  const momentum = isStacked
+    ? '**Momentum** ' + distance + ' (+' + momentumBonusPercent(CHARGE_MOMENTUM_DAMAGE_FACTOR) + '%'
+    : '**Momentum** (+' + momentumBonusPercent(MOMENTUM_DAMAGE_FACTOR) + '%';
+  const distanceNote = isStacked ? '\nMomentum depends on distance reached' : '';
+  return 'Move forward ' + distance + ' if clear\nGain stacking ' + momentum + ' **Melee** Damage up to 2x)' + distanceNote;
+};
 /** A bare Charge (the button, or a card without a number) moves one line. */
 const CHARGE_MOVE_COPY = chargeMoveDescription('1');
 
