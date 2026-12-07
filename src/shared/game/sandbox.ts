@@ -350,7 +350,7 @@ export const SANDBOX_SCENARIOS: readonly SandboxScenario[] = [
   {
     id: 'champion',
     name: 'Champion',
-    blurb: 'Valen the Radiant with a priest and a bard.',
+    blurb: 'A Battlemage with a priest and a bard.',
     heroIds: ['valen', 'priest', 'bard'],
   },
   {

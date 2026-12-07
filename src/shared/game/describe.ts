@@ -2136,7 +2136,7 @@ const describeMove = (
       ...(heroMove.signatureCombo === 'setup' && heroMove.name === 'Hunting Call'
         ? [{ kind: 'hold' as const, text: '', label: 'Marks the lane where Hunting Call leaves you. Change lanes before Pack Ambush.' }] : []),
       ...(heroMove.signatureCombo === 'setup' && heroMove.name === 'Snare'
-        ? [{ kind: 'hold' as const, text: '', label: 'Ranged attacks deal +2 per hit while this mark lasts. Cleanse it or defeat Lysa.' }] : []),
+        ? [{ kind: 'hold' as const, text: '', label: 'Ranged attacks deal +2 per hit while this mark lasts. Cleanse it or defeat the Ranger.' }] : []),
       ...(heroMove.signatureCombo === 'payoff' && heroMove.effects.length === 0
         ? [{ kind: 'hold' as const, text: '', label: 'The follow-up cannot reach you.' }] : []),
       ...((heroMove.name === 'Reload' || isApprovedRosterReload(unit.heroId, heroMove.name)) && !heroMove.effects.some(effect => effect.kind === 'attack')

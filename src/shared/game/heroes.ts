@@ -287,36 +287,36 @@ const BASE_HEROES = {
   wall: armored(hero('Wall', 'grunt', OBSTACLE_BASE_HP.wall, 220, 0, { row: 'front', size: 3 }, [OBSTACLE_IDLE], ['obstacle', 'intercept', 'anchored']), 2),
 
   // NAMED OFFICERS (ALSO THE GUARDIANS OF LEGACY RUNS)
-  holt: hero('Sergeant Holt', 'officer', 78, 20, 5, CHAMPION, [
+  holt: hero('Sergeant', 'officer', 78, 20, 5, CHAMPION, [
     move('Rally', wrath(1, 'allies'), guard(6)),
     move('Halberd Sweep', strike(10)),
     move('Twin Thrust', strike(6, 2)),
   ]),
-  lysa: hero('Ranger Lysa', 'officer', 54, 120, 8, WIDE_BACK, [
+  lysa: hero('Ranger', 'officer', 54, 120, 8, WIDE_BACK, [
     move('Hail of Arrows', shoot(3, 4)),
     move('Snare', weaken(2), guard(6)),
     move('Piercing Shot', shoot(12)),
   ]),
-  maren: hero('High Priestess Maren', 'officer', 55, 55, 4, WIDE_BACK, [
+  maren: hero('High Priestess', 'officer', 55, 55, 4, WIDE_BACK, [
     move('Sanctuary', guard(6, 'allies'), heal(6, 'self')),
     move('Holy Fire', burn(5), dispel()),
     move('Smite the Wicked', spell(11)),
   ]),
   // The knight: Armor 3 blunts every Melee and Range blow.
   brannoc: armored(
-    hero('Sir Brannoc', 'officer', 70, 220, 3, CHAMPION, [
+    hero('Knight', 'officer', 70, 220, 3, CHAMPION, [
       move('Iron Wall', guard(15)),
       move('Gatebreaker', strike(18), pin(1)),
       move('Hammer Blows', strike(8, 2)),
     ]),
     3
   ),
-  seris: hero("Seris, the Queen's Blade", 'officer', 58, 330, 9, CHAMPION, [
+  seris: hero("Queen's Blade", 'officer', 58, 330, 9, CHAMPION, [
     move('Dance of Blades', strike(4, 4)),
     move('Feint', weaken(2), guard(8)),
     move('Execution', strike(20)),
   ]),
-  valen: hero('Valen the Radiant', 'officer', 90, 48, 6, { row: 'horizon', size: 1.5 }, [
+  valen: hero('Battlemage', 'officer', 90, 48, 6, { row: 'horizon', size: 1.5 }, [
     move('Radiance', wrath(2), guard(12)),
     move('Lightbringer', spell(9, 2)),
     move('Brand of Light', hex(6)),

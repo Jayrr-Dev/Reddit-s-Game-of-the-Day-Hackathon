@@ -5,7 +5,7 @@
 // stays on the unit (heroId); only the shown name changes.
 // ===================================================================
 import { SIEGE_COMMAND_CONQUEST_VERSION } from '../constants/battleTrials.ts';
-import { OFFICER_ROLES, OFFICER_TITLES, REGION_NICKNAMES } from '../constants/unitNicknames.ts';
+import { OFFICER_TITLES, REGION_NICKNAMES } from '../constants/unitNicknames.ts';
 import { CAMPAIGN_REGION_NAMES } from './regionBalance.ts';
 import { getHero, type HeroId } from './heroes.ts';
 import { hashSeed, pickOne } from './rng.ts';
@@ -23,8 +23,8 @@ export function unitNicknameOf(heroId: HeroId, region: number, seedKey: string):
   return tier === 'officer' ? pickOne(next, OFFICER_TITLES)[0] + ' ' + name : name;
 }
 
-/** A unit's role without any personal name: "Ranger" for Ranger Lysa, "Paladin" for a Paladin. */
-export const unitRoleOf = (heroId: HeroId): string => OFFICER_ROLES[heroId] ?? getHero(heroId).name;
+/** A unit's rank: its unit name, which carries no personal name ("Ranger", "Paladin"). */
+export const unitRoleOf = (heroId: HeroId): string => getHero(heroId).name;
 
 /** The small line under a named unit: its region and role, e.g. "Gilded Lowlands Ranger". */
 export const regionalTypeLine = (heroId: HeroId, region: number): string => {
