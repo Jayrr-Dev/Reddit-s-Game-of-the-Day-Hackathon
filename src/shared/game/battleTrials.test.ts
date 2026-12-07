@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BATTLE_TRIAL_FIRST_STOP, BATTLE_TRIALS_CONQUEST_VERSION, SIEGE_COMMAND_CONQUEST_VERSION, SIEGE_ELITE_WAVE, SIEGE_ENGINE_CONQUEST_VERSION, CITY_TRIALS_CONQUEST_VERSION, BATTLE_TRIAL_NAMES } from '../constants/battleTrials.ts';
+import { BATTLE_TRIAL_FIRST_STOP, BATTLE_TRIALS_CONQUEST_VERSION, SIEGE_COMMAND_CONQUEST_VERSION, SIEGE_ELITE_WAVE, SIEGE_ENGINE_CONQUEST_VERSION, CITY_TRIALS_CONQUEST_VERSION, BATTLE_TRIAL_NAMES, FIRST_AREA_TRIALS_CONQUEST_VERSION } from '../constants/battleTrials.ts';
 import { areaMapNodes } from './areaMap.ts';
 import { buildTrialBattle, laneTrialOf } from './battleTrials.ts';
-import { buildAreaBattles, EVEN_LANES_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION, UNKNOWN_STOPS_CONQUEST_VERSION, type AreaSite } from './conquestAreas.ts';
+import { buildAreaBattles, EVEN_LANES_CONQUEST_VERSION, RUN_LONG_TOLLS_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION, UNKNOWN_STOPS_CONQUEST_VERSION, type AreaSite } from './conquestAreas.ts';
 import { createHeroUnit } from './combat.ts';
 import { itemAtVictory } from './gold.ts';
 import { getHero, type HeroId } from './heroes.ts';
@@ -78,6 +78,13 @@ void test('side fights roll trials only in v87 runs after the first area', () =>
   assert.ok(rolls(5, UNKNOWN_STOPS_CONQUEST_VERSION).every(trial => trial === undefined));
   const found = new Set(rolls(5, BATTLE_TRIALS_CONQUEST_VERSION));
   for (const trial of ['challenge', 'gauntlet', 'siege', undefined] as const) assert.ok(found.has(trial), String(trial));
+});
+
+void test('from v119 the first area (King\'s Road) rolls varied side fights too', () => {
+  const rolls = Array.from({ length: 300 }, (_, seed) => laneTrialOf(1, FIRST_AREA_TRIALS_CONQUEST_VERSION, seed * 7919));
+  const found = new Set(rolls);
+  for (const trial of ['challenge', 'gauntlet', 'siege', undefined] as const) assert.ok(found.has(trial), String(trial));
+  assert.ok(Array.from({ length: 300 }, (_, seed) => laneTrialOf(1, RUN_LONG_TOLLS_CONQUEST_VERSION, seed * 7919)).every(trial => trial === undefined));
 });
 
 void test('older runs keep the exact v85 Skirmish on every lane', () => {

@@ -7,7 +7,7 @@
 // ===================================================================
 import {
   BATTLE_TRIAL_FIRST_STOP, BATTLE_TRIAL_LANE_PERCENT, BATTLE_TRIAL_NAMES, BATTLE_TRIALS, BATTLE_TRIALS_CONQUEST_VERSION,
-  CHALLENGE_OFFICER_SUPPORT_WEIGHTS, CITY_TRIAL_PERCENT, CITY_TRIALS_CONQUEST_VERSION, SIEGE_COMMAND_CONQUEST_VERSION, SIEGE_ELITE_WAVE, SIEGE_ENGINE_CONQUEST_VERSION, SIEGE_SECOND_OFFICER_PERCENT, TRIAL_COMMANDER_SUPPORT, type BattleTrial,
+  CHALLENGE_OFFICER_SUPPORT_WEIGHTS, CITY_TRIAL_PERCENT, CITY_TRIALS_CONQUEST_VERSION, FIRST_AREA_TRIALS_CONQUEST_VERSION, SIEGE_COMMAND_CONQUEST_VERSION, SIEGE_ELITE_WAVE, SIEGE_ENGINE_CONQUEST_VERSION, SIEGE_SECOND_OFFICER_PERCENT, TRIAL_COMMANDER_SUPPORT, type BattleTrial,
 } from '../constants/battleTrials.ts';
 import { REGIONAL_LINEUPS, regionalWave, type AreaBattle, type Wave } from './conquestAreas.ts';
 import { CITY_OBSTACLES_CONQUEST_VERSION } from '../constants/cityObstacles.ts';
@@ -204,7 +204,9 @@ export const sideFightLabel = (battle: AreaBattle): string => battle.trial ? BAT
 
 /** Which trial, if any, guards one lane; seeded so the map and the reducer agree. */
 export function laneTrialOf(stop: number, version: number, rng: RngState): BattleTrial | undefined {
-  if (version < BATTLE_TRIALS_CONQUEST_VERSION || stop < BATTLE_TRIAL_FIRST_STOP) return undefined;
+  // FIRST AREA: v87-v118 runs keep stop 1 plain; from v119 every area rolls.
+  const firstStop = version >= FIRST_AREA_TRIALS_CONQUEST_VERSION ? 1 : BATTLE_TRIAL_FIRST_STOP;
+  if (version < BATTLE_TRIALS_CONQUEST_VERSION || stop < firstStop) return undefined;
   let [roll] = nextInt(rng, 100);
   return BATTLE_TRIALS.find(trial => (roll -= BATTLE_TRIAL_LANE_PERCENT[trial]) < 0);
 }

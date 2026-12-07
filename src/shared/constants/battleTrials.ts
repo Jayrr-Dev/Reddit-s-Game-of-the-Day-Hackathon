@@ -50,8 +50,13 @@ export const BATTLE_TRIAL_LANE_PERCENT: Readonly<Record<BattleTrial, number>> = 
   gauntlet: 18,
   siege: 10,
 };
-/** The first area (stop 1) keeps plain Skirmishes. */
+/** Before v119 the first area (stop 1) kept plain Skirmishes. */
 export const BATTLE_TRIAL_FIRST_STOP = 2;
+/**
+ * Sam (2026-12-07): King's Road showed a row of six Skirmishes. From this
+ * version the first area rolls its side fights like every later area.
+ */
+export const FIRST_AREA_TRIALS_CONQUEST_VERSION = 119;
 
 // --- WAVES ---
 /** Wave counts per trial. */
