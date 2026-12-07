@@ -261,8 +261,10 @@ export const usePlateSpacing = (fieldRef: RefObject<HTMLElement | null>, heroes:
         const translate = (shift / (sx * scaleX)).toFixed(3) + 'px ' + (lift / (sy * scaleY)).toFixed(3) + 'px';
         const x = center + shift;
         const left = x.toFixed(3) + 'px';
-        // Keep a selected name clear of the arena header, even in the far row.
-        const nameFloor = nameHeight ? frame.top + nameHeight + NAME_GAP : 0;
+        // A selected name may rise over the arena header and top frame (Sam):
+        // clamping it below the header pushed a far-row boss's name and
+        // intent down over its own art. Only the layer's top edge limits it.
+        const nameFloor = nameHeight ? GAP + nameHeight + NAME_GAP : 0;
         const intentTop = clamp(naturalTop + lift + Math.min(0, labelOffset), nameFloor, frame.top + frame.height);
         const intentY = intentTop.toFixed(3) + 'px';
         // The first pixel is transparent padding inside the intent button.
@@ -274,7 +276,7 @@ export const usePlateSpacing = (fieldRef: RefObject<HTMLElement | null>, heroes:
         const nudge = nameHeight ? nameRelief(
           { left: nameLeft, top: intentTop - nameHeight - NAME_GAP, width: nameWidth, height: nameHeight },
           [...measures.flatMap((other, j) => i === j ? [] : [other.intentBox, other.healthBox]), ownIntent],
-          { ...frame, height: Math.max(intentTop, measures[i]!.silhouette.top + lift) - frame.top }
+          { ...frame, top: GAP, height: Math.max(intentTop, measures[i]!.silhouette.top + lift) - GAP }
         ) : { x: 0, y: 0 };
         const namePosition = `calc(-50% + ${(nudge.x + nameLeft - centeredNameLeft).toFixed(1)}px) ${nudge.y.toFixed(1)}px`;
         const health = measures[i]!.healthBox;
