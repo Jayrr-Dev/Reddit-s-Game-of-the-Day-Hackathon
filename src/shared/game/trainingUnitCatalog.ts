@@ -1,4 +1,3 @@
-import { isApprovedRosterId } from './approvedRoster.ts';
 import { campaignPreviewsOf } from './campaignUnitPreview.ts';
 import { getCatalogHero, heroArchetypeOf, REGIONAL_UNIT_IDS, unitTypeOf, type HeroId } from './heroes.ts';
 import { CAMPAIGN_REGION_NAMES } from './regionBalance.ts';
@@ -55,6 +54,3 @@ export function groupTrainingUnitsByRegion(heroIds: readonly HeroId[]) {
     }),
   }));
 }
-
-/** Featured units are exactly the approved regional officers, elites, and siege engines. */
-export const featuredTrainingUnitIds = (heroIds: readonly HeroId[]) => heroIds.filter(isApprovedRosterId);

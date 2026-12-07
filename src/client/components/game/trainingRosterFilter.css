@@ -5,13 +5,7 @@
   gap: 0.5rem;
 }
 
-.training-roster-filter > button {
-  width: auto;
-  padding-inline: 0.85rem;
-}
-
-/* Search sits at the row's right end; on narrow screens it wraps to a
-   full-width row of its own under the filter buttons. */
+/* Search sits at the row's right end; on narrow screens it spans the row. */
 .training-unit-search {
   flex: 1 1 12rem;
   max-width: 18rem;
