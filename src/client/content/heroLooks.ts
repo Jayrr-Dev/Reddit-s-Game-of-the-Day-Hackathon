@@ -565,6 +565,9 @@ export const MELEE_SWINGS: readonly MeleeSwing[] = [
  * whether it is the hero's signature move (its own special animation).
  */
 export type HeroAction = {
+  heroId?: HeroId;
+  attackHits?: number;
+  playbackBeat?: number;
   style: HeroActionStyle;
   swing: MeleeSwing;
   isSignature: boolean;

@@ -20,16 +20,17 @@ const atlases = import.meta.glob([
   eager: true, query: '?url', import: 'default',
 }) as Record<string, string>;
 
-// Columns describe idle, anticipation, impact, and recovery. Thornpod has a second traveling pose.
+// Columns describe idle, anticipation, impact, and recovery.
 const FOUR = [0, 0.22, 0.57, 0.82];
-const FIVE = [0, 0.22, 0.51, 0.65, 0.83] as const;
 const FLOW_FRAMES = Array.from({ length: 16 }, (_, index) => index / 16);
 const CLIPS: Readonly<Record<string, Clip>> = {
   gildedHalberdier: { pose: 'gilded-halberdier', width: 420, height: 420, frames: FOUR, moves: ['Halberd Sweep'] },
   gildedArbalist: { pose: 'gilded-arbalist', width: 440, height: 440, frames: FOUR, moves: ['Heavy Bolt'] },
   ragnaFrostmantle: { pose: 'ragna-frostmantle', width: 420, height: 420, frames: FOUR, moves: ['Rime Cleave'] },
   frostTrebuchet: { pose: 'frost-trebuchet', width: 512, height: 512, frames: FOUR, moves: ['Winch'] },
-  thornpodBombard: { pose: 'thornpod-bombard', width: 480, height: 480, frames: FIVE, moves: ['Thornpod Volley'] },
+  // The pod travels separately toward the player; skip the baked-in traveling cels.
+  thornpodBombard: { pose: 'thornpod-bombard', width: 480, height: 480, columns: 5,
+    frames: [0, 0.22, 0.57], cells: [0, 1, 4], moves: ['Thornpod Volley'] },
   vesperThreeBells: { pose: 'vesper-three-bells', width: 440, height: 449, frames: FOUR, moves: ['First Bell', 'Second Bell', 'Third Bell'] },
   hymnEngine: { pose: 'hymn-engine', width: 512, height: 512, frames: FOUR, moves: ['Hymn Blast'] },
   hildeBrassbeard: { pose: 'hilde-brassbeard', width: 440, height: 449, frames: FOUR, moves: ['Mark the Range'] },

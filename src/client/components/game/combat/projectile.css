@@ -208,3 +208,26 @@
   [data-projectile-kind='arrow'] > svg { animation: none; }
   [data-front-on-release] .projectile-arrow-shaft { animation: none; }
 }
+
+/* Only enemy art grows toward the camera; aim and impact timing belong to the flight wrapper. */
+.enemy-projectile-art {
+  position: absolute; top: 0; left: 0;
+  width: clamp(32px, var(--enemy-projectile-width), 19vw);
+  transform: translate(-100%, -50%) rotate(var(--shot-angle, 0rad));
+  transform-origin: 100% 50%;
+  animation-delay: inherit;
+}
+.enemy-projectile-art img {
+  display: block; width: 100%; aspect-ratio: 112 / 40;
+  transform-origin: 100% 50%;
+  animation: enemy-projectile-depth 220ms ease-in both;
+  animation-delay: inherit;
+}
+@keyframes enemy-projectile-depth {
+  from { scale: .56; opacity: .55; }
+  32% { opacity: 1; }
+  to { scale: 1.23; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .enemy-projectile-art img { animation: none; }
+}
