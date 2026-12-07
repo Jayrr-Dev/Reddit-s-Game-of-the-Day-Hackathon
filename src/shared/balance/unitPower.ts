@@ -1,3 +1,4 @@
+import { YULAEL_CONCENTRATE_ACTIONS, YULAEL_CONCENTRATE_PARRY } from '../game/angelknightYulael.ts';
 // ===================================================================
 // UNIT POWER
 // A power score for every hero, in the same damage points as the card
@@ -126,6 +127,9 @@ const supportValue = (config: CostCurveConfig, def: HeroDef, effect: HeroEffect)
       return Math.min(villainTurn, (effect.cap ? Math.max(0, effect.amount - (def.armor ?? 0)) : effect.amount) * unit.allyHitsPerMove);
     case 'stagSpendArmor':
       return 0; // A cost of the finisher, not a support benefit.
+    case 'concentratePower':
+      return Math.min(villainTurn, YULAEL_CONCENTRATE_PARRY * villainTurn / Math.max(1, unit.allyHitsPerMove))
+        + config.battle.heroHitDamage * YULAEL_CONCENTRATE_ACTIONS / Math.max(1, unit.turnsLeft);
     case 'angelParry':
       return villainTurn * .40; // Some misses become grazing hits; active for up to three windows.
     case 'brace':
@@ -183,6 +187,7 @@ const supportValue = (config: CostCurveConfig, def: HeroDef, effect: HeroEffect)
       return villainTurn * ALOFT_EVASION * unit.soarShare;
     case 'revive':
       return unit.revive;
+    case 'angelBarrier':
     case 'demonBarrier':
       return Math.min(effect.amount * config.battle.heroHitDamage, villainTurn);
     case 'ruthlessSun':

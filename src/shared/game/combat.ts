@@ -4,7 +4,7 @@ import { JUDGMENT_HALO_CHARGE, JUDGMENT_SPEAR_OF_HEAVEN } from './approvedRoster
 import { approvedSignatureMove, cannonBacklashDamage, isNextToCannon } from './existingSignatureCombos.ts';
 import { usesRangerRework } from './rangerRework.ts';
 import { aldricDamageFactor, AZHAR_MIRAGE_CHANCE, BOMBARD_ROOTED_HEAL, isGlared, rosterAllyAlive, rosterVillainLine, tickRosterBurn, totalityBonus } from './newRosterComboEffects.ts';
-import { YULAEL_BOSS_ID, YULAEL_ASCENT, YULAEL_BACKSTEP, YULAEL_CHARGE, YULAEL_DIVE, YULAEL_RAY, YULAEL_PARRY_DODGE, YULAEL_PARRY_TURNS, YULAEL_STARSTEP_DODGE, YULAEL_WARD, isYulaelFlyby, yulaelNextBeat, type YulaelComboState, type YulaelSide } from './angelknightYulael.ts';
+import { YULAEL_BOSS_ID, YULAEL_ASCENT, YULAEL_BACKSTEP, YULAEL_CHARGE, YULAEL_DIVE, YULAEL_RAY, YULAEL_BARRIER, YULAEL_CONCENTRATE, YULAEL_CONCENTRATE_ACTIONS, YULAEL_CONCENTRATE_CLEANSE, YULAEL_CONCENTRATE_PARRY, YULAEL_FORM, YULAEL_PARRY_DODGE, YULAEL_PARRY_TURNS, YULAEL_STARSTEP_DODGE, YULAEL_WARD, isYulaelFlyby, yulaelNextBeat, type YulaelComboState, type YulaelSide } from './angelknightYulael.ts';
 import { ironMightPercent, legacyStagWindup, stagIronAvalancheMove, stagLockMove, STAG_ANTLER_CHARGE, STAG_CLAMP, stagClampMove, STAG_IRON_AVALANCHE_HP, STAG_LOCK, STAG_SLAM, STAG_SWEEP, STAG_WINDUP, WINTERFALL_BOSS_ID } from './winterfallStag.ts';
 import { advanceStoryCurioMovementWindow, storyCurioModifierPercent, storyCurioOpeningRushAmount, type StoryCurioMovementWindow } from './storyCurioTimedModifiers.ts';
 import type { LegendaryGiftToll } from './hellArtifacts.ts';
@@ -268,6 +268,7 @@ export type CombatSetup = {
   rangerRework?: boolean;
   paladinKit?: boolean;
   yulaelBleedKit?: boolean;
+  yulaelConcentrateKit?: boolean;
   legacyRangerSwift?: boolean;
   legendaryGiftDrawPenalty?: 0 | 1;
   /** The accepted Legendary gift's drawback, kept so the fight's artifact panel can name it. */
@@ -443,7 +444,7 @@ export const startCombat = (setup: CombatSetup): CombatState => {
     heroes: formUp(
       setup.heroIds.map((id, index) =>
         assignRangedHome({ ...(setup.legacyStagArmorBreak && id === WINTERFALL_BOSS_ID && { legacyStagArmorBreak: true as const }), ...(setup.legacyArmorBreak && { legacyArmorBreak: true as const }), ...(setup.legacyHalfArmorRecovery && { legacyHalfArmorRecovery: true as const }), ...(setup.legacyFrostPenalty && { legacyFrostPenalty: true as const }), ...(setup.legacyWideUnits && { legacyWideUnits: true as const }), ...withRegionObstacleHp(createHeroUnit(id, index + 1, setup.might, false, setup.legacyInquisitor, setup.legacyFormation, setup.legacyUnitStats, setup.tunedRegion, setup.legacyOfficerScale), setup.regionalMoveRegion), ...(setup.regionalMoveRegion !== undefined && { regionalMoveRegion: setup.regionalMoveRegion }),
-          ...(setup.mountedTactics && { mountedTactics: true as const }), ...(setup.boltReloads && { boltReloads: true as const }), ...(setup.siegeCloseKnockback && { siegeCloseKnockback: true as const }), ...(setup.legacySiegePull && { legacySiegePull: true as const }), ...(setup.approvedSignatureCombos && { approvedSignatureCombos: true as const }), ...(setup.rangerRework && id === 'lysa' && { rangerRework: true as const }), ...(setup.paladinKit && id === 'valen' && { paladinKit: true as const }), ...(setup.yulaelBleedKit && id === YULAEL_BOSS_ID && { yulaelBleedKit: true as const }), ...(setup.legacyRangerSwift && id === 'lysa' && { legacyRangerSwift: true as const }), ...(setup.trainingSniper && getHero(id).archetype === 'sniper' && { trainingSniper: true as const }) }, setup.seed)
+          ...(setup.mountedTactics && { mountedTactics: true as const }), ...(setup.boltReloads && { boltReloads: true as const }), ...(setup.siegeCloseKnockback && { siegeCloseKnockback: true as const }), ...(setup.legacySiegePull && { legacySiegePull: true as const }), ...(setup.approvedSignatureCombos && { approvedSignatureCombos: true as const }), ...(setup.rangerRework && id === 'lysa' && { rangerRework: true as const }), ...(setup.paladinKit && id === 'valen' && { paladinKit: true as const }), ...(setup.yulaelBleedKit && id === YULAEL_BOSS_ID && { yulaelBleedKit: true as const }), ...(setup.yulaelConcentrateKit && id === YULAEL_BOSS_ID && { yulaelConcentrateKit: true as const }), ...(setup.legacyRangerSwift && id === 'lysa' && { legacyRangerSwift: true as const }), ...(setup.trainingSniper && getHero(id).archetype === 'sniper' && { trainingSniper: true as const }) }, setup.seed)
       ),
       setup.formation,
       [],
@@ -567,10 +568,10 @@ const canMakeMove = (
  * it only advances this turn.
  */
 /** A voluntary diagonal path won't relocate another unit or land on its footprint. */
-const bankYulael = (field: readonly HeroUnit[], unit: HeroUnit, row: HeroUnit['row'], backstep = false): HeroUnit => {
+const bankYulael = (field: readonly HeroUnit[], unit: HeroUnit, row: HeroUnit['row'], backstep = false, forcedSide?: YulaelSide): HeroUnit => {
   const occupied = field.filter(other => other.uid !== unit.uid);
   const preferred = unit.yulaelFlank === 'left' ? 'right' : 'left';
-  const sides: YulaelSide[] = [preferred, preferred === 'left' ? 'right' : 'left'];
+  const sides: YulaelSide[] = forcedSide ? [forcedSide] : [preferred, preferred === 'left' ? 'right' : 'left'];
   const seats = sides.map(side => ({ side, col: unit.col + (side === 'left' ? -1 : 1) }));
   for (const { side, col } of [...seats, { col: unit.col, side: undefined }]) {
     const candidate = { ...unit, row, col };
@@ -580,11 +581,21 @@ const bankYulael = (field: readonly HeroUnit[], unit: HeroUnit, row: HeroUnit['r
   return backstep ? { ...unit, yulaelBackstepSide: undefined } : unit;
 };
 
-const repositionYulael = (field: readonly HeroUnit[], unit: HeroUnit, kind: 'backstep' | 'takeoff' | 'landing'): HeroUnit => {
+const repositionYulael = (field: readonly HeroUnit[], unit: HeroUnit, kind: 'backstep' | 'takeoff' | 'landing', side?: YulaelSide): HeroUnit => {
   if (kind !== 'backstep') return bankYulael(field, unit, unit.row);
   const retreat = rowShifted(unit.row, 1);
   return !retreat || isPinned(unit) || isAnchored(unit) || isAloft(unit)
-    ? { ...unit, yulaelBackstepSide: undefined } : bankYulael(field, unit, retreat, true);
+    ? { ...unit, yulaelBackstepSide: undefined } : bankYulael(field, unit, retreat, true, side);
+};
+
+const retreatYulael = (field: readonly HeroUnit[], unit: HeroUnit, lines: number, side?: YulaelSide): HeroUnit => {
+  let cursor = unit;
+  for (let step = 0; step < lines; step += 1) {
+    const moved = repositionYulael(field, cursor, 'backstep', side);
+    if (moved.row === cursor.row) return step === 0 ? moved : cursor;
+    cursor = moved;
+  }
+  return cursor;
 };
 
 const plannedHeroMoveInFormation = (
@@ -598,18 +609,23 @@ const plannedHeroMoveInFormation = (
   if (liveMoves.length === 0) return null;
   if (unit.heroId === YULAEL_BOSS_ID) {
     if (unit.yulaelScrambledMove) {
-      const index = unit.moveIndex % liveMoves.length;
+      const chosen = unit.moveIndex % liveMoves.length;
+      const usedSignature = (liveMoves[chosen]?.name === YULAEL_CONCENTRATE && unit.yulaelParryUsed) ||
+        (liveMoves[chosen]?.name === YULAEL_BARRIER && unit.yulaelBarrierUsed);
+      const index = usedSignature ? liveMoves.findIndex(move => move.name === YULAEL_FORM) : chosen;
       const move = liveMoves[index]!;
-      const yulaelCombo: YulaelComboState = move.name === YULAEL_WARD ? { recent: 'oath', followUp: 'feint' }
+      const yulaelCombo: YulaelComboState = move.name === YULAEL_CONCENTRATE ? { recent: 'oath', followUp: 'focusApproach' }
+        : move.name === YULAEL_WARD ? { recent: 'oath', followUp: 'feint' }
         : { recent: move.name === YULAEL_ASCENT ? 'sky' : unit.yulaelCombo?.recent ?? 'range' };
       return { index, yulaelCombo, move: canMakeMove(move, unit, heroes) ? move : { ...move, effects: [] } };
     }
     const field = [...heroes.filter(hero => hero.uid !== unit.uid), unit, ...fieldUnitAnchors({ fieldObjects: [...objects] })];
     const canCharge = unit.row !== 'front' && advanceHeroBy(field, unit, 2).some(hero => hero.uid === unit.uid && hero.row !== unit.row);
-    const beat = yulaelNextBeat(unit.yulaelCombo, unit.row === 'front', isAloft(unit), isPinned(unit), canCharge, unit.yulaelBackstepSide, unit.yulaelParryUsed, unit.yulaelFlank);
+    const beat = yulaelNextBeat(unit.yulaelCombo, unit.row === 'front', isAloft(unit), isPinned(unit), canCharge, unit.yulaelBackstepSide, unit.yulaelParryUsed, unit.yulaelFlank, unit.yulaelConcentrateKit, unit.yulaelBarrierUsed);
     const index = liveMoves.findIndex(move => move.name === beat.name);
     const move = liveMoves[index]!;
-    const banks = move.name === YULAEL_BACKSTEP ? repositionYulael(field, unit, 'backstep')
+    const retreat = move.effects.find(effect => effect.kind === 'retreatSelf');
+    const banks = retreat ? retreatYulael(field, unit, retreat.lines, retreat.side)
       : move.name === YULAEL_ASCENT ? repositionYulael(field, unit, 'takeoff')
         : isAloft(unit) && isYulaelFlyby(beat.combo) ? bankYulael(field, unit, unit.row)
           : isAloft(unit) && (move.name === YULAEL_DIVE || move.name === YULAEL_RAY)
@@ -812,7 +828,7 @@ export const isSoaring = (heroMove: HeroMove): boolean =>
 /** A one-turn windup or flight leaves the rest of the enemy's actions for later. */
 const endsHeroActions = (move: HeroMove, actor: HeroUnit): boolean =>
   actor.heroId === 'judgmentEngine' || !!move.signatureCombo || !!move.bowlingCombo || !!move.colossusCombo || isSoaring(move) || (actor.boltReloadPending && move.name === 'Reload') ||
-  move.effects.some(effect => effect.kind === 'raptureWindup' || effect.kind === 'demonBarrier' || effect.kind === 'ruthlessSun' || effect.kind === 'inertiaGather' || effect.kind === 'inertiaShatter' || effect.kind === 'absorbPain' || spendsBolt(actor, effect));
+  move.effects.some(effect => effect.kind === 'concentratePower' || effect.kind === 'angelBarrier' || effect.kind === 'raptureWindup' || effect.kind === 'demonBarrier' || effect.kind === 'ruthlessSun' || effect.kind === 'inertiaGather' || effect.kind === 'inertiaShatter' || effect.kind === 'absorbPain' || spendsBolt(actor, effect));
 
 /** Moves a hero with Vigor makes each heroes' turn. */
 const VIGOR_ACTIONS = 2;
@@ -832,9 +848,10 @@ export const passivesOf = (
 };
 
 /** How many moves a hero makes each enemy turn: one, plus one for Vigor or Swift. */
-export const actionsOf = (unit: Pick<HeroUnit, 'heroId' | 'rangerRework' | 'legacyRangerSwift' | 'godlyPassive'>): number => {
+export const actionsOf = (unit: Pick<HeroUnit, 'heroId' | 'rangerRework' | 'legacyRangerSwift' | 'godlyPassive' | 'yulaelFocusTurns'>): number => {
   const passives = passivesOf(unit);
-  return passives.includes('vigor') || passives.includes('swift') ? VIGOR_ACTIONS : 1;
+  const regular = passives.includes('vigor') || passives.includes('swift') ? VIGOR_ACTIONS : 1;
+  return regular + (unit.heroId === YULAEL_BOSS_ID && unit.yulaelFocusTurns ? YULAEL_CONCENTRATE_ACTIONS : 0);
 };
 
 /**
@@ -860,11 +877,12 @@ export const plannedHeroMoves = (
       const field = [...heroes.filter(hero => hero.uid !== cursor.uid), cursor, ...fieldUnitAnchors({ fieldObjects: [...objects] })];
       if (next.move.name === YULAEL_CHARGE && next.move.effects.length)
         cursor = advanceHeroBy(field, cursor, 2).find(hero => hero.uid === cursor.uid) ?? cursor;
-      if (next.move.name === YULAEL_BACKSTEP)
-        cursor = repositionYulael(field, cursor, 'backstep');
+      const retreat = next.move.effects.find(effect => effect.kind === 'retreatSelf');
+      if (retreat) cursor = retreatYulael(field, cursor, retreat.lines, retreat.side);
       const wasFlying = isAloft(cursor);
       const flyby = wasFlying && isYulaelFlyby(next.yulaelCombo);
-      cursor = { ...(flyby ? cursor : withAloft(cursor, 0)), yulaelCombo: next.yulaelCombo, yulaelScrambledMove: undefined };
+      cursor = { ...(flyby ? cursor : withAloft(cursor, 0)), yulaelCombo: next.yulaelCombo, yulaelScrambledMove: undefined,
+        ...(next.move.name === YULAEL_BARRIER && { yulaelBarrierUsed: true }) };
       if (wasFlying) cursor = flyby ? bankYulael(field, cursor, cursor.row) : repositionYulael(field, cursor, 'landing');
     }
     cursor = { ...cursor, moveIndex: next.index + 1 };
@@ -4311,6 +4329,9 @@ const applyHeroEffect = (
       return summonHeroes(state, actor, effect);
     case 'revive':
       return reviveFallen(state);
+    case 'angelBarrier':
+      return updateHeroes(state, [actor.uid], unit => unit.yulaelBarrierUsed ? unit
+        : { ...addStatus(unit, 'invincible', effect.amount), yulaelBarrierUsed: true });
     case 'demonBarrier':
       return updateHeroes(state, [actor.uid], unit => ({ ...addStatus(unit, 'invincible', effect.amount), demonBarrierCast: true }));
     case 'ruthlessSun': {
@@ -4350,6 +4371,9 @@ const applyHeroEffect = (
       return updateHeroes(state, [actor.uid], (unit) => addStatus(unit, 'cloak', power));
     case 'parry':
       return updateHeroes(state, [actor.uid], (unit) => addStatus(unit, 'parry', power));
+    case 'concentratePower':
+      return updateHeroes(state, [actor.uid], unit => unit.yulaelParryUsed ? unit
+        : { ...addStatus(unit, 'parry', YULAEL_CONCENTRATE_PARRY), yulaelParryUsed: true, yulaelFocusTurns: 2 });
     case 'angelParry':
       return updateHeroes(state, [actor.uid], unit => unit.yulaelParryUsed ? unit : { ...unit, yulaelParryUsed: true, yulaelParryTurns: YULAEL_PARRY_TURNS });
     case 'soar':
@@ -4379,8 +4403,8 @@ const applyHeroEffect = (
     case 'retreatSelf': {
       if (actor.heroId === YULAEL_BOSS_ID) return triggerEnteredTraps(state, updateHeroes(state, [actor.uid],
         unit => {
-          const moved = repositionYulael(fieldWithObjects(state), unit, 'backstep');
-          return moved.row === unit.row ? moved : { ...moved, yulaelStepDodgeTurns: 1 };
+          const moved = retreatYulael(fieldWithObjects(state), unit, effect.lines, effect.side);
+          return moved.row === unit.row || effect.fullDistance ? moved : { ...moved, yulaelStepDodgeTurns: 1 };
         }));
       if (effect.fullDistance && (isAnchored(actor) || isPinned(actor) || isAloft(actor))) return state;
       const heroes = moveAroundFieldObjects(state, field => effect.fullDistance
@@ -4776,6 +4800,7 @@ const heroActs = (
       ...(name === STAG_LOCK && { stagClampReady: true as const }),
       ...(planned?.move.colossusCombo === 'setup' && hasLanded && unit.row === 'horizon' && { colossusChargeReady: true as const }),
       ...((firedBolt || (boltReloadPending && name !== 'Reload')) && { boltReloadPending: true as const }),
+      ...(isLast && actor.yulaelFocusTurns === 1 && { yulaelFocusTurns: undefined }),
       ...(isLast && unit.disruptedOutput && { disruptedOutput: 0 }),
       ...(judgment && { finalJudgmentCast: true, raptureReady: false }),
       moveIndex: planned ? planned.index + 1 : unit.moveIndex,
@@ -5309,8 +5334,9 @@ const prepareSummonTurn = (state: CombatState) => {
         ...addFixedGuard(rest, Math.round(rest.hp * (stoneSleep.currentHpFraction ?? stoneSleep.maxHpFraction))),
         ...(stoneSleep.remaining > 1 && { stoneSleep: { ...stoneSleep, remaining: stoneSleep.remaining - 1 } }),
       } : rest;
-      return unit.statuses.protection === TIERED_MAX_TIER && !active.statuses.protection
-        ? applyMalaise(active) : active;
+      const focused = active.yulaelFocusTurns === 2 ? { ...active, yulaelFocusTurns: 1 as const } : active;
+      return unit.statuses.protection === TIERED_MAX_TIER && !focused.statuses.protection
+        ? applyMalaise(focused) : focused;
     }),
   };
   const canAct = !isDefeated(closed.player);
@@ -5415,6 +5441,10 @@ const resolveTurnSteps = (raw: CombatState, forecast = false): TurnStep[] => {
         ...unit, ruthlessSun: 4, ruthlessSunWardRemaining: 0,
       }));
     }
+    if (heroId === YULAEL_BOSS_ID && current.heroes.some(unit => unit.uid === uid && unit.yulaelFocusTurns === 1)) {
+      current = cleanseHeroes(current, [uid], YULAEL_CONCENTRATE_CLEANSE);
+      steps.push({ actorUid: null, attackType: null, move: { name: 'Concentrate Power: Cleanse 3', effects: [] }, state: current });
+    }
     const halted = current.heroes.find(unit => unit.uid === uid);
     const stunned = (halted?.stunTurns ?? 0) > 0;
     if (stunned || (halted?.frozenTurns ?? 0) > 0) {
@@ -5430,6 +5460,7 @@ const resolveTurnSteps = (raw: CombatState, forecast = false): TurnStep[] => {
           ...rest,
           ...(unit.frozenTurns && { frozenTurns: unit.frozenTurns - 1 }),
           ...(stunTurns && stunTurns > 1 && { stunTurns: stunTurns - 1 }),
+          ...(unit.yulaelFocusTurns === 1 && { yulaelFocusTurns: undefined, yulaelCombo: { recent: 'sky' as const } }),
           ...(inertiaReady && (stunned ? { moveIndex: unit.moveIndex + 1 } : { inertiaReady })),
         };
       });
@@ -5443,7 +5474,7 @@ const resolveTurnSteps = (raw: CombatState, forecast = false): TurnStep[] => {
       current = star.state;
       if (combatOutcome(current) !== 'ongoing') return steps;
     }
-    const actions = actionsOf({ heroId });
+    const actions = actionsOf({ heroId, ...(halted?.yulaelFocusTurns === 1 && { yulaelFocusTurns: 1 as const }) });
     const blessed = updateHeroes(current, [uid], unit => unit.hp < unit.maxHp ? taxiarchBlessing(unit) : unit);
     if (blessed !== current && blessed.heroes.some((hero, index) => hero.hp !== current.heroes[index]?.hp)) {
       current = blessed;

@@ -173,6 +173,8 @@
 .kemor-sun-ward polygon { stroke-width: .9; }
 .kemor-ward-base { fill: #ff1e1c; fill-opacity: .04; stroke: #f6594c; stroke-opacity: .27; }
 .kemor-ward-impact { fill: #f84229; fill-opacity: .54; stroke: #ffc8a4; filter: drop-shadow(0 0 4px #ff3428); animation: kemor-ward-hit 430ms ease-out both; }
+[data-ward-tone="blue"] .kemor-ward-base { fill: #318fff; fill-opacity: .09; stroke: #78c7ff; stroke-opacity: .58; }
+[data-ward-tone="blue"] .kemor-ward-impact { fill: #38a2ff; stroke: #d5f4ff; filter: drop-shadow(0 0 5px #319bff); }
 @keyframes kemor-ward-hit { from { opacity: .94; } to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   [data-kemor-hover] > .unit-stage, .kemor-sun-orb, .kemor-sun-art { transition: none; }

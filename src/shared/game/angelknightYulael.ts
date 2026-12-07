@@ -5,6 +5,7 @@ export const YULAEL_NAME = 'Angelknight Yulael';
 export const YULAEL_SITE = 'Starvault';
 export const YULAEL_CONQUEST_VERSION = 113;
 export const YULAEL_BLEED_CONQUEST_VERSION = 145;
+export const YULAEL_CONCENTRATE_CONQUEST_VERSION = 146;
 
 export const YULAEL_CUT = 'Starsteel Cut';
 export const YULAEL_FORM = 'Starsteel Form';
@@ -18,13 +19,19 @@ export const YULAEL_RAY = 'Starlight Ray';
 export const YULAEL_BACKSTEP = 'Starstep';
 export const YULAEL_CHARGE = 'Vault Charge';
 export const YULAEL_PARRY = 'Angel Parry';
+export const YULAEL_CONCENTRATE = 'Concentrate Power';
+export const YULAEL_BARRIER = 'Angel Barrier';
+export const YULAEL_CONCENTRATE_PARRY = 3;
+export const YULAEL_CONCENTRATE_ACTIONS = 2;
+export const YULAEL_CONCENTRATE_CLEANSE = 3;
 export const YULAEL_PARRY_TURNS = 3;
 export const YULAEL_PARRY_DODGE = .20;
 export const YULAEL_STARSTEP_DODGE = .15;
 export type YulaelSide = 'left' | 'right';
 
 type Combo = 'starsteel' | 'oath' | 'sky' | 'range' | 'charge';
-type FollowUp = 'parry' | 'form' | 'feint' | 'verdict' | 'ascent' | 'airNeedle' | 'airRay' | 'backstep' | 'chargeStrike';
+type FollowUp = 'parry' | 'form' | 'feint' | 'verdict' | 'ascent' | 'airNeedle' | 'airRay' | 'backstep' | 'chargeStrike'
+  | 'focusApproach' | 'focusStrike' | 'focusForm' | 'focusLift' | 'barrier';
 export type YulaelComboState = { recent: Combo; followUp?: FollowUp };
 
 export const isYulaelFlyby = (combo: YulaelComboState | undefined) =>
@@ -33,18 +40,25 @@ export const isYulaelFlyby = (combo: YulaelComboState | undefined) =>
 type PlannedBeat = { name: string; combo: YulaelComboState };
 
 /** Retain a telegraphed beat even if the player makes it miss. Choose only at combo boundaries. */
-export const yulaelNextBeat = (prior: YulaelComboState | undefined, close: boolean, flying: boolean, pinned: boolean, canCharge: boolean, flank?: YulaelSide, parryUsed = false, flightSide?: YulaelSide): PlannedBeat => {
+export const yulaelNextBeat = (prior: YulaelComboState | undefined, close: boolean, flying: boolean, pinned: boolean, canCharge: boolean, flank?: YulaelSide, parryUsed = false, flightSide?: YulaelSide, concentrate = false, barrierUsed = false): PlannedBeat => {
   const recent = prior?.recent;
   switch (prior?.followUp) {
     case 'backstep': return { name: YULAEL_BACKSTEP, combo: { recent: prior.recent } };
     case 'chargeStrike': return { name: !close ? YULAEL_RAY : flank === 'right' ? YULAEL_SWEEP : YULAEL_FEINT, combo: { recent: 'charge' } };
-    case 'parry': return { name: parryUsed ? YULAEL_FORM : YULAEL_PARRY, combo: { recent: prior.recent } };
+    case 'parry': return parryUsed || !concentrate
+      ? { name: parryUsed ? YULAEL_FORM : YULAEL_PARRY, combo: { recent: prior.recent } }
+      : { name: YULAEL_CONCENTRATE, combo: { recent: 'oath', followUp: 'focusApproach' } };
+    case 'focusApproach': return { name: canCharge && !pinned ? YULAEL_CHARGE : YULAEL_RAY, combo: { recent: 'charge', followUp: 'focusStrike' } };
+    case 'focusStrike': return { name: close ? YULAEL_FEINT : YULAEL_DIVE, combo: { recent: 'charge', followUp: 'focusForm' } };
+    case 'focusForm': return { name: YULAEL_FORM, combo: { recent: 'sky', followUp: 'focusLift' } };
+    case 'focusLift': return { name: pinned ? YULAEL_RAY : YULAEL_ASCENT, combo: { recent: 'sky' } };
     case 'form': return { name: YULAEL_FORM, combo: { recent: prior.recent } };
     case 'feint': return { name: YULAEL_FEINT, combo: { recent: 'oath', followUp: 'verdict' } };
     case 'verdict': return { name: YULAEL_VERDICT, combo: { recent: 'oath', followUp: 'parry' } };
     case 'ascent': return { name: YULAEL_ASCENT, combo: { recent: 'sky' } };
-    case 'airNeedle': return { name: YULAEL_DIVE, combo: { recent: 'sky' } };
-    case 'airRay': return { name: YULAEL_RAY, combo: { recent: 'sky' } };
+    case 'airNeedle': return { name: YULAEL_DIVE, combo: { recent: 'sky', ...(concentrate && !barrierUsed && { followUp: 'barrier' }) } };
+    case 'airRay': return { name: YULAEL_RAY, combo: { recent: 'sky', ...(concentrate && !barrierUsed && { followUp: 'barrier' }) } };
+    case 'barrier': return { name: barrierUsed ? YULAEL_FORM : YULAEL_BARRIER, combo: { recent: 'sky' } };
   }
   if (flying) return flightSide === 'right'
     ? { name: YULAEL_RAY, combo: { recent: 'sky', followUp: 'airNeedle' } }
@@ -88,14 +102,21 @@ const LIGHT_STRIKES = new Map<string, readonly [damage: number, bleed: number]>(
   [YULAEL_DIVE, [3, 4]],
 ]);
 
-export const yulaelMovesFor = (unit: Pick<HeroUnit, 'heroId' | 'yulaelBleedKit'>, moves: readonly HeroMove[]): readonly HeroMove[] => {
-  if (unit.heroId !== YULAEL_BOSS_ID || !unit.yulaelBleedKit) return moves;
-  return moves.map(move => {
-    const strike = LIGHT_STRIKES.get(move.name);
+export const yulaelMovesFor = (unit: Pick<HeroUnit, 'heroId' | 'yulaelBleedKit' | 'yulaelConcentrateKit'>, moves: readonly HeroMove[]): readonly HeroMove[] => {
+  if (unit.heroId !== YULAEL_BOSS_ID || (!unit.yulaelBleedKit && !unit.yulaelConcentrateKit)) return moves;
+  const kit = moves.map<HeroMove>(move => {
+    if (unit.yulaelConcentrateKit && move.name === YULAEL_PARRY) return {
+      ...move, name: YULAEL_CONCENTRATE, effects: [{ kind: 'retreatSelf', lines: 2, fullDistance: true }, { kind: 'concentratePower' }],
+    };
+    const strike = unit.yulaelBleedKit ? LIGHT_STRIKES.get(move.name) : undefined;
     if (!strike) return move;
     const [amount, bleed] = strike;
     return { ...move, effects: move.effects.map(effect => effect.kind === 'attack'
       ? { ...effect, amount, fixedDamage: true, penetrates: true, perHit: [{ status: 'bleed', amount: bleed, fixed: true }] }
       : effect) };
   });
+  if (unit.yulaelConcentrateKit) kit.push({ name: YULAEL_BARRIER, isSignature: true, effects: [
+    { kind: 'angelBarrier', amount: 2 }, { kind: 'retreatSelf', lines: 1, fullDistance: true, side: 'right' },
+  ] });
+  return kit;
 };

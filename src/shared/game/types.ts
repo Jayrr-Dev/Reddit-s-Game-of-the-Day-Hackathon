@@ -677,7 +677,7 @@ export type HeroEffect =
   | { kind: 'stagSpendArmor' }
   | { kind: 'absorbPain' }
   | { kind: 'stoneSleep'; currentHpFraction: number; pulses: number }
-  | { kind: 'angelParry' }
+  | { kind: 'angelParry' | 'concentratePower' }
   /** Parry N on the acting hero: blocks its next N physical hits. */
   | { kind: 'parry'; amount: number }
   | { kind: 'brace'; amount: number }
@@ -719,7 +719,7 @@ export type HeroEffect =
   | { kind: 'heavenGates' }
   | { kind: 'apostlesGate' }
   | { kind: 'raptureWindup' }
-  | { kind: 'demonBarrier'; amount: number }
+  | { kind: 'demonBarrier' | 'angelBarrier'; amount: number }
   | { kind: 'ruthlessSun'; stage: 1 | 2 | 3; power: 1 | 2 | 3; holdTurn?: number; ward?: number }
   /**
    * Flies up out of reach (Aloft) and ends the hero's turn. Its next
@@ -731,7 +731,7 @@ export type HeroEffect =
    * farther, as with a Back Step (and nobody walks in that turn).
    */
   | { kind: 'knockBack' | 'pullPlayer'; lines: number }
-  | { kind: 'retreatSelf'; lines: number; fullDistance?: true }
+  | { kind: 'retreatSelf'; lines: number; fullDistance?: true; side?: 'right' }
   | { kind: 'advanceSelf'; lines: number; mountedCharge?: true; backlineOnly?: true }
   /** Sets off the villain's Shock now, however many hits it has taken. */
   | { kind: 'detonate' };
@@ -836,6 +836,8 @@ export type HeroUnit = Combatant & {
   godlyPassive?: import('./godlyBlessing.ts').GodlyBonus;
   yulaelCombo?: import('./angelknightYulael.ts').YulaelComboState;
   yulaelParryUsed?: true;
+  yulaelFocusTurns?: 1 | 2 | undefined;
+  yulaelBarrierUsed?: true;
   yulaelFlank?: import('./angelknightYulael.ts').YulaelSide;
   yulaelBackstepSide?: import('./angelknightYulael.ts').YulaelSide | undefined;
   yulaelScrambledMove?: true | undefined;
@@ -888,6 +890,7 @@ export type HeroUnit = Combatant & {
   /** Conquest v143+: the valen Officer fights as a Paladin. */
   paladinKit?: true;
   yulaelBleedKit?: true;
+  yulaelConcentrateKit?: true;
   /** Preserve Swift only for previously issued Story rules. */
   legacyRangerSwift?: true;
   signatureCombo?: { readyTurn: number; lane: number; spent?: true };

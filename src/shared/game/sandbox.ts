@@ -613,6 +613,7 @@ const sandboxSetup = (
     rangerRework: true,
     paladinKit: true,
     yulaelBleedKit: true,
+    yulaelConcentrateKit: true,
     mountedTactics: true as const,
   };
 };

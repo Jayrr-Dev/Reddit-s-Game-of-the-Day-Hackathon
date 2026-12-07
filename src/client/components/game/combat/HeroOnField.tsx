@@ -692,7 +692,7 @@ export const HeroOnField = memo(function HeroOnField({
     size={size}
     phase={unit.phase}
     aloft={isAloft(unit)}
-    angelParryActive={(unit.yulaelParryTurns ?? 0) > 0}
+    angelParryActive={(unit.yulaelParryTurns ?? 0) > 0 || !!(unit.yulaelConcentrateKit && unit.statuses.parry)}
     action={action ?? entranceAction}
     directHitId={lastHitId}
     mood={mood}
@@ -810,6 +810,9 @@ export const HeroOnField = memo(function HeroOnField({
                         {/* Keep the shield independent of both the Sun phase and recoil. */}
                         {isKemor && <div className="kemor-sun-rig">
                           <KemorHexShield stacks={unit.statuses.invincible} blocks={unit.invincibleBlocks ?? 0} />
+                        </div>}
+                        {unit.yulaelConcentrateKit && <div className="kemor-sun-rig">
+                          <KemorHexShield tone="blue" stacks={unit.statuses.invincible} blocks={unit.invincibleBlocks ?? 0} />
                         </div>}
                         {unit.heroId === 'kemor' && unit.ruthlessSun !== undefined && <KemorSunEffect
                           phase={unit.ruthlessSun} releasePower={unit.ruthlessSunPower ?? (unit.ruthlessSun === 1 ? 1 : unit.ruthlessSun === 2 ? 2 : 3)}

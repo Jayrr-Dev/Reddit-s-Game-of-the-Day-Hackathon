@@ -611,10 +611,15 @@ void test('a unit info lists its rotation, conditional alternatives, and second 
     const conditional = hero.moves.filter(move => move.closeRangeShove).length;
     const comboMoves = ['holt', 'lysa', 'ivoryWerewolf', 'wolfCentaur', 'apollyonSeraph', 'ballista'].includes(heroId) ? 2 : 0;
     const stagAlternatives = heroId === 'winterfallStag' ? 2 : 0;
-    assert.equal(moves.length, hero.moves.length + conditional + comboMoves + stagAlternatives + Number(!!hero.openingMove) + (hero.secondPhase?.moves.length ?? 0), heroId);
+    const yulaelBarrier = heroId === 'angelknightYulael' ? 1 : 0;
+    assert.equal(moves.length, hero.moves.length + conditional + comboMoves + stagAlternatives + yulaelBarrier + Number(!!hero.openingMove) + (hero.secondPhase?.moves.length ?? 0), heroId);
     assert.equal(moves.filter(move => move.name === 'Repel').length, conditional, heroId);
     assert.ok(moves.every((move) => move.intents.length > 0), heroId);
   }
+  const yulael = describeHeroMoveList('angelknightYulael');
+  assert.ok(yulael.some(move => move.name === 'Concentrate Power' && move.isSignature));
+  assert.ok(yulael.some(move => move.name === 'Angel Barrier' && move.isSignature));
+  assert.ok(!yulael.some(move => move.name === 'Angel Parry'));
   assert.ok(describeHeroMoveList('winterfallStag').some(move => move.name === 'Antler Clamp'));
   assert.ok(describeHeroMoveList('winterfallStag').some(move => move.name === 'Iron Avalanche'));
   assert.deepEqual(describeHeroMoveList('squire').map((move) => [move.name, move.intents.map((intent) => intent.text)]), [
