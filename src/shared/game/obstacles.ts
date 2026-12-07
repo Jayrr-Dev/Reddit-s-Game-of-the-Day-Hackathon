@@ -4,7 +4,7 @@
 //                   Frontline placement, no marching
 //   combat.ts       they skip the heroes' turn and crumble when no defender is left
 // This file holds their region HP and where they appear.
-import { CITY_OBSTACLE_IDS, CITY_OBSTACLE_PERCENT, SECOND_OBSTACLE_PERCENT, SECOND_OBSTACLE_REGION, type CityObstacleId } from '../constants/cityObstacles.ts';
+import { CITY_OBSTACLE_IDS, CITY_OBSTACLE_PERCENT, FULL_WIDTH_OBSTACLE_IDS, SECOND_OBSTACLE_PERCENT, SECOND_OBSTACLE_REGION, type CityObstacleId } from '../constants/cityObstacles.ts';
 import { getHero, LEGACY_REGIONAL_UNIT_IDS, type HeroId } from './heroes.ts';
 import { tunedBaseHp, tunedRegionFor } from './regionalEncounterBalance.ts';
 import { nextInt, type RngState } from './rng.ts';
@@ -35,6 +35,9 @@ export const obstacleHpAt = (id: CityObstacleId, region: number): number =>
 export const isCityObstacleId = (id: HeroId): id is CityObstacleId =>
   (CITY_OBSTACLE_IDS as readonly HeroId[]).includes(id);
 
+/** True for an obstacle that fills the whole Frontline (Wall, Gate). */
+const isFullWidth = (id: CityObstacleId): boolean => (FULL_WIDTH_OBSTACLE_IDS as readonly CityObstacleId[]).includes(id);
+
 // --- PLACEMENT ---
 /**
  * The obstacles a city fight puts in front of its defenders: none, one,
@@ -45,11 +48,12 @@ export function cityObstaclesFor(seed: RngState, region: number): CityObstacleId
   if (roll >= CITY_OBSTACLE_PERCENT) return [];
   const [first, afterFirst] = nextInt(afterRoll, CITY_OBSTACLE_IDS.length);
   const picked = [CITY_OBSTACLE_IDS[first]!];
-  // The Wall fills the whole Frontline, so it always stands alone.
-  if (region < SECOND_OBSTACLE_REGION || picked[0] === 'wall') return picked;
+  // The Wall and Gate fill the whole Frontline, so they always stand alone.
+  if (region < SECOND_OBSTACLE_REGION || isFullWidth(picked[0]!)) return picked;
   const [extra, afterExtra] = nextInt(afterFirst, 100);
   if (extra >= SECOND_OBSTACLE_PERCENT) return picked;
-  const partners = CITY_OBSTACLE_IDS.filter(id => id !== picked[0] && id !== 'wall');
+  const partners = CITY_OBSTACLE_IDS.filter(id => id !== picked[0] && !isFullWidth(id));
+  if (partners.length === 0) return picked;
   const [second] = nextInt(afterExtra, partners.length);
   return [...picked, partners[second]!];
 }

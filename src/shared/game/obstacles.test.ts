@@ -16,7 +16,7 @@ function obstacleFight(obstacle: HeroId, region?: number): CombatState {
     seed: 4, might: 1, formation: 'home', ...(region !== undefined && { regionalMoveRegion: region }) });
   const place = (unit: HeroUnit): HeroUnit =>
     unit.heroId === obstacle ? { ...unit, row: 'front', col: 0 }
-      : unit.heroId === 'archer' ? { ...unit, row: 'back', col: 0 } : { ...unit, row: obstacle === 'wall' ? 'back' : 'front', col: obstacle === 'wall' ? 2 : 1 };
+      : unit.heroId === 'archer' ? { ...unit, row: 'back', col: 0 } : { ...unit, row: 'back', col: 2 };
   return { ...state, heroes: state.heroes.map(place) };
 }
 const walledFight = (region?: number) => obstacleFight('wall', region);
@@ -32,14 +32,14 @@ void test('obstacles start in the Frontline and never act or move', () => {
   assert.deepEqual([wall.row, wall.col, wall.moveIndex], ['front', 0, 0]);
 });
 
-void test('a Gate shelters the unit behind it from Melee and Range; Magic can reach it', () => {
+void test('the Gate works like the Wall: spans the Frontline, Intercepts Range, shelters from Melee', () => {
   const state = gatedFight();
+  const gate = byId(state, 'gate')!;
   const archer = byId(state, 'archer')!;
-  assert.equal(isSheltered(state.heroes, archer, 'range'), true);
-  assert.ok(!legalTargets(state.heroes, 'any', 'range').some(unit => unit.uid === archer.uid));
+  assert.deepEqual([...new Set(cellsOf(gate).map(cell => Math.floor(cell.col)))], [0, 1, 2]);
+  assert.equal(interceptorFor(state.heroes, archer)?.uid, gate.uid);
+  assert.equal(isSheltered(state.heroes, archer, 'melee'), true);
   assert.ok(legalTargets(state.heroes, 'any', 'magic').some(unit => unit.uid === archer.uid));
-  const broken = { ...state, heroes: state.heroes.filter(unit => unit.heroId !== 'gate') };
-  assert.ok(legalTargets(broken.heroes, 'any', 'range').some(unit => unit.uid === archer.uid));
 });
 
 void test('the Wall spans the Frontline and Intercepts Range shots at the units behind it', () => {

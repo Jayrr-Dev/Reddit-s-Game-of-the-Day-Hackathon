@@ -505,7 +505,7 @@ export function RuinOnField({ ruin, field }: { ruin: ObstacleRuin; field: readon
   return (
     <div className="pointer-events-none absolute" style={boxStyle(spot, field)} aria-hidden="true" data-ruin={ruin.heroId}>
       <div className="relative h-full w-full [container-type:size]">
-        <div className="absolute bottom-0 left-1/2 -translate-x-1/2" style={bodyStyleOf(spot, ruin.heroId === 'wall' ? 3 : 1)}>
+        <div className="absolute bottom-0 left-1/2 -translate-x-1/2" style={bodyStyleOf(spot, 3)}>
           <RuinFigure of={ruin.heroId} />
         </div>
       </div>

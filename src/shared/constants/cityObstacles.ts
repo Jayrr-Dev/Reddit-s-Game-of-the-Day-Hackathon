@@ -10,6 +10,10 @@ export const CITY_OBSTACLES_CONQUEST_VERSION = 97;
 
 // --- KINDS ---
 export const CITY_OBSTACLE_IDS = ['gate', 'blockage', 'wall'] as const;
+/** Obstacles that span the whole Frontline, so they always stand alone (Sam: the Gate works like the Wall). */
+export const FULL_WIDTH_OBSTACLE_IDS = ['gate', 'wall'] as const;
+/** From this Story version a Gate street fight brings a siege engine, like a Wall fight. */
+export const GATE_SIEGE_CONQUEST_VERSION = 150;
 export type CityObstacleId = (typeof CITY_OBSTACLE_IDS)[number];
 
 // --- DURABILITY ---

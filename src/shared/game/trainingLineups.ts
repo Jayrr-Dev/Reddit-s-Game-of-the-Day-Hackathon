@@ -17,7 +17,7 @@ type TrainingLineupRow = readonly [string, string, string, readonly HeroId[]];
  */
 const TRAINING_LINEUPS = [
   [
-    ['kings-road-muster', "King's Road Muster", 'Behind a gate: a halberdier and squire hold the road while an arbalist, wizard and bard fire behind them.', ['gate', 'gildedHalberdier', 'squire', 'gildedArbalist', 'hedgeWizard', 'bard']],
+    ['kings-road-muster', "King's Road Muster", 'A halberdier and squire hold the road while an arbalist, wizard and bard fire behind them.', ['gildedHalberdier', 'squire', 'gildedArbalist', 'hedgeWizard', 'bard']],
   ],
   [
     ['harpoon-line', 'Harpoon Line', 'Behind a gate: a spearman holds the ice while a whaler throws from behind.', ['gate', 'frostbornSpearman', 'harpoonWhaler']],
@@ -76,7 +76,7 @@ const TRAINING_LINEUPS = [
   [
     ['marksman-post', 'Marksman Post', 'Behind a barricade: a dune spearman guards the prince’s marksman.', ['blockage', 'duneSpearman', 'princesMarksman']],
     ['sunlit-patrol', 'Sunlit Patrol', 'A desert blade fights under a sun priest’s light.', ['desertBlade', 'sunPriest']],
-    ['strider-raid', 'Strider Raid', 'Behind a gate: a strider rider and blade raid while two shooters cover them.', ['gate', 'sandStriderRider', 'desertBlade', 'sandArcher', 'princesMarksman']],
+    ['strider-raid', 'Strider Raid', 'Behind a barricade: a strider rider and blade raid while two shooters cover them.', ['blockage', 'sandStriderRider', 'desertBlade', 'sandArcher', 'princesMarksman']],
     ['sun-captains-guard', "Sun Captain's Guard", 'The Sun Captain rides with a royal guard, a strider and a priest.', ['sunCaptainAzhar', 'royalGuard', 'sandStriderRider', 'sunPriest']],
     ['sandstorm-cavalry', 'Sandstorm Cavalry', 'A strider charges behind a royal guard while mage and priest support.', ['sandStriderRider', 'royalGuard', 'sunMage', 'sunPriest']],
     ['prince-road', 'Prince Road', 'A royal escort of five guards the prince’s road.', ['royalGuard', 'duneSpearman', 'desertBlade', 'sandArcher', 'sunPriest']],
@@ -97,7 +97,7 @@ const TRAINING_LINEUPS = [
   ],
   [
     ['mage-guard', 'Mage Guard', 'Behind a barricade: an assassin guards an angel mage and archer.', ['blockage', 'angelAssassin', 'angelMage', 'angelArcher']],
-    ['judgment-gate', 'Judgment Gate', 'Behind a gate: sentinel and lancer guard a Judgment Engine and an archer.', ['gate', 'hornedSentinel', 'wingedLancer', 'judgmentEngine', 'angelArcher']],
+    ['judgment-gate', 'Judgment Gate', 'Sentinel and lancer guard a Judgment Engine and an archer.', ['hornedSentinel', 'wingedLancer', 'judgmentEngine', 'angelArcher']],
     ['seraphs-host', "Seraph's Host", 'The Seraph leads lancer, assassin, mage and archer.', ['apollyonSeraph', 'wingedLancer', 'angelAssassin', 'angelMage', 'angelArcher']],
     ['wrath-of-heaven', 'Wrath of Heaven', 'Two sentinels and a lancer guard the Seraph.', ['hornedSentinel', 'hornedSentinel', 'wingedLancer', 'apollyonSeraph']],
     ['heavens-gate', "Heaven's Gate", 'A sentinel, two lancers and an archer escort the Seraph.', ['hornedSentinel', 'wingedLancer', 'wingedLancer', 'apollyonSeraph', 'angelArcher']],

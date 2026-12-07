@@ -281,10 +281,12 @@ function TrainingBackdrop({ src }: { src: string }) {
     onLoad={() => setReady(true)} onError={() => setReady(false)} />;
 }
 
-const ScenarioPreview = ({ scenario, terrain, action }: {
+const ScenarioPreview = ({ scenario, terrain, action, overlay }: {
   scenario: SandboxScenario;
   terrain: string | undefined;
   action?: HeroAction | null | undefined;
+  /** Drawn on top of the art (the difficulty tag). */
+  overlay?: ReactNode;
 }) => {
   const tile = action === undefined;
   const root = useRef<HTMLSpanElement>(null);
@@ -302,6 +304,7 @@ const ScenarioPreview = ({ scenario, terrain, action }: {
       <PreviewFigure heroId={heroId} isLead={i === 0} action={i === 0 ? action : undefined}
         deferred={!visible} tile={tile} key={i} />
     ))}
+    {overlay}
   </span>;
 };
 
@@ -547,12 +550,12 @@ const ScenarioEntry = ({
   const card = (
     <EntryButton
       entry={{ ...scenario, blurb, nameClass: TIER_NAME_CLASS[tier] }}
-      details={isUnit && heroId !== undefined ? <UnitIdentity heroId={heroId} /> : <ScenarioDifficultyBadge scenario={scenario} />}
+      details={isUnit && heroId !== undefined ? <UnitIdentity heroId={heroId} /> : undefined}
       footer={isAdmin && (isUnit
         ? heroId !== undefined && <UnitPowerBadge heroId={heroId} might={preview?.might} region={preview?.region ?? trainingUnitRegion(heroId)} encounter={preview?.label} inFooter />
         : <ScenarioPowerBadge heroIds={scenario.heroIds} might={preview?.might} region={preview?.region ?? scenario.region} />)}
       preview={
-        <ScenarioPreview scenario={scenario} terrain={isUnit && heroId !== undefined
+        <ScenarioPreview scenario={scenario} overlay={!isUnit && <ScenarioDifficultyBadge scenario={scenario} />} terrain={isUnit && heroId !== undefined
           ? unitPreviewBackdrop(heroId, preview, MAP_IMAGES[terrainIndex])
           : arena?.image ?? MAP_IMAGES[terrainIndex]} />
       }

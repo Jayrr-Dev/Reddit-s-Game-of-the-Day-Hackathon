@@ -10,6 +10,7 @@
 import { BOSS_CITY_CONQUEST_VERSION, BOSS_CITY_ROWS, CITY_STREET_LABELS, STREET_ROOMS, type CityStreetKind } from '../constants/bossCity.ts';
 import { APPROVED_ROSTER_CONQUEST_VERSION, buildBranchSkirmish, hasAreaApproaches, isLastRegion, type AreaBattle, type AreaSite, type Wave } from './conquestAreas.ts';
 import { siegeEngineOf, sideFight } from './battleTrials.ts';
+import { GATE_SIEGE_CONQUEST_VERSION } from '../constants/cityObstacles.ts';
 import { stopSeed } from './kingdom.ts';
 import { nextInt, shuffle } from './rng.ts';
 import type { HeroId } from './heroes.ts';
@@ -41,11 +42,13 @@ function withSiegeEngine(heroIds: readonly HeroId[], engine: HeroId): HeroId[] {
 
 /**
  * One street fight: the defenders' wave with its obstacle standing in front.
- * Sam: the Gate fight always has the Gate unit, and every Wall fight brings one siege engine.
+ * Sam: the Gate fight always has the Gate unit, and every Wall fight brings one siege engine
+ * (Gate fights too from GATE_SIEGE_CONQUEST_VERSION, since the Gate works like the Wall).
  */
 export function cityStreetBattle(kind: CityStreetKind, wave: Wave, region: number, version: number): AreaBattle {
   const engine = siegeEngineOf(region, version >= APPROVED_ROSTER_CONQUEST_VERSION);
-  const defenders = kind === 'wall' ? withSiegeEngine(wave.heroIds, engine) : wave.heroIds;
+  const besieged = kind === 'wall' || (kind === 'gate' && version >= GATE_SIEGE_CONQUEST_VERSION);
+  const defenders = besieged ? withSiegeEngine(wave.heroIds, engine) : wave.heroIds;
   return { finish: 'elite', rooms: STREET_ROOMS, secrets: 0, street: kind,
     waves: [{ ...wave, name: CITY_STREET_LABELS[kind], heroIds: [kind, ...defenders] }] };
 }

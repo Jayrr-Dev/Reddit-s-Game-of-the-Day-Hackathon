@@ -280,8 +280,10 @@ const BASE_HEROES = {
   // never act and only shelter the units behind them until they are broken.
   // Their maxHp here is the Gilded Lowlands value; obstacles.ts scales it
   // with each region's grunts.
-  // A Gate is one lane wide and lets the unit right behind it strike past it (Sam).
-  gate: armored(hero('Gate', 'grunt', OBSTACLE_BASE_HP.gate, 30, 0, FRONT, [OBSTACLE_IDLE], ['obstacle', 'passable', 'anchored']), 1),
+  // The Gate works exactly like the Wall (Sam, 2026-12-07): it spans the whole
+  // Frontline and Intercepts Range shots. One difference: the units right
+  // behind it can still strike past it with Melee (passable).
+  gate: armored(hero('Gate', 'grunt', OBSTACLE_BASE_HP.gate, 30, 0, { row: 'front', size: 3 }, [OBSTACLE_IDLE], ['obstacle', 'intercept', 'passable', 'anchored']), 1),
   blockage: hero('Blockage', 'grunt', OBSTACLE_BASE_HP.blockage, 25, 0, FRONT, [OBSTACLE_IDLE], ['obstacle', 'anchored']),
   // The Wall spans the whole Frontline (Sam) and Intercepts Range shots at the units behind it.
   wall: armored(hero('Wall', 'grunt', OBSTACLE_BASE_HP.wall, 220, 0, { row: 'front', size: 3 }, [OBSTACLE_IDLE], ['obstacle', 'intercept', 'anchored']), 2),
