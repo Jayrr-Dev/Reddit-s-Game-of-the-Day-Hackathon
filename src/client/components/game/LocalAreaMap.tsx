@@ -12,6 +12,9 @@ import { playDoorFor } from '../../lib/gameAudio';
 import { Fragment, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { areaTerrain, encounterNode, type AreaMapNode, type AreaTerrain } from '../../../shared/game/areaMap';
 import { type AreaBranchSeed } from '../../../shared/game/areaBranches';
+import { bossCityLinks, isStreetCity } from '../../../shared/game/bossCity';
+import { BOSS_CITY_BOARD_SCREENS, BOSS_CITY_ROWS } from '../../../shared/constants/bossCity';
+import { BossCityGround, TallBoard } from './BossCityPlan';
 import { spacePins } from '../../../shared/game/pinSpacing';
 import { battleTierName, STORY_POLISH_CONQUEST_VERSION, type AreaApproach, type AreaBattle, type AreaSite, type RoomEvent } from '../../../shared/game/conquestAreas';
 import { Button } from '../ui/Button';
@@ -61,7 +64,7 @@ import { mainCacheBehindService, oneWayOutdoorRoutes, outdoorSideRouteClosed } f
 import { VillagePlan } from './VillagePlan';
 import { OutdoorTrailPlan } from './OutdoorTrailPlan';
 import { WraithMapPin } from './WraithMapPin';
-import { VILLAGE_ROUTE_ENTRY, VILLAGE_ROUTE_EXIT, VILLAGE_ROUTE_MARKET } from '../../../shared/game/villageRouteMap';
+import { VILLAGE_ROUTE_ENTRY, VILLAGE_ROUTE_MARKET } from '../../../shared/game/villageRouteMap';
 import { RoomEncounter } from './VillageInterior';
 import { opensFixedMainCache, VAULT_CACHE_ID, VAULT_CACHE_ROOM } from '../../../shared/game/vaultCaches';
 import { OUTDOOR_AREA_EXIT } from '../../../shared/game/roadsideCurios';
@@ -104,7 +107,11 @@ const TERRAIN_LABEL: Record<AreaTerrain, string> = {
 };
 
 const pointLinkId = (a: {x: number; y: number}, b: {x: number; y: number}) => [a.x,a.y,b.x,b.y].join(":");
-const nodePoint = (node: { x: number; y: number }) => (node.x * 8) + ' ' + (node.y * 4.2);
+// --- BOARD SCALE ---
+/** SVG units per percent of board height on a one-screen map; a tall boss city multiplies it by its screens. */
+const Y_UNIT = 4.2;
+/** A point in the 800-wide map SVG; screens > 1 for the tall, scrolling boss city board. */
+const nodePoint = (node: { x: number; y: number }, screens = 1) => (node.x * 8) + ' ' + (node.y * Y_UNIT * screens);
 
 /** Keep the map's location art and route geometry separate from visit categories. */
 function visitKind(node: AreaMapNode, battles: readonly AreaBattle[]): Exclude<MapVisitKind, 'respite'> {
@@ -142,51 +149,58 @@ function chamberRole(node: AreaMapNode): ChamberRole {
 }
 
 /** Shorten neighboring rooms on crowded lanes to leave a strip of visible corridor. */
-function chamberHalfHeight(node: AreaMapNode, nodes: readonly AreaMapNode[], height: number): number {
+function chamberHalfHeight(node: AreaMapNode, nodes: readonly AreaMapNode[], height: number, screens = 1): number {
   const gaps = nodes.filter(other => other.id !== node.id && Math.abs(other.x - node.x) < 14)
-    .map(other => Math.abs(other.y - node.y) * 4.2);
+    .map(other => Math.abs(other.y - node.y) * Y_UNIT * screens);
   return Math.max(11, Math.min(height / 2, ...gaps.map(gap => gap / 2 - 3)));
 }
 /** Draws connected cutaway rooms beneath the unchanged encounter controls. */
-function ChamberPlan({ nodes, terrain, region, map, edges, selected, travelled, exit }: {
+function ChamberPlan({ nodes, terrain, region, map, edges, selected, travelled, exit, screens = 1 }: {
   nodes: readonly AreaMapNode[]; terrain: AreaTerrain; region: number; map: string;
   edges?: readonly OutdoorEdge[] | undefined; selected?: AreaMapNode | undefined; travelled?: ReadonlySet<string> | undefined; exit: { x: number; y: number };
+  screens?: number;
 }) {
   const stoneId = useId();
   const urban = terrain === "city" || terrain === "citadel";
   const entryY = urban ? 99 : 93;
   const chamberHeight = terrain === 'tunnels' ? 46 : 60;
   /** Routes a passage through a right-angle junction. */
-  const passage = (from: { x: number; y: number }, to: { x: number; y: number }) =>
-    from.y === to.y ? 'M' + nodePoint(from) + ' H' + to.x * 8
-      : 'M' + nodePoint(from) + ' V' + (from.y + to.y) * 2.1 + ' H' + to.x * 8 + ' V' + to.y * 4.2;
+  const yUnit = Y_UNIT * screens;
+  const passage = (from: { x: number; y: number }, to: { x: number; y: number }, viaY = (from.y + to.y) / 2) =>
+    from.y === to.y ? 'M' + nodePoint(from, screens) + ' H' + to.x * 8
+      : 'M' + nodePoint(from, screens) + ' V' + viaY * yUnit + ' H' + to.x * 8 + ' V' + to.y * yUnit;
   const battles = nodes.filter(node => node.kind === 'battle');
   const boss = nodes.find(node => node.id === 'battle-1');
   const branching = nodes.some(node => node.approach !== undefined);
   const sideEntry = branching && nodes.some(node => node.id === 'boss-rest-1');
   const restBefore = (battle: AreaMapNode) => nodes.find(node => node.id === 'boss-rest-' + battle.battle) ?? battle;
-  const link = (from: {x: number; y: number}, to: {x: number; y: number}): OutdoorEdge => ({ id: pointLinkId(from,to), path: passage(from,to), target: to });
-  const links = branching && boss ? nodes.filter(node => node.approach !== undefined).map(node => {
+  const link = (from: {x: number; y: number}, to: {x: number; y: number}, viaY?: number): OutdoorEdge => ({ id: pointLinkId(from,to), path: passage(from,to,viaY), target: to });
+  const streetCity = screens > 1;
+  const links = streetCity ? bossCityLinks(nodes, BOSS_CITY_ROWS.entry, exit).map(({ from, to, viaY }) => link(from, to, viaY))
+    : branching && boss ? nodes.filter(node => node.approach !== undefined).map(node => {
     const destination = node.kind === 'battle'
       ? nodes.find(candidate => candidate.kind === 'curio' && candidate.approach === node.approach) ?? restBefore(boss) : restBefore(boss);
     return link(node, destination);
   }) : battles.slice(1).map((node, index) => link(battles[index]!, restBefore(node)));
-  nodes.filter(node => node.kind !== 'battle' && node.approach === undefined).forEach(node => {
+  if (!streetCity) nodes.filter(node => node.kind !== 'battle' && node.approach === undefined).forEach(node => {
     const battle = node.kind === 'curio' && node.skirmish
       ? nodes.find(candidate => candidate.kind === 'skirmish' && candidate.room === node.room && candidate.battle === node.battle)
       : battles.find(candidate => candidate.battle === node.battle);
     if (battle) links.push(link(battle, node));
   });
-  if (branching) nodes.filter(node => node.kind === 'battle' && node.approach !== undefined)
+  if (streetCity) { /* bossCityLinks already joined the entry, the streets and the exit. */ }
+  else if (branching) nodes.filter(node => node.kind === 'battle' && node.approach !== undefined)
     .forEach(node => links.push(link({ x: 50, y: entryY }, node)));
   else if (battles[0]) links.push(link({ x: urban ? battles[0].x : 50, y: entryY }, restBefore(battles[0])));
   const last = battles.at(-1);
-  if (last && last.approach === undefined) links.push(link(last, exit));
-  return <svg className="local-area-ink local-area-floorplan" viewBox="0 0 800 420" preserveAspectRatio="none" aria-hidden="true">
+  if (!streetCity && last && last.approach === undefined) links.push(link(last, exit));
+  const height = 420 * screens;
+  return <svg className="local-area-ink local-area-floorplan" viewBox={'0 0 800 ' + height} preserveAspectRatio="none" aria-hidden="true">
     <defs><pattern id={stoneId} width="56" height="32" patternUnits="userSpaceOnUse">
       <path className="chamber-masonry" d="M0 0h56m0 16H0m17-16v16m26 0v16"/>
     </pattern></defs>
-    {urban && <path d="M0 0h800v420H0Z" fill={'url(#'+stoneId+')'} />}
+    {urban && <path d={'M0 0h800v' + (streetCity ? BOSS_CITY_ROWS.wall * yUnit : height) + 'H0Z'} fill={'url(#'+stoneId+')'} />}
+    {streetCity && <BossCityGround yUnit={yUnit} />}
     <RegionalLocalArt map={map} terrain={terrain}/>
     {(['wall', 'floor', 'guide'] as const).map(layer => <Fragment key={layer}>
       {(edges ?? links).map(edge => {
@@ -199,20 +213,20 @@ function ChamberPlan({ nodes, terrain, region, map, edges, selected, travelled, 
         </g>;
       })}
     </Fragment>)}
-    {last && <g className="chamber-exit-arch" transform={'translate(' + nodePoint(exit) + ')'}>
+    {last && <g className="chamber-exit-arch" transform={'translate(' + nodePoint(exit, screens) + ')'}>
       <path d="M-27 10v-14l9-10h36l9 10v14l-5 4h-44Z"/>
       <path d="M-20 9V-2l6-6h28l6 6v11"/>
     </g>}
     {branching && last && <>
-      <path className="local-area-route-arrow" d={`M396 ${(exit.y + 5.5) * 4.2}l4 -4 4 4`}/>
-      <path className="local-area-route-arrow" d="M396 410l4 -4 4 4"/>
+      <path className="local-area-route-arrow" d={`M396 ${(exit.y + 5.5) * yUnit}l4 -4 4 4`}/>
+      <path className="local-area-route-arrow" d={`M396 ${height - 10}l4 -4 4 4`}/>
     </>}
     {nodes.map(node => {
       const role = chamberRole(node);
       const shape = (CHAMBERS_BY_REGION[region] ?? LOWLANDS_CHAMBERS[0])[role];
-      const halfHeight = chamberHalfHeight(node, nodes, chamberHeight);
+      const halfHeight = chamberHalfHeight(node, nodes, chamberHeight, screens);
       return <g key={node.id} className="regional-chamber" data-chamber-role={role} data-chamber-region={region}
-        data-closed={node.closed || undefined} transform={'translate(' + nodePoint(node) + ')'}>
+        data-closed={node.closed || undefined} transform={'translate(' + nodePoint(node, screens) + ')'}>
         <g transform={`scale(1 ${halfHeight / 30})`}>
           <path className="regional-chamber-shadow" d={shape.outline} transform="translate(0 2)"/>
           <path className="local-area-chamber" d={shape.outline}/>
@@ -230,19 +244,19 @@ function ChamberPlan({ nodes, terrain, region, map, edges, selected, travelled, 
 }
 
 /** Map art follows the terrain without moving any of the encounter controls. */
-function MapInk({ terrain, nodes, name, selected, edges, travelled, region, map, exit }: {
+function MapInk({ terrain, nodes, name, selected, edges, travelled, region, map, exit, screens = 1 }: {
   terrain: AreaTerrain; nodes: readonly AreaMapNode[]; name: string; selected?: AreaMapNode | undefined;
   edges?: readonly OutdoorEdge[] | undefined;
   travelled?: ReadonlySet<string> | undefined;
-  region: number; map: string; exit: { x: number; y: number };
+  region: number; map: string; exit: { x: number; y: number }; screens?: number;
 }) {
   if (terrain === 'bridge') return <RiverBridgePlan nodes={nodes} edges={edges} active={selected} travelled={travelled} />;
   if (terrain === 'village') return <VillagePlan nodes={nodes} name={name} selected={selected} />;
   if (terrain === 'road' || terrain === 'woods' || terrain === 'peak') return <OutdoorTrailPlan terrain={terrain} nodes={nodes} selected={selected} edges={edges} travelled={travelled} map={map} />;
   return <>
-    <ChamberPlan terrain={terrain} nodes={nodes} region={region} map={map} edges={edges} selected={selected} travelled={travelled} exit={exit} />
-    <svg className="local-area-ink" viewBox="0 0 800 420" preserveAspectRatio="none" aria-hidden="true">
-      {nodes.filter(node => node.closed).map(node => <g key={node.id} transform={'translate(' + nodePoint(node).replace(' ', ',') + ')'}>
+    <ChamberPlan terrain={terrain} nodes={nodes} region={region} map={map} edges={edges} selected={selected} travelled={travelled} exit={exit} screens={screens} />
+    <svg className="local-area-ink" viewBox={'0 0 800 ' + 420 * screens} preserveAspectRatio="none" aria-hidden="true">
+      {nodes.filter(node => node.closed).map(node => <g key={node.id} transform={'translate(' + nodePoint(node, screens).replace(' ', ',') + ')'}>
         <path className="local-area-shut-door" d="M-12-33h24m-21-6 18 12m0-12-18 12" />
       </g>)}
     </svg>
@@ -357,24 +371,27 @@ export function LocalAreaMap({ site, battles, heading = locationDisplayName(site
   const lockedPatrol = forwardVillage && interaction?.battle === 0 && (committedBuilding === undefined ||
     (requiredBranch !== undefined && !interaction.visited.includes(requiredBranch.room!)));
   const oneWay = oneWayOutdoorRoutes(site, branchSeed?.version);
+  // BOSS CITY (v121): a tall, scrolling board whose stops arrive already laid out.
+  const streetCity = isStreetCity(battles);
+  const screens = streetCity ? BOSS_CITY_BOARD_SCREENS : 1;
   const approachCity = (terrain === 'city' || terrain === 'citadel') && positions.some(node => node.approach !== undefined);
   const upperCurios = positions.filter(node => node.kind === 'curio' && node.battle === 1);
   const upperLanes = upperCurios.length === 1 ? [72] : upperCurios.length === 2 ? [24, 76]
     : upperCurios.length === 3 ? [17, 34, 78] : [13, 31, 69, 87];
-  const baseNodes = graph?.nodes ?? outdoorLayout?.nodes ?? (approachCity ? positions.map(node =>
+  const baseNodes = graph?.nodes ?? outdoorLayout?.nodes ?? (approachCity && !streetCity ? positions.map(node =>
     node.kind === 'curio' && node.battle === 1
       ? { ...node, x: upperLanes[upperCurios.indexOf(node)] ?? node.x, y: 21 }
       : node.id === 'battle-1' ? { ...node, y: 41 }
         : node.kind === 'curio' && node.battle === 0 ? { ...node, y: 59 }
           : node) : positions);
   // Free-placed maps nudge clashing pins apart; laid-out routes already keep their rows clear.
-  const spacedNodes = graph || outdoorLayout ? baseNodes : spacePins(baseNodes, [OUTDOOR_AREA_EXIT]);
+  const spacedNodes = graph || outdoorLayout || streetCity ? baseNodes : spacePins(baseNodes, [OUTDOOR_AREA_EXIT]);
   const visibleNodes: AreaMapNode[] = specialCurio && interaction ? [...spacedNodes, {
     ...specialCurio, kind: 'curio', battle: interaction.battle, x: 82, y: 44,
   }] : [...spacedNodes];
   const nodes = !classified ? visibleNodes : [...visibleNodes, ...visibleNodes.flatMap((node): AreaMapNode[] =>
     visitKind(node, battles) !== 'boss' ? [] : [{ id: 'boss-rest-' + node.battle, label: BOSS_REST_LABEL, kind: 'building',
-      battle: node.battle, x: node.x, y: Math.min(93, node.y + (approachCity ? 18 : 15)) }])];
+      battle: node.battle, x: node.x, y: streetCity ? node.y + BOSS_CITY_ROWS.respiteGap : Math.min(93, node.y + (approachCity ? 18 : 15)) }])];
   const curioArtSetting = curioSetting(site.map, site.kind === 'city' || site.kind === 'capital' || terrain === 'tunnels');
   const curioArt = curioDesigns(JSON.stringify([branchSeed?.dailyKey, branchSeed?.stop, branchSeed?.attempt, site.name, site.map]),
     nodes.filter(node => visitKind(node, battles) === 'curio' && node.id !== VAULT_CACHE_ID && !node.destination?.secret).map(node => node.id),
@@ -409,7 +426,7 @@ export function LocalAreaMap({ site, battles, heading = locationDisplayName(site
   const atlasStops = !village && !cityScene;
   const usesServiceArt = (node: AreaMapNode) => visitKind(node, battles) === 'shop' || /\b(inn|blacksmith)\b/i.test(node.label);
   const showPermanentExit = nodes.some(node => node.kind === 'battle') || village;
-  const permanentExit = graph ? VILLAGE_ROUTE_EXIT : OUTDOOR_AREA_EXIT;
+  const permanentExit = layout.exit;
   const cityBossAction = approachCity && cityScene && door?.kind === 'next' && nextEncounter &&
     visitKind(nextEncounter, battles) === 'boss' ? nextEncounter : undefined;
   // Outside villages the next fight is entered from its own map stop, not from a separate door beside it.
@@ -417,9 +434,9 @@ export function LocalAreaMap({ site, battles, heading = locationDisplayName(site
   const doorPoint = village ? door?.kind === 'exit' ? permanentExit : door?.kind === 'next' && nextEncounter ? nextEncounter : VILLAGE_ROUTE_ENTRY
     : door?.kind === 'exit' ? showPermanentExit ? permanentExit : { x: 50, y: 10 }
     : door?.kind === 'next' && nextEncounter ? { x: nextEncounter.x > 68 ? nextEncounter.x - 13 : nextEncounter.x + 13, y: nextEncounter.y }
-      : { x: 50, y: 93 };
+      : layout.entry;
   const doorStart = door?.kind === 'next' ? nextEncounter : routePassage ? selected : encounter;
-  const doorTrail = !nextFightAction && !village && doorStart && door && (door.kind === 'next' || (cityScene && door.kind === 'enter')) ? 'M' + nodePoint(doorStart) + ' Q' + nodePoint({ x: doorPoint.x, y: doorStart.y }) + ' ' + nodePoint(doorPoint)
+  const doorTrail = !nextFightAction && !village && doorStart && door && (door.kind === 'next' || (cityScene && door.kind === 'enter')) ? 'M' + nodePoint(doorStart, screens) + ' Q' + nodePoint({ x: doorPoint.x, y: doorStart.y }, screens) + ' ' + nodePoint(doorPoint, screens)
       : undefined;
   // --- BOSS REST SITE ---
   // The boss's Rest Site has no room of its own: facing a single-wave boss opens it first, so it shares the boss door.
@@ -558,13 +575,14 @@ export function LocalAreaMap({ site, battles, heading = locationDisplayName(site
           </div>
         </div>
       </ItemInfoPopover>}
-    <div className="local-area-chart">
+    <div className="local-area-chart" data-tall={streetCity || undefined}>
+      <TallBoard screens={screens} focusY={currentNode?.y ?? BOSS_CITY_ROWS.approach}>
       {village && <AtlasCompass />}
       {graph ? <VillagePlan name={locationDisplayName(site.name)} selected={selected} routeEdges={graph.edges} travelled={activeTrail || undefined}
         nodes={nodes.map(node => ({ ...node, closed: status(node) === 'Closed', visited: status(node) === 'Visited' }))} />
         : gildedVault ? <GildedVaultPlan nodes={nodes} exit={permanentExit} selected={selected} />
           : <MapInk name={locationDisplayName(site.name)} region={region} map={site.map} terrain={terrain} selected={selected ?? (oneWay ? nodes.find(node => node.room !== undefined && node.id !== VAULT_CACHE_ID && status(node) === 'Visited') : undefined)}
-            edges={outdoorLayout?.edges} travelled={activeTrail || undefined} exit={permanentExit} nodes={nodes.map(node => ({ ...node, closed: status(node) === 'Closed' }))} />}
+            edges={outdoorLayout?.edges} travelled={activeTrail || undefined} exit={permanentExit} screens={screens} nodes={nodes.map(node => ({ ...node, closed: status(node) === 'Closed' }))} />}
       {terrain === 'village' && onTownWell && <button type="button" className="town-well-target" title="Wishing Well"
         aria-label="Visit Wishing Well" style={{ top: (graph ? VILLAGE_ROUTE_MARKET.y - 2 : 55) + '%' }} onClick={onTownWell}/>}
       {showPermanentExit && door?.kind !== 'exit' && <button type="button" className="local-area-door-button village-locked-exit"
@@ -587,7 +605,7 @@ export function LocalAreaMap({ site, battles, heading = locationDisplayName(site
         <span className="local-area-door-icon"><img className="map-marker-art" src={openDoorArt} alt="" /></span>
         <span>Entrance</span>
       </button>}
-      {doorTrail && <svg className="local-area-ink local-area-door-trail" viewBox="0 0 800 420" preserveAspectRatio="none" aria-hidden="true">
+      {doorTrail && <svg className="local-area-ink local-area-door-trail" viewBox={'0 0 800 ' + 420 * screens} preserveAspectRatio="none" aria-hidden="true">
         <path d={doorTrail} vectorEffect="non-scaling-stroke" />
         <path d={doorTrail} vectorEffect="non-scaling-stroke" />
       </svg>}
@@ -618,7 +636,7 @@ export function LocalAreaMap({ site, battles, heading = locationDisplayName(site
           {door && !lockedPatrol && <Button variant="menuPrimary" onClick={() => { setDoorAnchor(undefined); if (door.kind === 'exit') playDoorFor('Leave area'); door.onProceed(); }}>{door.label}</Button>}
         </div>
       </ItemInfoPopover>}
-      {currentNode && <WraithMapPin x={currentNode.x + (graph && currentNode.kind === 'building' ? currentNode.x > 65 ? -4 : 4 : 0)} y={pinBesideEncounter ? currentNode.y : currentNode.y + (graph ? 5 : 8)} label={currentNode.label} beside={pinBesideEncounter}/>}
+      {currentNode && <WraithMapPin x={currentNode.x + (graph && currentNode.kind === 'building' ? currentNode.x > 65 ? -4 : 4 : 0)} y={pinBesideEncounter ? currentNode.y : currentNode.y + (graph ? 5 : 8) / screens} label={currentNode.label} beside={pinBesideEncounter}/>}
       {nodes.filter(node => !village || door?.kind !== 'next' || node !== nextEncounter).map(node => isHiddenStop(node)
         ? <LocalPin key={node.id} node={{ ...node, label: UNKNOWN_STOP_LABEL }} status={status(node)} reachable={isReachable(node)} popup kind="unknown"
           selected={node.id === selection} onClick={anchor => showDetail(node, anchor)} />
@@ -672,6 +690,7 @@ export function LocalAreaMap({ site, battles, heading = locationDisplayName(site
             </Button>}
         </div>
       </ItemInfoPopover>}
+      </TallBoard>
       {children && <div className="local-area-action">{children}</div>}
     </div>
   </section>;

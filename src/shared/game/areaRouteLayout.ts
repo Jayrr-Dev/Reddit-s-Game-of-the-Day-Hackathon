@@ -1,7 +1,9 @@
 // --- AREA ROUTE LAYOUT ---
 // Builds the stops and roads of a local area map from the run's rules, without any React.
 // LocalAreaMap draws this; tests walk it, so the map you see and the map the tests check are the same one.
-import { areaMapNodes, areaTerrain, type AreaMapNode, type AreaTerrain } from './areaMap.ts';
+import { areaMapNodes, areaTerrain, placeStreetGuards, type AreaMapNode, type AreaTerrain } from './areaMap.ts';
+import { isStreetCity } from './bossCity.ts';
+import { BOSS_CITY_EXIT, BOSS_CITY_ROWS } from '../constants/bossCity.ts';
 import { branchMapNodes, type AreaBranchSeed } from './areaBranches.ts';
 import { bridgeMapNodes } from './bridgeMapGeometry.ts';
 import type { AreaBattle, AreaSite } from './conquestAreas.ts';
@@ -87,7 +89,9 @@ export function buildAreaRouteLayout({ site, battles, branching, branchSeed, map
   const graph = forwardVillage ? villageRouteLayout(generated) : undefined;
   const crossing = terrain === 'bridge';
   const gildedVault = site.secretBoss === 'greed';
-  const positions = crossing ? bridgeMapNodes(generated)
+  // BOSS CITY (v121): the tall city map lays out its own stops; guard fights stand on their street's fight row.
+  const streetCity = isStreetCity(battles);
+  const positions = streetCity ? placeStreetGuards(generated) : crossing ? bridgeMapNodes(generated)
     : terrain === 'village' ? generated.map(node => node.kind === 'skirmish' ? { ...node, y: 27 }
       : node.kind === 'battle' && node.battle === 1 ? { ...node, x: 62, y: 16 } : node)
     : gildedVault ? generated.map(node => node.kind === 'battle' ? {...node, x:50, y:node.battle === 0 ? 77 : 44 } : node) : generated;
@@ -99,7 +103,8 @@ export function buildAreaRouteLayout({ site, battles, branching, branchSeed, map
   return {
     terrain, forwardVillage, crossing, gildedVault, mainCache, generated, positions, graph, outdoorLayout, roads,
     routeNodes: graph?.nodes ?? outdoorLayout?.nodes ?? [],
-    entry: graph ? VILLAGE_ROUTE_ENTRY : { x: 50, y: 93 }, exit: graph ? VILLAGE_ROUTE_EXIT : OUTDOOR_AREA_EXIT,
+    entry: graph ? VILLAGE_ROUTE_ENTRY : { x: 50, y: streetCity ? BOSS_CITY_ROWS.entry : 93 },
+    exit: graph ? VILLAGE_ROUTE_EXIT : streetCity ? BOSS_CITY_EXIT : OUTDOOR_AREA_EXIT,
   };
 }
 

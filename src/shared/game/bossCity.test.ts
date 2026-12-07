@@ -1,0 +1,94 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { BOSS_CITY_CONQUEST_VERSION, STREET_ROOMS } from '../constants/bossCity.ts';
+import { CITY_OBSTACLE_IDS } from '../constants/cityObstacles.ts';
+import { areaMapNodes } from './areaMap.ts';
+import { cityStreetGuard, isStreetCity } from './bossCity.ts';
+import { buildAreaBattles, FIRST_AREA_TRIALS_CONQUEST_VERSION, isConquestVersion, LATEST_CONQUEST_VERSION, type AreaSite } from './conquestAreas.ts';
+import { createRun, runReducer, type RunState } from './run.ts';
+import type { HeroId } from './heroes.ts';
+
+// --- FIXTURES ---
+const CITY: AreaSite = { name: 'Giltgate', map: 'Castle Gates', kind: 'city', cityBoss: 'twinAxeKnight', flavour: '' };
+const CAPITAL: AreaSite = { name: 'Aurelian Citadel', map: 'Castle Gates', kind: 'capital', flavour: '' };
+const STOP = 4;
+const KEYS = Array.from({ length: 12 }, (_, index) => 'boss-city-' + index);
+const SIEGE_ENGINES: readonly HeroId[] = ['ballista', 'dwarfCannon'];
+const isObstacle = (id: HeroId) => (CITY_OBSTACLE_IDS as readonly HeroId[]).includes(id);
+const guardSeed = (dailyKey: string) => ({ dailyKey, stop: STOP, attempt: 0, version: BOSS_CITY_CONQUEST_VERSION, rulesVersion: BOSS_CITY_CONQUEST_VERSION });
+
+// --- VERSION ---
+void test('v121 is the issued version and older runs keep the two-fight city', () => {
+  assert.equal(LATEST_CONQUEST_VERSION, BOSS_CITY_CONQUEST_VERSION);
+  assert.ok(isConquestVersion(BOSS_CITY_CONQUEST_VERSION));
+  assert.equal(buildAreaBattles(CITY, 'old', STOP, 0, FIRST_AREA_TRIALS_CONQUEST_VERSION, 0).length, 2);
+});
+
+// --- BATTLE PLAN ---
+void test('boss cities run grass approach, City Gate, Wall and Barricade streets, then the boss', () => {
+  for (const site of [CITY, CAPITAL]) for (const key of KEYS) {
+    const battles = buildAreaBattles(site, key, STOP, 0, BOSS_CITY_CONQUEST_VERSION, 1);
+    assert.equal(battles.length, 5, site.name);
+    assert.ok(isStreetCity(battles));
+    // The approach is open grass: no obstacles out there.
+    assert.ok(!battles[0]!.waves.some(wave => wave.heroIds.some(isObstacle)), 'approach has no obstacle');
+    assert.equal(battles[1]!.street, 'gate');
+    assert.equal(battles[1]!.waves[0]!.heroIds[0], 'gate', 'the gate fight always shows the Gate');
+    assert.deepEqual(new Set(battles.slice(2, 4).map(battle => battle.street)), new Set(['wall', 'blockage']));
+    assert.equal(battles[4]!.street, undefined);
+    assert.match(battles[4]!.finish, /boss/);
+  }
+});
+
+void test('every Wall fight brings exactly one siege engine', () => {
+  for (const key of KEYS) {
+    const wall = buildAreaBattles(CITY, key, STOP, 0, BOSS_CITY_CONQUEST_VERSION, 0).find(battle => battle.street === 'wall')!;
+    const ids = wall.waves[0]!.heroIds;
+    assert.equal(ids[0], 'wall');
+    assert.equal(ids.filter(id => SIEGE_ENGINES.includes(id)).length, 1, key);
+  }
+});
+
+// --- SIDE FIGHTS ---
+void test('each street guards exactly one of its two Curios', () => {
+  for (const key of KEYS) {
+    const battles = buildAreaBattles(CITY, key, STOP, 0, BOSS_CITY_CONQUEST_VERSION, 0);
+    for (const battle of [1, 2, 3]) {
+      const guarded = Array.from({ length: STREET_ROOMS }, (_, room) => cityStreetGuard(CITY, battles, battle, room, guardSeed(key))).filter(Boolean);
+      assert.equal(guarded.length, 1, key + ' street ' + battle);
+    }
+    assert.equal(cityStreetGuard(CITY, battles, 4, 0, guardSeed(key)), undefined, 'boss Curios are open');
+  }
+});
+
+/** The camp after the City Gate fight. */
+function gateCamp(dailyKey: string): RunState {
+  const run = createRun(dailyKey, undefined, 0, 0, [], undefined, 1, undefined, false, BOSS_CITY_CONQUEST_VERSION);
+  const battles = buildAreaBattles(CITY, dailyKey, STOP, 0, BOSS_CITY_CONQUEST_VERSION, 0);
+  return { ...run, stop: STOP, hp: 30, phase: { kind: 'area-camp', explored: 0 },
+    area: { site: CITY, stop: { kind: 'horde', heroIds: [], site: CITY }, battles, battle: 1, wave: 0, approach: 0 } };
+}
+
+void test('the reducer starts the guard fight on the guarded street Curio only', () => {
+  const key = KEYS[0]!;
+  const camp = gateCamp(key);
+  const guarded = [0, 1].find(room => cityStreetGuard(CITY, camp.area!.battles, 1, room, guardSeed(key)))!;
+  const explore = (room: number) => runReducer(camp, { type: 'areaCamp', choice: 'explore', room });
+  const fought = explore(guarded);
+  assert.equal(fought.area?.branchCombat?.room, guarded);
+  assert.equal(explore(1 - guarded).area?.branchCombat, undefined);
+  // Continuing leads to the next street fight, not straight to the boss.
+  const next = runReducer(camp, { type: 'areaCamp', choice: 'continue' });
+  assert.equal(next.area?.battle, 2);
+});
+
+// --- MAP ---
+void test('the map shows every stop of the tall city, bottom to top', () => {
+  const battles = buildAreaBattles(CITY, KEYS[0]!, STOP, 0, BOSS_CITY_CONQUEST_VERSION, 0);
+  const nodes = areaMapNodes(CITY, battles, true);
+  const fights = nodes.filter(node => node.kind === 'battle' && node.approach === undefined).sort((a, b) => a.battle - b.battle);
+  assert.deepEqual(fights.map(node => node.label), ['City Gate', battles[2]!.street === 'wall' ? 'Wall Breach' : 'Barricade', battles[3]!.street === 'wall' ? 'Wall Breach' : 'Barricade', 'City Boss']);
+  // Each later fight sits higher on the board.
+  fights.slice(1).forEach((node, index) => assert.ok(node.y < fights[index]!.y));
+  assert.equal(nodes.filter(node => node.kind === 'curio').length, 2 + 3 * STREET_ROOMS + battles[4]!.rooms);
+});

@@ -1,5 +1,6 @@
 import { locationDisplayName } from '../../lib/locationDisplayName';
 import { isLastRegion, PURGATORY_ARENA_TITLE, REST_FRACTION } from '../../../shared/game/conquestAreas';
+import { battleNeedsRest } from '../../../shared/game/restSites';
 import { areaVisitedRooms } from '../../../shared/game/areaMap';
 import { MILE_MARKER_DRAFT_CONQUEST_VERSION } from '../../../shared/game/mapVisits';
 import { healingAmount } from '../../../shared/game/character';
@@ -36,7 +37,7 @@ export function AreaCamp({ run, onAction, mapToolbar }: { run: RunState; onActio
   const clearedBranchRoom = area.branchWon?.visitManually && area.branchWon.battle === area.battle ? area.branchWon.room : undefined;
   const roomCard = event?.cardOffer ?? (event?.reward ? [...run.deck].reverse().find(id => 'Found: ' + getCard(id).name === event.result) : undefined);
   const heal = Math.min(run.maxHp - run.hp, healingAmount(Math.ceil(run.maxHp * REST_FRACTION), run.character));
-  const continuing = area.battle + 1 < area.battles.length ? area.approach !== undefined ? 'Face boss' : area.battles[area.battle + 1]?.villageStage === 'patrol' ? 'Village Patrol' : 'Next battle'
+  const continuing = area.battle + 1 < area.battles.length ? area.approach !== undefined && battleNeedsRest(area.battles[area.battle + 1]) ? 'Face boss' : area.battles[area.battle + 1]?.villageStage === 'patrol' ? 'Village Patrol' : 'Next battle'
     : area.site.kind === 'capital' && isLastRegion(run.stop) ? 'Finish conquest' : 'Leave area';
   const finalArea = area.site.kind === 'capital' && isLastRegion(run.stop);
   const well = townWellId(run);

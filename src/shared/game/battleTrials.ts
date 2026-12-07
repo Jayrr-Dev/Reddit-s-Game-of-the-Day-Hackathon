@@ -84,7 +84,7 @@ function commanderWave(name: string, region: number, rank: CommanderRank, suppor
 }
 
 /** The siege engine each region rolls out: Dominion's own Dwarf Cannon, the Ballista everywhere else. */
-const siegeEngineOf = (region: number, approvedRoster: boolean): HeroId =>
+export const siegeEngineOf = (region: number, approvedRoster: boolean): HeroId =>
   (approvedRoster ? APPROVED_SIEGE_BY_REGION[region] : undefined) ?? (region === 4 ? 'dwarfCannon' : 'ballista');
 
 /**

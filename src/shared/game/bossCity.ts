@@ -1,0 +1,104 @@
+// --- BOSS CITY MAPS ---
+// Sam (2026-12-07): City Boss and Region Boss cities grow to a tall, scrolling map:
+//   grassy approach (the existing entry routes) -> City Gate (always a Gate)
+//   -> two street fights inside (one Wall Breach with a siege engine, one Barricade)
+//   -> Respite -> boss -> Curios -> Exit.
+// Each street fight opens two Curio rooms; one of them is guarded by a side fight,
+// so the Wall and Barricade fights sit among the regular city side fights.
+// The battle list itself marks a street city (AreaBattle.street), so the map and the
+// run reducer read the same source of truth.
+import { BOSS_CITY_CONQUEST_VERSION, BOSS_CITY_ROWS, CITY_STREET_LABELS, STREET_ROOMS, type CityStreetKind } from '../constants/bossCity.ts';
+import { APPROVED_ROSTER_CONQUEST_VERSION, buildBranchSkirmish, hasAreaApproaches, isLastRegion, type AreaBattle, type AreaSite, type Wave } from './conquestAreas.ts';
+import { siegeEngineOf, sideFight } from './battleTrials.ts';
+import { stopSeed } from './kingdom.ts';
+import { nextInt, shuffle } from './rng.ts';
+import type { HeroId } from './heroes.ts';
+import type { AreaMapNode } from './areaMap.ts';
+
+// --- WHICH CITIES ---
+/** City Boss and Region Boss cities on v121+ runs; the final region's arena keeps its own stage. */
+export function isExpandedBossCity(site: AreaSite, stop: number, version: number): boolean {
+  return version >= BOSS_CITY_CONQUEST_VERSION && hasAreaApproaches(site) && !isLastRegion(stop);
+}
+
+/** True when a battle list was built as an expanded boss city (it has street fights). */
+export function isStreetCity(battles: readonly AreaBattle[]): boolean {
+  return battles.some(battle => battle.street !== undefined);
+}
+
+// --- STREET PLAN ---
+/** The street fights in map order: the Gate first, then Wall and Barricade in a seeded order. */
+export function cityStreetKinds(dailyKey: string, stop: number, siteName: string): CityStreetKind[] {
+  const [inner] = shuffle(stopSeed(dailyKey, 'boss-city-streets-v1:' + siteName, stop), ['wall', 'blockage'] as const);
+  return ['gate', ...inner];
+}
+
+/** A wave with one siege engine: it takes the last unit's place when the wave already has three or more. */
+function withSiegeEngine(heroIds: readonly HeroId[], engine: HeroId): HeroId[] {
+  if (heroIds.includes(engine)) return [...heroIds];
+  return [...(heroIds.length >= 3 ? heroIds.slice(0, -1) : heroIds), engine];
+}
+
+/**
+ * One street fight: the defenders' wave with its obstacle standing in front.
+ * Sam: the Gate fight always has the Gate unit, and every Wall fight brings one siege engine.
+ */
+export function cityStreetBattle(kind: CityStreetKind, wave: Wave, region: number, version: number): AreaBattle {
+  const engine = siegeEngineOf(region, version >= APPROVED_ROSTER_CONQUEST_VERSION);
+  const defenders = kind === 'wall' ? withSiegeEngine(wave.heroIds, engine) : wave.heroIds;
+  return { finish: 'elite', rooms: STREET_ROOMS, secrets: 0, street: kind,
+    waves: [{ ...wave, name: CITY_STREET_LABELS[kind], heroIds: [kind, ...defenders] }] };
+}
+
+// --- STREET SIDE FIGHTS ---
+/** Seed fields the guard needs; matches AreaBranchSeed. */
+type GuardSeed = { dailyKey: string; stop: number; attempt: number; version?: number | undefined; rulesVersion?: number | undefined };
+
+/**
+ * The side fight guarding one street Curio, or undefined when the room is open.
+ * Each street has exactly one guarded room, seeded so the map and the reducer agree.
+ * It is a city side fight, so it follows the v96 city rule (Challenge, Gauntlet or Siege).
+ */
+export function cityStreetGuard(site: AreaSite, battles: readonly AreaBattle[], battleIndex: number, room: number, seed: GuardSeed): AreaBattle | undefined {
+  if (battles[battleIndex]?.street === undefined) return undefined;
+  const rng = stopSeed(seed.dailyKey, 'boss-city-guard-v1:' + seed.attempt + ':' + site.name + ':' + battleIndex, seed.stop);
+  const [guarded] = nextInt(rng, STREET_ROOMS);
+  if (room !== guarded) return undefined;
+  const version = seed.rulesVersion ?? seed.version ?? 0;
+  return sideFight(seed.stop, version, rng + 7, () => buildBranchSkirmish(rng, seed.stop, room, true, false), true);
+}
+
+// --- TYPES ---
+type Point = { x: number; y: number };
+/** One passage between two stops; viaY sets the row its sideways stretch runs along. */
+export type BossCityLink = { from: Point; to: Point; viaY?: number };
+
+// --- MAP PASSAGES ---
+/** The passages of a boss city, from the entrance on the grass up through the streets to the exit. */
+export function bossCityLinks(nodes: readonly AreaMapNode[], entryY: number, exit: Point): BossCityLink[] {
+  const fights = nodes.filter(node => node.kind === 'battle' && node.approach === undefined).sort((a, b) => a.battle - b.battle);
+  const boss = fights.at(-1);
+  const respite = boss && nodes.find(node => node.id === 'boss-rest-' + boss.battle);
+  const gate = fights[0];
+  const links: BossCityLink[] = [];
+  // GRASSY APPROACH: entrance -> route fight -> route Curio -> along the outside of the wall -> City Gate.
+  nodes.filter(node => node.kind === 'battle' && node.approach !== undefined).forEach(route => {
+    links.push({ from: { x: 50, y: entryY }, to: route });
+    const curio = nodes.find(node => node.kind === 'curio' && node.approach === route.approach);
+    if (curio) links.push({ from: route, to: curio });
+    if (curio && gate) links.push({ from: curio, to: gate, viaY: BOSS_CITY_ROWS.wall + 2 });
+  });
+  // STREETS: each fight opens its Curios (a guarded one through its side fight) and the next fight.
+  fights.forEach((fight, index) => {
+    nodes.filter(node => node.kind === 'curio' && node.battle === fight.battle && node.approach === undefined).forEach(room => {
+      const guard = nodes.find(node => node.kind === 'skirmish' && node.battle === fight.battle && node.room === room.room);
+      if (guard) links.push({ from: fight, to: guard }, { from: guard, to: room });
+      else links.push({ from: fight, to: room });
+    });
+    const next = fights[index + 1];
+    if (next) links.push({ from: fight, to: next === boss && respite ? respite : next });
+  });
+  if (respite && boss) links.push({ from: respite, to: boss });
+  if (boss) links.push({ from: boss, to: exit });
+  return links;
+}

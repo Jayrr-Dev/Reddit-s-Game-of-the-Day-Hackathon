@@ -2,6 +2,8 @@ import { areaApproaches, type AreaApproach, type AreaBattle, type AreaSite } fro
 import type { RoomEvent } from './conquestAreas.ts';
 import { BATTLE_TRIAL_NAMES } from '../constants/battleTrials.ts';
 import { approachTrialOf } from './battleTrials.ts';
+import { isStreetCity } from './bossCity.ts';
+import { BOSS_CITY_LANES, BOSS_CITY_ROWS, CITY_STREET_LABELS } from '../constants/bossCity.ts';
 
 export type AreaTerrain = 'road' | 'village' | 'city' | 'citadel' | 'tunnels' | 'bridge' | 'woods' | 'peak';
 export type AreaPoint = { x: number; y: number };
@@ -51,6 +53,7 @@ export type ApproachTrialSeed = { dailyKey: string; stop: number; version: numbe
 
 /** Build encounter and visit markers from the same battle plan the run uses. */
 export function areaMapNodes(site: AreaSite, battles: readonly AreaBattle[], branching = false, trialSeed?: ApproachTrialSeed): AreaMapNode[] {
+  if (isStreetCity(battles)) return streetCityMapNodes(site, battles, trialSeed);
   if (branching && battles.length === 2 && areaApproaches(site).length) {
     const paths = areaApproaches(site).flatMap((wave, index): AreaMapNode[] => {
       const approach: AreaApproach = index === 0 ? 0 : 1;
@@ -84,6 +87,39 @@ export function areaMapNodes(site: AreaSite, battles: readonly AreaBattle[], bra
         label: (terrain === 'village' ? BUILDINGS[room] : terrain === 'road' ? ROAD_CURIOS[room] : undefined) ?? 'Curio ' + (room + 1) };
     })];
   });
+}
+
+// --- BOSS CITY (v121) ---
+/** Every stop of a tall boss city, already laid out bottom (grass) to top (boss and exit). */
+function streetCityMapNodes(site: AreaSite, battles: readonly AreaBattle[], trialSeed?: ApproachTrialSeed): AreaMapNode[] {
+  const rows = BOSS_CITY_ROWS;
+  const last = battles.length - 1;
+  const approaches = areaApproaches(site).flatMap((wave, index): AreaMapNode[] => {
+    const approach: AreaApproach = index === 0 ? 0 : 1;
+    const x = BOSS_CITY_LANES.approach[index]!;
+    const trial = trialSeed && approachTrialOf(trialSeed.dailyKey, trialSeed.stop, site.name, approach, trialSeed.version);
+    return [
+      { id: 'approach-' + approach, label: trial ? BATTLE_TRIAL_NAMES[trial] : wave.name, kind: 'battle', battle: 0, approach, x, y: rows.approach },
+      { id: 'room-0-' + approach, label: 'Curio ' + (index + 1), kind: 'curio', battle: 0, room: index, approach, x, y: rows.approachCurios },
+    ];
+  });
+  const streets = battles.slice(1, last).flatMap((battle, offset): AreaMapNode[] => {
+    const index = offset + 1;
+    const y = rows.lastStreet + (last - 1 - index) * rows.section;
+    return [{ id: 'battle-' + index, label: battle.street ? CITY_STREET_LABELS[battle.street] : BATTLE_LABEL[battle.finish], kind: 'battle', battle: index, x: 50, y },
+      ...Array.from({ length: battle.rooms }, (_, room): AreaMapNode => ({ id: 'room-' + index + '-' + room, label: 'Curio', kind: 'curio',
+        battle: index, room, x: BOSS_CITY_LANES.street[room] ?? 50, y: y - rows.curioRise }))];
+  });
+  const boss = battles[last]!;
+  const bossLanes = BOSS_CITY_LANES.bossCurios[boss.rooms] ?? BOSS_CITY_LANES.bossCurios[3]!;
+  return [...approaches, ...streets, { id: 'battle-' + last, label: BATTLE_LABEL[boss.finish], kind: 'battle', battle: last, x: 50, y: rows.boss },
+    ...Array.from({ length: boss.rooms }, (_, room): AreaMapNode => ({ id: 'room-' + last + '-' + room, label: 'Curio ' + (room + 1),
+      kind: 'curio', battle: last, room, x: bossLanes[room] ?? 50, y: rows.bossCurios }))];
+}
+
+/** A street Curio's guard fight stands on its street's fight row, beside the main fight. */
+export function placeStreetGuards(nodes: readonly AreaMapNode[]): AreaMapNode[] {
+  return nodes.map(node => node.kind === 'skirmish' ? { ...node, y: node.y + BOSS_CITY_ROWS.curioRise } : node);
 }
 
 // --- ENCOUNTER LOOKUP ---

@@ -5,6 +5,7 @@
 // both ask this module, so what the map shows is exactly what the reducer starts.
 import type { AreaBranchSeed } from './areaBranches.ts';
 import { areaVisitCount, type AreaMapNode } from './areaMap.ts';
+import { cityStreetGuard, isStreetCity } from './bossCity.ts';
 import { sideFight, sideFightLabel } from './battleTrials.ts';
 import { areaRoomEvent, buildBranchSkirmish, DIRECT_LANE_CONQUEST_VERSION, EVEN_LANES_CONQUEST_VERSION, type AreaBattle, type AreaSite } from './conquestAreas.ts';
 import { stopSeed } from './kingdom.ts';
@@ -60,6 +61,8 @@ export type LaneRoute = { visited: readonly number[]; corridor: CorridorStops };
 export function laneGuard(site: AreaSite, battles: readonly AreaBattle[], battleIndex: number, room: number, seed: AreaBranchSeed, route?: LaneRoute): AreaBattle | undefined {
   const battle = battles[battleIndex];
   if (!battle) return undefined;
+  // BOSS CITIES (v121): each street fight guards one of its two Curios with a city side fight.
+  if (isStreetCity(battles)) return cityStreetGuard(site, battles, battleIndex, room, seed);
   // Entered areas freeze their fork rules (branchRules) at an older version, so gate on the run's own version.
   const evenLanes = isEvenLaneRun(seed) && oneWayOutdoorRoutes(site, seed.version);
   if (!evenLanes || isSpecialDoor(site, battle, battleIndex, room, seed)) return undefined;
