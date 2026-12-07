@@ -62,6 +62,8 @@ export type CharacterState = {
   /** Retained only by runs started before the progression update. */
   legacyProgression?: true;
   scaledExperience?: true;
+  /** Earns 1 skill point every second level instead of every level (Conquest v123 runs and the profile). */
+  halfSkillPoints?: true;
   level: number;
   xp: number;
   traits: Traits;
@@ -533,6 +535,7 @@ export const restoreCharacter = (value: unknown, training = false): CharacterSta
     ...(typeof highestEquipmentHpBonus === 'number' && Number.isInteger(highestEquipmentHpBonus) && highestEquipmentHpBonus >= 0 && highestEquipmentHpBonus <= 20 && { highestEquipmentHpBonus }),
     traits: restoredTraits, inventory, ringProgress,
     ...((value as Partial<CharacterState>).twoPointVigor === true && { twoPointVigor: true }),
+    ...((value as Partial<CharacterState>).halfSkillPoints === true && { halfSkillPoints: true }),
     ...((training || (value as Partial<CharacterState>).balancedTraitBoard === true) && { balancedTraitBoard: true }),
     ...((training || (value as Partial<CharacterState>).arcaneCharge === true) && { arcaneCharge: true }),
     ...((training || (value as Partial<CharacterState>).edgeArms === true) && { edgeArms: true }),

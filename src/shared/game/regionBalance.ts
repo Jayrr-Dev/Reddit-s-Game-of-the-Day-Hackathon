@@ -31,6 +31,8 @@ export const SLOW_LEVELING_CONQUEST_VERSION = 120;
  * level drops: the profile level is rebuilt from lifetime XP earned, not stored.
  */
 const SLOW_LEVELING_XP_PERCENT = 50;
+/** Runs issued from this version earn 1 skill point every second level (Sam, 2026-12-07). */
+export const HALF_SKILL_POINTS_CONQUEST_VERSION = 123;
 
 /** Full XP up to the region's expected arrival level, then 15 points less per level to a 10% floor. */
 export function regionBattleXp(index: number, playerLevel: number, waves?: number, conquestVersion = 0) {

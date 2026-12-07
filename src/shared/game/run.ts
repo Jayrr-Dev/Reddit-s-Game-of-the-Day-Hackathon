@@ -75,7 +75,7 @@ import { isFixedMainCacheRun, mainRouteVaultCache, VAULT_CACHE_GOAL } from './va
 import { areaBranches, branchClosed, villageLane } from './areaBranches.ts';
 import { laneGuard } from './laneGuards.ts';
 import { BATTLE_WAVES, battleRewardMultiplier, EXPLORE_RESUPPLY_FRACTION } from './battleTiers.ts';
-import { regionBattleXp } from './regionBalance.ts';
+import { HALF_SKILL_POINTS_CONQUEST_VERSION, regionBattleXp } from './regionBalance.ts';
 import { buildEndlessWaves } from './endlessWaves.ts';
 import { canChooseRegion, isRegionChoice, type RegionChoice } from './regionRoutes.ts';
 import { regionIndexOf, regionName, mightAt, routeOptions, stopSeed, type Stop } from './kingdom.ts';
@@ -480,7 +480,7 @@ export const createRun = (dailyKey: string, ringProgress?: RingProgress, attempt
   ...(pandoraEffect && { pandoraEffect, baseMaxHp: maxHp }),
   dailyKey,
   stop: 1,
-  character: { ...character, ...((conquestVersion ?? 0) >= BALANCED_TRAITS_CONQUEST_VERSION && { balancedTraitBoard: true as const }), ...((conquestVersion ?? 0) >= ARCANE_CHARGE_CONQUEST_VERSION && { arcaneCharge: true as const }), ...((conquestVersion ?? 0) >= EDGE_ARMS_CONQUEST_VERSION && { edgeArms: true as const }), ...((conquestVersion ?? 0) >= SPECIFIC_ARMS_CONQUEST_VERSION && { specificArms: true as const }), ...((conquestVersion ?? 0) < ENDURANCE_DRAW_CONQUEST_VERSION && { legacyRetainNodes: true as const }), ...((conquestVersion ?? 0) >= ENDURANCE_DRAW_CONQUEST_VERSION && (conquestVersion ?? 0) < ENDURANCE_HAND_CONQUEST_VERSION && { legacyEnduranceDraw: true as const }), ...((conquestVersion ?? 0) >= STORY_POLISH_CONQUEST_VERSION && { twoPointVigor: true as const }), ...(legacyVigor && { legacyVigor: true }),
+  character: { ...character, ...((conquestVersion ?? 0) >= BALANCED_TRAITS_CONQUEST_VERSION && { balancedTraitBoard: true as const }), ...((conquestVersion ?? 0) >= ARCANE_CHARGE_CONQUEST_VERSION && { arcaneCharge: true as const }), ...((conquestVersion ?? 0) >= EDGE_ARMS_CONQUEST_VERSION && { edgeArms: true as const }), ...((conquestVersion ?? 0) >= SPECIFIC_ARMS_CONQUEST_VERSION && { specificArms: true as const }), ...((conquestVersion ?? 0) < ENDURANCE_DRAW_CONQUEST_VERSION && { legacyRetainNodes: true as const }), ...((conquestVersion ?? 0) >= ENDURANCE_DRAW_CONQUEST_VERSION && (conquestVersion ?? 0) < ENDURANCE_HAND_CONQUEST_VERSION && { legacyEnduranceDraw: true as const }), ...((conquestVersion ?? 0) >= STORY_POLISH_CONQUEST_VERSION && { twoPointVigor: true as const }), ...((conquestVersion ?? 0) >= HALF_SKILL_POINTS_CONQUEST_VERSION && { halfSkillPoints: true as const }), ...(legacyVigor && { legacyVigor: true }),
     ...((conquestVersion === 2 || conquestVersion === 3) && { legacyTraitLayout: true }) },
   hp: (pandoraEffect === 'half-life' || pandoraEffect === 'half-life-double-gold') ? Math.ceil(maxHp / 2) : maxHp,
   maxHp,

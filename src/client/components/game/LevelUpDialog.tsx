@@ -7,7 +7,7 @@
 
 import { useCallback, useId, useLayoutEffect, useMemo, useRef } from 'react';
 import { traitPointsAvailable, xpToNextLevel, type CharacterState } from '../../../shared/game/character';
-import { skillPointsLeft } from '../../../shared/game/skills';
+import { skillPointsEarned, skillPointsLeft } from '../../../shared/game/skills';
 import { useXpFill } from '../../hooks/useXpFill';
 import { playResultsLand, playResultsTick } from '../../lib/resultsAudio';
 import { xpFillSegments, type XpPoint } from '../../lib/xpFill';
@@ -61,7 +61,7 @@ export function LevelUpDialog({ character, levels, start, onClose, onOpenCharact
     </h2>
     <dl className="level-up-points">
       <div><dt>Trait points</dt><dd><strong>+{earnedTraits}</strong> earned <span>{traitPointsAvailable(character)} available</span></dd></div>
-      <div><dt>Skill points</dt><dd><strong>+{levels}</strong> earned <span>{skillPointsLeft(character)} available</span></dd></div>
+      <div><dt>Skill points</dt><dd><strong>+{skillPointsEarned(character) - skillPointsEarned({ ...character, level: character.level - levels })}</strong> earned <span>{skillPointsLeft(character)} available</span></dd></div>
     </dl>
     {finalGoal > 0 ? <div className="level-up-xp">
       <p>{finalGoal - character.xp} XP to level {character.level + 1}</p>

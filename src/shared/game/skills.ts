@@ -52,8 +52,16 @@ export const ENTRY_SKILL_COST = 3;
 /** Points one rank of a circle on `tier` costs. */
 export const skillCost = (tier: number): number =>
   tier === 0 ? ENTRY_SKILL_COST : 1;
+// --- SKILL POINT INCOME ---
+/**
+ * Skill points earned by this character's level: 1 per level, or 1 every second
+ * level on halfSkillPoints characters. Saved builds that spent more replay their
+ * picks in order through buySkill, so only the newest excess picks drop.
+ */
+export const skillPointsEarned = (c: Pick<CharacterState, 'level' | 'halfSkillPoints'>): number =>
+  c.halfSkillPoints ? Math.floor(c.level / 2) : c.level;
 export const skillPointsLeft = (c: CharacterState) =>
-  c.level -
+  skillPointsEarned(c) -
   (c.skillPicks ?? []).reduce((spent, pick) => spent + skillCost(pick.tier), 0);
 
 // --- SKILL EFFECTS ---

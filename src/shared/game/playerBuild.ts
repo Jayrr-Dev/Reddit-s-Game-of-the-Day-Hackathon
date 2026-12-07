@@ -58,8 +58,8 @@ export type ProfileTotals = { wins: number; xpStartWins?: number | undefined; bo
 export function profileBaseRun(dailyKey: string, totals: ProfileTotals): RunState {
   const run = createRun(dailyKey, totals.rings, 0, totals.wins, totals.shopRings, undefined, undefined, undefined, false,
     STORY_CURIO_PACT_CONQUEST_VERSION, totals.xpStartWins, false, totals.bonusXp ?? 0);
-  // The profile is not an issued run, so it always shows today's board (same as new runs).
-  return { ...run, character: withCurrentTraitBoard(run.character) };
+  // The profile is not an issued run, so it always shows today's board and skill point rate (same as new runs).
+  return { ...run, character: { ...withCurrentTraitBoard(run.character), halfSkillPoints: true } };
 }
 
 /** Replay saved profile edits; client and server both read the profile through this. */

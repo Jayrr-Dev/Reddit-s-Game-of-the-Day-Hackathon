@@ -8,7 +8,9 @@ import { combatantBonuses } from './combatant.ts';
 import { ARCHANGEL_BOSSES, AREA_BOSSES, areaCounts, areaRoomEvent, BATTLE_WAVES, battleTierName, buildAreaBattles, CAMPAIGN_LENGTH, COLOSSUS_CURIO_CONQUEST_VERSION, CONQUEST_VERSION, conquestStops, FIRST_WAVE_HOME_CONQUEST_VERSION, issuedLocalRunVersion, LATEST_CONQUEST_VERSION, localRunId, REST_FINDS_CONQUEST_VERSION, GILDED_BANDS_CONQUEST_VERSION, PR_BATCH_CONQUEST_VERSION, WAVE_TURN_CONQUEST_VERSION, GRANDANGEL_BOSSES, LOCATION_BOSSES, MAX_WAVE_SIZE } from './conquestAreas.ts';
 import { CONQUEST_SCENARIOS } from './conquestScenarios.ts';
 import { CHAMPION_IDS, getHero, REGIONAL_UNIT_IDS } from './heroes.ts';
-import { regionBalanceOf, regionBattleXp, SLOW_LEVELING_CONQUEST_VERSION } from './regionBalance.ts';
+import { HALF_SKILL_POINTS_CONQUEST_VERSION, regionBalanceOf, regionBattleXp, SLOW_LEVELING_CONQUEST_VERSION } from './regionBalance.ts';
+import { profileBaseRun } from './playerBuild.ts';
+import { BOSS_CITY_CONQUEST_VERSION } from '../constants/bossCity.ts';
 import { canChooseRegion, regionChoices } from './regionRoutes.ts';
 import { PLAYER_HP_CAP, STOPS_PER_REGION } from './rules.ts';
 import { createRun, freshWaveTurns, isRunAction, isRunOver, optionsFor, runReducer, type RunState } from './run.ts';
@@ -543,4 +545,10 @@ void test('slow leveling runs earn half the Story battle XP; older runs keep ful
   assert.equal(regionBattleXp(0, 1, undefined, SLOW_LEVELING_CONQUEST_VERSION), Math.round(regionBattleXp(0, 1) / 2));
   assert.equal(regionBattleXp(1, 1, 10, SLOW_LEVELING_CONQUEST_VERSION), Math.round(regionBattleXp(1, 1, 10) / 2));
   assert.equal(regionBattleXp(0, 1, undefined, SLOW_LEVELING_CONQUEST_VERSION - 1), regionBattleXp(0, 1));
+});
+
+void test('new Story runs and the profile earn half skill points; older runs keep 1 per level', () => {
+  assert.equal(createRun(DAY, undefined, 0, 0, [], undefined, 1, undefined, false, HALF_SKILL_POINTS_CONQUEST_VERSION).character.halfSkillPoints, true);
+  assert.equal(createRun(DAY, undefined, 0, 0, [], undefined, 1, undefined, false, BOSS_CITY_CONQUEST_VERSION).character.halfSkillPoints, undefined);
+  assert.equal(profileBaseRun(DAY, { wins: 0, shopRings: [] }).character.halfSkillPoints, true);
 });

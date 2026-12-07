@@ -763,3 +763,15 @@ void test('elemental attacks ignore Magic Damage and preserve native physical an
   assert.deepEqual(trapPayload('emberTrap', afflicted), { damage: 5, burn: 3, fx: 'fire' });
   assert.deepEqual(trapPayload('emberTrap', { ...afflicted, legacyElementalScaling:true }), { damage: 5, burn: 3, fx: 'fire' });
 });
+
+void test('half skill point characters earn 1 skill point every second level and drop only the newest excess picks', () => {
+  const half = { ...createCharacter(), level: 5, halfSkillPoints: true as const };
+  assert.equal(skillPointsLeft(half), 2);
+  const entry = { branch: 4, tier: 0, slot: 0 };
+  assert.equal(buySkill(half, entry), half, 'level 5 cannot afford a 3-point entry');
+  assert.equal(skillPointsLeft(buySkill({ ...half, level: 6 }, entry)), 0);
+  // An old level 6 build with 6 points spent restores with only what 3 points can buy.
+  const old = planSkillPath({ ...createCharacter(), level: 6 }, { branch: 4, tier: 1, slot: 0 }).character;
+  assert.ok((old.skillPicks?.length ?? 0) > 1);
+  assert.deepEqual(restoreCharacter({ ...old, halfSkillPoints: true }).skillPicks, [entry]);
+});
