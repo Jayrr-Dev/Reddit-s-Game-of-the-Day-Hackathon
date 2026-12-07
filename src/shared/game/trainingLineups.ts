@@ -88,7 +88,7 @@ const TRAINING_LINEUPS = [
     ['tamer-pair', 'Tamer Pair', 'A drake squire guards a dragon tamer.', ['drakeSquire', 'dragonTamer']],
     ['squire-and-bow', 'Squire and Bow', 'Behind a gate: a drake squire screens a drake archer.', ['gate', 'drakeSquire', 'drakeArcher']],
     ['sun-watch', 'Sun Watch', 'A sun knight guards a dragon tamer.', ['sunKnight', 'dragonTamer']],
-    ['moon-siphon', 'Moon Siphon', 'Behind a wall: a moon knight and squire guard a dragonfire siphon and archer.', ['wall', 'moonKnight', 'dragonfireSiphon', 'drakeArcher', 'drakeSquire']],
+    ['moon-siphon', 'Moon Siphon', 'Behind a barricade: a moon knight and squire guard a dragonfire siphon and archer.', ['blockage', 'moonKnight', 'dragonfireSiphon', 'drakeArcher', 'drakeSquire']],
     ['knight-errant', 'Knight Errant', 'A moon knight rides with a squire and a tamer.', ['moonKnight', 'drakeSquire', 'dragonTamer']],
     ['marshal-of-the-eclipse', 'Marshal of the Eclipse', 'The Eclipse Marshal leads sun and moon knights and a mage.', ['eclipseMarshalDaerys', 'sunKnight', 'moonKnight', 'eclipseMage']],
     ['wyvern-flight', 'Wyvern Flight', 'A wyvern rider flies over sun and moon knights and a mage.', ['wyvernRider', 'sunKnight', 'moonKnight', 'eclipseMage']],
