@@ -22,7 +22,7 @@ export function restoredPreviewRecovery(day: string, runId: string, baseline: un
   }, true);
 
   if (saved.profile?.id !== runId || saved.profile.conquestVersion !== version || saved.run.earnedNextStashBoon ||
-      saved.run.sealedHexCard) return;
+      saved.run.sealedHexCards?.length) return;
   const deck = bossRecoveryDeck(saved.run);
   if (deck) return { run: saved.run, receipt, deck };
 }

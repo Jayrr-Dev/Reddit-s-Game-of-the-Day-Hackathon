@@ -122,8 +122,8 @@ export const ResultsView = ({
           {note && <p role="status" className="results-note">{note}</p>}
           <RingUnlockNotice slots={ringDrops} />
           {stashRetreat && submission.status === 'saved' && <p role="status">Double Stash room next Story run.</p>}
-          {submission.status === 'saved' && submission.result.sealedHexCard && <p role="status">
-            The Hex Box returned {getCard(submission.result.sealedHexCard).name} to your Hell Coffin.
+          {submission.status === 'saved' && !!submission.result.sealedHexCards?.length && <p role="status">
+            The Hex Box returned {submission.result.sealedHexCards.map(card => getCard(card).name).join(', ')} to your Hell Coffin.
           </p>}
           {selection && <p role="status">{getCard(selection).name} was added to your Hell Coffin.</p>}
         </>}

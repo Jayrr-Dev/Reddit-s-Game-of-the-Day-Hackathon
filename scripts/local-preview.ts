@@ -18,7 +18,7 @@ import { defaultBuild, isPlayerBuild } from '../src/shared/game/playerBuild';
 import { allowsSkillEdits, respecBuildSkills } from '../src/shared/game/skillRespec';
 import { CLASS_SPOILS_CONQUEST_VERSION, CRIMSON_BLEED_CONQUEST_VERSION, HYBRID_FORMATION_CONQUEST_VERSION, MOMENTUM_STACK_CONQUEST_VERSION, HELL_DOUBLE_POOL_CONQUEST_VERSION, CONQUEST_VERSION, ELEMENTAL_HIT_CONQUEST_VERSION, GREED_REWARDS_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, LOCAL_BRANCH_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, LOCAL_TACTICS_CONQUEST_VERSION, LOCAL_VILLAGE_CONQUEST_VERSION, OUTDOOR_ROUTE_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION } from '../src/shared/game/conquestAreas';
 import { trainingRingProgress } from '../src/shared/game/character';
-import { hexBoxLogAllowed, pendingHexSeal, releaseHexCard, reserveHexCard, type HexBoxApproval } from '../src/shared/game/hexBox';
+import { hexBoxLogAllowed, pendingHexSeal, releaseHexCards, reserveHexCard, type HexBoxApproval } from '../src/shared/game/hexBox';
 import { storyCurioWorldItemReceipts } from '../src/shared/game/storyCurioWorldItems';
 import { HEX_BOX, itemQuantity, RESPEC_ITEM, spendItem, startingBag } from '../src/shared/game/items';
 import { bossRecoveryDeck, bossRecoveryRequest, isBossRecoveryRunId, prepareBossRecovery, selectBossRecovery } from '../src/shared/game/bossRecovery';
@@ -87,7 +87,8 @@ export function localPreview(): Plugin {
     ])),
   })) : readShopWallet();
   const localBaselines = new Map<string, RunProfile & { albumReceipts?: string[] }>();
-  const hexBoxApprovals = new Map<string, HexBoxApproval>();
+  const hexBoxApprovals = new Map<string, HexBoxApproval[]>();
+  const approvalsOf = (runId: string): HexBoxApproval[] => hexBoxApprovals.get(runId) ?? [];
   const worldPrizes = new Set<string>();
   const finishedRuns = new Set<string>();
   const restoredRecoveryReceipts = new Set<string>();
@@ -322,10 +323,10 @@ export function localPreview(): Plugin {
   };
   api.post('/run/progress', async c => {
     const log = localLog(await c.req.json().catch(() => null));
-    if (!log || !hexBoxLogAllowed(log.actions, hexBoxApprovals.get(log.runId), actionDigest))
+    if (!log || !hexBoxLogAllowed(log.actions, approvalsOf(log.runId), actionDigest))
       return c.json({ status: 'error', message: 'Invalid run log.' }, 400);
     creditWorldItems(log.runId, localRun(log.runId, log.actions));
-    const sealAction = pendingHexSeal(log.actions, hexBoxApprovals.get(log.runId), actionDigest);
+    const sealAction = pendingHexSeal(log.actions, approvalsOf(log.runId), actionDigest);
     return c.json({ saved: true, ...(sealAction && { sealAction }) });
   });
   api.post('/run/hex-box', async c => {
@@ -333,7 +334,7 @@ export function localPreview(): Plugin {
     const log = localLog(input);
     const index = input && typeof input === 'object' && 'index' in input && typeof input.index === 'number' ? input.index : -1;
     if (!log || !localBaselines.has(log.runId) || !Number.isSafeInteger(index) || index < 0 ||
-      !hexBoxLogAllowed(log.actions, hexBoxApprovals.get(log.runId), actionDigest))
+      !hexBoxLogAllowed(log.actions, approvalsOf(log.runId), actionDigest))
       return c.json({ status: 'error', message: 'Invalid Hex Box selection.' }, 400);
     const run = localRun(log.runId, log.actions);
     const card = run.deck[index];
@@ -343,14 +344,15 @@ export function localPreview(): Plugin {
     creditWorldItems(log.runId, run);
     const action = { type: 'sealHexBox', index } as const;
     const approval = { index, actionCount: log.actions.length, digest: actionDigest(log.actions) };
-    const previous = hexBoxApprovals.get(log.runId);
-    if (previous?.digest === approval.digest && previous.index === index)
+    const previous = approvalsOf(log.runId);
+    if (previous.some(found => found.digest === approval.digest && found.index === index && found.actionCount === approval.actionCount))
       return c.json({ action, count: itemQuantity(profile.items ?? {}, HEX_BOX) });
     const items = spendItem(profile.items ?? {}, HEX_BOX);
-    const reserved = reserveHexCard(wallet, receipt, card);
-    if (finishedRuns.has(log.runId) || previous || !items || !reserved)
+    const reserved = reserveHexCard(wallet, receipt, card, previous.length);
+    const outOfOrder = (previous.at(-1)?.actionCount ?? -1) >= approval.actionCount;
+    if (finishedRuns.has(log.runId) || outOfOrder || !items || !reserved)
       return c.json({ status: 'error', message: 'No Hex Box available, or the Hell Coffin already has two copies of that card.' }, 400);
-    hexBoxApprovals.set(log.runId, approval);
+    hexBoxApprovals.set(log.runId, [...previous, approval]);
     profile = { ...profile, items };
     wallet = reserved;
     return c.json({ action, count: itemQuantity(items, HEX_BOX) });
@@ -360,7 +362,7 @@ export function localPreview(): Plugin {
     const log = localLog(data);
     const runId = log?.runId ?? '';
     const actions = log?.actions ?? [];
-    if (!hexBoxLogAllowed(actions, hexBoxApprovals.get(runId), actionDigest, true))
+    if (!hexBoxLogAllowed(actions, approvalsOf(runId), actionDigest, true))
       return c.json({ status: 'error', message: 'Invalid sealed-card play log.' }, 400);
     const baseline = localBaselines.get(runId);
     if (!baseline && log && data && typeof data === 'object' && 'localRecovery' in data && localhostRequest(c)) {
@@ -387,8 +389,8 @@ export function localPreview(): Plugin {
       countedLifetimeRuns.add(runId);
       profile = { ...profile, lifetimeStats: addStoryRunToLifetimeStats(profile.lifetimeStats, stats, getDailyKey()) };
     }
-    if (baseline && isRunOver(run) && run.sealedHexCard && isBossRecoveryRunId(receipt))
-      wallet = releaseHexCard(wallet, receipt, run.sealedHexCard) ?? wallet;
+    if (baseline && isRunOver(run) && run.sealedHexCards?.length && isBossRecoveryRunId(receipt))
+      wallet = releaseHexCards(wallet, receipt, run.sealedHexCards) ?? wallet;
     let bossRecovery: FinishRunResponse['bossRecovery'];
     if (baseline && isBossRecoveryRunId(receipt) && isRunOver(run)) {
       if (run.phase.kind === 'fallen' && run.phase.battlefield && run.promisedToGreed)
@@ -402,7 +404,7 @@ export function localPreview(): Plugin {
     }
     return c.json<FinishRunResponse>({
       ...(bossRecovery && { bossRecovery }),
-      ...(run.sealedHexCard && { sealedHexCard: run.sealedHexCard }),
+      ...(run.sealedHexCards?.length && { sealedHexCards: run.sealedHexCards }),
       type: 'runFinish',
       score: computeScore(stats),
       stats,

@@ -33,7 +33,7 @@ void test('Jump Attack is a seeded Pride artifact that supplies exactly two tagg
   assert.equal(canOpenHexBox(fixture, normal + 1), false);
   assert.equal(canOpenHexBox(fixture, normal + 2), false);
   const sealed = runReducer(fixture, { type: 'sealHexBox', index: normal });
-  assert.equal(sealed.sealedHexCard, 'jump');
+  assert.deepEqual(sealed.sealedHexCards, ['jump']);
   assert.deepEqual(sealed.deck.slice(-2), ['jump', 'jump']);
   assert.ok(isRunOnlyGiftCopy(sealed, normal) && isRunOnlyGiftCopy(sealed, normal + 1));
 });

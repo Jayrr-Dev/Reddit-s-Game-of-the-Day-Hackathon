@@ -27,7 +27,7 @@ import { applyCurioAlbumTransfer } from '../../shared/game/run';
 import { commitCurioAlbumTransfer, curioAlbumActionDigest } from '../core/playerCurioAlbum';
 import { isCurioAlbumTransferAction, readCurioAlbumTransferAnchors, verifyCurioAlbumTransferLog } from '../../shared/game/storyCurioAlbumTransfer';
 import { closeHexBoxRun, hexBoxActionDigest, payHexBox } from '../core/playerHexBox';
-import { hexBoxLogAllowed, isHexBoxApproval, pendingHexSeal } from '../../shared/game/hexBox';
+import { hexBoxLogAllowed, pendingHexSeal, readHexBoxApprovals } from '../../shared/game/hexBox';
 import { shinigamiAppleReceipt } from '../../shared/game/shinigami';
 import { storyCurioWorldItemReceipts } from '../../shared/game/storyCurioWorldItems';
 import { runRespecReceipts } from '../../shared/game/runTomes';
@@ -359,15 +359,14 @@ async function levelSyncsAllowed(userId: string, actions: readonly RunAction[], 
 
 async function verifyProgress(day: string, body: FinishRunRequest, userId: string | undefined, ending = false,
   checkedBaseline?: Readonly<Record<string, unknown>>, dryRun = false) {
-  if (!body.runId) return verifyCurioAlbumTransferLog(body.actions, [], curioAlbumActionDigest) && hexBoxLogAllowed(body.actions, undefined, hexBoxActionDigest) ? { run: replayForScore(day, body.actions), testVisit: undefined } : null;
+  if (!body.runId) return verifyCurioAlbumTransferLog(body.actions, [], curioAlbumActionDigest) && hexBoxLogAllowed(body.actions, [], hexBoxActionDigest) ? { run: replayForScore(day, body.actions), testVisit: undefined } : null;
   if (!userId) return null;
   const baseline = checkedBaseline ? undefined : await redis.get(redisKeys.runBaseline(userId, day, body.runId));
   if (!checkedBaseline && baseline == null) return null;
   // One replay both verifies the run and finds what it unlocked.
   const saved: unknown = checkedBaseline ?? JSON.parse(baseline!);
-  const hexBoxApproval = saved && typeof saved === 'object' && 'hexBoxApproval' in saved && isHexBoxApproval(saved.hexBoxApproval)
-    ? saved.hexBoxApproval : undefined;
-  if (!hexBoxLogAllowed(body.actions, hexBoxApproval, hexBoxActionDigest, ending)) return null;
+  const hexBoxApprovals = readHexBoxApprovals(saved);
+  if (!hexBoxLogAllowed(body.actions, hexBoxApprovals, hexBoxActionDigest, ending)) return null;
   const storedAlbumTransfers = saved && typeof saved === 'object' && 'curioAlbumTransfers' in saved ? saved.curioAlbumTransfers : undefined;
   const albumAnchors = readCurioAlbumTransferAnchors(storedAlbumTransfers);
   const albumLog = albumAnchors && verifyCurioAlbumTransferLog(body.actions, albumAnchors, curioAlbumActionDigest, ending);
@@ -399,7 +398,7 @@ async function verifyProgress(day: string, body: FinishRunRequest, userId: strin
   const startingCapacity = saved && typeof saved === 'object' && 'startingCapacity' in saved ? readCapacityTiers(saved.startingCapacity) : undefined;
   const { state: run, unlocks, rejected } = replayForScoreAndUnlocks(day, body.actions, wins, shopRings, effect, cardRules, carried, legacyProgression, conquestVersion, xpStartWins, legacyVigor, bonusXp, defeatedSins, !!spoilsFive, body.runId, startingTomes, startingCapacity,
     !testVisit && saved && typeof saved === 'object' && 'startingStashBoon' in saved && saved.startingStashBoon === true ? true : undefined);
-  const sealAction = pendingHexSeal(body.actions, hexBoxApproval, hexBoxActionDigest);
+  const sealAction = pendingHexSeal(body.actions, hexBoxApprovals, hexBoxActionDigest);
   if (checkedBaseline || dryRun || albumLog.pending) return { run, testVisit, sealAction, albumAction: albumLog.pending, rejected };
   if (run.phase.kind === 'fallen' && run.phase.battlefield && run.promisedToGreed) await bankHellCard(userId, body.runId, run.promisedToGreed, testVisit);
   if (effect === 'half-life' && run.goldVictories.length > 0) await creditPandoraBounty(userId, body.runId, testVisit);
@@ -425,7 +424,7 @@ async function verifyProgress(day: string, body: FinishRunRequest, userId: strin
     member: runId + ':' + index, score: scoreForVictory(goldRewardFor(runId, stop, encounter, effect, battle, waves, pushes, undefined, artifactGoldPercent, worldCurseGoldPercent), waves, xp)
   }));
   await recordVictories(userId, awards);
-  return { run, testVisit, sealAction: pendingHexSeal(body.actions, hexBoxApproval, hexBoxActionDigest) };
+  return { run, testVisit, sealAction: pendingHexSeal(body.actions, hexBoxApprovals, hexBoxActionDigest) };
 }
 api.post('/run/progress', async (c) => {
   const body: unknown = await c.req.json();
@@ -495,7 +494,7 @@ api.post('/run/finish', async (c) => {
     const score = computeScore(finalState.stats);
     const username = await reddit.getCurrentUsername();
     if (!userId || !username) return jsonError(c, 401, 'Log in to save scores');
-    if (body.runId && !verified.testVisit && !await closeHexBoxRun(userId, dailyKey, body.runId, finalState.sealedHexCard, body.actions))
+    if (body.runId && !verified.testVisit && !await closeHexBoxRun(userId, dailyKey, body.runId, finalState.sealedHexCards ?? [], body.actions))
       return jsonError(c, 400, 'The run has a pending card commitment. Resume the accepted action before finishing.');
     if (!await verifyProgress(dailyKey, body, userId, true)) return jsonError(c, 400, 'Unknown run');
     if (finalState.earnedNextStashBoon && !verified.testVisit && isBossRecoveryRunId(body.runId))
@@ -524,7 +523,7 @@ api.post('/run/finish', async (c) => {
     const bossRecovery = deck && isBossRecoveryRunId(body.runId) ? await offerBossRecovery(userId, body.runId, deck, true) : undefined;
     return c.json<FinishRunResponse>({
       ...(bossRecovery && { bossRecovery }),
-      ...(finalState.sealedHexCard && { sealedHexCard: finalState.sealedHexCard }),
+      ...(finalState.sealedHexCards?.length && { sealedHexCards: finalState.sealedHexCards }),
       type: 'runFinish',
       score,
       stats: finalState.stats,

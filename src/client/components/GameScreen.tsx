@@ -81,7 +81,7 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
   const conquestEnabled = canAccessStoryMode(publicStoryEnabled, data.isAdmin);
   const showHellReturn = !!profile?.id && (run.conquestVersion ?? 0) >= HELL_RETURN_CONQUEST_VERSION &&
     run.phase.kind === 'fallen' && !run.earnedNextStashBoon && (run.phase.battlefield?.combat.player.hp ?? run.hp) <= 0;
-  const mayRecover = !!profile?.id && !run.earnedNextStashBoon && (!!bossRecoveryDeck(run) || !!run.sealedHexCard);
+  const mayRecover = !!profile?.id && !run.earnedNextStashBoon && (!!bossRecoveryDeck(run) || !!run.sealedHexCards?.length);
   const mustSaveRetreat = !!profile?.id && !!run.earnedNextStashBoon;
   const resultsKey = 'villain-run:results-closed:' + profile?.id;
   const [isPlaying, setIsPlaying] = useState(() => {

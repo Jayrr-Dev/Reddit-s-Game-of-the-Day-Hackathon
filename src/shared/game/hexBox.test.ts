@@ -4,7 +4,7 @@ import test from 'node:test';
 import { availableCarryCards, changeAlbum } from './carryCards.ts';
 import { buildAreaBattles, conquestStops } from './conquestAreas.ts';
 import { HEX_BOX, spendItem, startingBag } from './items.ts';
-import { hexBoxLogAllowed, pendingHexSeal, releaseHexCard, reserveHexCard } from './hexBox.ts';
+import { hexBoxLogAllowed, hexBoxReceipt, pendingHexSeal, readHexBoxApprovals, releaseHexCard, reserveHexCard } from './hexBox.ts';
 import { quoteShopPurchase, readShopWallet, recoverCardFromHell } from './ringShop.ts';
 import { canOpenHexBox, createRun, isRunAction, runReducer, type RunAction, type RunState } from './run.ts';
 
@@ -13,20 +13,25 @@ const runId = '00000000-0000-4000-8000-000000000001';
 const run2 = '00000000-0000-4000-8000-000000000002';
 const digest = (log: readonly RunAction[]) => createHash('sha256').update(JSON.stringify(log)).digest('hex');
 
-void test('sealing removes exactly one copy, only outside combat, and only once per run', () => {
+void test('each Hex Box seals exactly one copy, only outside combat, and a run can use several boxes', () => {
   const base: RunState = { ...createRun(day), deck: ['ruin', 'ruin', 'arcaneBolt'], deckImbues: {} };
   const action = { type: 'sealHexBox', index: 1 } as const;
   assert.ok(isRunAction(action));
   assert.equal(isRunAction({ ...action, index: -1 }), false);
   assert.ok(canOpenHexBox(base));
   const used = runReducer(base, action);
-  assert.equal(used.sealedHexCard, 'ruin');
+  assert.deepEqual(used.sealedHexCards, ['ruin']);
   assert.deepEqual(used.deck, ['ruin', 'arcaneBolt']);
-  assert.equal(runReducer(used, { type: 'sealHexBox', index: 0 }), used);
+  // A second box seals another card into the same run.
+  const usedTwice = runReducer(used, { type: 'sealHexBox', index: 0 });
+  assert.deepEqual(usedTwice.sealedHexCards, ['ruin', 'ruin']);
+  assert.deepEqual(usedTwice.deck, ['arcaneBolt']);
+  // The deck still never drops below one card.
+  assert.equal(canOpenHexBox(usedTwice), false);
   const abandoned = runReducer(base, { type: 'abandon' });
   assert.equal(runReducer(abandoned, action), abandoned);
   assert.equal(canOpenHexBox({ ...base, deck: ['ruin'] }), false);
-  assert.ok(runReducer(used, { type: 'abandon' }).sealedHexCard);
+  assert.deepEqual(runReducer(usedTwice, { type: 'abandon' }).sealedHexCards, ['ruin', 'ruin']);
 });
 
 void test('an explored room can award the Unclaimed Reliquary prize only once per run', () => {
@@ -58,14 +63,33 @@ void test('a copied client seal is rejected unless server approval matches the e
   const paid = { type: 'sealHexBox', index: 1 } as const;
   const finish = { type: 'abandon' } as const;
   const approval = { actionCount: 1, index: 1, digest: digest([first]) };
-  assert.equal(hexBoxLogAllowed([first, forged, finish], undefined, digest), false);
-  assert.equal(hexBoxLogAllowed([first, forged, finish], approval, digest, true), false);
-  assert.equal(hexBoxLogAllowed([first, finish], approval, digest, true), false);
-  assert.equal(hexBoxLogAllowed([first, paid, finish], approval, digest, true), true);
-  assert.equal(hexBoxLogAllowed([paid, finish], approval, digest, true), false);
-  assert.equal(hexBoxLogAllowed([first, paid, paid, finish], approval, digest, true), false);
-  assert.deepEqual(pendingHexSeal([first], approval, digest), paid);
-  assert.equal(pendingHexSeal([first, paid], approval, digest), undefined);
+  assert.equal(hexBoxLogAllowed([first, forged, finish], [], digest), false);
+  assert.equal(hexBoxLogAllowed([first, forged, finish], [approval], digest, true), false);
+  assert.equal(hexBoxLogAllowed([first, finish], [approval], digest, true), false);
+  assert.equal(hexBoxLogAllowed([first, paid, finish], [approval], digest, true), true);
+  assert.equal(hexBoxLogAllowed([paid, finish], [approval], digest, true), false);
+  assert.equal(hexBoxLogAllowed([first, paid, paid, finish], [approval], digest, true), false);
+  assert.deepEqual(pendingHexSeal([first], [approval], digest), paid);
+  assert.equal(pendingHexSeal([first, paid], [approval], digest), undefined);
+});
+
+void test('every seal in a multi-box run needs its own server approval in order', () => {
+  const first = { type: 'saveTraits' } as const;
+  const sealA = { type: 'sealHexBox', index: 1 } as const;
+  const sealB = { type: 'sealHexBox', index: 0 } as const;
+  const finish = { type: 'abandon' } as const;
+  const a = { actionCount: 1, index: 1, digest: digest([first]) };
+  const b = { actionCount: 3, index: 0, digest: digest([first, sealA, first]) };
+  assert.equal(hexBoxLogAllowed([first, sealA, first, sealB, finish], [a, b], digest, true), true);
+  assert.equal(hexBoxLogAllowed([first, sealA, first, sealB, finish], [a], digest, true), false);
+  assert.equal(hexBoxLogAllowed([first, sealA, first, finish], [a, b], digest, true), false);
+  assert.equal(hexBoxLogAllowed([first, sealA, first], [a, b], digest), true);
+  assert.deepEqual(pendingHexSeal([first, sealA, first], [a, b], digest), sealB);
+  assert.equal(pendingHexSeal([first, sealA, first, sealB], [a, b], digest), undefined);
+  // Saved runs from before multi-box keep their single approval.
+  assert.deepEqual(readHexBoxApprovals({ hexBoxApproval: a }), [a]);
+  assert.deepEqual(readHexBoxApprovals({ hexBoxApprovals: [a, b] }), [a, b]);
+  assert.deepEqual(readHexBoxApprovals({}), []);
 });
 
 void test('reserve Hell Coffin capacity before consuming the Hex Box, and expose the card only after release', () => {
@@ -85,4 +109,17 @@ void test('reserve Hell Coffin capacity before consuming the Hex Box, and expose
   const released = releaseHexCard(reloaded, runId, 'ruin')!;
   assert.deepEqual(availableCarryCards(released.carry).map(card => card.cardId), ['ruin', 'ruin']);
   assert.equal(releaseHexCard(released, runId, 'ruin'), undefined);
+});
+
+void test('a second Hex Box in one run reserves its own Hell Coffin receipt', () => {
+  assert.equal(hexBoxReceipt(runId), 'hex-box:' + runId);
+  assert.equal(hexBoxReceipt(runId, 1), 'hex-box:' + runId + ':2');
+  const first = reserveHexCard(readShopWallet(), runId, 'ruin')!;
+  const second = reserveHexCard(first, runId, 'arcaneBolt', 1)!;
+  assert.ok(second);
+  assert.equal(reserveHexCard(second, runId, 'ruin', 1), undefined);
+  const reloaded = readShopWallet(JSON.stringify(second));
+  assert.equal(Object.keys(reloaded.carry ?? {}).length, 2);
+  const released = releaseHexCard(releaseHexCard(reloaded, runId, 'ruin')!, runId, 'arcaneBolt', 1)!;
+  assert.deepEqual(availableCarryCards(released.carry).map(card => card.cardId).sort(), ['arcaneBolt', 'ruin']);
 });

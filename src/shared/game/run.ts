@@ -304,7 +304,8 @@ export type RunState = {
   storyCurioCurses?: readonly WorldCurseId[];
   shinigamiTradedApple?: true;
   transformedIronRing?: true;
-  sealedHexCard?: CardId;
+  /** Cards sealed by Hex Boxes this run, in seal order (one per box). */
+  sealedHexCards?: CardId[];
   storyRingUnlocked?: number | undefined;
   character: CharacterState;
   dailyKey: string;
@@ -2998,7 +2999,7 @@ export function greedOfferIndices(state: RunState): number[] {
 export function canOpenHexBox(state: RunState, index?: number): boolean {
   const canSeal = (card: CardId, i: number) => !getCard(card).questOnly && !isRunOnlyGiftCopy(state, i);
   const card = index === undefined ? undefined : state.deck[index];
-  return !state.sealedHexCard && state.deck.length > 1 && (state.phase.kind === 'route' || state.phase.kind === 'area-camp') &&
+  return state.deck.length > 1 && (state.phase.kind === 'route' || state.phase.kind === 'area-camp') &&
     (index === undefined ? state.deck.some(canSeal) : !!card && canSeal(card, index));
 }
 
@@ -3135,7 +3136,7 @@ const reduceRunAction = (state: RunState, action: RunAction): RunState => {
     case 'finishSealing':
       return state;
     case 'starterDeck':
-      return state.stop === 1 && phase.kind === 'route' && !state.sealedHexCard && !state.giftedRunCopies && validStarter(action.name, action.cards, (state.conquestVersion ?? 0) >= STORY_POLISH_CONQUEST_VERSION, (state.conquestVersion ?? 0) >= TEN_CARD_STARTERS_CONQUEST_VERSION)
+      return state.stop === 1 && phase.kind === 'route' && !state.sealedHexCards?.length && !state.giftedRunCopies && validStarter(action.name, action.cards, (state.conquestVersion ?? 0) >= STORY_POLISH_CONQUEST_VERSION, (state.conquestVersion ?? 0) >= TEN_CARD_STARTERS_CONQUEST_VERSION)
         ? { ...state, ...((action.favorStarter || (state.conquestVersion ?? 0) >= CLASS_SPOILS_CONQUEST_VERSION) && { rewardStarter: action.name }), deck: appendCarriedCards(action.cards, state.carriedCards ?? []), ...(state.carriedCards?.length && { albumUtilitySlots: albumUtilitySlotsFor(action.cards, state.carriedCards, (state.conquestVersion ?? 0) >= HELL_RETURN_CONQUEST_VERSION) }) } : state;
     case 'syncLevel': {
       // Level changes only between fights, the same as a normal level-up.
@@ -3318,7 +3319,7 @@ const reduceRunAction = (state: RunState, action: RunAction): RunState => {
       const card = state.deck[action.index];
       if (!canOpenHexBox(state, action.index) || !card) return state;
       const kept = state.deck.map((_, index) => index).filter(index => index !== action.index);
-      return { ...state, sealedHexCard: card, deck: kept.map(index => state.deck[index]!),
+      return { ...state, sealedHexCards: [...state.sealedHexCards ?? [], card], deck: kept.map(index => state.deck[index]!),
         ...remapGiftedCopies(state, kept),
         ...(state.deckImbues && { deckImbues: remapImbues(state.deckImbues, kept) }) };
     }

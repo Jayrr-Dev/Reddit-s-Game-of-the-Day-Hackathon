@@ -15,6 +15,7 @@ import { WorldItemArt } from '../WorldItemArt';
 import { JewelryIcon } from '../jewelry';
 import { itemBonusSummary } from '../jewelryCopy';
 import { JewelryInfo } from '../JewelryInfo';
+import { RichText } from '../../ui/RichText';
 
 // --- TYPES ---
 export type SlotLook = {
@@ -43,7 +44,8 @@ export const slotLook = (slot: InventorySlot): SlotLook => {
       return {
         icon: <WorldItemArt item={getItem(slot.id)} className="inv-glyph" />,
         subtitle: isCapacityUpgrade(getItem(slot.id)) ? 'Permanent upgrade' : `Consumable · ${slot.quantity} owned`,
-        details: <p className="cs-item-lore">{slot.description}</p>,
+        // Rules text goes through the shared RichText renderer (FORMATTING_RULES.md): one bullet per line, keywords coloured.
+        details: <div className="cs-item-lore"><RichText text={slot.description} /></div>,
       };
     case 'jewelry':
       return {

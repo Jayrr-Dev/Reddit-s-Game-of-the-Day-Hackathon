@@ -153,7 +153,7 @@ export type FinishRunRequest = {
 export type FinishRunResponse = {
   type: 'runFinish';
   bossRecovery?: BossRecoveryOffer;
-  sealedHexCard?: CardId;
+  sealedHexCards?: CardId[];
   score: number;
   stats: RunStats;
   isRanked: boolean;

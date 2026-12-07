@@ -78,7 +78,7 @@ export const isCurioCarryCardId = (value: unknown): boolean => typeof value === 
   /^curio-album:[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}:[a-z0-9-]{1,96}(?::[23])?$/.test(value);
 
 export const isCarryCardId = (value: unknown): value is string => typeof value === 'string' &&
-  ((value.startsWith('shop:') && isShopStockKey(value.slice(5))) || /^(?:hell|boss-recovery|hex-box):[a-f0-9-]{36}$/.test(value) ||
+  ((value.startsWith('shop:') && isShopStockKey(value.slice(5))) || /^(?:hell|boss-recovery):[a-f0-9-]{36}$/.test(value) || /^hex-box:[a-f0-9-]{36}(?::\d{1,3})?$/.test(value) ||
     isTestCarryCardId(value) || isCurioCarryCardId(value) || isPandoraCarryId(value, 'pandora') || (value.startsWith('grant:') && isCardId(value.slice(6))));
 
 /** Validate the selected inventory receipts, not client-supplied catalog IDs. */
