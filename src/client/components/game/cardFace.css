@@ -428,6 +428,31 @@
   filter: drop-shadow(0 1px 1px #18070b) drop-shadow(0 0 2px #18070b);
 }
 
+/* Only move the painted layer; the frame, glyph and rules stay put. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-legendary-art-motion='pulse'][data-legendary-art-visible]::before {
+    animation: legendary-art-pulse 5.2s ease-in-out infinite alternate;
+  }
+  [data-legendary-art-motion='drift'][data-legendary-art-visible]::before {
+    animation: legendary-art-drift 6.4s ease-in-out infinite alternate;
+  }
+  [data-legendary-art-motion='lift'][data-legendary-art-visible]::before {
+    animation: legendary-art-lift 7.2s ease-in-out infinite alternate;
+  }
+}
+@keyframes legendary-art-pulse {
+  from { transform: scale(1); }
+  to { transform: scale(1.055); }
+}
+@keyframes legendary-art-drift {
+  from { transform: scale(1.02) translateX(-0.35%); }
+  to { transform: scale(1.055) translateX(1.2%); }
+}
+@keyframes legendary-art-lift {
+  from { transform: scale(1.02) translateY(0.35%); }
+  to { transform: scale(1.05) translateY(-1%); }
+}
+
 /* The legendary sun expands inside the art window, not over the rules. */
 @media (prefers-reduced-motion: no-preference) {
   .card-face[data-card-id='corruptedSun'] .card-window[data-card-illustrated]::before {
