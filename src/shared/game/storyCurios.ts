@@ -52,6 +52,7 @@ import { MULTI_DECK_WAGER_CURIOS } from './storyCuriosMultiDeckWagers.ts';
 import { RARE_DECK_WAGER_CURIOS } from './storyCurioRareDeckWagers.ts';
 import { ALBUM_CURIOS } from './storyCurioAlbumData.ts';
 import type { CardId } from './cards.ts';
+import { storyCurioOptionFlavor } from './storyCurioChoiceFlavor.ts';
 import type { StoryCurioFilteredCardGroup } from './storyCurioCardRewards.ts';
 import { STORY_CURIO_OPENING_TURN } from './storyCuriosOpeningTurn.ts';
 import { COLD_EGG_WARM_NEST } from './storyCurioColdEggWarmNest.ts';
@@ -89,9 +90,9 @@ export type StoryCurio = { triggered?: true; /** A Sin hosts this event: their f
 const rows = new Map<string, StoryCurio>();
 
 /** Known stakes are public; outcomes appear after commitment. */
-export function storyCurioChoiceDetail(choice: StoryCurioChoice) {
-  const cost = choice.cost;
-  return [choice.detail, cost ? 'Spend ' + cost.amount + (cost.kind === 'gold' ? ' Gold.' : '% of max HP.' + (cost.lethal ? ' This can kill you.' : '')) : ''].filter(Boolean).join(' ');
+export function storyCurioChoiceDetail(choice: StoryCurioChoice, eventId?: string, showGoldCost = true) {
+  const cost = showGoldCost || choice.cost?.kind !== 'gold' ? choice.cost : undefined;
+  return [eventId ? storyCurioOptionFlavor(eventId, choice) : choice.detail, cost ? 'Spend ' + cost.amount + (cost.kind === 'gold' ? ' Gold.' : '% of max HP.' + (cost.lethal ? ' This can kill you.' : '')) : ''].filter(Boolean).join(' ');
 }
 
 export const STORY_CURIO_LEAVE_DETAIL = 'Leave it as you found it.';
@@ -140,8 +141,8 @@ export function storyCurioChoices(event: StoryCurio, version: number = STORY_CUR
       outcome: choice.outcome + ' Pella slips a canceled slip of paper beneath your hand.' } : choice);
   }
   if (version >= COLOSSUS_CURIO_CONQUEST_VERSION && event.id === 'curio-the-grace-that-forgot-you') return [
-    { label: 'Break the stone seal', detail: '', effect: { kind: 'colossusDuel' }, outcome: 'The stone falls quiet. Something small catches the light in the rubble.' },
-    { label: 'Trace the broken ring', detail: '', effect: { kind: 'card', card: 'colossus' }, outcome: 'The ring closes. A stone hand settles beside yours.' },
+    { label: 'Break the stone seal', detail: 'Fine dust spills from the seal’s hairline crack.', effect: { kind: 'colossusDuel' }, outcome: 'The stone falls quiet. Something small catches the light in the rubble.' },
+    { label: 'Trace the broken ring', detail: 'Follow the groove where ash covers the gap.', effect: { kind: 'card', card: 'colossus' }, outcome: 'The ring closes. A stone hand settles beside yours.' },
   ];
   const added = version >= STORY_CURIO_PACT_CONQUEST_VERSION ? CURSED_CHOICES[event.id] : undefined;
   return added ? [...event.choices, added] : event.choices;

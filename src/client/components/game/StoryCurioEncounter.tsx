@@ -241,7 +241,6 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
   const act = (choice: Choice, deckCopies?: readonly CurioDeckCopy[], offeredCard?: CardId, curioEquipmentOfferIndex?: CurioEquipmentOfferIndex, curioRewardClass?: StarterName, curioEquipmentCopy?: string) =>
     onAction({ type: 'storyCurioChoice', choice, ...(deckCopies && { deckCopies }), ...(offeredCard && { offeredCard }), ...(curioEquipmentOfferIndex !== undefined && { curioEquipmentOfferIndex }), ...(curioRewardClass && { curioRewardClass }), ...(curioEquipmentCopy && { curioEquipmentCopy }) });
   const kuromori = choices.some(choice => choice.effect.kind === 'colossusDuel');
-  const penny = event.id === 'curio-a-penny-behind-the-ear';
   const kuromoriOpening = 'Ash hides a broken ring. At its center, a stone seal is warm to the touch.';
   const rewardCard = result?.card ?? result?.riskCardOffer;
   const artifactReward = result?.artifact ? curioArtifactView(result.artifact) : result?.relic ? curioRelicView(result.relic) : undefined;
@@ -286,7 +285,7 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
     </> : result?.offeringCards ? <div className="encounter-reward-card curio-wager-cards" role="group" aria-label="Choose one card from the altar">
       {result.offeringCards.map(card => <CardView key={card} cardId={card} size="offer"
         label={'Claim ' + getCard(card).name} onClick={() => act(result.choice, undefined, card)}/>)}
-    </div> : result ? <EncounterChoice label="Continue" detail={kuromori || penny ? '' : CURIO_DEPARTURE[event.art]} onClick={() => act('continue')}/> :
+    </div> : result ? <EncounterChoice label="Continue" detail={CURIO_DEPARTURE[event.art]} onClick={() => act('continue')}/> :
       reshapeSelection ? <>
         <EncounterChoice label="Confirm Replacement" disabled={!reshapeCount}
           onClick={() => reshapeCount > 0 && onAction({ type: 'storyCurioChoice',
@@ -404,13 +403,13 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
       {([0, 1, 2] as const).flatMap(index => {
         const option = choices[index];
         if (!option || !isStoryCurioChoiceVisible(run, option)) return [];
-        // A blocked choice always says why in place of its flavour line, even next to a Gold price.
+        // Keep the authored line even if the choice has a price or cannot be used.
         const blockedReason = storyCurioChoiceBlockReason(run, option);
-        const flavour = option.cost?.kind === 'gold' ? undefined : penny ? '' : storyCurioChoiceDetail(option);
-        const detail = blockedReason ?? flavour;
-        return [<EncounterChoice key={option.label} label={option.label} {...(option.cost?.kind === 'gold' && { goldCost:option.cost.amount })} {...(detail !== undefined && { detail })} disabled={blockedReason !== undefined} onClick={() => option.effect.kind === 'skillReshape' ? setReshapePicker({ id: scene.id, choice: index }) : option.effect.kind === 'retreatForStash' ? setRetreatPicker({ id: scene.id, choice: index }) : option.effect.kind === 'imbueTransfer' ? setImbuePicker({ id: scene.id, choice: index }) : option.equipmentStake ? setStakePicker({ id: scene.id, choice: index }) : option.effect.kind === 'classPreference' ? setClassPicker({ id: scene.id, choice: index }) : option.effect.kind === 'drawOrder' ? setDrawPicker({ id: scene.id, choice: index, picked: [] }) : (option.effect.kind === 'rareRingOffer' || option.effect.kind === 'pellaRingOffer') ? setRingPicker({ id: scene.id, choice: index }) : (option.destroyCopies || option.effect.kind === 'albumTransfer' || option.effect.kind === 'keepFive') ? setPicker({ id: scene.id, choice: index }) : option.effect.kind === 'revealedCard' ? setOfferPicker({ id: scene.id, choice: index }) : act(index)}/>];
+        const flavour = storyCurioChoiceDetail(option, event.id, false);
+        const detail = [flavour, blockedReason].filter(Boolean).join(' ');
+        return [<EncounterChoice key={option.label} label={option.label} {...(option.cost?.kind === 'gold' && { goldCost:option.cost.amount })} detail={detail} disabled={blockedReason !== undefined} onClick={() => option.effect.kind === 'skillReshape' ? setReshapePicker({ id: scene.id, choice: index }) : option.effect.kind === 'retreatForStash' ? setRetreatPicker({ id: scene.id, choice: index }) : option.effect.kind === 'imbueTransfer' ? setImbuePicker({ id: scene.id, choice: index }) : option.equipmentStake ? setStakePicker({ id: scene.id, choice: index }) : option.effect.kind === 'classPreference' ? setClassPicker({ id: scene.id, choice: index }) : option.effect.kind === 'drawOrder' ? setDrawPicker({ id: scene.id, choice: index, picked: [] }) : (option.effect.kind === 'rareRingOffer' || option.effect.kind === 'pellaRingOffer') ? setRingPicker({ id: scene.id, choice: index }) : (option.destroyCopies || option.effect.kind === 'albumTransfer' || option.effect.kind === 'keepFive') ? setPicker({ id: scene.id, choice: index }) : option.effect.kind === 'revealedCard' ? setOfferPicker({ id: scene.id, choice: index }) : act(index)}/>];
       })}
-      <EncounterChoice label="Leave" detail={kuromori || penny ? '' : STORY_CURIO_LEAVE_DETAIL} onClick={() => act('leave')}/>
+      <EncounterChoice label="Leave" detail={STORY_CURIO_LEAVE_DETAIL} onClick={() => act('leave')}/>
     </>}
     {result && result.hp > 0 && <EventGainOverlay kind="heal" amount={result.hp}/>}
     {result && result.hp < 0 && !curse && <EventGainOverlay kind="hurt" amount={-result.hp}/>}

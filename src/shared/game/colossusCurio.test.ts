@@ -29,7 +29,7 @@ void test('fresh Story has two discreet Kuromori choices while old saves keep th
   const choices = storyCurioChoices(event, version);
   assert.equal(choices.length, 2);
   assert.deepEqual(choices.map(x => x.effect.kind), ['colossusDuel', 'card']);
-  assert.ok(choices.every(x => x.detail === '' && !x.cost && !/colossus|fight|amulet|card/i.test(x.label)));
+  assert.ok(choices.every(x => x.detail.trim() && !x.cost && !/colossus|fight|amulet|card/i.test(x.label + ' ' + x.detail)));
   assert.deepEqual(storyCurioChoices(event, ARCANE_CHARGE_CONQUEST_VERSION).map(x => x.effect.kind), ['heal', 'card']);
   const initial = atEvent();
   const result = runReducer(initial, { type: 'storyCurioChoice', choice: 1 });
