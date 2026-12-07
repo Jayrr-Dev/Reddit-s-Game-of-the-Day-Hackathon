@@ -2,16 +2,15 @@ import { locationDisplayName } from '../../lib/locationDisplayName';
 import { eventIllustration } from './menu/eventIllustrations';
 import { battleTrialClue } from '../../../shared/game/battleTrials';
 import { CAMPAIGN_REGION_NAMES } from '../../../shared/game/regionBalance';
-import { bonusShop, isSharedServiceRoom, regionalService, REGIONAL_INN_ROOM, REGIONAL_SMITH_ROOM } from '../../../shared/game/mapShops';
+import { isSharedServiceRoom, REGIONAL_INN_ROOM, REGIONAL_SMITH_ROOM } from '../../../shared/game/mapShops';
 import { createPortal } from 'react-dom';
 import type { AreaTrail } from '../../../shared/game/run';
 import type { CardId } from '../../../shared/game/cards';
 import { hasSinTheme, useLocalAreaAudio, useSinTheme } from '../../lib/mapAudio';
 import { playDoorFor } from '../../lib/gameAudio';
 import { Fragment, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { areaMapNodes, areaTerrain, encounterNode, type AreaMapNode, type AreaTerrain } from '../../../shared/game/areaMap';
-import { branchMapNodes, type AreaBranchSeed } from '../../../shared/game/areaBranches';
-import { withLaneGuards } from '../../../shared/game/laneGuards';
+import { areaTerrain, encounterNode, type AreaMapNode, type AreaTerrain } from '../../../shared/game/areaMap';
+import { type AreaBranchSeed } from '../../../shared/game/areaBranches';
 import { spacePins } from '../../../shared/game/pinSpacing';
 import { battleTierName, STORY_POLISH_CONQUEST_VERSION, type AreaApproach, type AreaBattle, type AreaSite, type RoomEvent } from '../../../shared/game/conquestAreas';
 import { Button } from '../ui/Button';
@@ -53,23 +52,23 @@ import { SUMMIT_CHAMBERS } from './chamberRoomsSummit';
 import { regionIndexOf } from '../../../shared/game/kingdom';
 import { RiverBridgePlan } from './RiverBridgePlan';
 import { GildedVaultPlan } from './GildedVaultPlan';
-import { outdoorRouteLayout, type OutdoorEdge } from '../../../shared/game/outdoorRouteLayout';
-import { mainCacheBehindService, oneWayOutdoorRoutes, outdoorSideRouteClosed, usesForwardOutdoorLayout } from '../../../shared/game/outdoorRoutes';
+import { type OutdoorEdge } from '../../../shared/game/outdoorRouteLayout';
+import { mainCacheBehindService, oneWayOutdoorRoutes, outdoorSideRouteClosed } from '../../../shared/game/outdoorRoutes';
 import { VillagePlan } from './VillagePlan';
 import { OutdoorTrailPlan } from './OutdoorTrailPlan';
 import { WraithMapPin } from './WraithMapPin';
-import { bridgeMapNodes } from '../../../shared/game/bridgeMapGeometry';
-import { VILLAGE_ROUTE_ENTRY, VILLAGE_ROUTE_EXIT, VILLAGE_ROUTE_MARKET, villageRouteLayout } from '../../../shared/game/villageRouteMap';
+import { VILLAGE_ROUTE_ENTRY, VILLAGE_ROUTE_EXIT, VILLAGE_ROUTE_MARKET } from '../../../shared/game/villageRouteMap';
 import { RoomEncounter } from './VillageInterior';
-import { mainRouteVaultCache, opensFixedMainCache, VAULT_CACHE_ID, VAULT_CACHE_ROOM } from '../../../shared/game/vaultCaches';
-import { OUTDOOR_AREA_EXIT, roadsideCurios } from '../../../shared/game/roadsideCurios';
+import { opensFixedMainCache, VAULT_CACHE_ID, VAULT_CACHE_ROOM } from '../../../shared/game/vaultCaches';
+import { OUTDOOR_AREA_EXIT } from '../../../shared/game/roadsideCurios';
 import { BOSS_REST_LABEL, MAP_VISIT_LABELS, MAP_VISITS_CONQUEST_VERSION, storyFightTier, type MapVisitKind } from '../../../shared/game/mapVisits';
-import { battleNeedsRest, bossRestOpensFirst, CAMPFIRE_ROOM, sharedRestBattle } from '../../../shared/game/restSites';
+import { battleNeedsRest, bossRestOpensFirst, CAMPFIRE_ROOM } from '../../../shared/game/restSites';
 import { MapVisitIcon } from './MapVisitIcon';
 import { isUnknownStop, UNKNOWN_STOP_CLUE, UNKNOWN_STOP_LABEL, UNKNOWN_STOPS_CONQUEST_VERSION } from '../../../shared/game/unknownStops';
 import type { UnknownStopKind } from '../../../shared/constants/unknownStops';
 import { routeSoFar } from '../../../shared/game/routeSoFar';
-import { nextStops, pointKey } from '../../../shared/game/nextStops';
+import { pointKey } from '../../../shared/game/nextStops';
+import { buildAreaRouteLayout, routeReachOnMap } from '../../../shared/game/areaRouteLayout';
 import { nextFightOpensFromStop } from '../../../shared/game/mapDoors';
 import { BLACKSMITH_BOX_NAME } from '../../../shared/game/sinCurios';
 
@@ -330,53 +329,24 @@ export function LocalAreaMap({ site, battles, heading = locationDisplayName(site
   const inThemedLair = hasSinTheme(site.secretBoss);
   useLocalAreaAudio(site.map, !inThemedLair);
   useSinTheme(site.secretBoss, inThemedLair);
-  // v96 city entry routes are named after their trial; the seed matches the one the fight is built from.
-  const approachSeed = branchSeed && { dailyKey: branchSeed.dailyKey, stop: branchSeed.stop, version: branchSeed.rulesVersion ?? branchSeed.version ?? 0 };
-  const originals = areaMapNodes(site, battles, branching || interaction?.approach !== undefined, approachSeed);
   const classified = (branchSeed?.version ?? 0) >= MAP_VISITS_CONQUEST_VERSION;
-  const forwardVillage = terrain === 'village' && battles.some(battle => battle.villageStage === 'patrol');
   const cacheIsCurio = (branchSeed?.version ?? 0) >= STORY_POLISH_CONQUEST_VERSION;
   // Older runs open a fixed Card Cache scene at the main-path Curio; newer runs roll it like any other Curio.
   const fixedCacheScene = opensFixedMainCache(branchSeed, currentRoom);
-  const mainCache = branchSeed && mainRouteVaultCache(site, battles, branchSeed.stop, branchSeed.version);
-  const branches = branchSeed ? branchMapNodes(originals, site, battles, branchSeed) : originals;
-  const restBattle = classified ? sharedRestBattle(site, battles) : undefined;
-  const serviceSeed = branchSeed && { ...branchSeed, authoredVillage: true };
-  const service = mapShops && serviceSeed ? regionalService(site, battles, serviceSeed) : undefined;
   const route = interaction ?? (trail && {
     battle: trail.battle, approach: trail.approach, visited: trail.rooms[trail.battle] ?? [], travelledRooms: trail.rooms,
   });
-  const showSharedRest = restBattle !== undefined && restRoom !== 0 &&
-    !(service?.room === REGIONAL_INN_ROOM && service.battle === restBattle) &&
-    (terrain !== 'village' || route?.battle === restBattle);
-  const extraShop = mapShops && serviceSeed ? bonusShop(site, battles, serviceSeed, bonusShopRegion) : undefined;
-  // Rooms taken per encounter, counting a just-won guard, so the middle lane's guard leaves once a side lane is chosen.
-  const laneVisits = (battle: number): readonly number[] => !route ? [] : battle !== route.battle ? route.travelledRooms?.[battle] ?? []
-    : clearedBranchRoom !== undefined ? [...route.visited, clearedBranchRoom] : route.visited;
-  // Every lane gets its guard Skirmish from v85, so each map row has a stop on every lane.
-  const generated = withLaneGuards([...branches.map(node => mainCache && node.fork !== undefined && node.destination?.reward && node.kind === 'curio'
-    ? { ...node, label:'Side cache' } : node), ...roadsideCurios(site, battles, branchSeed?.version), ...(mainCache ? [mainCache] : []), ...(service ? [service] : []),
-    ...(showSharedRest ? [{
-      id: 'trail-campfire', label: 'Rest Site', battle: restBattle, kind: 'curio' as const, room: CAMPFIRE_ROOM, x: 50, y: 29,
-    }] : [])].map(node => node.kind === 'curio' && extraShop?.battle === node.battle && extraShop.room === node.room
-      ? { ...node, label: 'Shop' } : node.kind === 'curio' && (node.fork !== undefined || node.id.startsWith('roadside-'))
-      ? { ...node, label: 'Curio' } : node), site, battles, branchSeed, laneVisits);
-  const graph = forwardVillage ? villageRouteLayout(generated) : undefined;
+  // Stops and roads come from the shared builder, so tests walk exactly the map drawn here.
+  const layout = buildAreaRouteLayout({ site, battles, branching: Boolean(branching || interaction?.approach !== undefined),
+    branchSeed, mapShops, bonusShopRegion, restRoom, route, clearedBranchRoom });
+  const { forwardVillage, crossing, gildedVault, mainCache, generated, positions, graph, outdoorLayout } = layout;
   const committedBuilding = interaction?.visited.find(room => room >= 0 && room < 3);
   const requiredBranch = generated.find(node => node.kind === 'curio' && node.fork !== undefined &&
     (committedBuilding === 0 ? node.x < 50 : committedBuilding === 2 && node.x > 50));
   const lockedPatrol = forwardVillage && interaction?.battle === 0 && (committedBuilding === undefined ||
     (requiredBranch !== undefined && !interaction.visited.includes(requiredBranch.room!)));
-  const crossing = terrain === 'bridge';
-  const gildedVault = site.secretBoss === 'greed';
   const oneWay = oneWayOutdoorRoutes(site, branchSeed?.version);
-  const positions = crossing ? bridgeMapNodes(generated)
-    : terrain === 'village' ? generated.map(node => node.kind === 'skirmish' ? { ...node, y: 27 }
-      : node.kind === 'battle' && node.battle === 1 ? { ...node, x: 62, y: 16 } : node)
-    : gildedVault ? generated.map(node => node.kind === 'battle' ? {...node, x:50, y:node.battle === 0 ? 77 : 44 } : node) : generated;
   const approachCity = (terrain === 'city' || terrain === 'citadel') && positions.some(node => node.approach !== undefined);
-  const outdoorLayout = usesForwardOutdoorLayout(site)
-    ? outdoorRouteLayout(positions, crossing, site.map === 'Old Aqueduct' || site.name === 'Old Aqueduct' ? { cacheX: 41 } : {}) : undefined;
   const upperCurios = positions.filter(node => node.kind === 'curio' && node.battle === 1);
   const upperLanes = upperCurios.length === 1 ? [72] : upperCurios.length === 2 ? [24, 76]
     : upperCurios.length === 3 ? [17, 34, 78] : [13, 31, 69, 87];
@@ -444,6 +414,10 @@ export function LocalAreaMap({ site, battles, heading = locationDisplayName(site
   // The boss's Rest Site has no room of its own: facing a single-wave boss opens it first, so it shares the boss door.
   const isBossRestEntry = (node: AreaMapNode) => node.id.startsWith('boss-rest-') && door?.kind === 'next' && !lockedPatrol &&
     nextEncounter?.battle === node.battle && bossRestOpensFirst(battles[node.battle]);
+  // --- ROUTE POSITION ---
+  // On laid-out route maps, what the player can enter follows from one rule: roads forward from where they stand.
+  const routeProgress = interaction && { battle: interaction.battle, visited: interaction.visited, clearedGuard };
+  const routeReach = routeProgress && layout.roads.length ? routeReachOnMap(layout, nodes, routeProgress, currentNode) : undefined;
   const status = (node: AreaMapNode) => {
     if (isBossRestEntry(node)) return 'Available';
     if (node.id.startsWith('boss-rest-')) return (clearedThrough ?? interaction?.battle ?? -1) >= node.battle ? 'Passed' : 'Before Boss';
@@ -454,6 +428,8 @@ export function LocalAreaMap({ site, battles, heading = locationDisplayName(site
     if (node === nextFightAction) return 'Available';
     if (node.battle > interaction.battle) return 'Ahead';
     if (node.kind === 'battle' || (node.kind === 'skirmish' && clearedBranchRoom !== undefined && node.room === clearedBranchRoom)) return 'Defeated';
+    // A stop no road leads forward to (a branch the player walked past) is closed.
+    if (routeReach?.closed.has(node)) return 'Closed';
     if (node.room === REGIONAL_INN_ROOM && interaction.visited.includes(CAMPFIRE_ROOM)) return 'Closed';
     if (oneWay && node.room !== undefined && node.room !== CAMPFIRE_ROOM && !isSharedServiceRoom(node.room) && outdoorSideRouteClosed(node.room, routeVisits.filter(room => !isSharedServiceRoom(room)))) return 'Closed';
     if ((outdoorLayout || graph) && node.id === VAULT_CACHE_ID && mainCacheBehindService(VAULT_CACHE_ROOM, interaction.visited)) return 'Closed';
@@ -495,16 +471,13 @@ export function LocalAreaMap({ site, battles, heading = locationDisplayName(site
     : outdoorLayout ? routeSoFar(outdoorLayout.edges, {x:50,y:93}, trailStops) : undefined;
   // --- REACHABLE STOPS ---
   // Only the first unvisited stop on each road from the player is next; later stops stay faded until then.
-  const passed = (node: AreaMapNode) => ['Visited', 'Defeated', 'Passed'].includes(status(node));
-  const frontier = interaction && currentNode && outdoorLayout ? nextStops(outdoorLayout.edges,
-    [{ x: 50, y: 93 }, currentNode, ...nodes.filter(passed)],
-    [...nodes.filter(node => node !== currentNode && !passed(node)), permanentExit],
-    nodes.filter(node => node !== currentNode && status(node) === 'Available')) : undefined;
+  const frontier = routeReach?.next;
   // With every road walked, the doors are what remains.
   const onFrontier = (point: { x: number; y: number }) => !frontier || frontier.has(pointKey(point)) || frontier.size === 0;
   const isReachable = (node: AreaMapNode) => Boolean(interaction) && onFrontier(node) && (status(node) === 'Available' ||
     (door?.kind === 'next' && node === nextEncounter && !lockedPatrol));
-  const doorReachable = Boolean(interaction && door && !lockedPatrol) && (door?.kind !== 'exit' || onFrontier(permanentExit));
+  // Village Green keeps its door open: leaving skips the optional stops past the Patrol.
+  const doorReachable = Boolean(interaction && door && !lockedPatrol) && (door?.kind !== 'exit' || !outdoorLayout || onFrontier(permanentExit));
   // The destination and its guard share one visit. Winning opens the destination.
   const isCurioStop = (node: AreaMapNode) => node.kind === 'curio' && node.label === 'Curio';
   const isCurioRoute = (node: AreaMapNode) => isCurioStop(node) || (node.kind === 'skirmish' &&
