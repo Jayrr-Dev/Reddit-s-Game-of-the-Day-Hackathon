@@ -34,7 +34,7 @@ void test('free replays price the extra Bleed, but paid replays still price flex
 });
 
 void test('a conditional bonus is still a benefit and not a drawback', () => {
-  const score = scoreDecksetCard('quickJab');
+  const score = scoreDecksetCard('backhand');
   assert.ok(score.benefitParts.some(part => part.label === 'rampage' && part.points > 0));
   assert.ok(!score.costParts.some(part => part.label === 'rampage'));
 });

@@ -275,8 +275,8 @@ export const CARDS = {
   massDisrupt: card('Mass Disrupt', 'curse', 2, 'rare', [{ kind: 'disrupt', amount: 5, target: 'all' }]),
   arrowShot: card('Arrow Shot', 'range', 1, 'basic', [hit(3, 2)]),
   boltShot: card('Bolt Shot', 'range', 2, 'basic', [hit(12)], { ...LONG_RANGES, projectile: 'bolt' }),
-  backhand: card('Bash', 'melee', 1, 'basic', [hit(6)], BLUNT),
-  // The old plain Bash, kept retired as the plain Melee hit the engine tests aim with.
+  backhand: card('Bash', 'melee', 1, 'basic', [hit(6)], { ...BLUNT, ...RAMPAGES }),
+  // The old plain Bash (no Rampage), kept retired as the plain Melee hit the engine tests aim with.
   strike: card('Strike', 'melee', 1, 'basic', [hit(6)], { ...BLUNT, retired: true }),
   chargingBash: card('Charging Slash', 'melee', 1, 'basic', [hit(4)], { ...SHARP, keywords: ['charge'] }),
   darkCloak: card('Dark Cloak', 'defend', 1, 'basic', [guard(5)]),

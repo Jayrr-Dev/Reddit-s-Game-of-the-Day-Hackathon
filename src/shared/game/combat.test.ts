@@ -2858,14 +2858,8 @@ const distanceRampage = (hand: CardId[]): CombatState => {
   };
 };
 
-/** The Rampage fight with a plain Strike imbued with Rampage (Bash no longer has it). */
-const imbuedRampageFight = (): CombatState => ({
-  ...rampageFight(['strike']),
-  handImbues: [[{ gift: { kind: 'keyword', keyword: 'rampage' } }]],
-});
-
 void test('a Rampage kill that empties the front row Charges for free', () => {
-  const state = imbuedRampageFight();
+  const state = rampageFight(['backhand']);
   const after = playCard(state, 0, state.heroes[0]?.uid ?? -1);
   const archer = after.heroes.find((unit) => unit.heroId === 'archer');
   assert.equal(archer?.row, 'front', 'the back row stepped up');
@@ -2874,7 +2868,7 @@ void test('a Rampage kill that empties the front row Charges for free', () => {
   assert.equal(after.lastMovement, null, 'no movement streak either');
   assert.equal(after.freeMove?.move, 'charge');
   // Even with no energy left, a kill still Charges.
-  const broke = { ...imbuedRampageFight(), energy: 1 };
+  const broke = { ...rampageFight(['backhand']), energy: 1 };
   const brokeAfter = playCard(broke, 0, broke.heroes[0]?.uid ?? -1);
   assert.equal(brokeAfter.freeMove?.move, 'charge');
 });
@@ -2945,8 +2939,8 @@ void test('Rampage can be imbued onto an attack', () => {
   const state = rampageFight(['redMist', 'strike']);
   const imbued = playCard(state, 0, 0, undefined, 1);
   const after = playCard(imbued, 0, imbued.heroes[0]?.uid ?? -1);
-  assert.equal(after.freeMove?.move, 'charge', 'the imbued Strike charged');
-  assert.ok(!describeCard('backhand').includes('Rampage'), 'Bash no longer has Rampage');
+  assert.equal(after.freeMove?.move, 'charge', 'the imbued Backhand charged');
+  assert.ok(describeCard('backhand').includes('Rampage'));
 });
 
 // --- DISTANCE ---
