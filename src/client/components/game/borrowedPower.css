@@ -77,3 +77,8 @@
   100% { transform:scale(.92); filter:brightness(1.15); opacity:.2; box-shadow:0 0 40px 14px transparent; }
 }
 @media (prefers-reduced-motion: reduce) { .borrowed-power-card[data-taking] { animation:none; } }
+
+/* DECK POWER PICKER: the deck (or offered cards) wraps under the power's name. */
+.borrowed-power-targets { display:flex; flex-wrap:wrap; justify-content:center; gap:.5rem; width:min(100%,56rem);
+  max-height:60vh; overflow-y:auto; padding:.25rem; }
+.borrowed-power-targets > * { flex:none; }

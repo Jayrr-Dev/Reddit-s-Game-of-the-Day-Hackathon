@@ -4,7 +4,7 @@ import { createEndless, draftBorrowedOffers, draftPandoraReward, ENDLESS_BATTLE_
 import { createHeroUnit, startPlayerTurn } from './combat.ts';
 import { imbueEffectsOf } from './imbue.ts';
 import { attackDamage, combatantBonuses } from './combatant.ts';
-import { borrowedBenefit, eligiblePowerCopies, rollBorrowedPowers, type BorrowedPower } from './borrowedPowers.ts';
+import { activeCopies, borrowedBenefit, eligiblePowerCopies, rollBorrowedPowers, type BorrowedPower } from './borrowedPowers.ts';
 import { buildEndlessWaves } from './endlessWaves.ts';
 import { canSetTraitNode, CURRENT_TRAIT_BOARD, progressionFromWins } from './character.ts';
 import { createRun, type RunState } from './run.ts';
@@ -326,6 +326,38 @@ void test('borrowed stats, blood prices, HP scaling and Imbue affect live combat
     for (const { copy, imbue } of benefit.picks)
       assert.deepEqual(imbued.phase.combat.copies?.gifts[copy], imbueEffectsOf(imbue).map(({ gift }) => ({ gift })));
   }
+});
+
+void test('deck powers destroy, transform or add only the cards the player picked', () => {
+  const deck = ['backhand', 'backhand', 'darkCloak', 'forkedBolt', 'frostBolt', 'mend', 'boneWard', 'cleave'] as const;
+  const initial = createEndless('test', deck, ENDLESS_BATTLE_VERSION, undefined, 'Warrior');
+  assert.equal(initial.phase.kind, 'combat');
+  const live = (run: RunState) => run.phase.kind === 'combat' ? activeCopies(run.phase.combat) : [];
+  const destroy: BorrowedPower = { rarity: 'rare', benefit: { kind: 'destroy', count: 2 }, seed: 5 };
+  // Missing, duplicate or too few picks are refused without changing the run.
+  assert.equal(applyBorrowedPower(initial, destroy), initial);
+  assert.equal(applyBorrowedPower(initial, destroy, [1, 1]), initial);
+  const destroyed = applyBorrowedPower(initial, destroy, [0, 3]);
+  assert.deepEqual(live(destroyed), [1, 2, 4, 5, 6, 7]);
+  assert.equal(destroyed.phase.kind === 'combat' && destroyed.phase.combat.drawPile.length + destroyed.phase.combat.hand.length, 6);
+  // Destroy never leaves fewer than five live cards.
+  assert.equal(applyBorrowedPower(destroyed, { ...destroy, benefit: { kind: 'destroy', count: 2 } }, [1, 2]), destroyed);
+  const transform: BorrowedPower = { rarity: 'rare', benefit: { kind: 'transform', count: 1, rarityUp: true }, seed: 9 };
+  const changed = applyBorrowedPower(initial, transform, [6]);
+  assert.notEqual(changed.deck[6], 'boneWard');
+  assert.deepEqual(changed.deck.filter((_, i) => i !== 6), initial.deck.filter((_, i) => i !== 6));
+  assert.equal(changed.phase.kind === 'combat' && [...changed.phase.combat.hand, ...changed.phase.combat.drawPile].includes(changed.deck[6]!), true);
+  const add: BorrowedPower = { rarity: 'legendary', benefit: { kind: 'addCard', rarity: 'legendary', cards: ['cleave', 'mend', 'jump'] }, seed: 2 };
+  assert.equal(applyBorrowedPower(initial, add, [3]), initial);
+  const added = applyBorrowedPower(initial, add, [2]);
+  assert.deepEqual(added.deck, [...deck, 'jump']);
+  assert.deepEqual(live(added), [0, 1, 2, 3, 4, 5, 6, 7, 8]);
+  // Rolled Add card offers stay in the run's class and match the tier's rarity.
+  const offers = Array.from({ length: 60 }, (_, n) => rollBorrowedPowers('deck-' + n, 30, initial.phase.kind === 'combat' ? initial.phase.combat : (undefined as never), deck, 'Warrior')).flat();
+  const cardOffers = offers.flatMap(power => power.benefit.kind === 'addCard' ? [power.benefit] : []);
+  assert.ok(cardOffers.length > 0);
+  assert.ok(cardOffers.every(offer => offer.cards.length === 3 && offer.cards.every(id => offer.rarity === 'rarePlus'
+    ? ['rare', 'epic', 'legendary'].includes(getCard(id).rarity) : getCard(id).rarity === offer.rarity)));
 });
 
 void test('Endless snapshots the profile level and allocated traits without replacing its drafted deck', () => {

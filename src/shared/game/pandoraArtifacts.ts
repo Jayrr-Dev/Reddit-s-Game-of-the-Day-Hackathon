@@ -41,7 +41,8 @@ export type PandoraArtifact = {
 /** The Daily box grants this artifact, not a second copy of the underlying power. */
 export function dailyPandoraArtifact(power: BorrowedPower | undefined): PandoraArtifact | undefined {
   const benefit = power?.benefit;
-  if (!power || !benefit || benefit.kind === 'curse') return undefined;
+  // Pick powers (Destroy, Transform, Add card) never come out of the box.
+  if (!power || !benefit || benefit.kind === 'curse' || benefit.kind === 'destroy' || benefit.kind === 'transform' || benefit.kind === 'addCard') return undefined;
   const [name, icon] = benefit.kind === 'stat' ? DAILY_RELICS[benefit.stat]
     : benefit.kind === 'hp' ? benefit.percent ? ['Heartstone', 'heartstone'] as const : ['Bloodseed', 'bloodseed'] as const
     : benefit.kind === 'randomImbue' ? ['Wild Seal', 'strike-seal'] as const

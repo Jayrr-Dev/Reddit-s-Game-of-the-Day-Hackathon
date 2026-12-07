@@ -1,5 +1,6 @@
 import { endlessDraftOffers, endlessDraftSize, isDraftSize, pendingDraftPandora, pendingDraftPower, refreshEndlessDraft, rerollDraftPower, type EndlessDraft } from './endlessDraft.ts';
-import { createEndless, draftBorrowedOffers, isEndlessBattleVersion, endlessClearedWaves, reduceEndless, withDraftBorrowedPowers, type EndlessProfile } from './endless.ts';
+import { validPowerTargets, powerTargetCount } from './borrowedDeckEdits.ts';
+import { createEndless, draftBorrowedOffers, draftPowerTargets, isEndlessBattleVersion, endlessClearedWaves, reduceEndless, withDraftBorrowedPowers, type EndlessProfile } from './endless.ts';
 import { LEVEL_CAP, progressionFromWins, xpToNextLevel } from './character.ts';
 import { goldRewardFor } from './gold.ts';
 import { MAX_RUN_ACTIONS, XP_PER_VICTORY } from './rules.ts';
@@ -30,7 +31,7 @@ export type EndlessDraftMove =
   | { type: 'pick'; index: number; at: number; size?: import('./endlessDraft.ts').DraftSize }
   | { type: 'refresh' }
   | { type: 'draftPandora'; choice: 'reveal' | 'defer' | 'continue' }
-  | { type: 'draftPower'; stage: 10 | 20; index: number }
+  | { type: 'draftPower'; stage: 10 | 20; index: number; targets?: number[] }
   /** Spends a shared refresh token on new Borrowed Power offers. */
   | { type: 'rerollPower' };
 
@@ -53,8 +54,14 @@ export function endlessDraftMove(day: string, draft: EndlessDraft, move: Endless
     return move.choice === 'continue' ? draft : { ...draft, pandora: move.choice === 'reveal' ? 'revealing' : 'deferred' };
   }
   if (move.type === 'draftPower') {
-    if (pendingDraftPandora(draft) || pendingDraftPower(draft) !== move.stage || !draftBorrowedOffers(day, draft, move.stage)[move.index]) return draft;
-    return { ...draft, powerPicks: { ...draft.powerPicks, [move.stage]: move.index } };
+    const power = draftBorrowedOffers(day, draft, move.stage)[move.index];
+    if (pendingDraftPandora(draft) || pendingDraftPower(draft) !== move.stage || !power) return draft;
+    // Deck powers carry the player's picks; check them against the cards held at this stage.
+    const targets = move.targets ?? [];
+    const needsPick = powerTargetCount(power) > 0;
+    if (needsPick ? !validPowerTargets(power, draftPowerTargets(day, draft, move.stage), targets) : targets.length) return draft;
+    return { ...draft, powerPicks: { ...draft.powerPicks, [move.stage]: move.index },
+      ...(needsPick && { powerTargets: { ...draft.powerTargets, [move.stage]: targets } }) };
   }
   if (draft.cards.length !== move.at || pendingDraftPandora(draft) || pendingDraftPower(draft)) return draft;
   const offer = endlessDraftOffers(day, draft)[move.index];
@@ -69,7 +76,8 @@ export function isEndlessDraftMove(input: unknown): input is EndlessDraftMove {
     case 'refresh': case 'rerollPower': return true;
     case 'pick': return 'index' in input && counter(input.index, 4) && 'at' in input && counter(input.at, 20) &&
       (!('size' in input) || (input.at === 0 && isDraftSize(input.size)));
-    case 'draftPower': return 'stage' in input && (input.stage === 10 || input.stage === 20) && 'index' in input && counter(input.index, 2);
+    case 'draftPower': return 'stage' in input && (input.stage === 10 || input.stage === 20) && 'index' in input && counter(input.index, 2) &&
+      (!('targets' in input) || (Array.isArray(input.targets) && input.targets.length <= 3 && input.targets.every(target => counter(target, 20))));
     case 'draftPandora': return 'choice' in input && (input.choice === 'reveal' || input.choice === 'defer' || input.choice === 'continue');
     default: return false;
   }

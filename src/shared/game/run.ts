@@ -69,6 +69,7 @@ import { HELD_CONSUMABLES_CONQUEST_VERSION, KEEPSAKE_ALL_CONQUEST_VERSION, DOUBL
 import type { HeroId } from './heroes.ts';
 import { combatOutcome, createHeroUnit, drawCards, endTurn, finishPlayerTurn, openPlayerRound, playCard, skipWait, startCombat, SELF_TARGET_UID } from './combat.ts';
 import { imbueBorrowedCopies, rollBorrowedPowers, rollDailyPandora, type BorrowedPower } from './borrowedPowers.ts';
+import { applyDeckEdit } from './borrowedDeckEdits.ts';
 import { addFixedGuard, combatantBonuses } from './combatant.ts';
 import { formUp } from './battlefield.ts';
 import { activateGolemIntercept, disarmTrap, fieldWithObjects } from './fieldObjects.ts';
@@ -403,7 +404,8 @@ export type RunAction =
   | { type: 'nextBattleWave' }
   | { type: 'battleRespite'; choice: 'rest' | 'explore' | 'fight' | 'borrow' | 'pandora' }
   | { type: 'acceptDailyPandora' }
-  | { type: 'takeBorrowedPower'; index: number }
+  /** `targets`: deck copies to Destroy/Transform, or the offered card index for Add card. */
+  | { type: 'takeBorrowedPower'; index: number; targets?: number[] }
   | { type: 'closeBorrowedPowers' }
   | { type: 'finishSealing' }
   | { type: 'mindStoneChoice'; choice: MindStoneChoice }
@@ -1298,11 +1300,15 @@ function continueOnslaught(state: RunState, area: AreaProgress, phase: Extract<R
 }
 
 /** Borrowed powers affect only the Endless combat and survive card movement and trait edits. */
-export function applyBorrowedPower(state: RunState, power: BorrowedPower): RunState {
+export function applyBorrowedPower(state: RunState, power: BorrowedPower, targets: readonly number[] = []): RunState {
   if (state.phase.kind !== 'combat' || state.area?.battles[state.area.battle]?.finish !== 'endless-boss') return state;
   const { benefit, price } = power;
-  const initial = state.phase.combat;
-  const combat = benefit.kind === 'imbue' || benefit.kind === 'randomImbue' ? imbueBorrowedCopies(initial, state.deck, power) : initial;
+  // Deck powers (Destroy, Transform, Add card) need the player's picks; a bad pick changes nothing.
+  const edited = applyDeckEdit({ deck: state.deck, combat: state.phase.combat }, power, targets, state.rewardStarter);
+  if (!edited) return state;
+  const deck = edited.deck;
+  const initial = edited.combat;
+  const combat = benefit.kind === 'imbue' || benefit.kind === 'randomImbue' ? imbueBorrowedCopies(initial, deck, power) : initial;
   const stats = { ...combat.player.borrowedStats };
   if (benefit.kind === 'stat') stats[benefit.stat] = (stats[benefit.stat] ?? 0) + benefit.amount;
   if (price?.kind === 'stat') stats[price.stat] = (stats[price.stat] ?? 0) - price.amount;
@@ -1313,7 +1319,7 @@ export function applyBorrowedPower(state: RunState, power: BorrowedPower): RunSt
   const hp = Math.max(1, Math.min(maxHp, combat.player.hp + hpGain - blood));
   const player = { ...combat.player, hp, maxHp, borrowedStats: stats };
   const { retainEnergy } = combatantBonuses(player);
-  return { ...state, hp, maxHp, borrowedHp: (state.borrowedHp ?? 0) + hpGain,
+  return { ...state, deck, hp, maxHp, borrowedHp: (state.borrowedHp ?? 0) + hpGain,
     ...(combat.copies && { deckImbues: combat.copies.gifts }),
     phase: { ...state.phase, combat: { ...combat, player, reserve: Math.min(combat.reserve, retainEnergy),
       borrowedPowers: [...(combat.borrowedPowers ?? []), power] } } };
@@ -1342,7 +1348,8 @@ function resolveRespite(state: RunState, area: AreaProgress, phase: Extract<RunP
     if (action.type !== 'takeBorrowedPower') return state;
     const power = powers[action.index];
     if (!power) return state;
-    const next = applyBorrowedPower(state, power);
+    const next = applyBorrowedPower(state, power, action.targets);
+    if (next === state) return state;
     return next.phase.kind === 'combat' ? continueOnslaught(next, area, next.phase) : state;
   }
   if (endless && offers) {
@@ -1363,7 +1370,7 @@ function resolveRespite(state: RunState, area: AreaProgress, phase: Extract<RunP
   if (choice === 'borrow') {
     if (!endless) return state;
     const wave = (area.waveBase ?? 0) + area.wave + 1;
-    const powers = rollBorrowedPowers(state.dailyKey + ':' + state.deck.join(','), wave, combat, state.deck);
+    const powers = rollBorrowedPowers(state.dailyKey + ':' + state.deck.join(','), wave, combat, state.deck, state.rewardStarter);
     return { ...state, area: { ...area, respite: { powers } } };
   }
   if (endless && choice === 'fight') {
@@ -3548,7 +3555,8 @@ export const isRunAction = (value: unknown): value is RunAction => {
     case 'acceptDailyPandora':
       return true;
     case 'takeBorrowedPower':
-      return 'index' in value && isIndex(value.index) && value.index < 3;
+      return 'index' in value && isIndex(value.index) && value.index < 3 &&
+        (!('targets' in value) || (Array.isArray(value.targets) && value.targets.length <= 3 && value.targets.every(isIndex)));
     case 'closeBorrowedPowers':
       return true;
     case 'move':

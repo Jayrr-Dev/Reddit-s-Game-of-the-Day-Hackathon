@@ -1,7 +1,10 @@
 import { ALL_CARD_IDS, getCard, isCardInPlay, type CardId } from './cards.ts';
 import { canImbueOnto, imbueEffectsOf } from './imbue.ts';
+import { matchesStoryRewardClass } from './rewards.ts';
 import { hashSeed, nextInt, pickDistinct, pickOne, pickWeighted, type RngState } from './rng.ts';
-import type { CombatState, ImbueGift } from './types.ts';
+import type { StarterName } from './starters.ts';
+import type { CardRarity, CombatState, ImbueGift } from './types.ts';
+import { isUniqueInDeck } from './unique.ts';
 
 // --- POWER TEMPLATES ---
 export const POWER_RARITIES = ['common', 'uncommon', 'rare', 'legendary'] as const;
@@ -23,22 +26,69 @@ const STATS = {
 } as const;
 export type BorrowedStat = keyof typeof STATS;
 export type BorrowedStats = Partial<Record<BorrowedStat | 'rushPerTurn' | 'movementToll', number>>;
-type Family = BorrowedStat | 'hpFlat' | 'hpPercent' | 'imbue' | 'imbueOne' | 'imbueDeck';
+type Family = BorrowedStat | 'hpFlat' | 'hpPercent' | 'imbue' | 'imbueOne' | 'imbueDeck' | 'destroy' | 'transform' | 'addCard';
 /** One rolled imbue card (its gifts, not the card itself) placed on one deck copy. */
 export type ImbuePick = { copy: number; imbue: CardId };
 type Benefit = { kind: 'curse' } | { kind: 'stat'; stat: BorrowedStat; amount: number }
   | { kind: 'hp'; amount: number; percent: boolean }
   | { kind: 'imbue'; count: 3 | 'all'; gift: ImbueGift; label: string; eligible: number }
-  | { kind: 'randomImbue'; scope: 'one' | 'deck'; picks: readonly ImbuePick[] };
+  | { kind: 'randomImbue'; scope: 'one' | 'deck'; picks: readonly ImbuePick[] }
+  /** The player picks `count` copies to destroy. */
+  | { kind: 'destroy'; count: number }
+  /** The player picks `count` copies; each becomes a random class card of its rarity (or one higher). */
+  | { kind: 'transform'; count: number; rarityUp: boolean }
+  /** The player adds one of these cards to the deck. */
+  | { kind: 'addCard'; rarity: CardRarity | 'rarePlus'; cards: readonly CardId[] };
 type Price = { kind: 'blood'; percent: number } | { kind: 'stat'; stat: 'healingPercent' | 'shieldFlat' | 'retainEnergy'; amount: number };
 export type BorrowedPower = { rarity: PowerRarity; benefit: Benefit; price?: Price; seed: RngState };
 
 const families: readonly Family[] = [
   'hpFlat', 'hpPercent', 'magicPercent', 'meleePercent', 'rangePercent',
   'afflictionDamagePercent', 'accuracyPercent', 'shieldFlat', 'healingPercent', 'startingEnergy',
-  'cardsPerTurn', 'maxEnergy', 'retainEnergy', 'imbue', 'imbueOne', 'imbueDeck',
+  'cardsPerTurn', 'maxEnergy', 'retainEnergy', 'imbue', 'imbueOne', 'imbueDeck', 'destroy', 'transform', 'addCard',
 ];
-const combatResources = new Set<Family>(['startingEnergy', 'cardsPerTurn']);
+/** Families that start at Uncommon: no Common version exists. */
+const combatResources = new Set<Family>(['startingEnergy', 'cardsPerTurn', 'destroy', 'addCard']);
+/** Families the player must make a pick for; the Daily Pandora box has no picker, so it skips them. */
+const PICK_FAMILIES = new Set<Family>(['destroy', 'transform', 'addCard']);
+
+// --- DECK POWERS ---
+/** Destroy picks per tier; Common has none. */
+const DESTROY_COUNTS = [0, 1, 2, 3] as const;
+/** Transform picks per tier; Rare and Legendary also raise the rarity one step. */
+const TRANSFORM_COUNTS = [1, 2, 1, 2] as const;
+/** Card choices per tier: Uncommon shows Rare or better, Rare shows Epic, Legendary shows Legendary. */
+const ADD_CARD_RARITY = [undefined, 'rarePlus', 'epic', 'legendary'] as const;
+const ADD_CARD_CHOICES = 3;
+/** Destroy never takes the deck below this many live copies. */
+export const MIN_DECK_AFTER_DESTROY = 5;
+
+/** Class-fitting cards the deck can legally hold, at the asked rarity. */
+function addCardPool(rarity: CardRarity | 'rarePlus', deck: readonly CardId[], starter?: StarterName): CardId[] {
+  const allowed: readonly CardRarity[] = rarity === 'rarePlus' ? ['rare', 'epic', 'legendary'] : [rarity];
+  return ALL_CARD_IDS.filter(id => {
+    const card = getCard(id);
+    return allowed.includes(card.rarity) && isCardInPlay(id) && !card.trainingOnly && !card.questOnly &&
+      card.type !== 'imbue' && (!starter || matchesStoryRewardClass(id, starter)) && !isUniqueInDeck(deck, id);
+  });
+}
+
+/** Deck powers are only offered when the deck can actually take them. */
+function deckBenefit(seed: RngState, family: 'destroy' | 'transform' | 'addCard', tier: number, combat: CombatState, deck: readonly CardId[], starter?: StarterName): Benefit | undefined {
+  const live = activeCopies(combat).length;
+  if (family === 'destroy') {
+    const count = DESTROY_COUNTS[tier]!;
+    return count && live - count >= MIN_DECK_AFTER_DESTROY ? { kind: 'destroy', count } : undefined;
+  }
+  if (family === 'transform') {
+    const count = TRANSFORM_COUNTS[tier]!;
+    return live >= count ? { kind: 'transform', count, rarityUp: tier >= 2 } : undefined;
+  }
+  const rarity = ADD_CARD_RARITY[tier];
+  const pool = rarity ? addCardPool(rarity, deck, starter) : [];
+  if (!rarity || pool.length < ADD_CARD_CHOICES) return undefined;
+  return { kind: 'addCard', rarity, cards: pickDistinct(hashSeed(seed + ':add-card'), pool, ADD_CARD_CHOICES)[0] };
+}
 
 // --- RANDOM IMBUE POWERS ---
 /** The same imbue cards the Blacksmith forges: playable, non-training imbue cards. */
@@ -50,8 +100,8 @@ const ONE_CARD_RARITIES: readonly (readonly ImbueRarity[])[] = [['common'], ['un
 const DECK_RARITIES: readonly (readonly ImbueRarity[])[] = [['common'], ['common'], ['common', 'uncommon'], ['uncommon', 'rare']];
 const DECK_CARD_COUNTS = [3, 4, 5, 7] as const;
 
-/** Physical copies still in a pile; destroyed copies cannot take gifts. */
-function activeCopies(combat: CombatState): number[] {
+/** Physical copies still in a pile; destroyed copies cannot take gifts or be picked. */
+export function activeCopies(combat: CombatState): number[] {
   const copies = combat.copies;
   if (!copies) return [];
   const active = new Set([...copies.hand, ...copies.draw, ...copies.discard]);
@@ -113,7 +163,8 @@ function imbueBenefit(seed: RngState, tier: number, combat: CombatState, deck: r
 }
 
 /** Rarity controls magnitude; energy and draw begin at Uncommon. */
-function benefitOf(seed: RngState, family: Family, tier: number, combat: CombatState, deck: readonly CardId[]): Benefit | undefined {
+function benefitOf(seed: RngState, family: Family, tier: number, combat: CombatState, deck: readonly CardId[], starter?: StarterName): Benefit | undefined {
+  if (family === 'destroy' || family === 'transform' || family === 'addCard') return deckBenefit(seed, family, tier, combat, deck, starter);
   if (family === 'imbue') return imbueBenefit(seed, tier, combat, deck);
   if (family === 'imbueOne' || family === 'imbueDeck') return randomImbueBenefit(seed, family === 'imbueOne' ? 'one' : 'deck', tier, combat, deck);
   if (family === 'hpFlat') return { kind: 'hp', amount: [8, 15, 24, 38][tier]!, percent: false };
@@ -138,15 +189,16 @@ function priceOf(seed: RngState, tier: number, family: Family, combat: CombatSta
 }
 
 /** Roll three unique benefit families, backed by one deterministic checkpoint seed. */
-export function rollBorrowedPowers(key: string, wave: number, combat: CombatState, deck: readonly CardId[]): BorrowedPower[] {
+export function rollBorrowedPowers(key: string, wave: number, combat: CombatState, deck: readonly CardId[],
+  starter?: StarterName, { withoutPicks = false }: { withoutPicks?: boolean } = {}): BorrowedPower[] {
   let rng = hashSeed(key + ':borrow:' + wave);
   const used = new Set<Family>();
   const late = Math.min(10, Math.floor(wave / 10));
   return Array.from({ length: 3 }, () => {
     const [tier, next] = pickWeighted(rng, [43 - late, 33, 19, 5 + late].map((weight, item) => ({ weight, item })));
     const available = families.flatMap(family => {
-      if (used.has(family) || (tier === 0 && combatResources.has(family))) return [];
-      const benefit = benefitOf(next, family, tier, combat, deck);
+      if (used.has(family) || (tier === 0 && combatResources.has(family)) || (withoutPicks && PICK_FAMILIES.has(family))) return [];
+      const benefit = benefitOf(next, family, tier, combat, deck, starter);
       return benefit ? [{ family, benefit }] : [];
     });
     const [{ family, benefit }, seed] = pickOne(next, available);
@@ -173,9 +225,11 @@ export function rollDailyPandora(key: string, wave: number, combat: CombatState,
     return { rarity: 'rare', benefit: { kind: 'curse' },
       price: pickOne(hashSeed(seed + ':curse'), curses)[0], seed };
   }
-  const { price: _price, ...blessing } = rollBorrowedPowers(key + ':daily-pandora', wave, combat, deck)[0]!;
+  const { price: _price, ...blessing } = rollBorrowedPowers(key + ':daily-pandora', wave, combat, deck, undefined, { withoutPicks: true })[0]!;
   return blessing;
 }
+
+const plural = (count: number) => count + (count === 1 ? ' card' : ' cards');
 
 /** Readable descriptions are shared between offers and the active buff list. */
 export function borrowedBenefit(power: BorrowedPower): string {
@@ -186,6 +240,9 @@ export function borrowedBenefit(power: BorrowedPower): string {
   if (effect.kind === 'randomImbue') return effect.scope === 'one' && effect.picks[0]
     ? getCard(effect.picks[0].imbue).name + ' on a random card'
     : 'Random imbues on ' + effect.picks.length + ' cards';
+  if (effect.kind === 'destroy') return 'Destroy ' + plural(effect.count) + ' you choose';
+  if (effect.kind === 'transform') return 'Transform ' + plural(effect.count) + ' you choose' + (effect.rarityUp ? ', one rarity higher' : '');
+  if (effect.kind === 'addCard') return 'Add 1 of 3 ' + (effect.rarity === 'rarePlus' ? 'Rare+' : effect.rarity[0]!.toUpperCase() + effect.rarity.slice(1)) + ' cards';
   const [label, unit] = STATS[effect.stat];
   return '+' + effect.amount + unit + ' ' + label;
 }

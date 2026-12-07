@@ -3,7 +3,7 @@ import { acquisitionCueOf, type AcquisitionCue } from '../../lib/acquisition';
 import { isLegendaryGain } from '../../lib/acquisitionRarity';
 import { getCard, type CardId } from '../../../shared/game/cards';
 import { useCallback, useEffect, useReducer, useRef, useState, useSyncExternalStore } from 'react';
-import { createEndless, draftBorrowedOffers, draftPandoraReward, ENDLESS_BATTLE_VERSION, endlessClearedWaves, endlessDraftCardChoiceBonus, endlessWaveNumber, isEndlessBattleVersion, reduceEndless, restoreEndlessProfile, withDraftBorrowedPowers, type EndlessBattleVersion, type EndlessProfile } from '../../../shared/game/endless';
+import { createEndless, draftBorrowedOffers, draftPowerTargets, draftPandoraReward, ENDLESS_BATTLE_VERSION, endlessClearedWaves, endlessDraftCardChoiceBonus, endlessWaveNumber, isEndlessBattleVersion, reduceEndless, restoreEndlessProfile, withDraftBorrowedPowers, type EndlessBattleVersion, type EndlessProfile } from '../../../shared/game/endless';
 import { progressionFromWins, type RingProgress } from '../../../shared/game/character';
 import type { InitResponse, StreakSummary } from '../../../shared/types/api';
 import { CommentScoreButton } from './CommentScoreButton';
@@ -241,7 +241,8 @@ export function EndlessView({ data, rings, onBack, onStreak }: { data: InitRespo
       : milestone ? <BorrowedPowerChoices key={milestone + ':' + (draft.powerRerolls?.[milestone] ?? 0)}
       caption="Power on loan from beyond. Every debt comes due."
       powers={draftBorrowedOffers(day, draft, milestone)}
-      onPick={index => send({ type: 'draftPower', stage: milestone, index })}
+      deck={{ cards: draft.cards, live: draftPowerTargets(day, draft, milestone) }}
+      onPick={(index, targets) => send({ type: 'draftPower', stage: milestone, index, ...(targets && { targets }) })}
       reroll={{ left: draftRefreshesLeft(draft), onReroll: () => send({ type: 'rerollPower' }) }} /> :
       <EndlessDraftView day={day} draft={draft} loading={loading} loadError={loadError}
         pandoraArtifact={draft.pandora === 'opened' ? dailyPandoraArtifact(draftPandoraReward(day, draft)) : undefined}

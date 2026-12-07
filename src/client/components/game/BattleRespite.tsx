@@ -13,6 +13,7 @@ import { OfferView } from './OfferView';
 import { PANDORA_BOX_NAME } from '../../../shared/game/ringShop';
 import { MysteryReveal } from './menu/MysteryReveal';
 import { BorrowedPowerChoices } from './BorrowedPowerView';
+import { activeCopies } from '../../../shared/game/borrowedPowers';
 
 /** The player can recover, search, or press on without resetting the battle. */
 export function BattleRespite({ run, endless, onAction, onExit }: {
@@ -25,7 +26,8 @@ export function BattleRespite({ run, endless, onAction, onExit }: {
   const recover = (fraction: number) => Math.min(combat.player.maxHp - combat.player.hp,
     healingAmount(Math.ceil(run.maxHp * fraction), { ...run.character, ...(combat.player.borrowedStats && { borrowedStats: combat.player.borrowedStats }) }));
   if (area.respite?.powers) return <BorrowedPowerChoices powers={area.respite.powers} caption="Choose one power for this run."
-    onPick={index => onAction({ type: 'takeBorrowedPower', index })}
+    deck={{ cards: run.deck, live: activeCopies(combat), imbues: combat.copies?.gifts ?? {} }}
+    onPick={(index, targets) => onAction({ type: 'takeBorrowedPower', index, ...(targets && { targets }) })}
     onBack={() => onAction({ type: 'closeBorrowedPowers' })} />;
   const offers = area.respite?.offers;
   if (offers) return <main className="run-results results-layout">

@@ -2,7 +2,7 @@
 import { useId } from 'react';
 import type { BorrowedPower, BorrowedStat } from '../../../shared/game/borrowedPowers';
 
-type Emblem = BorrowedStat | 'hpFlat' | 'hpPercent' | 'imbue' | 'randomImbue' | 'curse';
+type Emblem = BorrowedStat | 'hpFlat' | 'hpPercent' | 'imbue' | 'randomImbue' | 'destroy' | 'transform' | 'addCard' | 'curse';
 type Frame = 'assault' | 'vitality' | 'arcana' | 'defense' | 'tactics' | 'imbue' | 'curse';
 type Plate = { name: string; frame: Frame; color: string; shadow: string };
 const PLATES: Record<Emblem, Plate> = {
@@ -23,6 +23,9 @@ const PLATES: Record<Emblem, Plate> = {
   cardsPerTurn: { name:'Tactics', frame:'tactics', color:'#b0dad0', shadow:'#294943' },
   imbue: { name:'Imbue', frame:'imbue', color:'#ead098', shadow:'#594428' },
   randomImbue: { name:'Wild Imbue', frame:'imbue', color:'#e7b98a', shadow:'#5a3a26' },
+  destroy: { name:'Purge', frame:'curse', color:'#e8a08a', shadow:'#5a2a22' },
+  transform: { name:'Change', frame:'arcana', color:'#c7b2f2', shadow:'#3a2a58' },
+  addCard: { name:'Tribute', frame:'tactics', color:'#f0d48a', shadow:'#5a4524' },
   curse: { name:'Curse', frame:'curse', color:'#eaa0ab', shadow:'#5f2233' },
 };
 
@@ -52,6 +55,9 @@ function Sigil({ emblem }: { emblem: Emblem }) {
     case 'retainEnergy': return <><path d="M75 88c-15 0-25-11-25-25 0-17 14-25 12-41 12 4 19 15 19 29 5-4 8-9 9-15 19 18 13 52-15 52Z"/><path d="M75 80c-10 0-13-10 0-24 13 14 10 24 0 24Z" fill="#3f3861"/><path d="M41 86h68m-60 7h52" fill="none"/></>;
     case 'cardsPerTurn': return <><rect x="42" y="29" width="34" height="56" rx="4" transform="rotate(-16 59 55)"/><rect x="73" y="28" width="34" height="56" rx="4" transform="rotate(16 90 55)"/><rect x="58" y="23" width="34" height="60" rx="4" fill="#304d49"/><path d="m75 39 10 14-10 14-10-14Z"/></>;
     case 'imbue': case 'randomImbue': return <><rect x="51" y="25" width="47" height="61" rx="4" transform="rotate(-10 75 54)"/><path d="m70 40 3 10 9 4-9 4-3 10-3-10-10-4 10-4Z" fill="#4b3929"/><path d="m86 63 23-35 6 4-23 35-7 5Z" fill="#ae8152"/><circle cx="109" cy="20" r="4"/></>;
+    case 'destroy': return <><rect x="56" y="24" width="38" height="58" rx="4" transform="rotate(-8 75 53)"/><path d="m52 30 46 48m0-48-46 48" stroke="#1d181e" strokeWidth="5" fill="none"/><circle cx="44" cy="84" r="3"/><circle cx="108" cy="24" r="3"/></>;
+    case 'transform': return <><rect x="38" y="30" width="30" height="46" rx="4" transform="rotate(-10 53 53)"/><rect x="82" y="30" width="30" height="46" rx="4" transform="rotate(10 97 53)" fill="none"/><path d="M60 22q15-10 30 0m-4-6 4 6-7 2M90 88q-15 10-30 0m4 6-4-6 7-2" fill="none"/></>;
+    case 'addCard': return <><rect x="54" y="22" width="42" height="64" rx="5"/><path d="M75 38v32M59 54h32" stroke="#3a2d18" strokeWidth="5" fill="none"/><path d="m40 34 5 8m65-8-5 8M40 76l5-8m65 8-5-8" fill="none"/></>;
     case 'curse': return <><path d="m75 19 35 64H40Z" fill="none"/><path d="M65 38c-6 15-8 25 10 35 16-10 17-20 10-35" fill="none"/><circle cx="75" cy="58" r="5"/></>;
   }
 }

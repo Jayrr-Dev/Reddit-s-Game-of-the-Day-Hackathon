@@ -37,6 +37,8 @@ export type EndlessDraft = { number: number; cards: CardId[]; starter?: StarterN
   refreshesUsed?: number; roundRefresh?: number; powerPicks?: Partial<Record<DraftPowerStage, number>>;
   /** Borrowed Power rerolls per stage. Each one spends a token from the same pool as card refreshes. */
   powerRerolls?: Partial<Record<DraftPowerStage, number>>;
+  /** Picks for deck powers: draft card positions to Destroy/Transform, or the Add card offer index. */
+  powerTargets?: Partial<Record<DraftPowerStage, number[]>>;
   /** Chosen with the class. Missing means the full 20-card draft (all saves before the choice existed). */
   size?: DraftSize };
 
@@ -98,6 +100,18 @@ export function pendingDraftPower(draft: EndlessDraft): DraftPowerStage | undefi
 /** Check the limited draft counters and persisted starting choices. */
 function validCounter(value: unknown, max: number): boolean {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= max;
+}
+
+/** Saved per-stage pick lists: up to 3 card positions each. */
+function validPowerTargetLists(value: unknown): boolean {
+  return !!value && typeof value === 'object' && !Array.isArray(value) &&
+    Object.entries(value).every(([stage, list]) => (stage === '10' || stage === '20') && Array.isArray(list) &&
+      list.length <= 3 && list.every(entry => validCounter(entry, CLASS_DRAFT_SIZE)));
+}
+
+/** Draft card positions a deck power can pick at this stage: copies destroyed at an earlier stage are gone. */
+export function draftPowerLiveCopies(draft: EndlessDraft, stage: DraftPowerStage, earlierDestroyed: readonly number[]): number[] {
+  return Array.from({ length: draftPowerAt(draft, stage) }, (_, i) => i).filter(i => !earlierDestroyed.includes(i));
 }
 
 /** Saved per-stage counters: power picks hold an offer index, rerolls a token count. */
@@ -234,6 +248,7 @@ export function isSavedEndlessDraft(value: unknown): value is EndlessDraft {
     (!('classOfferGuarantee' in value) || value.classOfferGuarantee === true) &&
     (!('powerPicks' in value) || validStageCounters(value.powerPicks, 2)) &&
     (!('powerRerolls' in value) || validStageCounters(value.powerRerolls, FULL_DRAFT_REFRESHES)) &&
+    (!('powerTargets' in value) || validPowerTargetLists(value.powerTargets)) &&
     (value.cards.length === 0 || (value.cards.length >= ENDLESS_DRAFT_PACK_SIZE &&
       value.cards.length <= ('starter' in value ? size ?? CLASS_DRAFT_SIZE : LEGACY_DRAFT_SIZE))) &&
     value.cards.every(isCardId) && keepsUniqueLimit(value.cards);

@@ -5,6 +5,8 @@ import { Button } from '../ui/Button';
 import { Glyph } from '../ui/Glyph';
 import { ModalDialog } from '../ui/ModalDialog';
 import { BorrowedPowerArt, powerPlate } from './BorrowedPowerArt';
+import { BorrowedPowerTargets, type PowerDeck } from './BorrowedPowerTargets';
+import { powerTargetCount } from '../../../shared/game/borrowedDeckEdits';
 import './borrowedPower.css';
 import { LegendaryText } from '../ui/LegendaryText';
 
@@ -12,23 +14,32 @@ import { LegendaryText } from '../ui/LegendaryText';
 const TAKE_BURST_MS = 650;
 
 /** Show the full benefit and price before the player commits a choice. */
-export function BorrowedPowerChoices({ powers, caption, onPick, onBack, reroll }: {
-  powers: readonly BorrowedPower[]; caption: string; onPick: (index: number) => void; onBack?: () => void;
+export function BorrowedPowerChoices({ powers, caption, onPick, onBack, reroll, deck }: {
+  powers: readonly BorrowedPower[]; caption: string; onPick: (index: number, targets?: number[]) => void; onBack?: () => void;
   /** Daily Run draft only: rerolls spend the draft's shared refresh tokens. */
   reroll?: { left: number; onReroll: () => void };
+  /** Cards Destroy and Transform can pick from. */
+  deck: PowerDeck;
 }) {
   const [selected, setSelected] = useState<number>();
+  const [picking, setPicking] = useState<BorrowedPower>();
   // REVEAL CUE: the offer lands with the artifact reveal sound, once per screen.
   useEffect(() => { playSound('artifactReveal', 1, .8); }, []);
   const [taking, setTaking] = useState<number>();
   // TAKE POWER: sound and absorb burst first, then hand the pick on once the burst ends.
-  const take = () => {
+  const take = (targets?: number[]) => {
     if (selected === undefined || taking !== undefined) return;
+    const power = powers[selected];
+    // Deck powers open the card picker first; the burst plays once the picks are in.
+    if (power && !targets && powerTargetCount(power) > 0) { setPicking(power); return; }
+    setPicking(undefined);
     setTaking(selected);
     playSound('buffMajor', 1, .9);
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    window.setTimeout(() => onPick(selected), reduced ? 0 : TAKE_BURST_MS);
+    window.setTimeout(() => onPick(selected, targets), reduced ? 0 : TAKE_BURST_MS);
   };
+  if (picking) return <BorrowedPowerTargets power={picking} deck={deck}
+    onConfirm={targets => take(targets)} onBack={() => setPicking(undefined)}/>;
   return <main className="run-results results-layout borrowed-power-view" aria-label="Choose a Borrowed Power">
     <header><h1>Borrowed Power</h1><p className="mt-2 text-sm text-ink-muted">{caption}</p></header>
     <div className="borrowed-power-cards" aria-label="Available powers">
@@ -51,7 +62,7 @@ export function BorrowedPowerChoices({ powers, caption, onPick, onBack, reroll }
     </div>
     <div className={'results-actions' + (onBack || reroll ? '' : ' draft-primary')}>
       <Button variant="menuPrimary" disabled={selected === undefined || taking !== undefined}
-        onClick={take}>Take power</Button>
+        onClick={() => take()}>Take power</Button>
       {reroll && <Button variant="menu" disabled={reroll.left === 0 || taking !== undefined}
         onClick={() => { playSound('shuffle'); reroll.onReroll(); }}>Reroll ({reroll.left})</Button>}
       {onBack && <Button variant="menu" onClick={onBack}>Back</Button>}

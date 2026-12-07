@@ -14,7 +14,7 @@ import { isRingIndex, withCurrentTraitBoard, type RingProgress } from './charact
 import { shopRingIds, type ShopRingId } from './ringShop.ts';
 import type { StarterName } from './starters.ts';
 import { rollBorrowedPowers, rollDailyPandora } from './borrowedPowers.ts';
-import { DRAFT_PANDORA_STAGE, DRAFT_POWER_STAGES, draftPandoraAt, draftPowerAt, type DraftPowerStage, type EndlessDraft } from './endlessDraft.ts';
+import { DRAFT_PANDORA_STAGE, DRAFT_POWER_STAGES, draftPandoraAt, draftPowerAt, draftPowerLiveCopies, type DraftPowerStage, type EndlessDraft } from './endlessDraft.ts';
 import { combatantBonuses } from './combatant.ts';
 import { drawCards } from './combat.ts';
 import { cardOfferBonus } from './rewards.ts';
@@ -103,7 +103,16 @@ export function draftBorrowedOffers(day: string, draft: EndlessDraft, stage: Dra
   // A reroll adds a suffix; drafts that never rerolled keep their original seed.
   const rerolls = draft.powerRerolls?.[stage] ?? 0;
   const key = day + ':starting:' + draft.number + ':' + cards.join(',') + (rerolls ? ':reroll:' + rerolls : '');
-  return preview.phase.kind === 'combat' ? rollBorrowedPowers(key, stage, preview.phase.combat, cards) : [];
+  return preview.phase.kind === 'combat' ? rollBorrowedPowers(key, stage, preview.phase.combat, cards, draft.starter) : [];
+}
+
+/** Draft positions the player may pick for a deck power at this stage. */
+export function draftPowerTargets(day: string, draft: EndlessDraft, stage: DraftPowerStage): number[] {
+  const earlier = DRAFT_POWER_STAGES.filter(other => other < stage).flatMap(other => {
+    const power = draftBorrowedOffers(day, draft, other)[draft.powerPicks?.[other] ?? -1];
+    return power?.benefit.kind === 'destroy' ? draft.powerTargets?.[other] ?? [] : [];
+  });
+  return draftPowerLiveCopies(draft, stage, earlier);
 }
 
 /** Derive the saved reveal from the cards held at the Pandora checkpoint, even after finishing the draft. */
@@ -129,7 +138,7 @@ export function withDraftBorrowedPowers(run: RunState, day: string, draft?: Endl
     const index = draft.powerPicks?.[stage];
     if (index === undefined) continue;
     const power = draftBorrowedOffers(day, draft, stage)[index];
-    if (power) next = applyBorrowedPower(next, power);
+    if (power) next = applyBorrowedPower(next, power, draft.powerTargets?.[stage]);
   }
   if (next.phase.kind !== 'combat') return next;
   const combat = next.phase.combat;
