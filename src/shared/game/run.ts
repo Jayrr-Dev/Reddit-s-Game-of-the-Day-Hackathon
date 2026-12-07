@@ -1,7 +1,7 @@
 import { SINGLE_CELL_UNITS_CONQUEST_VERSION } from '../constants/singleCellUnits.ts';
 import { PALADIN_OFFICER_CONQUEST_VERSION } from '../constants/paladinOfficer.ts';
 import { OFFICER_CURVE_CONQUEST_VERSION } from '../constants/officerCurve.ts';
-import { YULAEL_BLEED_CONQUEST_VERSION, YULAEL_BOSS_ID } from './angelknightYulael.ts';
+import { YULAEL_BLEED_CONQUEST_VERSION, YULAEL_CONCENTRATE_CONQUEST_VERSION, YULAEL_BOSS_ID } from './angelknightYulael.ts';
 import { BOSS_CARD_REROLLS_CONQUEST_VERSION, REGION_ARRIVAL_HEAL_CONQUEST_VERSION } from './conquestAreas.ts';
 import { SKIRMISH_SPOILS_CONQUEST_VERSION } from '../constants/skirmishSpoils.ts';
 import { RANGER_REWORK_CONQUEST_VERSION, RANGER_SINGLE_ACTION_CONQUEST_VERSION } from '../constants/rangerRework.ts';
@@ -697,6 +697,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     legacySiegePull: !state.currentEndlessNoSiegePull && (state.conquestVersion ?? 0) < NO_SIEGE_PULL_CONQUEST_VERSION,
     approvedSignatureCombos: (state.conquestVersion ?? 0) >= APPROVED_ROSTER_CONQUEST_VERSION,
     rangerRework: (state.conquestVersion ?? 0) >= RANGER_REWORK_CONQUEST_VERSION,
+    yulaelConcentrateKit: (state.conquestVersion ?? 0) >= YULAEL_CONCENTRATE_CONQUEST_VERSION,
     yulaelBleedKit: (state.conquestVersion ?? 0) >= YULAEL_BLEED_CONQUEST_VERSION,
     paladinKit: (state.conquestVersion ?? 0) >= PALADIN_OFFICER_CONQUEST_VERSION,
     legacyRangerSwift: (state.conquestVersion ?? 0) < RANGER_SINGLE_ACTION_CONQUEST_VERSION,
@@ -806,6 +807,7 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
     legacySiegePull: !state.currentEndlessNoSiegePull && (state.conquestVersion ?? 0) < NO_SIEGE_PULL_CONQUEST_VERSION,
     approvedSignatureCombos: (state.conquestVersion ?? 0) >= APPROVED_ROSTER_CONQUEST_VERSION,
     rangerRework: (state.conquestVersion ?? 0) >= RANGER_REWORK_CONQUEST_VERSION,
+    yulaelConcentrateKit: (state.conquestVersion ?? 0) >= YULAEL_CONCENTRATE_CONQUEST_VERSION,
     yulaelBleedKit: (state.conquestVersion ?? 0) >= YULAEL_BLEED_CONQUEST_VERSION,
     paladinKit: (state.conquestVersion ?? 0) >= PALADIN_OFFICER_CONQUEST_VERSION,
     legacyRangerSwift: (state.conquestVersion ?? 0) < RANGER_SINGLE_ACTION_CONQUEST_VERSION,
@@ -1300,7 +1302,8 @@ function spawnReinforcements(state: RunState, area: AreaProgress, phase: Extract
     false, (state.conquestVersion ?? 0) < INQUISITOR_KIT_CONQUEST_VERSION,
     (state.conquestVersion ?? 0) < HYBRID_FORMATION_CONQUEST_VERSION,
     (state.conquestVersion ?? 0) < GILDED_BANDS_CONQUEST_VERSION, regionMoves.tunedRegion, regionMoves.legacyOfficerScale), ...regionMoves,
-      ...(id === YULAEL_BOSS_ID && (state.conquestVersion ?? 0) >= YULAEL_BLEED_CONQUEST_VERSION && { yulaelBleedKit: true as const }) }, combat.rng)), 'furthest', fieldWithObjects({ ...combat, heroes: [] }));
+      ...(id === YULAEL_BOSS_ID && (state.conquestVersion ?? 0) >= YULAEL_BLEED_CONQUEST_VERSION && { yulaelBleedKit: true as const }),
+      ...(id === YULAEL_BOSS_ID && (state.conquestVersion ?? 0) >= YULAEL_CONCENTRATE_CONQUEST_VERSION && { yulaelConcentrateKit: true as const }) }, combat.rng)), 'furthest', fieldWithObjects({ ...combat, heroes: [] }));
   const heroes = withUnitNicknames(spawned, state.conquestVersion ?? 0, regionIndexOf(state.stop), nicknameKey(state, { ...area, wave: index }));
   const { waveRefillPending, ...progress } = area;
   const player = area.site.secretBoss === 'sloth' && area.battle === 0 ? shrineFrost(combat.player) : combat.player;

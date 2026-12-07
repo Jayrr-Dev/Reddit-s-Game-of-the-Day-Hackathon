@@ -2,7 +2,7 @@ import { newRosterTraitNote } from './newRosterComboEffects.ts';
 import { approvedRosterWindup, isApprovedRosterReload } from './approvedRoster.ts';
 import { documentedSignatureMoves } from './existingSignatureCombos.ts';
 import { IRON_MIGHT_NAME, IRON_MIGHT_PER_ARMOR } from './winterfallStag.ts';
-import { YULAEL_ASCENT, YULAEL_BACKSTEP, YULAEL_BOSS_ID, YULAEL_CHARGE, YULAEL_DIVE, YULAEL_PARRY_DODGE, YULAEL_PARRY_TURNS, YULAEL_RAY, YULAEL_STARSTEP_DODGE, YULAEL_WARD, YULAEL_VERDICT } from './angelknightYulael.ts';
+import { YULAEL_ASCENT, YULAEL_BACKSTEP, YULAEL_BOSS_ID, YULAEL_CHARGE, YULAEL_DIVE, YULAEL_CONCENTRATE_ACTIONS, YULAEL_CONCENTRATE_PARRY, YULAEL_PARRY_DODGE, YULAEL_PARRY_TURNS, YULAEL_RAY, YULAEL_STARSTEP_DODGE, YULAEL_WARD, YULAEL_VERDICT } from './angelknightYulael.ts';
 import { stagIronAvalancheMove, stagLockMove, STAG_CLAMP, stagClampMove, STAG_IRON_AVALANCHE, STAG_LOCK, STAG_SLAM, STAG_SWEEP, STAG_WINDUP, WINTERFALL_BOSS_ID } from './winterfallStag.ts';
 import { HELLS_DOMAIN, HELLS_DOMAIN_START_BURN, RUTHLESS_SUN, ruthlessSunBurn } from './kemor.ts';
 import { tunedMoves, tunedRegionFor } from './regionalEncounterBalance.ts';
@@ -2145,6 +2145,8 @@ const describeHeroEffect = (
       return { kind: 'disrupt', text: String(effect.amount), label: `Unravel ${effect.amount}: lowers one random buff or affliction by ${effect.amount}.` };
     case 'revive':
       return { kind: 'revive', text: '', label: 'Revives every fallen ally' };
+    case 'concentratePower':
+      return { kind: 'buff', text: String(YULAEL_CONCENTRATE_PARRY), showValue: true, label: `Gain Parry ${YULAEL_CONCENTRATE_PARRY}. Next turn: +${YULAEL_CONCENTRATE_ACTIONS} actions. Once per fight.` };
     case 'angelParry':
       return { kind: 'buff', text: String(YULAEL_PARRY_TURNS), showValue: true, label: `For ${YULAEL_PARRY_TURNS} turns: +${Math.round(100 * YULAEL_PARRY_DODGE)}% chance to dodge. If she dodges your attack, you take its damage instead. Once per fight.` };
     case 'soar':
@@ -2400,7 +2402,7 @@ const SECOND_PHASE_PREFIX = 'Phase 2 · ';
  */
 export const describeHeroMoveList = (heroId: HeroId, might?: number, region?: number): MoveIntent[] => {
   const hero = getHero(heroId);
-  const ready = { ...createHeroUnit(heroId, 0, might ?? 1, false, false, false, false, tunedRegionFor(region)), trainingSniper: true as const, mountedTactics: true as const, boltReloads: true as const, paladinKit: true as const, ...(heroId === YULAEL_BOSS_ID && { yulaelBleedKit: true as const }),
+  const ready = { ...createHeroUnit(heroId, 0, might ?? 1, false, false, false, false, tunedRegionFor(region)), trainingSniper: true as const, mountedTactics: true as const, boltReloads: true as const, paladinKit: true as const, ...(heroId === YULAEL_BOSS_ID && { yulaelBleedKit: true as const, yulaelConcentrateKit: true as const }),
     ...(region !== undefined && { regionalMoveRegion: region }) };
   const home = hero.archetype === 'sniper' ? assignRangedHome(ready, 0) : ready;
   const unit: HeroUnit = { ...home, row: home.rangedHomeRow ?? hero.row, col: 0 };

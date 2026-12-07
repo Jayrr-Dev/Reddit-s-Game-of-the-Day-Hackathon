@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ARMOR_THREE_QUARTERS_CONQUEST_VERSION, buildAreaBattles, conquestStops } from './conquestAreas.ts';
 import { actionsOf, dodgeChanceAgainst, playCard, passivesOf, scrambleHero, plannedHeroMove, plannedHeroMoves, startCombat, endTurnSteps } from './combat.ts';
-import { YULAEL_ASCENT, YULAEL_BACKSTEP, YULAEL_BOSS_ID, YULAEL_CHARGE, YULAEL_CONQUEST_VERSION, YULAEL_CUT, YULAEL_DIVE, YULAEL_FEINT, YULAEL_FORM, YULAEL_PARRY, YULAEL_RAY, YULAEL_SWEEP, YULAEL_WARD, YULAEL_VERDICT } from './angelknightYulael.ts';
+import { YULAEL_ASCENT, YULAEL_BACKSTEP, YULAEL_BOSS_ID, YULAEL_CHARGE, YULAEL_CONQUEST_VERSION, YULAEL_CONCENTRATE, YULAEL_CUT, YULAEL_DIVE, YULAEL_FEINT, YULAEL_FORM, YULAEL_PARRY, YULAEL_RAY, YULAEL_SWEEP, YULAEL_WARD, YULAEL_VERDICT } from './angelknightYulael.ts';
 import { describeHeroIntent } from './describe.ts';
 import { trainingUnitRegion } from './trainingUnitCatalog.ts';
 import { nextFloat } from './rng.ts';
@@ -256,4 +256,42 @@ void test('without the new kit an existing Yulael encounter keeps the original F
   const attack = plannedHeroMove(unit, [unit])?.move.effects.find(effect => effect.kind === 'attack');
   assert.equal(attack?.amount, 4);
   assert.equal(attack?.penetrates, undefined);
+});
+
+void test('Concentrate Power retreats twice, grants standard Parry, then gives four actions exactly once', () => {
+  const fight = startCombat({ deck: ['retreat'], heroIds: [YULAEL_BOSS_ID], hp: 500, maxHp: 500, might: 1, seed: 3,
+    yulaelBleedKit: true, yulaelConcentrateKit: true });
+  const state = inLane(fight, 'front');
+  const unit = { ...state.heroes[0]!, yulaelCombo: { recent: 'oath', followUp: 'verdict' } as const };
+  const ready = { ...state, heroes: [unit] };
+  const intent = describeHeroIntent(unit, [unit]);
+  assert.ok(intent.moves.find(move => move.name === YULAEL_CONCENTRATE)?.intents.some(chip => chip.label.includes('Next turn: +2 actions')));
+  const focused = execute(ready, [YULAEL_VERDICT, YULAEL_CONCENTRATE]).next;
+  const boss = focused.heroes[0]!;
+  assert.equal(boss.row, 'horizon');
+  assert.equal(boss.statuses.parry, 3);
+  assert.equal(boss.yulaelParryTurns, undefined);
+  assert.equal(boss.yulaelStepDodgeTurns, undefined);
+  assert.equal(dodgeChanceAgainst(boss, 0), dodgeChanceAgainst(unit, 0));
+  assert.equal(actionsOf(boss), 4);
+  const followup = execute(focused, [YULAEL_CHARGE, YULAEL_FEINT, YULAEL_FORM, YULAEL_ASCENT]).next;
+  const after = followup.heroes[0]!;
+  assert.equal(after.yulaelFocusTurns, undefined);
+  assert.equal(actionsOf(after), 2);
+  assert.equal(after.statuses.parry, 3);
+  const once = { ...after, row: 'front' as const, statuses: { ...after.statuses, aloft: 0 }, yulaelCombo: { recent: 'oath', followUp: 'verdict' } as const };
+  execute({ ...followup, heroes: [once] }, [YULAEL_VERDICT, YULAEL_FORM]);
+});
+
+void test('Concentrate Power still grants Parry if pinned and queues no extra turns after a stun', () => {
+  const fight = startCombat({ deck: ['retreat'], heroIds: [YULAEL_BOSS_ID], hp: 500, maxHp: 500, might: 1, seed: 3, yulaelConcentrateKit: true });
+  const state = inLane(fight, 'front');
+  const boss = { ...state.heroes[0]!, yulaelCombo: { recent: 'oath', followUp: 'verdict' } as const, statuses: { ...state.heroes[0]!.statuses, pin: 2 } };
+  const focused = execute({ ...state, heroes: [boss] }, [YULAEL_VERDICT, YULAEL_CONCENTRATE]).next;
+  assert.equal(focused.heroes[0]!.row, 'front');
+  assert.equal(focused.heroes[0]!.statuses.parry, 3);
+  const stunned = { ...focused.heroes[0]!, stunTurns: 1 };
+  const next = endTurnSteps({ ...focused, heroes: [stunned] }).at(-1)!.state;
+  assert.equal(actionsOf(next.heroes[0]!), 2);
+  assert.ok(!next.heroes[0]!.yulaelCombo?.followUp?.startsWith('focus'));
 });

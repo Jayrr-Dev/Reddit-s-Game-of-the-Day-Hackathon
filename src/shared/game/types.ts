@@ -677,7 +677,7 @@ export type HeroEffect =
   | { kind: 'stagSpendArmor' }
   | { kind: 'absorbPain' }
   | { kind: 'stoneSleep'; currentHpFraction: number; pulses: number }
-  | { kind: 'angelParry' }
+  | { kind: 'angelParry' | 'concentratePower' }
   /** Parry N on the acting hero: blocks its next N physical hits. */
   | { kind: 'parry'; amount: number }
   | { kind: 'brace'; amount: number }
@@ -836,6 +836,7 @@ export type HeroUnit = Combatant & {
   godlyPassive?: import('./godlyBlessing.ts').GodlyBonus;
   yulaelCombo?: import('./angelknightYulael.ts').YulaelComboState;
   yulaelParryUsed?: true;
+  yulaelFocusTurns?: 1 | 2 | undefined;
   yulaelFlank?: import('./angelknightYulael.ts').YulaelSide;
   yulaelBackstepSide?: import('./angelknightYulael.ts').YulaelSide | undefined;
   yulaelScrambledMove?: true | undefined;
@@ -888,6 +889,7 @@ export type HeroUnit = Combatant & {
   /** Conquest v143+: the valen Officer fights as a Paladin. */
   paladinKit?: true;
   yulaelBleedKit?: true;
+  yulaelConcentrateKit?: true;
   /** Preserve Swift only for previously issued Story rules. */
   legacyRangerSwift?: true;
   signatureCombo?: { readyTurn: number; lane: number; spent?: true };
