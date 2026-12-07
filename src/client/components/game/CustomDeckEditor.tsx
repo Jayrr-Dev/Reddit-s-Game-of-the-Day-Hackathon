@@ -36,6 +36,7 @@ import {
 } from './deckCardSearch';
 import { Button } from '../ui/Button';
 import { LockedPreview } from '../ui/LockedPreview';
+import { UNLOCK_HINTS } from '../../content/unlockHints';
 import './customDeckEditor.css';
 
 // --- TYPES ---
@@ -63,9 +64,6 @@ const BLOCKED_ADD_TEXT: Record<AddCardBlocker, string> = {
   unique: `${KEYWORD_INFO.unique.label}: ${KEYWORD_INFO.unique.description.toLowerCase()}`,
   full: `The deck is full (${CUSTOM_DECK_LIMIT} cards)`,
 };
-
-/** How to unlock a locked catalog card (the padlock's tooltip). */
-const CARD_UNLOCK_HINT = 'Add this card to your deck during a run to unlock it.';
 
 // --- CARD TILE ---
 /** One real card in either grid: tap or Enter acts on it, a press-and-move drags it. */
@@ -324,7 +322,7 @@ export const CustomDeckEditor = ({ initial, isCardAllowed, onSave, onClose }: Ed
                   {group.cards.map((id) => isCardDisabled(id) ? (
                     <div className="cde-tile" key={id}><CardView cardId={id} size="offer" isPreview /></div>
                   ) : (
-                    <LockedPreview key={id} isLocked={!isCardAllowed(id)} hint={CARD_UNLOCK_HINT}>
+                    <LockedPreview key={id} isLocked={!isCardAllowed(id)} hint={UNLOCK_HINTS.card}>
                       <DeckCardTile
                         id={id}
                         zone="catalog"

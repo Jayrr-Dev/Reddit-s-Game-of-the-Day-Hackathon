@@ -11,6 +11,7 @@ import { CustomDeckEditor } from './CustomDeckEditor';
 import { MAP_IMAGES, MAP_NAMES, mapIndexOf } from './combat/Backdrop';
 import { BOSS_ARENAS, bossArenaOf, secretBossArenaOf, TRAINING_BOSS_ARENAS, type BossArena } from '../../content/bossArenas';
 import {
+  countUnlockedCards,
   isArenaUnlocked,
   isCardUnlocked,
   isLimited,
@@ -71,6 +72,7 @@ import { decksetIconOf } from '../../content/decksetIcon';
 import { FEATURES } from '../../../shared/game/features';
 import { DecksetPowerSummary } from './combat/DecksetPowerGraph';
 import { LockedPreview } from '../ui/LockedPreview';
+import { UNLOCK_HINTS } from '../../content/unlockHints';
 import { SearchField } from '../ui/SearchField';
 import { filterSectionsByName } from '../../lib/sectionNameSearch';
 import './trainingRosterFilter.css';
@@ -80,7 +82,7 @@ import './trainingPreviewLoading.css';
 type PickerTab = 'units' | 'scenarios' | 'decks' | 'map';
 
 /** One entry in either tab; nameClass colours the name (scenario tier). */
-type PickerEntry = { id: string; name: string; blurb?: string; nameClass?: string; legendaryTarget?: number; icon?: string | undefined };
+type PickerEntry = { id: string; name: string; blurb?: string; nameClass?: string; icon?: string | undefined };
 
 /** One region or general practice section. */
 type PickerSection = { id: string; label: string; scenarios: readonly SandboxScenario[] };
@@ -140,13 +142,6 @@ function unitPreviewBackdrop(heroId: HeroId, preview: UnitCampaignPreview | unde
 }
 
 // --- UNLOCKS ---
-/** How to unlock each kind of locked tile (the padlock's tooltip). */
-const UNLOCK_HINTS = {
-  scenario: 'Kill every unit in this scenario during a run to unlock it.',
-  unit: 'Kill this unit during a run to unlock it.',
-  map: 'Visit this map during a run to unlock it.',
-} as const;
-
 /** The hero ids whose encounter takes place in an arena (any of them opens it). */
 const arenaHeroIds = (arena: BossArena): string[] =>
   Object.entries(BOSS_ARENAS).flatMap(([heroId, entry]) => (entry?.name === arena.name ? [heroId] : []));
@@ -368,7 +363,7 @@ const EntryButton = ({
   entry: PickerEntry;
   preview: ReactNode;
   isActive: boolean;
-  onPick: () => void;
+  onPick: MouseEventHandler<HTMLButtonElement>;
   details?: ReactNode;
   footer?: ReactNode;
 }) => (
@@ -386,12 +381,6 @@ const EntryButton = ({
           {entry.icon && <img src={entry.icon} alt="" className="mr-1 inline-block size-4 align-text-bottom" />}
           {entry.name}
         </span>
-        {!!entry.legendaryTarget && (
-          <span className="training-legendary-count" title={entry.legendaryTarget + (entry.legendaryTarget === 1 ? ' planned Legendary card' : ' planned Legendary cards')}>
-            <span aria-hidden="true">{'★'.repeat(entry.legendaryTarget)}</span>
-            <span className="sr-only"> {entry.legendaryTarget} {entry.legendaryTarget === 1 ? 'planned Legendary card' : 'planned Legendary cards'}</span>
-          </span>
-        )}
       </span>
       {entry.blurb && (
         <span className="text-[11px] leading-tight text-ink/70">
@@ -588,7 +577,7 @@ type DeckChoiceProps = {
   onPickCustom: (id: string) => void;
 };
 
-type ViewedDeck = { name: string; cards: readonly CardId[]; showCardPower?: boolean; groupByRarity?: boolean; preserveOrder?: boolean; opener: HTMLButtonElement };
+type ViewedDeck = { name: string; cards: readonly CardId[]; lockUnseen?: boolean; showCardPower?: boolean; groupByRarity?: boolean; preserveOrder?: boolean; opener: HTMLButtonElement };
 
 /** Reuses the same presets and custom deck tiles in setup and in combat. */
 const TrainingDeckEntries = ({
@@ -626,32 +615,33 @@ const TrainingDeckEntries = ({
         </button>}
       </div>
     ))}
-    {/* Presets keep their existing admin-only training access. */}
-    {!limited && sections.map(({ label, decks }) => (
+    {/* Everyone browses the decksets; only admins train with them or see Playtests. */}
+    {sections.filter(section => !limited || section !== playtests).map(({ label, decks }) => (
       <Fragment key={label}>
         <SectionHeading>{label}</SectionHeading>
         {decks.map(deck => {
           const cards = sandboxDeckCards(deck.id);
           const legendaryTarget = plannedLegendaries(deck.id);
           const splash = decksetSplashOf(deck.id);
+          // A player's tap opens the cards (blurring unseen ones); an admin's picks the deck.
+          const view = (opener: HTMLButtonElement) => onView({ name: deck.name, cards, lockUnseen: limited, showCardPower: true, groupByRarity: legendaryTarget !== 0 || deck.id === 'imbueSet' || deck.id === 'starterSet', preserveOrder: deck.id === 'newCards', opener });
           return <div className="training-custom-tile" key={deck.id}>
             <EntryButton
               entry={{
                 ...deck,
                 blurb: cards.length + ' cards, one copy each. ' + deck.blurb,
-                legendaryTarget,
                 icon: deck.id === 'eventDeckset' || deck.id === 'questRewardsPlaytest' || deck.id === 'starterSet' ? decksetIconOf(deck.id) : undefined,
               }}
               preview={splash ? <DecksetSplash src={splash} /> : <DeckPreview cards={DECK_EXAMPLES[deck.id] ?? cards.slice(0, 3)} />}
               details={<>
                 {FEATURES.decksetKeywordBadges && <DecksetKeywordBadges cards={cards} />}
-                {isAdmin && (legendaryTarget !== 0 || deck.id === 'imbueSet') && <DecksetRarityCounts cards={cards} legendaryTarget={legendaryTarget} />}
+                {(legendaryTarget !== 0 || deck.id === 'imbueSet') && <DecksetRarityCounts cards={cards} legendaryTarget={legendaryTarget} />}
               </>}
-              footer={isAdmin ? <DecksetPowerSummary cards={cards} /> : undefined}
-              isActive={!activeCustomId && deck.id === deckId}
-              onPick={() => onPickDeck(deck.id)}
+              footer={isAdmin ? <DecksetPowerSummary cards={cards} /> : limited ? <DecksetFoundCount access={access} cards={cards} /> : undefined}
+              isActive={!limited && !activeCustomId && deck.id === deckId}
+              onPick={event => limited ? view(event.currentTarget) : onPickDeck(deck.id)}
             />
-            <InfoButton name={deck.name} label="View cards" onInfo={event => onView({ name: deck.name, cards, showCardPower: true, groupByRarity: legendaryTarget !== 0 || deck.id === 'imbueSet' || deck.id === 'starterSet', preserveOrder: deck.id === 'newCards', opener: event.currentTarget })} />
+            <InfoButton name={deck.name} label="View cards" onInfo={event => view(event.currentTarget)} />
           </div>;
         })}
       </Fragment>
@@ -659,6 +649,13 @@ const TrainingDeckEntries = ({
   </>
   );
 };
+
+/** A player's progress through a deckset: distinct cards they have had in a run deck. */
+function DecksetFoundCount({ access, cards }: { access: UnlockAccess; cards: readonly CardId[] }) {
+  const { found, total } = countUnlockedCards(access, cards);
+  // Reuses the admin power footer frame so both tile footers line up.
+  return <span className="deckset-power-summary deckset-power-footer"><strong>Found {found} of {total} cards</strong></span>;
+}
 
 function DecksetRarityCounts({ cards, legendaryTarget }: { cards: readonly CardId[]; legendaryTarget: 0 | keyof typeof DECKSET_RARITY_TARGETS }) {
   const counts = { common: 0, uncommon: 0, rare: 0, epic: 0, legendary: 0 };
@@ -725,6 +722,7 @@ export const TrainingDeckDialog = ({
   const [viewedDeck, setViewedDeck] = useState<Omit<ViewedDeck, 'opener'> | null>(null);
   if (viewedDeck) return (
     <PileDialog pile="deck" cards={viewedDeck.cards} showCardPower={viewedDeck.showCardPower} groupByRarity={viewedDeck.groupByRarity} preserveOrder={viewedDeck.preserveOrder} titleOverride={viewedDeck.name} attacker={DECK_PREVIEW_PLAYER}
+      isCardLocked={viewedDeck.lockUnseen ? id => !isCardUnlocked(choices.access, id) : undefined}
       usesSpent={{}} killsThisTurn={0} focusCloseOnOpen onClose={() => setViewedDeck(null)} />
   );
   return (
@@ -820,6 +818,7 @@ export const ScenarioPicker = ({
       )}
       {viewedDeck && (
         <PileDialog pile="deck" cards={viewedDeck.cards} showCardPower={viewedDeck.showCardPower} groupByRarity={viewedDeck.groupByRarity} preserveOrder={viewedDeck.preserveOrder} titleOverride={viewedDeck.name} attacker={DECK_PREVIEW_PLAYER}
+          isCardLocked={viewedDeck.lockUnseen ? id => !isCardUnlocked(access, id) : undefined}
           usesSpent={{}} killsThisTurn={0} focusCloseOnOpen onClose={() => {
             setViewedDeck(null);
             requestAnimationFrame(() => viewedDeck.opener.focus({ preventScroll: true }));

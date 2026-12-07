@@ -1760,14 +1760,6 @@
 .training-entry-copy > span:first-child { line-height: 1.15; overflow-wrap: anywhere; }
 /* Keep long unit and scenario names wrapping within the card. */
 .training-entry-name { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.training-legendary-count {
-  flex: none;
-  white-space: nowrap;
-  color: var(--color-accent);
-  font-size: 0.7rem;
-  line-height: 1;
-  letter-spacing: 0.08em;
-}
 .training-entry-name > span:first-child { min-width: 0; overflow-wrap: anywhere; }
 .unit-power-badge {
   flex: none;

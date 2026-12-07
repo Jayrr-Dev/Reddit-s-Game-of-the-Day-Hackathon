@@ -21,6 +21,8 @@ import { CardView } from '../CardView';
 import { RARITY_GEM, RARITY_LABEL, rarityNameColor } from '../../../content/visuals';
 import { SCROLL_FADE_STYLE } from '../../../lib/scrollFade';
 import { LegendaryText } from '../../ui/LegendaryText';
+import { LockedPreview } from '../../ui/LockedPreview';
+import { UNLOCK_HINTS } from '../../../content/unlockHints';
 import './pile-dialog.css';
 
 // --- TYPES ---
@@ -37,6 +39,8 @@ export type PileDialogProps = {
   /** Optional curated playable version of a catalog. */
   battleCards?: readonly CardId[] | undefined;
   groupByRarity?: boolean | undefined;
+  /** Blurs cards the viewer hasn't had in a run deck yet (deckset browsing). */
+  isCardLocked?: ((id: CardId) => boolean) | undefined;
   preserveOrder?: boolean | undefined;
   focusCloseOnOpen?: boolean;
   compact?: boolean;
@@ -111,6 +115,7 @@ export const PileDialog = ({
   preserveOrder,
   showCardPower = false,
   groupByRarity = false,
+  isCardLocked,
   focusCloseOnOpen = false,
   compact = false,
   killsThisTurn,
@@ -126,7 +131,9 @@ export const PileDialog = ({
   const shown = battleCards && view === 'build' ? battleCards : cards;
   const entries = preserveOrder ? shown : shownOrder(pile, shown);
   const grouped = groupByRarity && pile === 'deck';
-  const note = noteOverride ?? (preserveOrder ? 'Recent reworks first, then new cards.' : PILE_TEXT[pile].note);
+  const lockedCount = isCardLocked ? new Set(shown.filter(isCardLocked)).size : 0;
+  const lockNote = isCardLocked ? (lockedCount ? lockedCount + (lockedCount === 1 ? ' blurred card is' : ' blurred cards are') + ' not in your collection yet. Add them to your deck during a run.' : 'You have found every card here.') : undefined;
+  const note = noteOverride ?? lockNote ?? (preserveOrder ? 'Recent reworks first, then new cards.' : PILE_TEXT[pile].note);
   const title = titleOverride ?? PILE_TEXT[pile].title;
   const scrollStart = useRef<{ y: number; top: number } | null>(null);
 
@@ -145,6 +152,7 @@ export const PileDialog = ({
         const card = <CardView key={key} cardId={cardId} usesSpent={spentFor(cardId)}
           onClick={() => { opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; setInspected(cardId); }}
           {...{ attacker, killsThisTurn, followUpReady }} size="offer" />;
+        if (isCardLocked?.(cardId)) return <LockedPreview key={key} isLocked hint={UNLOCK_HINTS.card}>{card}</LockedPreview>;
         return showPower ? (
           <div key={key} className="pile-card-with-power">{card}<CardPowerLabel cardId={cardId} /></div>
         ) : card;

@@ -10,6 +10,7 @@ import { STARTER_DECK } from './cards.ts';
 import { createRun, replayRun } from './run.ts';
 import { playBotRun } from './testBot.ts';
 import {
+  countUnlockedCards,
   EMPTY_UNLOCKS,
   isLineupUnlocked,
   isUnlocks,
@@ -61,4 +62,11 @@ void test('a lineup unlocks only when every unit was killed; admins see all', ()
 
 void test('practice deck falls back to the starter deck before any run', () => {
   assert.deepEqual(unlockedPracticeDeck(EMPTY_UNLOCKS), [...STARTER_DECK]);
+});
+
+void test('a deckset counts each distinct card the player has found once', () => {
+  const [first, second] = [...new Set(STARTER_DECK)];
+  const deckset = [first!, first!, second!];
+  assert.deepEqual(countUnlockedCards({ ...EMPTY_UNLOCKS, deckCards: [first!] }, deckset), { found: 1, total: 2 });
+  assert.deepEqual(countUnlockedCards(null, deckset), { found: 2, total: 2 });
 });

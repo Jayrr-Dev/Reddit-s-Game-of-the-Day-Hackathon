@@ -178,6 +178,12 @@ export const isMapUnlocked = (access: UnlockAccess, mapName: string): boolean =>
 export const isArenaUnlocked = (access: UnlockAccess, arenaHeroIds: readonly string[]): boolean =>
   access === null || access.facedUnits.some((heroId) => arenaHeroIds.includes(heroId));
 
+/** How many of a card list's distinct cards the viewer has had in a run deck. */
+export const countUnlockedCards = (access: UnlockAccess, cards: readonly CardId[]): { found: number; total: number } => {
+  const distinct = [...new Set(cards)];
+  return { found: distinct.filter(id => isCardUnlocked(access, id)).length, total: distinct.length };
+};
+
 /** True when the viewer is limited (not an admin): test-only content hides. */
 export const isLimited = (access: UnlockAccess): access is Unlocks => access !== null;
 
