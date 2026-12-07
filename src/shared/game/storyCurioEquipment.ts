@@ -5,6 +5,7 @@ import { nextInt, pickDistinct, pickOne } from './rng.ts';
 import type { StoryCurioChoice } from './storyCurios.ts';
 import type { RunState } from './run.ts';
 import { curioBagCanFitNewStack } from './storyCurioWorldItems.ts';
+import { rewardSeedKey } from './runRewardSeeds.ts';
 
 // The live general equipment pool's eligible Rare rings at v52. A future
 // catalogue change must not reshuffle offers in an already-issued Story run.
@@ -67,12 +68,12 @@ export function canGrantCurioEquipmentSalvage(run: RunState, effect: CurioEquipm
 /** Draw and coin-flip use separate deterministic streams; the caller commits both in one reducer step. */
 export function resolveCurioEquipmentSalvage(run: RunState, effect: CurioEquipmentSalvage, eventId: string, surrendered?: string) {
   const source = ':' + run.attempt + ':' + eventId;
-  if (effect.wager && nextInt(stopSeed(run.dailyKey, 'curio-equipment-stake-v52' + source, run.stop), 100)[0] >= effect.wager.chance) {
+  if (effect.wager && nextInt(stopSeed(rewardSeedKey(run), 'curio-equipment-stake-v52' + source, run.stop), 100)[0] >= effect.wager.chance) {
     return { miss: effect.wager.miss };
   }
   const pool = salvageCandidates(effect, surrendered, run);
   if (!pool.length) return;
-  const [def] = pickOne(stopSeed(run.dailyKey, 'curio-equipment-salvage-v52' + source, run.stop), pool);
+  const [def] = pickOne(stopSeed(rewardSeedKey(run), 'curio-equipment-salvage-v52' + source, run.stop), pool);
   const owned = Object.fromEntries(run.character.inventory.map(({ id }) => [id, 0]));
   const id = nextJewelryId(owned, def.id);
   if (id) return { item: { id, name: def.name, slot: def.slot } };
@@ -90,7 +91,7 @@ export function storyCurioPellaRingOffers(run: RunState, eventId: string) {
   const pool = [...RARE_RINGS_V52, ...(level >= 15 ? PELLA_EPIC_RINGS_V52 : []),
     ...(level >= 30 ? PELLA_LEGENDARY_RINGS_V52 : [])].filter(id => !held.has(id));
   if (pool.length < 3) return [];
-  return pickDistinct(stopSeed(run.dailyKey, 'story-curio-pella-rings-v52:' + run.attempt + ':' + eventId, run.stop), pool, 3)[0];
+  return pickDistinct(stopSeed(rewardSeedKey(run), 'story-curio-pella-rings-v52:' + run.attempt + ':' + eventId, run.stop), pool, 3)[0];
 }
 
 export function selectedCurioPellaRing(run: RunState, eventId: string, index: CurioEquipmentOfferIndex) {
@@ -104,7 +105,7 @@ export function storyCurioLegendaryEquipmentOffers(run: RunState, eventId: strin
   if (!curioBagCanFitNewStack(run)) return [];
   const held = new Set(run.character.inventory.map(item => equipmentItem(item.id)?.id));
   return pickDistinct(
-    stopSeed(run.dailyKey, 'story-curio-legendary-equipment-v52:' + run.attempt + ':' + eventId, run.stop),
+    stopSeed(rewardSeedKey(run), 'story-curio-legendary-equipment-v52:' + run.attempt + ':' + eventId, run.stop),
     LEGENDARY_EQUIPMENT_V52.filter(id => !held.has(id)), 2,
   )[0];
 }
@@ -112,7 +113,7 @@ export function storyCurioLegendaryEquipmentOffers(run: RunState, eventId: strin
 export function randomStoryCurioLegendaryEquipment(run: RunState, eventId: string) {
   if (!curioBagCanFitNewStack(run)) return;
   const held = new Set(run.character.inventory.map(item => equipmentItem(item.id)?.id));
-  const [picked] = pickDistinct(stopSeed(run.dailyKey, 'story-curio-single-legendary-v52:' + run.attempt + ':' + eventId, run.stop),
+  const [picked] = pickDistinct(stopSeed(rewardSeedKey(run), 'story-curio-single-legendary-v52:' + run.attempt + ':' + eventId, run.stop),
     LEGENDARY_EQUIPMENT_V52.filter(id => !held.has(id)), 1)[0];
   const item = picked && equipmentItem(picked);
   if (item) return { id: item.id, name: item.name, slot: item.slot };
@@ -131,7 +132,7 @@ export function fixedCurioEquipment(run: RunState, id: FixedCurioEquipment) {
 export function storyCurioRareRingOffers(run: RunState, eventId: string) {
   if (!curioBagCanFitNewStack(run)) return [];
   return pickDistinct(
-    stopSeed(run.dailyKey, 'story-curio-rare-rings-v52:' + run.attempt + ':' + eventId, run.stop),
+    stopSeed(rewardSeedKey(run), 'story-curio-rare-rings-v52:' + run.attempt + ':' + eventId, run.stop),
     RARE_RINGS_V52,
     2,
   )[0];
@@ -158,5 +159,5 @@ export function rollColossusAmulet(run: RunState, eventId: string) {
     return id ? [{ id, name: def.name, slot: def.slot }] : [];
   });
   if (!pool.length) return;
-  return pickOne(stopSeed(run.dailyKey, 'colossus-amulet:' + run.attempt + ':' + eventId, run.stop), pool)[0];
+  return pickOne(stopSeed(rewardSeedKey(run), 'colossus-amulet:' + run.attempt + ':' + eventId, run.stop), pool)[0];
 }

@@ -6,6 +6,7 @@ import { stopSeed } from './kingdom.ts';
 import { nextInt } from './rng.ts';
 import { shrineVisit } from './shrineBlessing.ts';
 import type { RunState } from './run.ts';
+import { rewardSeedKey } from './runRewardSeeds.ts';
 
 // ===================================================================
 // QUEST OFFER DIALOGUE
@@ -206,7 +207,7 @@ export function capacityQuestVisit(run: RunState) {
     Number(run.envyQuest?.acceptedWith !== undefined && !run.envyQuest.completed) +
     Number(run.redTrail?.acceptedAt !== undefined && !run.redTrail.key);
   const guaranteedDrink = approach === 'drink' && (run.conquestVersion ?? 0) >= GUARANTEED_INN_DRINK_CONQUEST_VERSION;
-  if (!quest || (!guaranteedDrink && nextInt(stopSeed(run.dailyKey, 'capacity-quest:' + run.attempt + ':' + visit, run.stop), 100)[0] >= capacityOfferChance(approach === 'drink' ? 'drink' : place, unfinished))) return;
+  if (!quest || (!guaranteedDrink && nextInt(stopSeed(rewardSeedKey(run), 'capacity-quest:' + run.attempt + ':' + visit, run.stop), 100)[0] >= capacityOfferChance(approach === 'drink' ? 'drink' : place, unfinished))) return;
   return { ...quest, lines: questLines(quest.item, capacityTarget(quest.item, halfDestroyQuests(run))), visit, place, objective: capacityQuestObjective(quest.item, legacy, capacityQuestMetric(run, quest.item.upgrade), runGearQuest(run), halfDestroyQuests(run)), stage: 'offer' as const };
 }
 

@@ -1,5 +1,6 @@
 import { SKIRMISH_SPOILS_CONQUEST_VERSION } from '../constants/skirmishSpoils.ts';
 import { RANGER_REWORK_CONQUEST_VERSION } from '../constants/rangerRework.ts';
+import { rewardSeedKey } from './runRewardSeeds.ts';
 import { NO_SIEGE_PULL_CONQUEST_VERSION } from './siegePullRules.ts';
 import { APPROVED_ROSTER_CONQUEST_VERSION } from './approvedRosterVersion.ts';
 import { ARMOR_THREE_QUARTERS_CONQUEST_VERSION, STAG_ARMOR_BREAK_CONQUEST_VERSION, ARMOR_BREAK_CONQUEST_VERSION, FIRST_WAVE_HOME_CONQUEST_VERSION, STATUS_AMULETS_CONQUEST_VERSION, REST_FINDS_CONQUEST_VERSION, RUN_WIDE_USES_CONQUEST_VERSION, STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION, WAVE_TURN_CONQUEST_VERSION } from './conquestAreas.ts';
@@ -968,8 +969,8 @@ const settleCombat = (
     return visitAreaCamp(resumed, visit);
   }
   const classSpoils = (state.conquestVersion ?? 0) >= CLASS_SPOILS_CONQUEST_VERSION;
-  const bonusImbue = !classSpoils && copies && isChampion && nextInt(stopSeed(state.dailyKey, 'champion-imbue-drop', state.stop), 100)[0] < 35
-    ? pickOne(stopSeed(state.dailyKey, 'champion-imbue-card', state.stop), IMBUE_CARDS)[0] : undefined;
+  const bonusImbue = !classSpoils && copies && isChampion && nextInt(stopSeed(rewardSeedKey(state), 'champion-imbue-drop', state.stop), 100)[0] < 35
+    ? pickOne(stopSeed(rewardSeedKey(state), 'champion-imbue-card', state.stop), IMBUE_CARDS)[0] : undefined;
   const secretVictory = battle?.finish === 'secret-boss' && state.secretProgress;
   const secretIndex = regionIndexOf(state.stop);
   const finalSin = area?.site.secretBoss;
@@ -979,7 +980,7 @@ const settleCombat = (
     ...(isSinId(finalSin) && { defeatedSins: [...new Set([...(secretVictory.defeatedSins ?? []), finalSin])] }),
   } : state.secretProgress;
   const releaseExclusions = legacyUtilityExclusions(state);
-  const rare = secretVictory && pickDistinct(stopSeed(state.dailyKey, 'secret-reward', state.stop),
+  const rare = secretVictory && pickDistinct(stopSeed(rewardSeedKey(state), 'secret-reward', state.stop),
     cardsOfRarity('rare').filter(id => !releaseExclusions.includes(id) && !isUniqueInDeck(rewardedDeck, id) && (!classSpoils ||
       (!isStorySpoilsImbue(id) && (CAMPAIGN_CARD_REGIONS[id] ?? -1) <= secretIndex))), 1)[0][0];
   const aftermath = secretVictory && secretAftermath(secretIndex, (state.conquestVersion ?? 0) >= DAWNFIRE_PRIDE_CONQUEST_VERSION);
@@ -988,7 +989,7 @@ const settleCombat = (
       ...(deckImbues && { deckImbues }), usesSpent: combat.player.legacyCombatSkills ? combat.usesSpent : runUsesSpent(combat.usesSpent, combat.player.legacyStoryPolish, combat.player.runWideUses),
     }, { ...area, battle: area.battle + 1, wave: 0, wavePending: false });
   }
-  const rewardSeed = stopSeed(state.dailyKey, rewardKey, state.stop);
+  const rewardSeed = stopSeed(rewardSeedKey(state), rewardKey, state.stop);
   const storyPreview = (state.conquestVersion ?? 0) >= 4 && battle?.finish !== 'endless-boss';
   const bossCardRarity = (state.conquestVersion ?? 0) >= MAP_VISITS_CONQUEST_VERSION
     ? battle?.finish === 'region-boss' ? 'legendary' : battle?.finish === 'location-boss' ? 'epic' : undefined
@@ -1021,7 +1022,7 @@ const settleCombat = (
   }
   const isFinale = area?.site.kind === 'capital' && isRegionBoss && isLastRegion(state.stop);
   const bossLoot = (state.conquestVersion ?? 0) >= 5 ? rollBossEquipment(battle,
-    stopSeed(state.dailyKey, 'boss-gear:' + state.attempt + ':' + area?.site.name + ':' + area?.battle, state.stop), character.inventory, combat.equipmentCounters?.bossDropPenalty, pandoraTrade(state.pandoraEffect).bossDropPoints) : undefined;
+    stopSeed(rewardSeedKey(state), 'boss-gear:' + state.attempt + ':' + area?.site.name + ':' + area?.battle, state.stop), character.inventory, combat.equipmentCounters?.bossDropPenalty, pandoraTrade(state.pandoraEffect).bossDropPoints) : undefined;
   const curseRules = combineWorldCurseRules(state.pandoraEffect, state.matchGirlCurse, state.blackNoteCurse, ...(state.storyCurioCurses ?? []));
   // Freeze effective artifact math on each receipt; three subsequently logged wins stay untouched.
   const artifactGoldPercent = falseNorthActive
@@ -1083,7 +1084,7 @@ function trialSpoils(state: RunState, trial: BattleTrial | undefined, lane: { ba
   const spoils = hellGiftRewardBonuses(state.artifacts, (state.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION);
   const curses = combineWorldCurseRules(state.pandoraEffect, state.matchGirlCurse, state.blackNoteCurse, ...(state.storyCurioCurses ?? []));
   const offerBonus = cardOfferBonus(state.character.equipment) + (spoils.cardChoices ?? 0) + (curses?.cardChoices ?? 0);
-  const rewardSeed = stopSeed(state.dailyKey, 'reward:trial:' + lane.battle + ':' + lane.room, state.stop);
+  const rewardSeed = stopSeed(rewardSeedKey(state), 'reward:trial:' + lane.battle + ':' + lane.room, state.stop);
   const { offers, rareOffset } = rollStoryPreviewSpoils(rewardSeed, trial ?? 'horde', region, {
     exclude: legacyUtilityExclusions(state), starter: classSpoils ? undefined : state.rewardStarter, classMatch: classSpoils ? state.rewardStarter : undefined,
     omitImbues: classSpoils, skillPicks: state.character.skillPicks, deck: runOwnedCards(state), specialImbues: !!state.deckImbues,
@@ -1466,7 +1467,7 @@ function visitRestSite(state: RunState, action: Extract<RunAction, { type: 'rest
       : outcome('Deck prepared', 'Stashed ' + selected.size + (selected.size === 1 ? ' card' : ' cards') + ' until the next rest site.', prepared);
   }
   if (action.choice !== 'explore') return state;
-  const seed = stopSeed(state.dailyKey, 'rest-site:' + area.site.name + ':' + area.battle + ':' + (phase.resume?.visited?.at(-1) ?? 'boss'), state.stop);
+  const seed = stopSeed(rewardSeedKey(state), 'rest-site:' + area.site.name + ':' + area.battle + ':' + (phase.resume?.visited?.at(-1) ?? 'boss'), state.stop);
   const [risk, eventSeed] = nextInt(seed, 100);
   if (risk < REST_AMBUSH_PERCENT) {
     const skirmish = buildBranchSkirmish(eventSeed, state.stop, 0, true);
@@ -1719,14 +1720,14 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
     const specialStock = worldStock || tomes ? { hexBoxFound: state.foundHexBox, tomes, statusAmulets } : undefined;
     if ((sharedService && roomIndex === REGIONAL_SMITH_ROOM) ||
         ((state.conquestVersion ?? 0) >= MAP_VISITS_CONQUEST_VERSION && areaTerrain(area.site) === 'village' && roomIndex === 1)) {
-        const seed = stopSeed(state.dailyKey, 'blacksmith:' + state.attempt + ':' + area.site.name, state.stop);
+        const seed = stopSeed(rewardSeedKey(state), 'blacksmith:' + state.attempt + ':' + area.site.name, state.stop);
         return { ...state, phase: { kind: 'sin-curio', sin: 'sloth', explored: phase.explored + 1, visited: [...visited, roomIndex],
                 blacksmith: { sloth: (state.conquestVersion ?? 0) < ROAMING_SLOTH_CONQUEST_VERSION && isSlothAtBlacksmith(seed + 17) },
                 offers: rollBlacksmithStock(seed, card => imbueBoxTargets(state, card).length > 0, tomes, currentShopStock === true) } };
     }
     if (sharedShop || (extraShop?.battle === area.battle && extraShop.room === roomIndex)) {
         const sin = mapSinMerchant({ ...shopSeed, version: state.conquestVersion ?? shopSeed.version }, area.site, area.battle, roomIndex);
-        const seed = stopSeed(state.dailyKey, 'map-shop-stock:' + state.attempt + ':' + area.site.name + ':' + roomIndex, state.stop);
+        const seed = stopSeed(rewardSeedKey(state), 'map-shop-stock:' + state.attempt + ':' + area.site.name + ':' + roomIndex, state.stop);
         return { ...state, phase: { kind: 'sin-curio', sin, explored: phase.explored + 1, visited: [...visited, roomIndex],
                 offers: currentPrices(rollSinCurioStock(sin, sinCurioGold(state), seed, true, true, state.deck, specialStock, legacyUtilityExclusions(state))) } };
     }
@@ -1752,7 +1753,7 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
     const directCache = (state.conquestVersion ?? 0) >= STORY_POLISH_CONQUEST_VERSION && !!branch?.event.reward;
     const eligibleCurio = eventLibraryRules
         && !authoredBuilding && !fixedMainCache && !directCache && !generated.secret && !generated.greed && !findsSeed && !findsFragment;
-    const slothSeed = stopSeed(state.dailyKey, 'roaming-sloth:' + state.attempt + ':' + area.site.name + ':' + area.battle + ':' + roomIndex, state.stop);
+    const slothSeed = stopSeed(rewardSeedKey(state), 'roaming-sloth:' + state.attempt + ':' + area.site.name + ':' + area.battle + ':' + roomIndex, state.stop);
     const specialCurio = eligibleCurio && state.matchGirl?.status !== 'following' && !generated.fixedCard;
     if (draftPick === undefined && curatedEvents && eligibleCurio && !generated.fixedCard &&
         (state.conquestVersion ?? 0) >= FIERY_CORRUPTION_CONQUEST_VERSION && !state.corruptedKey &&
@@ -1768,7 +1769,7 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
     const outcome = risingOdds ? rollCurioOutcome(nextInt(slothSeed, 100)[0], misses, slothEligible, roadsideStepPercent(state.conquestVersion ?? 0)) : undefined;
     if (outcome) state = { ...state, curioOdds: { region, ...nextCurioOdds(misses, outcome, slothEligible) } };
     if (outcome === 'ambush') {
-        const ambushSeed = stopSeed(state.dailyKey, 'curio-ambush:' + state.attempt + ':' + area.site.name + ':' + area.battle + ':' + roomIndex, state.stop);
+        const ambushSeed = stopSeed(rewardSeedKey(state), 'curio-ambush:' + state.attempt + ':' + area.site.name + ':' + area.battle + ':' + roomIndex, state.stop);
         const camp: CampPhase = { kind: 'area-camp', explored: phase.explored + 1, visited: [...visited, roomIndex],
             event: { title: 'Ambush survived', detail: 'The road is quiet again.' } };
         return beginAreaBattle(state, { ...area, battle: area.battles.length, wave: 0,
@@ -1777,7 +1778,7 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
     const legacySloth = !risingOdds && (state.conquestVersion ?? 0) >= ROAMING_SLOTH_CONQUEST_VERSION && slothEligible && rollsRoamingSloth(slothSeed);
     // ROADSIDE SINS: from v115 the roadside band opens any of the 6 shop Sins, each with its usual stock.
     if ((outcome === 'sloth' || legacySloth) && (state.conquestVersion ?? 0) >= ROADSIDE_SINS_CONQUEST_VERSION) {
-        const sin = roadsideSinMerchant(stopSeed(state.dailyKey, 'roadside-sin:' + state.attempt + ':' + area.site.name + ':' + area.battle + ':' + roomIndex, state.stop));
+        const sin = roadsideSinMerchant(stopSeed(rewardSeedKey(state), 'roadside-sin:' + state.attempt + ':' + area.site.name + ':' + area.battle + ':' + roomIndex, state.stop));
         const offers = sin === 'sloth'
             ? rollRoamingSlothStock(sinCurioGold(state), slothSeed, state.deck, specialStock, legacyUtilityExclusions(state))
             : rollSinCurioStock(sin, sinCurioGold(state), slothSeed, true, true, state.deck, specialStock, legacyUtilityExclusions(state));
@@ -1798,7 +1799,7 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
         ...((state.conquestVersion ?? 0) >= EVENT_RARITY_CONQUEST_VERSION && { weightedRarity: true as const }),
         ...(risingRarity && { rarityMisses }),
     };
-    const curioSeed = stopSeed(state.dailyKey, 'curio:' + state.attempt + ':' + area.site.name + ':' + area.battle + ':' + roomIndex, state.stop);
+    const curioSeed = stopSeed(rewardSeedKey(state), 'curio:' + state.attempt + ':' + area.site.name + ':' + area.battle + ':' + roomIndex, state.stop);
     // Follow-ups use fixed, authored progression, not a rarity roll. Authored treasure,
     // ambush/Sloth and an existing Match Girl trail retain their original priorities.
     const nextStage = draftPick === undefined && curatedEvents && eligibleCurio && !generated.fixedCard && state.matchGirl?.status !== 'following' &&
@@ -1821,7 +1822,7 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
     if (risingRarity && eligibleCurio) state = { ...state, eventRarityMisses: nextRarityMisses(rarityMisses, randomCurio?.rarity) };
     if ((state.conquestVersion ?? 0) >= MATCH_GIRL_CONQUEST_VERSION && eligibleCurio && !generated.fixedCard &&
         (randomCurio?.id === MATCH_GIRL_ID || (state.matchGirl?.status === 'following' && !randomCurio?.room.fixedCard))) {
-        const trailSeed = stopSeed(state.dailyKey, 'match-girl:' + state.attempt, 1);
+        const trailSeed = stopSeed(rewardSeedKey(state), 'match-girl:' + state.attempt, 1);
         const [lengthRoll] = nextInt(trailSeed, 3);
         const trail = state.matchGirl ?? { visit: 0, length: lengthRoll + 4, status: 'following' as const };
         if (trail.status === 'following') {
@@ -1854,7 +1855,7 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
     };
     const heal = event.heal ? healInStoryRun(state, Math.ceil(state.maxHp * event.heal), state.character) : 0;
     const hp = Math.min(state.maxHp, state.hp + heal);
-    const seed = stopSeed(state.dailyKey, 'room-card:' + area.site.name + ':' + area.battle + ':' + roomIndex, state.stop);
+    const seed = stopSeed(rewardSeedKey(state), 'room-card:' + area.site.name + ':' + area.battle + ':' + roomIndex, state.stop);
     const card = event.fixedCard ? (!curioRewardExclusions(state).includes(event.fixedCard) ? event.fixedCard : undefined) : event.reward ? rollOffers(seed, event.reward, disabledCardExclusions(state), state.rewardStarter, state.character.skillPicks, state.deck, undefined, !!state.deckImbues, undefined, undefined, undefined, undefined, state.character.legacyTraitLayout)
         .find(id => !runOwnsUnique(state, state.deck, id)) : undefined;
     const result = card ? 'Found: ' + getCard(card).name : event.heal ? 'Recovered ' + (hp - state.hp) + ' HP' : undefined;
@@ -1864,13 +1865,13 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
     // Existing reward and secret-room results retain priority, including Greed's old card bargain.
     const sin = (state.conquestVersion ?? 0) >= 5
         && (!eventLibraryRules || authoredBuilding) && !event.secret && !event.greed && !event.heal && !event.reward
-        ? rollSinCurio(stopSeed(state.dailyKey, 'sin-curio:' + area.site.name + ':' + area.battle + ':' + roomIndex, state.stop))
+        ? rollSinCurio(stopSeed(rewardSeedKey(state), 'sin-curio:' + area.site.name + ':' + area.battle + ':' + roomIndex, state.stop))
         : undefined;
     if (sin && (sin !== 'sloth' || (state.conquestVersion ?? 0) < ROAMING_SLOTH_CONQUEST_VERSION))
         return { ...state, phase: { kind: 'sin-curio', sin, explored: visits.explored,
                 ...(visits.visited && { visited: visits.visited }), offers: currentPrices(rollSinCurioStock(sin, sinCurioGold(state), seed, (state.conquestVersion ?? 0) >= 7, (state.conquestVersion ?? 0) >= MAP_VISITS_CONQUEST_VERSION, state.deck, tomes ? specialStock : undefined, legacyUtilityExclusions(state))) } };
     const foundHexBox = !state.foundHexBox && state.stop >= 3 && !event.secret && !event.greed && !event.heal && !event.reward && !event.fixedCard &&
-        nextInt(stopSeed(state.dailyKey, 'hex-box:' + area.site.name + ':' + area.battle + ':' + roomIndex, state.stop), 100)[0] < 8;
+        nextInt(stopSeed(rewardSeedKey(state), 'hex-box:' + area.site.name + ':' + area.battle + ':' + roomIndex, state.stop), 100)[0] < 8;
     const finalVisits = foundHexBox ? { ...visits, event: {
             title: 'The Unclaimed Reliquary', detail: 'An iron box lies under a broken seal. A red hex still burns on the lid.', result: 'Found: Hex Box',
         } } : visits;
@@ -1993,7 +1994,7 @@ export function storyCurioRevealedOffers(state: RunState, eventId: string, choic
     // The pre-trade owned set already includes the sacrificed definition (and any other copies).
   }
   return pickStoryCurioCardRewards(
-    stopSeed(state.dailyKey, 'story-curio-revealed:' + state.attempt + ':' + eventId + ':' + choice, state.stop),
+    stopSeed(rewardSeedKey(state), 'story-curio-revealed:' + state.attempt + ':' + eventId + ':' + choice, state.stop),
     filter,
     effect.offerCount,
   )[0];
@@ -2004,7 +2005,7 @@ export function storyCurioDrawOrderTargets(state: RunState, eventId: string, eff
   const candidates = state.deck.flatMap((card, index) => !getCard(card).questOnly &&
     (!effect.nonStarter || !CURIO_STARTER_CARDS.has(card)) &&
     !cardHasKeyword(card, state.deckImbues?.[index] ?? [], 'opening') ? [{ index, card }] : []);
-  return effect.offered ? pickDistinct(stopSeed(state.dailyKey, 'story-curio-draw-order-v52:' + state.attempt + ':' + eventId, state.stop),
+  return effect.offered ? pickDistinct(stopSeed(rewardSeedKey(state), 'story-curio-draw-order-v52:' + state.attempt + ':' + eventId, state.stop),
     candidates, effect.offered)[0] : candidates;
 }
 
@@ -2126,7 +2127,7 @@ function storyCurioSkillReshape(state: RunState, eventId: string) {
     const options = curioSkillGenerationPool(getCard(id).rarity, regionIndexOf(state.stop))
       .filter(card => !runOwnsUnique(state, deck, card));
     if (!options.length) continue;
-    const seed = stopSeed(state.dailyKey, 'curio-skill-reshape-v52:' + state.attempt + ':' + eventId + ':' + index, state.stop);
+    const seed = stopSeed(rewardSeedKey(state), 'curio-skill-reshape-v52:' + state.attempt + ':' + eventId + ':' + index, state.stop);
     deck[index] = pickOne(seed, options)[0];
     delete deckImbues[index];
     count++;
@@ -2141,7 +2142,7 @@ export function storyCurioSkillReshapeCount(state: RunState): number {
 }
 
 function chooseTieredCurioCard(state: RunState, id: string, choice: number, effect: Extract<StoryCurioChoice['effect'], { kind: 'tieredCard' }>): CardId | undefined {
-  const seed = stopSeed(state.dailyKey, 'story-curio-tiered-v52:' + state.attempt + ':' + id + ':' + choice, state.stop);
+  const seed = stopSeed(rewardSeedKey(state), 'story-curio-tiered-v52:' + state.attempt + ':' + id + ':' + choice, state.stop);
   const [roll, afterRoll] = nextInt(seed, 100);
   const order = roll < effect.primaryChance ? [effect.primary, effect.fallback] : [effect.fallback, effect.primary];
   for (const group of order) {
@@ -2238,7 +2239,7 @@ function prepareMirrorDeck(state: RunState, eventId: string, option: StoryCurioC
   const pool = MIRROR_REBIRTH_POOL.filter(id => isCardInPlay(id) && !getCard(id).trainingOnly &&
     (CAMPAIGN_CARD_REGIONS[id] ?? 0) <= region);
   const occupied = new Set([...survivors.flatMap(({ card }, index) => replace.has(index) ? [] : [card]), ...(state.restStash?.map(copy => copy.id) ?? [])]);
-  let seed = stopSeed(state.dailyKey, 'story-curio-mirror-rebirth-v52:' + state.attempt + ':' + eventId, state.stop);
+  let seed = stopSeed(rewardSeedKey(state), 'story-curio-mirror-rebirth-v52:' + state.attempt + ':' + eventId, state.stop);
   const deck: CardId[] = [];
   for (const [index, original] of destruction.deck.entries()) {
     if (!replace.has(index)) { deck.push(original); continue; }
@@ -2439,11 +2440,11 @@ export function resolveStoryCurio(
   if (effect.kind === 'openingGuard' && (!openingGuardLedger || openingGuardLedger === state.storyCurioModifiers || !openingGuardLedger.grantedSources.includes(storyCurio.id))) return state;
   const openingGuard = effect.kind === 'openingGuard' ? { amount: effect.amount, fights: effect.fights, ...(effect.revive && { revive: effect.revive }) } : undefined;
   const risk = effect.kind === 'curioRisk' ? pickCurioRiskOutcome(effect, nextInt(
-    stopSeed(state.dailyKey, 'story-curio-risk-v52:' + state.attempt + ':' + storyCurio.id + ':' + choice, state.stop), curioRiskWeightTotal(effect),
+    stopSeed(rewardSeedKey(state), 'story-curio-risk-v52:' + state.attempt + ':' + storyCurio.id + ':' + choice, state.stop), curioRiskWeightTotal(effect),
   )[0]) : undefined;
   const rolled = risk?.result;
   const riskCard = rolled?.kind === 'card' || rolled?.kind === 'cardOffer' ? pickStoryCurioCardRewards(
-    stopSeed(state.dailyKey, 'story-curio-risk-card-v52:' + state.attempt + ':' + storyCurio.id + ':' + choice, state.stop),
+    stopSeed(rewardSeedKey(state), 'story-curio-risk-card-v52:' + state.attempt + ':' + storyCurio.id + ':' + choice, state.stop),
     storyCurioFilteredCardFilter(rolled.group, regionIndexOf(state.stop), curioRewardExclusions(state)), 1,
   )[0][0] : undefined;
   const emptyRiskNarration = !riskCard && !option.cost && (rolled?.kind === 'card' || rolled?.kind === 'cardOffer') ? rolled.withoutEligible : undefined;
@@ -2455,12 +2456,12 @@ export function resolveStoryCurio(
   if (effect.kind === 'tieredCard' && !tieredCard) return state;
   const rewardCard = tieredCard ?? (rolled?.kind === 'card' ? riskCard : undefined) ?? (effect.kind === 'revealedCard' ? offeredCard : effect.kind === 'card' ? effect.card : effect.kind === 'utilityCard'
     ? pickStoryCurioCardRewards(
-      stopSeed(state.dailyKey, 'story-curio-utility-v52:' + state.attempt + ':' + storyCurio.id + ':' + choice, state.stop),
+      stopSeed(rewardSeedKey(state), 'story-curio-utility-v52:' + state.attempt + ':' + storyCurio.id + ':' + choice, state.stop),
       storyCurioUtilityFilter(state, effect.rarity),
       1,
     )[0][0]
     : effect.kind === 'filteredCard' ? pickStoryCurioCardRewards(
-      stopSeed(state.dailyKey, 'story-curio-filtered:' + state.attempt + ':' + storyCurio.id + ':' + choice, state.stop),
+      stopSeed(rewardSeedKey(state), 'story-curio-filtered:' + state.attempt + ':' + storyCurio.id + ':' + choice, state.stop),
       storyCurioFilteredCardFilter(effect.group, regionIndexOf(state.stop), curioRewardExclusions(state)),
       1,
     )[0][0] : undefined);
@@ -2470,7 +2471,7 @@ export function resolveStoryCurio(
   const healingPercent = effect.kind === 'heal' ? effect.amount : rolled?.kind === 'heal' ? rolled.amount : 0;
   const heal = healingPercent ? healInStoryRun(state, Math.ceil(state.maxHp * healingPercent / 100), state.character) : 0;
   const goldWager = effect.kind === 'goldWager' ? { stake: goldCost, gross: nextInt(
-    stopSeed(state.dailyKey, 'story-curio-gold-wager-v52:' + state.attempt + ':' + storyCurio.id + ':' + choice, state.stop), 100,
+    stopSeed(rewardSeedKey(state), 'story-curio-gold-wager-v52:' + state.attempt + ':' + storyCurio.id + ':' + choice, state.stop), 100,
   )[0] < effect.chance ? effect.gross : 0 } : undefined;
   // Envy's family follows the rarity of the card she took; a family with nothing left gives way to the next.
   const envyFamily = effect.kind === 'envyCurse' && deckCopies?.length === 1
@@ -2478,7 +2479,7 @@ export function resolveStoryCurio(
   if (effect.kind === 'envyCurse' && !envyFamily) return state;
   const curseFamily = envyFamily ?? (rolled?.kind === 'curse' ? rolled.family : (option.randomWorldCurse ? 'any' : option.curseFamily) ?? (effect.kind === 'goldWager' && goldWager?.gross === 0 ? effect.missCurse : undefined));
   const cursePool = curseFamily ? storyCurioCursePool(state, curseFamily, effect.kind === 'lethalRevive') : [];
-  const curse = cursePool.length ? pickOne(stopSeed(state.dailyKey, 'story-curio-pact:' + storyCurio.id + ':' + state.attempt, state.stop), cursePool)[0].id : undefined;
+  const curse = cursePool.length ? pickOne(stopSeed(rewardSeedKey(state), 'story-curio-pact:' + storyCurio.id + ':' + state.attempt, state.stop), cursePool)[0].id : undefined;
   const scornRanks = effect.kind === 'scornRanks' && hpCost < state.hp ? effectiveRunScornRank(state.character.traits.scorn, effect.amount) - state.character.traits.scorn : 0;
   const maxHpGrowth = effect.kind === 'maxHpGrowth' ? effect.percent : undefined;
   if (maxHpGrowth && state.storyCurioMaxHp) return state;
@@ -2539,7 +2540,7 @@ function resolveShinigami(state: RunState, choice: 'handApple' | 'steal' | 'leav
     ...state, shinigamiTradedApple: true, phase: { ...back, shinigamiScene: 'traded' },
   };
   if (choice !== 'steal' || state.blackNoteCurse || runOwnedCards(state).includes('blackNote')) return state;
-  const seed = stopSeed(state.dailyKey, 'shinigami-curse:' + state.attempt, state.stop);
+  const seed = stopSeed(rewardSeedKey(state), 'shinigami-curse:' + state.attempt, state.stop);
   const [curse] = pickOne(seed, WORLD_CURSES.filter(entry =>
     entry.family === 'Death' && entry.id !== state.pandoraEffect && entry.id !== state.matchGirlCurse && !state.storyCurioCurses?.includes(entry.id)));
   const oldBase = state.baseMaxHp ?? PLAYER_MAX_HP;
@@ -2573,7 +2574,7 @@ function resolveMatchGirl(state: RunState, choice: MatchGirlChoice): RunState {
       phase: { ...back, matchGirlScene: { card: 'finalMatch', result: trail.ending === 'awake' ? 'Found: Matchbox (3/3 uses)' : 'Found: Matchbox (1/3 use)' } } };
   }
   if (choice !== 'seal' || state.matchGirlCurse) return state;
-  const seed = stopSeed(state.dailyKey, 'match-girl-seal:' + state.attempt, 1);
+  const seed = stopSeed(rewardSeedKey(state), 'match-girl-seal:' + state.attempt, 1);
   const [curse] = pickOne(seed, WORLD_CURSES.filter(entry => entry.id !== state.pandoraEffect && entry.id !== state.blackNoteCurse && !state.storyCurioCurses?.includes(entry.id)));
   const oldBase = state.baseMaxHp ?? PLAYER_MAX_HP;
   const baseMaxHp = Math.max(1, Math.round(oldBase * (100 + (worldCurseRules(curse.id)?.maxHpPercent ?? 0)) / 100));
@@ -2604,7 +2605,7 @@ const WELL_GOLD = [0, 5, 20, 50, 110] as const;
 export function makeTownWish(state: RunState, amount: WellOffering): RunState {
   const id = townWellId(state);
   if (!id || state.townWellVisits?.[id] || !isWellOffering(amount) || sinCurioGold(state) < amount) return state;
-  const seed = stopSeed(state.dailyKey, 'town-well:' + state.attempt + ':' + id, state.stop);
+  const seed = stopSeed(rewardSeedKey(state), 'town-well:' + state.attempt + ':' + id, state.stop);
   const [qualityRoll, next] = nextInt(seed, 10000);
   const [outcomeRoll, lootSeed] = nextInt(next, 10000);
   const { quality, variant } = rollWishingWell(amount, qualityRoll / 10000, outcomeRoll / 10000);
@@ -2686,7 +2687,7 @@ function forgeBlacksmithCard(state: RunState, index: number): RunState {
   const target = state.deck[index];
   const pool = forgeOptions(state, index);
   if (!target || !pool.length) return state;
-  const seed = stopSeed(state.dailyKey, 'forge:' + state.attempt + ':' + state.area?.site.name + ':' + phase.visited?.at(-1), state.stop);
+  const seed = stopSeed(rewardSeedKey(state), 'forge:' + state.attempt + ':' + state.area?.site.name + ':' + phase.visited?.at(-1), state.stop);
   const forged = pickOne(seed, pool)[0];
   const imbues = imbueEffectsOf(forged).map(({ gift }) => ({ gift }));
   return { ...state, sinCurioSpent: (state.sinCurioSpent ?? 0) + (phase.blacksmith.forgePrice ?? BLACKSMITH_BOX_PRICE),
@@ -2771,7 +2772,7 @@ function applySinService(state: RunState, service: SinServiceId, index?: number,
 function sinServiceChange(state: RunState, service: SinServiceId, index?: number, itemId?: string): RunState | undefined {
   const targetsCard = SIN_SERVICES[service].target === 'card';
   if (targetsCard && (index === undefined || !sinServiceCardTargets(state, service).includes(index))) return undefined;
-  const seed = stopSeed(state.dailyKey, 'sin-service:' + service + ':' + state.attempt + ':' + (state.phase.kind === 'sin-curio' ? state.phase.explored : 0), state.stop);
+  const seed = stopSeed(rewardSeedKey(state), 'sin-service:' + service + ':' + state.attempt + ':' + (state.phase.kind === 'sin-curio' ? state.phase.explored : 0), state.stop);
   switch (service) {
     case 'devour': {
       const destruction = prepareCurioDeckDestruction(state, [{ index: index!, card: state.deck[index!]! }], 1);
@@ -2901,7 +2902,7 @@ export const GREED_OFFER_SIZE = 6;
  */
 export function greedOfferIndices(state: RunState): number[] {
   const takeable = state.deck.flatMap((_, index) => greedCanTake(state, index) ? [index] : []);
-  const seed = stopSeed(state.dailyKey, 'greed-offer:' + state.attempt + ':' + state.deck.join(','), state.stop);
+  const seed = stopSeed(rewardSeedKey(state), 'greed-offer:' + state.attempt + ':' + state.deck.join(','), state.stop);
   return pickDistinct(seed, takeable, GREED_OFFER_SIZE)[0].sort((a, b) => a - b);
 }
 
@@ -3175,7 +3176,7 @@ const reduceRunAction = (state: RunState, action: RunAction): RunState => {
       const rerollsUsed = phase.rerollsUsed ?? 0;
       const rerollKey = phase.trialReturn && state.area ? 'reward-reroll:trial:' + state.area.battle + ':' + (phase.trialReturn?.visit?.room ?? '')
         : state.area ? 'reward-reroll:area:' + state.area.battle : 'reward-reroll';
-      const rewardSeed = stopSeed(state.dailyKey, rerollsUsed ? rerollKey + ':' + rerollsUsed : rerollKey, state.stop);
+      const rewardSeed = stopSeed(rewardSeedKey(state), rerollsUsed ? rerollKey + ':' + rerollsUsed : rerollKey, state.stop);
       const excluded = [...(phase.previousOffers ?? []), ...phase.offers];
       const source = phase.source ?? 'horde';
       const spoils = hellGiftRewardBonuses(state.artifacts, (state.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION);

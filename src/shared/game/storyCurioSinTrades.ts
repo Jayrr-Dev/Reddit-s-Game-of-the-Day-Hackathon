@@ -22,6 +22,7 @@ import { curioBagCanFitNewStack } from './storyCurioWorldItems.ts';
 import type { StoryCurio } from './storyCurios.ts';
 import type { CardRarity } from './types.ts';
 import type { WorldCurseType } from './worldCurses.ts';
+import { rewardSeedKey } from './runRewardSeeds.ts';
 
 // --- IDS ---
 export const GLUTTONY_FEAST_CURIO_ID = 'sin-gluttony-feast';
@@ -76,7 +77,7 @@ function jewelryAt(run: RunState, rarity: RingRarity): CurioJewelry[] {
  */
 export function gluttonyFeastJewelry(run: RunState, eventId: string, card: CardId): CurioJewelry | undefined {
   if (!curioBagCanFitNewStack(run)) return undefined;
-  const seed = stopSeed(run.dailyKey, 'gluttony-feast-v90:' + run.attempt + ':' + eventId + ':' + card, run.stop);
+  const seed = stopSeed(rewardSeedKey(run), 'gluttony-feast-v90:' + run.attempt + ':' + eventId + ':' + card, run.stop);
   const odds = GLUTTONY_FEAST_ODDS[getCard(card).rarity];
   const [rolled, next] = pickWeighted(seed, odds.map(([item, weight]) => ({ item, weight })));
   const rank = RING_RARITIES.indexOf(rolled);
