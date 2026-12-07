@@ -591,7 +591,7 @@ export const CARDS = {
   ironRune: card('Iron Rune', 'imbue', 0, 'common', [
     imbue(giftOf({ kind: 'brace', amount: 1 })),
   ]),
-  purge: card('Purge', 'utility', 0, 'common', [cleanse], { ...ONE_USE, keywords: ['exhaust'] }),
+  purge: card('Cleansing Draught', 'utility', 0, 'common', [cleanse], { ...ONE_USE, keywords: ['exhaust'] }),
   ironHide: card(
     'Iron Hide',
     'defend',

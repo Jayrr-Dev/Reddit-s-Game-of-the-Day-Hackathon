@@ -1420,7 +1420,7 @@ void test('cleanse removes one random affliction and leaves buffs alone', () => 
   assert.deepEqual(cleanseOne(healthy, 7), [healthy, 7]);
 });
 
-void test('Purge cleanses three times per fight and is discarded like any card', () => {
+void test('Cleansing Draught cleanses three times per fight and is discarded like any card', () => {
   assert.ok(describeCard('purge').includes('Cleanse 1'));
   assert.ok(describeCard('purge').some(line => /Consume 3\/3/.test(line)));
   assert.equal(usesOf('purge'), 3);
