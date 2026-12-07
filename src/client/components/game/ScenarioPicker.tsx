@@ -1,8 +1,9 @@
 // ===================================================================
 // SCENARIO PICKER
-// The target dummies' pause-menu picker, in tabs: Units (every hero in
-// the catalog, one by one, to fight alone; opens first), Scenarios (preset
-// lineups, SANDBOX_SCENARIOS, in regional sections), Decks (decksets and saved custom decks) and Map. Tapping a scenario asks first (fight or not), so a
+// The target dummies' pause-menu picker, in tabs: Decks (decksets and
+// saved custom decks; opens first), Units (every hero in the catalog, one
+// by one, to fight alone), Scenarios (preset lineups, SANDBOX_SCENARIOS,
+// in regional sections) and Map. Tapping a scenario asks first (fight or not), so a
 // stray tap never drops the player into a boss; tapping a deck deals a
 // fresh fight from it against the same dummies.
 // ===================================================================
@@ -88,8 +89,10 @@ type PickerEntry = { id: string; name: string; blurb?: string; nameClass?: strin
 type PickerSection = { id: string; label: string; scenarios: readonly SandboxScenario[] };
 
 // --- CONSTANTS ---
-// Units comes first and is the tab the picker opens on (Sam, 2026-12-07).
-const PICKER_TABS: readonly PickerTab[] = ['units', 'scenarios', 'decks', 'map'];
+// Tab order; the first tab is the one the picker opens on.
+// Decks comes first (Sam, 2026-12-07).
+const PICKER_TABS = ['decks', 'units', 'scenarios', 'map'] as const satisfies readonly PickerTab[];
+const DEFAULT_PICKER_TAB: PickerTab = PICKER_TABS[0];
 const TAB_LABELS: Record<PickerTab, string> = {
   units: 'Units',
   scenarios: 'Scenarios',
@@ -788,7 +791,7 @@ export const ScenarioPicker = ({
   /** Plays a boss arena's theme from the speaker on its card. */
   themePreview: ThemePreviewControls;
 }) => {
-  const [tab, setTab] = useState<PickerTab>('units');
+  const [tab, setTab] = useState<PickerTab>(DEFAULT_PICKER_TAB);
   // Typed unit name; narrows the unit roster.
   const [unitQuery, setUnitQuery] = useState('');
   const [editing, setEditing] = useState<string | null>(null);
