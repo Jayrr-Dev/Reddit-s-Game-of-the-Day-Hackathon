@@ -57,7 +57,7 @@ export const SIN_SERVICE_LINES = {
     done: "Rich. A little overcooked. I will allow it.",
   },
   cleanse: {
-    done: "Mine now. It looked wasted on you.",
+    done: "Mm. It tasted of you. I wanted that.",
   },
   curse: {
     done: "There. Now they will look at you the way I look at them.",

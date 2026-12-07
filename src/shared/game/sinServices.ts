@@ -1,7 +1,7 @@
 // --- SIN SHOP SERVICES ---
 // Paid services some Sins offer beside their stock (Sam, 2026-12-07):
 // - Gluttony eats 1 card from your deck.
-// - Envy lifts 1 random Curse, or sells you a new one (Curses carry benefits too).
+// - Envy consumes 1 random Curse, or sells you a new one (Curses carry benefits too).
 // - Sloth adds 1 random Imbue to a card, or strips the newest Imbue from one.
 // - Pride buys up to 3 pieces of equipment for his armoury.
 // - Lust heals you.
@@ -41,11 +41,11 @@ export const SIN_SERVICES: Readonly<Record<SinServiceId, SinService>> = {
     detail: 'He eats 1 card you choose.',
   },
   cleanse: {
-    id: 'cleanse', merchant: 'envy', label: 'Borrowed Crown', price: 125, target: 'none', usesPerVisit: 1,
-    detail: 'She takes 1 random Curse off you.',
+    id: 'cleanse', merchant: 'envy', label: 'Borrowed Crown', price: 150, target: 'none', usesPerVisit: 1,
+    detail: 'She consumes 1 random Curse.',
   },
   curse: {
-    id: 'curse', merchant: 'envy', label: 'A Curse to Covet', price: 40, target: 'none', usesPerVisit: 1,
+    id: 'curse', merchant: 'envy', label: 'A Curse to Covet', price: 100, target: 'none', usesPerVisit: 1,
     detail: 'Gain 1 random Curse.',
   },
   imbue: {
