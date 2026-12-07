@@ -145,6 +145,9 @@ const supportValue = (config: CostCurveConfig, def: HeroDef, effect: HeroEffect)
       return effect.amount * unit.healUsed * helpedCount(config, effect.who);
     case 'wrath':
       return effect.amount * unit.allyHitsPerMove * unit.turnsLeft * helpedCount(config, effect.who);
+    case 'hone':
+      // Self only, and only Range hits benefit; a Ranger's attacks are all Range, so it prices like self Wrath.
+      return effect.amount * unit.allyHitsPerMove * unit.turnsLeft;
     case 'might':
       // Only allied melee hits benefit, unlike Wrath on every hit.
       return effect.amount * unit.allyHitsPerMove * unit.turnsLeft * helpedCount(config, effect.who) * .55;

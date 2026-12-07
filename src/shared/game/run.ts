@@ -1,4 +1,5 @@
 import { SKIRMISH_SPOILS_CONQUEST_VERSION } from '../constants/skirmishSpoils.ts';
+import { RANGER_REWORK_CONQUEST_VERSION } from '../constants/rangerRework.ts';
 import { NO_SIEGE_PULL_CONQUEST_VERSION } from './siegePullRules.ts';
 import { APPROVED_ROSTER_CONQUEST_VERSION } from './approvedRosterVersion.ts';
 import { ARMOR_THREE_QUARTERS_CONQUEST_VERSION, STAG_ARMOR_BREAK_CONQUEST_VERSION, ARMOR_BREAK_CONQUEST_VERSION, FIRST_WAVE_HOME_CONQUEST_VERSION, STATUS_AMULETS_CONQUEST_VERSION, REST_FINDS_CONQUEST_VERSION, RUN_WIDE_USES_CONQUEST_VERSION, STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION, WAVE_TURN_CONQUEST_VERSION } from './conquestAreas.ts';
@@ -651,6 +652,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     siegeCloseKnockback: (state.conquestVersion ?? 0) >= SIEGE_CLOSE_KNOCKBACK_CONQUEST_VERSION,
     legacySiegePull: !state.currentEndlessNoSiegePull && (state.conquestVersion ?? 0) < NO_SIEGE_PULL_CONQUEST_VERSION,
     approvedSignatureCombos: (state.conquestVersion ?? 0) >= APPROVED_ROSTER_CONQUEST_VERSION,
+    rangerRework: (state.conquestVersion ?? 0) >= RANGER_REWORK_CONQUEST_VERSION,
     runWideUses: usesLastAllRun(state),
     ...(rushTurnsOpened !== undefined && { storyCurioRushTurnsOpened: rushTurnsOpened }),
     ...(orderForFight && { curioDrawOrder: orderForFight }),
@@ -752,6 +754,7 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
     siegeCloseKnockback: (state.conquestVersion ?? 0) >= SIEGE_CLOSE_KNOCKBACK_CONQUEST_VERSION,
     legacySiegePull: !state.currentEndlessNoSiegePull && (state.conquestVersion ?? 0) < NO_SIEGE_PULL_CONQUEST_VERSION,
     approvedSignatureCombos: (state.conquestVersion ?? 0) >= APPROVED_ROSTER_CONQUEST_VERSION,
+    rangerRework: (state.conquestVersion ?? 0) >= RANGER_REWORK_CONQUEST_VERSION,
     runWideUses: usesLastAllRun(state),
     legacyEnergyAccuracy: (state.conquestVersion ?? 0) < ENERGY_ACCURACY_CONQUEST_VERSION,
     legacyCombatSkills: (state.conquestVersion ?? 0) < 4,

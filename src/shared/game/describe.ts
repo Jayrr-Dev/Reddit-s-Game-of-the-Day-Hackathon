@@ -546,6 +546,10 @@ export const PASSIVE_INFO: Record<PassiveId, StatusInfo> = {
     label: 'Vigor',
     description: 'Takes **two** moves per turn.',
   },
+  swift: {
+    label: 'Swift',
+    description: 'Takes **+1** move per turn.',
+  },
   longRange: {
     label: LONGRANGE_LABEL,
     description: longRangeRule('enemy', true),
@@ -1816,6 +1820,7 @@ export type IntentKind =
   | 'cloak'
   | 'guard'
   | 'buff'
+  | 'hone'
   | 'protect'
   | 'heal'
   | 'cleanse'
@@ -1977,6 +1982,8 @@ const describeHeroEffect = (
         text: `${allTag(effect.who)}+${power}`,
         label: `Wrath +${power}${toWhom(effect.who)}`,
       };
+    case 'hone':
+      return { kind: 'hone', text: `+${power}`, label: `Hone +${power}\nIts Range attacks deal +${power} per hit for the rest of the fight.` };
     case 'heal': {
       const amount = power;
       return {
@@ -2154,7 +2161,7 @@ const describeMove = (
         ? [{ kind: 'hold' as const, text: '', label: 'Prepares Pinning Bolt for the next enemy turn.' }] : []),
       ...(heroMove.signatureCombo === 'setup' && heroMove.name === 'Hunting Call'
         ? [{ kind: 'hold' as const, text: '', label: 'Marks the lane where Hunting Call leaves you. Change lanes before Pack Ambush.' }] : []),
-      ...(heroMove.signatureCombo === 'setup' && heroMove.name === 'Snare'
+      ...(heroMove.signatureCombo === 'setup' && heroMove.name === 'Snare' && !unit.rangerRework
         ? [{ kind: 'hold' as const, text: '', label: 'Ranged attacks deal +2 per hit while this mark lasts. Cleanse it or defeat the Ranger.' }] : []),
       ...(heroMove.signatureCombo === 'payoff' && heroMove.effects.length === 0
         ? [{ kind: 'hold' as const, text: '', label: 'The follow-up cannot reach you.' }] : []),

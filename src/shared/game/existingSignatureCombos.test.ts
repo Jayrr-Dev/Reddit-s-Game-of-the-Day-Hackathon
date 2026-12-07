@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { endTurn, endTurnSteps, plannedHeroMove, removeFallen, startCombat } from './combat.ts';
+import { actionsOf, endTurn, endTurnSteps, passivesOf, plannedHeroMove, removeFallen, startCombat } from './combat.ts';
 import { describeHeroIntent } from './describe.ts';
 import { getHero, type HeroId } from './heroes.ts';
 import type { CombatState, HeroRow } from './types.ts';
@@ -137,4 +137,46 @@ void test('Powder Backlash hurts adjacent enemy units, excludes diagonals, and c
   const friendly = removeFallen(far);
   assert.equal(friendly.player.hp, far.player.hp);
   assert.ok(friendly.heroes.find(unit => unit.uid === two.uid)!.hp < two.hp);
+});
+
+// --- RANGER REWORK (CONQUEST v126) ---
+const rangerFight = (ids: HeroId[], rows: HeroRow[]) => {
+  const state = fight(ids, rows);
+  return { ...state, heroes: state.heroes.map(unit => unit.heroId === 'lysa' ? { ...unit, rangerRework: true as const } : unit) };
+};
+const lysaOf = (state: CombatState) => state.heroes.find(unit => unit.heroId === 'lysa')!;
+
+void test('Reworked Ranger Snare Hones itself instead of marking the villain', () => {
+  const start = rangerFight(['lysa', 'archer'], ['back', 'front']);
+  const snared = step(start, 'Snare');
+  assert.equal(snared.player.statuses.weaken, start.player.statuses.weaken);
+  assert.equal(snared.lysaHunt, undefined);
+  assert.equal(lysaOf(snared).statuses.hone, 2);
+  assert.ok(!intent(start).intents.some(entry => entry.label?.includes('Cleanse it')));
+});
+
+void test('Reworked Ranger Hone adds damage to every Range hit of Marked Volley', () => {
+  const ready = endTurn(rangerFight(['lysa', 'archer'], ['back', 'front']));
+  const unhoned = { ...ready, heroes: ready.heroes.map(unit => unit.heroId === 'lysa' ? { ...unit, statuses: { ...unit.statuses, hone: 0 } } : unit) };
+  const honed = step(ready, 'Marked Volley');
+  const plain = step(unhoned, 'Marked Volley');
+  assert.equal(plain.player.hp - honed.player.hp, 8);
+});
+
+void test('Reworked Ranger has Swift: two moves a turn; older runs keep one', () => {
+  const reworked = rangerFight(['lysa'], ['back']);
+  assert.ok(passivesOf(lysaOf(reworked)).includes('swift'));
+  assert.equal(actionsOf(lysaOf(reworked)), 2);
+  const legacy = fight(['lysa'], ['back']);
+  assert.ok(!passivesOf(lysaOf(legacy)).includes('swift'));
+  assert.equal(actionsOf(lysaOf(legacy)), 1);
+});
+
+void test('Reworked Ranger rotation Snare Hones itself by 1 and never Weakens', () => {
+  const start = rangerFight(['lysa'], ['back']);
+  const rotation = { ...start, heroes: start.heroes.map(unit => ({ ...unit, signatureCombo: { readyTurn: 0, lane: 0, spent: true as const }, moveIndex: 1 })) };
+  assert.equal(plannedHeroMove(rotation.heroes[0]!, rotation.heroes)?.move.name, 'Snare');
+  const snared = step(rotation, 'Snare');
+  assert.equal(snared.player.statuses.weaken, 0);
+  assert.equal(lysaOf(snared).statuses.hone, 1);
 });

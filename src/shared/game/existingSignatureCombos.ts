@@ -1,5 +1,6 @@
 import { rowDepth } from './battlefield.ts';
 import type { HeroMove, HeroUnit } from './types.ts';
+import { reworkedRangerOpener } from './rangerRework.ts';
 
 type Combo = { setup: HeroMove; payoff: HeroMove; lane?: true; melee?: true };
 const move = (name: string, ...effects: HeroMove['effects']): HeroMove => ({ name, effects, isSignature: true });
@@ -54,7 +55,7 @@ export function approvedSignatureMove(actor: HeroUnit, heroes: readonly HeroUnit
     // Preserve Apollyon's authored opening defense and his encounter's angel support.
     if (actor.heroId === 'apollyonSeraph' && actor.moveIndex === 0) return;
     if (actor.heroId === 'ivoryWerewolf' && actor.row !== 'front') return;
-    return { ...combo.setup, signatureCombo: 'setup' as const };
+    return { ...reworkedRangerOpener(actor, combo.setup), signatureCombo: 'setup' as const };
   }
   const expired = context && context.turn !== ready.readyTurn;
   const avoided = !!(context && combo.lane && (context.travelRows ?? 0) !== ready.lane);
@@ -71,7 +72,7 @@ export function approvedSignatureMove(actor: HeroUnit, heroes: readonly HeroUnit
 export function documentedSignatureMoves(actor: HeroUnit): HeroMove[] {
   const combo = COMBOS[actor.heroId];
   return !combo ? [] : [
-    { ...combo.setup, signatureCombo: 'setup' },
+    { ...reworkedRangerOpener(actor, combo.setup), signatureCombo: 'setup' },
     { ...combo.payoff, signatureCombo: 'payoff' },
   ];
 }

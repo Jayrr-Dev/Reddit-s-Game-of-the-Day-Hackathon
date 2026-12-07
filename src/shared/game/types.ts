@@ -118,7 +118,7 @@ export type Statuses = Record<StatusId, number>;
  * intercept  the Wall: takes the Range hits aimed at the units behind it
  * passable   the Gate: the unit right behind it can Melee through it
  */
-export type PassiveId = 'vigor' | 'longRange' | 'anchored' | 'obstacle' | 'intercept' | 'passable' | 'divineIntervention' | 'heavy' | 'heavy2' | 'adaptiveStoneskin' | 'hellsDomain' | 'ironMight';
+export type PassiveId = 'vigor' | 'swift' | 'longRange' | 'anchored' | 'obstacle' | 'intercept' | 'passable' | 'divineIntervention' | 'heavy' | 'heavy2' | 'adaptiveStoneskin' | 'hellsDomain' | 'ironMight';
 
 /** Anything with HP that fights: the villain or a hero. */
 export type RetaliateAffliction = 'burn' | 'bleed';
@@ -648,6 +648,8 @@ export type HeroEffect =
   | { kind: 'shock'; amount: number }
   | { kind: 'bleed'; amount: number }
   | { kind: 'weaken'; amount: number }
+  /** The acting hero gains Hone N: +N damage on each of its own Range hits for the rest of the fight. */
+  | { kind: 'hone'; amount: number }
   /** Locks the villain's Buff cards for this many turns. */
   | { kind: 'malaise'; amount: number }
   /** Pin N on the villain: no Charge or Back Step for N turns (enemies can still move it). */
@@ -856,6 +858,8 @@ export type HeroUnit = Combatant & {
   /** Replay only: older signed Ballistas still pull on Winch Back. */
   legacySiegePull?: true;
   approvedSignatureCombos?: true;
+  /** Conquest v126+: Snare Hones the Ranger itself, and the Ranger has Swift. */
+  rangerRework?: true;
   signatureCombo?: { readyTurn: number; lane: number; spent?: true };
   bloodHunt?: true;
   boltReloadPending?: true;

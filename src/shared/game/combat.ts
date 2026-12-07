@@ -1,5 +1,6 @@
 import { isSiegeHero } from './siegePullRules.ts';
 import { approvedSignatureMove, cannonBacklashDamage, isNextToCannon } from './existingSignatureCombos.ts';
+import { usesRangerRework } from './rangerRework.ts';
 import { aldricDamageFactor, AZHAR_MIRAGE_CHANCE, BOMBARD_ROOTED_HEAL, isGlared, rosterAllyAlive, rosterVillainLine, tickRosterBurn, totalityBonus, TREBUCHET_SHATTER_FACTOR, TREBUCHET_SHATTER_THRESHOLD } from './newRosterComboEffects.ts';
 import { YULAEL_BOSS_ID, YULAEL_ASCENT, YULAEL_BACKSTEP, YULAEL_CHARGE, YULAEL_DIVE, YULAEL_RAY, YULAEL_PARRY_DODGE, YULAEL_PARRY_TURNS, YULAEL_STARSTEP_DODGE, YULAEL_WARD, isYulaelFlyby, yulaelNextBeat, type YulaelComboState, type YulaelSide } from './angelknightYulael.ts';
 import { ironMightPercent, legacyStagWindup, stagIronAvalancheMove, stagLockMove, STAG_ANTLER_CHARGE, STAG_CLAMP, stagClampMove, STAG_IRON_AVALANCHE_HP, STAG_LOCK, STAG_SLAM, STAG_SWEEP, STAG_WINDUP, WINTERFALL_BOSS_ID } from './winterfallStag.ts';
@@ -262,6 +263,7 @@ export type CombatSetup = {
   siegeCloseKnockback?: boolean;
   legacySiegePull?: boolean;
   approvedSignatureCombos?: boolean;
+  rangerRework?: boolean;
   legendaryGiftDrawPenalty?: 0 | 1;
   /** The accepted Legendary gift's drawback, kept so the fight's artifact panel can name it. */
   legendaryGiftToll?: LegendaryGiftToll | undefined;
@@ -420,7 +422,7 @@ export const startCombat = (setup: CombatSetup): CombatState => {
     heroes: formUp(
       setup.heroIds.map((id, index) =>
         assignRangedHome({ ...(setup.legacyStagArmorBreak && id === WINTERFALL_BOSS_ID && { legacyStagArmorBreak: true as const }), ...(setup.legacyArmorBreak && { legacyArmorBreak: true as const }), ...(setup.legacyHalfArmorRecovery && { legacyHalfArmorRecovery: true as const }), ...(setup.legacyFrostPenalty && { legacyFrostPenalty: true as const }), ...withRegionObstacleHp(createHeroUnit(id, index + 1, setup.might, false, setup.legacyInquisitor, setup.legacyFormation, setup.legacyUnitStats, setup.tunedRegion), setup.regionalMoveRegion), ...(setup.regionalMoveRegion !== undefined && { regionalMoveRegion: setup.regionalMoveRegion }),
-          ...(setup.mountedTactics && { mountedTactics: true as const }), ...(setup.boltReloads && { boltReloads: true as const }), ...(setup.siegeCloseKnockback && { siegeCloseKnockback: true as const }), ...(setup.legacySiegePull && { legacySiegePull: true as const }), ...(setup.approvedSignatureCombos && { approvedSignatureCombos: true as const }), ...(setup.trainingSniper && getHero(id).archetype === 'sniper' && { trainingSniper: true as const }) }, setup.seed)
+          ...(setup.mountedTactics && { mountedTactics: true as const }), ...(setup.boltReloads && { boltReloads: true as const }), ...(setup.siegeCloseKnockback && { siegeCloseKnockback: true as const }), ...(setup.legacySiegePull && { legacySiegePull: true as const }), ...(setup.approvedSignatureCombos && { approvedSignatureCombos: true as const }), ...(setup.rangerRework && id === 'lysa' && { rangerRework: true as const }), ...(setup.trainingSniper && getHero(id).archetype === 'sniper' && { trainingSniper: true as const }) }, setup.seed)
       ),
       setup.formation,
       [],
@@ -795,16 +797,20 @@ const VIGOR_ACTIONS = 2;
 
 /** A hero's built-in traits (none for most). */
 export const passivesOf = (
-  unit: Pick<HeroUnit, 'heroId' | 'regionalMoveRegion' | 'trainingSniper'>
+  unit: Pick<HeroUnit, 'heroId' | 'regionalMoveRegion' | 'trainingSniper' | 'rangerRework'>
 ): readonly PassiveId[] => {
   const hero = getHero(unit.heroId);
-  const traits = (hero.passives ?? []).filter(passive => passive !== 'longRange' || isLongRangeOn());
+  const innate = (hero.passives ?? []).filter(passive => passive !== 'longRange' || isLongRangeOn());
+  // SWIFT: the reworked Ranger's passive, granted per unit so older runs keep one move.
+  const traits: readonly PassiveId[] = usesRangerRework(unit) ? [...innate, 'swift'] : innate;
   return isLongRangeOn() && usesSniperTactics(unit, hero) && !traits.includes('longRange') ? [...traits, 'longRange'] : traits;
 };
 
-/** How many moves a hero makes each enemy turn: two with Vigor, otherwise one. */
-export const actionsOf = (unit: Pick<HeroUnit, 'heroId'>): number =>
-  passivesOf(unit).includes('vigor') ? VIGOR_ACTIONS : 1;
+/** How many moves a hero makes each enemy turn: one, plus one for Vigor or Swift. */
+export const actionsOf = (unit: Pick<HeroUnit, 'heroId' | 'rangerRework'>): number => {
+  const passives = passivesOf(unit);
+  return passives.includes('vigor') || passives.includes('swift') ? VIGOR_ACTIONS : 1;
+};
 
 /**
  * Every move a hero will make this turn, in order: its next
@@ -919,6 +925,11 @@ export const settleTemporaryGuard = (unit: HeroUnit): HeroUnit => {
 };
 
 /** Resolves one enemy hit with its row modifier, before target defenses. */
+/** The card type whose damage buff (Might or Hone) a hero attack spends; undefined keeps other buffs out. */
+const heroDamageBuffType = (unit: HeroUnit, type: HeroAttackType): 'melee' | 'range' | undefined =>
+  type === 'melee' && (unit.statuses.might > 0 || unit.statuses.momentum > 0) ? 'melee'
+    : type === 'range' && unit.statuses.hone > 0 ? 'range' : undefined;
+
 export const heroAttackOf = (
   unit: HeroUnit,
   effect: Extract<HeroEffect, { kind: 'attack' }>,
@@ -932,7 +943,7 @@ export const heroAttackOf = (
     return { type: effect.type, perHit: amount, original };
   }
   const perHit = attackDamage(
-    scaleByMight(effect.amount, unit.might), unit, effect.type === 'melee' && (unit.statuses.might > 0 || unit.statuses.momentum > 0) ? 'melee' : undefined, false, 1, undefined, effect.damageKind ? undefined : effect.element, debuffBonus
+    scaleByMight(effect.amount, unit.might), unit, heroDamageBuffType(unit, effect.type), false, 1, undefined, effect.damageKind ? undefined : effect.element, debuffBonus
   );
   const factor = effect.type !== 'range' ? 1 : legacyRangeRules
     ? rowDepth(unit.row) > 0 ? LONG_RANGE_DAMAGE_FACTOR : 1
@@ -4067,7 +4078,7 @@ export function heroSupportOutput(unit: HeroUnit, effect: HeroEffect) {
         ? scaleByMight(effect.amount, unit.might) : Math.round(unit.maxHp * effect.maxHpFraction));
     case 'heal':
       return heroOutput(unit, scaleByMight(effect.amount, unit.might));
-    case 'weaken': case 'malaise': case 'pin': case 'scramble': case 'fatigue': case 'wrath': case 'might': case 'cloak': case 'brace': case 'armor':
+    case 'weaken': case 'malaise': case 'pin': case 'scramble': case 'fatigue': case 'wrath': case 'hone': case 'might': case 'cloak': case 'brace': case 'armor':
       return heroOutput(unit, effect.amount);
     case 'protect':
       return heroOutput(unit, 1);
@@ -4176,6 +4187,9 @@ const applyHeroEffect = (
         heroTargets(state, actor.uid, effect.who),
         (unit) => addStatus(unit, 'wrath', power)
       );
+    // HONE (reworked Ranger): a self buff to its own Range hits, never a mark on the villain.
+    case 'hone':
+      return updateHeroes(state, [actor.uid], (unit) => addStatus(unit, 'hone', power));
     case 'might':
       return updateHeroes(
         state,

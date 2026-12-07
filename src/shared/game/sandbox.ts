@@ -604,6 +604,7 @@ const sandboxSetup = (
     boltReloads: true,
     siegeCloseKnockback: true,
     approvedSignatureCombos: true,
+    rangerRework: true,
     mountedTactics: true as const,
   };
 };
