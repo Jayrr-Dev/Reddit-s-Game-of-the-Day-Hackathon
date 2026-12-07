@@ -11,7 +11,7 @@ import { APPLE_QUEST_COUNT, APPLE_QUEST_SPEND, completeMetatronAppleQuest, metat
 void test('Metatron only rolls after the qualifying paid purchase, at one in four odds', () => {
   const day = '2026-12-03:mystery-box-5';
   const events: ShopWallet['events'] = Object.fromEntries(Array.from({ length: 9 }, (_, index) => [
-    '2026-12-' + String(index + 10) + ':mystery-box-5', { kind: 'gold', change: -60 },
+    '2026-11-' + String(index + 10) + ':mystery-box-5', { kind: 'gold', change: -60 },
   ]));
   const old: ShopWallet = { items: {}, boxes: {}, events: { ...events, [day]: { kind: 'gold', change: 180 } } };
   const free: ShopWallet = { ...old, freeBoxes: { [day]: true } };

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { RESPEC_ITEM, startingBag, TOME_STOCK_PRICE } from './items.ts';
+import { metatronPrice } from './carryCards.ts';
 import { creditTome, metatronGoldSpent, pandoraStock, quoteShopPurchase, readShopWallet, shopGoldBalance } from './ringShop.ts';
 import { hashSeed } from './rng.ts';
 import { rollBlacksmithStock, rollRoamingSlothStock, rollSinCurioStock, SIN_CURIO_SCENES } from './sinCurios.ts';
@@ -43,13 +44,13 @@ void test('Metatron charges for one Tome per refresh, saves the receipt, and cre
   assert.equal(offers.length, 5);
   assert.ok(offers.some(offer => offer.slot === 'box' && offer.price === 0));
   const offer = offers.find(entry => entry.slot === 'world')!;
-  assert.equal(quoteShopPurchase(TOME_STOCK_PRICE - 1, wallet, offer, stock, 'first').status, 'short');
+  assert.equal(quoteShopPurchase(metatronPrice(TOME_STOCK_PRICE) - 1, wallet, offer, stock, 'first').status, 'short');
   const purchase = quoteShopPurchase(250, wallet, offer, stock, 'first');
   assert.equal(purchase.status, 'buy');
   if (purchase.status !== 'buy') return;
   const saved = readShopWallet(JSON.stringify(purchase.next));
-  assert.equal(shopGoldBalance(250, saved), 250 - TOME_STOCK_PRICE);
-  assert.equal(metatronGoldSpent(saved), TOME_STOCK_PRICE);
+  assert.equal(shopGoldBalance(250, saved), 250 - metatronPrice(TOME_STOCK_PRICE));
+  assert.equal(metatronGoldSpent(saved), metatronPrice(TOME_STOCK_PRICE));
   assert.equal(quoteShopPurchase(250, saved, offer, stock, 'retry').status, 'owned');
   assert.equal(creditTome(startingBag())[RESPEC_ITEM], 4);
 });
