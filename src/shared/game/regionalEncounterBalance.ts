@@ -1,7 +1,7 @@
 import { APPROVED_ROSTER_MOVES, isApprovedRosterId } from './approvedRoster.ts';
 import { regionBalanceOf } from './regionBalance.ts';
 import { getHero, type HeroId } from './heroes.ts';
-import { slowGrowthStatFactor } from '../constants/tierGrowth.ts';
+import { slowGrowthStatFactor, slowOfficerStatFactor } from '../constants/tierGrowth.ts';
 import type { HeroMove } from './types.ts';
 import { applyLaterMoves, laterProfile, LATEST_REGION_BALANCE_VERSION, type EnemyBalance, type LaterRegion } from './laterRegionBalance.ts';
 import { GLACIER_MARCH_BALANCE_VERSION, GLACIER_MARCH_BOSS_MIGHT, GLACIER_MARCH_REGION, glacierMarchBaseHp, glacierMarchMoves } from './glacierMarchBalance.ts';
@@ -54,23 +54,25 @@ const approvedScale = (region: TunedRegion | undefined, id: HeroId): number =>
 /** Effect amounts the slow growth shrinks: damage, sustain and affliction stacks. */
 const SLOW_GROWTH_SCALED: ReadonlySet<string> = new Set(['attack', 'heal', 'guard', 'hex', 'poison', 'burn', 'frost', 'shock', 'bleed']);
 /**
- * HP and damage factor for a Grunt or Elite in its tuned region: 1 for
- * older runs (slowGrowth false), other tiers, and the fitted Officers.
+ * HP and damage factor in a tuned region: Grunts and Elites shrink from
+ * v151 (slowGrowth), Officers (and the Officer-fitted units) from v152
+ * (slowOfficers). 1 for older runs and every other tier.
  */
-const growthFactorOf = (region: TunedRegion | undefined, id: HeroId, slowGrowth: boolean, fitted: boolean): number => {
-  if (!slowGrowth || fitted || region === undefined) return 1;
+const growthFactorOf = (region: TunedRegion | undefined, id: HeroId, slowGrowth: boolean, slowOfficers: boolean, fitted: boolean): number => {
+  if (region === undefined) return 1;
   const tier = getHero(id).tier;
-  return tier === 'grunt' || tier === 'elite' ? slowGrowthStatFactor(region) : 1;
+  if (fitted || tier === 'officer') return slowOfficers ? slowOfficerStatFactor(region) : 1;
+  return slowGrowth && (tier === 'grunt' || tier === 'elite') ? slowGrowthStatFactor(region) : 1;
 };
 
 /**
  * `officerCurve` is false only for units spawned by runs issued before Conquest v144,
- * `slowGrowth` false only for runs issued before Conquest v151.
+ * `slowGrowth` false only for runs issued before Conquest v151, `slowOfficers` before v152.
  */
-export function tunedBaseHp(region: TunedRegion | undefined, id: HeroId, baseHp: number, officerCurve = true, slowGrowth = true): number {
+export function tunedBaseHp(region: TunedRegion | undefined, id: HeroId, baseHp: number, officerCurve = true, slowGrowth = true, slowOfficers = true): number {
   const fitted = officerCurveOf(region, id, officerCurve);
-  if (fitted) return fitted.hp;
-  return Math.max(1, Math.round(regionHp(region, id, baseHp) * growthFactorOf(region, id, slowGrowth, false)));
+  const hp = fitted ? fitted.hp : regionHp(region, id, baseHp);
+  return Math.max(1, Math.round(hp * growthFactorOf(region, id, slowGrowth, slowOfficers, fitted !== undefined)));
 }
 
 /** The region's HP before the growth factor. */
@@ -82,8 +84,8 @@ function regionHp(region: TunedRegion | undefined, id: HeroId, baseHp: number): 
   return laterProfile(region)?.units[id]?.hp ?? baseHp;
 }
 
-export function tunedMoves(region: TunedRegion | undefined, id: HeroId, moves: readonly HeroMove[], officerCurve = true, slowGrowth = true): readonly HeroMove[] {
-  const factor = growthFactorOf(region, id, slowGrowth, officerCurveOf(region, id, officerCurve) !== undefined);
+export function tunedMoves(region: TunedRegion | undefined, id: HeroId, moves: readonly HeroMove[], officerCurve = true, slowGrowth = true, slowOfficers = true): readonly HeroMove[] {
+  const factor = growthFactorOf(region, id, slowGrowth, slowOfficers, officerCurveOf(region, id, officerCurve) !== undefined);
   const tuned = regionMoves(region, id, moves, officerCurve);
   if (factor === 1) return tuned;
   return tuned.map(move => ({ ...move, effects: move.effects.map(effect =>

@@ -1,4 +1,4 @@
-import { slowGrowthPowerRatio } from '../constants/tierGrowth.ts';
+import { slowGrowthPowerRatio, slowOfficerPowerRatio } from '../constants/tierGrowth.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { powerLevelOf } from '../balance/unitPower.ts';
@@ -20,7 +20,7 @@ const bands: Record<LaterRegion, readonly [number, number, number, number, numbe
 };
 /** Grunt and Elite bands follow the slower v151 growth (constants/tierGrowth.ts). */
 const slowBand = (region: LaterRegion, band: readonly [number, number, number, number, number]) =>
-  [band[0] * slowGrowthPowerRatio(region), band[1] * slowGrowthPowerRatio(region), band[2], band[3], band[4]] as const;
+  [band[0] * slowGrowthPowerRatio(region), band[1] * slowGrowthPowerRatio(region), band[2] * slowOfficerPowerRatio(region), band[3], band[4]] as const;
 const legacyTrialSins = new Set<HeroId>(['greed', 'sloth', 'envy', 'pride', 'gluttony', 'lust']);
 for (const [key, profile] of Object.entries(LATER_REGIONS)) {
   if (!profile) continue;
@@ -72,7 +72,7 @@ for (const [key, profile] of Object.entries(LATER_REGIONS)) {
       const score = powerLevelOf(id, might, region);
       // Grunt/Elite slow growth scales HP and damage by the square root of the power ratio, an
       // estimate (Armor, statuses and flat effects don't shrink), so those roles get a looser band.
-      const tolerance = role <= 1 ? .55 : .03;
+      const tolerance = role <= 2 ? .55 : .03;
       assert.ok(Math.abs(score - target) / target <= tolerance, id + ': ' + score + ' vs ' + target);
       const training = createSandboxWith(4, [id], true, undefined, undefined, undefined, undefined, undefined,
         might, undefined, region).heroes[0]!;

@@ -1,5 +1,5 @@
 import { LATEST_CONQUEST_VERSION } from './conquestAreas.ts';
-import { slowGrowthPowerRatio, slowGrowthStatFactor } from '../constants/tierGrowth.ts';
+import { slowGrowthPowerRatio, slowGrowthStatFactor, slowOfficerPowerRatio } from '../constants/tierGrowth.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { powerLevelOf } from '../balance/unitPower.ts';
@@ -92,9 +92,9 @@ void test('Training and Power preview match Story stats and the Act 3 score band
     const tier = getHero(id).tier;
     // Grunts and Elites follow the slower v151 growth (constants/tierGrowth.ts).
     const slow = slowGrowthPowerRatio(VEILED_WILDS_REGION);
-    const target = id === 'elfQueen' || id === 'mageBorneAzula' ? 316 : tier === 'boss' ? 632 : tier === 'officer' ? 195 : tier === 'elite' ? 131 * slow : 46 * slow;
+    const target = id === 'elfQueen' || id === 'mageBorneAzula' ? 316 : tier === 'boss' ? 632 : tier === 'officer' ? 195 * slowOfficerPowerRatio(VEILED_WILDS_REGION) : tier === 'elite' ? 131 * slow : 46 * slow;
     const score = powerLevelOf(id, VEILED_WILDS_BOSS_MIGHT[id] ?? 1, VEILED_WILDS_REGION);
     // The slow-growth stat factor is an estimate, so Grunts and Elites get a looser band.
-    assert.ok(Math.abs(score - target) / target < (tier === 'grunt' || tier === 'elite' ? .35 : .12), `${id}: ${score} vs ${target}`);
+    assert.ok(Math.abs(score - target) / target < (tier === 'grunt' || tier === 'elite' || tier === 'officer' ? .35 : .12), `${id}: ${score} vs ${target}`);
   }
 });
