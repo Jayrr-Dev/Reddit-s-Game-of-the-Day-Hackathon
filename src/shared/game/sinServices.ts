@@ -61,7 +61,7 @@ export const SIN_SERVICES: Readonly<Record<SinServiceId, SinService>> = {
     detail: 'He buys up to 3 pieces at half price.',
   },
   heal: {
-    id: 'heal', merchant: 'lust', label: 'A Silken Mend', price: 60, target: 'none', usesPerVisit: 1,
+    id: 'heal', merchant: 'lust', label: 'A Silken Mend', price: 100, target: 'none', usesPerVisit: 1,
     detail: 'Heal half your max HP.',
   },
 };
