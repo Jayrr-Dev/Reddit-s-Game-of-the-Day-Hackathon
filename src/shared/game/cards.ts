@@ -752,7 +752,7 @@ export const CARDS = {
   // CARD SET FINISHERS: each answers a distinct fight pattern.
   sunspike: card('Angelkiller Bolt', 'range', 5, 'legendary', [hit(100), { kind: 'strained', amount: 2 }], {
     projectile: 'bolt',
-    pierceCount: 2, keywords: ['piercing', 'longRange'],
+    pierceCount: 5, keywords: ['piercing', 'longRange'],
   }),
   winterbindArrow: card('Demon Army Volley', 'range', 3, 'legendary', [hitRandomly(9, 9)], {
     waitTurns: 1, lastingTurns: 3,

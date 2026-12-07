@@ -694,31 +694,29 @@ void test('Heavy Bolt spends one Energy, has 10 base damage and knocks back one 
   assert.equal(after.player.statuses.hone, 0);
 });
 
-void test('Angelkiller Bolt costs 5, pierces two enemies, and lands at once with Strained 2', () => {
+void test('Angelkiller Bolt costs 5, pierces five enemies behind, and lands at once with Strained 2', () => {
   const id = 'sunspike';
   const card = getCard(id);
   assert.equal(card.name, 'Angelkiller Bolt');
   assert.equal(card.cost, 5);
-  assert.equal(card.pierceCount, 2);
-  assert.deepEqual(describeCard(id), ['Damage 100', 'Strained 2', 'Piercing 2, Longrange']);
+  assert.equal(card.pierceCount, 5);
+  assert.deepEqual(describeCard(id), ['Damage 100', 'Strained 2', 'Piercing 5, Longrange']);
   const ready = { ...loadHand([id]), energy: 5 };
   const front = { ...ready.heroes[0]!, col: 1, hp: 400, maxHp: 400 };
-  const mid = { ...front, uid: front.uid + 1, row: 'back' as const };
-  const back = { ...front, uid: front.uid + 2, row: 'horizon' as const };
-  const outside = { ...back, uid: front.uid + 3, col: 0 };
-  const formation = { ...ready, heroes: [front, mid, back, outside] };
-  assert.deepEqual(targetsFor(formation, id, 0).map(unit => unit.uid), formation.heroes.map(unit => unit.uid));
+  const beside = { ...front, uid: front.uid + 1, col: 0 };
+  // Six enemies behind the target: Piercing 5 reaches all but one.
+  const behind = (['back', 'horizon'] as const).flatMap((row, r) =>
+    [0, 1, 2].map(col => ({ ...front, uid: front.uid + 2 + r * 3 + col, row, col })));
+  const formation = { ...ready, heroes: [front, beside, ...behind] };
   // No Wait: the bolt resolves on the play itself.
   const after = playCard(formation, 0, front.uid);
   assert.equal(ready.energy - after.energy, 5);
   assert.equal(after.pendingWaitPlays?.length ?? 0, 0);
   assert.equal(after.player.statuses.strained, 2);
-  for (const [i, unit] of [front, mid, back].entries()) {
-    const normal = cardHitOn(unit, 100, card);
-    const damage = unit.hp - after.heroes[i]!.hp;
-    assert.ok(damage === normal || damage === normal * 2, 'each linked target is hit and may crit');
-  }
-  assert.equal(after.heroes[3]?.hp, 400);
+  const hpOf = (uid: number) => after.heroes.find(unit => unit.uid === uid)!.hp;
+  assert.ok(hpOf(front.uid) < 400, 'the target is hit');
+  assert.equal(hpOf(beside.uid), 400, 'a unit beside the target is not behind it');
+  assert.equal(behind.filter(unit => hpOf(unit.uid) < 400).length, 5);
 });
 
 void test('Furnace Gust doubles all existing enemy Burn and Cinder Ward gains 7 Guard', () => {

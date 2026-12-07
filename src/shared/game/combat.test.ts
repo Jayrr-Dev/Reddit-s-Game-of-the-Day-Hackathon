@@ -4609,7 +4609,7 @@ void test('Fire arrows deal a direct hit and then apply Burn', () => {
     assert.equal(after.damageTaken - target.damageTaken, damage + burn);
     assert.equal(after.statuses.burn, burn);
   }
-  assert.equal(getCard('sunspike').pierceCount, 2);
+  assert.equal(getCard('sunspike').pierceCount, 5);
 });
 
 void test('Ember Parry grants Guard and Retaliate 3 with the Burn modifier, not Cleanse', () => {
