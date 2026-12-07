@@ -15,7 +15,8 @@ const classStarterCards: Record<StarterName, readonly [CardId, CardId]> = {
   Warrior: ['cleave', 'jump'],
   Mage: ['frostBolt', 'repulse'],
   Hexer: ['whisperHex', 'beckon'],
-  Archer: ['barbedVolley', 'repellingShot'],
+  // Archer keeps all its Arrow Shots (Sam, 2026-12-07: no Barbed Volley).
+  Archer: ['arrowShot', 'repellingShot'],
 };
 
 // Further upgraded swaps per class, applied in order: [card taken out, card put in].
@@ -68,7 +69,11 @@ export function validStarter(
   cards: unknown,
   upgraded = true
 ): cards is CardId[] {
-  const classCards = upgraded ? [...classStarterCards[name], ...(CLASS_SWAPS[name] ?? []).map(([, into]) => into)] : [];
+  // The signature has its own floor below, so it is never capped as a class card
+  // (Archer keeps an Arrow Shot where other classes put their first class card).
+  const classCards = upgraded
+    ? [...classStarterCards[name], ...(CLASS_SWAPS[name] ?? []).map(([, into]) => into)].filter(id => id !== signatures[name])
+    : [];
   const allowed = new Set([...starterPool(name), ...classCards]);
   // Class cards may appear at most as often as the default deck has them;
   // the signature must stay at least as common as there (capped at 3).
