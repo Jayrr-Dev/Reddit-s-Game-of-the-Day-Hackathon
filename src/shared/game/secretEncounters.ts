@@ -38,7 +38,7 @@ const SECRETS: readonly Secret[] = [
     groups: [['elfBladedancer', 'elfArcher'], ['entSapling', 'thornCaller'], ['ivoryWerewolf']] },
   { boss: 'pride', title: 'Fallen Chapel', map: 'Monastery', unlock: 'Defeat the Abbess at the guarded city.',
     trial: 'Penance', lore: '“I knew thy predecessor. He bowed to no one. Show me how thou didst lower him.”',
-    aftermath: 'Pride goes back to Hell without bowing.', might: 3.35, trialMight: 1.70,
+    aftermath: 'The Pinnacle of Strength goes back to Hell without bowing.', might: 3.35, trialMight: 1.70,
     groups: [['templar', 'inquisitor']] },
   { boss: 'gluttony', title: 'Feast Hall', map: 'Mines', unlock: 'Clear two depth sites.',
     trial: 'Siege of the Doors', lore: '“We have eaten the guard. Will the new lord stay for the next course?”',

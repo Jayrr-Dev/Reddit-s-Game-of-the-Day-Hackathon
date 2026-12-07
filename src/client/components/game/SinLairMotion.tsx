@@ -4,16 +4,16 @@ import './sinLairMotion.css';
 
 type Point = readonly [x: number, y: number, size: number];
 const LIGHTS: Record<string, readonly Point[]> = {
-  Pride: [[71,224,22],[789,248,23],[922,286,20]],
-  Greed: [[460,141,25],[894,58,29],[270,215,12],[392,325,9]],
-  Lust: [[418,290,25],[490,286,12],[786,292,25],[228,268,9]],
-  Gluttony: [[432,225,25],[934,217,28],[525,268,15],[858,318,13],[926,389,16],[390,273,14],[898,255,17]],
+  pride: [[71,224,22],[789,248,23],[922,286,20]],
+  greed: [[460,141,25],[894,58,29],[270,215,12],[392,325,9]],
+  lust: [[418,290,25],[490,286,12],[786,292,25],[228,268,9]],
+  gluttony: [[432,225,25],[934,217,28],[525,268,15],[858,318,13],[926,389,16],[390,273,14],[898,255,17]],
 };
 
 export function SinLairMotion({ host, art }: { host: string; art: string }) {
   const id = useId();
-  const pride = host === 'Pride';
-  const lust = host === 'Lust';
+  const pride = host === 'pride';
+  const lust = host === 'lust';
   const lights = LIGHTS[host] ?? [];
   return <div className="sin-lair-motion" aria-hidden="true">
     <svg className="sin-motion-plane" viewBox="0 0 960 540" focusable="false">

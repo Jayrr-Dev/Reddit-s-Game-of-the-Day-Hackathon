@@ -12,7 +12,7 @@ void test('Pride measures merit against secret bosses, then demands a Charge and
   assert.match(epic.trigger, /secret boss/);
   assert.match(epic.objective, /different secret boss/);
   assert.match(legendary.trigger, /four region bosses and four secret bosses/);
-  assert.match(legendary.objective, /Charge.*Rampage.*clear the enemy wave that turn.*challenge Pride/);
+  assert.match(legendary.objective, /Charge.*Rampage.*clear the enemy wave that turn.*challenge the Pinnacle of Strength/);
 });
 
 void test('meeting the previous Lord of Wrath requires three active curses including a Conquest Curse', () => {

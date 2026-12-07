@@ -177,7 +177,7 @@ void test('new routes swap Pride and the Holy Dragon and keep each regional gate
     const site = match(DAWNFIRE_PRIDE_CONQUEST_VERSION, true);
     assert.equal(site?.secretBoss, boss);
     assert.deepEqual(buildAreaBattles(site!, DAY, stop, 2, DAWNFIRE_PRIDE_CONQUEST_VERSION).at(-1)?.waves[0]?.heroIds, [boss]);
-    assert.match(secretAftermath(region, true) ?? '', boss === 'pride' ? /Pride/ : /fire/);
+    assert.match(secretAftermath(region, true) ?? '', boss === 'pride' ? /Pinnacle of Strength/ : /fire/);
   }
 });
 

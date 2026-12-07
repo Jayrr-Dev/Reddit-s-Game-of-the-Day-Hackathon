@@ -7,28 +7,28 @@ type IdleMotion = {
   poses: string;
 };
 const IDLES: Record<string, IdleMotion> = {
-  Pride: {
+  pride: {
     bounds: [125, 0, 370, 200], seconds: 6.2, poses: '0;13;0;-6;0',
     vectors: [[196, 49, 73, 103, 5, 97], [427, 49, 71, 106, -5, 97]],
   },
-  Greed: {
+  greed: {
     bounds: [564, 65, 307, 252], seconds: 5.4, poses: '0;12;0;-8;0',
     vectors: [[750, 186, 57, 43, 18, 97], [810, 209, 53, 49, 92, -12], [621, 256, 43, 43, -84, -15]],
   },
-  Envy: {
+  envy: {
     bounds: [64, 13, 466, 301], seconds: 4.7, poses: '0;20;0;-14;0',
     vectors: [[356, 78, 46, 63, 78, 41], [398, 147, 39, 60, -91, -36], [279, 203, 94, 60, 25, 76], [136, 260, 60, 29, -78, 47]],
   },
-  Lust: {
+  lust: {
     bounds: [525, 74, 245, 275], seconds: 7.2, poses: '0;14;0;-9;0',
     vectors: [[575, 167, 41, 69, -78, 23], [668, 186, 43, 61, 88, 31], [706, 308, 53, 33, 88, 7], [575, 319, 48, 28, -79, 11]],
   },
-  Gluttony: {
+  gluttony: {
     bounds: [477, 4, 447, 377], seconds: 5.8, poses: '0;18;0;-14;0',
     vectors: [[558, 129, 70, 59, 55, 69], [699, 67, 69, 58, 84, -17], [824, 78, 65, 57, -84, 58], [864, 167, 57, 68, -67, 34],
       [514, 239, 36, 45, -71, -46], [529, 312, 45, 40, 40, -70], [742, 331, 47, 44, -55, 78], [696, 190, 37, 32, 0, 36]],
   },
-  Sloth: {
+  sloth: {
     bounds: [244, 5, 510, 278], seconds: 8.1, poses: '0;12;0;-7;0',
     vectors: [[413, 120, 68, 69, -24, 74], [596, 69, 92, 53, 31, 80], [538, 140, 54, 59, 10, 60], [676, 166, 47, 55, 36, 32]],
   },
@@ -67,6 +67,6 @@ export function SinHostIdle({ id, host, artRef }: { id: string; host: string; ar
       </radialGradient>
     </defs>
     <use href={artRef} filter={'url(#'+id+')'} />
-    {host === 'Gluttony' && <ellipse className="sin-motion-eye" cx="697" cy="190" rx="36" ry="33" fill={'url(#'+id+'-ember)'} />}
+    {host === 'gluttony' && <ellipse className="sin-motion-eye" cx="697" cy="190" rx="36" ry="33" fill={'url(#'+id+'-ember)'} />}
   </g>;
 }

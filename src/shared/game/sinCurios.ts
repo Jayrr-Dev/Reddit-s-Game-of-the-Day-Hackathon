@@ -9,7 +9,7 @@ export const SIN_CURIO_SCENES = ['greed', 'sloth', 'envy', 'lust', 'pride', 'glu
 export type SinCurioScene = (typeof SIN_CURIO_SCENES)[number];
 export const SIN_CURIO_NAMES: Record<SinCurioScene, string> = {
   greed: 'Greed the Gold Glutton', sloth: 'Sloth the Unmoving', envy: 'Envy',
-  lust: 'Lust', pride: 'Pride', gluttony: 'Gluttony', wrath: 'Wrath',
+  lust: 'Lust', pride: 'The Pinnacle of Strength', gluttony: 'Gluttony', wrath: 'Wrath',
 };
 export const GREED_PREMIUM_GOLD = 1000;
 const CURIO_CHANCE = 18;

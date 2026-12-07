@@ -35,7 +35,7 @@ const rows = [
   ["secret","greed","gluttons-tithe","Glutton’s Tithe","amulet","guard","energy",2,"gold","The Gold Glutton counted every coin that rang on his vault floor."],
   ["secret","sloth","basalt-sleep","Basalt Sleep","amulet","guard","brace",2,"stone","Ice grew over the stone in the Frozen Hall. Sloth did not stir."],
   ["secret","envy","viridian-mirror","Viridian Mirror","ring","poison","poisonHeal",6,"green","In the Heart of the Marsh, the reflection always follows late."],
-  ["secret","pride","sovereigns-cut","Sovereign’s Cut","ring","sharp","bleed",8,"ruby","Pride left the Fallen Chapel without bowing."],
+  ["secret","pride","sovereigns-cut","Sovereign’s Cut","ring","sharp","bleed",8,"ruby","The Pinnacle of Strength left the Fallen Chapel without bowing."],
   ["secret","lust","velvet-thrall","Velvet Thrall","ring","bleed","bleed",5,"ruby","At the Star Garden, every crimson thread was tied at both ends."],
   ["secret","gluttony","devourers-coil","Devourer’s Coil","amulet","kill","heal",12,"green","The Feast Hall was quiet only between courses."],
   ["secret","holyDragon","halo-of-sol","Halo of Sol","amulet","fire","guardHeal",12,"gold","They say the light went out before the fire at Sunspire Aerie."],

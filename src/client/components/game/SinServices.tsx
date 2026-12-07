@@ -44,7 +44,7 @@ export function SinServiceMenu({ run, services, onChoose, onBack }: MenuProps) {
 // --- PRIDE'S SHELF ---
 /** Gear Pride will buy, drawn like shop stock: the piece's art, its name, and what he pays. */
 function GearSaleShelf({ run, onSell }: { run: RunState; onSell: (itemId: string) => void }) {
-  return <ul className="ring-counter-stock sin-service-gear" aria-label="Equipment Pride will buy">
+  return <ul className="ring-counter-stock sin-service-gear" aria-label="Equipment the Pinnacle of Strength will buy">
     {sinServiceGearTargets(run).map(itemId => {
       const item = equipmentItem(itemId);
       if (!item) return null;

@@ -83,7 +83,7 @@ export function HellGiftScene({ host, sceneSeed, offers, standalone = false, the
     <div className="sin-prelude-content">
       {openingLairPlate(host.id)
         ? <div className="sin-opening-layer"><SinRoomArt sin={host.id} opening openingVoiceSide="left" openingLine={visibleSpeech} openingLeaving={leavingSpeech} /></div>
-        : <SinLairMotion host={host.name} art={host.backdrop} />}
+        : <SinLairMotion host={host.id} art={host.backdrop} />}
       <div className="sin-lair-art" aria-hidden="true" />
       <div className="sin-host-voice">
         <header className="sin-host-name"><h1>{host.name}</h1><p>{host.lair}</p></header>

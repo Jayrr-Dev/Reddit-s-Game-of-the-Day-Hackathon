@@ -503,7 +503,7 @@ const BASE_HEROES = {
     move('Absorb Pain', { kind: 'absorbPain' }, { kind: 'brace', amount: 2 }),
   ], ['adaptiveStoneskin']), 5),
 
-  pride: hero('Pride', 'boss', 225, 310, 8, FRONT, [
+  pride: hero('The Pinnacle of Strength', 'boss', 225, 310, 8, FRONT, [
     move('Royal Challenge', wrath(3)),
     move('Sovereign’s Cut', strike(12), bleed(2)),
     move('Imperious Guard', guard(12)),

@@ -28,7 +28,7 @@ export const BLACKSMITH_WORK_LINES = [
   "Hear that ring? When the steel stops singing, it's ready to take the mark.",
   "The loudest hammer in a forge rarely belongs to the best smith.",
   "I judge a blade by what it’s survived, not whose name is on it.",
-  "The steel takes the mark better if you let it cool. Pride never did learn that part.",
+  "The steel takes the mark better if you let it cool. The Pinnacle of Strength never did learn that part.",
   "I keep the good iron by the door. If Heaven comes knocking, it can wait.",
   "That little glow? That’s the spell settling in. Don’t breathe on it.",
   "Some customers bring sword steel. Some bring trouble. I charge the same.",
