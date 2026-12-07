@@ -9,7 +9,7 @@ import { canSetTraitNode, CURRENT_TRAIT_BOARD, progressionFromWins } from './cha
 import { createRun, type RunState } from './run.ts';
 import { ALL_CARD_IDS, STORY_PREVIEW_DECKSET_CARD_IDS, getCard, isCardInPlay } from './cards.ts';
 import { EVENT_DECKSET_CARD_IDS } from './eventDeckset.ts';
-import { ENDLESS_CLASS_TYPES, GENERAL_DRAFT_POOL, endlessDraftRefreshes, endlessDraftOffers, openingClassPacks, endlessDraftSize, isSavedEndlessDraft, pendingDraftPandora, pendingDraftPower, refreshEndlessDraft, type EndlessDraft } from './endlessDraft.ts';
+import { draftRefreshesLeft, ENDLESS_CLASS_TYPES, GENERAL_DRAFT_POOL, endlessDraftRefreshes, endlessDraftOffers, openingClassPacks, endlessDraftSize, isSavedEndlessDraft, pendingDraftPandora, pendingDraftPower, refreshEndlessDraft, type EndlessDraft } from './endlessDraft.ts';
 import { applyBorrowedPower, isRunAction, runReducer } from './run.ts';
 import { endlessDraftMove } from './endlessPayout.ts';
 import { starterNames } from './starters.ts';
@@ -531,6 +531,15 @@ void test('a 10-card class draft finishes at ten and scales Pandora and both pow
   assert.ok(draftPandoraReward(day, opened));
   const atFirstPower = pickTo(opened, 5);
   assert.equal(pendingDraftPower(atFirstPower), 10);
+  // A Borrowed Power reroll spends one shared refresh token and rolls new offers for that stage.
+  const rerolled = endlessDraftMove(day, atFirstPower, { type: 'rerollPower' });
+  assert.equal(draftRefreshesLeft(rerolled), draftRefreshesLeft(atFirstPower) - 1);
+  assert.notDeepEqual(draftBorrowedOffers(day, rerolled, 10), draftBorrowedOffers(day, atFirstPower, 10));
+  assert.deepEqual(endlessDraftOffers(day, rerolled), endlessDraftOffers(day, atFirstPower));
+  assert.ok(isSavedEndlessDraft(JSON.parse(JSON.stringify(rerolled))));
+  const drained = { ...atFirstPower, refreshesUsed: endlessDraftRefreshes(atFirstPower) };
+  assert.equal(endlessDraftMove(day, drained, { type: 'rerollPower' }), drained);
+  assert.equal(endlessDraftMove(day, opened, { type: 'rerollPower' }), opened);
   const firstPicked = endlessDraftMove(day, atFirstPower, { type: 'draftPower', stage: 10, index: 0 });
   const full = pickTo(firstPicked, 10);
   assert.equal(full.cards.length, 10);

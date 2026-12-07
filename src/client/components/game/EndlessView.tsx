@@ -13,7 +13,7 @@ import { getVolume, playSound, subscribeVolume } from '../../lib/gameAudio';
 import { STARTER_THEMES, useMapAudio } from '../../lib/mapAudio';
 import { useGameSettings } from '../../hooks/useGameSettings';
 import type { StarterName } from '../../../shared/game/starters';
-import { endlessDraftSize, isSavedEndlessDraft, pendingDraftPandora, pendingDraftPower, draftPandoraAt, type EndlessDraft } from '../../../shared/game/endlessDraft';
+import { draftRefreshesLeft, endlessDraftSize, isSavedEndlessDraft, pendingDraftPandora, pendingDraftPower, draftPandoraAt, type EndlessDraft } from '../../../shared/game/endlessDraft';
 import { isRunAction, isRunOver, type RunAction, type RunState } from '../../../shared/game/run';
 import { endlessDraftMove, isEndlessDraftMove, readEndlessXpCap, type EndlessDraftMove, type EndlessPayout, type EndlessRewardStart } from '../../../shared/game/endlessPayout';
 import { MAX_RUN_ACTIONS } from '../../../shared/game/rules';
@@ -237,10 +237,11 @@ export function EndlessView({ data, rings, onBack, onStreak }: { data: InitRespo
   if (page === 'draft' && draft) return <div className="endless-draft-shell relative h-full">
     {pendingDraftPandora(draft) ? <DraftPandoraCheckpoint day={day} draft={draft}
       onChoice={choice => send({ type: 'draftPandora', choice })} />
-      : milestone ? <BorrowedPowerChoices key={milestone}
+      : milestone ? <BorrowedPowerChoices key={milestone + ':' + (draft.powerRerolls?.[milestone] ?? 0)}
       caption="Power on loan from beyond. Every debt comes due."
       powers={draftBorrowedOffers(day, draft, milestone)}
-      onPick={index => send({ type: 'draftPower', stage: milestone, index })} /> :
+      onPick={index => send({ type: 'draftPower', stage: milestone, index })}
+      reroll={{ left: draftRefreshesLeft(draft), onReroll: () => send({ type: 'rerollPower' }) }} /> :
       <EndlessDraftView day={day} draft={draft} loading={loading} loadError={loadError}
         onPick={(index, size) => send({ type: 'pick', index, at: draft.cards.length, ...(size === 10 && { size }) })}
         onRefresh={() => send({ type: 'refresh' })}

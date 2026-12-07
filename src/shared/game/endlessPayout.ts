@@ -1,4 +1,4 @@
-import { endlessDraftOffers, endlessDraftSize, isDraftSize, pendingDraftPandora, pendingDraftPower, refreshEndlessDraft, type EndlessDraft } from './endlessDraft.ts';
+import { endlessDraftOffers, endlessDraftSize, isDraftSize, pendingDraftPandora, pendingDraftPower, refreshEndlessDraft, rerollDraftPower, type EndlessDraft } from './endlessDraft.ts';
 import { createEndless, draftBorrowedOffers, isEndlessBattleVersion, endlessClearedWaves, reduceEndless, withDraftBorrowedPowers, type EndlessProfile } from './endless.ts';
 import { LEVEL_CAP, progressionFromWins, xpToNextLevel } from './character.ts';
 import { goldRewardFor } from './gold.ts';
@@ -30,7 +30,9 @@ export type EndlessDraftMove =
   | { type: 'pick'; index: number; at: number; size?: import('./endlessDraft.ts').DraftSize }
   | { type: 'refresh' }
   | { type: 'draftPandora'; choice: 'reveal' | 'defer' | 'continue' }
-  | { type: 'draftPower'; stage: 10 | 20; index: number };
+  | { type: 'draftPower'; stage: 10 | 20; index: number }
+  /** Spends a shared refresh token on new Borrowed Power offers. */
+  | { type: 'rerollPower' };
 
 export type EndlessPayout = { gold: number; xp: number };
 export const totalEndlessPayout = (awards: readonly EndlessPayout[]): EndlessPayout =>
@@ -44,6 +46,7 @@ export function endlessDraftMove(day: string, draft: EndlessDraft, move: Endless
   if (move.type === 'refresh') {
     return pendingDraftPandora(draft) || pendingDraftPower(draft) ? draft : refreshEndlessDraft(day, draft);
   }
+  if (move.type === 'rerollPower') return rerollDraftPower(draft);
   if (move.type === 'draftPandora') {
     if (!pendingDraftPandora(draft)) return draft;
     if (draft.pandora === 'revealing') return move.choice === 'continue' ? { ...draft, pandora: 'opened' } : draft;
@@ -63,7 +66,7 @@ export function endlessDraftMove(day: string, draft: EndlessDraft, move: Endless
 export function isEndlessDraftMove(input: unknown): input is EndlessDraftMove {
   if (!input || typeof input !== 'object' || !('type' in input)) return false;
   switch (input.type) {
-    case 'refresh': return true;
+    case 'refresh': case 'rerollPower': return true;
     case 'pick': return 'index' in input && counter(input.index, 4) && 'at' in input && counter(input.at, 20) &&
       (!('size' in input) || (input.at === 0 && isDraftSize(input.size)));
     case 'draftPower': return 'stage' in input && (input.stage === 10 || input.stage === 20) && 'index' in input && counter(input.index, 2);

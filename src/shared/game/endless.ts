@@ -99,8 +99,10 @@ export function draftBorrowedOffers(day: string, draft: EndlessDraft, stage: Dra
   // Power strength still rolls at the 10/20 stage, so a short draft gets the same quality of power.
   const cards = draft.cards.slice(0, draftPowerAt(draft, stage));
   const preview = createEndless(day, cards, ENDLESS_BATTLE_VERSION);
-  return preview.phase.kind === 'combat'
-    ? rollBorrowedPowers(day + ':starting:' + draft.number + ':' + cards.join(','), stage, preview.phase.combat, cards) : [];
+  // A reroll adds a suffix; drafts that never rerolled keep their original seed.
+  const rerolls = draft.powerRerolls?.[stage] ?? 0;
+  const key = day + ':starting:' + draft.number + ':' + cards.join(',') + (rerolls ? ':reroll:' + rerolls : '');
+  return preview.phase.kind === 'combat' ? rollBorrowedPowers(key, stage, preview.phase.combat, cards) : [];
 }
 
 /** Derive the saved reveal from the cards held at the Pandora checkpoint, even after finishing the draft. */

@@ -12,8 +12,10 @@ import { LegendaryText } from '../ui/LegendaryText';
 const TAKE_BURST_MS = 650;
 
 /** Show the full benefit and price before the player commits a choice. */
-export function BorrowedPowerChoices({ powers, caption, onPick, onBack }: {
+export function BorrowedPowerChoices({ powers, caption, onPick, onBack, reroll }: {
   powers: readonly BorrowedPower[]; caption: string; onPick: (index: number) => void; onBack?: () => void;
+  /** Daily Run draft only: rerolls spend the draft's shared refresh tokens. */
+  reroll?: { left: number; onReroll: () => void };
 }) {
   const [selected, setSelected] = useState<number>();
   // REVEAL CUE: the offer lands with the artifact reveal sound, once per screen.
@@ -47,9 +49,11 @@ export function BorrowedPowerChoices({ powers, caption, onPick, onBack }: {
         </button>;
       })}
     </div>
-    <div className={'results-actions' + (onBack ? '' : ' draft-primary')}>
+    <div className={'results-actions' + (onBack || reroll ? '' : ' draft-primary')}>
       <Button variant="menuPrimary" disabled={selected === undefined || taking !== undefined}
         onClick={take}>Take power</Button>
+      {reroll && <Button variant="menu" disabled={reroll.left === 0 || taking !== undefined}
+        onClick={() => { playSound('shuffle'); reroll.onReroll(); }}>Reroll ({reroll.left})</Button>}
       {onBack && <Button variant="menu" onClick={onBack}>Back</Button>}
     </div>
   </main>;

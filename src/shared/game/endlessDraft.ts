@@ -35,6 +35,8 @@ export type EndlessDraft = { number: number; cards: CardId[]; starter?: StarterN
   classOfferGuarantee?: true;
   pandora?: 'revealing' | 'opened' | 'deferred';
   refreshesUsed?: number; roundRefresh?: number; powerPicks?: Partial<Record<DraftPowerStage, number>>;
+  /** Borrowed Power rerolls per stage. Each one spends a token from the same pool as card refreshes. */
+  powerRerolls?: Partial<Record<DraftPowerStage, number>>;
   /** Chosen with the class. Missing means the full 20-card draft (all saves before the choice existed). */
   size?: DraftSize };
 
@@ -63,6 +65,19 @@ export function endlessDraftRefreshes(draft: DraftLength & { starter?: StarterNa
   return fullClassDraft ? FULL_DRAFT_REFRESHES : SHORT_DRAFT_REFRESHES;
 }
 
+/** Refresh tokens still unspent; card refreshes and Borrowed Power rerolls share them. */
+export function draftRefreshesLeft(draft: EndlessDraft): number {
+  return Math.max(0, endlessDraftRefreshes(draft) - (draft.refreshesUsed ?? 0));
+}
+
+/** Spend one shared refresh token to roll the pending Borrowed Power offers again. */
+export function rerollDraftPower(draft: EndlessDraft): EndlessDraft {
+  const stage = pendingDraftPower(draft);
+  if (stage === undefined || pendingDraftPandora(draft) || draftRefreshesLeft(draft) === 0) return draft;
+  return { ...draft, refreshesUsed: (draft.refreshesUsed ?? 0) + 1,
+    powerRerolls: { ...draft.powerRerolls, [stage]: (draft.powerRerolls?.[stage] ?? 0) + 1 } };
+}
+
 /** Only the listed draft lengths are valid. */
 export function isDraftSize(value: unknown): value is DraftSize {
   return DRAFT_SIZES.some(size => size === value);
@@ -85,9 +100,10 @@ function validCounter(value: unknown, max: number): boolean {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= max;
 }
 
-function validPowerPicks(value: unknown): boolean {
+/** Saved per-stage counters: power picks hold an offer index, rerolls a token count. */
+function validStageCounters(value: unknown, max: number): boolean {
   return !!value && typeof value === 'object' && !Array.isArray(value) &&
-    Object.entries(value).every(([stage, pick]) => (stage === '10' || stage === '20') && validCounter(pick, 2));
+    Object.entries(value).every(([stage, count]) => (stage === '10' || stage === '20') && validCounter(count, max));
 }
 
 /** Keep partly drafted 11-card decks playable after adding the class picker. */
@@ -216,7 +232,8 @@ export function isSavedEndlessDraft(value: unknown): value is EndlessDraft {
     (!('roundRefresh' in value) || validCounter(value.roundRefresh, FULL_DRAFT_REFRESHES)) &&
     (!('cardChoiceBonus' in value) || value.cardChoiceBonus === 1) &&
     (!('classOfferGuarantee' in value) || value.classOfferGuarantee === true) &&
-    (!('powerPicks' in value) || validPowerPicks(value.powerPicks)) &&
+    (!('powerPicks' in value) || validStageCounters(value.powerPicks, 2)) &&
+    (!('powerRerolls' in value) || validStageCounters(value.powerRerolls, FULL_DRAFT_REFRESHES)) &&
     (value.cards.length === 0 || (value.cards.length >= ENDLESS_DRAFT_PACK_SIZE &&
       value.cards.length <= ('starter' in value ? size ?? CLASS_DRAFT_SIZE : LEGACY_DRAFT_SIZE))) &&
     value.cards.every(isCardId) && keepsUniqueLimit(value.cards);
