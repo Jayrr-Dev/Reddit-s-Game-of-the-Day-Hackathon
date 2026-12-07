@@ -1,11 +1,23 @@
 import { isSharedServiceRoom } from './mapShops.ts';
 import type { AreaMapNode, AreaPoint } from './areaMap.ts';
+import type { AreaBattle } from './conquestAreas.ts';
+import { BATTLE_TRIAL_NAMES } from '../constants/battleTrials.ts';
+import { storyFightTier } from './mapVisits.ts';
 import { VAULT_CACHE_ID } from './vaultCaches.ts';
 import { CAMPFIRE_ROOM } from './restSites.ts';
 export const VILLAGE_ROUTE_ENTRY = {x:50,y:92};
 export const VILLAGE_ROUTE_EXIT = {x:50,y:6};
 export const VILLAGE_ROUTE_MARKET = {x:50,y:69};
 type RouteEdge = { id: string; from: AreaPoint; to: AreaPoint; fork?: number; room?: number; building?: number };
+
+/** Presentation only: routing, saves and node IDs keep the stable patrol stage. */
+export function villagePatrolPreview(node: AreaMapNode | undefined, battle: AreaBattle | undefined) {
+  if (node?.kind !== 'battle' || node.approach !== undefined || battle?.villageStage !== 'patrol') return undefined;
+  const waves = battle.waves.length;
+  const format = battle.trial ? BATTLE_TRIAL_NAMES[battle.trial] : storyFightTier(waves);
+  const name = battle.waves[0]?.name.trim() || format;
+  return { name, format, waves };
+}
 
 export function villageRouteLayout(input: readonly AreaMapNode[]): { nodes: AreaMapNode[]; edges: RouteEdge[] } {
   const lane = (node: AreaMapNode) => node.x < 50 ? 0 : 2;

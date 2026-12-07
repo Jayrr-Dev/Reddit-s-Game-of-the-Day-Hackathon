@@ -109,3 +109,28 @@
 }
 
 .metatron-quest-continue { display: flex; margin: .45rem auto 0; pointer-events: auto; }
+
+/* Show the original painting and its idle layers together, not a full-screen blur. */
+.metatron-scene-art { background: radial-gradient(ellipse at 50% 43%, #332437, #17121e 70%); }
+.metatron-scene-painting { opacity: 0; }
+.metatron-scene-art[data-scene-state="ready"] .metatron-scene-painting { opacity: 1; }
+.metatron-scene-wait {
+  position: absolute; top: 47%; left: 50%; translate: -50% -50%;
+  pointer-events: none; white-space: nowrap; opacity: 0; color: #e7c68a;
+  font: 700 .82rem var(--font-display, Georgia, serif);
+  animation: metatron-asset-reveal 160ms 220ms ease-out both;
+}
+.metatron-stock-art { position: relative; display: grid; place-items: center; }
+.metatron-stock-art > svg, .metatron-stock-art > img { position: absolute; width: 100%; height: 100%; object-fit: contain; }
+.metatron-stock-art > svg { opacity: .52; }
+.metatron-stock-art > img { opacity: 0; }
+.metatron-stock-art[data-item-image-state="ready"] > img { opacity: 1; }
+@keyframes metatron-asset-reveal { to { opacity: 1; } }
+@keyframes metatron-scene-reveal { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: no-preference) {
+  .metatron-scene-art[data-scene-state="ready"] { animation: metatron-scene-reveal 180ms ease-out both; }
+  .metatron-stock-art > img { transition: opacity 150ms ease-out; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .metatron-scene-wait { animation-timing-function: steps(1, end); }
+}

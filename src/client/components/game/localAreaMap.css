@@ -295,7 +295,7 @@
 .local-area-popover-content { padding: .6rem .7rem; }
 .local-area-popover-content > small { color: #deb47c; font-size: .73rem; }
 .local-area-popover-content > p { font-size: .83rem; line-height: 1.4; margin-block: .45rem; }
-.local-area-popover-content > .local-area-flavor { color: #dec7a8; font-style: italic; }
+.local-area-popover-content > .local-area-flavor { color: #b6b2bc; font-style: italic; }
 .local-area-popover-content > button { margin-top: .35rem; min-height: 44px; width: 100%; }
 .village-plan g[data-closed] { opacity: .35; }
 .village-plan g[data-closed] .village-side-path { stroke-dasharray: 3 7; }
@@ -377,8 +377,13 @@
 .local-area-stop-heading > strong { margin-bottom: 0; }
 .local-area-stop-heading > small { flex: none; color: #deb47c; font-size: .73rem; }
 .local-area-stop-heading > .local-area-difficulty {
-  border-radius: .25rem; padding: .07rem .32rem; background: #72491e60; color: #ffdb98; font-weight: 700;
+  margin-inline-start: auto; border-radius: .25rem; padding: .08rem .36rem;
+  background: #f6f3ed; color: #17151a; font-weight: 750;
 }
+.local-area-difficulty[data-difficulty='moderate'] { background: #e4b565; color: #261a10; }
+.local-area-difficulty[data-difficulty='hard'] { background: #b72e3b; color: #fff; }
+.local-area-difficulty[data-difficulty='very-hard'] { background: #861c37; color: #fff; }
+.local-area-difficulty[data-difficulty='boss'] { background: #633976; color: #fff; }
 .local-area-fight-waves { display: block; font-weight: 700; color: #ffdb98; margin-bottom: .18rem; }
 
 .region-boss-label svg { color: #16110d; stroke-width: 1.9; }

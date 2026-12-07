@@ -28,22 +28,52 @@ function spriteImageUrls(root: HTMLElement): string[] {
 }
 
 // --- COMPONENT ---
-/** Renders `children`, or `fallback` once any image the sprite uses fails to load. */
-export function SpriteFallback({ children, fallback }: { children: ReactNode; fallback: ReactNode }) {
+// Visible Training cards can show the same unit many times. Share an
+// in-flight decode so the first row doesn't ask for the same art repeatedly.
+const pendingDecodes = new Map<string, Promise<void>>();
+
+function decodeSprite(url: string) {
+  const pending = pendingDecodes.get(url);
+  if (pending) return pending;
+  const probe = new Image();
+  probe.src = url;
+  const result = probe.decode().finally(() => pendingDecodes.delete(url));
+  pendingDecodes.set(url, result);
+  return result;
+}
+
+/** Preserve the combat fallback and optionally hold a static Training placeholder. */
+export function SpriteFallback({ children, fallback, placeholder }: {
+  children: ReactNode; fallback: ReactNode; placeholder?: ReactNode;
+}) {
   const root = useRef<HTMLDivElement>(null);
   const [broken, setBroken] = useState(false);
+  const [ready, setReady] = useState(false);
+  const trackPending = placeholder !== undefined;
   // PROBE: check each file once on mount; cached files answer at once.
   useEffect(() => {
     const element = root.current;
     if (!element || broken) return;
     let live = true;
-    for (const url of spriteImageUrls(element)) {
+    const urls = spriteImageUrls(element);
+    if (trackPending) {
+      void Promise.all(urls.map(decodeSprite)).then(
+        () => { if (live) setReady(true); },
+        () => { if (live) setBroken(true); },
+      );
+      return () => { live = false; };
+    }
+    for (const url of urls) {
       const probe = new Image();
       probe.onerror = () => { if (live) setBroken(true); };
       probe.src = url;
     }
     return () => { live = false; };
-  }, [broken]);
-  if (broken) return <>{fallback}</>;
-  return <div ref={root} className="contents" data-sprite-guard="" onErrorCapture={() => setBroken(true)}>{children}</div>;
+  }, [broken, trackPending]);
+  if (broken) return <>{placeholder ?? fallback}</>;
+  return <>
+    {trackPending && !ready && placeholder}
+    <div ref={root} className="contents" data-sprite-guard="" style={trackPending && !ready ? { visibility: 'hidden' } : undefined}
+      onErrorCapture={() => setBroken(true)}>{children}</div>
+  </>;
 }

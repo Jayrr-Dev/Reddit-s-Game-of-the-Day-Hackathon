@@ -78,6 +78,7 @@ export function ConquestMap({
   previewRegion,
   previewToolbar,
   onPreviewArea,
+  onReturnToCurrentArea,
   onChoose,
 }: {
   stop?: number; region?: string; route?: RegionChoice | undefined; worldSeed?: string;
@@ -88,6 +89,7 @@ export function ConquestMap({
   previewRegion?: number | undefined;
   previewToolbar?: HTMLElement | null | undefined;
   onPreviewArea?: (preview?: { name: string; back: () => void }) => void;
+  onReturnToCurrentArea?: () => void;
   onChoose: (option: number, approach?: AreaApproach) => void;
 }) {
   const isAdmin = useIsAdmin();
@@ -252,6 +254,9 @@ export function ConquestMap({
     mapVersion) : undefined;
   const currentArea = currentLocation?.stop === selected?.at && currentLocation?.option === selected?.option
     && runControls?.run.area?.site.name === site?.name ? runControls?.run.area : undefined;
+  // The atlas is an overlay. Opening the live location should dismiss it,
+  // not build a second, non-interactive copy of the current area.
+  const returnToLiveArea = readOnly && currentArea ? onReturnToCurrentArea : undefined;
   const history = selected && !exploring && runControls
     ? currentArea ? currentAreaTrail(runControls.run) : runControls.run.areaTrails?.[areaTrailKey(selected.at, selected.option)]
     : undefined;
@@ -366,7 +371,7 @@ export function ConquestMap({
     } } })}
     heading={isSummit && site.kind === 'capital' ? PURGATORY_ARENA_TITLE : locationDisplayName(site.name)}
     onBack={goToRegion}>
-    {canTravel ? null : canPractice ? <Button variant="menuPrimary" onClick={practiceAt}>Visit in practice</Button>
+    {canTravel || currentArea ? null : canPractice ? <Button variant="menuPrimary" onClick={practiceAt}>Visit in practice</Button>
       : <small className="local-area-inspection">{lastWin !== undefined ? 'Story progress' : selected && selected.at < stop ? 'Already passed' : readOnly || exploring ? 'Map preview' : 'Not yet reachable'}</small>}
   </LocalAreaMap>, isSummit && site.kind === 'capital' ? PURGATORY_ARENA_TITLE : locationDisplayName(site.name));
   return withHud(<section className="conquest-map map-fullbleed prelude-enter" aria-label={exploring ? theme.name + (canPreviewPractice ? ' practice map' : ' map preview') : region ? region + ' map' : 'Story map'}
@@ -451,11 +456,12 @@ export function ConquestMap({
         {localBattles && <small>{localBattles.length} {localBattles.length === 1 ? 'battle' : 'battles'} · {visits} {visits === 1 ? 'stop' : 'stops'}</small>}
         {lockedSecret && !canPractice ? null : site && !canBrowseAreas ? <span className="atlas-location-state">Area maps are only available in your current region.</span> : site ? <Button variant="menuPrimary" data-own-sound onClick={() => {
           // Entering an area plays the same cue as starting a new run.
+          if (returnToLiveArea) { returnToLiveArea(); return; }
           playSound('conquestStart', 1, .7);
           returnScroll.current = map.current?.scrollTop;
           onPreviewArea?.({ name: isSummit && site.kind === 'capital' ? PURGATORY_ARENA_TITLE : locationDisplayName(site.name), back: goToRegion });
           setLocalOpen(true);
-        }}>Open area map</Button>
+        }}>{returnToLiveArea ? 'Return to current area' : 'Open area map'}</Button>
           : canTravel ? <Button variant="menuPrimary" onClick={() => onChoose(active.option)}>Travel here</Button>
           : canPractice ? <Button variant="menuPrimary" onClick={practiceAt}>Visit in practice</Button>
           : <span className="atlas-location-state">{selected && selected.at < stop ? 'Already passed' : 'Not yet reachable'}</span>}

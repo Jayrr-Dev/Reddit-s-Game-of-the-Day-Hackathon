@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { REALM_APPLE, type ShopApple } from '../../../../shared/game/items';
 import { type AppleQuestStage, type AppleQuestStatus, type ShopOffer } from '../../../../shared/game/ringShop';
-import shopFrame from '../../../assets/npcs/metatron-shop-cave.webp';
+import { metatronBackdropUrl as shopFrame } from './metatronBackdrop';
 import { METATRON_ANGEL_LORE } from '../../../content/metatronAngelLore';
 import { APPLE_QUEST_COMPLETE, QUEST_ASK, QUEST_DIALOGUE, REALM_QUEST_COMPLETE } from '../../../content/metatronQuestDialogue';
 import { playSound } from '../../../lib/gameAudio';
@@ -9,7 +9,6 @@ import { Button } from '../../ui/Button';
 import { MenuBackButton } from '../../ui/MenuBackButton';
 import { SpeechBubble } from '../../ui/SpeechBubble';
 import { SPEECH_EXIT_MS, TypedSpeechText, typedSpeechDuration } from '../../ui/TypedSpeechText';
-import { ProgressiveImg, ProgressiveSvgImage } from '../../ui/ProgressiveImage';
 import { RingCounter } from './RingCounter';
 import { ShopHeading } from './ShopChrome';
 import './metatron-shop.css';
@@ -128,10 +127,10 @@ function MetatronIdle() {
         </mask>
       </defs>
       <g mask={`url(#${id}-feathers)`}>
-        <g className="metatron-idle-feathers"><ProgressiveSvgImage href={shopFrame} {...frame} /></g>
+        <g className="metatron-idle-feathers"><image href={shopFrame} {...frame} /></g>
       </g>
       <g mask={`url(#${id}-head)`}>
-        <g className="metatron-idle-head"><ProgressiveSvgImage href={shopFrame} {...frame} /></g>
+        <g className="metatron-idle-head"><image href={shopFrame} {...frame} /></g>
       </g>
     </svg>
   );
@@ -184,6 +183,7 @@ export const MetatronShop = ({ onClose }: { onClose: () => void }) => {
   const [idleCount, setIdleCount] = useState(0);
   const [showWait, setShowWait] = useState(false);
   const [greetingReady, setGreetingReady] = useState(false);
+  const [scene, setScene] = useState<'loading' | 'ready' | 'unavailable'>('loading');
   useEffect(() => {
     const timer = window.setTimeout(() => setGreetingReady(true), GREETING_DELAY_MS);
     return () => window.clearTimeout(timer);
@@ -266,24 +266,31 @@ export const MetatronShop = ({ onClose }: { onClose: () => void }) => {
   >
     <div className="metatron-scene-layer">
       <div className="metatron-scene-frame">
-        <div className="metatron-scene-art">
-          <ProgressiveImg
+        <div className="metatron-scene-art" data-scene-state={scene}>
+          <img
             src={shopFrame}
+            fetchPriority="high"
+            loading="eager"
+            decoding="async"
+            onLoad={() => setScene('ready')}
+            onError={() => setScene('unavailable')}
             alt="Metatron the Fallen Angel at a tall counter in a candlelit reliquary"
             width={SCENE_WIDTH}
             height={SCENE_HEIGHT}
-            className="absolute inset-0 -z-10 h-full w-full object-contain"
+            className="metatron-scene-painting absolute inset-0 -z-10 h-full w-full object-contain"
           />
-          <MetatronIdle key={reaction.serial} />
+          {scene === 'ready' && <><MetatronIdle key={reaction.serial} />
           <div className="metatron-candlelight motion-reduce:hidden" aria-hidden="true">
             {SHOP_CANDLES.map(([x, y], index) => (
               <span key={x} style={{ left: x + '%', top: y + '%', animationDelay: (index * -.43) + 's' }} />
             ))}
-          </div>
+          </div></>}
         </div>
-        {!buying && !!speech && (greetingReady || reaction.serial > 0 || showWait) && <ShopSpeech key={showWait ? 'wait-' + idleCount : reaction.serial + ':' + (entryQuest ?? '')} isReply={reaction.serial > 0 || showWait} text={speech ?? ''} lastVoice={lastVoice} excited={!questDialogue && !showWait && !!reaction.appleLine} onContinue={questDialogue ? advanceQuestDialogue : undefined} actionLabel={questDialogue && questDialogue.beat >= QUEST_DIALOGUE[questDialogue.stage].length - 1 ? 'Confirm' : 'Continue'} />}
+        {!buying && !!speech && ((scene !== 'loading' && greetingReady) || reaction.serial > 0 || showWait) && <ShopSpeech key={showWait ? 'wait-' + idleCount : reaction.serial + ':' + (entryQuest ?? '')} isReply={reaction.serial > 0 || showWait} text={speech ?? ''} lastVoice={lastVoice} excited={!questDialogue && !showWait && !!reaction.appleLine} onContinue={questDialogue ? advanceQuestDialogue : undefined} actionLabel={questDialogue && questDialogue.beat >= QUEST_DIALOGUE[questDialogue.stage].length - 1 ? 'Confirm' : 'Continue'} />}
       </div>
     </div>
+
+    {scene === 'loading' && <div className="metatron-scene-wait" aria-hidden="true">Loading shop art…</div>}
 
     <MenuBackButton onClick={onClose} disabled={buying} />
     <ShopHeading name="Metatron the Fallen Angel" />

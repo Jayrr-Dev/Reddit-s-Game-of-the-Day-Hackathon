@@ -85,6 +85,8 @@ export type HeroFigureProps = {
   angelParryActive?: boolean;
   /** The attack playing right now, if any. */
   action?: HeroAction | null;
+  /** Training stills can draw a lightweight silhouette during asset load. */
+  previewPlaceholder?: ReactNode;
   /** How the hero feels right now (shown on a bare face). */
   mood?: HeroMood;
   /** Unique confirmed direct hit; preserves the normal idle for initial render and misses. */
@@ -1718,8 +1720,8 @@ const DrawnFallbackFigure = (props: HeroFigureProps) => {
 
 /** A drawn payoff overrides only its named move, never the idle or unrelated attacks. */
 export const HeroFigure = (props: HeroFigureProps) => {
-  const clip = rosterPayoffOf(props.heroId);
+  const clip = props.previewPlaceholder ? undefined : rosterPayoffOf(props.heroId);
   // MISSING ART: a sprite whose files fail to load shows its drawn template, never an invisible unit.
-  const base = <SpriteFallback key={props.heroId} fallback={<DrawnFallbackFigure {...props} />}><BaseHeroFigure {...props} /></SpriteFallback>;
+  const base = <SpriteFallback key={props.heroId} fallback={<DrawnFallbackFigure {...props} />} placeholder={props.previewPlaceholder}><BaseHeroFigure {...props} /></SpriteFallback>;
   return clip ? <RosterPosePlayback clip={clip} action={props.action}>{base}</RosterPosePlayback> : base;
 };

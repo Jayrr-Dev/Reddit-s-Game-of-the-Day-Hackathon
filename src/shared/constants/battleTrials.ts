@@ -2,7 +2,7 @@
 // Sam (2026-12-06): three harder side-lane fights with better spoils than a Skirmish.
 //   Challenge: one wave led by an Officer or Elite, alone or with support.
 //   Gauntlet:  five waves; the last always has an Officer or Elite.
-//   Siege:     ten waves; wave 5 is an Elite with support, wave 10 an Officer with support.
+//   Siege:     five waves in new runs: an Elite leads wave 3 and the siege engine joins the final commanders.
 // Rewards climb Challenge < Gauntlet < Siege, all still below a City Boss
 // (which always offers Epic cards and boss equipment).
 
@@ -59,9 +59,9 @@ export const BATTLE_TRIAL_FIRST_STOP = 2;
 export const FIRST_AREA_TRIALS_CONQUEST_VERSION = 119;
 
 // --- WAVES ---
-/** Wave counts per trial. */
-export const BATTLE_TRIAL_WAVES: Readonly<Record<BattleTrial, number>> = { challenge: 1, gauntlet: 5, siege: 10 };
-/** 1-based wave of a Siege that brings the Elite commander. */
+/** New Sieges use five waves. Existing saves and signed runs keep the ten-wave script. */
+export const FIVE_WAVE_SIEGE_CONQUEST_VERSION = 134;
+/** 1-based wave of a legacy Siege that brings the Elite commander. */
 export const SIEGE_ELITE_WAVE = 5;
 /** Percent chance that a Siege's second leader is another Officer (otherwise an Elite) where the region has both. */
 export const SIEGE_SECOND_OFFICER_PERCENT = 35;
