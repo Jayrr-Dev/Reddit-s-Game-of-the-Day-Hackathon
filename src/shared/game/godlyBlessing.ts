@@ -84,6 +84,30 @@ export const boostGodlyMoves = <M extends HeroMove>(moves: readonly M[], bonus: 
       : effect.kind === kind && effect.kind === 'pin' ? { ...effect, amount: effect.amount + 1 } : effect) }));
 };
 
+// --- STACK SCALING ---
+/** Affliction effects whose stacks grow with the blessing tier. */
+const GODLY_STACK_KINDS: ReadonlySet<string> = new Set(['hex', 'poison', 'burn', 'frost', 'shock', 'bleed', 'weaken']);
+
+/** Stacks scaled by the tier's bonus, rounded up so even 1 stack grows. */
+const blessedStacks = (amount: number, tier: GodlyBlessingTier): number =>
+  Math.ceil(amount * (1 + GODLY_BLESSING[tier].bonus));
+
+/**
+ * Raises the affliction stacks a blessed unit applies (Sam: stacks scale like
+ * HP and damage): move effects like Burn 2 and each attack's per-hit procs.
+ * Fixed procs stay fixed. Unblessed units keep their kit untouched.
+ */
+export const blessGodlyStacks = <M extends HeroMove>(moves: readonly M[], tier: GodlyBlessingTier | undefined): readonly M[] => {
+  if (!tier) return moves;
+  return moves.map(move => ({ ...move, effects: move.effects.map(effect => {
+    if (effect.kind === 'attack' && effect.perHit) {
+      return { ...effect, perHit: effect.perHit.map(proc => proc.fixed ? proc : { ...proc, amount: blessedStacks(proc.amount, tier) }) };
+    }
+    return GODLY_STACK_KINDS.has(effect.kind) && 'amount' in effect && typeof effect.amount === 'number'
+      ? { ...effect, amount: blessedStacks(effect.amount, tier) } : effect;
+  }) }));
+};
+
 // --- HELPERS ---
 /** The chip title, e.g. "Godly Blessing II". */
 export const godlyBlessingTitle = (tier: GodlyBlessingTier): string =>

@@ -1,4 +1,4 @@
-import { boostGodlyMoves } from './godlyBlessing.ts';
+import { blessGodlyStacks, boostGodlyMoves } from './godlyBlessing.ts';
 import { isSiegeHero, siegePullRules } from './siegePullRules.ts';
 type CervielSupportId = 'grandangelCerviel' | 'cervielBow';
 import { regionalMovesOf } from './regionalHeroMoves.ts';
@@ -29,7 +29,7 @@ export function movesForHeroPhase(unit: HeroUnit, definition: HeroDef) {
     (!unit.legacySiegePull && tuned.some(move => move.effects.some(effect => effect.kind === 'pullPlayer'))));
   const sieged = changed ? tuned.map(move => siegePullRules(unit.heroId, move, unit.legacySiegePull)) : tuned;
   // A Godly Blessing III move boost (Knockback +1 / Pin +1) raises its effects.
-  const kit = boostGodlyMoves(reworkedRangerMoves(unit, sieged), unit.godlyPassive);
+  const kit = blessGodlyStacks(boostGodlyMoves(reworkedRangerMoves(unit, sieged), unit.godlyPassive), unit.godlyBlessing);
   if (unit.phase === 2 && definition.secondPhase) return kit;
   return usesSniperTactics(unit, definition) ? withSniperShots(kit) : kit;
 }

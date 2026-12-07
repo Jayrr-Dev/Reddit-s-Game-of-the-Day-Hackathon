@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createSandboxWith, SANDBOX_SCENARIOS } from './sandbox.ts';
-import { boostGodlyMoves, GODLY_BLESSING } from './godlyBlessing.ts';
+import { blessGodlyStacks, boostGodlyMoves, GODLY_BLESSING } from './godlyBlessing.ts';
 import { passivesOf } from './combat.ts';
 import { getCatalogHero } from './heroes.ts';
 
@@ -39,4 +39,20 @@ void test('move boosts add 1 to Knockback and Pin', () => {
   assert.deepEqual(pin, [{ kind: 'knockBack', lines: 1 }, { kind: 'pin', amount: 3 }]);
   assert.equal(boostGodlyMoves(moves, 'vigor'), moves);
   assert.ok(getCatalogHero('hornedSentinel').moves.length > 0);
+});
+
+void test('blessing scales applied affliction stacks by tier, rounding up', () => {
+  const move = { id: 'm', name: 'M', effects: [
+    { kind: 'burn', amount: 3 },
+    { kind: 'attack', amount: 5, hits: 1, type: 'melee', perHit: [{ status: 'poison', amount: 2 }, { status: 'bleed', amount: 2, fixed: true }] },
+    { kind: 'pin', amount: 1 },
+  ] } as unknown as Parameters<typeof blessGodlyStacks>[0][number];
+  const [one] = blessGodlyStacks([move], 1);
+  const [three] = blessGodlyStacks([move], 3);
+  assert.deepEqual(one!.effects[0], { kind: 'burn', amount: 4 });
+  assert.deepEqual(three!.effects[0], { kind: 'burn', amount: 6 });
+  const attack = three!.effects[1] as { perHit: readonly { amount: number }[] };
+  assert.deepEqual(attack.perHit.map(p => p.amount), [4, 2]);
+  assert.deepEqual(three!.effects[2], { kind: 'pin', amount: 1 });
+  assert.equal(blessGodlyStacks([move], undefined)[0], move);
 });
