@@ -19,6 +19,7 @@ import { MysteryChest } from './menu/MysteryReveal';
 import { ShopBalance, ShopHeading } from './menu/ShopChrome';
 import { ShopJewelryArt } from './menu/ShopJewelryArt';
 import { SinShopPlaque } from './SinShopPlaque';
+import { useSpeechClearOfPlaque } from './useSpeechClearOfPlaque';
 import './menu/metatron-shop.css';
 import './sinShops.css';
 
@@ -138,6 +139,7 @@ export function SinShop({ merchant, title, art, offers, gold, smith, smithName, 
   const inspected = selected === undefined || children ? undefined : offers[selected];
   const stock = offers.flatMap((offer, index) => offer?.kind === 'card' && !isActiveCard(offer.id) ? [] : [{ offer, index }]);
   const shelfExit = Boolean(!preview && onLeave && !smith && !children);
+  useSpeechClearOfPlaque(sceneRef, visibleSpeech);
   const greetingOverStock = !skin && (merchant === 'envy' || merchant === 'sloth') && !smith && !children;
   useEffect(() => {
     if (!inspected) return;
@@ -168,7 +170,7 @@ export function SinShop({ merchant, title, art, offers, gold, smith, smithName, 
       <h2 id={headingId} className="font-display text-sm font-black uppercase tracking-widest text-accent">{smithName ?? 'Blacksmith'}</h2>
       <p className="text-xs text-ink">{title}</p>
       {!runHeader && gold !== undefined && <div className="sin-smith-gold" aria-live="polite"><GoldAmount amount={gold}/></div>}
-    </header> : <SinShopPlaque merchant={merchant} title={title} headingId={headingId} roaming={roaming}>
+    </header> : <SinShopPlaque merchant={merchant} title={title} headingId={headingId}>
       {!runHeader && gold !== undefined && <p className="sin-shop-plaque-gold" aria-live="polite"><GoldAmount amount={gold}/></p>}
     </SinShopPlaque>}
     {skin && !runHeader && gold !== undefined && <ShopBalance gold={gold} />}

@@ -218,8 +218,8 @@
 .sin-shop .sin-shop-shelf-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; margin-top: .75rem; }
 .sin-shop .sin-shop-shelf-actions > .sin-shop-leave { margin: 0; }
 
-/* SIN SHOP PLAQUE: the Sin's name plate reuses the fantasy-float metal frame and ornament
-   corners; each Sin only swaps its accent so the six shops read apart at a glance. */
+/* SIN SHOP PLAQUE: a compact two-line name plate on the fantasy-float metal frame;
+   each Sin only swaps its accent so the six shops read apart at a glance. */
 .sin-shop-plaque[data-sin='greed'] { --sin-accent: #f0c560; }
 .sin-shop-plaque[data-sin='sloth'] { --sin-accent: #9db4d6; }
 .sin-shop-plaque[data-sin='envy'] { --sin-accent: #9ad46e; }
@@ -227,47 +227,28 @@
 .sin-shop-plaque[data-sin='pride'] { --sin-accent: #c9a2ff; }
 .sin-shop-plaque[data-sin='gluttony'] { --sin-accent: #f0915a; }
 .sin-shop .sin-shop-header.sin-shop-plaque {
-  --float-corner: .78rem;
+  --float-corner: .55rem;
   --float-fill: color-mix(in srgb, var(--shop-floor, #211727) 70%, #07050a);
   position: relative; align-self: flex-end;
-  width: max-content; max-width: min(17rem, calc(100% - 4.5rem));
-  padding: .55rem .95rem .75rem; text-align: right;
-  /* A faint wash of the Sin's colour from the corner it hangs in. */
-  background-image:
-    radial-gradient(120% 90% at 100% 0, color-mix(in srgb, var(--sin-accent) 22%, transparent), transparent 70%),
-    linear-gradient(150deg, #ffffff08, transparent 46%);
-  box-shadow: inset 0 0 0 2px var(--float-inset), inset 0 -1.2rem 1.5rem -1.2rem color-mix(in srgb, var(--sin-accent) 30%, transparent), 0 .35rem 1rem #08050bb8;
+  width: max-content; max-width: calc(100% - 4.5rem);
+  padding: .32rem .7rem .38rem; text-align: right;
+  background-image: radial-gradient(120% 90% at 100% 0, color-mix(in srgb, var(--sin-accent) 18%, transparent), transparent 70%);
 }
 .sin-shop-plaque > .fantasy-ornament { color: color-mix(in srgb, var(--float-edge) 65%, var(--sin-accent)); }
-.sin-shop-plaque-kicker { color: var(--float-edge); font: 700 .6rem/1.1 var(--font-body); text-transform: uppercase; letter-spacing: .22em; }
+.sin-shop-plaque > .fantasy-ornament .fantasy-ornament-crest { display: none; }
 .sin-shop-plaque-title {
-  margin: .1rem 0 0; color: var(--sin-accent);
-  font: 900 clamp(1rem, 2.6cqw, 1.4rem)/1.1 var(--font-display); letter-spacing: .04em;
-  text-shadow: 0 0 .7rem color-mix(in srgb, var(--sin-accent) 45%, transparent), 0 1px 2px #000;
+  margin: 0; color: var(--sin-accent);
+  font: 800 .95rem/1.15 var(--font-display); letter-spacing: .03em;
+  text-shadow: 0 1px 2px #000;
 }
-.sin-shop-plaque-wares { margin-top: .15rem; color: var(--float-ink); font: 600 .68rem/1.25 var(--font-body); opacity: .88; }
-/* A thin metal rule with a Sin-coloured gem between the stock and the motto. */
-.sin-shop-plaque-rule {
-  display: flex; align-items: center; gap: .35rem; margin: .35rem 0 .3rem auto; width: min(100%, 9rem);
-}
-.sin-shop-plaque-rule::before, .sin-shop-plaque-rule::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--float-edge)); }
-.sin-shop-plaque-rule::after { background: linear-gradient(90deg, var(--float-edge), transparent); }
-.sin-shop-plaque-rule > i { width: .42rem; height: .42rem; rotate: 45deg; background: var(--sin-accent); box-shadow: 0 0 .35rem var(--sin-accent); }
-.sin-shop-plaque-motto { color: #e9dcc4; font: italic 500 .7rem/1.3 var(--font-body); opacity: .9; }
-.sin-shop-plaque-gold { display: flex; justify-content: flex-end; margin-top: .3rem; color: #ffdc95; font: 750 .9rem/1.2 var(--font-body); }
+.sin-shop-plaque-wares { color: var(--float-ink); font: 600 .64rem/1.25 var(--font-body); opacity: .85; white-space: nowrap; }
+.sin-shop-plaque-gold { display: flex; justify-content: flex-end; margin-top: .2rem; color: #ffdc95; font: 750 .85rem/1.2 var(--font-body); }
 .sin-shop-plaque-gold .profile-gold-icon { width: 1.1em; height: 1.1em; }
-/* Short phone posts keep the name and stock; the motto gives way to the shelf. */
-@container (height < 420px) {
-  .sin-shop-plaque-rule, .sin-shop-plaque-motto { display: none; }
-}
-
-/* ROADSIDE SINS: the Sin stands large in the bottom-right corner, behind the offer
-   shelf (the scene layer sits under the stock), so the wares read first. The extra
-   attribute selectors outrank the per-Sin regional placements above. */
-.sin-shop[data-roaming][data-merchant] .sin-room-art[data-sin-region][data-sin-room] {
-  --sin-layout-x: 80cqw;
-  --sin-floor: 2cqh;
-  --sin-foot: 2cqh;
-  --sin-host-width: 64cqw;
-  --sin-host-height: min(76cqh, 54cqw);
+/* The Sin's speech bubble never rises into the plate: its top edge stays below the plate's
+   height (margin + two lines, plus a Gold row when the shop shows its own balance). */
+.sin-shop:has(> .sin-shop-plaque) { --shop-plate-clear: 4.1rem; }
+.sin-shop:has(> .sin-shop-plaque .sin-shop-plaque-gold) { --shop-plate-clear: 5.5rem; }
+.sin-shop:has(> .sin-shop-plaque) > .sin-shop-greeting {
+  top: max(calc(var(--shop-voice-y) - 2.2rem), var(--shop-plate-clear));
+  transform: none;
 }
