@@ -1,0 +1,42 @@
+/* ===================================================================
+   RESULTS SCREEN
+   Paged run results over the Fall Back to Hell art (hellReturn.css
+   gives the backdrop). Gold-on-ember palette from the hell scene.
+   =================================================================== */
+
+/* --- LAYOUT --- */
+.results-content { width: min(100%, 26rem); justify-self: center; animation: results-page-in .4s ease-out both; }
+.results-kicker { font: bold .78rem/1.2 var(--font-display); letter-spacing: .14em; text-transform: uppercase; color: #e7bf78; }
+
+/* --- STAT ROWS ---
+   Each row fades in on its turn (inline animation-delay), then counts. */
+.results-count-list { width: 100%; display: grid; gap: .1rem; border-block: 1px solid #82613c; padding-block: .45rem; }
+.results-count-stat {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 1rem;
+  padding: .38rem .6rem; border-radius: 4px; opacity: 0;
+  animation: results-row-in .3s ease-out forwards;
+}
+.results-count-stat + .results-count-stat { border-top: 1px solid #5a3f2a80; }
+.results-count-label { font: 600 .95rem/1.2 var(--font-display); color: #ddcba6; }
+.results-count-value { display: inline-block; font: 800 1.45rem/1.1 var(--font-display); color: #fff2d8; font-variant-numeric: tabular-nums; }
+.results-count-stat[data-done] .results-count-value { animation: results-land .32s ease-out; color: #ffdc9e; }
+
+/* --- FINAL SCORE --- */
+.results-final-score { margin: .2rem 0; font: 800 clamp(2.6rem, 11cqw, 3.6rem)/1 var(--font-display); color: #fff2d8; font-variant-numeric: tabular-nums; }
+.results-final-score span { font-size: .4em; color: #e7bf78; }
+.results-final-score[data-done] { color: #ffdc9e; animation: results-finale .7s ease-out; text-shadow: 0 0 18px #ff8a3d99; }
+.results-note { font-size: .78rem; color: #cfbfa5; }
+
+/* --- PAGE DOTS --- */
+.results-page-dots { display: flex; gap: .4rem; margin: .1rem 0 .15rem; padding: 0; list-style: none; }
+.results-page-dots li { width: .45rem; height: .45rem; border-radius: 50%; background: #5a3f2a; }
+.results-page-dots li[data-current] { background: #e7bf78; box-shadow: 0 0 6px #e7bf7899; }
+
+/* --- MOTION --- */
+@keyframes results-page-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes results-row-in { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
+@keyframes results-land { 40% { transform: scale(1.18); } }
+@keyframes results-finale { 0% { transform: scale(.92); } 45% { transform: scale(1.12); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .results-content, .results-count-stat, .results-count-stat[data-done] .results-count-value, .results-final-score[data-done] { animation: none; opacity: 1; }
+}

@@ -132,6 +132,8 @@ export type RunStats = {
   heroesSlain: number;
   regionsConquered: number;
   turns: number;
+  /** HP damage dealt to heroes, summed per fight. Absent on runs saved before it was tracked. */
+  damageDealt?: number;
 };
 
 /** Slot index of a Mile Marker event draft. */
@@ -782,6 +784,10 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
 const rewardSourceOf = (stop: Stop): 'horde' | 'elite' | 'champion' =>
   stop.kind === 'elite' || stop.kind === 'champion' ? stop.kind : 'horde';
 
+/** HP damage every hero of this fight took, standing or fallen (each fight starts them at 0). */
+const damageDealtInFight = (combat: CombatState): number =>
+  [...combat.heroes, ...combat.fallen].reduce((total, hero) => total + hero.damageTaken, 0);
+
 /** Adds the finished fight's numbers to the run's totals. */
 const tallyFight = (
   stats: RunStats,
@@ -795,6 +801,7 @@ const tallyFight = (
   regionsConquered:
     stats.regionsConquered + (won && isRegionBoss ? 1 : 0),
   turns: stats.turns + combat.turn,
+  damageDealt: (stats.damageDealt ?? 0) + damageDealtInFight(combat),
 });
 
 /**

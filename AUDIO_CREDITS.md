@@ -68,3 +68,4 @@ For all 22 exploration themes, see [Map music credits](MAP_MUSIC_CREDITS.md).
 - Wayside Inn steps and tankard, forge hammer, Wishing Well coin toss, and Benny bucket splash: ElevenLabs Sound Effects v3, saved as 48 kHz WAV then levelled and encoded as Ogg Vorbis.
 
 - Gar Fireforge furnace ambience (`gar-fireforge-fire.ogg`): ElevenLabs Sound Effects v3, generated with Loop enabled at 13.3 seconds. Used variation 1, exported as 48 kHz stereo WAV, level-matched and seam-crossfaded as Ogg Vorbis. The separate score is the existing Dwarf Forge Hall exploration cue.
+- Results screen tick, stat landing and final-score gong: three creator-supplied ElevenLabs clips. Trimmed silence and encoded as Ogg Vorbis.

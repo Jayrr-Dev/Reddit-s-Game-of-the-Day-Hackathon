@@ -35,7 +35,7 @@ import { MikhaelEnding } from './game/MikhaelEnding';
 import { MindStoneEncounter } from './game/MindStoneEncounter';
 import { canFindMindStone, canRememberWithIronRing } from '../../shared/game/mindStone';
 import { goldRewardFor } from '../../shared/game/gold';
-import { localRunGoldSeed, optionsFor } from '../../shared/game/run';
+import { localRunGoldSeed, optionsFor, sinCurioGold } from '../../shared/game/run';
 import { ConquestPrelude, RegionCrossroads } from './game/ConquestPrelude';
 import { StarterPicker } from './game/StarterPicker';
 import type { PlayerBuild } from '../../shared/game/playerBuild';
@@ -246,6 +246,8 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
     return (
       <ResultsView
         stats={run.stats}
+        // Gold earned counts what was later spent, so shopping never lowers the tally.
+        spoils={{ goldEarned: sinCurioGold(run) + (run.sinCurioSpent ?? 0), deckSize: run.deck.length }}
         stashRetreat={mustSaveRetreat}
         mayRecover={mayRecover}
         showHellReturn={showHellReturn}

@@ -116,6 +116,8 @@ void test('reinforcements march in from the back with the same hand, player, and
   assert.equal(won.phase.kind, 'reward');
   assert.equal(won.goldVictories.length, 1);
   assert.equal(won.stats.wavesCleared, BATTLE_WAVES.skirmish);
+  // Every wave's killing blow counts toward the results screen's Damage dealt.
+  assert.ok((won.stats.damageDealt ?? 0) >= BATTLE_WAVES.skirmish);
 });
 
 void test('reinforcements march in from the back on a fresh player turn; they act after it; no reward for a wave', () => {

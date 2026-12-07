@@ -13,13 +13,20 @@ import type { LeaderboardEntry } from '../../../shared/types/api';
 import type { RunSubmission } from '../../hooks/useRunSubmission';
 import { LeaderboardList } from '../LeaderboardList';
 import { Button } from '../ui/Button';
-import { StatTile } from '../ui/StatTile';
+import { ProgressiveImg } from '../ui/ProgressiveImage';
+import { CountUpStat } from './results/CountUpStat';
+import { FinalScore } from './results/FinalScore';
+import { resultsStatPages, type ResultsStatPage, type RunSpoils } from './results/resultsPages';
+import hellFallArt from '../../assets/terrain/event-plates/fall-back-to-hell.webp';
+import './results/results.css';
 import { RingUnlockNotice } from './RingUnlockNotice';
 import { CommentScoreButton } from './CommentScoreButton';
 
 // --- TYPES ---
 export type ResultsViewProps = {
   stats: RunStats;
+  /** Gold and deck totals read from the run; left out where the caller has no run. */
+  spoils?: RunSpoils;
   conquered?: boolean;
   stashRetreat?: boolean;
   ringDrops?: readonly number[] | undefined;
@@ -34,6 +41,10 @@ export type ResultsViewProps = {
 };
 
 // --- HELPERS ---
+/** The run's headline, shared by every page. */
+const runTitle = (conquered?: boolean, stashRetreat?: boolean) =>
+  stashRetreat ? 'Turned Back' : conquered ? 'Story complete' : 'Story results';
+
 /** One line on what happened to the score. */
 const submissionNote = (submission: RunSubmission): string => {
   switch (submission.status) {
@@ -50,10 +61,26 @@ const submissionNote = (submission: RunSubmission): string => {
   }
 };
 
+// --- SUB-COMPONENTS ---
+/** Dots that show which results page is open. */
+const PageDots = ({ count, current }: { count: number; current: number }) => (
+  <ol className="results-page-dots" aria-label={`Page ${current + 1} of ${count}`}>
+    {Array.from({ length: count }, (_, index) => <li key={index} data-current={index === current || undefined} />)}
+  </ol>
+);
+
+/** One page of counting stats. Keyed by page so its counts restart when shown. */
+const StatPage = ({ page }: { page: ResultsStatPage }) => (
+  <div className="results-count-list">
+    {page.stats.map((stat, order) => <CountUpStat key={stat.label} {...stat} order={order} />)}
+  </div>
+);
+
 // --- COMPONENT ---
-/** Renders the end-of-run screen; everything fits the 512 px inline post. */
+/** Renders the end-of-run screen as stat pages, then the score and actions. */
 export const ResultsView = ({
   stats,
+  spoils,
   conquered,
   stashRetreat,
   ringDrops = [],
@@ -67,6 +94,7 @@ export const ResultsView = ({
 }: ResultsViewProps) => {
   const note = submissionNote(submission);
   const [selection, setSelection] = useState<CardId | null>();
+  const [pageIndex, setPageIndex] = useState(0);
   const offer = selection === undefined && submission.status === 'saved' ? submission.result.bossRecovery : undefined;
   const awaitingOffer = (mayRecover || showHellReturn || stashRetreat) && (submission.status === 'idle' || submission.status === 'saving');
 
@@ -74,37 +102,49 @@ export const ResultsView = ({
   if (showHellReturn && selection === undefined && submission.status === 'saved')
     return <FallToHellScene cards={[]} onClaim={async () => setSelection(null)} />;
 
+  // PAGES: stat pages first, the score page last.
+  const statPages = resultsStatPages(stats, spoils);
+  const pageCount = statPages.length + 1;
+  const statPage = statPages[pageIndex];
+  const showActions = !offer && !awaitingOffer;
+
   return (
-    <main className="run-results results-layout">
-      <header>
-        <h1>{stashRetreat ? 'Turned Back' : conquered ? 'Story complete' : 'Story results'}</h1>
-        {conquered && <p>The three Archangels were defeated. Wraith was sealed.</p>}
-        <p className="results-score">{computeScore(stats).toLocaleString('en')} <span>pts</span></p>
-        {note && <p role="status" className="text-xs text-ink-muted">{note}</p>}
-      </header>
-      <div className="results-stats">
-        <StatTile label="Waves" value={stats.wavesCleared} />
-        <StatTile label="Heroes slain" value={stats.heroesSlain} />
-        <StatTile label="Regions" value={stats.regionsConquered} />
+    <section className="hell-return results-screen" aria-labelledby="results-title">
+      <ProgressiveImg src={hellFallArt} alt="" className="hell-return-art" />
+      <div className="hell-return-content results-content" key={pageIndex}>
+        <header>
+          <p className="results-kicker" id="results-title">{runTitle(conquered, stashRetreat)}</p>
+          <h1>{statPage?.title ?? 'Final Score'}</h1>
+          {!statPage && conquered && <p>The three Archangels were defeated. Wraith was sealed.</p>}
+        </header>
+        {statPage ? <StatPage page={statPage} /> : <>
+          <FinalScore score={computeScore(stats)} />
+          {note && <p role="status" className="results-note">{note}</p>}
+          <RingUnlockNotice slots={ringDrops} />
+          {stashRetreat && submission.status === 'saved' && <p role="status">Double Stash room next Story run.</p>}
+          {submission.status === 'saved' && submission.result.sealedHexCard && <p role="status">
+            The Hex Box returned {getCard(submission.result.sealedHexCard).name} to your Album.
+          </p>}
+          {selection && <p role="status">{getCard(selection).name} was added to your Album.</p>}
+        </>}
+        <PageDots count={pageCount} current={pageIndex} />
+        {statPage ? <div className="hell-return-actions">
+          <Button variant="menuPrimary" onClick={() => setPageIndex(pageIndex + 1)}>Next</Button>
+        </div> : <>
+          {showActions && <div className="results-actions">
+            {(mayRecover || showHellReturn || stashRetreat) && submission.status === 'error' && <Button variant="menuPrimary" onClick={onRetrySave}>Retry saving run</Button>}
+            <Button variant="menuPrimary" onClick={onPlayAgain}>Start new story run</Button>
+            <Button variant="menu" onClick={onBackToMenu}>Main menu</Button>
+          </div>}
+          {submission.status === 'saved' && submission.result.bestScoreToday !== null && <CommentScoreButton board="story" />}
+          {entries.length > 0 && (
+            <details className="results-board">
+              <summary>Today's leaderboard</summary>
+              <LeaderboardList entries={entries} limit={LEADERBOARD_PREVIEW_ROWS} showPodium={false} />
+            </details>
+          )}
+        </>}
       </div>
-      <RingUnlockNotice slots={ringDrops} />
-      {stashRetreat && submission.status === 'saved' && <p role="status">Double Stash room next Story run.</p>}
-      {submission.status === 'saved' && submission.result.sealedHexCard && <p role="status">
-        The Hex Box returned {getCard(submission.result.sealedHexCard).name} to your Album.
-      </p>}
-      {selection && <p role="status">{getCard(selection).name} was added to your Album.</p>}
-      {!offer && !awaitingOffer && <div className="results-actions">
-        {(mayRecover || showHellReturn || stashRetreat) && submission.status === 'error' && <Button variant="menuPrimary" onClick={onRetrySave}>Retry saving run</Button>}
-        <Button variant="menuPrimary" onClick={onPlayAgain}>Start new story run</Button>
-        <Button variant="menu" onClick={onBackToMenu}>Main menu</Button>
-      </div>}
-      {submission.status === 'saved' && submission.result.bestScoreToday !== null && <CommentScoreButton board="story" />}
-      {entries.length > 0 && (
-        <details className="results-board">
-          <summary>Today's leaderboard</summary>
-          <LeaderboardList entries={entries} limit={LEADERBOARD_PREVIEW_ROWS} showPodium={false} />
-        </details>
-      )}
-    </main>
+    </section>
   );
 };
