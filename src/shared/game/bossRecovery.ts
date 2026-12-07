@@ -1,8 +1,6 @@
-import { HELL_RETURN_CONQUEST_VERSION } from './conquestAreas.ts';
 import { albumIsFull, type CarryCard } from './carryCards.ts';
 import { isCardId, isCardInPlay, type CardId } from './cards.ts';
 import { starterNames, starterPool } from './starters.ts';
-import { getHero } from './heroes.ts';
 import type { ShopWallet } from './ringShop.ts';
 import { hashSeed, nextInt, pickDistinct } from './rng.ts';
 import { isRunOnlyGiftCopy, type RunState } from './run.ts';
@@ -36,27 +34,20 @@ export function readBossRecovery(value: unknown): BossRecoveryHistory {
   return entries;
 }
 
-/** Recover a surviving acquired card after beating any Story boss and then dying in combat. */
+/** Recover a surviving card on a real Story defeat, never on retreat or abandonment. */
 export function bossRecoveryDeck(run: RunState): readonly CardId[] | undefined {
-  if (run.phase.kind !== 'fallen') return;
+  if (run.phase.kind !== 'fallen' || run.earnedNextStashBoon) return;
   const field = run.phase.battlefield;
-  if (!field || field.combat.player.hp > 0) return;
-  if ((run.conquestVersion ?? 0) >= HELL_RETURN_CONQUEST_VERSION) {
-    if (!run.wonRecoveryBoss) return;
-    const cards = run.deck.filter((card, index) => !RECOVERY_STARTERS.has(card) &&
-      !field.combat.copies?.destroyed.includes(index) && !isRunOnlyGiftCopy(run, index));
-    return cards.length ? cards : undefined;
-  }
-  const areaBattle = run.area?.battles[run.area.battle];
-  if (areaBattle ? areaBattle.finish === 'elite' : field.stop.kind !== 'champion') return;
-  if (field.combat.heroes.some(hero => hero.hp > 0 && getHero(hero.heroId).tier === 'boss'))
-    return run.deck.filter((_, index) => !field.combat.copies?.destroyed.includes(index) && !isRunOnlyGiftCopy(run, index));
+  if ((field?.combat.player.hp ?? run.hp) > 0) return;
+  const cards = run.deck.filter((_, index) =>
+    !field?.combat.copies?.destroyed.includes(index) && !isRunOnlyGiftCopy(run, index));
+  return cards.length ? cards : undefined;
 }
 
 export function prepareBossRecovery(wallet: ShopWallet, runId: string, deck: readonly CardId[], entropy: string, guaranteed = false) {
   const owned = (id: CardId) => albumIsFull(wallet.carry, id);
   const saved = wallet.bossRecovery?.[runId];
-  if (saved) {
+  if (saved && (!guaranteed || saved.cards.length || saved.selection !== undefined)) {
     const cards = saved.cards.filter(id => !owned(id));
     return { offer: cards.length && saved.selection === undefined ? { runId, cards } : undefined };
   }
@@ -65,7 +56,9 @@ export function prepareBossRecovery(wallet: ShopWallet, runId: string, deck: rea
   const previous = Object.keys(wallet.bossRecovery ?? {}).length;
   const chance = CHANCES[Math.min(previous, CHANCES.length - 1)]!;
   const [roll, rng] = nextInt(hashSeed('boss-recovery:' + entropy + ':' + runId), 100);
-  const cards = (guaranteed || roll < chance) ? pickDistinct(rng, eligible, BOSS_RECOVERY_SIZE)[0] : [];
+  const acquired = guaranteed ? eligible.filter(id => !RECOVERY_STARTERS.has(id)) : [];
+  const pool = acquired.length ? acquired : eligible;
+  const cards = (guaranteed || roll < chance) ? pickDistinct(rng, pool, BOSS_RECOVERY_SIZE)[0] : [];
   const next: ShopWallet = { ...wallet, bossRecovery: { ...wallet.bossRecovery, [runId]: { cards } } };
   return { next, offer: cards.length ? { runId, cards } : undefined };
 }

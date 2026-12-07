@@ -521,7 +521,7 @@ api.post('/run/finish', async (c) => {
     await syncStreakFlair(username, streak);
 
     const deck = !verified.testVisit && !finalState.earnedNextStashBoon && bossRecoveryDeck(finalState);
-    const bossRecovery = deck && isBossRecoveryRunId(body.runId) ? await offerBossRecovery(userId, body.runId, deck, (finalState.conquestVersion ?? 0) >= HELL_RETURN_CONQUEST_VERSION) : undefined;
+    const bossRecovery = deck && isBossRecoveryRunId(body.runId) ? await offerBossRecovery(userId, body.runId, deck, true) : undefined;
     return c.json<FinishRunResponse>({
       ...(bossRecovery && { bossRecovery }),
       ...(finalState.sealedHexCard && { sealedHexCard: finalState.sealedHexCard }),
