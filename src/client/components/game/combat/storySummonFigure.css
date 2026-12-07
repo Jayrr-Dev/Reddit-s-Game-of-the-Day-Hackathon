@@ -1,0 +1,39 @@
+.field-barrel-target:has(.story-summon-figure) { width: 100%; }
+.story-summon-figure {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  pointer-events: none;
+}
+.story-summon-rear, .story-summon-poses { position: absolute; inset: 0; width: 100%; height: 100%; }
+.story-summon-rear { object-fit: contain; }
+.story-summon-poses {
+  background-position: 0 0;
+  background-size: 300% 100%;
+  background-repeat: no-repeat;
+}
+.story-summon-figure:not([data-story-summon-phase='idle']) .story-summon-rear { visibility: hidden; }
+/* Three drawn cels: present contact immediately on the engine's attack pulse,
+   then hold recovery. The independent windup cue has already shown cell one. */
+.story-summon-figure[data-story-summon-phase='action'] .story-summon-poses {
+  animation: story-summon-action 380ms step-end both;
+}
+@keyframes story-summon-action {
+  0% { background-position: 50% 0; }
+  47%, 100% { background-position: 100% 0; }
+}
+/* Guard has no independent windup beat. Show its raise on the actual ward event. */
+.story-summon-figure[data-story-summon-guard] .story-summon-poses { animation-name: story-summon-guard; }
+@keyframes story-summon-guard {
+  0% { background-position: 0 0; }
+  19% { background-position: 50% 0; }
+  58%, 100% { background-position: 100% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .story-summon-figure[data-story-summon-phase='action'] .story-summon-poses {
+    animation-name: story-summon-contact;
+    animation-duration: 220ms;
+  }
+  @keyframes story-summon-contact { from, to { background-position: 50% 0; } }
+}

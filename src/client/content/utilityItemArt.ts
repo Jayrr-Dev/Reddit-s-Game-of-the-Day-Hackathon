@@ -1,4 +1,10 @@
-import colossusPortrait from '../assets/heroes/regions/colossus.webp';
+import brambleFamiliarCardArt from '../assets/table/summons/summon-bramble-familiar-card.webp';
+import chapelSentinelCardArt from '../assets/table/summons/summon-chapel-sentinel-card.webp';
+import cinderHoundCardArt from '../assets/table/summons/summon-cinder-hound-card.webp';
+import kilnWitnessCardArt from '../assets/table/summons/summon-kiln-witness-card.webp';
+import lanternWhelpCardArt from '../assets/table/summons/summon-lantern-whelp-card.webp';
+import colossusCardArt from '../assets/table/summons/summon-colossus-card.webp';
+import sedgeSaintCardArt from '../assets/table/summons/summon-sedge-saint-card.webp';
 import { bombArtOf } from './bombArt';
 import { eventSummonSvg } from './eventSummonArt';
 import { ICE_BENNY_SVG } from './iceBennyArt';
@@ -24,13 +30,13 @@ const paint = (body: string): string =>
 
 /** Item portraits for the Utility Deckset; other cards retain their existing artwork. */
 const ART: Partial<Record<CardId, string>> = {
-  kilnWitness: paint(eventSummonSvg('chapelSentinel', 'x="103" y="12" width="114" height="106"')),
-  sedgeSaint: paint(eventSummonSvg('brambleFamiliar', 'x="103" y="12" width="114" height="106"')),
-  brambleFamiliar: paint(eventSummonSvg('brambleFamiliar', 'x="103" y="12" width="114" height="106"')),
-  lanternWhelp: paint(eventSummonSvg('lanternWhelp', 'x="103" y="12" width="114" height="106"')),
-  colossus: colossusPortrait,
-  chapelSentinel: paint(eventSummonSvg('chapelSentinel', 'x="103" y="12" width="114" height="106"')),
-  cinderHound: paint(eventSummonSvg('cinderHound', 'x="103" y="12" width="114" height="106"')),
+  kilnWitness: kilnWitnessCardArt,
+  sedgeSaint: sedgeSaintCardArt,
+  brambleFamiliar: brambleFamiliarCardArt,
+  lanternWhelp: lanternWhelpCardArt,
+  colossus: colossusCardArt,
+  chapelSentinel: chapelSentinelCardArt,
+  cinderHound: cinderHoundCardArt,
   cinderSutures: paint(eventSummonSvg('cinderSutures', 'x="103" y="12" width="114" height="106"')),
   cryobomb: paint(cryobombImage.replace('<svg ', '<svg x="105" y="10" width="110" height="110" ')),
   iceBeacon: paint(iceBeaconImage.replace('<svg ', '<svg x="105" y="10" width="110" height="110" ')),
