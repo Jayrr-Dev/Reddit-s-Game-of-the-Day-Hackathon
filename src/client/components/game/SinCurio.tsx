@@ -3,7 +3,7 @@ import { BlacksmithEvent } from './BlacksmithEvent';
 import { BLACKSMITH_GREETING, SIN_SHOP_GREETINGS } from '../../../shared/game/sinShopDialogue';
 import { getItem } from '../../../shared/game/items';
 import { useEffect, useRef, useState } from 'react';
-import { canBuySinCurio, imbueBoxTargets, sinCurioGold, type RunAction, type RunState } from '../../../shared/game/run';
+import { canBuySinCurio, imbueBoxTargets, sinCurioGold, sinServiceCardTargets, type RunAction, type RunState } from '../../../shared/game/run';
 import { getCard, type CardId } from '../../../shared/game/cards';
 import { describeCard } from '../../../shared/game/describe';
 import { playHammerBurst, playShopCoinDrop } from '../../lib/gameAudio';
@@ -15,7 +15,8 @@ import forge from '../../assets/terrain/blacksmith-interior.webp';
 import { SinRoomArt } from './SinRoomArt';
 import { SinServiceMenu, SinServicePicker, ViewServicesButton } from './SinServices';
 import { SIN_SERVICE_GREETINGS, SIN_SERVICE_LINES } from '../../../shared/game/sinShopDialogue';
-import { sinServicesFor, type SinServiceId } from '../../../shared/game/sinServices';
+import { SIN_SERVICES, sinServicesFor, type SinService, type SinServiceId } from '../../../shared/game/sinServices';
+import { ImbueForgeAltar } from './ImbueForgeAltar';
 
 /** A bought box targets a visible deck copy, rather than waiting to draw an Imbue. */
 function ImbueBoxChoice({ run, cardId, onAction }: { run: RunState; cardId: CardId; onAction: (action: RunAction) => void }) {
@@ -52,6 +53,7 @@ export function SinCurio({ run, onAction }: { run: RunState; onAction: (action: 
   const previousSpent = useRef(spent);
   const [picking, setPicking] = useState<SinServiceId>();
   const [viewingServices, setViewingServices] = useState(false);
+  const [forging, setForging] = useState(false);
   useSinTheme(phase.kind === 'sin-curio' && !phase.blacksmith ? phase.sin : undefined, true);
   useEffect(() => {
     // An actual debit confirms a sale; opening a saved shop stays silent.
@@ -77,13 +79,25 @@ export function SinCurio({ run, onAction }: { run: RunState; onAction: (action: 
     setPicking(undefined);
     onAction({ type: 'sinService', service, ...target });
   };
+  // CHOOSE: untargeted services run at once; the random Imbue goes to the altar; the rest open a picker.
+  function chooseService(service: SinService) {
+    if (service.target === 'none') runService(service.id);
+    else if (service.id === 'imbue') setForging(true);
+    else setPicking(service.id);
+  }
   // Looking over services swaps the shop greeting for the Sin's service line.
   const servicesGreeting = viewingServices || picking ? SIN_SERVICE_GREETINGS[phase.sin as keyof typeof SIN_SERVICE_GREETINGS] : undefined;
   // Services stay behind one shelf button so the stock isn't crowded (Sam, 2026-12-07).
   const servicePanel = picking ? <SinServicePicker run={run} service={picking} onBack={() => setPicking(undefined)}
     onConfirm={target => runService(picking, target)}/>
     : viewingServices && <SinServiceMenu run={run} services={services} onBack={() => setViewingServices(false)}
-      onChoose={service => service.target === 'none' ? runService(service.id) : setPicking(service.id)}/>;
+      onChoose={chooseService}/>;
+  // Sloth's random Imbue opens the Chaos Smith altar instead of the plain card picker (Sam, 2026-12-07).
+  if (forging) return <ImbueForgeAltar run={run} title={SIN_SERVICES.imbue.label} art={<SinRoomArt sin={phase.sin} roaming={roaming}/>}
+    price={SIN_SERVICES.imbue.price} gold={sinCurioGold(run)} targets={sinServiceCardTargets(run, 'imbue')}
+    forged={phase.serviceImbue && { index: phase.serviceImbue.index, card: phase.serviceImbue.forged }} runHeader
+    onImbue={index => onAction({ type: 'sinService', service: 'imbue', index })}
+    exitLabel="Back" onExit={() => setForging(false)}/>;
   return <SinShop merchant={merchant} runHeader
     title={smith ? 'Blacksmith' : scene.name}
     greeting={smith ? BLACKSMITH_GREETING : lastService ? SIN_SERVICE_LINES[lastService].done : servicesGreeting ?? SIN_SHOP_GREETINGS[merchant]}

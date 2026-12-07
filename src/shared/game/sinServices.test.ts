@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ROADSIDE_SINS_CONQUEST_VERSION, type ConquestVersion } from './conquestAreas.ts';
 import { blacksmithForgeTargets, createRun, runReducer, sinCurioGold, type RunState } from './run.ts';
-import type { SinCurioScene } from './sinCurios.ts';
+import { CHAOS_SMITH_PRICE, type SinCurioScene } from './sinCurios.ts';
 import { implementedEquipment } from './equipmentCatalog.ts';
 import { SIN_SERVICES, SIN_SERVICES_CONQUEST_VERSION, baseMaxHpWithout, gearSalePrice, sinServicesFor } from './sinServices.ts';
 import { WORLD_CURSES, worldCurseRules } from './worldCurses.ts';
@@ -74,6 +74,8 @@ void test('Sloth adds one random fitting Imbue, then can strip the newest one', 
   const target = blacksmithForgeTargets(run)[0]!;
   const imbued = runReducer(run, { type: 'sinService', service: 'imbue', index: target });
   assert.equal(imbued.deckImbues?.[target]?.length, 1);
+  assert.equal(SIN_SERVICES.imbue.price, CHAOS_SMITH_PRICE);
+  assert.equal(imbued.phase.kind === 'sin-curio' && imbued.phase.serviceImbue?.index, target);
   assert.equal(sinCurioGold(imbued), sinCurioGold(run) - SIN_SERVICES.imbue.price);
   const stripped = runReducer(imbued, { type: 'sinService', service: 'unimbue', index: target });
   assert.equal(stripped.deckImbues?.[target]?.length ?? 0, 0);

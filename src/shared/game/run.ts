@@ -158,6 +158,8 @@ export type RunPhase =
       roadside?: true;
       /** Paid services already used on this visit, one entry per use. */
       servicesUsed?: readonly SinServiceId[];
+      /** Sloth's random Imbue: the copy it landed on and the Imbue that came out. */
+      serviceImbue?: { index: number; forged: CardId };
       worldPurchase?: SinWorldItemId;
       blacksmith?: { sloth: boolean; revealed?: CardId; applied?: CardId; appliedIndex?: number; path?: BlacksmithPath; forgePrice?: typeof CHAOS_SMITH_PRICE; fulfilled?: true; forged?: CardId } }
   | { kind: 'greed-bargain'; explored?: number; event?: RoomEvent; visited?: readonly number[] }
@@ -2742,8 +2744,9 @@ function applySinService(state: RunState, service: SinServiceId, index?: number,
   const changed = sinServiceChange(state, service, index, itemId);
   if (!changed) return state;
   const price = SIN_SERVICES[service].price;
+  const visit = changed.phase.kind === 'sin-curio' ? changed.phase : phase;
   return { ...changed, ...(price && { sinCurioSpent: (changed.sinCurioSpent ?? 0) + price }),
-    phase: { ...phase, servicesUsed: [...(phase.servicesUsed ?? []), service] } };
+    phase: { ...visit, servicesUsed: [...(phase.servicesUsed ?? []), service] } };
 }
 
 /** The service's own effect, or undefined when it has nothing to act on. */
@@ -2759,7 +2762,9 @@ function sinServiceChange(state: RunState, service: SinServiceId, index?: number
     case 'imbue': {
       const forged = pickOne(seed, forgeOptions(state, index!))[0];
       const gifts = imbueEffectsOf(forged).map(({ gift }) => ({ gift }));
-      return { ...state, deckImbues: { ...state.deckImbues, [index!]: [...(state.deckImbues?.[index!] ?? []), ...gifts] } };
+      // The forge screen reveals which Imbue landed on which copy, like the Chaos Smith.
+      return { ...state, deckImbues: { ...state.deckImbues, [index!]: [...(state.deckImbues?.[index!] ?? []), ...gifts] },
+        ...(state.phase.kind === 'sin-curio' && { phase: { ...state.phase, serviceImbue: { index: index!, forged } } }) };
     }
     case 'unimbue':
       return { ...state, deckImbues: { ...state.deckImbues, [index!]: (state.deckImbues?.[index!] ?? []).slice(0, -1) } };

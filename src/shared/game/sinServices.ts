@@ -8,7 +8,7 @@
 // Each service has a use limit per visit. Rules live in run.ts (useSinService).
 
 import type { RingRarity } from './ringShop.ts';
-import { SLOT_PRICE, type SinCurioScene } from './sinCurios.ts';
+import { CHAOS_SMITH_PRICE, SLOT_PRICE, type SinCurioScene } from './sinCurios.ts';
 import { WORLD_CURSES, worldCurseRules, type WorldCurseId } from './worldCurses.ts';
 
 // --- CONSTANTS ---
@@ -49,7 +49,7 @@ export const SIN_SERVICES: Readonly<Record<SinServiceId, SinService>> = {
     detail: 'She lends what she could never keep. Gain 1 random Curse.',
   },
   imbue: {
-    id: 'imbue', merchant: 'sloth', label: 'Idle Hands', price: 75, target: 'card', usesPerVisit: 1,
+    id: 'imbue', merchant: 'sloth', label: 'Idle Hands', price: CHAOS_SMITH_PRICE, target: 'card', usesPerVisit: 1,
     detail: 'He hums a spell without opening his eyes. Add 1 random Imbue to a card.',
   },
   unimbue: {
