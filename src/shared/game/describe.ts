@@ -634,7 +634,7 @@ export const describeCardEffect = (
     case 'weaken':
       return describeStatusLine(effect, attacker, target);
     case 'consumeHex':
-      return 'Consume: Hex';
+      return 'Devour: Hex';
     case 'turnAccuracy':
       return 'Accuracy +' + effect.amount + '% this turn';
     case 'removePoison':
@@ -653,7 +653,7 @@ export const describeCardEffect = (
     case 'reap': {
       // Unaimed, the damage is unknown: the hint line says what it scales with.
       if (effect.consumeBleed) {
-        if (!target) return 'Consume Bleed';
+        if (!target) return 'Devour Bleed';
         const base = target.statuses.bleed * effect.multiplier;
         const damage = attacker && base > 0 ? attackDamage(base, attacker, cardDef.type, false, 1, cardDef.edge, cardDef.element, 0, cardDef.projectile) : base;
         const raw = cardHitOn(target, damage, cardDef, attacker?.skillPicks, attacker?.legacyCombatSkills, attacker?.legacyRangeRules);
@@ -1071,9 +1071,9 @@ export function describeReloadRule(line: string): StatusInfo | undefined {
 }
 
 // --- CONSUME ---
-/** Consume Hex / Bleed / Burn: the stacks are spent to power the card. */
+/** Devour (engine id: consume*) Hex / Bleed / Burn: the stacks are spent to power the card. */
 export const CONSUME_INFO: StatusInfo = {
-  label: 'Consume',
+  label: 'Devour',
   description: 'Removes **all** of that status from the target and uses it up to power the card',
 };
 
@@ -1561,7 +1561,7 @@ export const describeCardRules = (
         : [line];
       const random = effect.target === 'random' ? ` ${RANDOMLY_INFO.label}` : '';
       const damageLine = random ? line.slice(0, -random.length) : line;
-      const damageLines = effect.fromAfflictions ? [damageLine, '& Total Afflictions', ...(effect.consumeAfflictions ? ['Consume All Afflictions'] : [])] : [damageLine];
+      const damageLines = effect.fromAfflictions ? [damageLine, '& Total Afflictions', ...(effect.consumeAfflictions ? ['Devour All Afflictions'] : [])] : [damageLine];
       const hitLabel = random && (cardDef.lastingTurns || cardDef.backlineOnly || cardDef.targetsAloft || cardId === 'nightshadeDance' || cardId === 'arcaneCascade') ? TARGET_INFO.label : HIT_INFO.label;
       const hitLine = `${hitLabel} ${hits}${random}`;
       if (damageEffects.length > 1) return [...damageLines, hitLine];
@@ -1577,11 +1577,11 @@ export const describeCardRules = (
     // LIVE X: in a fight, Dark Surge shows the Energy your active Channels pay right now.
     if (effect.kind === 'energy' && effect.perActiveChannel) return [liveX === undefined ? 'Energy X' : 'Energy ' + liveX * effect.amount, '↳ Per Active Channel'];
     if (effect.kind === 'burn' && effect.recastBurn)
-      return ['Consume All Burn', `Burn ${liveX === undefined ? 'X' : elementalStacks(liveX, 'burn', attacker)}`, '& Total Burn'];
+      return ['Devour All Burn', `Burn ${liveX === undefined ? 'X' : elementalStacks(liveX, 'burn', attacker)}`, '& Total Burn'];
     if (effect.kind === 'reap' && (cardId === 'reap' || cardId === 'forceReap'))
       return [previewTarget ? line : 'Damage X', `& ${effect.multiplier}x Hex`];
     if (effect.kind === 'reap' && effect.consumeBleed && cardId === 'crimsonSever')
-      return [previewTarget ? line : 'Damage X', `& ${effect.multiplier}x Bleed`, 'Consume Bleed'];
+      return [previewTarget ? line : 'Damage X', `& ${effect.multiplier}x Bleed`, 'Devour Bleed'];
     if (effect.kind === 'consumeHex') return [line, '↳ Heal per stack'];
     if (effect.kind === 'reap' && !target) return [line, effect.consumeBleed ? effect.multiplier + ' damage per stack' : reapHintLine(effect.multiplier)];
     return [line];

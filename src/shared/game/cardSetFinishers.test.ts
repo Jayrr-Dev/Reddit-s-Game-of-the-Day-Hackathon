@@ -84,8 +84,8 @@ void test('Assassinate hits twice as normal melee, with Affliction stacks as bas
   const clean = ready.heroes[0]!;
   const target = { ...clean, statuses: { ...clean.statuses, hex: 3, poison: 5, bleed: 7, shock: 8, pin: 2, wrath: 12 } };
   const state = { ...ready, heroes: [target] };
-  assert.deepEqual(describeCard(card), ['Damage X', '& Total Afflictions', 'Consume All Afflictions', 'Hit 2']);
-  assert.deepEqual(describeCard(card, state.player, target), ['Damage 25', '& Total Afflictions', 'Consume All Afflictions', 'Hit 2']);
+  assert.deepEqual(describeCard(card), ['Damage X', '& Total Afflictions', 'Devour All Afflictions', 'Hit 2']);
+  assert.deepEqual(describeCard(card, state.player, target), ['Damage 25', '& Total Afflictions', 'Devour All Afflictions', 'Hit 2']);
   const after = playCard(state, 0, target.uid);
   assert.equal(after.energy, 7);
   assert.equal(after.heroes[0]?.hp, 46, 'half the seven Bleed stacks rounds up to four bonus damage');
@@ -740,7 +740,7 @@ void test("Wraith's Flamelance costs 5, channels 3, and applies Burn down its co
   const id = 'wraithFlamelance';
   const card = getCard(id);
   assert.equal(card.rarity, 'legendary');
-  assert.deepEqual(describeCard(id), ['Consume All Burn', 'Burn X', '& Total Burn', 'Piercing 3, Channel 3']);
+  assert.deepEqual(describeCard(id), ['Devour All Burn', 'Burn X', '& Total Burn', 'Piercing 3, Channel 3']);
   const ready = loadHand([id]);
   const front = { ...ready.heroes[0]!, col: 1, statuses: { ...ready.heroes[0]!.statuses, burn: 8 } };
   const mid = { ...front, uid: front.uid + 1, row: 'back' as const, statuses: { ...front.statuses, burn: 2 } };
@@ -1403,7 +1403,7 @@ void test('Blood Burst consumes Bleed for one heavy hit and stays within blade r
   const pristine = fight.heroes[0]!;
   const marked = { ...pristine, statuses: { ...pristine.statuses, bleed: 8 } };
   const ready = { ...fight, heroes: [marked] };
-  assert.deepEqual(describeCard('crimsonSever'), ['Damage X', '& 2x Bleed', 'Consume Bleed', 'Return 1']);
+  assert.deepEqual(describeCard('crimsonSever'), ['Damage X', '& 2x Bleed', 'Devour Bleed', 'Return 1']);
   assert.equal(describeCard('crimsonSever', ready.player, marked)[0], 'Damage 16');
   const burst = playCard(ready, 0, marked.uid);
   assert.equal(burst.heroes[0]?.hp, 84);

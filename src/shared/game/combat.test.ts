@@ -3219,13 +3219,13 @@ void test('Sour Oath applies Vex 2 before Hex 3, triggering existing Hex on both
   assert.equal(target?.hexDamageTaken, 13); // Vex bursts at 4, then Hex bursts at 9.
 });
 
-void test('Consume Curses removes all Hex on the target and heals the villain for that much', () => {
+void test('Devour Curses removes all Hex on the target and heals the villain for that much', () => {
   const state = withHand(fightWith([]), ['consumeCurses']);
   const first = state.heroes[0]!;
   const seeded = { ...first, statuses: { ...first.statuses, hex: 7 } };
   const wounded = { ...state.player, hp: state.player.maxHp - 20 };
   const battle = { ...state, player: wounded, heroes: [seeded, ...state.heroes.slice(1)] };
-  assert.deepEqual(describeCard('consumeCurses'), ['Consume: Hex', '↳ Heal per stack']);
+  assert.deepEqual(describeCard('consumeCurses'), ['Devour: Hex', '↳ Heal per stack']);
   assert.equal(targetRuleOf('consumeCurses'), 'any', 'aimed at one enemy like other curses');
   const result = playCard(battle, 0, seeded.uid);
   assert.equal(result.heroes.find(unit => unit.uid === seeded.uid)?.statuses.hex, 0);

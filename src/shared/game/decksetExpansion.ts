@@ -153,7 +153,7 @@ export function createDecksetExpansion(define: Define) {
     crookedFinger: define('Crooked Finger', 'curse', 1, 'common', [{ kind: 'hex', amount: 2, target: 'all' }], { waitTurns: 1 }),
     oathUnmade: define('Oath Unmade', 'curse', 2, 'rare', [{ kind: 'dispel', amount: 1, target: 'one' }, { kind: 'hex', amount: 4, target: 'one' }, { kind: 'pull', rows: 2 }]),
     wraithLure: define('Wraith Lure', 'curse', 2, 'rare', [{ kind: 'hex', amount: 2, target: 'all' }, { kind: 'push', rows: 1, target: 'all', noImpactDamage: true }], { waitTurns: 1 }),
-    consumeCurses: define('Consume Curses', 'curse', 1, 'rare', [{ kind: 'consumeHex', target: 'one' }]),
+    consumeCurses: define('Devour Curses', 'curse', 1, 'rare', [{ kind: 'consumeHex', target: 'one' }]),
     chainOfMisfortune: define('Hex Chains', 'curse', 2, 'epic', [{ kind: 'hex', amount: 4, target: 'all' }, { kind: 'pull', rows: 1, target: 'all' }], { keywords: ['remove'], waitTurns: 2, hpCost: 3 }),
   };
   const guardSet = {

@@ -77,7 +77,7 @@ export const SIN_QUEST_DRAFTS = {
       offer: 'Your pack groans louder than your belly. Come. I refuse to eat plain.', turnIn: 'Better. Bring more next time.',
       card: 'sinGluttonyEpic' },
     { title: 'Green of Another Sort', trigger: 'After claiming Hungry Maw, use the Inventory trash 3 times, then enter an Inn or Shop with a full inventory.',
-      objective: 'Consume at least 20 Affliction stacks with card effects after accepting. Natural decay does not count.',
+      objective: 'Devour at least 20 Affliction stacks with card effects after accepting. Natural decay does not count.',
       offer: 'Even the scraps you leave behind could feed a lesser thing. Yet here you are, eyeing my plate.', turnIn: 'Empty. At last.',
       card: 'sinGluttonyLegendary' },
   ],

@@ -345,8 +345,8 @@ const RulesLine = ({ text, printed, useInfo = null, card, stackedTurns, legacyPe
     </>,
   } : damage;
   const stackedInfo = describeStackedCardRule(ruleText, stackedTurns);
-  // CONSUME LINE: "Consume:" stays plain bold; only the consumed curse (Hex) gets its icon and purple.
-  const isConsumeLine = ruleText.startsWith('Consume: ');
+  // CONSUME LINE: "Devour:" stays plain bold; only the consumed curse (Hex) gets its icon and purple.
+  const isConsumeLine = ruleText.startsWith('Devour: ');
   const parts = ruleText.split(KEYWORD_PATTERN).map((part, index) => index % 2 === 1 ? (
     <MarkedPart key={index} part={part} useInfo={useInfo} damageInfo={damageInfo} showDamagePenalty={penalties.length > 0 && Number(part) === liveDamage && changeClass(part, printedParts[index]) === 'text-weakened'} waitTurns={card?.waitTurns}
       stackedInfo={stackedInfo}
@@ -365,7 +365,7 @@ const RulesLine = ({ text, printed, useInfo = null, card, stackedTurns, legacyPe
         {isJoinedEffect ? <><span className="sr-only">then </span><Glyph name="ruleThen" className="mr-0.5 inline size-[1em] align-[-0.1em] text-on-parchment" /></>
           : damage ? <DamageIcon kind={damage.kind} isBuff={isDamageBuff} onParchment /> : <CardRuleIcon line={text} onParchment />}
       </span>
-      {isCompactRule(ruleText) || ruleText === 'Consume All Burn' || /^\d+ Turns?$/.test(ruleText) || (card && groupRulesOf(card) && ruleText.includes(', '))
+      {isCompactRule(ruleText) || ruleText === 'Devour All Burn' || /^\d+ Turns?$/.test(ruleText) || (card && groupRulesOf(card) && ruleText.includes(', '))
         ? <FittedRuleText text={ruleText}>{parts}</FittedRuleText>
         : <span className="card-rule-text">{parts}</span>}
     </span>
@@ -398,7 +398,7 @@ const MarkedPart = ({
   stackedInfo?: StatusInfo | undefined;
   countedInfo?: StatusInfo | undefined;
   legacyPerHitBleed?: boolean | undefined;
-  /** A curse named mid-line ("Consume: Hex"): its own icon and purple, apart from the line. */
+  /** A curse named mid-line ("Devour: Hex"): its own icon and purple, apart from the line. */
   isInlineCurse?: boolean;
 }) => {
   if (DURATION_WORDS.includes(part)) return <i className="block whitespace-nowrap">{part}</i>;
