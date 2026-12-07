@@ -205,6 +205,8 @@ export type Combatant = {
   highestEquipmentHpBonus?: number;
   equipmentUsesCard?: CardId;
   equipmentUsesCopy?: number;
+  /** Keepsake (v139+): free plays left this battle per card, one per eligible copy. */
+  equipmentBonusUses?: Partial<Record<CardId, number>>;
   equipmentDrawPending?: number;
   equipmentDetonated?: boolean;
   hp: number;

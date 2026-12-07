@@ -12,6 +12,8 @@ import { equipmentEffect } from './equipmentRules.ts';
 import { drawPandoraJewelry, ringInventory, shopRingIds, shopRarity } from './ringShop.ts';
 import { hashSeed } from './rng.ts';
 import type { CombatState } from './types.ts';
+import { usesForCard } from './describe.ts';
+import { imbueEffectOf } from './imbue.ts';
 
 // --- FIXTURES ---
 const fight = (rings: string[] = [], amulet: string | null = null, hand: CardId[] = ['backhand']): CombatState => {
@@ -256,11 +258,11 @@ void test('Frost Sacristan combines with Trigger gear without resetting either o
   assert.equal(frostShatterDamage(10,initial.player),12);
 });
 
-void test('Keepsake enhances only the selected physical copy and previews its own Uses counter', () => {
+void test('Keepsake (pre-v139 runs) enhances only the selected physical copy and previews its own Uses counter', () => {
   const id=ALL_CARD_IDS.find(id=>{const c=getCard(id);return (c.uses??0)>=2&&c.keywords.includes('exhaust')&&!c.effects.some(effect=>effect.kind==='place')&&!c.keywords.includes('unique')&&!c.keywords.includes('remove')&&!c.waitTurns;});
   assert.ok(id);
   const baseUses=usesOf(id)!;
-  const seed=startCombat({hp:100,maxHp:100,heroIds:['squire'],deck:[id,id],might:5,seed:17,equipment:{rings:['vr-r044'],amulet:null}});
+  const seed=startCombat({hp:100,maxHp:100,heroIds:['squire'],deck:[id,id],might:5,seed:17,equipment:{rings:['vr-r044'],amulet:null},legacyKeepsake:true});
   assert.equal(seed.player.equipmentUsesCopy,0);
   let enhanced=seed,ordinary=seed;
   const ready=(state:CombatState,copy:number):CombatState=>({...state,energy:10,hand:[id],handImbues:[],drawPile:[],discardPile:[],removedPile:[],copies:{hand:[copy],draw:[],discard:[],destroyed:[],gifts:{}},heroes:state.heroes.map(h=>({...h,row:'front',hp:500,maxHp:500}))});
@@ -269,6 +271,22 @@ void test('Keepsake enhances only the selected physical copy and previews its ow
   const preview=ready(enhanced,0);assert.equal(equipmentHandUsesSpent(preview,0),baseUses);assert.equal(equipmentHandOwner(preview,0).equipmentUsesCard,id);
   assert.equal(equipmentHandOwner(ready(enhanced,1),0).equipmentUsesCard,undefined);
   enhanced=playCard(preview,0,1);assert.equal(enhanced.removedPile.includes(id),true);
+});
+
+void test('Keepsake gives every Consume 2+ copy one free play this battle without touching run-wide counts', () => {
+  const eligible=(id:CardId)=>{const c=getCard(id);return (c.uses??0)>=2&&c.keywords.includes('exhaust')&&!c.effects.some(effect=>effect.kind==='place')&&!c.keywords.includes('unique')&&!c.keywords.includes('remove')&&!c.waitTurns&&!c.lastingTurns&&!c.repeatAfterPlay&&imbueEffectOf(id)===undefined;};
+  const [a,b]=ALL_CARD_IDS.filter(eligible);
+  assert.ok(a&&b);
+  const seed=startCombat({hp:100,maxHp:100,heroIds:['squire'],deck:[a,a,b],might:5,seed:17,runWideUses:true,equipment:{rings:['vr-r044'],amulet:null}});
+  assert.equal(seed.player.equipmentUsesCopy,undefined);
+  assert.deepEqual(seed.player.equipmentBonusUses,{[a]:2,[b]:1});
+  assert.equal(usesForCard(b,seed.player),usesOf(b)!+1);
+  const ready=(state:CombatState,card:CardId):CombatState=>({...state,energy:10,hand:[card],handImbues:[],drawPile:[],discardPile:[],removedPile:[],copies:{hand:[0],draw:[],discard:[],destroyed:[],gifts:{}},heroes:state.heroes.map(h=>({...h,row:'front',hp:500,maxHp:500}))});
+  const free=playCard(ready(seed,b),0,1);
+  assert.equal(free.usesSpent[b],undefined);assert.equal(free.player.equipmentBonusUses?.[b],0);
+  assert.deepEqual(free.discardPile,[b]);assert.equal(usesForCard(b,free.player),usesOf(b));
+  const counted=playCard(ready(free,b),0,1);
+  assert.equal(counted.usesSpent[b],1);
 });
 
 void test('Choir previews its surcharge, boosts Burn once per turn and does not charge the next spell', () => {

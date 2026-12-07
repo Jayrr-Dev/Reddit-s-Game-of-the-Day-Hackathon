@@ -1410,8 +1410,8 @@ const KEYWORD_LABEL = (keyword: CardKeyword, pierceCount = DEFAULT_PIERCE_COUNT,
     : KEYWORD_INFO[keyword].label;
 
 /** Limited uses including any bonus granted by the player's traits. */
-export const usesForCard = (cardId: CardId, attacker?: Pick<Combatant, 'skillPicks' | 'equipmentUsesCard'>) =>
-  usesOf(cardId, bonusUsesOf(getCard(cardId).type, attacker?.skillPicks), attacker?.equipmentUsesCard === cardId ? 1 : 0);
+export const usesForCard = (cardId: CardId, attacker?: Pick<Combatant, 'skillPicks' | 'equipmentUsesCard' | 'equipmentBonusUses'>) =>
+  usesOf(cardId, bonusUsesOf(getCard(cardId).type, attacker?.skillPicks), attacker?.equipmentUsesCard === cardId || (attacker?.equipmentBonusUses?.[cardId] ?? 0) > 0 ? 1 : 0);
 
 const useLabel = (id: CardId): string => isFightUse(id) ? KEYWORD_INFO.fightUse.label : CARD_USE_INFO.label;
 
@@ -1426,7 +1426,7 @@ const useCountLabel = (cardId: CardId, usesSpent: number, attacker?: Combatant):
 export const describeCardUse = (
   cardId: CardId,
   usesSpent = 0,
-  attacker?: Pick<Combatant, 'skillPicks' | 'legacyCombatSkills' | 'equipmentUsesCard' | 'legacyStoryPolish' | 'runWideUses'>
+  attacker?: Pick<Combatant, 'skillPicks' | 'legacyCombatSkills' | 'equipmentUsesCard' | 'equipmentBonusUses' | 'legacyStoryPolish' | 'runWideUses'>
 ): StatusInfo | null => {
   const uses = usesForCard(cardId, attacker);
   if (uses === null) return null;
