@@ -1,4 +1,5 @@
 import { isSiegeHero } from './siegePullRules.ts';
+import { JUDGMENT_HALO_CHARGE, JUDGMENT_SPEAR_OF_HEAVEN } from './approvedRoster.ts';
 import { approvedSignatureMove, cannonBacklashDamage, isNextToCannon } from './existingSignatureCombos.ts';
 import { usesRangerRework } from './rangerRework.ts';
 import { aldricDamageFactor, AZHAR_MIRAGE_CHANCE, BOMBARD_ROOTED_HEAL, isGlared, rosterAllyAlive, rosterVillainLine, tickRosterBurn, totalityBonus, TREBUCHET_SHATTER_FACTOR, TREBUCHET_SHATTER_THRESHOLD } from './newRosterComboEffects.ts';
@@ -664,6 +665,7 @@ const plannedHeroMoveInFormation = (
         const index = scheduledIndex + step;
         const original = activeMoves[index % activeMoves.length];
         if (original?.name === MIKHAEL_FINAL_JUDGMENT ||
+            (unit.heroId === 'judgmentEngine' && original?.name === JUDGMENT_SPEAR_OF_HEAVEN && !unit.judgmentSpearReady) ||
             (original?.name === RUTHLESS_SUN && !hasKemorReleasedSun(unit))) return { move: undefined, index };
         if (!original || !(unit.statuses.malaise > 0 || unit.statuses.hitLimit > 0)) return { move: original, index };
         const effects = original.effects
@@ -790,7 +792,7 @@ export const isSoaring = (heroMove: HeroMove): boolean =>
 
 /** A one-turn windup or flight leaves the rest of the enemy's actions for later. */
 const endsHeroActions = (move: HeroMove, actor: HeroUnit): boolean =>
-  !!move.signatureCombo || !!move.bowlingCombo || !!move.colossusCombo || isSoaring(move) || (actor.boltReloadPending && move.name === 'Reload') ||
+  actor.heroId === 'judgmentEngine' || !!move.signatureCombo || !!move.bowlingCombo || !!move.colossusCombo || isSoaring(move) || (actor.boltReloadPending && move.name === 'Reload') ||
   move.effects.some(effect => effect.kind === 'raptureWindup' || effect.kind === 'demonBarrier' || effect.kind === 'ruthlessSun' || effect.kind === 'inertiaGather' || effect.kind === 'inertiaShatter' || effect.kind === 'absorbPain' || spendsBolt(actor, effect));
 
 /** Moves a hero with Vigor makes each heroes' turn. */
@@ -4734,6 +4736,7 @@ const heroActs = (
         { yulaelBackstepSide: undefined }),
       ...(unit.heroId === 'orreryKeeperAldric' && name === 'Align the Stars' && { rosterMarkedLine: rosterVillainLine(state) }),
       ...(unit.heroId === 'orreryKeeperAldric' && name === 'Conjunction' && unit.rosterMarkedLine !== undefined && { rosterMarkedLine: undefined }),
+      ...(unit.heroId === 'judgmentEngine' && planned && { judgmentSpearReady: name === JUDGMENT_HALO_CHARGE ? true as const : undefined }),
       ...((name === TAXIARCH_STORM) && { row: 'horizon' as const }),
     };
     return settleTaxiarch(updated, name, state.turn, line);

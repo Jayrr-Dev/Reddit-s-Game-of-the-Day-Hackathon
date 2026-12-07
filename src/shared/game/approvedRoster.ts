@@ -14,6 +14,9 @@ const wrath = (amount: number, who: 'self' | 'allies' = 'self'): HeroEffect => (
 const protect = (who: 'self' | 'allies' = 'self'): HeroEffect => ({ kind: 'protect', who });
 const cleanse: HeroEffect = { kind: 'cleanse', who: 'allies' };
 
+export const JUDGMENT_HALO_CHARGE = 'Halo Charge';
+export const JUDGMENT_SPEAR_OF_HEAVEN = 'Spear of Heaven';
+
 const officer = (maxHp: number, row: HeroDef['row'], moves: HeroMove[]): Partial<HeroDef> =>
   ({ tier: 'officer', maxHp, row, moves, size: 1.5, armor: 0, innateMight: 1, passives: [] });
 const elite = (maxHp: number, row: HeroDef['row'], moves: HeroMove[]): Partial<HeroDef> =>
@@ -88,8 +91,8 @@ export const APPROVED_ROSTER_VARIANTS = {
     move('Stoke the Bellows'),
   ])],
   judgmentEngine: ['Judgment Engine', 'ballista', 'mage', 'spell', 'angel', siege([
-    siegeShot(move('Spear of Heaven', attack('magic', 14, 1, { isHoming: true }))),
-    move('Halo Charge', guard(10)),
+    move(JUDGMENT_HALO_CHARGE, guard(10)),
+    siegeShot(move(JUDGMENT_SPEAR_OF_HEAVEN, attack('magic', 14, 1, { isHoming: true }))),
   ])],
 } as const satisfies Readonly<Record<ApprovedRosterId, readonly [
   string, string, HeroArchetype, HeroWeapon, UnitType, Partial<HeroDef>,
@@ -113,7 +116,7 @@ export const APPROVED_ROSTER_MOVES = {
   starfallLens: { act: 6, setup: ['Focus'], payoff: ['Starbeam', 'Repel'], siege: true },
   sunMirror: { act: 7, setup: ['Gather Light'], payoff: ['Solar Lance', 'Repel'], siege: true },
   dragonfireSiphon: { act: 8, setup: ['Stoke the Bellows'], payoff: ['Dragonbreath', 'Repel'], siege: true },
-  judgmentEngine: { act: 9, setup: ['Halo Charge'], payoff: ['Spear of Heaven', 'Repel'], siege: true },
+  judgmentEngine: { act: 9, setup: [JUDGMENT_HALO_CHARGE], payoff: [JUDGMENT_SPEAR_OF_HEAVEN, 'Repel'], siege: true },
 } as const satisfies Record<ApprovedRosterId, RosterEntry>;
 export function isApprovedRosterReload(id: string, name: string): boolean {
   return (id === 'gildedArbalist' && name === 'Winch Back') ||
@@ -122,6 +125,7 @@ export function isApprovedRosterReload(id: string, name: string): boolean {
     (id === 'dragonfireSiphon' && name === 'Stoke the Bellows');
 }
 export function approvedRosterWindup(id: string, name: string): string | undefined {
+  if (id === 'judgmentEngine' && name === JUDGMENT_HALO_CHARGE) return 'Wind-up (1 of 2): Spear of Heaven next turn.';
   if (id === 'starfallLens' && name === 'Focus') return 'Focuses the lens. Starbeam next turn.';
   if (id === 'sunMirror' && name === 'Gather Light') return 'Gathers sunlight. Solar Lance next turn.';
   if (id === 'orreryKeeperAldric' && name === 'Align the Stars') return 'Aligns the stars. Conjunction next turn.';

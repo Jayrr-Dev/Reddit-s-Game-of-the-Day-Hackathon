@@ -819,6 +819,8 @@ export type HeroUnit = Combatant & {
   /** Fixed Stars remembers the villain's Line at Align the Stars; Heat Haze rolls once per turn. */
   rosterMarkedLine?: number | undefined;
   rosterMirageTurn?: number;
+  /** Halo Charge must finish before Judgment Engine can release its spear. */
+  judgmentSpearReady?: true | undefined;
   /** The Iron Stag spends half his plates once, on his phase finisher. */
   stagIronAvalancheUsed?: true;
   /** Lock the Plates readies the Stag's next rotational Clamp. */

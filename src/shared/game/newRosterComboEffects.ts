@@ -1,3 +1,4 @@
+import { JUDGMENT_SPEAR_OF_HEAVEN } from './approvedRoster.ts';
 import { afterActionLeft, burnTick } from './combatant.ts';
 import type { CombatState, Combatant, HeroUnit } from './types.ts';
 
@@ -49,7 +50,7 @@ const MOVE_TRAITS: Partial<Record<HeroUnit['heroId'], Readonly<Record<string, st
   starfallLens: { Starbeam: 'Fixed Sight: Ignores Out of Range.' },
   sunMirror: { 'Solar Lance': 'Glare: A landed hit prevents new Cloak on your next turn.' },
   dragonfireSiphon: { Dragonbreath: 'Scorched Ground: Burn from this attack does not decay on the next tick.' },
-  judgmentEngine: { 'Spear of Heaven': 'Divine Aim: Cannot miss or be dodged.' },
+  judgmentEngine: { [JUDGMENT_SPEAR_OF_HEAVEN]: 'Divine Aim: Cannot miss or be dodged.' },
 };
 
 export const newRosterTraitNote = (unit: HeroUnit, moveName: string): string | undefined =>
