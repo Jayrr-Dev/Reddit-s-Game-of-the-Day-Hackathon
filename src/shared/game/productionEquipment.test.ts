@@ -22,13 +22,13 @@ const fight = (rings: string[] = [], amulet: string | null = null, hand: CardId[
 };
 
 void test('all approved IDs and art names are unique, additive and save-restorable', () => {
-  assert.equal(EQUIPMENT_CATALOG.length, 128);
-  assert.equal(EQUIPMENT_CATALOG.filter(item => item.slot === 'ring').length, 78);
-  assert.equal(new Set(EQUIPMENT_CATALOG.map(item => item.id)).size, 128);
+  assert.equal(EQUIPMENT_CATALOG.length, 132);
+  assert.equal(EQUIPMENT_CATALOG.filter(item => item.slot === 'ring').length, 80);
+  assert.equal(new Set(EQUIPMENT_CATALOG.map(item => item.id)).size, 132);
   // Numbered catalog items each have their own art; a few story items borrow it for now.
   const numbered = EQUIPMENT_CATALOG.filter(item => item.id.startsWith('vr-'));
   assert.equal(new Set(numbered.map(item => item.art)).size, numbered.length);
-  assert.equal(shopRingIds(EQUIPMENT_CATALOG.map(item => item.id)).length, 128);
+  assert.equal(shopRingIds(EQUIPMENT_CATALOG.map(item => item.id)).length, 132);
   const character = { ...createCharacter({ bossWins: 5, rareSlots: [] }), inventory: [...createCharacter().inventory, ...ringInventory(['vr-r006'])] };
   const equipped = equipItem(character, 'ring', 'vr-r006', 0);
   assert.equal(restoreCharacter(JSON.parse(JSON.stringify(equipped))).equipment.rings[0], 'vr-r006');

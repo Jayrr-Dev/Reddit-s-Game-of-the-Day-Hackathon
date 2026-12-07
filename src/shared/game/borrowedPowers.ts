@@ -26,11 +26,12 @@ const STATS = {
 } as const;
 export type BorrowedStat = keyof typeof STATS;
 export type BorrowedStats = Partial<Record<BorrowedStat | 'rushPerTurn' | 'movementToll', number>>;
-type Family = BorrowedStat | 'hpFlat' | 'hpPercent' | 'imbue' | 'imbueOne' | 'imbueDeck' | 'destroy' | 'transform' | 'addCard';
+type Family = BorrowedStat | 'hpFlat' | 'hpPercent' | 'hpSanctified' | 'guardDune' | 'imbue' | 'imbueOne' | 'imbueDeck' | 'destroy' | 'transform' | 'addCard';
 /** One rolled imbue card (its gifts, not the card itself) placed on one deck copy. */
 export type ImbuePick = { copy: number; imbue: CardId };
 type Benefit = { kind: 'curse' } | { kind: 'stat'; stat: BorrowedStat; amount: number }
-  | { kind: 'hp'; amount: number; percent: boolean }
+  | { kind: 'hp'; amount: number; percent: boolean; name?: string }
+  | { kind: 'stat'; stat: 'shieldPercent'; amount: number; name: string }
   | { kind: 'imbue'; count: 3 | 'all'; gift: ImbueGift; label: string; eligible: number }
   | { kind: 'randomImbue'; scope: 'one' | 'deck'; picks: readonly ImbuePick[] }
   /** The player picks `count` copies to destroy. */
@@ -47,6 +48,17 @@ const families: readonly Family[] = [
   'afflictionDamagePercent', 'accuracyPercent', 'shieldFlat', 'healingPercent', 'startingEnergy',
   'cardsPerTurn', 'maxEnergy', 'retainEnergy', 'imbue', 'imbueOne', 'imbueDeck', 'destroy', 'transform', 'addCard',
 ];
+// --- VITAL BOON POWERS ---
+// Sam (2026-12-07): massive max HP as a percent of max HP, and a sand-themed Guard boost.
+// Only Rare and Legendary rolls can show them, so the rarity odds stay exactly as they were.
+// Drafts from VITAL_POWERS_ENDLESS_VERSION add them; older drafts keep the old pool to replay.
+const VITAL_FAMILIES = ['hpSanctified', 'guardDune'] as const satisfies readonly Family[];
+/** Max HP % for Rare and Legendary Sanctified Flesh (index = tier - 2). */
+const SANCTIFIED_HP_PERCENT = [35, 50] as const;
+/** Guard gained % for Rare and Legendary Dune Bulwark (index = tier - 2). */
+const DUNE_GUARD_PERCENT = [60, 90] as const;
+const VITAL_MIN_TIER = 2;
+
 /** Families that start at Uncommon: no Common version exists. */
 const combatResources = new Set<Family>(['startingEnergy', 'cardsPerTurn', 'destroy', 'addCard']);
 /** Families the player must make a pick for; the Daily Pandora box has no picker, so it skips them. */
@@ -169,6 +181,10 @@ function benefitOf(seed: RngState, family: Family, tier: number, combat: CombatS
   if (family === 'imbueOne' || family === 'imbueDeck') return randomImbueBenefit(seed, family === 'imbueOne' ? 'one' : 'deck', tier, combat, deck);
   if (family === 'hpFlat') return { kind: 'hp', amount: [8, 15, 24, 38][tier]!, percent: false };
   if (family === 'hpPercent') return { kind: 'hp', amount: [8, 13, 20, 30][tier]!, percent: true };
+  if (family === 'hpSanctified') return tier < VITAL_MIN_TIER ? undefined
+    : { kind: 'hp', amount: SANCTIFIED_HP_PERCENT[tier - VITAL_MIN_TIER]!, percent: true, name: 'Sanctified Flesh' };
+  if (family === 'guardDune') return tier < VITAL_MIN_TIER ? undefined
+    : { kind: 'stat', stat: 'shieldPercent', amount: DUNE_GUARD_PERCENT[tier - VITAL_MIN_TIER]!, name: 'Dune Bulwark' };
   const steps = combatResources.has(family) ? [1, 1, 2, 2]
     : STATS[family][1] === '%' ? [10, 18, 28, 45] : [1, 2, 3, 5];
   return { kind: 'stat', stat: family, amount: steps[tier]! };
@@ -190,13 +206,14 @@ function priceOf(seed: RngState, tier: number, family: Family, combat: CombatSta
 
 /** Roll three unique benefit families, backed by one deterministic checkpoint seed. */
 export function rollBorrowedPowers(key: string, wave: number, combat: CombatState, deck: readonly CardId[],
-  starter?: StarterName, { withoutPicks = false, legacyPool = false }: { withoutPicks?: boolean; legacyPool?: boolean } = {}): BorrowedPower[] {
+  starter?: StarterName, { withoutPicks = false, legacyPool = false, vitalPowers = false }: { withoutPicks?: boolean; legacyPool?: boolean; vitalPowers?: boolean } = {}): BorrowedPower[] {
   let rng = hashSeed(key + ':borrow:' + wave);
   const used = new Set<Family>();
   const late = Math.min(10, Math.floor(wave / 10));
   return Array.from({ length: 3 }, () => {
     const [tier, next] = pickWeighted(rng, [43 - late, 33, 19, 5 + late].map((weight, item) => ({ weight, item })));
-    const available = families.flatMap(family => {
+    const pool: readonly Family[] = vitalPowers ? [...families, ...VITAL_FAMILIES] : families;
+    const available = pool.flatMap(family => {
       if (legacyPool && (family === 'imbueOne' || family === 'imbueDeck' || PICK_FAMILIES.has(family))) return [];
       if (used.has(family) || (tier === 0 && combatResources.has(family)) || (withoutPicks && PICK_FAMILIES.has(family))) return [];
       const benefit = benefitOf(next, family, tier, combat, deck, starter);
@@ -215,7 +232,7 @@ export function rollBorrowedPowers(key: string, wave: number, combat: CombatStat
 export const DAILY_PANDORA_CURSE_PERCENT = 15;
 
 /** Roll one mystery reward for the current run without touching shop stock. */
-export function rollDailyPandora(key: string, wave: number, combat: CombatState, deck: readonly CardId[], wildImbues: boolean): BorrowedPower {
+export function rollDailyPandora(key: string, wave: number, combat: CombatState, deck: readonly CardId[], wildImbues: boolean, vitalPowers = false): BorrowedPower {
   const seed = hashSeed(key + ':daily-pandora:' + wave);
   if (nextInt(seed, 100)[0] < DAILY_PANDORA_CURSE_PERCENT) {
     const curses: readonly Price[] = [
@@ -226,7 +243,7 @@ export function rollDailyPandora(key: string, wave: number, combat: CombatState,
     return { rarity: 'rare', benefit: { kind: 'curse' },
       price: pickOne(hashSeed(seed + ':curse'), curses)[0], seed };
   }
-  const { price: _price, ...blessing } = rollBorrowedPowers(key + ':daily-pandora', wave, combat, deck, undefined, { withoutPicks: true, legacyPool: !wildImbues })[0]!;
+  const { price: _price, ...blessing } = rollBorrowedPowers(key + ':daily-pandora', wave, combat, deck, undefined, { withoutPicks: true, legacyPool: !wildImbues, vitalPowers })[0]!;
   return blessing;
 }
 
@@ -236,7 +253,8 @@ const plural = (count: number) => count + (count === 1 ? ' card' : ' cards');
 export function borrowedBenefit(power: BorrowedPower): string {
   const effect = power.benefit;
   if (effect.kind === 'curse') return 'Pandora’s Curse';
-  if (effect.kind === 'hp') return '+' + effect.amount + (effect.percent ? '%' : '') + ' max HP';
+  const named = 'name' in effect && effect.name ? effect.name + ': ' : '';
+  if (effect.kind === 'hp') return named + '+' + effect.amount + (effect.percent ? '%' : '') + ' max HP';
   if (effect.kind === 'imbue') return 'Imbue ' + (effect.count === 'all' ? 'all eligible cards' : '3 cards') + ' with ' + effect.label;
   if (effect.kind === 'randomImbue') return effect.scope === 'one' && effect.picks[0]
     ? getCard(effect.picks[0].imbue).name + ' on a random card'
@@ -245,7 +263,7 @@ export function borrowedBenefit(power: BorrowedPower): string {
   if (effect.kind === 'transform') return 'Transform ' + plural(effect.count) + ' you choose' + (effect.rarityUp ? ', one rarity higher' : '');
   if (effect.kind === 'addCard') return 'Add 1 of 3 ' + (effect.rarity === 'rarePlus' ? 'Rare+' : effect.rarity[0]!.toUpperCase() + effect.rarity.slice(1)) + ' cards';
   const [label, unit] = STATS[effect.stat];
-  return '+' + effect.amount + unit + ' ' + label;
+  return named + '+' + effect.amount + unit + ' ' + label;
 }
 
 /** Names the price before a player commits to a power. */

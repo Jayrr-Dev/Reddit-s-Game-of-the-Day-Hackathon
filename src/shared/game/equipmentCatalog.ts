@@ -9,11 +9,48 @@ export const FERRYMAN_DUE = 'ferrymans-due';
 export const BELL_OF_THE_UNBOUND = 'bell-of-the-unbound';
 export const SUNCLAY_RING = 'sunclay-ring';
 export const CRUCIBLE_MITT = 'crucible-mitt';
+// --- VITAL BOON GEAR (SLOTH'S SANCTUM SHELF) ---
+// Sam (2026-12-07): massive max HP, scaled as a percent of max HP, and sand-themed Guard.
+// Never loot: they only come from Sloth's Sanctum shelf on newer runs (VITAL_BOONS_CONQUEST_VERSION).
+export const HALLOWED_MARROW = 'vr-vital-hallowed-marrow';
+export const SERAPHS_GIRDLE = 'vr-vital-seraphs-girdle';
+export const DUNEWALL_BAND = 'vr-vital-dunewall-band';
+export const SANDGLASS_AEGIS = 'vr-vital-sandglass-aegis';
+export const VITAL_GEAR_IDS = [HALLOWED_MARROW, SERAPHS_GIRDLE, DUNEWALL_BAND, SANDGLASS_AEGIS] as const;
 export const STARTER_AMULET_NAME = "Strung Rabbit's Foot";
 export const STARTER_AMULET_FLAVOR = 'It reeks of hell. Not so lucky for the rabbit.';
 // --- APPROVED EQUIPMENT CATALOG ---
 // Stable IDs are additive; existing starter and shop IDs remain readable.
 export const EQUIPMENT_CATALOG = [
+  {
+    id: HALLOWED_MARROW, name: 'Hallowed Marrow', slot: 'amulet', rarity: 'Epic', family: 'Max HP',
+    description: 'Maximum HP +25% while worn. Healing received reduced by 10%.',
+    bullets: ['Max HP +25%', 'Healing Received -10%'],
+    art: 'vr-vital-hallowed-marrow.svg', implemented: true, lootEligible: false,
+    flavor: 'A saint\'s fingerbone in silver. It still aches when the bells ring.',
+    modifiers: [{ kind: 'maxHpPercentBonus', value: 25 }, { kind: 'healingReductionPercent', value: 10 }],
+  }, {
+    id: SERAPHS_GIRDLE, name: "Seraph's Girdle", slot: 'ring', rarity: 'Legendary', family: 'Max HP',
+    description: 'Maximum HP +40% while worn. Healing received reduced by 25%.',
+    bullets: ['Max HP +40%', 'Healing Received -25%'],
+    art: 'vr-vital-seraphs-girdle.svg', implemented: true, lootEligible: false,
+    flavor: 'Cut from the belt of an angel who would not kneel. It fits any finger. It never loosens.',
+    modifiers: [{ kind: 'maxHpPercentBonus', value: 40 }, { kind: 'healingReductionPercent', value: 25 }],
+  }, {
+    id: DUNEWALL_BAND, name: 'Dunewall Band', slot: 'ring', rarity: 'Epic', family: 'Guard',
+    description: 'Guard gained +30% while worn.',
+    bullets: ['Guard gained +30%'],
+    art: 'vr-vital-dunewall-band.svg', implemented: true, lootEligible: false,
+    flavor: 'Basin sand packed into a ring of glass. Strike it and the grains close ranks.',
+    modifiers: [{ kind: 'shieldPercent', value: 30 }],
+  }, {
+    id: SANDGLASS_AEGIS, name: 'Sandglass Aegis', slot: 'amulet', rarity: 'Legendary', family: 'Guard',
+    description: 'Guard gained +50% while worn. Healing received reduced by 20%.',
+    bullets: ['Guard gained +50%', 'Healing Received -20%'],
+    art: 'vr-vital-sandglass-aegis.svg', implemented: true, lootEligible: false,
+    flavor: 'The sand never runs out. It only runs between you and the blade.',
+    modifiers: [{ kind: 'shieldPercent', value: 50 }, { kind: 'healingReductionPercent', value: 20 }],
+  },
   {
     id: BELL_OF_THE_UNBOUND, name: 'Bell of the Unbound', slot: 'amulet', rarity: 'Epic', family: 'Guard',
     description: 'Start the first turn of each fight with 16 Guard. Reserve Energy capacity reduced by 1 (minimum 0).',

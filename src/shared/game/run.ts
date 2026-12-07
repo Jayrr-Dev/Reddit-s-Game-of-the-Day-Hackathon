@@ -8,7 +8,7 @@ import { RANGER_REWORK_CONQUEST_VERSION, RANGER_SINGLE_ACTION_CONQUEST_VERSION }
 import { rewardSeedKey } from './runRewardSeeds.ts';
 import { NO_SIEGE_PULL_CONQUEST_VERSION } from './siegePullRules.ts';
 import { APPROVED_ROSTER_CONQUEST_VERSION } from './approvedRosterVersion.ts';
-import { ARMOR_THREE_QUARTERS_CONQUEST_VERSION, STAG_ARMOR_BREAK_CONQUEST_VERSION, ARMOR_BREAK_CONQUEST_VERSION, FIRST_WAVE_HOME_CONQUEST_VERSION, STATUS_AMULETS_CONQUEST_VERSION, REST_FINDS_CONQUEST_VERSION, RUN_WIDE_USES_CONQUEST_VERSION, STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION, WAVE_TURN_CONQUEST_VERSION } from './conquestAreas.ts';
+import { VITAL_BOONS_CONQUEST_VERSION, ARMOR_THREE_QUARTERS_CONQUEST_VERSION, STAG_ARMOR_BREAK_CONQUEST_VERSION, ARMOR_BREAK_CONQUEST_VERSION, FIRST_WAVE_HOME_CONQUEST_VERSION, STATUS_AMULETS_CONQUEST_VERSION, REST_FINDS_CONQUEST_VERSION, RUN_WIDE_USES_CONQUEST_VERSION, STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION, WAVE_TURN_CONQUEST_VERSION } from './conquestAreas.ts';
 import { consumeStoryCurioOpeningGuardRevive, storyCurioOpeningGuardReviveSource, finishStoryCurioFight, grantStoryCurioModifier, grantStoryCurioOpeningGuard, grantStoryCurioOpeningRush, snapshotStoryCurioFight, storyCurioModifierInRegion, storyCurioOpeningGuardAmount, type StoryCurioModifierDuration, type StoryCurioModifierStat, type StoryCurioTimedModifiers } from './storyCurioTimedModifiers.ts';
 import { MAX_STASH_CAPACITY } from './capacityUpgrades.ts';
 import { MIRROR_REBIRTH_POOL } from './storyCurioPriceOfGoingBack.ts';
@@ -45,11 +45,11 @@ import { curioBagCanFitNewStack, canGrantCurioWorldItem, type CurioWorldItemFind
 import { bonusShop, GUARANTEED_SHOP_ROOM, isSharedServiceRoom, mapSinMerchant, regionalService, roadsideSinMerchant, REGIONAL_INN_ROOM, REGIONAL_SMITH_ROOM } from './mapShops.ts';
 import { isStarterName, knownStarter, starterDeck, starterNames, starterPool, validStarter, type StarterName } from './starters.ts';
 import { planSkillPath, buySkill, isSkillPick, type SkillPick } from './skills.ts';
-import { bossPassiveTrade, rollBossEquipment, type BossEquipmentId } from './bossEquipment.ts';
+import { rollBossEquipment, type BossEquipmentId } from './bossEquipment.ts';
 import { AZRAELS_REMEMBRANCE } from './equipmentCatalog.ts';
 import { isMindStoneChoice, resolveMindStone, transformIronRing, type MindStoneChoice } from './mindStone.ts';
 import { equipmentItem, equipmentValue } from './equipmentCatalog.ts';
-import { effectiveRunScornRank, scaleRunMaxHp, unscaleRunMaxHp, playerHpCap, progressionFromWins, syncProfileLevel, type ProfileLevelTotals, healingAmount, type RingProgress, allocateTrait, awardCharacterVictory, respecSkills, respecTraits, TRAITS, buildStats, createCharacter, discardItem, equipItem, isRingIndex, saveTraits, isTrait, isTraitRank, isTraitNode, isTraitPath, traitPathCap, type TraitPath, setTraitNode, setTraitPathRank, setTraitRank, traitHealth, syncCharacterCombat, type CharacterState, type TraitId, type EquipmentSlot } from './character.ts';
+import { gearMaxHpTradePercent, effectiveRunScornRank, scaleRunMaxHp, unscaleRunMaxHp, playerHpCap, progressionFromWins, syncProfileLevel, type ProfileLevelTotals, healingAmount, type RingProgress, allocateTrait, awardCharacterVictory, respecSkills, respecTraits, TRAITS, buildStats, createCharacter, discardItem, equipItem, isRingIndex, saveTraits, isTrait, isTraitRank, isTraitNode, isTraitPath, traitPathCap, type TraitPath, setTraitNode, setTraitPathRank, setTraitRank, traitHealth, syncCharacterCombat, type CharacterState, type TraitId, type EquipmentSlot } from './character.ts';
 // ===================================================================
 // RUN (THE CONQUEST)
 // A whole day's run as one pure reducer: runReducer(state, action).
@@ -226,6 +226,8 @@ export type RunState = {
   dailyPandoraPower?: BorrowedPower;
   /** New Daily runs only: use the expanded seeded power pool. */
   wildImbues?: true;
+  /** Daily Run v31+: Sanctified Flesh and Dune Bulwark join the Borrowed Power pool. */
+  vitalPowers?: true;
   artifacts?: readonly RunArtifactId[];
   hellGiftKey?: string;
   conquestVersion?: ConquestVersion;
@@ -1415,13 +1417,13 @@ function resolveRespite(state: RunState, area: AreaProgress, phase: Extract<RunP
   if (choice === 'pandora') {
     if (!endless || area.pandoraOpened) return state;
     const wave = (area.waveBase ?? 0) + area.wave + 1;
-    const pandora = rollDailyPandora(state.dailyKey, wave, combat, state.deck, state.wildImbues === true);
+    const pandora = rollDailyPandora(state.dailyKey, wave, combat, state.deck, state.wildImbues === true, state.vitalPowers === true);
     return { ...state, area: { ...area, pandoraOpened: true, respite: { pandora } } };
   }
   if (choice === 'borrow') {
     if (!endless) return state;
     const wave = (area.waveBase ?? 0) + area.wave + 1;
-    const powers = rollBorrowedPowers(state.dailyKey + ':' + state.deck.join(','), wave, combat, state.deck, state.rewardStarter, { legacyPool: !state.wildImbues });
+    const powers = rollBorrowedPowers(state.dailyKey + ':' + state.deck.join(','), wave, combat, state.deck, state.rewardStarter, { legacyPool: !state.wildImbues, vitalPowers: state.vitalPowers === true });
     return { ...state, area: { ...area, respite: { powers } } };
   }
   if (endless && choice === 'fight') {
@@ -1907,7 +1909,8 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
     const tomes = (state.conquestVersion ?? 0) >= TOME_SHOPS_CONQUEST_VERSION;
     const currentPrices = (offers: ReturnType<typeof rollSinCurioStock>) => currentShopStock ? currentStoryStockPrices(offers, discountLimitedUses === true) : offers;
     const statusAmulets = (state.conquestVersion ?? 0) >= STATUS_AMULETS_CONQUEST_VERSION;
-    const specialStock = worldStock || tomes ? { hexBoxFound: state.foundHexBox, tomes, statusAmulets } : undefined;
+    const vitalGear = (state.conquestVersion ?? 0) >= VITAL_BOONS_CONQUEST_VERSION;
+    const specialStock = worldStock || tomes ? { hexBoxFound: state.foundHexBox, tomes, statusAmulets, vitalGear } : undefined;
     if ((sharedService && roomIndex === REGIONAL_SMITH_ROOM) ||
         ((state.conquestVersion ?? 0) >= MAP_VISITS_CONQUEST_VERSION && areaTerrain(area.site) === 'village' && roomIndex === 1)) {
         const seed = stopSeed(rewardSeedKey(state), 'blacksmith:' + state.attempt + ':' + area.site.name, state.stop);
@@ -3194,8 +3197,8 @@ export const applyCharacterAction = (
 function withTraitCharacter(state: RunState, character: CharacterState): RunState {
   const { phase } = state;
   const credited = state.character.highestVigor ?? state.character.traits.vigor;
-  const baseHp = state.baseMaxHp ?? Math.round(unscaleRunMaxHp(state.maxHp, state.storyCurioMaxHp?.percent) * 100 / (100 - bossPassiveTrade(state.character.equipment, 'maxHpPercent'))) - (state.borrowedHp ?? 0) - buildStats(state.character).maxHp + PLAYER_MAX_HP;
-  const health = traitHealth(state.hp, state.maxHp, state.character.traits, character, credited, baseHp, state.character.traitNodes, state.character.highestVigorHp, state.borrowedHp, state.character.highestEquipmentHpBonus ?? 0, equipmentValue(state.character.equipment, 'maxHp'), bossPassiveTrade(state.character.equipment, 'maxHpPercent'), state.storyCurioMaxHp?.percent);
+  const baseHp = state.baseMaxHp ?? Math.round(unscaleRunMaxHp(state.maxHp, state.storyCurioMaxHp?.percent) * 100 / (100 - gearMaxHpTradePercent(state.character.equipment))) - (state.borrowedHp ?? 0) - buildStats(state.character).maxHp + PLAYER_MAX_HP;
+  const health = traitHealth(state.hp, state.maxHp, state.character.traits, character, credited, baseHp, state.character.traitNodes, state.character.highestVigorHp, state.borrowedHp, state.character.highestEquipmentHpBonus ?? 0, equipmentValue(state.character.equipment, 'maxHp'), gearMaxHpTradePercent(state.character.equipment), state.storyCurioMaxHp?.percent);
   return { ...state, character, baseMaxHp: baseHp, ...health,
     phase: phase.kind === 'combat' ? { ...phase, combat: syncCharacterCombat(phase.combat, character, credited, baseHp, state.character.highestVigorHp, state.borrowedHp, state.storyCurioMaxHp?.percent) } : phase };
 }
@@ -3210,7 +3213,7 @@ function bindHellRelic(state: RunState, rule: NonNullable<ReturnType<typeof hell
   const health = traitHealth(state.hp, state.maxHp, previous.traits, character,
     previous.highestVigor ?? previous.traits.vigor, state.baseMaxHp, previous.traitNodes, previous.highestVigorHp,
     state.borrowedHp, previous.highestEquipmentHpBonus, equipmentValue(previous.equipment, 'maxHp'),
-    bossPassiveTrade(previous.equipment, 'maxHpPercent'), state.storyCurioMaxHp?.percent);
+    gearMaxHpTradePercent(previous.equipment), state.storyCurioMaxHp?.percent);
   character.highestEquipmentHpBonus = Math.max(previous.highestEquipmentHpBonus ?? 0, equipmentValue(equipment, 'maxHp'));
   return { ...state, character, ...health };
 }

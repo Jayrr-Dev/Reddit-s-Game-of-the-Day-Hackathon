@@ -7,6 +7,7 @@ import { EXPLORE_EVENTS_ENDLESS_VERSION } from '../constants/dailyExploreEvents.
 import { DAILY_REST_SITE_ENDLESS_VERSION } from '../constants/dailyRestSite.ts';
 import { SINGLE_CELL_UNITS_ENDLESS_VERSION } from '../constants/singleCellUnits.ts';
 import { STARTERS_APART_ENDLESS_VERSION } from '../constants/dailyStarterPack.ts';
+import { VITAL_POWERS_ENDLESS_VERSION } from '../constants/vitalBoons.ts';
 import { applyBorrowedPower, claimDailyPandoraPower, beginAreaBattle, createRun, isRunOver, runReducer, type RunAction, type RunState } from './run.ts';
 import type { CardId } from './cards.ts';
 import type { AreaSite } from './conquestAreas.ts';
@@ -30,15 +31,16 @@ export const CURRENT_BOARD_ENDLESS_VERSION = 21;
 /** v26: Wild Imbue joins the seeded reward pool for newly issued Daily Runs. */
 export const WILD_IMBUE_ENDLESS_VERSION = 26;
 export const PRE_WILD_IMBUE_ENDLESS_VERSION = HELD_CONSUMABLES_ENDLESS_VERSION;
-export { STARTERS_APART_ENDLESS_VERSION };
+export { STARTERS_APART_ENDLESS_VERSION, VITAL_POWERS_ENDLESS_VERSION };
 /** v27: Explore at a Respite can find a Story event from any biome. v28: Rest opens the campfire Rest Site. */
 /** v29: every non-boss unit fills a single cell. v30: the class pack sits on top of the 10/20 drafted picks. */
-export const ENDLESS_BATTLE_VERSION = STARTERS_APART_ENDLESS_VERSION;
-export type EndlessBattleVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | typeof NO_SIEGE_PULL_ENDLESS_VERSION | typeof CURRENT_BOARD_ENDLESS_VERSION | typeof PAID_MOVES_ENDLESS_VERSION | typeof DOUBLE_DAMAGE_ENDLESS_VERSION | typeof KEEPSAKE_ALL_ENDLESS_VERSION | typeof HELD_CONSUMABLES_ENDLESS_VERSION | typeof WILD_IMBUE_ENDLESS_VERSION | typeof EXPLORE_EVENTS_ENDLESS_VERSION | typeof DAILY_REST_SITE_ENDLESS_VERSION | typeof SINGLE_CELL_UNITS_ENDLESS_VERSION | typeof ENDLESS_BATTLE_VERSION;
+/** v31: Sanctified Flesh and Dune Bulwark join the Borrowed Power pool (Rare+). */
+export const ENDLESS_BATTLE_VERSION = VITAL_POWERS_ENDLESS_VERSION;
+export type EndlessBattleVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | typeof NO_SIEGE_PULL_ENDLESS_VERSION | typeof CURRENT_BOARD_ENDLESS_VERSION | typeof PAID_MOVES_ENDLESS_VERSION | typeof DOUBLE_DAMAGE_ENDLESS_VERSION | typeof KEEPSAKE_ALL_ENDLESS_VERSION | typeof HELD_CONSUMABLES_ENDLESS_VERSION | typeof WILD_IMBUE_ENDLESS_VERSION | typeof EXPLORE_EVENTS_ENDLESS_VERSION | typeof DAILY_REST_SITE_ENDLESS_VERSION | typeof SINGLE_CELL_UNITS_ENDLESS_VERSION | typeof STARTERS_APART_ENDLESS_VERSION | typeof ENDLESS_BATTLE_VERSION;
 
 /** Accept every saved Endless version without upgrading an active run. */
 export function isEndlessBattleVersion(value: unknown): value is EndlessBattleVersion {
-  return value === 1 || value === 2 || value === 3 || value === 4 || value === 5 || value === 6 || value === 7 || value === 8 || value === 9 || value === 10 || value === 11 || value === 12 || value === 13 || value === 14 || value === 15 || value === 16 || value === 17 || value === 18 || value === 19 || value === NO_SIEGE_PULL_ENDLESS_VERSION || value === CURRENT_BOARD_ENDLESS_VERSION || value === PAID_MOVES_ENDLESS_VERSION || value === DOUBLE_DAMAGE_ENDLESS_VERSION || value === KEEPSAKE_ALL_ENDLESS_VERSION || value === HELD_CONSUMABLES_ENDLESS_VERSION || value === WILD_IMBUE_ENDLESS_VERSION || value === EXPLORE_EVENTS_ENDLESS_VERSION || value === DAILY_REST_SITE_ENDLESS_VERSION || value === SINGLE_CELL_UNITS_ENDLESS_VERSION || value === ENDLESS_BATTLE_VERSION;
+  return value === 1 || value === 2 || value === 3 || value === 4 || value === 5 || value === 6 || value === 7 || value === 8 || value === 9 || value === 10 || value === 11 || value === 12 || value === 13 || value === 14 || value === 15 || value === 16 || value === 17 || value === 18 || value === 19 || value === NO_SIEGE_PULL_ENDLESS_VERSION || value === CURRENT_BOARD_ENDLESS_VERSION || value === PAID_MOVES_ENDLESS_VERSION || value === DOUBLE_DAMAGE_ENDLESS_VERSION || value === KEEPSAKE_ALL_ENDLESS_VERSION || value === HELD_CONSUMABLES_ENDLESS_VERSION || value === WILD_IMBUE_ENDLESS_VERSION || value === EXPLORE_EVENTS_ENDLESS_VERSION || value === DAILY_REST_SITE_ENDLESS_VERSION || value === SINGLE_CELL_UNITS_ENDLESS_VERSION || value === STARTERS_APART_ENDLESS_VERSION || value === ENDLESS_BATTLE_VERSION;
 }
 export type EndlessProfile = { wins: number; xpStartWins?: number | undefined; bonusXp?: number | undefined;
   shopRings: ShopRingId[]; rings: RingProgress; edits: RunAction[] };
@@ -101,7 +103,8 @@ export function createEndless(day: string, deck?: readonly CardId[], battleVersi
   const fresh: RunState = battleVersion !== undefined && battleVersion >= 3
     ? { ...built, hp: built.maxHp, ...(battleVersion >= 4 && { currentEndlessEnergyAccuracy: true }), ...(battleVersion >= 5 && { currentMountedTactics: true }), ...(battleVersion >= 6 && { currentEndlessStoryPolish: true }), ...(battleVersion >= 7 && { currentEndlessRangeDamage: true }), ...(battleVersion >= 8 && { currentEndlessBoltReload: true }), ...(battleVersion >= 9 && { currentEndlessSixCardDraw: true }), ...(battleVersion >= 11 && { currentEndlessAttackBleed: true }), ...(battleVersion >= 12 && { currentEndlessFrostVulnerability: true }), ...(battleVersion >= 13 && { currentEndlessFrostSummons: true }), ...(battleVersion >= 14 && { currentEndlessMagicIceSummons: true }), ...(battleVersion >= 15 && { currentEndlessIceSummonHp: true }), ...(battleVersion >= 18 && { currentEndlessWaveTurns: true }), ...(battleVersion >= 19 && { runWideUses: true as const }), ...(battleVersion >= NO_SIEGE_PULL_ENDLESS_VERSION && { currentEndlessNoSiegePull: true }), ...(battleVersion >= PAID_MOVES_ENDLESS_VERSION && { currentEndlessPaidMoves: true }), ...(battleVersion >= DOUBLE_DAMAGE_ENDLESS_VERSION && { currentEndlessDoubleDamage: true }), ...(battleVersion >= KEEPSAKE_ALL_ENDLESS_VERSION && { currentEndlessKeepsakeAll: true }), ...(battleVersion >= HELD_CONSUMABLES_ENDLESS_VERSION && { currentEndlessHeldConsumables: true }), ...(battleVersion >= EXPLORE_EVENTS_ENDLESS_VERSION && { currentEndlessExploreEvents: true }), ...(battleVersion >= DAILY_REST_SITE_ENDLESS_VERSION && { currentEndlessRestSite: true }), ...(battleVersion >= SINGLE_CELL_UNITS_ENDLESS_VERSION && { currentEndlessSingleCellUnits: true }) } : built;
   const run = { ...fresh, ...(deck && { deck: [...deck], ...(starterClass && { rewardStarter: starterClass }) }),
-    ...((battleVersion ?? 0) >= WILD_IMBUE_ENDLESS_VERSION && { wildImbues: true as const }) };
+    ...((battleVersion ?? 0) >= WILD_IMBUE_ENDLESS_VERSION && { wildImbues: true as const }),
+    ...((battleVersion ?? 0) >= VITAL_POWERS_ENDLESS_VERSION && { vitalPowers: true as const }) };
   return battleVersion !== undefined ? startOnslaught(run)
     : runReducer(run, { type: 'chooseStop', option: 0 });
 }
@@ -114,7 +117,7 @@ export function draftBorrowedOffers(day: string, draft: EndlessDraft, stage: Dra
   // A reroll adds a suffix; drafts that never rerolled keep their original seed.
   const rerolls = draft.powerRerolls?.[stage] ?? 0;
   const key = day + ':starting:' + draft.number + ':' + cards.join(',') + (rerolls ? ':reroll:' + rerolls : '');
-  return preview.phase.kind === 'combat' ? rollBorrowedPowers(key, stage, preview.phase.combat, cards, draft.starter, { legacyPool: !draft.wildImbues }) : [];
+  return preview.phase.kind === 'combat' ? rollBorrowedPowers(key, stage, preview.phase.combat, cards, draft.starter, { legacyPool: !draft.wildImbues, vitalPowers: draft.vitalPowers === true }) : [];
 }
 
 /** Draft positions the player may pick for a deck power at this stage. */
@@ -133,7 +136,7 @@ export function draftPandoraReward(day: string, draft: EndlessDraft) {
   if (!draft.starter || cards.length !== at) return undefined;
   const preview = createEndless(day, cards, ENDLESS_BATTLE_VERSION, undefined, draft.starter);
   return preview.phase.kind === 'combat'
-    ? rollDailyPandora(day + ':draft:' + draft.number + ':' + cards.join(','), DRAFT_PANDORA_STAGE, preview.phase.combat, cards, draft.wildImbues === true)
+    ? rollDailyPandora(day + ':draft:' + draft.number + ':' + cards.join(','), DRAFT_PANDORA_STAGE, preview.phase.combat, cards, draft.wildImbues === true, draft.vitalPowers === true)
     : undefined;
 }
 

@@ -24,7 +24,7 @@ const modifierWeights = {
   draw: DRAW * .75, energy: ENERGY * .74, wait: 2.1, lasting: 2.65,
   hit: 3.7, target: 3.15, repeatDamage: .71, uses: 1.65, trigger: 2.4, trap: 1.65,
   sightline: 3.2, penitentHook: 2.58, crookedLitany: 2.48, pilgrim: .63,
-  maxHp: .16, shieldPercent: .16, meleeFlat: 1.5, meleePercent: .16,
+  maxHp: .16, maxHpPercentBonus: .15, shieldPercent: .16, meleeFlat: 1.5, meleePercent: .16,
   rangeFlat: 1.55, rangePercent: .17, magicFlat: 1.55, magicPercent: .17,
   accuracyPercent: .28, afflictionFlat: 2.65, afflictionDamagePercent: .19,
   shieldFlat: .78, openingEnergy: ENERGY / FOUR_TURNS, fightOpeningReserve: ENERGY / FOUR_TURNS, fightOpeningGuard: n => net(n * .78 / FOUR_TURNS), reserveReduction: n => net(0, n * RESERVE), retainEnergy: RESERVE, maxEnergy: .65,

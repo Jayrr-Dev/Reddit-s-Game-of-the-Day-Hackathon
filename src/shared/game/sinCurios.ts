@@ -1,6 +1,6 @@
 import { getItem, HEX_BOX, REALM_APPLE, RESPEC_ITEM, SHOP_APPLE, TOME_STOCK_CHANCE, TOME_STOCK_PRICE } from './items.ts';
 import { ALL_CARD_IDS, getCard, isCardInPlay, type CardId } from './cards.ts';
-import { FATEWEAVER, implementedEquipment, equipmentItem, STATUS_AMULET_IDS, type ProductionEquipmentId } from './equipmentCatalog.ts';
+import { FATEWEAVER, implementedEquipment, equipmentItem, STATUS_AMULET_IDS, VITAL_GEAR_IDS, type ProductionEquipmentId } from './equipmentCatalog.ts';
 import { cardShopPrice, shopCardRarity, type RingRarity } from './ringShop.ts';
 import { nextInt, pickDistinct, pickOne, pickWeighted, type RngState } from './rng.ts';
 import { ROAMING_SLOTH_PERCENT } from './curioOdds.ts';
@@ -150,7 +150,7 @@ function stockFor(merchant: Merchant, revisedAmulets: boolean): Candidate[] {
   ];
 }
 
-export function rollSinCurioStock(merchant: SinCurioScene, gold: number, seed: RngState, envyShop = true, revisedAmulets = true, deck: readonly CardId[] = [], worldStock?: { hexBoxFound?: boolean | undefined; tomes?: boolean; statusAmulets?: boolean }, excludedCards: readonly CardId[] = []): SinCurioOffer[] {
+export function rollSinCurioStock(merchant: SinCurioScene, gold: number, seed: RngState, envyShop = true, revisedAmulets = true, deck: readonly CardId[] = [], worldStock?: { hexBoxFound?: boolean | undefined; tomes?: boolean; statusAmulets?: boolean; vitalGear?: boolean }, excludedCards: readonly CardId[] = []): SinCurioOffer[] {
   const stockSeed = seed;
   const special = worldStock && !(worldStock.tomes && merchant === 'envy') && isWorldStockMerchant(merchant) &&
     nextInt(seed + 7331, 100)[0] < WORLD_STOCK_CHANCE ? WORLD_STOCK[merchant] : undefined;
@@ -193,7 +193,21 @@ export function rollSinCurioStock(merchant: SinCurioScene, gold: number, seed: R
   if (worldStock?.tomes) stockTome(result, stockSeed, merchant === 'envy');
   if (merchant === 'pride') result.push(...rollPrideMovementStock(seed, excludedCards));
   if (merchant === 'lust' && worldStock?.statusAmulets) result.push(...rollLustAmuletStock(stockSeed));
+  if (merchant === 'sloth' && worldStock?.vitalGear) result.push(...rollSlothSanctumStock(stockSeed));
   return result;
+}
+
+// --- SLOTH'S SANCTUM SHELF ---
+/** Pieces of Vital Boon gear (massive max HP %, sand Guard) Sloth shows per visit. */
+const SLOTH_SANCTUM_SLOTS = 2;
+
+/** Sloth's second shelf: Vital Boon gear, seeded apart so the first row stays as it was. */
+export function rollSlothSanctumStock(seed: RngState): SinCurioOffer[] {
+  const [picked] = pickDistinct(seed + 9137, VITAL_GEAR_IDS, SLOTH_SANCTUM_SLOTS);
+  return VITAL_GEAR_IDS.filter(id => picked.includes(id)).map(id => {
+    const item = equipmentItem(id)!;
+    return { kind: 'item', id, name: item.name, rarity: item.rarity, slot: item.slot, description: item.description, price: SLOT_PRICE[item.rarity] };
+  });
 }
 
 /** Lust's second shelf: status amulets, seeded apart so her first row stays as it was. */

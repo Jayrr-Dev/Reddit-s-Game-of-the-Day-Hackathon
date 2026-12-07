@@ -9,7 +9,7 @@ import { STORY_CURIO_RELICS, type StoryCurioRelicId } from './storyCurioRelics.t
 /** What an artifact does to the run. Each grant reuses an existing run ledger, so combat code is unchanged. */
 export type StoryCurioArtifactGrant =
   | { readonly kind: 'timedModifier'; readonly stat: StoryCurioModifierStat; readonly percent: number }
-  | { readonly kind: 'maxHpGrowth'; readonly percent: 20 }
+  | { readonly kind: 'maxHpGrowth'; readonly percent: number }
   | { readonly kind: 'scornRanks'; readonly amount: 5 };
 
 type StoryCurioArtifact = { readonly name: string; readonly rarity: 'Epic' | 'Legendary'; readonly grant: StoryCurioArtifactGrant };
@@ -32,6 +32,10 @@ export const STORY_CURIO_ARTIFACTS = {
   shadowEgg: modifier('Shadow Egg', 'Epic', 'summonDamage', 20),
   upwardSpring: { name: 'Upward Spring', rarity: 'Epic', grant: { kind: 'maxHpGrowth', percent: 20 } },
   uncondemnedWeight: { name: 'Uncondemned Weight', rarity: 'Epic', grant: { kind: 'scornRanks', amount: 5 } },
+  // Vital Boons (Sam, 2026-12-07): a massive max HP % and a sand Guard artifact. Max HP growth
+  // stays once per run, so Seraph's Marrow and Upward Spring never stack.
+  seraphsMarrow: { name: "Seraph's Marrow", rarity: 'Legendary', grant: { kind: 'maxHpGrowth', percent: 35 } },
+  basinHourglass: modifier('Basin Hourglass', 'Legendary', 'guardGained', 40),
 } as const satisfies Record<string, StoryCurioArtifact>;
 
 export type StoryCurioArtifactId = keyof typeof STORY_CURIO_ARTIFACTS;

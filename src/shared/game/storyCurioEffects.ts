@@ -11,7 +11,7 @@ export type ResolvedTimedModifier = { kind: 'timedModifier'; stat: StoryCurioMod
 export type ResolvedStoryCurioEffect =
   | Exclude<ChoiceEffect, { kind: 'curioArtifact' | 'timedModifier' }>
   | ResolvedTimedModifier
-  | { kind: 'maxHpGrowth'; percent: 20 }
+  | { kind: 'maxHpGrowth'; percent: number }
   | { kind: 'scornRanks'; amount: 5 };
 
 /** Where the run is: its issued rules version and current region index. */

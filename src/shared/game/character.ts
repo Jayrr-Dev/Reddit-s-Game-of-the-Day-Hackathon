@@ -1059,6 +1059,11 @@ export const buildNodeGains = (build: TraitBoardRules, trait: TraitId, node: num
 const traitMaxHp = (character: CharacterState, traits: Partial<Traits> | undefined, traitNodes?: TraitNodes) =>
   buildStats({ ...character, traits, traitNodes, equipment: undefined }).maxHp;
 
+// --- GEAR MAX HP PERCENT ---
+/** Net percent of max HP that worn gear takes away: boss trades cost HP, Vital Boon gear (maxHpPercentBonus) adds it back as a negative trade. */
+export const gearMaxHpTradePercent = (equipment: Equipment | undefined): number =>
+  bossPassiveTrade(equipment, 'maxHpPercent') - equipmentValue(equipment, 'maxHpPercentBonus');
+
 /** Only newly reached Vigor ranks grant HP, so refunds cannot be cycled for healing. */
 export const scaleRunMaxHp = (maxHp: number, percent = 0): number => Math.floor(maxHp * (100 + percent) / 100);
 // Inverse of the integer bonus, for rebasing old effective caps without counting the event twice.
@@ -1075,7 +1080,7 @@ export const traitHealth = (
   const normalMax = Math.min(playerHpCap(character.legacyVigor, character.balancedTraitBoard), base +
     traitMaxHp(character, character.traits, character.traitNodes) - PLAYER_MAX_HP) + borrowedHp + equipmentHp;
   const credited = Math.min(playerHpCap(character.legacyVigor, character.balancedTraitBoard), base + (creditedHpBonus ?? Math.max(oldHp, traitMaxHp(character, { vigor: creditedVigor }))) - PLAYER_MAX_HP) + borrowedHp + equipmentHpCredit;
-  const rate = 100 - bossPassiveTrade(character.equipment, 'maxHpPercent');
+  const rate = 100 - gearMaxHpTradePercent(character.equipment);
   const nextMax = scaleRunMaxHp(Math.max(1, Math.floor(normalMax * rate / 100)), runMaxHpPercent);
   return { maxHp: nextMax, hp: hp <= 0 ? 0 : Math.min(nextMax, hp + Math.max(0, normalMax - credited)) };
 };
@@ -1090,5 +1095,5 @@ export const syncCharacterCombat = (
   else delete player.traitNodes;
   return { ...combat, energy: Math.min(combat.energy, maxEnergy), reserve: Math.min(combat.reserve, retainEnergy),
     player: { ...player,
-      ...traitHealth(combat.player.hp, combat.player.maxHp, combat.player.traits, character, creditedVigor, baseHp, combat.player.traitNodes, creditedHpBonus, borrowedHp, combat.player.highestEquipmentHpBonus ?? equipmentValue(combat.player.equipment, 'maxHp'), equipmentValue(combat.player.equipment, 'maxHp'), bossPassiveTrade(combat.player.equipment, 'maxHpPercent'), runMaxHpPercent) } };
+      ...traitHealth(combat.player.hp, combat.player.maxHp, combat.player.traits, character, creditedVigor, baseHp, combat.player.traitNodes, creditedHpBonus, borrowedHp, combat.player.highestEquipmentHpBonus ?? equipmentValue(combat.player.equipment, 'maxHp'), equipmentValue(combat.player.equipment, 'maxHp'), gearMaxHpTradePercent(combat.player.equipment), runMaxHpPercent) } };
 };

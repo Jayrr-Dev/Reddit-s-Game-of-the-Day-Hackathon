@@ -227,7 +227,10 @@ void test('Endless clears five waves, drafts a prize, and carries the same comba
   assert.equal(reduceEndless(powers, { type: 'takeBorrowedPower', index: 3 }), powers);
   const cancel = reduceEndless(powers, { type: 'closeBorrowedPowers' });
   assert.deepEqual(reduceEndless(cancel, choice), powers);
-  const borrowed = reduceEndless(powers, { type: 'takeBorrowedPower', index: 0 });
+  // Take the first power that needs no deck picks; pick powers wait for targets.
+  const plain = powers.area?.respite?.powers?.findIndex(power => !['destroy', 'transform', 'addCard'].includes(power.benefit.kind)) ?? -1;
+  assert.ok(plain >= 0);
+  const borrowed = reduceEndless(powers, { type: 'takeBorrowedPower', index: plain });
   assert.equal(endlessWaveNumber(borrowed), 6);
   assert.equal(borrowed.phase.kind, 'combat');
   assert.equal(borrowed.phase.combat.borrowedPowers?.length, 1);
