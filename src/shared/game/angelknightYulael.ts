@@ -1,9 +1,10 @@
-import type { HeroMove } from './types.ts';
+import type { HeroMove, HeroUnit } from './types.ts';
 
 export const YULAEL_BOSS_ID = 'angelknightYulael';
 export const YULAEL_NAME = 'Angelknight Yulael';
 export const YULAEL_SITE = 'Starvault';
 export const YULAEL_CONQUEST_VERSION = 113;
+export const YULAEL_BLEED_CONQUEST_VERSION = 144;
 
 export const YULAEL_CUT = 'Starsteel Cut';
 export const YULAEL_FORM = 'Starsteel Form';
@@ -80,3 +81,21 @@ export const YULAEL_MOVES = [
   { name: YULAEL_RAY, effects: [{ kind: 'attack', type: 'magic', amount: 4, hits: 1 }] },
   { name: YULAEL_SWEEP, effects: [{ kind: 'attack', type: 'melee', amount: 6, hits: 1, perHit: [{ status: 'bleed', amount: 4, fixed: true }] }] },
 ] as const satisfies readonly HeroMove[];
+/** Light strikes reuse the existing combo beats and animations. Older runs retain the original catalog. */
+const LIGHT_STRIKES = new Map<string, readonly [damage: number, bleed: number]>([
+  [YULAEL_FEINT, [1, 6]],
+  [YULAEL_RAY, [2, 2]],
+  [YULAEL_DIVE, [3, 4]],
+]);
+
+export const yulaelMovesFor = (unit: Pick<HeroUnit, 'heroId' | 'yulaelBleedKit'>, moves: readonly HeroMove[]): readonly HeroMove[] => {
+  if (unit.heroId !== YULAEL_BOSS_ID || !unit.yulaelBleedKit) return moves;
+  return moves.map(move => {
+    const strike = LIGHT_STRIKES.get(move.name);
+    if (!strike) return move;
+    const [amount, bleed] = strike;
+    return { ...move, effects: move.effects.map(effect => effect.kind === 'attack'
+      ? { ...effect, amount, fixedDamage: true, penetrates: true, perHit: [{ status: 'bleed', amount: bleed, fixed: true }] }
+      : effect) };
+  });
+};

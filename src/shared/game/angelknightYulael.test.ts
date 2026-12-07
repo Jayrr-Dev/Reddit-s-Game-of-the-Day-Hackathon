@@ -223,3 +223,37 @@ void test('Angel Parry distinguishes a true flight dodge from an ordinary range 
   assert.equal(range.heroes[0]!.dodgedHits, undefined);
   assert.equal(range.player.hp, fight.player.hp);
 });
+
+void test('Yulael’s light strikes telegraph small fixed damage and Bleed, even at Story might', () => {
+  const freshKit = startCombat({ deck: ['retreat'], heroIds: [YULAEL_BOSS_ID], hp: 500, maxHp: 500, might: 1.6, seed: 3, yulaelBleedKit: true });
+  const protectedPlayer = { ...freshKit.player, guard: 20,
+    statuses: { ...freshKit.player.statuses, armor: 7, protection: 8, invincible: 3, parry: 2 } };
+  const state = inLane({ ...freshKit, player: protectedPlayer }, 'front');
+  const actor = state.heroes[0]!;
+  const check = (fight: CombatState, name: string, damage: number, bleed: number) => {
+    const unit = fight.heroes[0]!;
+    const announced = describeHeroIntent(unit, fight.heroes, undefined, fight.player);
+    assert.ok(announced?.intents.some(intent => intent.text === String(damage) && intent.label.includes('Penetrate')));
+    assert.ok(announced?.intents.some(intent => intent.kind === 'bleed' && intent.text === String(bleed)));
+    const after = endTurnSteps(fight).find(step => step.actorUid === unit.uid && step.move?.name === name)!.state.player;
+    assert.equal(after.hp, fight.player.hp - damage);
+    assert.equal(after.guard, fight.player.guard);
+    assert.equal(after.statuses.parry, protectedPlayer.statuses.parry);
+    assert.equal(after.statuses.invincible, protectedPlayer.statuses.invincible);
+    assert.equal(after.statuses.bleed, bleed);
+  };
+  check({ ...state, heroes: [{ ...actor, yulaelCombo: { recent: 'oath', followUp: 'feint' } }] }, YULAEL_FEINT, 1, 6);
+  check({ ...state, heroes: [{ ...actor, yulaelCombo: { recent: 'sky', followUp: 'airRay' } }] }, YULAEL_RAY, 2, 2);
+  check({ ...state, heroes: [{ ...actor, yulaelCombo: { recent: 'sky', followUp: 'airNeedle' } }] }, YULAEL_DIVE, 3, 4);
+  const regular = endTurnSteps(state).find(step => step.move?.name === YULAEL_CUT)!.state.player;
+  assert.equal(regular.hp, protectedPlayer.hp);
+  assert.equal(regular.statuses.invincible, 2, 'Starsteel Cut remains blockable');
+});
+
+void test('without the new kit an existing Yulael encounter keeps the original Feint', () => {
+  const state = inLane(fresh(), 'front');
+  const unit = { ...state.heroes[0]!, yulaelCombo: { recent: 'oath', followUp: 'feint' } as const };
+  const attack = plannedHeroMove(unit, [unit])?.move.effects.find(effect => effect.kind === 'attack');
+  assert.equal(attack?.amount, 4);
+  assert.equal(attack?.penetrates, undefined);
+});

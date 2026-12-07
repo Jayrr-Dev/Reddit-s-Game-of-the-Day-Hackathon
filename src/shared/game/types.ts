@@ -636,6 +636,10 @@ export type HeroEffect =
       type: HeroAttackType;
       /** Homing: its hits can't be dodged (they skip Instinct). */
       isHoming?: boolean;
+      /** Uses the listed damage instead of scaling it with the unit’s Might. */
+      fixedDamage?: boolean;
+      /** Bypasses the same defenses as the player’s Penetrate keyword. */
+      penetrates?: boolean;
       /** Longrange: from the Backline, +25% damage and +50% accuracy (see longRangeRule). */
       longshot?: boolean;
       /** Immediate affliction damage without adding stacks. */
@@ -883,6 +887,7 @@ export type HeroUnit = Combatant & {
   rangerRework?: true;
   /** Conquest v143+: the valen Officer fights as a Paladin. */
   paladinKit?: true;
+  yulaelBleedKit?: true;
   /** Preserve Swift only for previously issued Story rules. */
   legacyRangerSwift?: true;
   signatureCombo?: { readyTurn: number; lane: number; spent?: true };

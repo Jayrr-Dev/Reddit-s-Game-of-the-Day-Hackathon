@@ -612,6 +612,7 @@ const sandboxSetup = (
     approvedSignatureCombos: true,
     rangerRework: true,
     paladinKit: true,
+    yulaelBleedKit: true,
     mountedTactics: true as const,
   };
 };
