@@ -6,7 +6,7 @@ import { CURIO_COOLDOWN_CONQUEST_VERSION, STORY_CURIOS_CONQUEST_VERSION, STORY_C
 import { EVENT_LIBRARY, drawCurioEvent } from './eventLibrary.ts';
 import { FIELD_OBJECTS, FIELD_SLOTS, attackWithFieldGolems, tickFieldTriggers, interceptingFieldObject, openPlacementSlots } from './fieldObjects.ts';
 import { playCard, startCombat } from './combat.ts';
-import { describeCard } from './describe.ts';
+import { describeCard, describeCardSummon } from './describe.ts';
 import { worldCurseFor } from './worldCurses.ts';
 import { CENTER_OUTDOOR_CURIO } from './roadsideCurios.ts';
 import { STORY_CURIOS, storyCurioFor, storyCurioChoices, storyCurioHpCost } from './storyCurios.ts';
@@ -136,7 +136,7 @@ void test('the Chapel Sentinel intercepts while the offensive summons apply thei
   assert.equal(placed.fieldObjects?.[0]?.kind, 'chapelSentinel');
   const ward = tickFieldTriggers(placed);
   assert.equal(ward.player.guard, 7);
-  assert.ok(describeCard('chapelSentinel').includes('Guard 7/Trigger'));
+  assert.match(describeCardSummon(getCard('chapelSentinel'))!.description, /Guard 7 per Trigger/);
   const tile = FIELD_SLOTS.find(entry => entry.row === 'front' && entry.col === 0)!;
   const shooter = { ...initial.heroes[0]!, row: 'back' as const, col: 0 };
   const guardFight = { ...initial, fieldObjects: [{ uid: 18, slot: tile.id, kind: 'chapelSentinel' as const, hitsRemaining: 3 }] };
@@ -155,7 +155,8 @@ void test('Bramble Familiar has three card uses and heals Wraith once per actual
   const card = getCard('brambleFamiliar');
   assert.equal(card.uses, 3);
   assert.equal(card.cost, 3);
-  assert.match(describeCard('brambleFamiliar').join(' '), /Trigger 6.*Damage 8.*Heal 10%\/hit.*Consume 3\/3/);
+  assert.deepEqual(describeCard('brambleFamiliar'), ['Summon 1', 'Consume 3/3']);
+  assert.match(describeCardSummon(card)!.description, /Trigger 6[\s\S]*Damage 8[\s\S]*Heals allies for 10% max HP per hit/);
   const initial = startCombat({ hp: 60, maxHp: 100, deck: ['brambleFamiliar'], heroIds: ['squire'], might: 1, seed: 4 });
   const tile = FIELD_SLOTS.find(entry => entry.row === 'front' && entry.col === 0)!;
   const fields = [{ uid: 19, slot: tile.id, kind: 'brambleFamiliar' as const, hitsRemaining: 6 }];

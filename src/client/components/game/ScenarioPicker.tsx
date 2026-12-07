@@ -682,7 +682,7 @@ function DecksetRarityCounts({ cards, legendaryTarget }: { cards: readonly CardI
 }
 
 const DECKSET_RULE_LOOKS = new Map<string, Look>([
-  ['Place', { glyph: 'targeting', toneClass: 'text-ink' }],
+  ['Summon', { glyph: 'targeting', toneClass: 'text-ink' }],
   ['Trigger', { glyph: 'bolt', toneClass: 'text-energy' }],
   ['Draw', { glyph: 'cards', toneClass: 'text-ink' }],
   ['Energy', { glyph: 'bolt', toneClass: 'text-energy' }],

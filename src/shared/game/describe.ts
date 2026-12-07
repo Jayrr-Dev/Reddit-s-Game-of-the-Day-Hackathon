@@ -11,7 +11,7 @@ import { movesForHeroPhase, spendsBolt } from './heroPhases.ts';
 import { equipmentPrintedEffects } from './equipmentRules.ts';
 import { equipmentValue } from './equipmentCatalog.ts';
 import { placedBombOf } from './bombCards.ts';
-import { FIELD_OBJECTS, placeEffectOf, type FieldObject, fieldObjectDamage, fieldFrostOnHit, frostSummonUsesMagic, summonStartingTrigger, fieldTriggeredGuard } from './fieldObjects.ts';
+import { FIELD_OBJECTS, placeEffectOf, type FieldObject, fieldObjectDamage, fieldFrostOnHit, frostSummonUsesMagic, frostSummonMaxHp, summonStartingTrigger, fieldTriggeredGuard } from './fieldObjects.ts';
 // ===================================================================
 // DESCRIPTIONS
 // Turns game data into words and numbers for the screen. Card text and
@@ -714,7 +714,7 @@ export const describeCardEffect = (
         `${STATUS_INFO[effect.buff].label}${buffAmountText(effect, attacker?.statuses[effect.buff])}${durationSuffix(effect.duration)}`
       );
     case 'place':
-      return `Place ${effect.count}`;
+      return `${SUMMON_INFO.label} ${effect.count}`;
     case 'repair':
       return `Repair ${effect.amount}`;
     case 'random':
@@ -777,7 +777,7 @@ const TRAP_INFO: StatusInfo = {
   ].join('\n'),
 };
 const REPAIR_INFO: StatusInfo = { label: 'Repair', description: 'Add the listed number of Triggers to a targeted allied summon.' };
-const PLACE_INFO: StatusInfo = { label: 'Place', description: 'Choose an open Frontline tile for each object. Pick all the tiles to play the card.' };
+const SUMMON_INFO: StatusInfo = { label: 'Summon', description: 'Choose an open Frontline tile for each summon.' };
 
 const WAIT_TOOLTIP_END = 'Stays in hand while counting down.\nHaste with Energy';
 // CHANNEL TOOLTIP: three bullets (Sam, 2026-12-05): when it casts, how it scales, how Haste works.
@@ -1339,7 +1339,7 @@ export const GLOSSARY: Readonly<Record<string, GlossaryEntry>> =
         { label: 'Back', description: 'Move this many lines farther away.' },
         { label: 'Energy', description: 'Gain this much energy immediately to spend on cards or movement.' },
         IMBUE_INFO,
-        PLACE_INFO,
+        SUMMON_INFO,
         TRIGGER_INFO,
         REPAIR_INFO,
         TRAP_INFO,
@@ -1723,35 +1723,45 @@ export const describeCard = (
   return fatigue ? [...lines, `Fatigue ${fatigue}`] : lines;
 };
 
-/** Event summons use the same five-row maximum as the compact Frostguard cards. */
-const eventSummonCardRows = (
-  { object, count }: NonNullable<ReturnType<typeof placeEffectOf>>,
-  attacker?: Combatant,
-): string[] | undefined => {
-  const place = `${PLACE_INFO.label} ${count}`;
-  const trigger = () => `${TRIGGER_INFO.label} ${summonStartingTrigger(object, attacker)}`;
-  const damage = () => `Damage ${fieldObjectDamage(object, attacker)}`;
-  switch (object) {
-    case 'brambleFamiliar':
-      return [place, trigger(), damage(), `Heal ${FIELD_OBJECTS.brambleFamiliar.allyHealPercent}%/hit`];
-    case 'chapelSentinel':
-      return [place, trigger(), `Guard ${fieldTriggeredGuard(object, attacker)}/Trigger`];
-    case 'cinderHound':
-    case 'lanternWhelp':
-      return [place, trigger(), damage(), `Burn ${elementalStacks(FIELD_OBJECTS[object].burn, 'burn', attacker)}`];
-    case 'colossus':
-      return [place, trigger(), `Blunt ${damage()}`];
-    case 'kilnWitness': {
-      const { triggerHits: hp, fixedGuard, lifetime } = FIELD_OBJECTS.kilnWitness;
-      return [place, `HP ${hp}`, `Guard ${fixedGuard}/turn`, `Lasting ${lifetime}`];
-    }
-    case 'sedgeSaint': {
-      const { triggerHits: hp, firstHitPoison } = FIELD_OBJECTS.sedgeSaint;
-      return [place, `HP ${hp}`, damage(), `Poison ${firstHitPoison} first hit`];
-    }
-    default:
-      return undefined;
+/** Live stats behind the compact Summon N keyword. Traps have their own rules. */
+export const describeCardSummon = (cardDef: CardDef, attacker?: Combatant): StatusInfo | undefined => {
+  const summon = placeEffectOf(cardDef);
+  if (!summon) return;
+  const { object, count } = summon;
+  const item = FIELD_OBJECTS[object];
+  if ('onEntry' in item) return;
+  const hp = frostSummonMaxHp(object, attacker)
+    ?? (object === 'kilnWitness' || object === 'sedgeSaint' || object === 'shadeclutch' ? item.triggerHits : undefined);
+  const stats: string[] = [];
+  if (hp !== undefined) stats.push(`HP ${hp}`);
+  if (hp === undefined || (object !== 'kilnWitness' && object !== 'sedgeSaint' && object !== 'shadeclutch')) {
+    stats.push(`Trigger ${summonStartingTrigger(object, attacker)}`);
   }
+  const damage = fieldObjectDamage(object, attacker);
+  const frost = fieldFrostOnHit(object, attacker);
+  const bomb = placedBombOf(object);
+  if (bomb) {
+    const status = bomb.status[0]!.toUpperCase() + bomb.status.slice(1);
+    stats.push(`At 0 Trigger: ${damage > 0 ? `Damage ${damage} and ` : ''}${status} ${elementalStacks(bomb.stacks, bomb.status, attacker)} ${bomb.onDeath.target === 'line' ? 'on its line' : 'nearby'}`);
+  } else if ('onDeath' in item && item.onDeath) {
+    const blast = 'frost' in item ? ` and Frost ${elementalStacks(item.frost, 'frost', attacker)}` : '';
+    stats.push(`At 0 Trigger: Damage ${damage}${blast} ${item.onDeath.target === 'line' ? 'on its line' : 'nearby'}`);
+  } else if ('turnAttack' in item && damage > 0) {
+    const type = object === 'colossus' ? 'Blunt ' : frostSummonUsesMagic(object, attacker) ? 'Magic ' : '';
+    stats.push(`${type}Damage ${damage} per attack`);
+  }
+  if (frost > 0) stats.push(`Frost ${frost} ${damage > 0 ? 'per hit' : 'to nearby enemies'}`);
+  if ('burn' in item && 'turnAttack' in item) stats.push(`Burn ${elementalStacks(item.burn, 'burn', attacker)} per hit`);
+  if ('allyHealPercent' in item) stats.push(`Heals allies for ${item.allyHealPercent}% max HP per hit`);
+  if ('firstHitPoison' in item) stats.push(`Poison ${item.firstHitPoison} on its first hit`);
+  if ('firstHitDisrupt' in item) stats.push(`Guard 8 on summon`, `Disrupt ${item.firstHitDisrupt} on its first attack`);
+  if ('fixedGuard' in item) stats.push(`Guard ${item.fixedGuard} each turn`);
+  if ('lifetime' in item) stats.push(`Lasts ${item.lifetime} turns`);
+  if ('triggeredGuard' in item) stats.push(`Guard ${fieldTriggeredGuard(object, attacker)} per Trigger`);
+  if ('interceptsRange' in item) stats.push('Intercepts ranged attacks');
+  if ('supplyOnEmpty' in item) stats.push(`At 0 Trigger: Draw ${item.supplyOnEmpty.draw}, gain ${item.supplyOnEmpty.energy} Energy`);
+  if ('wrathAura' in item) stats.push(`Wrath ${item.wrathAura} while active`);
+  return { label: item.name, description: [...stats, count === 1 ? SUMMON_INFO.description : `Choose ${count} open Frontline tiles.`].join('\n') };
 };
 
 const describeCardFace = (
@@ -1769,32 +1779,12 @@ const describeCardFace = (
     const item = FIELD_OBJECTS[placement.object];
     const uses = hasLimitedUses(cardId) ? [useCountLabel(cardId, usesSpent, attacker)] : [];
     const additional = cardDef.effects.filter(effect => effect.kind !== 'place').map(effect => describeCardEffect(effect, cardDef, attacker, target));
-    const summonRows = eventSummonCardRows(placement, attacker);
-    if (summonRows) return [...summonRows, ...uses];
-    if (placement.object === 'rimeFamiliar') return ['Summon Rimebound Brute', 'Trigger ' + FIELD_OBJECTS.rimeFamiliar.triggerHits,
-      (frostSummonUsesMagic(placement.object, attacker) ? 'Magic Damage ' : 'Damage ') + fieldObjectDamage(placement.object, attacker), 'Frost ' + fieldFrostOnHit(placement.object, attacker), ...uses];
-    if (placement.object === 'shadeclutch') return ['Summon Shadeclutch', 'Guard 8 on summon', 'Disrupt 1 on its first attack', ...uses];
     if ('onEntry' in item) return [
       `${TRAP_INFO.label} ${item.triggerHits}`,
       'pin' in item.onEntry ? 'Pin ' + item.onEntry.pin : 'Damage ' + item.onEntry.damage + ('burn' in item.onEntry ? ' · Burn ' + item.onEntry.burn : ''), ...additional.map(rule => `& ${rule}`), ...uses,
     ];
-    const support = 'supplyOnEmpty' in item ? [`Draw ${item.supplyOnEmpty.draw}`, `Energy ${item.supplyOnEmpty.energy}`]
-      : 'wrathAura' in item ? ['Wrath ' + item.wrathAura + ' while active']
-      : 'triggeredGuard' in item ? ['Guard ' + fieldTriggeredGuard(placement.object, attacker) + ' per Trigger']
-      : 'frost' in item ? ['Frost ' + elementalStacks(item.frost, 'frost', attacker) + ' · Damage ' + fieldObjectDamage(placement.object, attacker)]
-      : 'burn' in item && 'turnAttack' in item ? ['Damage ' + fieldObjectDamage(placement.object, attacker), 'Burn ' + elementalStacks(item.burn, 'burn', attacker)]
-      : placement.object === 'iceBenny' || placement.object === 'iceGolem'
-        ? [...((placement.object === 'iceBenny' || !attacker?.legacyFrostSummons) && fieldObjectDamage(placement.object, attacker) > 0 ? [(frostSummonUsesMagic(placement.object, attacker) ? 'Magic Damage ' : 'Ice Slam ') + fieldObjectDamage(placement.object, attacker)] : []),
-          ...(!attacker?.legacyFrostSummons ? ['Frost ' + fieldFrostOnHit(placement.object, attacker)] : [])] : [];
-    const bomb = placedBombOf(placement.object);
-    if (bomb) {
-      const status = bomb.status[0]!.toUpperCase() + bomb.status.slice(1) + ' ' + elementalStacks(bomb.stacks, bomb.status, attacker);
-      const blast = bomb.onDeath.amount > 0 ? 'Damage ' + fieldObjectDamage(placement.object, attacker) + ', ' + status : status;
-      return [`${PLACE_INFO.label} ${placement.count}, ${TRIGGER_INFO.label} ${item.triggerHits}`, blast,
-        bomb.onDeath.target === 'line' ? '& This line' : '& Nearby', ...uses];
-    }
     const wait = cardDef.waitTurns ? ['Wait ' + cardDef.waitTurns] : [];
-    return [`${PLACE_INFO.label} ${placement.count}`, `${TRIGGER_INFO.label} ${summonStartingTrigger(placement.object, attacker)}`, ...support, ...wait, ...uses];
+    return [`${SUMMON_INFO.label} ${placement.count}`, ...additional.map(rule => `& ${rule}`), ...wait, ...uses];
   }
   const lines = describeCardRules(cardId, attacker, target, imbues, liveX);
   const aim = imbues.find(({ gift }) => gift.kind === 'keyword' && (gift.keyword === 'randomAim' || gift.keyword === 'allEnemyAim'));

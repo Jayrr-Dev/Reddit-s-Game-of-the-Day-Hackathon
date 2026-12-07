@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { cardsOfRarity, getCard, type CardId } from './cards.ts';
 import { canPlayCard, heroAttackOf, plannedInterceptUid, plannedSummonSkills, endTurnSteps, plannedHeroMove, playCard, skipWait, startCombat } from './combat.ts';
 import { decksetBattleDeck } from './decksetProfiles.ts';
-import { describeCard } from './describe.ts';
+import { describeCard, describeCardSummon } from './describe.ts';
 import { isRunAction } from './run.ts';
 import { activateGolemIntercept, activeGolemInterceptor, attackWithFieldGolems, fieldUnitAnchors, moveAroundFieldObjects, FIELD_SLOTS, fieldObjectDamage, fieldFrostOnHit, frostSummonMaxHp, hitFieldObject, openPlacementSlots, repairFieldSummon, tickFieldTriggers } from './fieldObjects.ts';
 import type { CombatState } from './types.ts';
@@ -55,7 +55,7 @@ void test('Rime Familiar summons into a free tile and builds Frost with its atta
   })) };
   const after = attackWithFieldGolems(state);
   assert.equal(after.heroes[0]?.statuses.frost, 14);
-  assert.ok(describeCard('rimeFamiliar').includes('Frost 14'));
+  assert.ok(describeCardSummon(getCard('rimeFamiliar'))?.description.includes('Frost 14'));
 });
 
 void test('Frost summons trade direct damage for setup and preserve older stats', () => {
@@ -78,7 +78,7 @@ void test('Frost summon damage scales with the caster, but Magic Damage does not
     assert.equal(fieldObjectDamage(kind, player), current);
     assert.equal(fieldFrostOnHit(kind, player), frost);
     assert.equal(fieldObjectDamage(kind, previous), old);
-    assert.ok(describeCard(kind, player).includes('Magic Damage ' + current));
+    assert.ok(describeCardSummon(getCard(kind), player)?.description.includes('Magic Damage ' + current));
   }
 });
 

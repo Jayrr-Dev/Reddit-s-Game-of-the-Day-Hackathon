@@ -4,7 +4,7 @@ import { autoTargets, canPlayCard, finishPlayerTurn, endTurn, endTurnSteps, play
 import { CARDS, getCard } from './cards.ts';
 import { buffedAttackDamage, takeHit } from './combatant.ts';
 import { canMove, move, moveFree, offeredMovement } from './movement.ts';
-import { describeCard, GLOSSARY } from './describe.ts';
+import { describeCard, describeCardSummon, GLOSSARY } from './describe.ts';
 import { FIELD_OBJECTS, FIELD_SLOTS, advanceFieldGolems, attackWithFieldGolems, fieldObjectDamage, fieldSlotOf, iceWardGuard, hitFieldObject, isTrap, newBlastTargets, newCryobombs, openFieldSlots, openPlacementSlots, placeFieldObjects, shoveFieldObject, tickFieldTriggers, triggerEnteredTraps } from './fieldObjects.ts';
 import { decksetOwnerOf } from './decksetCatalog.ts';
 import { isRunAction } from './run.ts';
@@ -28,7 +28,7 @@ void test('Matchbox places on the frontline with Trigger 10 and grants its suppl
   const fight = barrelFight();
   const start: CombatState = { ...fight, hand: ['finalMatch'], usesSpent: { finalMatch: 2 }, drawPile: Array(14).fill('backhand') };
   const slot = openPlacementSlots(start)[0]!;
-  assert.deepEqual(describeCard('finalMatch'), ['Place 1', 'Trigger 10', 'Draw 4', 'Energy 4', 'Consume 3/3']);
+  assert.deepEqual(describeCard('finalMatch'), ['Summon 1', 'Consume 3/3']);
   const placed = playCard(start, 0, slot, [slot]);
   assert.equal(placed.energy, start.energy - 3);
   // Its last run use destroys the copy outright, so it skips the Removed pile.
@@ -104,9 +104,9 @@ void test('Repair 1 adds a Trigger to exactly the chosen summon and cannot targe
 });
 void test('Exploding Barrel is a Utility card with the new Place and On Death rules', () => {
   assert.equal(decksetOwnerOf('explodingBarrel'), 'otherSet');
-  assert.deepEqual(describeCard('explodingBarrel'), ['Place 1', 'Trigger 3', 'Consume 3/3']);
+  assert.deepEqual(describeCard('explodingBarrel'), ['Summon 1', 'Consume 3/3']);
   assert.equal(GLOSSARY['On Death']?.category, 'modifier');
-  assert.equal(GLOSSARY.Place?.category, 'keyword');
+  assert.equal(GLOSSARY.Summon?.category, 'keyword');
   assert.equal(GLOSSARY.Trigger?.category, 'keyword');
 });
 
@@ -295,7 +295,7 @@ void test('Ice Wall places all three pieces atomically and melts on the third pl
   const initial = barrelFight();
   const heroes = initial.heroes.map((unit, i) => ({ ...unit, row: i === 2 ? 'back' as const : 'horizon' as const }));
   const start: CombatState = { ...initial, heroes, hand: ['iceWall'] };
-  assert.deepEqual(describeCard('iceWall'), ['Place 3', 'Trigger 3']);
+  assert.deepEqual(describeCard('iceWall'), ['Summon 3']);
   assert.equal(getCard('iceWall').element, 'ice');
   assert.deepEqual(openPlacementSlots(start), [1, 2, 3]);
   assert.equal(playCard(start, 0, 1, [2]), start);
@@ -357,7 +357,7 @@ void test('Ice Golem frosts nearby enemies on each end turn without dealing dama
   }));
   const start: CombatState = { ...initial, heroes, hand: ['iceGolem'] };
   assert.equal(getCard('iceGolem').element, 'ice');
-  assert.deepEqual(describeCard('iceGolem'), ['Place 1', 'Trigger 5', 'Frost 16', 'Wait 2']);
+  assert.deepEqual(describeCard('iceGolem'), ['Summon 1', 'Wait 2']);
   const sealed = playCard(start, 0, 1);
   const placed = skipWait(sealed, sealed.pendingWaitPlays![0]!.id);
   const golem = placed.fieldObjects?.[0];
@@ -486,7 +486,7 @@ void test('Epic Cryobomb triggers exactly once at 4, damaging and frosting its c
   }));
   const start: CombatState = { ...initial, heroes, hand: ['cryobomb'] };
   assert.equal(getCard('cryobomb').rarity, 'epic');
-  assert.deepEqual(describeCard('cryobomb'), ['Place 1', 'Trigger 4', 'Frost 30 · Damage 15']);
+  assert.deepEqual(describeCard('cryobomb'), ['Summon 1']);
   const placed = playCard(start, 0, 1);
   assert.equal(placed.fieldObjects?.[0]?.hitsRemaining, 4);
   const primed = tickFieldTriggers(tickFieldTriggers(tickFieldTriggers(placed)));
@@ -557,7 +557,7 @@ void test('Ice Benny costs one energy and hits only the nearest adjacent enemy b
     { ...initial.heroes[1]!, heroId: 'archer', row: 'back', col: -.5 },
   ] };
   assert.equal(getCard('iceBenny').rarity, 'uncommon');
-  assert.deepEqual(describeCard('iceBenny'), ['Place 1', 'Trigger 5', 'Magic Damage 3', 'Frost 12']);
+  assert.deepEqual(describeCard('iceBenny'), ['Summon 1']);
   const placed = playCard(start, 0, 1);
   assert.equal(placed.energy, start.energy - 1);
   assert.equal(placed.fieldObjects?.[0]?.kind, 'iceBenny');
@@ -625,8 +625,8 @@ void test('ice summons use player Magic Damage and the hand previews the same nu
     assert.equal(fieldObjectDamage(kind, player), expected, kind);
     assert.equal(result.heroes[0]?.hp, 80 - expected, kind);
   }
-  assert.ok(describeCard('iceBenny', player).includes('Magic Damage 7'));
-  assert.match(describeCard('cryobomb', player).join(' '), /Frost 30.*Damage 18/);
+  assert.ok(describeCardSummon(getCard('iceBenny'), player)?.description.includes('Magic Damage 7'));
+  assert.match(describeCardSummon(getCard('cryobomb'), player)!.description, /Damage 18 and Frost 30/);
 });
 
 void test('Ice Ward previews scaled Guard, grants it on a hit or end-turn tick, and expires unspent Guard at turn start', () => {
@@ -635,8 +635,8 @@ void test('Ice Ward previews scaled Guard, grants it on a hit or end-turn tick, 
   const heroes = fight.heroes.map(unit => ({ ...unit, row: 'back' as const }));
   const start: CombatState = { ...fight, player, heroes, hand: ['iceWard'] };
   assert.equal(iceWardGuard(player), 15);
-  assert.ok(describeCard('iceWard', player).includes('Guard 15 per Trigger'));
-  assert.ok(describeCard('iceWard').includes('Guard 5 per Trigger'));
+  assert.ok(describeCardSummon(getCard('iceWard'), player)?.description.includes('Guard 15 per Trigger'));
+  assert.ok(describeCardSummon(getCard('iceWard'))?.description.includes('Guard 5 per Trigger'));
   const ward = playCard(start, 0, 1);
   assert.equal(ward.player.guard, 2);
   assert.equal(ward.fieldObjects?.[0]?.kind, 'iceWard');
