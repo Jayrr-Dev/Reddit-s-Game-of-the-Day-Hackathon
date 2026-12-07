@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ENERGY_PER_TURN, CARDS_PER_TURN, ROW_LABEL, OUT_OF_RANGE_DAMAGE_FACTOR, CLOSE_QUARTERS_RANGE_DAMAGE_FACTOR } from '../../../shared/game/rules';
+import { ENERGY_PER_TURN, CARDS_PER_TURN, ROW_LABEL, OUT_OF_RANGE_DAMAGE_FACTOR, CLOSE_QUARTERS_RANGE_DAMAGE_FACTOR, CHARGE_COST, BACK_STEP_COST, MOVEMENT_STREAK_COST } from '../../../shared/game/rules';
 import { KEYWORD_INFO } from '../../../shared/game/describe';
 import { COMBAT_STATUS_SECTIONS, type ReferenceEntry } from '../../../shared/game/combatStatusReference';
 import { STATUS_LOOK } from '../../content/visuals';
@@ -27,6 +27,9 @@ type Lesson = {
   reference?: readonly ReferenceEntry[];
 };
 
+/** Healing Potion's printed run uses, so the Read a card example matches the card. */
+const potionUses = getCard('healingPotion').uses ?? 1;
+
 const SLIDES: readonly Lesson[] = [
   {
     title: 'Your turn', headline: 'Spend energy, then end your turn', art: duelArt,
@@ -47,7 +50,7 @@ const SLIDES: readonly Lesson[] = [
       ['Rules area: Effects and keywords', 'Read damage, Guard, status stacks, hit count, and limits here. Hover or tap a keyword for help.'],
       ['Bottom: Type ribbon', 'Melee, Range, Magic, Curse, Defend, Utility, or Movement tells you what the card does.'],
     ],
-    example: 'Healing Potion is a 0-cost Utility card. Uses 1/1 means it can be used once per run.',
+    example: `Healing Potion is a 0-cost Utility card. Consume ${potionUses}/${potionUses} means ${potionUses} uses this run.`,
     cards: ['healingPotion', 'arcaneBolt'],
   },
   {
@@ -66,7 +69,7 @@ const SLIDES: readonly Lesson[] = [
     labels: [
       ['Charge', 'If the Frontline is empty and the field can shift, close one row. Gain Momentum for your next Melee card this turn.'],
       ['Backstep', 'Fall back one row if there is room.'],
-      ['Movement streak', 'Charge and Backstep start free, then share a rising cost. Card moves do not count. A full turn without either button resets it.'],
+      ['Movement streak', `Charge (${CHARGE_COST} energy) and Backstep (${BACK_STEP_COST} energy) cost +${MOVEMENT_STREAK_COST} more for each move in a row. Card moves do not count. A full turn without either button resets it.`],
       ['Rush and Momentum', 'Rush makes paid movements free and carries over until used. Momentum boosts the next Melee card by 50%; it is not an extra move.'],
     ],
     example: 'A boss that occupies both lines can block Backstep.',

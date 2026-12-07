@@ -77,6 +77,9 @@ import {
   MALAISE_TURNS,
   CHANNEL_GROWTH_LABEL,
   WAIT_SKIP_ENERGY_PER_TURN,
+  CHARGE_COST,
+  BACK_STEP_COST,
+  MOVEMENT_STREAK_COST,
 } from './rules.ts';
 import { hasLimitedUses, hasRunUses, isFightUse, usesOf } from './uses.ts';
 import {
@@ -390,7 +393,7 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   },
   hone: {
     label: 'Hone',
-    description: 'Every **Range** hit deals this much more',
+    description: 'Every **Range** hit deals this much more\nA Ranger’s **Snare** Hones itself for the rest of the fight',
   },
   momentum: {
     label: 'Momentum',
@@ -548,7 +551,7 @@ export const PASSIVE_INFO: Record<PassiveId, StatusInfo> = {
   },
   swift: {
     label: 'Swift',
-    description: 'Takes **+1** move per turn.',
+    description: 'Takes **+1** move per turn. Rangers have it.',
   },
   longRange: {
     label: LONGRANGE_LABEL,
@@ -1237,6 +1240,15 @@ export const STUN_INFO: StatusInfo = { label: 'Stun', description: 'Skips its ne
 
 const DESTROY_INFO: StatusInfo = { label: 'Destroy', description: 'Permanently leaves your deck for the rest of the run.' };
 
+// --- MOVE BUTTONS ---
+/** What the Charge and Backstep buttons cost: a base price that rises with each move in a row. */
+const MOVE_BUTTON_COST_COPY =
+  `**Charge** (**${CHARGE_COST}** Energy) and **Backstep** (**${BACK_STEP_COST}** Energy) cost **+${MOVEMENT_STREAK_COST}** more for each move in a row. A full turn without moving resets it.`;
+
+/** The Charge move. Printed below a card's attack, it moves after the hits, so its Momentum carries to your next Melee. */
+const CHARGE_MOVE_COPY =
+  `Move forward when the ${ROW_LABEL.front} is empty and gain **Momentum**\nPrinted below an attack, it moves after the hits and the **Momentum** carries to your next **Melee** card`;
+
 export const GLOSSARY: Readonly<Record<string, GlossaryEntry>> =
   // Later entries win a shared label: the movement Charge replaces the
   // keyword Charge, as before.
@@ -1265,8 +1277,8 @@ export const GLOSSARY: Readonly<Record<string, GlossaryEntry>> =
         HIT_INFO,
         RANDOM_INFO,
         TARGET_INFO,
-        { label: 'Charge', description: `Move forward when the ${ROW_LABEL.front} is empty and gain **Momentum**` },
-        { label: 'Movement', description: 'Movement cards, and the basic Charge and Backstep actions.' },
+        { label: 'Charge', description: CHARGE_MOVE_COPY },
+        { label: 'Movement', description: 'Movement cards, and the basic Charge and Backstep actions.\n' + MOVE_BUTTON_COST_COPY },
         { label: 'Forward', description: 'Move this many lines closer.' },
         { label: 'Back', description: 'Move this many lines farther away.' },
         { label: 'Energy', description: 'Gain this much energy immediately to spend on cards or movement.' },

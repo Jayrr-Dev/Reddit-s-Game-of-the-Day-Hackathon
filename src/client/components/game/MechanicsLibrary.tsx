@@ -12,8 +12,8 @@ import {
   MECHANICS_TAB_LABEL,
   MECHANICS_TABS,
   type MechanicsSection,
+  type MechanicsTab,
 } from '../../content/mechanicsLibrary';
-import type { GlossaryCategory } from '../../../shared/game/describe';
 import { lookOfTerm } from '../../content/glossaryLooks';
 import { Button } from '../ui/Button';
 import { ModalDialog } from '../ui/ModalDialog';
@@ -44,13 +44,14 @@ const MechanicsSectionList = ({ section }: { section: MechanicsSection }) => (
 // --- COMPONENT ---
 /** Renders the open library; onClose unmounts it. */
 export const MechanicsLibrary = ({ onClose }: { onClose: () => void }) => {
-  const [tab, setTab] = useState<GlossaryCategory>('keyword');
+  const [tab, setTab] = useState<MechanicsTab>('keyword');
 
   return (
     <ModalDialog
       title="Mechanics"
       isWide
-      header={<TabBar ids={MECHANICS_TABS} labels={MECHANICS_TAB_LABEL} tab={tab} onTab={setTab} />}
+      // Six tabs crowd a phone-width post, so small screens wrap them into two rows of three.
+      header={<TabBar ids={MECHANICS_TABS} labels={MECHANICS_TAB_LABEL} tab={tab} onTab={setTab} className="max-sm:grid-cols-3!" />}
       onDismiss={onClose}
       actions={
         <Button variant="menuPrimary" className="col-span-2" onClick={onClose} autoFocus>
