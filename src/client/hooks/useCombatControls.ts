@@ -61,7 +61,7 @@ import {
   cleaveTargetsOf,
   positionForCard,
   targetsFor,
-  felledByPlay,
+  previewCardPlay,
   wouldFell,
   canReleaseWaitPlay,
   waitSkipCost,
@@ -455,10 +455,10 @@ export const useCombatControls = (
   const dragIndex = drag?.handIndex;
   const priorPicks = dragIndex === heldIndex ? pickedUids : EMPTY_PICKS;
   // One preview for both the main lock and every piercing arrow.
-  const felled = useMemo(() => dragIndex !== undefined && hoverUid !== null
-    ? felledByPlay(combat, dragIndex, [...priorPicks, hoverUid])
+  const dragForecast = useMemo(() => dragIndex !== undefined && hoverUid !== null
+    ? previewCardPlay(combat, dragIndex, [...priorPicks, hoverUid])
     : null, [combat, dragIndex, priorPicks, hoverUid]);
-  const isLethal = hoverUid !== null && (felled?.has(hoverUid) ?? false);
+  const isLethal = hoverUid !== null && (dragForecast?.felled.has(hoverUid) ?? false);
   /** Use the same combat preview for a raised card, a drag or a piercing lock. */
   const aimModifiersOn = useCallback((index: number | null | undefined, uid: number | null) => {
     if (index == null || uid === null) return {};
@@ -480,7 +480,11 @@ export const useCombatControls = (
         : 1,
     };
   }, [combat]);
-  const aimModifiers = useMemo(() => aimModifiersOn(dragIndex, hoverUid), [aimModifiersOn, dragIndex, hoverUid]);
+  const dragModifiersOn = useCallback((uid: number | null) => ({
+    ...aimModifiersOn(dragIndex, uid),
+    bleedDamage: uid === null ? 0 : dragForecast?.bleedDamage.get(uid) ?? 0,
+  }), [aimModifiersOn, dragIndex, dragForecast]);
+  const aimModifiers = useMemo(() => dragModifiersOn(hoverUid), [dragModifiersOn, hoverUid]);
   /**
    * PREVIEW: while a card is raised (tapped, not dragged), the heroes a
    * second tap would hit (see autoTargets), each once, and which of
@@ -515,14 +519,14 @@ export const useCombatControls = (
   const pierceUids = useMemo(() => dragIndex !== undefined && hoverUid !== null
     ? piercingPreviewTargets(combat, dragIndex, hoverUid).map(unit => unit.uid) : [], [combat, dragIndex, hoverUid]);
   const pierceModifiers = useMemo(() => new Map(pierceUids.map(uid => [
-    uid, aimModifiersOn(dragIndex, uid),
-  ])), [pierceUids, aimModifiersOn, dragIndex]);
+    uid, dragModifiersOn(uid),
+  ])), [pierceUids, dragModifiersOn]);
   const pierceAimPoints = pierceUids.flatMap(uid => {
     const anchor = drag?.nearHeroes.find(hero => hero.uid === uid);
     return anchor ? [{
       ...anchor,
       modifiers: pierceModifiers.get(uid) ?? {},
-      isLethal: felled?.has(uid) ?? false,
+      isLethal: dragForecast?.felled.has(uid) ?? false,
     }] : [];
   });
   const autoAimChains = new Map(autoAimUids.map(uid => [uid, heldIndex === null ? [] :

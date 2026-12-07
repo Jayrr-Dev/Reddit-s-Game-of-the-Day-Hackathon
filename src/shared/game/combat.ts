@@ -3833,18 +3833,20 @@ const moveOnTrigger = (
   }, state);
 
 /**
- * Units defeated by playing the card with exactly these picks, without
+ * Outcomes from playing the card with exactly these picks, without
  * padding out a partial Target N play. Reuse this preview for every
  * arrow in a piercing chain. Guard, buffs, range, and hits resolve as in play.
  */
-export const felledByPlay = (
+export const previewCardPlay = (
   state: CombatState,
   handIndex: number,
   picks: readonly number[]
-): ReadonlySet<number> => {
+) => {
   const felled = new Set<number>();
+  const bleedDamage = new Map<number, number>();
+  const preview = { felled, bleedDamage };
   const cardId = state.hand[handIndex];
-  if (cardId === undefined || playWaits(state, handIndex) || !canPlayCard(state, handIndex)) return felled;
+  if (cardId === undefined || playWaits(state, handIndex) || !canPlayCard(state, handIndex)) return preview;
   const plan = {
     picks,
     imbueAim: imbueAimOf(state, handIndex),
@@ -3860,14 +3862,28 @@ export const felledByPlay = (
   };
   const { states: beats } = cardBeats(payForCard(state, handIndex), cardId, plan);
   const last = beats.at(-1);
-  if (!last) return felled;
+  if (!last) return preview;
   for (const unit of last.heroes) if (isDefeated(unit)) felled.add(unit.uid);
   for (const unit of last.fallen.slice(state.fallen.length)) felled.add(unit.uid);
   for (const unit of state.fieldObjects ?? []) {
     if (!last.fieldObjects?.some(next => next.uid === unit.uid)) felled.add(unit.uid);
   }
-  return felled;
+  const beforeByUid = new Map(state.heroes.map(unit => [unit.uid, unit]));
+  for (const unit of [...last.heroes, ...last.fallen.slice(state.fallen.length)]) {
+    const before = beforeByUid.get(unit.uid);
+    if (!before) continue;
+    // This is the same separate post-mitigation amount the hit pop displays.
+    const damage = (unit.bleedTaken ?? 0) - (before.bleedTaken ?? 0);
+    if (damage > 0) bleedDamage.set(unit.uid, damage);
+  }
+  return preview;
 };
+
+export const felledByPlay = (
+  state: CombatState,
+  handIndex: number,
+  picks: readonly number[]
+): ReadonlySet<number> => previewCardPlay(state, handIndex, picks).felled;
 
 export const wouldFell = (
   state: CombatState,
