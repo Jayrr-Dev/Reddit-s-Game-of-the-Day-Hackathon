@@ -127,7 +127,7 @@ import { FOURTH_SHADOW_ID, FOURTH_SHADOW_LIFT_ID, FORGE_LIFT_ROOM, FORGE_LIFT_NA
 import { advanceStoryCurioChain, closeStoryCurioChainsOutsideRegion, pendingStoryCurioChain, storyCurioChainEntry, type StoryCurioChainRef, type StoryCurioChains } from './storyCurioChains.ts';
 import { buildCurioAmbush } from './curioAmbush.ts';
 import { NO_RARITY_MISSES, nextRarityMisses, type RarityMisses } from './eventRarity.ts';
-import { SIN_SERVICES, LUST_HEAL_FRACTIONS, baseMaxHpWithout, buyableCurses, gearSalePrice, isSinServiceId, liftableCurses, sinServicesFor, type SinServiceId } from './sinServices.ts';
+import { SIN_SERVICES, LUST_HEAL_FRACTIONS, PRIDE_BLADE_RARITY, prideBladePool, baseMaxHpWithout, buyableCurses, gearSalePrice, isSinServiceId, liftableCurses, sinServicesFor, type SinServiceId } from './sinServices.ts';
 import { curioMissesIn, nextCurioOdds, ROADSIDE_SINS_CONQUEST_VERSION, roadsideStepPercent, rollCurioOutcome, type CurioOdds } from './curioOdds.ts';
 
 // --- TYPES ---
@@ -164,6 +164,8 @@ export type RunPhase =
       servicesUsed?: readonly SinServiceId[];
       /** Sloth's random Imbue: the copy it landed on and the Imbue that came out. */
       serviceImbue?: { index: number; forged: CardId };
+      /** The card Pride's last blade service handed over. */
+      serviceCard?: CardId;
       worldPurchase?: SinWorldItemId;
       blacksmith?: { sloth: boolean; revealed?: CardId; applied?: CardId; appliedIndex?: number; path?: BlacksmithPath; forgePrice?: typeof CHAOS_SMITH_PRICE; fulfilled?: true; forged?: CardId } }
   | { kind: 'greed-bargain'; explored?: number; event?: RoomEvent; visited?: readonly number[] }
@@ -2766,10 +2768,19 @@ export function sinServiceCardTargets(state: RunState, service: SinServiceId): n
   if (!canUseSinService(state, service)) return [];
   return state.deck.flatMap((card, index) => {
     if (service === 'devour') return curioCanDestroyCopy(state, card, index, 'eligible') && state.deck.length > 1 ? [index] : [];
+    if (service === 'feast') {
+      const copies = feastCopies(state, card).length;
+      return copies && state.deck.length > copies ? [index] : [];
+    }
     if (service === 'imbue') return forgeOptions(state, index).length ? [index] : [];
     if (service === 'unimbue') return state.deckImbues?.[index]?.length ? [index] : [];
     return [];
   });
+}
+
+/** Every copy of a card Gluttony can eat in one Full Feast. */
+function feastCopies(state: RunState, card: CardId): CurioDeckCopy[] {
+  return state.deck.flatMap((owned, index) => owned === card && curioCanDestroyCopy(state, owned, index, 'eligible') ? [{ index, card }] : []);
 }
 
 /** Equipment Pride will buy: anything found this run, equipped or in the bag. */
@@ -2799,6 +2810,19 @@ function sinServiceChange(state: RunState, service: SinServiceId, index?: number
     case 'devour': {
       const destruction = prepareCurioDeckDestruction(state, [{ index: index!, card: state.deck[index!]! }], 1);
       return destruction && { ...state, ...destruction };
+    }
+    case 'feast': {
+      const copies = feastCopies(state, state.deck[index!]!);
+      const destruction = prepareCurioDeckDestruction(state, copies, copies.length);
+      return destruction && { ...state, ...destruction };
+    }
+    case 'bladeRare':
+    case 'bladeEpic': {
+      const owned = runOwnedCards(state);
+      const pool = prideBladePool(PRIDE_BLADE_RARITY[service]).filter(id => !isUniqueInDeck(owned, id));
+      if (!pool.length || state.phase.kind !== 'sin-curio') return undefined;
+      const card = pickOne(seed, pool)[0];
+      return { ...state, deck: [...state.deck, card], phase: { ...state.phase, serviceCard: card } };
     }
     case 'imbue': {
       const forged = pickOne(seed, forgeOptions(state, index!))[0];

@@ -57,6 +57,15 @@ export const SIN_SERVICE_LINES = {
   devour: {
     done: "Rich. A little overcooked. I will allow it.",
   },
+  feast: {
+    done: "All of it. Every last bite.",
+  },
+  bladeRare: {
+    done: "Use it well. Or do not. I shall know either way.",
+  },
+  bladeEpic: {
+    done: "Bear it as I would. Few can.",
+  },
   cleanse: {
     done: "Mm. It tasted of you. I wanted that.",
   },

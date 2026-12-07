@@ -4,7 +4,7 @@ import { ROADSIDE_SINS_CONQUEST_VERSION, type ConquestVersion } from './conquest
 import { blacksmithForgeTargets, createRun, runReducer, sinCurioGold, type RunState } from './run.ts';
 import { CHAOS_SMITH_PRICE, type SinCurioScene } from './sinCurios.ts';
 import { implementedEquipment } from './equipmentCatalog.ts';
-import { SIN_SERVICES, SIN_SERVICES_CONQUEST_VERSION, baseMaxHpWithout, gearSalePrice, sinServicesFor } from './sinServices.ts';
+import { SIN_SERVICES, SIN_SERVICES_CONQUEST_VERSION, baseMaxHpWithout, gearSalePrice, prideBladePool, sinServicesFor } from './sinServices.ts';
 import { WORLD_CURSES, worldCurseRules } from './worldCurses.ts';
 
 // --- FIXTURES ---
@@ -17,10 +17,17 @@ const used = (run: RunState) => (run.phase.kind === 'sin-curio' ? run.phase.serv
 const HP_CURSE = WORLD_CURSES.find((curse) => (worldCurseRules(curse.id)?.maxHpPercent ?? 0) < 0)!.id;
 
 // --- OFFERS ---
-void test('Gluttony, Envy and Sloth offer their services from v116 only', () => {
-  assert.deepEqual(sinServicesFor('gluttony', SIN_SERVICES_CONQUEST_VERSION).map((service) => service.id), ['devour']);
-  assert.deepEqual(sinServicesFor('envy', SIN_SERVICES_CONQUEST_VERSION).map((service) => service.id), ['cleanse', 'curse']);
-  assert.deepEqual(sinServicesFor('sloth', SIN_SERVICES_CONQUEST_VERSION).map((service) => service.id), ['imbue', 'unimbue']);
+void test('each Sin menu holds 2 to 3 options, cheapest first, from v116 only', () => {
+  const ids = (sin: SinCurioScene) => sinServicesFor(sin, SIN_SERVICES_CONQUEST_VERSION).map((service) => service.id);
+  assert.deepEqual(ids('gluttony'), ['devour', 'feast']);
+  assert.deepEqual(ids('envy'), ['curse', 'cleanse']);
+  assert.deepEqual(ids('sloth'), ['unimbue', 'imbue']);
+  assert.deepEqual(ids('pride'), ['sellGear', 'bladeRare', 'bladeEpic']);
+  assert.deepEqual(ids('lust'), ['healLight', 'healMid', 'heal']);
+  for (const sin of ['gluttony', 'envy', 'sloth', 'pride', 'lust'] as const) {
+    const prices = sinServicesFor(sin, SIN_SERVICES_CONQUEST_VERSION).map((service) => service.price);
+    assert.deepEqual(prices, [...prices].sort((a, b) => a - b), sin);
+  }
   assert.deepEqual(sinServicesFor('gluttony', ROADSIDE_SINS_CONQUEST_VERSION), []);
 });
 
@@ -44,6 +51,29 @@ void test('Gluttony eats the chosen copy once per visit for its fee', () => {
 void test('no service without the Gold for it', () => {
   const run = { ...atShop('gluttony'), storyCurioGold: 0, goldVictories: [] };
   assert.equal(runReducer(run, { type: 'sinService', service: 'devour', index: 0 }), run);
+});
+
+void test('A Full Feast eats every copy of the chosen card', () => {
+  const run = atShop('gluttony');
+  const card = run.deck.find((id, index) => run.deck.indexOf(id) !== index)!;
+  const eaten = runReducer(run, { type: 'sinService', service: 'feast', index: run.deck.indexOf(card) });
+  assert.ok(!eaten.deck.includes(card));
+  assert.equal(eaten.deck.length, run.deck.filter((id) => id !== card).length);
+  assert.equal(sinCurioGold(eaten), sinCurioGold(run) - SIN_SERVICES.feast.price);
+});
+
+// --- PRIDE BLADES ---
+void test('Pride hands over one random weapon card of each blade rarity', () => {
+  const run = atShop('pride');
+  for (const [service, rarity] of [['bladeRare', 'rare'], ['bladeEpic', 'epic']] as const) {
+    const armed = runReducer(run, { type: 'sinService', service });
+    const gained = armed.deck.at(-1)!;
+    assert.equal(armed.deck.length, run.deck.length + 1);
+    assert.ok(prideBladePool(rarity).includes(gained));
+    assert.equal(armed.phase.kind === 'sin-curio' && armed.phase.serviceCard, gained);
+    assert.equal(sinCurioGold(armed), sinCurioGold(run) - SIN_SERVICES[service].price);
+    assert.equal(runReducer(armed, { type: 'sinService', service }), armed);
+  }
 });
 
 // --- ENVY ---

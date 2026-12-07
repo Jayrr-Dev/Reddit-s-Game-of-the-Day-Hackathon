@@ -1,12 +1,13 @@
 // --- SIN SHOP SERVICES ---
 // Paid services some Sins offer beside their stock (Sam, 2026-12-07):
-// - Gluttony eats 1 card from your deck.
+// - Gluttony eats 1 card from your deck, or every copy of one (Full Feast).
 // - Envy consumes 1 random Curse, or sells you a new one (Curses carry benefits too).
 // - Sloth adds 1 random Imbue to a card, or strips the newest Imbue from one.
-// - Pride buys up to 3 pieces of equipment for his armoury.
+// - Pride buys up to 3 pieces of equipment for his armoury, and hands out a random Rare or Epic weapon card.
 // - Lust heals you.
-// Each service has a use limit per visit. Rules live in run.ts (useSinService).
+// Each menu lists 2-3 options, cheapest first (Sam, 2026-12-07). Each service has a use limit per visit. Rules live in run.ts (useSinService).
 
+import { ALL_CARD_IDS, getCard, isCardInPlay, type CardId } from './cards.ts';
 import type { RingRarity } from './ringShop.ts';
 import { CHAOS_SMITH_PRICE, SLOT_PRICE, type SinCurioScene } from './sinCurios.ts';
 import { WORLD_CURSES, worldCurseRules, type WorldCurseId } from './worldCurses.ts';
@@ -15,7 +16,8 @@ import { WORLD_CURSES, worldCurseRules, type WorldCurseId } from './worldCurses.
 import { SIN_SERVICES_CONQUEST_VERSION } from '../constants/sinServices.ts';
 export { SIN_SERVICES_CONQUEST_VERSION };
 
-export const SIN_SERVICE_IDS = ['devour', 'cleanse', 'curse', 'imbue', 'unimbue', 'sellGear', 'healLight', 'healMid', 'heal'] as const;
+/** Menu order: within a Sin, cheapest first. */
+export const SIN_SERVICE_IDS = ['devour', 'feast', 'curse', 'cleanse', 'unimbue', 'imbue', 'sellGear', 'bladeRare', 'bladeEpic', 'healLight', 'healMid', 'heal'] as const;
 export type SinServiceId = (typeof SIN_SERVICE_IDS)[number];
 
 /** What the player points the service at: a deck copy, a piece of equipment, or nothing. */
@@ -32,6 +34,13 @@ export type SinService = {
 };
 /** Lust's heals, as a fraction of max HP (Sam, 2026-12-07: 10%, 25% and 50%). */
 export const LUST_HEAL_FRACTIONS = { healLight: 0.1, healMid: 0.25, heal: 0.5 } as const;
+/** Rarity of the weapon card each of Pride's blade services hands out. */
+export const PRIDE_BLADE_RARITY = { bladeRare: 'rare', bladeEpic: 'epic' } as const;
+/** Melee and Range cards in play at a rarity: the pool Pride's blades draw from. */
+export const prideBladePool = (rarity: 'rare' | 'epic'): CardId[] => ALL_CARD_IDS.filter(id => {
+  const card = getCard(id);
+  return card.rarity === rarity && (card.type === 'melee' || card.type === 'range') && isCardInPlay(id) && !card.trainingOnly && !card.questOnly;
+});
 /** Pride pays half of what a Sin shop asks for the same rarity. */
 export const gearSalePrice = (rarity: RingRarity): number => Math.round(SLOT_PRICE[rarity] / 2);
 
@@ -39,6 +48,10 @@ export const SIN_SERVICES: Readonly<Record<SinServiceId, SinService>> = {
   devour: {
     id: 'devour', merchant: 'gluttony', label: 'A Second Supper', price: 75, target: 'card', usesPerVisit: 1,
     detail: 'He tucks a napkin under his chins. He eats 1 card you choose.',
+  },
+  feast: {
+    id: 'feast', merchant: 'gluttony', label: 'A Full Feast', price: 150, target: 'card', usesPerVisit: 1,
+    detail: 'He clears the whole plate. He eats every copy of 1 card you choose.',
   },
   cleanse: {
     id: 'cleanse', merchant: 'envy', label: 'Borrowed Crown', price: 150, target: 'none', usesPerVisit: 1,
@@ -59,6 +72,14 @@ export const SIN_SERVICES: Readonly<Record<SinServiceId, SinService>> = {
   sellGear: {
     id: 'sellGear', merchant: 'pride', label: 'Worthy of the Wall', price: 0, target: 'item', usesPerVisit: 3,
     detail: 'Only the worthy hang on his wall. He buys up to 3 pieces at half price.',
+  },
+  bladeRare: {
+    id: 'bladeRare', merchant: 'pride', label: 'Steel for the Striving', price: 70, target: 'none', usesPerVisit: 1,
+    detail: 'A blade he has long outgrown. Gain 1 random Rare Melee or Range card.',
+  },
+  bladeEpic: {
+    id: 'bladeEpic', merchant: 'pride', label: 'A Blade Worth Bearing', price: 140, target: 'none', usesPerVisit: 1,
+    detail: 'From his own rack, for one who could be worthy. Gain 1 random Epic Melee or Range card.',
   },
   healLight: {
     id: 'healLight', merchant: 'lust', label: 'A Silken Touch', price: 20, target: 'none', usesPerVisit: 1,

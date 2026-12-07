@@ -104,7 +104,7 @@ export function SinCurio({ run, onAction }: { run: RunState; onAction: (action: 
     {...(services.length > 0 && { services: <ViewServicesButton onClick={() => setViewingServices(true)}/> })}
     smith={!!smith} roaming={roaming} art={smith ? <EncounterImage src={forge}/> : <SinRoomArt sin={phase.sin} roaming={roaming}/>}
     offers={phase.offers} gold={phase.offers.length ? sinCurioGold(run) : undefined}
-    result={smith?.revealed ? 'Revealed: ' + getCard(smith.revealed).name : smith?.applied ? 'Imbued: ' + getCard(smith.applied).name : phase.worldPurchase ? 'Bought: ' + getItem(phase.worldPurchase).name : undefined}
+    result={smith?.revealed ? 'Revealed: ' + getCard(smith.revealed).name : smith?.applied ? 'Imbued: ' + getCard(smith.applied).name : phase.worldPurchase ? 'Bought: ' + getItem(phase.worldPurchase).name : phase.serviceCard ? 'Gained: ' + getCard(phase.serviceCard).name : undefined}
     canBuy={offer => canBuySinCurio(run, offer)} onBuy={index => onAction({ type: 'sinCurioBuy', index })}
     onLeave={smith?.revealed ? undefined : leave}>
     {smith?.revealed ? <ImbueBoxChoice run={run} cardId={smith.revealed} onAction={onAction}/> : servicePanel || undefined}
