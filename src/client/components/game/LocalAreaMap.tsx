@@ -433,7 +433,7 @@ export function LocalAreaMap({ site, battles, heading = locationDisplayName(site
     ?? encounterNode(nodes, interaction.battle, interaction.approach) : undefined;
   const pinBesideEncounter = Boolean(graph && (currentNode?.kind === 'battle' || currentNode?.kind === 'skirmish'));
   // The visit button's label (and the door it opens) for the stop in the popover.
-  const visitLabel = detailNode ? classified && visitKind(detailNode,battles) === 'rest' ? (detailNode.room === REGIONAL_INN_ROOM ? 'Enter Inn' : detailNode.id.startsWith('boss-rest-') ? 'Enter ' + BOSS_REST_LABEL : 'Enter Rest Site') : detailNode.room === REGIONAL_SMITH_ROOM ? 'Enter Blacksmith' : detailNode.kind === 'skirmish' ? 'Start ' + detailNode.label.toLowerCase() : detailNode.skirmish ? forwardVillage ? fightStartLabel(detailNode.skirmish.trial) : 'Commit to this route' : detailNode.kind === 'building' ? 'Enter building' : detailNode.label === 'Shop' ? 'Enter Shop' : 'Explore' : 'Explore';
+  const visitLabel = detailNode ? detailNode.kind === 'skirmish' ? 'Start ' + detailNode.label.toLowerCase() : classified && visitKind(detailNode,battles) === 'rest' ? (detailNode.room === REGIONAL_INN_ROOM ? 'Enter Inn' : detailNode.id.startsWith('boss-rest-') ? 'Enter ' + BOSS_REST_LABEL : 'Enter Rest Site') : detailNode.room === REGIONAL_SMITH_ROOM ? 'Enter Blacksmith' : detailNode.skirmish ? forwardVillage ? fightStartLabel(detailNode.skirmish.trial) : 'Commit to this route' : detailNode.kind === 'building' ? 'Enter building' : detailNode.label === 'Shop' ? 'Enter Shop' : 'Explore' : 'Explore';
   const hasForks = nodes.some(node => node.fork !== undefined);
   const canStartRoute = !!onApproach && selected?.kind === 'battle' && selected.approach !== undefined;
   const routePassage: Passage | undefined = onApproach && canStartRoute ? {
@@ -672,7 +672,7 @@ export function LocalAreaMap({ site, battles, heading = locationDisplayName(site
           : showsStopLandmark({ nodeKind: node.kind, scene: pinScene, hasCurioDesign: curioArt.has(node.id), usesServiceArt: cityScene && usesServiceArt(node) })
             ? <AreaStopLandmark terrain={terrain} location={site.name} map={site.map} node={node} visit={visitKind(node, battles)} curioDesign={curioArt.get(node.id)} /> : undefined}
         buildingArt={forwardVillage && (node.kind === 'building' || (node.kind === 'curio' && node.fork !== undefined))} selected={node.id === selection}
-        {...(classified && { kind:pinVisitKind(node,battles) })}
+        {...(classified && { kind: node.kind === 'skirmish' ? 'fight' : pinVisitKind(node,battles) })}
         onClick={anchor => showDetail(node, anchor)} />)}
       {details && detailNode && <ItemInfoPopover key={detailNode.id} anchor={details.anchor} title={detailHidden ? UNKNOWN_STOP_LABEL : detailNode.label} preferAbove={!cityScene}
         onDismiss={() => setDetails(current => current?.id === detailNode.id ? undefined : current)}>
