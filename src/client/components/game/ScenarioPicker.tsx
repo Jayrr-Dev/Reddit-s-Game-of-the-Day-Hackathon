@@ -1,8 +1,8 @@
 // ===================================================================
 // SCENARIO PICKER
-// The target dummies' pause-menu picker, in tabs: Scenarios (preset
-// lineups, SANDBOX_SCENARIOS, in regional sections), Units (every hero
-// in the catalog, one by one, to fight alone), Decks (decksets and saved custom decks) and Map. Tapping a scenario asks first (fight or not), so a
+// The target dummies' pause-menu picker, in tabs: Units (every hero in
+// the catalog, one by one, to fight alone; opens first), Scenarios (preset
+// lineups, SANDBOX_SCENARIOS, in regional sections), Decks (decksets and saved custom decks) and Map. Tapping a scenario asks first (fight or not), so a
 // stray tap never drops the player into a boss; tapping a deck deals a
 // fresh fight from it against the same dummies.
 // ===================================================================
@@ -76,7 +76,7 @@ import './trainingRosterFilter.css';
 import './trainingPreviewLoading.css';
 
 // --- TYPES ---
-type PickerTab = 'scenarios' | 'units' | 'decks' | 'map';
+type PickerTab = 'units' | 'scenarios' | 'decks' | 'map';
 
 /** One entry in either tab; nameClass colours the name (scenario tier). */
 type PickerEntry = { id: string; name: string; blurb?: string; nameClass?: string; legendaryTarget?: number };
@@ -85,10 +85,11 @@ type PickerEntry = { id: string; name: string; blurb?: string; nameClass?: strin
 type PickerSection = { id: string; label: string; scenarios: readonly SandboxScenario[] };
 
 // --- CONSTANTS ---
-const PICKER_TABS: readonly PickerTab[] = ['scenarios', 'units', 'decks', 'map'];
+// Units comes first and is the tab the picker opens on (Sam, 2026-12-07).
+const PICKER_TABS: readonly PickerTab[] = ['units', 'scenarios', 'decks', 'map'];
 const TAB_LABELS: Record<PickerTab, string> = {
-  scenarios: 'Scenarios',
   units: 'Units',
+  scenarios: 'Scenarios',
   decks: 'Decks',
   map: 'Map',
 };
@@ -748,7 +749,7 @@ export const ScenarioPicker = ({
   /** Plays a boss arena's theme from the speaker on its card. */
   themePreview: ThemePreviewControls;
 }) => {
-  const [tab, setTab] = useState<PickerTab>('scenarios');
+  const [tab, setTab] = useState<PickerTab>('units');
   const [featuredUnits, setFeaturedUnits] = useState(false);
   // Typed unit name; narrows whichever roster filter is active.
   const [unitQuery, setUnitQuery] = useState('');
