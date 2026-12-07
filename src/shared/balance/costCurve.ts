@@ -454,6 +454,7 @@ export const keywordValue = (
     case 'remove':
       return keywords.remove;
     case 'exhaust':
+    case 'fightUse':
       return keywords.remove;
     case 'unique':
       return keywords.unique;

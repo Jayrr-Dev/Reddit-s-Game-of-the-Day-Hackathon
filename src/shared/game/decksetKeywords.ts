@@ -1,7 +1,7 @@
 import { getCard, isKeywordOn, type CardId } from './cards.ts';
 import { describeCard, GLOSSARY, KEYWORD_INFO } from './describe.ts';
 
-const FORMAT_ONLY_LABELS = new Set(['Damage', 'Hit', 'Target', 'Turn', 'Uses']);
+const FORMAT_ONLY_LABELS = new Set(['Damage', 'Hit', 'Target', 'Turn', 'Consume', 'Use']);
 const BADGE_WORDS = [
   ...Object.values(GLOSSARY)
     .filter(entry => (entry.category === 'keyword' || entry.category === 'status') && !FORMAT_ONLY_LABELS.has(entry.label))

@@ -291,6 +291,7 @@ const KEYWORD_FITS: Record<CardKeyword, (cardId: CardId) => boolean> = {
   remove: () => true,
   // Exhaust is only printed (on consumables): no imbue grants it.
   exhaust: () => false,
+  fightUse: () => false,
   charge: cardId => getCard(cardId).type === 'melee' && dealsDamage(cardId) &&
     !getCard(cardId).effects.some(effect => effect.kind === 'charge'),
   rampage: dealsDamage,

@@ -1011,7 +1011,7 @@ void test('a card that costs too much is refused', () => {
 
 void test('Seethe adds one Wrath each play and is removed after its third use', () => {
   let state: CombatState = { ...withHand(fightWith(['seethe']), ['seethe']), energy: 3, drawPile: [], discardPile: [] };
-  assert.ok(describeCard('seethe').includes('Uses 3/3'));
+  assert.ok(describeCard('seethe').includes('Consume 3/3'));
   for (let use = 1; use <= 3; use++) {
     state = playCard(state, 0, 1);
     assert.equal(state.player.statuses.wrath, use);
@@ -1413,7 +1413,7 @@ void test('cleanse removes one random affliction and leaves buffs alone', () => 
 
 void test('Purge cleanses three times per fight and is discarded like any card', () => {
   assert.ok(describeCard('purge').includes('Cleanse 1'));
-  assert.ok(describeCard('purge').some(line => /Uses 3\/3/.test(line)));
+  assert.ok(describeCard('purge').some(line => /Consume 3\/3/.test(line)));
   assert.equal(usesOf('purge'), 3);
   assert.ok(describeCard('darkRenewal').includes('Cleanse 1'));
   assert.ok(describeCard('purifyingRune').some(line => line.includes('Cleanse 1')));
@@ -1695,7 +1695,9 @@ void test('every card text fits on the card face', () => {
     const hasTimedStrain = getCard(cardId).effects.some(effect => effect.kind === 'strained' && effect.turns);
     assert.ok(text.length <= MAX_CARD_TEXT_CHARS + (detailedSummon ? 52 : hasConditionalMomentum || hasGuardScaling ? 20 : 0) + (getCard(cardId).backlineOnly ? 24 : hasModifier || hasFollowUp || getCard(cardId).lastingAfflictionDamagePercent ? 6 : 0) + (hasNestedRule ? 6 : 0) + (hasTimedStrain ? 21 : hasWait && lines.some(line => /^Strained /.test(line)) ? 6 : 0) + (hasProtectionDuration ? 22 : 0)
       // "Channel" prints three letters longer than "Wait".
-      + (getCard(cardId).keywords.includes('channel') ? 3 : 0), `${cardId}: ${text}`);
+      + (getCard(cardId).keywords.includes('channel') ? 3 : 0)
+      // "Consume" prints three letters longer than the old "Uses".
+      + (getCard(cardId).keywords.includes('exhaust') ? 3 : 0), `${cardId}: ${text}`);
   }
 });
 
@@ -2450,7 +2452,7 @@ void test('quest Apples leave the run on final use, but signed legacy runs only 
     assert.deepEqual(after.copies?.destroyed, [1]);
     assert.deepEqual(after.copies?.hand, [0]);
     assert.deepEqual(after.consumedAlbumUtilitySlots, [4]);
-    assert.ok(describeCard(id).some(line => /\bUses 3\/3/.test(line)), id);
+    assert.ok(describeCard(id).some(line => /\bConsume 3\/3/.test(line)), id);
     assert.match(describeCardUse(id)?.description ?? '', /left this run/);
     const legacy = { ...state, player: { ...state.player, legacyStoryPolish: true as const } };
     assert.deepEqual(playCard(legacy, copy, -1).exhausted, []);
@@ -2470,9 +2472,9 @@ void test('the last use removes a card from the fight rather than destroying it'
 });
 
 void test('a limited-use card keeps its numbered counter as uses are spent', () => {
-  assert.ok(describeCard('rushPotion').some(line => line.includes(`Uses ${EXHAUST_USES}/${EXHAUST_USES}`)));
-  assert.ok(describeCard('rushPotion', undefined, undefined, 1).some(line => line.includes(`Uses ${EXHAUST_USES - 1}/${EXHAUST_USES}`)));
-  assert.ok(describeCard('rushPotion', undefined, undefined, EXHAUST_USES - 1).some(line => line.includes(`Uses 1/${EXHAUST_USES}`)));
+  assert.ok(describeCard('rushPotion').some(line => line.includes(`Consume ${EXHAUST_USES}/${EXHAUST_USES}`)));
+  assert.ok(describeCard('rushPotion', undefined, undefined, 1).some(line => line.includes(`Consume ${EXHAUST_USES - 1}/${EXHAUST_USES}`)));
+  assert.ok(describeCard('rushPotion', undefined, undefined, EXHAUST_USES - 1).some(line => line.includes(`Consume 1/${EXHAUST_USES}`)));
 });
 
 void test('consumable potions and tonics Exhaust', () => {

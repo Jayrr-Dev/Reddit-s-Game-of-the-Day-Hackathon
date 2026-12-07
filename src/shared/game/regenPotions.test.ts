@@ -22,7 +22,7 @@ void test('regeneration potions are real Utility offers with Lasting 3 and three
     const lines = describeCard(id);
     assert.ok(lines.includes(rule));
     assert.ok(lines.some(line => line.includes('Lasting 3')));
-    assert.ok(lines.some(line => line.includes('Uses 3/3')));
+    assert.ok(lines.some(line => line.includes('Consume 3/3')));
   }
 });
 

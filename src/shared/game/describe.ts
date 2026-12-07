@@ -78,7 +78,7 @@ import {
   CHANNEL_GROWTH_LABEL,
   WAIT_SKIP_ENERGY_PER_TURN,
 } from './rules.ts';
-import { hasRunUses, usesOf } from './uses.ts';
+import { hasLimitedUses, hasRunUses, isFightUse, usesOf } from './uses.ts';
 import {
   cardHitOn,
   playerRangeFactor,
@@ -819,8 +819,12 @@ export const KEYWORD_INFO: Record<CardKeyword, StatusInfo> = {
     description: "Once played, it's out for the rest of the fight",
   },
   exhaust: {
-    label: 'Uses',
+    label: 'Consume',
     description: 'Limited plays per run\nThe final use **destroys** this copy for the rest of the run.'
+  },
+  fightUse: {
+    label: 'Use',
+    description: 'Limited plays per fight\nThe final use **Removes** this copy for the rest of the fight. It comes back next fight with full uses.'
   },
   charge: {
     label: 'Charge',
@@ -1313,13 +1317,13 @@ const KEYWORD_LABEL = (keyword: CardKeyword, pierceCount = DEFAULT_PIERCE_COUNT,
 export const usesForCard = (cardId: CardId, attacker?: Pick<Combatant, 'skillPicks' | 'equipmentUsesCard'>) =>
   usesOf(cardId, bonusUsesOf(getCard(cardId).type, attacker?.skillPicks), attacker?.equipmentUsesCard === cardId ? 1 : 0);
 
-const useLabel = (id: CardId, uses: number): string => uses === 1 && getCard(id).lastingTurns ? 'Use' : CARD_USE_INFO.label;
+const useLabel = (id: CardId): string => isFightUse(id) ? KEYWORD_INFO.fightUse.label : CARD_USE_INFO.label;
 
 const remainingUses = (uses: number, usesSpent: number): number => Math.max(0, uses - usesSpent);
 
 const useCountLabel = (cardId: CardId, usesSpent: number, attacker?: Combatant): string => {
   const uses = usesForCard(cardId, attacker);
-  return uses === null ? '' : `${useLabel(cardId, uses)} ${remainingUses(uses, usesSpent)}/${uses}`;
+  return uses === null ? '' : `${useLabel(cardId)} ${remainingUses(uses, usesSpent)}/${uses}`;
 };
 
 /** Explains the live remaining plays on this copy, including skill bonuses. */
@@ -1334,8 +1338,10 @@ export const describeCardUse = (
   // No live combatant (deck views, card inspection) means today's rule: Uses last the whole run.
   const runLimited = hasRunUses(cardId, attacker?.legacyStoryPolish, attacker ? attacker.runWideUses : true) || (attacker?.legacyCombatSkills && !getCard(cardId).fixedUses);
   return {
-    label: useLabel(cardId, uses),
-    description: runLimited
+    label: useLabel(cardId),
+    description: isFightUse(cardId)
+      ? `**${left}** ${left === 1 ? 'play' : 'plays'} left this fight\nThe final use **Removes** this copy for the rest of the fight. It comes back next fight with full uses.`
+      : runLimited
       ? `**${left}** ${left === 1 ? 'play' : 'plays'} left this run\nThe final use **destroys** this copy for the rest of the run.`
       : `**${left}** ${left === 1 ? 'play' : 'plays'} left this fight\nThe final use **destroys** this copy for the fight.`,
   };
@@ -1660,7 +1666,7 @@ const describeCardFace = (
     const item = FIELD_OBJECTS[placement.object];
     const summonHp = frostSummonMaxHp(placement.object, attacker);
     const hpLine = summonHp === undefined ? [] : [summonHp + ' HP'];
-    const uses = cardDef.keywords.includes('exhaust') ? [useCountLabel(cardId, usesSpent, attacker)] : [];
+    const uses = hasLimitedUses(cardId) ? [useCountLabel(cardId, usesSpent, attacker)] : [];
     const additional = cardDef.effects.filter(effect => effect.kind !== 'place').map(effect => describeCardEffect(effect, cardDef, attacker, target));
     if (placement.object === 'colossus') return [PLACE_INFO.label + ' ' + placement.count, ...hpLine, TRIGGER_INFO.label + ' ' + summonStartingTrigger(placement.object, attacker),
       'Blunt Damage ' + fieldObjectDamage(placement.object, attacker), ...uses];
@@ -1718,7 +1724,7 @@ const describeCardFace = (
   const keywordLabels = keywords
     .filter(keyword => !(cardDef.type === 'imbue' && keyword === 'remove') && isKeywordOn(keyword) && !(keyword === 'enchant' && lines.some(line => line === KEYWORD_INFO.enchant.label || line === KEYWORD_INFO.enchant.label + ':')))
     .map((keyword) =>
-      keyword === 'exhaust' ? useCountLabel(cardId, usesSpent, attacker)
+      keyword === 'exhaust' || keyword === 'fightUse' ? useCountLabel(cardId, usesSpent, attacker)
         : keyword === 'lasting' ? `Lasting ${cardDef.lastingTurns}`
         : keyword === 'wait' ? `Wait ${cardDef.waitTurns}`
         : keyword === 'channel' ? `Channel ${cardDef.waitTurns}`

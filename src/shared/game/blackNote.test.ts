@@ -24,7 +24,7 @@ void test('Gravenote can name a visible living enemy regardless of its HP, and d
   assert.equal(getCard('blackNote').name, 'Gravenote');
   assert.equal(getCard('blackNote').questOnly, true);
   assert.equal(getCard('blackNote').waitTurns, 8);
-  assert.deepEqual(describeCard('blackNote'), ['Kill if foe HP is below yours.', 'Uses 3/3, Wait 8']);
+  assert.deepEqual(describeCard('blackNote'), ['Kill if foe HP is below yours.', 'Consume 3/3, Wait 8']);
   assert.ok(!cardsOfRarity('legendary').includes('blackNote'));
   assert.deepEqual(targetsFor(state, 'blackNote').map(unit => unit.uid), [named.uid, equal.uid, larger.uid, other.uid]);
   assert.ok(canPlayCard(state, 0));

@@ -23,7 +23,7 @@ void test('every new fantasy bomb is a released Utility with three printed uses'
     assert.ok(cardsOfRarity(BOMB_CARDS[id].rarity).includes(id));
     assert.equal(BOMB_CARDS[id].type, 'utility');
     assert.equal(usesOf(id, 1), 3, 'extra uses from skills do not alter the printed cap');
-    assert.ok(describeCard(id).includes('Uses 3/3'));
+    assert.ok(describeCard(id).includes('Consume 3/3'));
   }
 });
 

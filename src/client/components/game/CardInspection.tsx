@@ -19,7 +19,7 @@ const cardTerms = (id: CardId, lines: readonly string[]) => {
   const printed = ' ' + lines.join(' ').toLowerCase().replace(/[^a-z]+/g, ' ') + ' ';
   const card = getCard(id);
   const keywords = card.keywords.filter(isKeywordOn).map(key =>
-    key === 'exhaust'
+    key === 'exhaust' || key === 'fightUse'
       ? (describeCardUse(id) ?? KEYWORD_INFO.exhaust)
       : key === 'wait' && card.waitTurns ? describeCardWait(card.waitTurns)
       : key === 'channel' && card.waitTurns ? describeCardChannel(card.waitTurns)

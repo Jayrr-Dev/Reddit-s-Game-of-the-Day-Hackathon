@@ -1113,7 +1113,7 @@ export const CombatView = ({
             raiseSpellAtmosphere(card.element ?? 'arcane', Math.max(1, card.cost));
           }
           const imbues = cardImbuesAt(realCombat, action.handIndex);
-          if (card.keywords.includes('exhaust') || cardHasKeyword(cardId, imbues, 'remove') || imbueEffectOf(cardId)) {
+          if (card.keywords.includes('exhaust') || card.keywords.includes('fightUse') || cardHasKeyword(cardId, imbues, 'remove') || imbueEffectOf(cardId)) {
             const resolved = playCard(realCombat, action.handIndex, action.targetUid, action.targetUids, action.imbueIndex);
             // Destroyed (gone for the run) burns; Removed (back next fight) only flips face-down (Sam, 2026-12-06).
             const isDestroyed = resolved.exhausted.slice(realCombat.exhausted.length).includes(cardId) ||

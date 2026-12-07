@@ -243,7 +243,7 @@ import type {
   TimedBuff,
   UsesSpent,
 } from './types.ts';
-import { hasRunUses, runUsesSpent, spendUse } from './uses.ts';
+import { hasRunUses, isFightUse, runUsesSpent, spendUse } from './uses.ts';
 import { isCardDisabled } from './cardAvailability.ts';
 import { combineWorldCurseRules, mergeWorldCurseStats, worldCurseRules, type WorldCurseId } from './worldCurses.ts';
 import { pandoraTrade, type PandoraRunEffect } from './pandora.ts';
@@ -3288,7 +3288,7 @@ const pileThePlayed = (
   );
   const usesSpent = enhancedCopy ? state.usesSpent : nextUses;
   const isImbue = imbueEffectOf(cardId) !== undefined;
-  const legacyConsumable = state.player.legacyCombatSkills && !getCard(cardId).fixedUses;
+  const legacyConsumable = state.player.legacyCombatSkills && !getCard(cardId).fixedUses && !isFightUse(cardId);
   const runLimited = hasRunUses(cardId, state.player.legacyStoryPolish, state.player.runWideUses);
   const destroyed = (isExhausted && (legacyConsumable || runLimited)) || (state.copies !== undefined && isImbue);
   const destroyedWithoutRemoval = destroyed && runLimited && !state.player.legacyStoryPolish;
@@ -3369,7 +3369,7 @@ export const playCard = (
   const resolved = resolvePaidCard(state, withHistory, cardId, plan, imbues, copy, imbuesAt(state, handIndex), undefined, handIndex);
   const echo = !state.equipmentAutomatic && withHistory.equipmentManualCount === 1 && equipmentValue(state.player.equipment, 'echoFirst') > 0;
   const card = getCard(cardId);
-  const eligible = !card.waitTurns && !card.lastingTurns && !card.uses && !card.fixedUses && !card.keywords.includes('exhaust') && !card.effects.some(effect => effect.kind === 'place');
+  const eligible = !card.waitTurns && !card.lastingTurns && !card.uses && !card.fixedUses && !card.keywords.includes('exhaust') && !card.keywords.includes('fightUse') && !card.effects.some(effect => effect.kind === 'place');
   let result = resolved;
   if (echo && eligible) {
     const legal = new Set(targetsInPosition(result, cardId).map(unit => unit.uid));
@@ -3405,7 +3405,7 @@ export function repeatsRemaining(state: CombatState, id: CardId, copy?: number):
 /** Return a replayable card to hand once per charge without copying transient gifts. */
 function repeatPlayedCard(state: CombatState, id: CardId, copy: number | undefined, owned: readonly Imbue[], all: readonly Imbue[], priorSlot?: number): CombatState | undefined {
   const gearReturn = state.equipmentResolvingManual && equipmentReady(state, 'redRequiem') && !getCard(id).repeatAfterPlay && getCard(id).effects.some(effect => effect.kind === 'bleed');
-  if ((!gearReturn && !repeatsRemaining(state, id, copy)) || cardHasKeyword(id, all, 'remove') || cardHasKeyword(id, all, 'exhaust')) return undefined;
+  if ((!gearReturn && !repeatsRemaining(state, id, copy)) || cardHasKeyword(id, all, 'remove') || cardHasKeyword(id, all, 'exhaust') || cardHasKeyword(id, all, 'fightUse')) return undefined;
   if (state.hand.length >= handCapacity(state.player)) return undefined;
   const key = repeatKey(id, copy);
   const tracked = { ...(gearReturn ? spendEquipmentRule(state, 'redRequiem') : state), repeatsSpent: { ...state.repeatsSpent, [key]: (state.repeatsSpent?.[key] ?? 0) + 1 } };

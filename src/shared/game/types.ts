@@ -445,6 +445,8 @@ export type CardKeyword =
   | 'penetrate'
   | 'remove'
   | 'exhaust'
+  /** Use N/3 (Sam, 2026-12-07): limited plays per fight; the last one Removes the copy until next fight. */
+  | 'fightUse'
   | 'rampage'
   | 'distance'
   | 'longRange'

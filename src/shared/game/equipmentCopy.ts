@@ -23,7 +23,7 @@ const special: Readonly<Record<string, readonly EquipmentRule[]>> = {
   hit: rules('Hit +1', '>First card with Hit 2+ each turn'),
   target: rules('Target +1', '>First card with Target 2+ each turn'),
   repeatDamage: rules('Damage +3', '>First manual Repeat each turn; first hit'),
-  uses: rules('Uses +1', '>First card in your deck with Uses 2+, this battle'),
+  uses: rules('Consume +1', '>First card in your deck with Consume 2+, this battle'),
   trigger: rules('Trigger +1', '>First summon each turn'),
   trap: rules('Trap +1', '>First trap each turn'),
   sightline: rules('Piercing +1, Accuracy +10%', '>First Piercing Projectile each turn'),

@@ -77,7 +77,7 @@ const SLIDES: readonly Lesson[] = [
       ['Draw pile', 'Where your next cards come from. Tap the stack by End Turn to inspect it.'],
       ['Discard', 'Most played cards and leftover hand cards go here. When Draw runs out, Discard is shuffled back in.'],
       ['Hold', 'A card with Hold stays in hand when you end your turn.'],
-      ['Uses, Remove and Destroy', 'Uses count across the whole run. The last use Destroys that copy for the rest of the run. Remove only lasts for the fight.'],
+      ['Consume, Use, Remove and Destroy', 'Consume counts across the whole run; its last use Destroys that copy for the run. Use counts per fight; its last use Removes the copy until next fight. Remove only lasts for the fight.'],
       [KEYWORD_INFO.unique.label, `${KEYWORD_INFO.unique.description}. Card rewards skip a Unique card you already own, and the deck builder won't add a second copy.`],
     ],
     example: `Blood Pact goes to Remove; an ordinary ${getCard('backhand').name} can return after reshuffling.`,

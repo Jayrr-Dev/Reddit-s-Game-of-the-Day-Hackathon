@@ -143,6 +143,7 @@ const isRepeatableAttack = (card: CardDef, style: PlayStyle): boolean =>
   style.cardTypes.includes(card.type) &&
   !card.keywords.includes('remove') &&
   !card.keywords.includes('exhaust') &&
+  !card.keywords.includes('fightUse') &&
   card.effects.every((effect) => effect.kind !== 'imbue' && effect.kind !== 'buff') &&
   card.effects.some((effect) => effect.kind === 'damage' || STACKING_KINDS.has(effect.kind));
 

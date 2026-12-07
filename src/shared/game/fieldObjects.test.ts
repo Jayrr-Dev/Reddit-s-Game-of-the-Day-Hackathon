@@ -28,7 +28,7 @@ void test('Matchbox places on the frontline with Trigger 10 and grants its suppl
   const fight = barrelFight();
   const start: CombatState = { ...fight, hand: ['finalMatch'], usesSpent: { finalMatch: 2 }, drawPile: Array(14).fill('backhand') };
   const slot = openPlacementSlots(start)[0]!;
-  assert.deepEqual(describeCard('finalMatch'), ['Place 1', 'Trigger 10', 'Draw 4', 'Energy 4', 'Uses 3/3']);
+  assert.deepEqual(describeCard('finalMatch'), ['Place 1', 'Trigger 10', 'Draw 4', 'Energy 4', 'Consume 3/3']);
   const placed = playCard(start, 0, slot, [slot]);
   assert.equal(placed.energy, start.energy - 3);
   // Its last run use destroys the copy outright, so it skips the Removed pile.
@@ -104,7 +104,7 @@ void test('Repair 1 adds a Trigger to exactly the chosen summon and cannot targe
 });
 void test('Exploding Barrel is a Utility card with the new Place and On Death rules', () => {
   assert.equal(decksetOwnerOf('explodingBarrel'), 'otherSet');
-  assert.deepEqual(describeCard('explodingBarrel'), ['Place 1', 'Trigger 3', 'Uses 3/3']);
+  assert.deepEqual(describeCard('explodingBarrel'), ['Place 1', 'Trigger 3', 'Consume 3/3']);
   assert.equal(GLOSSARY['On Death']?.category, 'modifier');
   assert.equal(GLOSSARY.Place?.category, 'keyword');
   assert.equal(GLOSSARY.Trigger?.category, 'keyword');
@@ -680,7 +680,7 @@ void test('Current combats reject trap cards without spending or placing them', 
 
 void test('Trap 1 uses one charge, permits normal enemy advance, and ignores turns and attacks', () => {
   const start = trapFight('spikeTrap');
-  assert.deepEqual(describeCard('spikeTrap'), ['Trap 1', 'Damage 12', 'Uses 3/3']);
+  assert.deepEqual(describeCard('spikeTrap'), ['Trap 1', 'Damage 12', 'Consume 3/3']);
   assert.equal(GLOSSARY.Trap?.category, 'keyword');
   const placed = playCard(start, 0, 2);
   const trap = placed.fieldObjects![0]!;
@@ -719,7 +719,7 @@ void test('Trap 2 spends one charge on Pull, persists under a standing enemy, an
 
 void test('Only traps can be set on a free Midline tile; neither can be set on the Backline', () => {
   const state = trapFight('snareTrap');
-  assert.deepEqual(describeCard('snareTrap'), ['Trap 1', 'Pin 2', 'Uses 3/3']);
+  assert.deepEqual(describeCard('snareTrap'), ['Trap 1', 'Pin 2', 'Consume 3/3']);
   assert.ok(!openPlacementSlots(state).includes(4));
   assert.equal(playCard(state, 0, 7), state);
   assert.equal(playCard(state, 0, 4).fieldObjects?.[0]?.slot, 4);

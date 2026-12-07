@@ -100,6 +100,7 @@ export const KEYWORD_LOOK: Record<CardKeyword, Look> = {
   allEnemyAim: { glyph: 'sword', toneClass: 'text-hp' },
   remove: { glyph: 'ruleX', toneClass: 'text-hp' },
   exhaust: { glyph: 'ghost', toneClass: 'text-ink-muted' },
+  fightUse: { glyph: 'ghost', toneClass: 'text-ink-muted' },
   charge: { glyph: 'sword', toneClass: 'text-movement' },
   rampage: { glyph: 'battleAxe', toneClass: 'text-hp' },
   distance: { glyph: 'backstepDown', toneClass: 'text-range' },

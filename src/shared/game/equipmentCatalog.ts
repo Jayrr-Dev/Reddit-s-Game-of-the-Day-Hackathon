@@ -813,7 +813,7 @@ export const EQUIPMENT_CATALOG = [
     "slot": "ring",
     "rarity": "Rare",
     "family": "Uses",
-    "description": "At fight start, the first card in deck order with printed Uses at least 2 gains +1 Uses for that fight; no Unique or Remove upgrade.",
+    "description": "At fight start, the first card in deck order with printed Consume at least 2 gains +1 Consume for that fight; no Unique or Remove upgrade.",
     "bullets": [
       "At fight start, the first card in deck order with printed Uses at least 2 gains +1 Uses for that fight; no Unique or Remove upgrade."
     ],
