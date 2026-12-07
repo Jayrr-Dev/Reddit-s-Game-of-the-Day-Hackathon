@@ -5,12 +5,13 @@
 // stays on the unit (heroId); only the shown name changes.
 // ===================================================================
 import { SIEGE_COMMAND_CONQUEST_VERSION } from '../constants/battleTrials.ts';
-import { OFFICER_TITLES, REGION_NICKNAMES } from '../constants/unitNicknames.ts';
+import { OFFICER_ROLES, OFFICER_TITLES, REGION_NICKNAMES } from '../constants/unitNicknames.ts';
+import { CAMPAIGN_REGION_NAMES } from './regionBalance.ts';
 import { getHero, type HeroId } from './heroes.ts';
 import { hashSeed, pickOne } from './rng.ts';
 
 // --- TYPES ---
-type NamedUnit = { uid: number; heroId: HeroId; nickname?: string };
+type NamedUnit = { uid: number; heroId: HeroId; nickname?: string; nicknameType?: string };
 
 // --- NAMES ---
 /** A seeded name for one unit, or undefined for grunts, bosses and summons. */
@@ -21,6 +22,19 @@ export function unitNicknameOf(heroId: HeroId, region: number, seedKey: string):
   const [name, next] = pickOne(hashSeed('unit-nickname:' + seedKey), pool);
   return tier === 'officer' ? pickOne(next, OFFICER_TITLES)[0] + ' ' + name : name;
 }
+
+/** A unit's role without any personal name: "Ranger" for Ranger Lysa, "Paladin" for a Paladin. */
+export const unitRoleOf = (heroId: HeroId): string => OFFICER_ROLES[heroId] ?? getHero(heroId).name;
+
+/** The small line under a named unit: its region and role, e.g. "Gilded Lowlands Ranger". */
+export const regionalTypeLine = (heroId: HeroId, region: number): string => {
+  const regionName = CAMPAIGN_REGION_NAMES[region];
+  return regionName ? `${regionName} ${unitRoleOf(heroId)}` : unitRoleOf(heroId);
+};
+
+/** The type line a named unit shows; units named before region lines show their bare role. */
+export const unitTypeLine = (unit: { heroId: HeroId; nicknameType?: string | undefined }): string =>
+  unit.nicknameType ?? unitRoleOf(unit.heroId);
 
 /** Names the Officers and Elites of a freshly spawned wave; older runs and other fights are untouched. */
 export function withUnitNicknames<T extends NamedUnit>(units: readonly T[], version: number, region: number, seedKey: string): T[] {
@@ -33,7 +47,7 @@ export function withUnitNicknames<T extends NamedUnit>(units: readonly T[], vers
       nickname = unitNicknameOf(unit.heroId, region, seedKey + ':' + unit.uid + ':' + attempt);
     if (!nickname) return unit;
     taken.add(nickname);
-    return { ...unit, nickname };
+    return { ...unit, nickname, nicknameType: regionalTypeLine(unit.heroId, region) };
   });
 }
 

@@ -819,6 +819,8 @@ export type HeroUnit = Combatant & {
   stagClampReady?: true;
   /** A seeded random name shown instead of the unit type (v93+ Story Officers and Elites). */
   nickname?: string;
+  /** The region + role line shown under a nickname, e.g. "Gilded Lowlands Ranger". */
+  nicknameType?: string;
   ruthlessSun?: import('./kemor.ts').RuthlessSunPhase;
   ruthlessSunPower?: import('./kemor.ts').RuthlessSunPower;
   ruthlessSunTurns?: number;

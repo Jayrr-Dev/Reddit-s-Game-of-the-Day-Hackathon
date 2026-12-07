@@ -27,3 +27,24 @@ export const REGION_NICKNAMES: readonly (readonly string[])[] = [
 
 /** Rank titles an Officer is named with. */
 export const OFFICER_TITLES: readonly string[] = ['Captain', 'Commander', 'Marshal', 'Warden'];
+
+/**
+ * The bare role an Officer's type line shows, for Officers whose unit name
+ * carries a personal name (Sam, 2026-12-07: "Ranger Lysa" under "Marshal Tilda"
+ * read as two people, so the line says region + role instead, e.g.
+ * "Gilded Lowlands Ranger"). Units not listed use their unit name as the role.
+ */
+export const OFFICER_ROLES: Readonly<Record<string, string>> = {
+  holt: 'Sergeant',
+  lysa: 'Ranger',
+  maren: 'High Priestess',
+  brannoc: 'Knight',
+  seris: "Queen's Blade",
+  valen: 'Battlemage',
+  ragnaFrostmantle: 'Thane',
+  vesperThreeBells: 'Canoness',
+  hildeBrassbeard: 'Master Gunner',
+  orreryKeeperAldric: 'Orrery Keeper',
+  sunCaptainAzhar: 'Sun-Captain',
+  eclipseMarshalDaerys: 'Eclipse Marshal',
+};
