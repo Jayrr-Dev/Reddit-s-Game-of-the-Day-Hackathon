@@ -9,6 +9,8 @@ import { Glyph } from '../../ui/Glyph';
 const MAX_VISIBLE_PIPS = 6;
 const PIP_SHAPE = 'size-3 rounded-full border border-black';
 const LIT_PIP = 'bg-energy shadow-[0_0_6px_var(--color-energy)]';
+/** Black stroke drawn under the fill so the gold count reads like the other battle numbers. */
+const COUNT_OUTLINE = '[paint-order:stroke_fill] [-webkit-text-stroke:3px_black]';
 
 // --- HELPERS ---
 /**
@@ -65,7 +67,7 @@ export const EnergyTray = ({
       data-inspectable={inspectable || undefined}
       aria-label={infinite ? 'Infinite energy' : `${energy} of ${maxEnergy} energy, ${reserve} stored, retains up to ${retainEnergy}`}
     >
-      {infinite ? <strong aria-hidden="true" className="text-lg leading-none text-energy">&#8734;</strong> : showCount ? <strong className="text-sm leading-none text-energy tabular-nums">
+      {infinite ? <strong aria-hidden="true" className={`text-lg leading-none text-energy ${COUNT_OUTLINE}`}>&#8734;</strong> : showCount ? <strong className={`text-sm leading-none text-energy tabular-nums ${COUNT_OUTLINE}`}>
         {reserve ? `${reserve} held` : `${energy} / ${maxEnergy}`}
       </strong> : <>
       {Array.from({ length: pipCount }, (_, index) => (

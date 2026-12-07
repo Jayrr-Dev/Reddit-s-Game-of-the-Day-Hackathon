@@ -10,9 +10,16 @@ export const LEGENDARY_SHOP_CARD_PRICE = 350;
 export const limitedUseShopPrice = (usual: number, uses: number | null): number =>
   uses === 1 ? Math.round(usual * 0.6) : uses === 2 ? Math.round(usual * 0.8) : usual;
 
+// --- METATRON MARKUP ---
+/** Metatron sells everything for 50% more than the base prices (Sam, 2026-12-07). Sin shops keep base prices. */
+export const METATRON_PRICE_MARKUP = 1.5;
+/** One base price after Metatron's markup, rounded up to whole Gold. */
+export const metatronPrice = (base: number): number => Math.ceil(base * METATRON_PRICE_MARKUP);
+
+// Receipts from before and after the markup both stay valid.
 const validShopCardPrices = new Set(
   [IMBUE_PRICE, EPIC_SHOP_CARD_PRICE, LEGENDARY_SHOP_CARD_PRICE].flatMap(usual =>
-    [1, 2, 3].map(uses => limitedUseShopPrice(usual, uses))),
+    [1, 2, 3].flatMap(uses => [limitedUseShopPrice(usual, uses), metatronPrice(limitedUseShopPrice(usual, uses))])),
 );
 export const isShopCardReceiptPrice = (price: unknown): price is number =>
   typeof price === 'number' && validShopCardPrices.has(price);

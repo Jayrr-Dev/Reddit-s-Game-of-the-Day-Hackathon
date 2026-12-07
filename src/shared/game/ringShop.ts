@@ -2,7 +2,7 @@ import { baseEquipmentId, EQUIPMENT_CATALOG, implementedEquipment, equipmentItem
 import { copyNumber, isJewelryCopyId, nextJewelryId, type JewelryCopyId } from './jewelryCopies.ts';
 import { BASE_CARRY_CAPACITY } from './capacityUpgrades.ts';
 import { readBossRecovery, type BossRecoveryHistory } from './bossRecovery.ts';
-import { albumIsFull, availableCarryCards, isCarrySelection, IMBUE_CARDS, IMBUE_PRICE, isShopStockKey, readCarryCards, isShopCardReceiptPrice, limitedUseShopPrice, EPIC_SHOP_CARD_PRICE, LEGENDARY_SHOP_CARD_PRICE, shopCardReceipt, SHOP_IMBUE_ID, type CarryCards } from './carryCards.ts';
+import { albumIsFull, availableCarryCards, isCarrySelection, IMBUE_CARDS, IMBUE_PRICE, isShopStockKey, readCarryCards, isShopCardReceiptPrice, metatronPrice, limitedUseShopPrice, EPIC_SHOP_CARD_PRICE, LEGENDARY_SHOP_CARD_PRICE, shopCardReceipt, SHOP_IMBUE_ID, type CarryCards } from './carryCards.ts';
 import { ALL_CARD_IDS, STORY_PREVIEW_DECKSET_CARD_IDS, getCard, isCardInPlay, type CardId } from './cards.ts';
 import { hashSeed, nextInt, pickDistinct, pickOne, pickWeighted, type RngState } from './rng.ts';
 import { LEGACY_TEST_RING_IDS, TRAINING_JEWELRY } from './trainingJewelry.ts';
@@ -111,7 +111,18 @@ const isBoxReceipt = (key: string) => {
   return !extra.length && (isShopStockKey(stock) || isFoundBoxStock(stock)) && MYSTERY_BOX_IDS.some(id => id === box);
 };
 export const ADMIN_SHOP_GOLD = 1000;
+/** The pre-markup box price; receipts from stock before BOX_MARKUP_STOCK paid exactly this. */
 export const MYSTERY_BOX_PRICE = 100;
+/**
+ * BOX PRICE BY STOCK: the box has no per-receipt price on record once opened,
+ * so the price is read from the receipt's stock hour. Stock from this hour on
+ * carries Metatron's markup; older receipts keep their original 100 Gold.
+ */
+const BOX_MARKUP_STOCK = '2026-12-07T12';
+export const boxPriceForStock = (stock: string): number =>
+  stock.slice(0, 13) >= BOX_MARKUP_STOCK ? metatronPrice(MYSTERY_BOX_PRICE) : MYSTERY_BOX_PRICE;
+/** What a paid box receipt cost; free receipts are handled by the caller. */
+const paidBoxPrice = (receipt: string) => boxPriceForStock(receipt.split(':')[0] ?? '');
 const STARTER_TEST_FRUIT: Readonly<ItemBag> = { [SHOP_APPLE]: 3, [REALM_APPLE]: 2 };
 export const testShopFruit = (wallet: ShopWallet): ItemBag => wallet.testFruit?.items ?? { ...STARTER_TEST_FRUIT };
 
@@ -132,8 +143,8 @@ export function offerTestShopFruit(wallet: ShopWallet, day: string, item: ShopAp
 export const PANDORA_BOX_NAME = "Pandora's Box";
 export const PANDORA_BOX_FLAVOR = 'It once held the evils of the world.';
 const BOX_CHANCE = [8, 8, 8, 16, 24] as const;
-const boxOffer = (id: MysteryBoxId): MysteryOffer => ({
-  id, name: PANDORA_BOX_NAME, slot: 'box', rarity: 'Rare', price: MYSTERY_BOX_PRICE,
+const boxOffer = (id: MysteryBoxId, stock: string): MysteryOffer => ({
+  id, name: PANDORA_BOX_NAME, slot: 'box', rarity: 'Rare', price: boxPriceForStock(stock),
   flavor: PANDORA_BOX_FLAVOR,
 });
 export const isShopOfferId = (id: unknown): id is ShopOfferId =>
@@ -184,13 +195,13 @@ export function shopOffers(day: string, admin = false, ensurePandora = false): S
   const box = admin ? MYSTERY_BOX_IDS[4] :
     boxCandidates.length ? pickOne(seed('single-pandora-box'), boxCandidates)[0] : ensurePandora ? MYSTERY_BOX_IDS[4] : undefined;
   return [...regular, fourth, fifth].map(({ id, rarity }, index): ShopOffer => {
-    if (box && MYSTERY_BOX_IDS[index] === box) return boxOffer(box);
+    if (box && MYSTERY_BOX_IDS[index] === box) return boxOffer(box, day);
     const cardRoll = nextInt(seed('card-offer'), 100)[0];
     if (index === 3 && !premium && cardRoll < 35) {
       const imbue = nextInt(seed('card-family'), 100)[0] < SHOP_IMBUE_CHANCE;
       const pool = imbue ? IMBUE_CARDS : NON_IMBUE_CARDS;
       const [cardId] = pickOne(seed('carry-card'), pool);
-      return { id: SHOP_IMBUE_ID, name: getCard(cardId).name, slot: 'card', cardId, rarity: shopCardRarity(cardId), price: cardShopPrice(shopCardRarity(cardId), IMBUE_PRICE, cardId),
+      return { id: SHOP_IMBUE_ID, name: getCard(cardId).name, slot: 'card', cardId, rarity: shopCardRarity(cardId), price: metatronPrice(cardShopPrice(shopCardRarity(cardId), IMBUE_PRICE, cardId)),
         flavor: imbue ? 'The mark survives the battle, but not the march.' : 'Someone paid to leave this here. They never came back for it.' };
     }
     const { name, flavor, slot } = catalog.get(id)!;
@@ -198,7 +209,7 @@ export function shopOffers(day: string, admin = false, ensurePandora = false): S
     const [min, max] = PRICE_RANGE[rarity];
     const [priceRoll] = nextInt(hashSeed('metatron:ring:' + day + ':' + id), max - min + 1);
     const basePrice = min + priceRoll;
-    return { id, name, flavor, slot, rarity, price: slot === 'amulet' ? Math.ceil(basePrice * 1.25) : basePrice, ...(effect && { effect }) };
+    return { id, name, flavor, slot, rarity, price: metatronPrice(slot === 'amulet' ? Math.ceil(basePrice * 1.25) : basePrice), ...(effect && { effect }) };
   });
 }
 
@@ -289,7 +300,7 @@ export function readShopWallet(raw?: string, practice = false): ShopWallet {
       }
     }
     for (const [receipt, id] of Object.entries(boxes)) {
-      if (id && items[id] !== (freeBoxes[receipt] ? 0 : MYSTERY_BOX_PRICE)) throw new Error('Invalid mystery box price');
+      if (id && items[id] !== (freeBoxes[receipt] ? 0 : paidBoxPrice(receipt))) throw new Error('Invalid mystery box price');
     }
     const events: NonNullable<ShopWallet['events']> = {};
     if ('events' in data) {
@@ -308,7 +319,7 @@ export function readShopWallet(raw?: string, practice = false): ShopWallet {
       if (!data.boxPurchases || typeof data.boxPurchases !== 'object' || Array.isArray(data.boxPurchases))
         throw new Error('Invalid Pandora purchases');
       for (const [receipt, price] of Object.entries(data.boxPurchases)) {
-        if (!isBoxReceipt(receipt) || boxes[receipt] || events[receipt] || freeBoxes[receipt] || (price !== 0 && price !== MYSTERY_BOX_PRICE))
+        if (!isBoxReceipt(receipt) || boxes[receipt] || events[receipt] || freeBoxes[receipt] || (price !== 0 && price !== paidBoxPrice(receipt)))
           throw new Error('Invalid Pandora purchase receipt');
         boxPurchases[receipt] = price;
       }
@@ -357,7 +368,7 @@ export function readShopWallet(raw?: string, practice = false): ShopWallet {
 export function shopGoldBalance(earned: number, wallet: ShopWallet): number {
   const purchases = jewelrySpent(wallet.items);
   const events = Object.entries(wallet.events ?? {}).reduce((sum, [receipt, event]) =>
-    sum - (wallet.freeBoxes?.[receipt] ? 0 : MYSTERY_BOX_PRICE) + (event?.kind === 'gold' ? event.change : event?.kind === 'run' && event.claimed ? PANDORA_CURSE_BOUNTY : 0), 0);
+    sum - (wallet.freeBoxes?.[receipt] ? 0 : paidBoxPrice(receipt)) + (event?.kind === 'gold' ? event.change : event?.kind === 'run' && event.claimed ? PANDORA_CURSE_BOUNTY : 0), 0);
   const knownCharges = Object.values(wallet.carry ?? {}).reduce((sum, card) => sum + (card?.source === 'shop' ? card.pricePaid ?? IMBUE_PRICE : 0), 0);
   const unreadCharges = Object.entries(wallet.unreadCarry ?? {}).filter(([id, row]) =>
     (id.startsWith('shop:') || id.startsWith('test-shop:')) && isShopStockKey(id.slice(id.indexOf(':') + 1)) &&
@@ -383,7 +394,7 @@ const receivedCardPrice = (row: unknown) => row && typeof row === 'object' && 'p
 /** Lifetime paid receipts, excluding free openings and Gold payouts. */
 export function metatronGoldSpent(wallet: ShopWallet) {
   return jewelrySpent(wallet.items) + tomeGoldSpent(wallet) + unopenedBoxGold(wallet)
-    + Object.keys(wallet.events ?? {}).filter(receipt => !wallet.freeBoxes?.[receipt]).length * MYSTERY_BOX_PRICE
+    + Object.keys(wallet.events ?? {}).filter(receipt => !wallet.freeBoxes?.[receipt]).reduce((sum, receipt) => sum + paidBoxPrice(receipt), 0)
     + Object.values(wallet.carry ?? {}).filter(card => card?.source === 'shop' && card.id.startsWith('shop:')).reduce((sum, row) => sum + receivedCardPrice(row), 0)
     + Object.entries(wallet.unreadCarry ?? {}).filter(([id, row]) => id.startsWith('shop:') &&
       isShopStockKey(id.slice(5)) && row && typeof row === 'object' && 'source' in row && row.source === 'shop').reduce((sum, [, row]) => sum + receivedCardPrice(row), 0);
@@ -425,7 +436,7 @@ export function pandoraStock(stock: string, wallet: ShopWallet, admin: boolean, 
     offer.slot === 'box' && free ? { ...offer, price: 0 } : offer);
   if (nextInt(hashSeed('metatron:tome-stock:' + stock), 100)[0] < TOME_STOCK_CHANCE) {
     const index = offers.findIndex((offer, i) => i < RING_SLOTS && offer.slot === 'ring');
-    if (index >= 0) offers[index] = { id: RESPEC_ITEM, name: getItem(RESPEC_ITEM).name, slot: 'world', rarity: 'Rare', price: TOME_STOCK_PRICE };
+    if (index >= 0) offers[index] = { id: RESPEC_ITEM, name: getItem(RESPEC_ITEM).name, slot: 'world', rarity: 'Rare', price: metatronPrice(TOME_STOCK_PRICE) };
   }
   return { offers, opened: opened.length ? offers.flatMap(offer => offer.slot === 'box' ? [offer.id] : []) : [] };
 }

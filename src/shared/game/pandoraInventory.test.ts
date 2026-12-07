@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { withFoundBoxReceipt } from './ringShop.ts';
 import { victoryItemDrops } from './gold.ts';
 import { PANDORA_BOX_ITEM } from './items.ts';
-import { MYSTERY_BOX_PRICE, nextUnopenedBox, openPandoraBox, openedShopBoxes, quoteShopCheckout, readShopWallet, shopGoldBalance, shopOffers, type ShopWallet } from './ringShop.ts';
+import { boxPriceForStock, MYSTERY_BOX_PRICE, nextUnopenedBox, openPandoraBox, openedShopBoxes, quoteShopCheckout, readShopWallet, shopGoldBalance, shopOffers, type ShopWallet } from './ringShop.ts';
 
 const stock = '2026-12-05T12.0';
 const box = shopOffers(stock, false, true).find(offer => offer.slot === 'box')!;
@@ -53,4 +53,19 @@ void test("Pandora's Box drops from battles only in runs that opted in", () => {
   const victories = Array.from({ length: 400 }, (_, stop) => ({ stop, encounter: 'horde' as const }));
   assert.ok(!victoryItemDrops('run', victories).includes(PANDORA_BOX_ITEM));
   assert.ok(victoryItemDrops('run', victories, true).includes(PANDORA_BOX_ITEM));
+});
+
+void test("Metatron's box markup applies from the cutover stock and never reprices older receipts", () => {
+  assert.equal(boxPriceForStock(stock), MYSTERY_BOX_PRICE);
+  const later = '2026-12-08T09.0';
+  assert.equal(boxPriceForStock(later), 150);
+  const laterBox = shopOffers(later, false, true).find(offer => offer.slot === 'box')!;
+  assert.equal(laterBox.price, 150);
+  const bought = quoteShopCheckout(500, empty, laterBox, later);
+  if (bought.status !== 'buy') throw new Error('Expected box purchase');
+  const wallet = readShopWallet(JSON.stringify(bought.next));
+  assert.equal(shopGoldBalance(500, wallet), 350);
+  const opened = openPandoraBox(wallet, nextUnopenedBox(wallet)!, 'later', 1, 500)!;
+  const saved = readShopWallet(JSON.stringify(opened.next));
+  assert.equal(shopGoldBalance(500, saved), 350 + (opened.reward.kind === 'gold' ? opened.reward.change : 0));
 });
