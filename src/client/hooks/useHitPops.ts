@@ -81,7 +81,7 @@ export type Hit = {
   kind: PopKind;
   amount: number;
   blocked: number;
-  /** A "dodge" pop that was really a Parry block: it reads "Parry", not "Miss". */
+  /** A "dodge" pop that was really a Parry block: it reads "Parried", not "Miss". */
   isParry?: true;
   /** For a hit on a hero: the type of the card that dealt it (its colour). */
   source?: CardType | undefined;
@@ -257,7 +257,7 @@ const missesBetween = (
 
 /**
  * Hits dodged (Instinct) or parried (Parry) between two looks: one "Miss"
- * pop per dodge, one "Parry" pop per parried blow.
+ * pop per dodge, one "Parried" pop per parried blow.
  */
 const dodgesBetween = (
   before: Pick<Combatant, 'dodgedHits' | 'parryBlocks'>,
@@ -452,7 +452,7 @@ export const healthPointOf = (uid: number): Point | null => {
 /** Text that belongs at the target's HP, rather than on the point of impact. */
 export const healthOutcomeOf = (hit: Pick<Hit, 'kind' | 'grazes' | 'isQuiet' | 'isParry'>) => {
   if (hit.isQuiet) return undefined;
-  if (hit.isParry) return 'Parry';
+  if (hit.isParry) return 'Parried';
   if (hit.kind === 'miss' || hit.kind === 'dodge') return 'Miss';
   if ((hit.grazes ?? 0) > 0) return 'Graze';
   return undefined;

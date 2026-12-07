@@ -27,6 +27,7 @@ import { PoisonEffect } from './PoisonEffect';
 import { DispelCircle } from './DispelCircle';
 import { DisruptCircle } from './DisruptCircle';
 import { BleedBurst } from './BleedBurst';
+import { ParryFlash } from './ParryFlash';
 import { MagicBurst } from './MagicBurst';
 import { ChannelHeatContext } from './channelTone';
 import { channelColorOf, channelSigilScaleOf } from '../../../lib/channelHeat';
@@ -199,6 +200,8 @@ const HitMark = ({ pop }: { pop: PlayerHitPop }) => {
 
 /** The effect for one pop: a hit's mark, or the status's own effect. */
 const Impact = ({ pop }: { pop: PlayerHitPop }) => {
+  // PARRY: a blocked physical blow throws white steel streaks.
+  if (pop.isParry) return <ParryFlash id={pop.id} />;
   // Hex application pops are emitted only when the target had no Hex.
   // HEX LANDS: a purple light rises from the ground under the unit while the seal flashes, then both fade.
   if (pop.kind === 'hex') return <>

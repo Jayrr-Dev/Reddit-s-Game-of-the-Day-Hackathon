@@ -801,7 +801,7 @@ export const CombatView = ({
     // PARRY: steel rings out once per beat in which any unit parried a blow.
     const parried = (unit: Combatant, prior: Combatant | undefined) => (unit.parryBlocks ?? 0) > (prior?.parryBlocks ?? 0);
     if (parried(combat.player, before.player) || combat.heroes.some(unit => parried(unit, before.heroes.find(prior => prior.uid === unit.uid))))
-      playSound('swordParry', 1, .9);
+      playSound('parryBlock', 1, .9);
     const selfBlocked = invincibleImpactOf(before.player, combat.player);
     const enemyImpacts = combat.heroes.map(unit =>
       invincibleImpactOf(before.heroes.find(prior => prior.uid === unit.uid), unit));

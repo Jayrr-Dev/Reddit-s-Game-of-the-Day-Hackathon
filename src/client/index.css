@@ -4076,6 +4076,8 @@ textarea,
   -webkit-text-stroke: 2px #120e0d;
 }
 .combat-health-outcome[data-health-outcome="Graze"] { color: #ffe6a3; }
+/* Parried: bigger, steel-bright white with a cold glow, so a block reads at a glance. */
+.combat-health-outcome[data-health-outcome="Parried"] { font-size: 15px; letter-spacing: .04em; text-shadow: 0 0 6px rgb(190 225 255 / .9); }
 
 /* Let overlapping combat numbers start at separate beats without delaying impact FX. */
 .combat-pop-label .animate-hit-pop {

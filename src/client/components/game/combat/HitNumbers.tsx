@@ -334,7 +334,7 @@ export const popLabelStyle = (slot = 0, baseDelayMs = 0, stagger = true): CSSPro
 
 /** Render an outcome at HP and lift it a little without covering the number on the shield. */
 export const HealthOutcomeLabel = ({ word, style, slot = 0 }: {
-  word: 'Miss' | 'Graze' | 'Parry' | 'Resisted';
+  word: 'Miss' | 'Graze' | 'Parried' | 'Resisted';
   style?: CSSProperties;
   slot?: number | undefined;
 }) => (
@@ -355,7 +355,7 @@ export const HitNumbers = ({ pops: arrived }: { pops: HitPop[] }) => {
       return word && pop.healthPoint && <HealthOutcomeLabel key={'outcome-' + pop.id} word={word}
         style={{ left: pop.healthPoint.x, top: pop.healthPoint.y }} slot={pop.labelSlot} />;
     })}
-    {pops.filter(pop => pop.kind !== 'disrupt' && (pop.firePoint || (pop.kind !== 'miss' && pop.kind !== 'dodge' && pop.kind !== 'burn'))).map(pop => (
+    {pops.filter(pop => pop.kind !== 'disrupt' && (pop.firePoint || pop.isParry || (pop.kind !== 'miss' && pop.kind !== 'dodge' && pop.kind !== 'burn'))).map(pop => (
       <div key={pop.id} className="absolute" style={{ left: pop.point.x, top: pop.point.y }}>
         {pop.firePoint ? (
           <div className="absolute size-36 -translate-1/2" style={{ left: pop.firePoint.x - pop.point.x, top: pop.firePoint.y - pop.point.y }}>
