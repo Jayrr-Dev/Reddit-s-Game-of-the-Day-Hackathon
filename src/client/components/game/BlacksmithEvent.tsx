@@ -128,7 +128,7 @@ export function BlacksmithEvent({ run, onAction, runHeader }: Props) {
     <EncounterChoice label="Look for the Blacksmith" actionCue="forge" icon={<BlacksmithCardsIcon/>} detail="Browse the forge's Imbues."
       onClick={() => onAction({ type: 'blacksmithPath', path: 'cards' })}/>
     <EncounterChoice label="Chaos Smith" actionCue="forge" icon={<EventOptionIcon label="Chaos Smith" icon="forge"/>} disabled={sinCurioGold(run) < CHAOS_SMITH_PRICE || !blacksmithForgeTargets(run).length}
-      goldCost={CHAOS_SMITH_PRICE} onClick={() => onAction({ type: 'blacksmithPath', path: 'forge', currentPrice: true })}/>
+      detail="Hand a card to the fire. What comes back out is anyone's guess." goldCost={CHAOS_SMITH_PRICE} onClick={() => onAction({ type: 'blacksmithPath', path: 'forge', currentPrice: true })}/>
     <EncounterChoice label="Leave" detail="Back to the road." onClick={leave}/>
   </EncounterScene>;
 }
