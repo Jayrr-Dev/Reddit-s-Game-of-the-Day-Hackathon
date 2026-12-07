@@ -13,7 +13,7 @@ import { createRun, runReducer, type RunState } from './run.ts';
 const runId = (index: number) => '00000000-0000-4000-8000-' + String(index).padStart(12, '0');
 const deck: CardId[] = ['arcaneBolt', 'arrowShot', 'ruin', 'wardingBolt', 'keenEdge', 'emberRune', 'darkCloak', 'ruin'];
 
-void test('first eligible boss death offers up to five different cards below the Album cap from the active deck', () => {
+void test('first eligible boss death offers up to five different cards below the Hell Coffin cap from the active deck', () => {
   const first = recoverCardFromHell(readShopWallet(), runId(5), 'arcaneBolt')!;
   const initial = recoverCardFromHell(first, runId(6), 'arcaneBolt')!;
   assert.deepEqual(prepareBossRecovery(initial, runId(0), ['arcaneBolt'], 'x'), {});
@@ -169,7 +169,7 @@ void test('winning only the city boss is enough to recover an eligible card on a
   assert.equal(selectBossRecovery(offer.next!, runId(11), 'keenEdge')?.cardId, 'keenEdge');
 });
 
-void test('Album grants stop at two copies without deleting legacy copies', () => {
+void test('Hell Coffin grants stop at two copies without deleting legacy copies', () => {
   const one = recoverCardFromHell(readShopWallet(), runId(1), 'keenEdge')!;
   const two = recoverCardFromHell(one, runId(2), 'keenEdge')!;
   assert.equal(recoverCardFromHell(two, runId(3), 'keenEdge'), undefined);

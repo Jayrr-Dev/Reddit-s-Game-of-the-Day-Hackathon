@@ -123,9 +123,9 @@ export const ResultsView = ({
           <RingUnlockNotice slots={ringDrops} />
           {stashRetreat && submission.status === 'saved' && <p role="status">Double Stash room next Story run.</p>}
           {submission.status === 'saved' && submission.result.sealedHexCard && <p role="status">
-            The Hex Box returned {getCard(submission.result.sealedHexCard).name} to your Album.
+            The Hex Box returned {getCard(submission.result.sealedHexCard).name} to your Hell Coffin.
           </p>}
-          {selection && <p role="status">{getCard(selection).name} was added to your Album.</p>}
+          {selection && <p role="status">{getCard(selection).name} was added to your Hell Coffin.</p>}
         </>}
         <PageDots count={pageCount} current={pageIndex} />
         {statPage ? <div className="hell-return-actions">

@@ -33,7 +33,7 @@ export const LIVE_DEV_EVENTS: readonly DevEvent[] = [
   { id: 'fall-back-to-hell', title: 'Fall Back to Hell', type: 'Triggered', rarity: 'Common', art: 'hell',
     trigger: 'Lose a Story battle. Card recovery unlocks after facing a region boss in that run.', location: 'Hell',
     description: 'Wraith falls back into Hell. Choose at most one of up to five eligible cards from the fallen run. The choices cannot be rerolled.',
-    choices: [{ label: 'Keep one card', detail: 'Save it to the Album.' }, { label: 'Skip', detail: 'Leave the cards behind.' }] },
+    choices: [{ label: 'Keep one card', detail: 'Save it to the Hell Coffin.' }, { label: 'Skip', detail: 'Leave the cards behind.' }] },
   { id: 'mind-stone', title: MIND_STONE_TITLE, type: 'Area', rarity: 'Legendary', art: 'grave', location: PURGATORY_ARENA_TITLE,
     description: MIND_STONE_INTRO, choices: MIND_STONE_CHOICES.map(({label, flavor}) => ({ label, detail: flavor })) },
   { id: 'wishing-well', title: 'Wishing Well', type: 'Area', rarity: 'Common', art: 'shrine',

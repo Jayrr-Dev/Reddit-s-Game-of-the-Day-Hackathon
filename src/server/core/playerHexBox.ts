@@ -13,7 +13,7 @@ import { readCurioAlbumTransferAnchors, verifyCurioAlbumTransferLog } from '../.
 export const hexBoxActionDigest = (actions: readonly RunAction[]) =>
   createHash('sha256').update(JSON.stringify(actions)).digest('hex');
 
-/** Reserve the Album copy and spend the actual item in the same transaction as the signed replay position. */
+/** Reserve the Hell Coffin copy and spend the actual item in the same transaction as the signed replay position. */
 export async function payHexBox(userId: string, day: string, runId: string, cardId: CardId, approval: HexBoxApproval, actions?: readonly RunAction[]): Promise<HexBoxResponse | undefined> {
   const baseline = redisKeys.runBaseline(userId, day, runId);
   const bag = redisKeys.playerItems(userId);

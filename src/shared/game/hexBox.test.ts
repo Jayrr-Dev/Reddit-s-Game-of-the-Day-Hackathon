@@ -68,7 +68,7 @@ void test('a copied client seal is rejected unless server approval matches the e
   assert.equal(pendingHexSeal([first, paid], approval, digest), undefined);
 });
 
-void test('reserve Album capacity before consuming the Hex Box, and expose the card only after release', () => {
+void test('reserve Hell Coffin capacity before consuming the Hex Box, and expose the card only after release', () => {
   assert.equal(spendItem(startingBag(), HEX_BOX), null);
   assert.equal(spendItem({ [HEX_BOX]: 2 }, HEX_BOX)?.[HEX_BOX], 1);
   const initial = recoverCardFromHell(readShopWallet(), run2, 'ruin')!;

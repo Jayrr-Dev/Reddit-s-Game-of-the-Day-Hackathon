@@ -266,7 +266,7 @@ export async function bindRunItems(id: string, day: string, profile: RunProfile,
   throw new Error('Could not start the run with these items. Try again.');
 }
 
-/** Save an Album edit without refunding or removing its original purchase receipt. */
+/** Save a Hell Coffin edit without refunding or removing its original purchase receipt. */
 export async function updatePlayerAlbum(id: string, action: AlbumAction) {
   const key = redisKeys.ringPurchases(id);
   for (let i = 0; i < 6; i++) {
@@ -291,7 +291,7 @@ export async function updatePlayerAlbum(id: string, action: AlbumAction) {
       }
     }
   }
-  throw new Error('Could not update the Album. Try again.');
+  throw new Error('Could not update the Hell Coffin. Try again.');
 }
 
 /** Applies one change to a shop wallet under a Redis watch; a change that returns undefined writes nothing. */

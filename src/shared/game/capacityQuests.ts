@@ -60,19 +60,19 @@ const QUEST_COPY = {
     'Shh! Welcome, welcome. Mind your voice, the portraits are napping.',
     'Archivist Ione. I keep a portrait of every foe the world has ever drawn.',
     'Unlock more enemies in the Illusion Room. My shelves are missing faces.',
-    'Every face is a page in my archive. Fill them, and my Hushed Folio packs 5 Album cards for your run.',
+    'Every face is a page in my archive. Fill them, and my Hushed Folio packs 5 Hell Coffin cards for your run.',
   ]],
   'veil-satchel': ['Across the Veil', [
     'Ah, my favorite contributor. Quietly now.',
     'Ione, from the Archive. You have your own page now, did you know?',
     'My shelves have gaps again. Unlock more enemies in the Illusion Room.',
-    'Fill them, and my Portrait Satchel is yours. It carries 6 Album cards, framed and quiet.',
+    'Fill them, and my Portrait Satchel is yours. It carries 6 Hell Coffin cards, framed and quiet.',
   ]],
   'hellbound-reliquary': ['What the Fire Leaves', [
     'You came. Good. The portraits keep whispering your name.',
     "Archivist Ione, still cataloguing. The worst of them I can't place.",
     'Unlock more enemies in the Illusion Room. The rarest faces are still missing.',
-    'Finish my record, and my Fireproof Codex is yours. 7 Album cards, and not even Hell\'s fire will touch them.',
+    'Finish my record, and my Fireproof Codex is yours. 7 Hell Coffin cards, and not even Hell\'s fire will touch them.',
   ]],
 } as const satisfies Record<CapacityUpgradeId, readonly [string, QuestBeats]>;
 
