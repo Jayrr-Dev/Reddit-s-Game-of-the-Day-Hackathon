@@ -1062,7 +1062,7 @@
 .hero-plate-head {
   position: absolute;
   top: var(--hero-intent-y);
-  left: 50%;
+  left: calc(50% + var(--hero-intent-shift-x, 0px));
   translate: -50% 0;
 }
 .stun-stars {
@@ -1106,6 +1106,30 @@
   display: grid;
   justify-items: center;
   white-space: nowrap;
+}
+.hero-action-chips[data-action-layout='row'] {
+  display: flex;
+  flex-flow: row nowrap;
+  width: max-content;
+}
+.hero-action-chips[data-action-layout='row'] > * {
+  flex: 0 0 auto;
+  position: relative;
+}
+.hero-action-chips[data-action-layout='row'] > * + * {
+  margin-inline-start: .42rem;
+}
+.hero-action-chips[data-action-layout='row'] > * + *::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: -.23rem;
+  top: 50%;
+  translate: 0 -50%;
+  width: 1px;
+  height: .65rem;
+  background: #e5d5b194;
+  box-shadow: 0 0 2px #000;
+  pointer-events: none;
 }
 .battlefield-intent {
   display: flex;
