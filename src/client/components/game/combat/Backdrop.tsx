@@ -1,6 +1,7 @@
 // --- BATTLEFIELD TERRAIN ---
 import { memo } from 'react';
 import { activeRows } from '../../../../shared/game/battlefield';
+import { sameMapName } from '../../../../shared/game/routeLocation';
 import type { HeroRow } from '../../../../shared/game/types';
 import { depthStyle } from '../../../lib/cssVars';
 import type { BossArena } from '../../../content/bossArenas';
@@ -71,8 +72,6 @@ const scenes = [
 
 export const MAP_IMAGES = scenes.map(([image]) => image);
 export const MAP_NAMES = scenes.map(([, , , name]) => name);
-/** Straight and curly apostrophes name the same map ("King's Road" vs "King’s Road"). */
-const sameMapName = (a: string, b: string) => a.replace(/’/g, "'") === b.replace(/’/g, "'");
 /** The scene index for a map name, or -1 when the map has no scene. */
 export const mapIndexOf = (name: string | undefined) => name === undefined ? -1 : MAP_NAMES.findIndex(known => sameMapName(known, name));
 

@@ -63,7 +63,7 @@ import { DECKSET_RARITY_TARGETS, plannedLegendaries } from '../../../shared/game
 import { ProgressiveImg } from '../ui/ProgressiveImage';
 import { ScenarioPowerBadge, UnitPowerBadge } from './UnitPowerBadge';
 import { campaignPreviewsOf, type UnitCampaignPreview } from '../../../shared/game/campaignUnitPreview';
-import { campaignRegionBackdropName } from '../../../shared/game/routeLocation';
+import { campaignRegionBackdropName, groupMapsByCampaignRegion } from '../../../shared/game/routeLocation';
 import { featuredTrainingUnitIds, groupTrainingUnitsByRegion, trainingUnitLabels, trainingUnitRegion } from '../../../shared/game/trainingUnitCatalog';
 import { groupTrainingScenariosByRegion } from '../../../shared/game/trainingScenarioCatalog';
 import { useIsAdmin } from '../../lib/adminRole';
@@ -99,6 +99,8 @@ const TAB_LABELS: Record<PickerTab, string> = {
 
 
 /** Preset fights in campaign order, with mixed practice fights at the end. */
+/** Region maps under one heading per campaign region, in atlas order. */
+const MAP_GROUPS = groupMapsByCampaignRegion(MAP_NAMES);
 const SCENARIO_GROUPS: readonly PickerSection[] = groupTrainingScenariosByRegion(SANDBOX_SCENARIOS);
 /** Every unit as a one-on-one scenario, in campaign region order. */
 const unitGroups = (heroIds: readonly HeroId[]): readonly PickerSection[] =>
@@ -881,8 +883,12 @@ export const ScenarioPicker = ({
             </div>
             </LockedPreview>
           ))}
-          <SectionHeading>Region maps</SectionHeading>
-          {MAP_NAMES.map((name, index) => (
+          {MAP_GROUPS.map(group => (
+          <Fragment key={group.id}>
+          <SectionHeading>{group.label}</SectionHeading>
+          {group.mapIndices.map(index => {
+            const name = MAP_NAMES[index] ?? '';
+            return (
             <LockedPreview key={name} isLocked={!isMapUnlocked(access, name)} hint={UNLOCK_HINTS.map}>
             <div className="training-custom-tile">
               <button
@@ -897,6 +903,9 @@ export const ScenarioPicker = ({
               <InfoButton name={name} label="View" onInfo={() => setViewedMap(regionView(name, index))} />
             </div>
             </LockedPreview>
+            );
+          })}
+          </Fragment>
           ))}
           </>
         ) : (

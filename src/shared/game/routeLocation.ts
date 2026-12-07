@@ -6,6 +6,7 @@
 // ===================================================================
 
 import { regionIndexOf, type StopKind } from './kingdom.ts';
+import { CAMPAIGN_REGION_NAMES } from './regionBalance.ts';
 import { regionChoices, type RegionChoice } from './regionRoutes.ts';
 import { STOPS_PER_REGION } from './rules.ts';
 
@@ -57,6 +58,31 @@ const FIELD_FLAVOUR: Readonly<Record<string, string>> = {
 /** The campaign atlas's signature field map represents each region in Training. */
 export function campaignRegionBackdropName(index: number): string | undefined {
   return CAMPAIGN_FIELDS[index]?.[0];
+}
+
+// --- MAP NAME MATCHING ---
+/** Straight and curly apostrophes name the same map ("King's Road" vs "King’s Road"). */
+export const sameMapName = (a: string, b: string) => a.replace(/’/g, "'") === b.replace(/’/g, "'");
+
+// --- TRAINING MAP GROUPS ---
+/** One region's maps in the Training picker, as indexes into the caller's map list. */
+export interface RegionMapGroup { id: string; label: string; mapIndices: number[] }
+
+/**
+ * Group map names by campaign region for the Training picker.
+ * Why first appearance: several maps (Birch Grove, Mountain Pass) recur across
+ * regions, so each map sits once under the earliest region whose atlas uses it,
+ * the same "home region" rule the Units tab applies. Maps no region uses go last.
+ */
+export function groupMapsByCampaignRegion(names: readonly string[]): RegionMapGroup[] {
+  const homeRegionOf = (name: string) => CAMPAIGN_FIELDS.findIndex(field => field.some(known => sameMapName(known, name)));
+  const groups: RegionMapGroup[] = CAMPAIGN_REGION_NAMES.map((label, index) => ({ id: 'region-' + index, label, mapIndices: [] }));
+  const other: RegionMapGroup = { id: 'other', label: 'Other maps', mapIndices: [] };
+  names.forEach((name, index) => (groups[homeRegionOf(name)] ?? other).mapIndices.push(index));
+  // Within a region, follow the atlas order so the signature map leads.
+  const atlasOrder = (region: number, name: string) => CAMPAIGN_FIELDS[region]?.findIndex(known => sameMapName(known, name)) ?? 0;
+  groups.forEach((group, region) => group.mapIndices.sort((a, b) => atlasOrder(region, names[a] ?? '') - atlasOrder(region, names[b] ?? '')));
+  return [...groups, other].filter(group => group.mapIndices.length > 0);
 }
 
 /** Both branches use local terrain. Keep the Oasis at stop three. */

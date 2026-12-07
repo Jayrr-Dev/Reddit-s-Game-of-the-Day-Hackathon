@@ -4,6 +4,7 @@ import { ALL_HERO_IDS, soloUnitScenario } from './sandbox.ts';
 import { APPROVED_ROSTER_VARIANTS } from './approvedRoster.ts';
 import { featuredTrainingUnitIds, groupTrainingUnitsByRegion, trainingUnitLabels, trainingUnitRegion } from './trainingUnitCatalog.ts';
 import { CAMPAIGN_REGION_NAMES } from './regionBalance.ts';
+import { groupMapsByCampaignRegion } from './routeLocation.ts';
 
 void test('regional training lists contain every unit once, in campaign order', () => {
   const groups = groupTrainingUnitsByRegion(ALL_HERO_IDS);
@@ -33,4 +34,12 @@ void test('featured training roster lists every approved newcomer once as a solo
   assert.equal(ids.length, 15);
   assert.deepEqual(ids.toSorted(), Object.keys(APPROVED_ROSTER_VARIANTS).toSorted());
   for (const id of ids) assert.deepEqual(soloUnitScenario(id).heroIds, [id]);
+});
+
+void test('training region maps sit once under their first campaign region', () => {
+  const names = ['Village Green', 'King’s Road', 'Mountain Pass', 'Snowfield', 'Throne Hall', 'Nowhere'];
+  const groups = groupMapsByCampaignRegion(names);
+  assert.deepEqual(groups.map(group => group.label), [CAMPAIGN_REGION_NAMES[0], CAMPAIGN_REGION_NAMES[1], CAMPAIGN_REGION_NAMES[8], 'Other maps']);
+  assert.deepEqual(groups.map(group => group.mapIndices.map(index => names[index])),
+    [['Village Green', 'King’s Road'], ['Snowfield', 'Mountain Pass'], ['Throne Hall'], ['Nowhere']]);
 });
