@@ -390,7 +390,7 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
         if (event.key === 'Escape' && !event.defaultPrevented) closeAtlas();
       }}>
         {openAtlas === 'world' ? <WorldAtlas current={index} conquestVersion={run.conquestVersion} showBack={false} onBack={worldBack} onEnterCurrent={openCurrentRegion} onPreviewRegion={openRegionPreview} /> : <>
-          <ConquestMap key={previewRegion ?? 'current'} readOnly previewRegion={previewRegion} previewToolbar={mapToolbar} onPreviewArea={setAreaPreview} runControls={onMainMenu ? { run, onAction, onMainMenu } : undefined} stop={run.stop} region={regionOfRun(run)} route={chosenRegion(run)} worldSeed={run.dailyKey}
+          <ConquestMap key={previewRegion ?? 'current'} readOnly previewRegion={previewRegion} previewToolbar={mapToolbar} onPreviewArea={setAreaPreview} onReturnToCurrentArea={closeAtlas} runControls={onMainMenu ? { run, onAction, onMainMenu } : undefined} stop={run.stop} region={regionOfRun(run)} route={chosenRegion(run)} worldSeed={run.dailyKey}
             options={optionsFor(run,run.stop)} atlasOptions={at => optionsFor(run,at)} onChoose={() => {}} />
         </>}
       </div>}
