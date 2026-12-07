@@ -158,6 +158,14 @@
 @media (max-height: 540px) and (min-aspect-ratio: 4/3) {
   .sin-shop:not([data-readable-stock]) .ring-counter-item > .card-face { zoom:.62; }
 }
+/* TWO-ROW STOCK ON SHORT EMBEDS: Envy and Pride stack ten offers; below ~380px tall the
+   rows shrink so the top row stays under the name plate instead of running into it. */
+@container (height < 380px) {
+  .sin-shop:has(.ring-counter-item:nth-child(6)) .ring-counter-shelf { bottom: .4rem; }
+  .sin-shop:has(.ring-counter-item:nth-child(6)) .ring-counter-stock { row-gap: .2rem; }
+  .sin-shop:has(.ring-counter-item:nth-child(6)):not([data-readable-stock]) .ring-counter-item > .card-face { zoom:.46; }
+  .sin-shop:has(.ring-counter-item:nth-child(6)) .ring-counter-disc { width: min(100%, 2.4rem); }
+}
 .sin-shop[data-merchant='forge'] { --shop-floor:#251b17; --shop-edge:#49342a; --shelf-start:5%; --shelf-end:50%; --shelf-bottom:9%; }
 .sin-shop .metatron-scene-layer {
   --cave-shadow: var(--shop-floor);
