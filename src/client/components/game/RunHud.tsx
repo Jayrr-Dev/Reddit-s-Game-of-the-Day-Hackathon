@@ -10,15 +10,17 @@ import { STOPS_PER_REGION } from '../../../shared/game/rules';
 import { computeScore, runVitals, sinCurioGold, type RunState } from '../../../shared/game/run';
 import { endlessWaveNumber } from '../../../shared/game/endless';
 import { Glyph } from '../ui/Glyph';
+import { AtlasSettings } from './AtlasPlayerControls';
+import type { MapHandoff } from '../../lib/mapExpansion';
 import { GoldAmount } from './GoldAmount';
 import { useCrowdedFlag } from '../../hooks/useCrowdedFlag';
 import portrait from '../../assets/table/portrait.webp';
 import './runHud.css';
 
 /** Shows region, progress through it, HP, deck and score. */
-export const RunHud = ({ run, vitals, onOpenCharacter, onOpenProfile, onReturnFromEndless, onOpenWorldMap, onOpenRegionMap, mapToolsRef, onMainMenu, onMapBack, mapBackLabel = 'Back', location, inert }:  {
+export const RunHud = ({ run, vitals, onOpenCharacter, onOpenProfile, onReturnFromEndless, onOpenWorldMap, onOpenRegionMap, mapToolsRef, onMainMenu, onMapBack, mapBackLabel = 'Back', mapSettings, location, inert }:  {
   run: RunState; vitals?: ReturnType<typeof runVitals>; inert?: boolean; onOpenCharacter: () => void; onOpenProfile?: () => void; onReturnFromEndless?: () => void;
-  onMainMenu?: (() => void) | undefined; onMapBack?: () => void; mapBackLabel?: string; location?: string | undefined;
+  mapSettings?: MapHandoff | undefined; onMainMenu?: (() => void) | undefined; onMapBack?: () => void; mapBackLabel?: string; location?: string | undefined;
   onOpenWorldMap?: () => void; onOpenRegionMap?: () => void; mapToolsRef?: (el: HTMLSpanElement | null) => void;
 }) => {
   const stepInRegion = ((run.stop - 1) % STOPS_PER_REGION) + 1;
@@ -61,10 +63,10 @@ export const RunHud = ({ run, vitals, onOpenCharacter, onOpenProfile, onReturnFr
           </svg>
           {location === 'World map' && <span className="run-hud-region-label" aria-hidden="true">Region</span>}
         </button>}
-        <button type="button" aria-label={'Character sheet, ' + run.deck.length + ' cards'} title="Character sheet" className="run-hud-deck" onClick={onOpenCharacter}>
+        {!mapSettings && <button type="button" aria-label={'Character sheet, ' + run.deck.length + ' cards'} title="Character sheet" className="run-hud-deck" onClick={onOpenCharacter}>
           <Glyph name="cards" className="run-hud-glyph" />
           <span aria-hidden="true">{run.deck.length}</span>
-        </button>
+        </button>}
         {onOpenProfile && <button type="button" className="run-hud-profile" aria-label={`Open profile, level ${run.character.level}`} title={`Profile · Level ${run.character.level}`} onClick={onOpenProfile}>
           <img src={portrait} alt="" />
           <span className="run-hud-level" aria-hidden="true">{run.character.level}</span>
@@ -81,6 +83,7 @@ export const RunHud = ({ run, vitals, onOpenCharacter, onOpenProfile, onReturnFr
           <Glyph name="crown" className="run-hud-metric-glyph" />
           {onReturnFromEndless ? run.stats.wavesCleared : computeScore(run.stats)}<small>{onReturnFromEndless ? 'cleared' : 'pts'}</small>
         </span>
+        {mapSettings && <AtlasSettings className="run-hud-settings" view={mapSettings} />}
       </div>
     </header>
   );
