@@ -7,7 +7,7 @@
 // ===================================================================
 import {
   BATTLE_TRIAL_FIRST_STOP, BATTLE_TRIAL_LANE_PERCENT, BATTLE_TRIAL_NAMES, BATTLE_TRIALS, BATTLE_TRIALS_CONQUEST_VERSION,
-  CHALLENGE_OFFICER_SUPPORT_WEIGHTS, CITY_TRIAL_PERCENT, CITY_TRIALS_CONQUEST_VERSION, FIRST_AREA_TRIALS_CONQUEST_VERSION, FIVE_WAVE_SIEGE_CONQUEST_VERSION, SIEGE_COMMAND_CONQUEST_VERSION, SIEGE_ELITE_WAVE, SIEGE_ENGINE_CONQUEST_VERSION, SIEGE_SECOND_OFFICER_PERCENT, TRIAL_COMMANDER_SUPPORT, type BattleTrial,
+  CHALLENGE_OFFICER_SUPPORT_WEIGHTS, CITY_TRIAL_PERCENT, CITY_TRIALS_CONQUEST_VERSION, FIRST_AREA_TRIALS_CONQUEST_VERSION, SIEGE_COMMAND_CONQUEST_VERSION, SIEGE_ELITE_WAVE, SIEGE_ENGINE_CONQUEST_VERSION, SIEGE_SECOND_OFFICER_PERCENT, TRIAL_COMMANDER_SUPPORT, type BattleTrial,
 } from '../constants/battleTrials.ts';
 import { REGIONAL_LINEUPS, regionalWave, type AreaBattle, type Wave } from './conquestAreas.ts';
 import { CITY_OBSTACLES_CONQUEST_VERSION } from '../constants/cityObstacles.ts';
@@ -122,34 +122,15 @@ function scenarioWave(name: string, region: number, tier: RegionalScenarioTier, 
 }
 
 // --- PLANS ---
-/** Legacy Siege plan, preserved for saved and ranked runs. */
-const LEGACY_SIEGE_PLAN: readonly TrialWavePlan[] = (['skirmish', 'skirmish', 'standard', 'standard', 'standard', 'standard', 'standard', 'elite', 'elite', 'officer-commander'] as const)
+/** Siege: scenarios grow from pairs to four-unit packs; an Elite commands wave 5 and an Officer wave 10. */
+const SIEGE_PLAN: readonly TrialWavePlan[] = (['skirmish', 'skirmish', 'standard', 'standard', 'standard', 'standard', 'standard', 'elite', 'elite', 'officer-commander'] as const)
   .map((plan, index): TrialWavePlan => index === SIEGE_ELITE_WAVE - 1 ? 'elite-commander' : plan);
 /** Wave plans per trial. */
 const TRIAL_PLANS: Readonly<Record<BattleTrial, readonly TrialWavePlan[]>> = {
   challenge: ['leader'],
   gauntlet: ['skirmish', 'skirmish', 'standard', 'standard', 'leader'],
-  siege: LEGACY_SIEGE_PLAN,
+  siege: SIEGE_PLAN,
 };
-
-/** New Sieges still have two command fights, unlike Gauntlets. */
-const FIVE_WAVE_SIEGE_PLAN: readonly TrialWavePlan[] = ['skirmish', 'standard', 'elite-commander', 'elite', 'officer-commander'];
-
-/** Choose the same plan for generation and for map previews without a built battle. */
-const trialPlan = (trial: BattleTrial, version: number): readonly TrialWavePlan[] =>
-  trial === 'siege' && version >= FIVE_WAVE_SIEGE_CONQUEST_VERSION ? FIVE_WAVE_SIEGE_PLAN : TRIAL_PLANS[trial];
-
-/** How many waves the selected trial will actually generate. */
-export const battleTrialWaveCount = (trial: BattleTrial, version: number): number => trialPlan(trial, version).length;
-
-/** Keep Siege preview copy aligned with the chosen attack plan. */
-export function siegePreviewInfo(version: number, waveCount = battleTrialWaveCount('siege', version)): string {
-  const eliteWave = waveCount === FIVE_WAVE_SIEGE_PLAN.length ? FIVE_WAVE_SIEGE_PLAN.indexOf('elite-commander') + 1 : SIEGE_ELITE_WAVE;
-  const finalWave = version >= SIEGE_ENGINE_CONQUEST_VERSION
-    ? 'Defeat the final commanders and their siege engine.'
-    : version >= SIEGE_COMMAND_CONQUEST_VERSION ? 'Defeat the final commanders.' : 'Defeat the final commander.';
-  return 'An Elite leads wave ' + eliteWave + '. ' + finalWave + ' Win the best spoils outside boss fights.';
-}
 
 /** City trials step every scenario wave up one size: pairs become trios, trios four-unit packs. */
 const STRONGER_TIER: Readonly<Record<RegionalScenarioTier, RegionalScenarioTier>> = { skirmish: 'standard', standard: 'elite', elite: 'elite' };
@@ -164,7 +145,7 @@ export function buildTrialBattle(trial: BattleTrial, stop: number, rng: RngState
   const supportWeights = stronger ? STRONGER_CHALLENGE_SUPPORT_WEIGHTS : CHALLENGE_OFFICER_SUPPORT_WEIGHTS;
   const name = BATTLE_TRIAL_NAMES[trial];
   const used = new Set<string>();
-  const waves = trialPlan(trial, version).map((plan, index): Wave => {
+  const waves = TRIAL_PLANS[trial].map((plan, index): Wave => {
     const seed = rng + 15485863 * (index + 1);
     if (plan === 'leader') {
       const rank = leaderRank(region, seed, siegeLeads, approvedRoster);
@@ -238,8 +219,7 @@ export function laneTrialOf(stop: number, version: number, rng: RngState): Battl
 const TRIAL_CLUES: Readonly<Record<BattleTrial, string>> = {
   challenge: 'A captain bars the trail and dares you to pass. One wave: an Officer or Elite, perhaps with a few loyal blades. Win, and better cards and gear are yours.',
   gauntlet: 'Squad after squad holds the road, and a commander waits behind the last. Break all five waves for richer cards and gear.',
-  siege: 'The garrison has dug in for a long fight.',
+  siege: 'The garrison has dug in for a long fight. Ten waves: an Elite leads the fifth, and their commanders hold the tenth together. Outlast them for the finest spoils short of a boss.',
 };
 /** The map detail line for a trial lane. */
-export const battleTrialClue = (trial: BattleTrial, version = 0): string =>
-  trial === 'siege' ? TRIAL_CLUES.siege + ' ' + battleTrialWaveCount(trial, version) + ' waves. ' + siegePreviewInfo(version) : TRIAL_CLUES[trial];
+export const battleTrialClue = (trial: BattleTrial): string => TRIAL_CLUES[trial];

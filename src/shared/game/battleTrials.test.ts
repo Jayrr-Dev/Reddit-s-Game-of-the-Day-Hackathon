@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BATTLE_TRIAL_FIRST_STOP, BATTLE_TRIALS_CONQUEST_VERSION, SIEGE_COMMAND_CONQUEST_VERSION, SIEGE_ELITE_WAVE, SIEGE_ENGINE_CONQUEST_VERSION, CITY_TRIALS_CONQUEST_VERSION, BATTLE_TRIAL_NAMES, FIRST_AREA_TRIALS_CONQUEST_VERSION } from '../constants/battleTrials.ts';
+import { BATTLE_TRIAL_WAVES, BATTLE_TRIAL_FIRST_STOP, BATTLE_TRIALS_CONQUEST_VERSION, SIEGE_COMMAND_CONQUEST_VERSION, SIEGE_ELITE_WAVE, SIEGE_ENGINE_CONQUEST_VERSION, CITY_TRIALS_CONQUEST_VERSION, BATTLE_TRIAL_NAMES, FIRST_AREA_TRIALS_CONQUEST_VERSION } from '../constants/battleTrials.ts';
 import { areaMapNodes } from './areaMap.ts';
-import { battleTrialWaveCount, buildTrialBattle, fightStartLabel, laneTrialOf, siegeEngineOf, siegePreviewInfo, sideFight } from './battleTrials.ts';
-import { RANGER_SINGLE_ACTION_CONQUEST_VERSION } from '../constants/rangerRework.ts';
-import { buildAreaBattles, isConquestVersion, LATEST_CONQUEST_VERSION, EVEN_LANES_CONQUEST_VERSION, RUN_LONG_TOLLS_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION, UNKNOWN_STOPS_CONQUEST_VERSION, type AreaSite } from './conquestAreas.ts';
+import { buildTrialBattle, fightStartLabel, laneTrialOf } from './battleTrials.ts';
+import { LATEST_CONQUEST_VERSION, buildAreaBattles, EVEN_LANES_CONQUEST_VERSION, RUN_LONG_TOLLS_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION, UNKNOWN_STOPS_CONQUEST_VERSION, type AreaSite } from './conquestAreas.ts';
 import { createHeroUnit } from './combat.ts';
 import { itemAtVictory } from './gold.ts';
 import { getHero, type HeroId } from './heroes.ts';
@@ -199,56 +198,12 @@ void test('city trials field bigger packs than outdoor ones', () => {
   assert.ok(size(true) > size(false));
 });
 
-
-// --- FIVE-WAVE SIEGE ---
-void test('new Sieges have five waves, including a middle Elite and the regional engine in the finale', () => {
-  assert.ok(isConquestVersion(LATEST_CONQUEST_VERSION));
-  for (const region of REGIONS) for (const stronger of [false, true]) for (let seed = 0; seed < 10; seed++) {
-    const stop = region * STOPS_PER_REGION + 3;
-    const battle = buildTrialBattle('siege', stop, seed * 6151, LATEST_CONQUEST_VERSION, stronger);
-    assert.equal(battle.waves.length, 5);
-    assert.equal(battleTrialWaveCount('siege', LATEST_CONQUEST_VERSION), battle.waves.length);
-    assert.equal(battle.finish, 'elite');
-    assert.equal(battle.trial, 'siege');
-    assert.equal(getHero(battle.waves[2]!.heroIds[0]!).tier, 'elite');
-    const finale = battle.waves[4]!.heroIds;
-    assert.ok(finale.includes(siegeEngineOf(region, true)));
-    assert.ok(commanders(finale) >= 2);
-    assert.match(siegePreviewInfo(LATEST_CONQUEST_VERSION, battle.waves.length), /wave 3.*siege engine/);
-
-    const older = buildTrialBattle('siege', stop, seed * 6151, RANGER_SINGLE_ACTION_CONQUEST_VERSION, stronger);
-    assert.equal(older.waves.length, 10);
-    assert.equal(battleTrialWaveCount('siege', RANGER_SINGLE_ACTION_CONQUEST_VERSION), older.waves.length);
-    assert.equal(getHero(older.waves[4]!.heroIds[0]!).tier, 'elite');
-    assert.match(siegePreviewInfo(RANGER_SINGLE_ACTION_CONQUEST_VERSION, older.waves.length), /wave 5.*siege engine/);
-
-    const gauntlet = buildTrialBattle('gauntlet', stop, seed * 6151, LATEST_CONQUEST_VERSION, stronger);
-    assert.deepEqual(gauntlet, buildTrialBattle('gauntlet', stop, seed * 6151, RANGER_SINGLE_ACTION_CONQUEST_VERSION, stronger));
-    assert.equal(commanders(gauntlet.waves.at(-1)!.heroIds), 1);
+void test('new Story runs retain ten Siege waves and the Elite leads wave five', () => {
+  assert.equal(BATTLE_TRIAL_WAVES.siege, 10);
+  for (const region of REGIONS) {
+    const battle = buildTrialBattle('siege', region * STOPS_PER_REGION + 3, 42, LATEST_CONQUEST_VERSION, true);
+    assert.equal(battle.waves.length, 10);
+    assert.equal(getHero(battle.waves[4]!.heroIds[0]!).tier, 'elite');
+    assert.ok(commanders(battle.waves[9]!.heroIds) >= 2);
   }
-});
-
-void test('new city entries and side routes use the same five-wave Siege count as their map previews', () => {
-  const version = LATEST_CONQUEST_VERSION;
-  let siegeEntries = 0;
-  let siegeSides = 0;
-  for (let seed = 0; seed < 30; seed++) {
-    const key = 'five-wave-city-' + seed;
-    const battles = buildAreaBattles(CAPITAL, key, 9, 0, version);
-    const nodes = areaMapNodes(CAPITAL, battles, true, { dailyKey: key, stop: 9, version });
-    for (const approach of [0, 1] as const) {
-      const entry = buildAreaBattles(CAPITAL, key, 9, 0, version, approach)[0]!;
-      if (entry.trial !== 'siege') continue;
-      const pin = nodes.find(node => node.approach === approach && node.kind === 'battle');
-      assert.equal(pin?.trial, entry.trial);
-      assert.equal(entry.waves.length, battleTrialWaveCount(entry.trial, version));
-      siegeEntries++;
-    }
-    const side = sideFight(9, version, seed * 6151, () => battles[0]!, true);
-    if (side.trial !== 'siege') continue;
-    assert.equal(side.waves.length, battleTrialWaveCount(side.trial, version));
-    siegeSides++;
-  }
-  assert.ok(siegeEntries > 0);
-  assert.ok(siegeSides > 0);
 });
