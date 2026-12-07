@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BATTLE_TRIAL_FIRST_STOP, BATTLE_TRIALS_CONQUEST_VERSION, SIEGE_COMMAND_CONQUEST_VERSION, SIEGE_ELITE_WAVE, SIEGE_ENGINE_CONQUEST_VERSION, CITY_TRIALS_CONQUEST_VERSION, BATTLE_TRIAL_NAMES, FIRST_AREA_TRIALS_CONQUEST_VERSION } from '../constants/battleTrials.ts';
 import { areaMapNodes } from './areaMap.ts';
-import { buildTrialBattle, laneTrialOf } from './battleTrials.ts';
+import { buildTrialBattle, fightStartLabel, laneTrialOf } from './battleTrials.ts';
 import { buildAreaBattles, EVEN_LANES_CONQUEST_VERSION, RUN_LONG_TOLLS_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION, UNKNOWN_STOPS_CONQUEST_VERSION, type AreaSite } from './conquestAreas.ts';
 import { createHeroUnit } from './combat.ts';
 import { itemAtVictory } from './gold.ts';
@@ -169,10 +169,18 @@ void test('from v96 a city entry route is always a trial, and the map names it',
       assert.ok(entry.trial, key + ' route ' + approach);
       const nodes = areaMapNodes(CAPITAL, buildAreaBattles(CAPITAL, key, 9, 0, CITY_TRIALS_CONQUEST_VERSION), true, { dailyKey: key, stop: 9, version: CITY_TRIALS_CONQUEST_VERSION });
       assert.equal(nodes.find(node => node.approach === approach && node.kind === 'battle')?.label, BATTLE_TRIAL_NAMES[entry.trial]);
+      assert.equal(nodes.find(node => node.approach === approach && node.kind === 'battle')?.trial, entry.trial, 'the entry button reads the same trial');
     }
   }
   const older = buildAreaBattles(CAPITAL, 'city-route-0', 9, 0, SIEGE_ENGINE_CONQUEST_VERSION, 0)[0]!;
   assert.equal(older.trial, undefined, 'v94 runs keep the old entry fight');
+});
+
+void test('a fight start button names its own type', () => {
+  assert.equal(fightStartLabel(undefined), 'Start skirmish');
+  assert.equal(fightStartLabel('challenge'), 'Start challenge');
+  assert.equal(fightStartLabel('gauntlet'), 'Start gauntlet');
+  assert.equal(fightStartLabel('siege'), 'Start siege');
 });
 
 void test('from v96 city fork fights never roll a plain Skirmish', () => {

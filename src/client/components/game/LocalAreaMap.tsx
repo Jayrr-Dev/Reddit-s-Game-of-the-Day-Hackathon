@@ -1,7 +1,7 @@
 import { locationDisplayName } from '../../lib/locationDisplayName';
 import { eventIllustration } from './menu/eventIllustrations';
-import { battleTrialClue } from '../../../shared/game/battleTrials';
-import type { BattleTrial } from '../../../shared/constants/battleTrials';
+import { battleTrialClue, fightStartLabel } from '../../../shared/game/battleTrials';
+import { BATTLE_TRIAL_NAMES, BATTLE_TRIAL_WAVES, type BattleTrial } from '../../../shared/constants/battleTrials';
 import { CAMPAIGN_REGION_NAMES } from '../../../shared/game/regionBalance';
 import { isSharedServiceRoom, REGIONAL_INN_ROOM, REGIONAL_SMITH_ROOM } from '../../../shared/game/mapShops';
 import { createPortal } from 'react-dom';
@@ -398,6 +398,7 @@ export function LocalAreaMap({ site, battles, heading = locationDisplayName(site
     curioArtSetting, branchSeed ? region : undefined);
   const selected = nodes.find(node => node.id === selection);
   const detailNode = nodes.find(node => node.id === details?.id);
+  const detailTrial = detailNode?.skirmish?.trial ?? detailNode?.trial;
   const pendingCurio = clearedBranchRoom !== undefined && !interaction?.visited.includes(clearedBranchRoom);
   const routeVisits = pendingCurio && interaction ? [...interaction.visited, clearedBranchRoom] : interaction?.visited ?? [];
   const clearedGuard = interaction && pendingCurio ? nodes.find(node => node.kind === 'skirmish' &&
@@ -405,14 +406,14 @@ export function LocalAreaMap({ site, battles, heading = locationDisplayName(site
   const currentNode = interaction ? clearedGuard ?? nodes.find(node => currentRoom !== undefined && (node.kind === 'curio' || node.kind === 'building') && node.room === currentRoom && node.battle === interaction.battle)
     ?? encounterNode(nodes, interaction.battle, interaction.approach) : undefined;
   const pinBesideEncounter = Boolean(graph && (currentNode?.kind === 'battle' || currentNode?.kind === 'skirmish'));
-  const waves = selected?.kind === 'battle' ? selected.approach !== undefined ? 1 : battles[selected.battle]?.waves.length : undefined;
+  const waves = selected?.kind === 'battle' ? selected.approach !== undefined ? selected.trial ? BATTLE_TRIAL_WAVES[selected.trial] : 1 : battles[selected.battle]?.waves.length : undefined;
   // The visit button's label (and the door it opens) for the stop in the popover.
-  const visitLabel = detailNode ? classified && visitKind(detailNode,battles) === 'rest' ? (detailNode.room === REGIONAL_INN_ROOM ? 'Enter Inn' : detailNode.id.startsWith('boss-rest-') ? 'Enter ' + BOSS_REST_LABEL : 'Enter Rest Site') : detailNode.room === REGIONAL_SMITH_ROOM ? 'Enter Blacksmith' : detailNode.kind === 'skirmish' ? 'Start ' + detailNode.label.toLowerCase() : detailNode.skirmish ? forwardVillage ? 'Start skirmish' : 'Commit to this route' : detailNode.kind === 'building' ? 'Enter building' : detailNode.label === 'Shop' ? 'Enter Shop' : 'Explore' : 'Explore';
-  const tier = selected?.kind === 'battle' && selected.approach !== undefined ? 'Skirmish' : waves ? (classified ? storyFightTier(waves) : battleTierName(waves)) : undefined;
+  const visitLabel = detailNode ? classified && visitKind(detailNode,battles) === 'rest' ? (detailNode.room === REGIONAL_INN_ROOM ? 'Enter Inn' : detailNode.id.startsWith('boss-rest-') ? 'Enter ' + BOSS_REST_LABEL : 'Enter Rest Site') : detailNode.room === REGIONAL_SMITH_ROOM ? 'Enter Blacksmith' : detailNode.kind === 'skirmish' ? 'Start ' + detailNode.label.toLowerCase() : detailNode.skirmish ? forwardVillage ? fightStartLabel(detailNode.skirmish.trial) : 'Commit to this route' : detailNode.kind === 'building' ? 'Enter building' : detailNode.label === 'Shop' ? 'Enter Shop' : 'Explore' : 'Explore';
+  const tier = selected?.kind === 'battle' && selected.approach !== undefined ? selected.trial ? BATTLE_TRIAL_NAMES[selected.trial] : 'Skirmish' : waves ? (classified ? storyFightTier(waves) : battleTierName(waves)) : undefined;
   const hasForks = nodes.some(node => node.fork !== undefined);
   const canStartRoute = !!onApproach && selected?.kind === 'battle' && selected.approach !== undefined;
   const routePassage: Passage | undefined = onApproach && canStartRoute ? {
-    label: 'Start skirmish', kind: 'enter', onProceed: () => onApproach(selected.approach!),
+    label: fightStartLabel(selected.trial), kind: 'enter', onProceed: () => onApproach(selected.approach!),
   } : undefined;
   const door = passage ?? routePassage;
   const encounter = nodes.find(node => node.kind === 'battle' && node.approach === undefined);
@@ -536,7 +537,7 @@ export function LocalAreaMap({ site, battles, heading = locationDisplayName(site
       return node.kind === 'battle' && approach !== undefined && onApproach
         ? [{ label: 'Begin ' + node.label, onBegin: () => { setArrival(undefined); onApproach(approach); } }] : [];
     }) : [{
-      label: arrival.label === 'Start skirmish' ? 'Start skirmish' : forwardVillage ? 'Begin Gate Watch' : 'Begin encounter',
+      label: arrival.label.startsWith('Start ') ? arrival.label : forwardVillage ? 'Begin Gate Watch' : 'Begin encounter',
       onBegin: () => { setArrival(undefined); arrival.onProceed(); },
     }]}
     onBack={() => setArrival(undefined)} />;
@@ -665,7 +666,7 @@ export function LocalAreaMap({ site, battles, heading = locationDisplayName(site
           : detailNode.label === 'Shop' ? <p>{detailNode.skirmish ? 'Win the skirmish first. ' : ''}You feel the presence of another Sin nearby. You may encounter one here. You wonder why they are roaming the world.</p>
           : isCurioRoute(detailNode) || detailNode.kind === 'skirmish' || detailNode.approach !== undefined
             ? <p>{detailNode.kind === 'skirmish' || detailNode.approach !== undefined
-              ? status(detailNode) === 'Defeated' ? 'All is quiet again.' : detailNode.skirmish?.trial ? battleTrialClue(detailNode.skirmish.trial) : skirmishClue
+              ? status(detailNode) === 'Defeated' ? 'All is quiet again.' : detailTrial ? battleTrialClue(detailTrial) : skirmishClue
               : status(detailNode) === 'Visited' ? 'Nothing stirs here now.' : curioClue}</p>
           : detailNode.kind === 'curio' && detailNode.id !== VAULT_CACHE_ID && !detailNode.destination?.secret
             ? <p>{curioClue}</p>

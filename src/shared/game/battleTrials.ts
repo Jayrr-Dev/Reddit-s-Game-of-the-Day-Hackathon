@@ -199,6 +199,9 @@ export function approachTrialBattle(trial: BattleTrial, dailyKey: string, stop: 
   return { ...buildTrialBattle(trial, stop, rng, version, true), ...layout };
 }
 
+/** The map button that starts a side fight or entry route, named after its own type. */
+export const fightStartLabel = (trial: BattleTrial | undefined): string => 'Start ' + (trial ? BATTLE_TRIAL_NAMES[trial] : 'Skirmish').toLowerCase();
+
 /** The map label of a side fight. */
 export const sideFightLabel = (battle: AreaBattle): string => battle.trial ? BATTLE_TRIAL_NAMES[battle.trial] : 'Skirmish';
 

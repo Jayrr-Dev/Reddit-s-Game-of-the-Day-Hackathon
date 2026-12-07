@@ -1,6 +1,6 @@
 import { areaApproaches, type AreaApproach, type AreaBattle, type AreaSite } from './conquestAreas.ts';
 import type { RoomEvent } from './conquestAreas.ts';
-import { BATTLE_TRIAL_NAMES } from '../constants/battleTrials.ts';
+import { BATTLE_TRIAL_NAMES, type BattleTrial } from '../constants/battleTrials.ts';
 import { approachTrialOf } from './battleTrials.ts';
 import { isStreetCity } from './bossCity.ts';
 import { BOSS_CITY_LANES, BOSS_CITY_ROWS, CITY_STREET_LABELS } from '../constants/bossCity.ts';
@@ -9,7 +9,7 @@ export type AreaTerrain = 'road' | 'village' | 'city' | 'citadel' | 'tunnels' | 
 export type AreaPoint = { x: number; y: number };
 export type AreaMapNode = AreaPoint & {
   id: string; label: string; battle: number; kind: 'battle' | 'curio' | 'building' | 'skirmish'; room?: number; approach?: AreaApproach;
-  fork?: number; destination?: RoomEvent; closed?: boolean; visited?: boolean; skirmish?: AreaBattle;
+  fork?: number; destination?: RoomEvent; closed?: boolean; visited?: boolean; skirmish?: AreaBattle; trial?: BattleTrial;
 };
 
 const BUILDINGS = ['Wayside Inn', 'Blacksmith', 'Village Shrine'] as const;
@@ -60,7 +60,7 @@ export function areaMapNodes(site: AreaSite, battles: readonly AreaBattle[], bra
       const x = approach === 0 ? 27 : 73;
       const trial = trialSeed && approachTrialOf(trialSeed.dailyKey, trialSeed.stop, site.name, approach, trialSeed.version);
       return [
-        { id: 'approach-' + approach, label: trial ? BATTLE_TRIAL_NAMES[trial] : wave.name, kind: 'battle', battle: 0, approach, x, y: 82 },
+        { id: 'approach-' + approach, label: trial ? BATTLE_TRIAL_NAMES[trial] : wave.name, kind: 'battle', battle: 0, approach, ...(trial && { trial }), x, y: 82 },
         { id: 'room-0-' + approach, label: 'Curio ' + (index + 1), kind: 'curio', battle: 0, room: index, approach, x, y: 59 },
       ];
     });
@@ -99,7 +99,7 @@ function streetCityMapNodes(site: AreaSite, battles: readonly AreaBattle[], tria
     const x = BOSS_CITY_LANES.approach[index]!;
     const trial = trialSeed && approachTrialOf(trialSeed.dailyKey, trialSeed.stop, site.name, approach, trialSeed.version);
     return [
-      { id: 'approach-' + approach, label: trial ? BATTLE_TRIAL_NAMES[trial] : wave.name, kind: 'battle', battle: 0, approach, x, y: rows.approach },
+      { id: 'approach-' + approach, label: trial ? BATTLE_TRIAL_NAMES[trial] : wave.name, kind: 'battle', battle: 0, approach, ...(trial && { trial }), x, y: rows.approach },
       { id: 'room-0-' + approach, label: 'Curio ' + (index + 1), kind: 'curio', battle: 0, room: index, approach, x, y: rows.approachCurios },
     ];
   });
