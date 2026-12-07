@@ -655,11 +655,11 @@ export function LocalAreaMap({ site, battles, heading = locationDisplayName(site
           </header>
           {status(detailNode) === 'Other route' ? <p>You entered through the other route. This path is closed for this visit.</p>
           : detailHidden ? <p>{UNKNOWN_STOP_CLUE}</p>
-          : classified && visitKind(detailNode,battles) === 'rest' ? <p>{(detailNode.room === 0 || detailNode.room === REGIONAL_INN_ROOM) ? 'Rest to recover 50% max HP, explore, or open your stash.'
+          : classified && visitKind(detailNode,battles) === 'rest' ? <p>{(detailNode.room === 0 || detailNode.room === REGIONAL_INN_ROOM) ? 'A crackling hearth and no questions asked. Rest to recover 50% max HP, take a quest from the notice board, or open your stash.'
             : detailNode.id.startsWith('boss-rest-') && !bossRestOpensFirst(battles[detailNode.battle]) ? 'Defeat the boss’s escorts to reach this ' + BOSS_REST_LABEL + ', then face the boss.'
             : 'Rest to recover 33% max HP, explore, or open your stash.'}</p>
           : classified && visitKind(detailNode,battles) === 'boss' ? <p>Boss Fight. You will get a {BOSS_REST_LABEL} before you face the boss.</p>
-          : classified && detailNode.kind === 'building' && (detailNode.room === 1 || detailNode.room === REGIONAL_SMITH_ROOM) ? <p>Buy Imbue cards or an {BLACKSMITH_BOX_NAME}.</p>
+          : classified && detailNode.kind === 'building' && (detailNode.room === 1 || detailNode.room === REGIONAL_SMITH_ROOM) ? <p>The forge never cools, and the smith never asks whose blood is on your blade. Buy Imbue cards or an {BLACKSMITH_BOX_NAME}.</p>
           : detailNode.label === 'Shop' ? <p>{detailNode.skirmish ? 'Win the skirmish first. ' : ''}You feel the presence of another Sin nearby. You may encounter one here. You wonder why they are roaming the world.</p>
           : isCurioRoute(detailNode) || detailNode.kind === 'skirmish' || detailNode.approach !== undefined
             ? <p>{detailNode.kind === 'skirmish' || detailNode.approach !== undefined
@@ -673,7 +673,7 @@ export function LocalAreaMap({ site, battles, heading = locationDisplayName(site
               ? 'Recover ' + Math.round(detailNode.destination.heal * 100) + '% max HP.'
               : detailNode.id === VAULT_CACHE_ID ? cacheIsCurio ? curioClue : 'Open this main-path cache after the final fight. It counts toward the Gilded Vault.' : 'Claim a card reward.'}</p>
           </> : <p>{detailNode.kind === 'building'
-            ? forwardVillage ? 'Enter to commit to this route. The other buildings will close.' : 'Follow the village road to the door.'
+            ? forwardVillage ? (detailNode.label === 'Village Shrine' ? 'Candles gutter before an altar where someone scratched out a name. ' : '') + 'Enter to commit to this route. The other buildings will close.' : 'Follow the village road to the door.'
             : status(detailNode) === 'Visited' ? 'You have already explored this spot.' : 'Explore this spot to see what’s there.'}</p>}
           {!interaction && door?.kind === 'enter' && (!village || (detailNode.kind === 'battle' && detailNode.battle === 0)) && <Button variant="menuPrimary" onClick={() => {
             setDetails(undefined);
