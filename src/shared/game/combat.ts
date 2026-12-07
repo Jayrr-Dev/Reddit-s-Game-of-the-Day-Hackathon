@@ -274,6 +274,8 @@ export type CombatSetup = {
   legendaryGiftToll?: LegendaryGiftToll | undefined;
   regionalMoveRegion?: number;
   tunedRegion?: TunedRegion;
+  /** Runs issued before Conquest v144 keep the plain region scale on approved Officers. */
+  legacyOfficerScale?: true;
   mountedTactics?: true;
   campaignRules?: boolean;
   legacyInquisitor?: boolean;
@@ -357,18 +359,20 @@ export const createHeroUnit = (
   legacyInquisitor = false,
   legacyFormation = false,
   legacyUnitStats = false,
-  tunedRegion?: TunedRegion
+  tunedRegion?: TunedRegion,
+  legacyOfficerScale = false
 ): UnplacedHero => {
   // Runs issued before the Gilded Lowlands band change keep the old HP and innate might.
   const { maxHp: baseHp, armor = 0, innateMight = 1, trainingOnly } = { ...getHero(heroId), ...(legacyUnitStats && preBandStatsOf(heroId)) };
   if (trainingOnly) might = 1;
   else if (!alreadyScaled) might *= innateMight;
-  const maxHp = scaleByMight(tunedBaseHp(tunedRegion, heroId, baseHp), might);
+  const maxHp = scaleByMight(tunedBaseHp(tunedRegion, heroId, baseHp, !legacyOfficerScale), might);
   const unit = createCombatant(maxHp, maxHp);
   const statuses = { ...unit.statuses, armor };
   return { ...unit, statuses, uid, heroId, moveIndex: 0, might,
     ...(legacyFormation && { legacyFormation: true as const }),
     ...(tunedRegion !== undefined && { tunedRegion }),
+    ...(legacyOfficerScale && { legacyOfficerScale: true as const }),
     ...(legacyUnitStats && { legacyUnitStats: true as const }),
     ...(heroId === 'inquisitor' && legacyInquisitor && { legacyInquisitor: true as const }) };
 };
@@ -438,7 +442,7 @@ export const startCombat = (setup: CombatSetup): CombatState => {
     player: { ...createCombatant(setup.hp, setup.maxHp), ...(equipmentValue(setup.equipment, 'combatHealingReductionPercent') && { combatHealingScope: true as const }), ...(setup.worldCursePreviousWave?.player.eclipseShellSpent && { eclipseShellSpent: true as const }), ...(setup.worldCursePreviousWave?.player.crucibleMittSpent && { crucibleMittSpent: true as const }), ...((setup.storyCurioRevive || setup.storyCurioGuardReviveSource) && { storyCurioRevive: 'armed' as const }), ...(setup.storyCurioGuardReviveSource && { storyCurioGuardReviveSource: setup.storyCurioGuardReviveSource }), ...(setup.storyCurioScornRanks && { storyCurioScornRanks: setup.storyCurioScornRanks }), ...(setup.storyCurioFight && { storyCurioFight: setup.storyCurioFight }), ...(equipmentUsesCard && { equipmentUsesCard, equipmentUsesCopy }), ...(equipmentBonusUses && { equipmentBonusUses }), ...(stats && { borrowedStats: stats }), ...(rules && { worldCurse: rules }), ...(setup.storyCurioRelics?.length && { storyCurioRelics: setup.storyCurioRelics }), ...(setup.worldCursePreviousWave?.player.unnamedRingSpent && { unnamedRingSpent: true as const }), ...(penumbraSpent && { penumbraSpent: true as const }), ...(setup.worldCursePreviousWave?.player.censerOfPassageSpent && { censerOfPassageSpent: true as const }), ...(setup.worldCursePreviousWave?.player.coalOathSpent && { coalOathSpent: true as const }), ...(setup.worldCursePreviousWave?.player.faultlineCrownSpent && { faultlineCrownSpent: true as const }), ...(setup.worldCursePreviousWave?.player.sunclayGuardSpent && { sunclayGuardSpent: true as const }), ...(previous?.player.worldCurseSavedLife && { worldCurseSavedLife: true as const }), highestEquipmentHpBonus: equipmentValue(setup.equipment, 'maxHp'), ...(setup.legacyCombatSkills && { legacyCombatSkills: true }), ...(setup.legacyArcaneFocus && { legacyArcaneFocus: true }), ...(setup.legacyElementalScaling && { legacyElementalScaling: true }), ...(setup.legacyTraitLayout && { legacyTraitLayout: true }), ...(setup.legacyChargeMomentum && { legacyChargeMomentum: true }), ...(setup.legacyFreeMoves && { legacyFreeMoves: true }), ...(setup.legacyDoubleDamage && { legacyDoubleDamage: true }), ...(setup.legacyUnheldConsumables && { legacyUnheldConsumables: true }), ...(setup.legacyEnergyAccuracy && { legacyEnergyAccuracy: true }), ...(setup.legacyStoryPolish && { legacyStoryPolish: true }), ...(setup.runWideUses && { runWideUses: true }), ...(setup.legacyRangeRules && { legacyRangeRules: true }), ...(setup.legacyBaseDraw && { legacyBaseDraw: true }), ...(setup.legacyRetainNodes && { legacyRetainNodes: true }), ...(setup.legacyEnduranceDraw && { legacyEnduranceDraw: true }), ...(setup.balancedTraitBoard && { balancedTraitBoard: true }), ...(setup.arcaneCharge && { arcaneCharge: true }), ...(setup.edgeArms && { edgeArms: true }), ...(setup.specificArms && { specificArms: true }), ...(setup.legacyPerHitBleed && { legacyPerHitBleed: true }), ...(setup.legacyArmorBreak && { legacyArmorBreak: true }), ...(setup.legacyHalfArmorRecovery && { legacyHalfArmorRecovery: true }), ...(setup.legacyFrostPenalty && { legacyFrostPenalty: true }), ...(setup.legacyWideUnits && { legacyWideUnits: true }), ...(setup.legacyFrostSummons && { legacyFrostSummons: true }), ...(setup.legacyIceSummonScaling && { legacyIceSummonScaling: true }), ...(setup.legacyIceSummonDurability && { legacyIceSummonDurability: true }), equipment: setup.equipment ?? starterEquipment(), ...(setup.traits && { traits: setup.traits }), ...(setup.traitNodes && { traitNodes: setup.traitNodes }), ...(setup.skillPicks && { skillPicks: setup.skillPicks }) },
     heroes: formUp(
       setup.heroIds.map((id, index) =>
-        assignRangedHome({ ...(setup.legacyStagArmorBreak && id === WINTERFALL_BOSS_ID && { legacyStagArmorBreak: true as const }), ...(setup.legacyArmorBreak && { legacyArmorBreak: true as const }), ...(setup.legacyHalfArmorRecovery && { legacyHalfArmorRecovery: true as const }), ...(setup.legacyFrostPenalty && { legacyFrostPenalty: true as const }), ...(setup.legacyWideUnits && { legacyWideUnits: true as const }), ...withRegionObstacleHp(createHeroUnit(id, index + 1, setup.might, false, setup.legacyInquisitor, setup.legacyFormation, setup.legacyUnitStats, setup.tunedRegion), setup.regionalMoveRegion), ...(setup.regionalMoveRegion !== undefined && { regionalMoveRegion: setup.regionalMoveRegion }),
+        assignRangedHome({ ...(setup.legacyStagArmorBreak && id === WINTERFALL_BOSS_ID && { legacyStagArmorBreak: true as const }), ...(setup.legacyArmorBreak && { legacyArmorBreak: true as const }), ...(setup.legacyHalfArmorRecovery && { legacyHalfArmorRecovery: true as const }), ...(setup.legacyFrostPenalty && { legacyFrostPenalty: true as const }), ...(setup.legacyWideUnits && { legacyWideUnits: true as const }), ...withRegionObstacleHp(createHeroUnit(id, index + 1, setup.might, false, setup.legacyInquisitor, setup.legacyFormation, setup.legacyUnitStats, setup.tunedRegion, setup.legacyOfficerScale), setup.regionalMoveRegion), ...(setup.regionalMoveRegion !== undefined && { regionalMoveRegion: setup.regionalMoveRegion }),
           ...(setup.mountedTactics && { mountedTactics: true as const }), ...(setup.boltReloads && { boltReloads: true as const }), ...(setup.siegeCloseKnockback && { siegeCloseKnockback: true as const }), ...(setup.legacySiegePull && { legacySiegePull: true as const }), ...(setup.approvedSignatureCombos && { approvedSignatureCombos: true as const }), ...(setup.rangerRework && id === 'lysa' && { rangerRework: true as const }), ...(setup.paladinKit && id === 'valen' && { paladinKit: true as const }), ...(setup.yulaelBleedKit && id === YULAEL_BOSS_ID && { yulaelBleedKit: true as const }), ...(setup.legacyRangerSwift && id === 'lysa' && { legacyRangerSwift: true as const }), ...(setup.trainingSniper && getHero(id).archetype === 'sniper' && { trainingSniper: true as const }) }, setup.seed)
       ),
       setup.formation,
@@ -4118,7 +4122,7 @@ const reviveFallen = (state: CombatState): CombatState => {
       ...(state.player.legacyArmorBreak && { legacyArmorBreak: true as const }),
     ...(state.player.legacyHalfArmorRecovery && { legacyHalfArmorRecovery: true as const }),
       ...(ghost.legacyWideUnits && { legacyWideUnits: true as const }),
-      ...createHeroUnit(ghost.heroId, nextUid, ghost.might, true, ghost.legacyInquisitor, ghost.legacyFormation, ghost.legacyUnitStats, ghost.tunedRegion),
+      ...createHeroUnit(ghost.heroId, nextUid, ghost.might, true, ghost.legacyInquisitor, ghost.legacyFormation, ghost.legacyUnitStats, ghost.tunedRegion, ghost.legacyOfficerScale),
       row: ghost.row,
       col: ghost.col,
       ...(ghost.regionalMoveRegion !== undefined && { regionalMoveRegion: ghost.regionalMoveRegion }),

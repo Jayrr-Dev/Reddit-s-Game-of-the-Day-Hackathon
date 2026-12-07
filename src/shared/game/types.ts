@@ -896,6 +896,8 @@ export type HeroUnit = Combatant & {
   /** Region rules at spawn; absent in older replays and unthemed fights. */
   regionalMoveRegion?: number;
   tunedRegion?: import('./regionalEncounterBalance.ts').TunedRegion;
+  /** Spawned by a run issued before Conquest v144: approved Officers keep the plain region scale. */
+  legacyOfficerScale?: true;
   mountedTactics?: true;
   /** Rolled once for an eligible Midline unit on entry. */
   rangedHomeRow?: 'back' | 'horizon';

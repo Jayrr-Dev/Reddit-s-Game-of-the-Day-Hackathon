@@ -4,7 +4,7 @@ export const YULAEL_BOSS_ID = 'angelknightYulael';
 export const YULAEL_NAME = 'Angelknight Yulael';
 export const YULAEL_SITE = 'Starvault';
 export const YULAEL_CONQUEST_VERSION = 113;
-export const YULAEL_BLEED_CONQUEST_VERSION = 144;
+export const YULAEL_BLEED_CONQUEST_VERSION = 145;
 
 export const YULAEL_CUT = 'Starsteel Cut';
 export const YULAEL_FORM = 'Starsteel Form';
