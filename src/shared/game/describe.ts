@@ -1301,9 +1301,10 @@ export const GLOSSARY: Readonly<Record<string, GlossaryEntry>> =
   );
 
 /** How each keyword reads on a card. */
-const KEYWORD_LABEL = (keyword: CardKeyword, pierceCount = DEFAULT_PIERCE_COUNT): string =>
+const KEYWORD_LABEL = (keyword: CardKeyword, pierceCount = DEFAULT_PIERCE_COUNT, channelTurns = 1): string =>
   keyword === 'extraHit' ? 'Hit +1'
     : keyword === 'piercing' ? `Piercing ${pierceCount}`
+    : keyword === 'channel' ? `Channel ${channelTurns}`
     : keyword === 'randomAim' ? 'Randomly'
     : keyword === 'allEnemyAim' ? 'All Units'
     : KEYWORD_INFO[keyword].label;
@@ -1349,7 +1350,7 @@ export const describeImbueGift = (
   gift: ImbueGift,
   cardDef: CardDef
 ): string => {
-  if (gift.kind === 'keyword') return KEYWORD_LABEL(gift.keyword, gift.pierceCount);
+  if (gift.kind === 'keyword') return KEYWORD_LABEL(gift.keyword, gift.pierceCount, gift.channelTurns);
   if (gift.kind === 'damageTrade') return `Energy Cost -${gift.costReduction}\nDirect Damage -${100 - gift.damagePercent}%`;
   const gives = describeCardEffect(gift.effect, cardDef);
   if (gift.effect.kind === 'buff' && gift.effect.buff === 'retaliate' && gift.effect.retaliateWith)
@@ -1363,7 +1364,7 @@ export const describeImbueGift = (
  * hand: "Hold", "Poison 3", "Cleanse 1", "+2 dmg".
  */
 export const imbueTag = (gift: ImbueGift): string => {
-  if (gift.kind === 'keyword') return KEYWORD_LABEL(gift.keyword, gift.pierceCount);
+  if (gift.kind === 'keyword') return KEYWORD_LABEL(gift.keyword, gift.pierceCount, gift.channelTurns);
   if (gift.kind === 'damageTrade') return `Energy Cost -${gift.costReduction}`;
   const { effect } = gift;
   switch (effect.kind) {

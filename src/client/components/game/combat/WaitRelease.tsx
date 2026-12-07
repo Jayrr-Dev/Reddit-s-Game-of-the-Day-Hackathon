@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, type CSSProperties, type RefObject } from 'react';
 import type { PendingWaitPlay } from '../../../../shared/game/combat';
 import { channelPercentOf, liveGatheredBurn, sealedTurnsOf, SELF_TARGET_UID } from '../../../../shared/game/combat';
+import { isChannelSpell } from '../../../../shared/game/imbue';
 import { getCard } from '../../../../shared/game/cards';
 import type { CombatState } from '../../../../shared/game/types';
 import { CATACLYSM_CARD } from '../../../lib/meteorShower';
@@ -108,7 +109,7 @@ export const WaitRelease = ({ cast, combat, viewRef, onLaunch }: {
       className="pointer-events-none invisible fixed z-[55]"
       style={{ '--wait-spin-ms': spin + 'ms' } as CSSProperties} inert>
       <CardView cardId={spell.cardId} imbues={spell.imbues} attacker={combat.player} size="fan" hideEnergy />
-      <WaitSeal element={getCard(spell.cardId).element} channel={getCard(spell.cardId).keywords.includes('channel')} spiritBomb={spiritBomb} channelStat={channelStatOf(spell.cardId)} channelBonusPercent={channelPercentOf(spell, releaseTurn)} channelNextDamage={liveGatheredBurn(spell.cardId, cast.before, channelPercentOf(spell, releaseTurn)) ?? channeledAmountOf(spell.cardId, channelPercentOf(spell, spiritBomb ? releaseTurn : spell.resolvesOnTurn))} turns={Math.max(1, spell.resolvesOnTurn - combat.turn)} cost={0} canRelease releasing />
+      <WaitSeal element={getCard(spell.cardId).element} channel={isChannelSpell(spell)} spiritBomb={spiritBomb} channelStat={channelStatOf(spell.cardId)} channelBonusPercent={channelPercentOf(spell, releaseTurn)} channelNextDamage={liveGatheredBurn(spell.cardId, cast.before, channelPercentOf(spell, releaseTurn)) ?? channeledAmountOf(spell.cardId, channelPercentOf(spell, spiritBomb ? releaseTurn : spell.resolvesOnTurn))} turns={Math.max(1, spell.resolvesOnTurn - combat.turn)} cost={0} canRelease releasing />
     </div>
   </>);
 };

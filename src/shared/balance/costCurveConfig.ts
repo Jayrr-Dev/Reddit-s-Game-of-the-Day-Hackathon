@@ -145,6 +145,10 @@ export type CostCurveConfig = {
     playsLeft: number;
     /** Hits per play of a typical imbued card. */
     hitsPerPlay: number;
+    /** Payload of a typical instant Magic spell, the only card a Channel wax fits (3 Energy at 8 points). */
+    channelSpellPoints: number;
+    /** A waxed spell also counts as an active Channel for Dark Surge, Hexagonal Matrix and the like. */
+    activeChannelPoints: number;
   };
   /** Keyword prices (flat points, or a share of the card's damage). */
   keywords: {
@@ -297,7 +301,7 @@ export const COST_CURVE_CONFIG: CostCurveConfig = {
     hitsThisTurn: 2,
     hitsThisAction: 1.5,
   },
-  imbue: { playsLeft: 1.5, hitsPerPlay: 1.5 },
+  imbue: { playsLeft: 1.5, hitsPerPlay: 1.5, channelSpellPoints: 24, activeChannelPoints: 4 },
   keywords: {
     hold: 1.5,
     remove: -0.5,

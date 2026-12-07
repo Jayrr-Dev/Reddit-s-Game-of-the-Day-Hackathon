@@ -105,6 +105,9 @@ const reap = (multiplier: number): CardEffect => ({ kind: 'reap', multiplier });
 /** Imbues another card in hand with a keyword or an effect, for the battle. */
 const imbue = (gift: ImbueGift): CardEffect => ({ kind: 'imbue', gift });
 const giftHold: ImbueGift = { kind: 'keyword', keyword: 'hold' };
+/** Channel N as an imbue: the spell seals for N turns and grows like a printed Channel. */
+const energy1: ImbuableEffect = { kind: 'energy', amount: 1 };
+const giftChannel = (channelTurns: number): ImbueGift => ({ kind: 'keyword', keyword: 'channel', channelTurns });
 const giftOf = (effect: ImbuableEffect): ImbueGift => ({
   kind: 'effect',
   effect,
@@ -445,6 +448,11 @@ export const CARDS = {
   emberRune: card('Ember Rune', 'imbue', 2, 'epic', [
     imbue(giftOf({ kind: 'burn', amount: 3, target: 'one' })),
   ]),
+  // CHANNEL WAX (Sam, 2026-12-07): an instant Magic spell gains Channel N; rarer wax, longer Channel.
+  patientWax: card('Patient Wax', 'imbue', 2, 'rare', [imbue(giftChannel(1))]),
+  gatheringWax: card('Gathering Wax', 'imbue', 3, 'epic', [imbue(giftChannel(2))], { hpCost: 2 }),
+  // The release refunds 1 Energy, so the long seal still feeds the Mage's next turn.
+  eclipseWax: card('Eclipse Wax', 'imbue', 4, 'legendary', [imbue(giftChannel(3)), imbue(giftOf(energy1))]),
   keenEdge: card('Keen Edge', 'imbue', 1, 'common', [
     imbue(giftOf({ kind: 'damage', amount: 2, hits: 1, target: 'one' })),
   ]),

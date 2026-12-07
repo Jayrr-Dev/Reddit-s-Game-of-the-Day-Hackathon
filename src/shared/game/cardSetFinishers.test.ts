@@ -1053,7 +1053,7 @@ void test('Nightshade Dance rolls each of nine strikes independently across all 
 
 void test('Imbue can exceed three Legendaries, each with two or three effects', () => {
   const legends = decksetPoolOf('imbueSet').filter(id => getCard(id).rarity === 'legendary');
-  assert.equal(legends.length, 8);
+  assert.equal(legends.length, 9);
   for (const id of legends) {
     assert.equal(getCard(id).pool, 'neutral');
     const modifiers = getCard(id).effects.reduce((count, effect) => count + (effect.kind !== 'imbue' ? 0 : effect.gift.kind === 'damageTrade' ? 2 : 1), 0);
@@ -1495,4 +1495,22 @@ void test('Reload returns each physical copy only once and each play still pays 
   assert.equal(spent.hand.length, 1);
   assert.deepEqual(spent.discardPile, ['barbedVolley']);
   assert.equal(repeatsRemaining(spent, 'barbedVolley', spent.copies?.hand[0]), 1);
+});
+
+void test('Channel wax imbues give an instant Magic spell Channel 1, 2 or 3 by rarity', () => {
+  const waxes = [['patientWax', 'rare', 1], ['gatheringWax', 'epic', 2], ['eclipseWax', 'legendary', 3]] as const;
+  for (const [wax, rarity, turns] of waxes) {
+    assert.equal(getCard(wax).rarity, rarity);
+    const ready = loadHand([wax, 'chaosBolt']);
+    const waxed = playCard(ready, 0, 0, undefined, 1);
+    assert.equal(waxed.handImbues[0]?.length, getCard(wax).effects.length, wax);
+    const sealed = playCard(waxed, 0, waxed.heroes[0]!.uid);
+    const spell = sealed.pendingWaitPlays?.[0];
+    assert.ok(spell, `${wax} should seal Fire Bolt`);
+    assert.equal(spell.resolvesOnTurn, sealed.turn + turns);
+    assert.equal(channelPercentOf(spell, sealed.turn + turns), Math.round((1.25 ** turns - 1) * 100));
+  }
+  // Melee attacks and spells that already print a Channel keep their own timing.
+  assert.deepEqual(imbueSlotsFor(loadHand(['patientWax', 'strike']), 0), []);
+  assert.deepEqual(imbueSlotsFor(loadHand(['patientWax', 'fallenDown']), 0), []);
 });

@@ -74,6 +74,7 @@ const OWNERS: Readonly<Partial<Record<CardId, FeaturedDecksetId>>> = {
   saintWard: 'healingSet', pilgrimStep: 'healingSet', darkRenewal: 'healingSet',
   deadeye: 'archerSet', steadyAim: 'archerSet', sharpshooter: 'archerSet', eagleEye: 'imbueSet',
   rushPotion: 'movementSet', gravePact: 'healingSet', mendingWax: 'imbueSet',
+  patientWax: 'imbueSet', gatheringWax: 'imbueSet', eclipseWax: 'imbueSet',
 };
 
 /** Resolve cards with clear primary jobs; deliberate cross-theme picks are handled above. */

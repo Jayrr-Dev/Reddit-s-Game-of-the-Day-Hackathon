@@ -460,7 +460,7 @@ export type ImbuableEffect = Exclude<
 >;
 /** What an imbue grants a card: a keyword, an effect, or a paired cost and damage tradeoff. */
 export type ImbueGift =
-  | { kind: 'keyword'; keyword: CardKeyword; pierceCount?: number }
+  | { kind: 'keyword'; keyword: CardKeyword; pierceCount?: number; channelTurns?: number }
   | { kind: 'effect'; effect: ImbuableEffect }
   | { kind: 'damageTrade'; costReduction: number; damagePercent: number };
 /** A gift on one card. It stays with that card for the rest of the battle. */

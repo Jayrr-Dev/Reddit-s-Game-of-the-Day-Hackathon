@@ -185,6 +185,8 @@ import {
   cardImbuesAt,
   removeFromHand,
   stowPlayedImbues,
+  imbuedChannelTurnsOf,
+  isChannelSpell,
 } from './imbue.ts';
 import { hashSeed, nextFloat, nextInt, pickOne, shuffle, type RngState } from './rng.ts';
 import { randomOutcomeCard, randomOutcomes } from './randomEffects.ts';
@@ -3308,6 +3310,13 @@ const pileThePlayed = (
     : { ...spent, discardPile: [...spent.discardPile, cardId] };
 };
 
+/** True when the card in `handIndex` seals on play (printed Wait/Channel or a Channel imbue). */
+export const playWaits = (state: CombatState, handIndex: number): boolean => {
+  const cardId = state.hand[handIndex];
+  return cardId !== undefined && (!!cardForCombat(cardId, state.player.legacyEnergyAccuracy).waitTurns ||
+    imbuedChannelTurnsOf(cardImbuesAt(state, handIndex)) > 0);
+};
+
 /**
  * Plays the card in `handIndex` at the hero with `targetUid` (or, for a
  * Target N card, at each hero in `targetUids` in turn; the same hero
@@ -3326,9 +3335,11 @@ export const playCard = (
   const plan = planPlay(state, handIndex, targetUid, targetUids, imbueIndex);
   if (cardId === undefined || !plan) return state;
   // HERALD OF THE ARCANE / OVERWHELMING POWER (skill tree): Channel spells seal longer and grow faster.
-  const isChannel = getCard(cardId).keywords.includes('channel');
+  // CHANNEL IMBUE: a Channel wax adds its turns to an instant Magic spell.
+  const imbuedChannel = imbuedChannelTurnsOf(cardImbuesAt(state, handIndex));
+  const isChannel = getCard(cardId).keywords.includes('channel') || imbuedChannel > 0;
   const picks = state.player.skillPicks;
-  const wait = (cardForCombat(cardId, state.player.legacyEnergyAccuracy).waitTurns ?? 0) + (isChannel ? heraldChannelTurnsOf(picks) : 0);
+  const wait = (cardForCombat(cardId, state.player.legacyEnergyAccuracy).waitTurns ?? 0) + imbuedChannel + (isChannel ? heraldChannelTurnsOf(picks) : 0);
   const channelGrowth = isChannel ? overwhelmingPowerGrowthOf(picks) : 0;
   const payment = payForCard(state, handIndex, wait === 0);
   const paid = plan.curioMovement ? { ...payment, storyCurioMovementWindow: plan.curioMovement.window } : payment;
@@ -3692,7 +3703,7 @@ export const activeChannelCount = (state: CombatState): number =>
   (state.pendingWaitPlays ?? []).filter(spell => cardHasKeyword(spell.cardId, spell.imbues, 'channel')).length;
 
 export function channelPercentOf(spell: PendingWaitPlay, turn: number): number {
-  if (!getCard(spell.cardId).keywords.includes('channel')) return 0;
+  if (!isChannelSpell(spell)) return 0;
   return channelPercentForTurns(sealedTurnsOf(spell, turn), spell.channelGrowth);
 }
 
@@ -3819,7 +3830,7 @@ export const felledByPlay = (
 ): ReadonlySet<number> => {
   const felled = new Set<number>();
   const cardId = state.hand[handIndex];
-  if (cardId === undefined || cardForCombat(cardId, state.player.legacyEnergyAccuracy).waitTurns || !canPlayCard(state, handIndex)) return felled;
+  if (cardId === undefined || playWaits(state, handIndex) || !canPlayCard(state, handIndex)) return felled;
   const plan = {
     picks,
     imbueAim: imbueAimOf(state, handIndex),
@@ -3931,7 +3942,7 @@ export const playCardSteps = (
   const cardId = state.hand[handIndex];
   const plan = planPlay(state, handIndex, targetUid, targetUids, imbueIndex);
   if (cardId === undefined || !plan) return [];
-  if (cardForCombat(cardId, state.player.legacyEnergyAccuracy).waitTurns) return [playCard(state, handIndex, targetUid, targetUids, imbueIndex)];
+  if (playWaits(state, handIndex)) return [playCard(state, handIndex, targetUid, targetUids, imbueIndex)];
   const { states: beats } = cardBeats(payForCard(state, handIndex), cardId, plan, onKnockbackImpact, onDisplacementStep);
   const final = playCard(state, handIndex, targetUid, targetUids, imbueIndex);
   // playCard() resolves the card again, minting a fresh freeMove for the same Charge.

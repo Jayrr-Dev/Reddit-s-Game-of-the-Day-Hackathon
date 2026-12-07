@@ -478,7 +478,10 @@ const priceImbue = (
     const pierceDepth = gift.keyword === 'piercing'
       ? Math.max(0, (gift.pierceCount ?? DEFAULT_PIERCE_COUNT) - 1) : 0;
     const deeperChain = pierceDepth * config.movement.meleeCardDamage * config.keywords.piercingShare * 0.5;
-    return { label: `imbue ${gift.keyword}`, points: (points + deeperChain) * playsLeft };
+    // CHANNEL IMBUE: the spell grows x1.25 per channeled turn, so price the grown share of a typical hit.
+    const channelGrowth = gift.keyword === 'channel'
+      ? config.imbue.channelSpellPoints * channelPercentForTurns(gift.channelTurns ?? 1) / 100 + config.imbue.activeChannelPoints : 0;
+    return { label: `imbue ${gift.keyword}`, points: (points + deeperChain + channelGrowth) * playsLeft };
   }
   const context: EffectContext = {
     reach: true,

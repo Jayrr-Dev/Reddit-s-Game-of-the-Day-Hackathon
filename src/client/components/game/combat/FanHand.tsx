@@ -20,7 +20,7 @@ import { useDrawOrder } from '../../../hooks/useDrawOrder';
 import { prefersReducedMotion } from '../../../lib/motion';
 import { hasPlacementRoom, minimumPlacementCount, placeEffectOf } from '../../../../shared/game/fieldObjects';
 import { buffLockedByMalaise, canPlayCard, canReleaseWaitPlay, handCardCost, canPlayCardOnSelf, positionForCard, soleTargetFor, waitSkipCost, channelPercentOf, liveCardX } from '../../../../shared/game/combat';
-import { cardImbuesAt } from '../../../../shared/game/imbue';
+import { cardImbuesAt, isChannelSpell } from '../../../../shared/game/imbue';
 import { canMove, movementBlockReason, movementCost, movementUsesRush, offeredMovements, PINNED_REASON } from '../../../../shared/game/movement';
 import { getCard } from '../../../../shared/game/cards';
 import type { CombatState } from '../../../../shared/game/types';
@@ -282,7 +282,7 @@ export const FanHand = memo(function FanHand({
             getLastDraggedBox={getLastDraggedBox} drawDelayMs={null}
             onPress={event => { if (!disabled) handlers.current.onPressCard(slot, event); }}>
             <CardView cardId={spell.cardId} size="fan" imbues={spell.imbues} isDisabled={!canRelease} liveX={liveCardX(spell.cardId, combat)} hideEnergy />
-            <WaitSeal element={getCard(spell.cardId).element} channel={getCard(spell.cardId).keywords.includes('channel')} spiritBomb={spell.cardId === 'spiritBomb'} channelStat={channelStatOf(spell.cardId)} channelBonusPercent={channelPercentOf(spell, combat.turn)} channelDamage={channelSealAmountsOf(spell, combat).now} channelNextDamage={channelSealAmountsOf(spell, combat).next} turns={turns} cost={cost} blockedByPlacement={blockedByPlacement} canRelease={canRelease} interactionDisabled={disabled} bloom
+            <WaitSeal element={getCard(spell.cardId).element} channel={isChannelSpell(spell)} spiritBomb={spell.cardId === 'spiritBomb'} channelStat={channelStatOf(spell.cardId)} channelBonusPercent={channelPercentOf(spell, combat.turn)} channelDamage={channelSealAmountsOf(spell, combat).now} channelNextDamage={channelSealAmountsOf(spell, combat).next} turns={turns} cost={cost} blockedByPlacement={blockedByPlacement} canRelease={canRelease} interactionDisabled={disabled} bloom
               onSkip={() => onSkipWait(spell.id)} />
           </HandSlot>
         );
@@ -294,7 +294,7 @@ export const FanHand = memo(function FanHand({
             isHeld={false} isLifted={false} getLastDraggedBox={getLastDraggedBox} drawDelayMs={null} onPress={() => {}}>
             <div data-lasting-card={spell.cardId} aria-label={getCard(spell.cardId).name + ', ' + turns + ' turns remaining'}>
               <CardView cardId={spell.cardId} size="fan" isDisabled hideEnergy imbues={spell.imbues} />
-              <WaitSeal element={getCard(spell.cardId).element} channel={getCard(spell.cardId).keywords.includes('channel')} turns={turns} cost={0} canRelease bloom lasting lastingGlow={!!lastingGlow} />
+              <WaitSeal element={getCard(spell.cardId).element} channel={isChannelSpell(spell)} turns={turns} cost={0} canRelease bloom lasting lastingGlow={!!lastingGlow} />
             </div>
           </HandSlot>
         );

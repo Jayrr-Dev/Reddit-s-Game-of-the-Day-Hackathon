@@ -229,6 +229,9 @@ export const CARD_RELEASE_ORDER = [
   'spiritBomb',
   'forceReap',
   'cinderDecree', 'corruptedSun',
+  'patientWax',
+  'gatheringWax',
+  'eclipseWax',
 ] as const satisfies readonly CardId[];
 
 // --- RECENT REWORKS ---

@@ -39,8 +39,8 @@ import { isAreaFireSpell, isBarrelFireball } from '../../lib/combatFx';
 import { useEffect, useLayoutEffect, useCallback, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { getCard, type CardId } from '../../../shared/game/cards';
 import { isAloft, rowDepth } from '../../../shared/game/battlefield';
-import { channelPercentOf, liveCardX, sealedTurnsOf, endTurn, handCapacity, forcedMoveResistersOf, pendingPlayerBurnDamage, forecastEnemyDamage, plannedSummonSkills, SELF_TARGET_UID, hasStaggeredSpellHits, skipWait, waitLandingTargets, waitSkipCost, playCard } from '../../../shared/game/combat';
-import { cardHasKeyword, cardImbuesAt, imbueEffectOf } from '../../../shared/game/imbue';
+import { channelPercentOf, liveCardX, sealedTurnsOf, endTurn, handCapacity, forcedMoveResistersOf, pendingPlayerBurnDamage, forecastEnemyDamage, plannedSummonSkills, SELF_TARGET_UID, hasStaggeredSpellHits, skipWait, waitLandingTargets, waitSkipCost, playCard, playWaits } from '../../../shared/game/combat';
+import { cardHasKeyword, cardImbuesAt, imbueEffectOf, isChannelSpell } from '../../../shared/game/imbue';
 import type { PendingWaitPlay } from '../../../shared/game/combat';
 import type { LegendaryTollOf } from '../../../shared/game/hellArtifacts';
 import type { RunAction, RunStats } from '../../../shared/game/run';
@@ -878,11 +878,11 @@ export const CombatView = ({
         burnOnlyFire: card.element === 'fire' && !card.effects.some(effect => effect.kind === 'damage'),
         amplifiesShock: card.effects.some(effect => effect.kind === 'amplify' && effect.status === 'shock'),
         lightPillar: lightPillarModeOf(card),
-        channelHeat: card.keywords.includes('channel')
+        channelHeat: isChannelSpell(waitFlight.spell)
           ? (waitFlight.spell.cardId === 'spiritBomb' ? spiritBombChargeOf(earnedHeat).heat : earnedHeat)
           : undefined,
       });
-      const isSelfChannel = card.keywords.includes('channel') && !card.effects.some(effect => effect.kind === 'damage') && waitFlight.spell.cardId !== CRIMSON_EXPLOSION_CARD;
+      const isSelfChannel = isChannelSpell(waitFlight.spell) && !card.effects.some(effect => effect.kind === 'damage') && waitFlight.spell.cardId !== CRIMSON_EXPLOSION_CARD;
       if (isSelfChannel) setSelfSeal({ id: waitFlight.spell.id + ':' + performance.now(), heat: earnedHeat, ms: waitMotion(waitFlight.spell.cardId).total + SELF_SEAL_LINGER_MS });
     });
     return () => { active = false; };
@@ -900,7 +900,7 @@ export const CombatView = ({
     playSound('mikhaelSealReveal', SEAL_CAST_RATE - level * COUNTDOWN_PITCH_DROP, .5 + level * .08);
     const fireLevel = Math.max(0, ...pending.map(spell => {
       const card = getCard(spell.cardId);
-      return card.element === 'fire' && card.keywords.includes('channel') ? sealedTurnsOf(spell, realCombat.turn) : 0;
+      return card.element === 'fire' && isChannelSpell(spell) ? sealedTurnsOf(spell, realCombat.turn) : 0;
     }));
     if (fireLevel > 0) playFireCue('burnTick', Math.min(.3, .14 + fireLevel * .035));
   }, [realCombat.turn, realCombat.pendingWaitPlays]);
@@ -917,7 +917,7 @@ export const CombatView = ({
     playSound('mikhaelSealReveal', SEAL_CAST_RATE, .62);
     if (newSeals.some(spell => {
       const card = getCard(spell.cardId);
-      return card.element === 'fire' && card.keywords.includes('channel');
+      return card.element === 'fire' && isChannelSpell(spell);
     })) playFireCue('burnTick', .16);
   }, [realCombat.pendingWaitPlays]);
 
@@ -1137,7 +1137,7 @@ export const CombatView = ({
           }
         }
         // A Wait play channels now; do not launch the attack before it resolves.
-        if (card?.waitTurns) {
+        if (playWaits(realCombat, action.handIndex)) {
           impactCard.current = undefined;
           setLastCard(undefined);
           return playCardHits(action);
@@ -1533,7 +1533,7 @@ export const CombatView = ({
             {draggedWait ? <>
               <CardView cardId={draggedWait.cardId} imbues={draggedWait.imbues} size="fan" hideEnergy attacker={combat.player}
                 target={combat.heroes.find(unit => unit.uid === controls.hoverUid)} />
-              <WaitSeal element={getCard(draggedWait.cardId).element} channel={getCard(draggedWait.cardId).keywords.includes('channel')} spiritBomb={draggedWait.cardId === 'spiritBomb'} channelStat={channelStatOf(draggedWait.cardId)} channelBonusPercent={channelPercentOf(draggedWait, combat.turn)} channelNextDamage={channelSealAmountsOf(draggedWait, combat).next} turns={Math.max(1, draggedWait.resolvesOnTurn - combat.turn)}
+              <WaitSeal element={getCard(draggedWait.cardId).element} channel={isChannelSpell(draggedWait)} spiritBomb={draggedWait.cardId === 'spiritBomb'} channelStat={channelStatOf(draggedWait.cardId)} channelBonusPercent={channelPercentOf(draggedWait, combat.turn)} channelNextDamage={channelSealAmountsOf(draggedWait, combat).next} turns={Math.max(1, draggedWait.resolvesOnTurn - combat.turn)}
                 cost={waitSkipCost(combat, draggedWait)} canRelease />
             </> : draggedMove ? <MovementCard move={draggedMove} cost={movementCost(combat, draggedMove)} usesRush={movementUsesRush(combat, draggedMove)} disabled={false} blockReason={null} onPlay={() => {}} /> : undefined}
           </DraggedCard>

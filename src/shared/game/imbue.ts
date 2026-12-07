@@ -157,6 +157,28 @@ export const piercingCountOf = (cardId: CardId, imbues: readonly Imbue[]): numbe
       ? Math.max(count, gift.pierceCount ?? DEFAULT_PIERCE_COUNT) : count, printed);
 };
 
+// --- CHANNEL IMBUE ---
+/** Channel turns an imbue adds to a spell (the Channel wax imbues); 0 when none. */
+export const imbuedChannelTurnsOf = (imbues: readonly Imbue[]): number =>
+  imbues.reduce((turns, { gift }) =>
+    gift.kind === 'keyword' && gift.keyword === 'channel' ? Math.max(turns, gift.channelTurns ?? 1) : turns, 0);
+
+/** True when a sealed spell channels: printed Channel, or a Magic card given Channel by an imbue. */
+export const isChannelSpell = (spell: { cardId: CardId; imbues: readonly Imbue[] }): boolean =>
+  cardHasKeyword(spell.cardId, spell.imbues, 'channel');
+
+/**
+ * A Channel imbue fits an instant Magic spell that does something Channel can grow:
+ * damage, elemental stacks, Guard or healing. Printed Wait/Channel, Lasting, Repeat
+ * and summon cards keep their own timing.
+ */
+const fitsImbuedChannel = (cardId: CardId): boolean => {
+  const card = getCard(cardId);
+  return card.type === 'magic' && !card.waitTurns && !card.lastingTurns && !card.repeatAfterPlay &&
+    !card.effects.some(effect => effect.kind === 'place') &&
+    card.effects.some(effect => ['damage', 'burn', 'frost', 'shock', 'guard', 'heal'].includes(effect.kind));
+};
+
 /** True when a card stays in hand at end of turn (printed or imbued). */
 const holdsCard = (cardId: CardId, imbues: readonly Imbue[]): boolean =>
   cardHasKeyword(cardId, imbues, 'hold');
@@ -258,7 +280,7 @@ const KEYWORD_FITS: Record<CardKeyword, (cardId: CardId) => boolean> = {
   opening: () => true,
   lasting: () => false,
   wait: () => false, // Delays and battle-wide grants are printed only.
-  channel: () => false,
+  channel: fitsImbuedChannel,
   enchant: () => false,
   line: () => false, // Authored row attacks keep their own aiming rules.
   piercing: cardId => !getCard(cardId).keywords.includes('line') && hitsOneHero(cardId),
