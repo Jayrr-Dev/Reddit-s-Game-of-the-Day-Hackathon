@@ -3,7 +3,7 @@ import { REALM_APPLE, type ShopApple } from '../../../../shared/game/items';
 import { type AppleQuestStage, type AppleQuestStatus, type ShopOffer } from '../../../../shared/game/ringShop';
 import shopFrame from '../../../assets/npcs/metatron-shop-cave.webp';
 import { METATRON_ANGEL_LORE } from '../../../content/metatronAngelLore';
-import { APPLE_QUEST_COMPLETE, QUEST_CALLOUT, QUEST_DIALOGUE, REALM_QUEST_COMPLETE } from '../../../content/metatronQuestDialogue';
+import { APPLE_QUEST_COMPLETE, QUEST_ASK, QUEST_DIALOGUE, REALM_QUEST_COMPLETE } from '../../../content/metatronQuestDialogue';
 import { playSound } from '../../../lib/gameAudio';
 import { Button } from '../../ui/Button';
 import { MenuBackButton } from '../../ui/MenuBackButton';
@@ -29,8 +29,8 @@ const GREETINGS = [
   "How's thy sin?",
 ] as const;
 
-const APPLE_QUEST_LINE = QUEST_DIALOGUE.offered[1];
-const REALM_QUEST_LINE = QUEST_DIALOGUE.realm[1];
+const APPLE_QUEST_LINE = QUEST_ASK.offered;
+const REALM_QUEST_LINE = QUEST_ASK.realm;
 const FIRST_QUEST_AFTER = 'The whole reliquary smells of an orchard. I had forgotten what a room could be.';
 const BOTH_QUESTS_AFTER = 'Some days I miss the light. Most days I miss the fruit. Thou hast made one of those days easier.';
 
@@ -176,7 +176,7 @@ export const MetatronShop = ({ onClose }: { onClose: () => void }) => {
   const lastLegendaryLine = useRef<string>(undefined);
   const [greeting] = useState(() => GREETINGS[Math.floor(Math.random() * GREETINGS.length)]);
   const [entryQuest, setEntryQuest] = useState<AppleQuestStatus>();
-  const [questDialogue, setQuestDialogue] = useState<{ stage: AppleQuestStage; beat: 0 | 1 | 2 }>();
+  const [questDialogue, setQuestDialogue] = useState<{ stage: AppleQuestStage; beat: number }>();
   const [line, setLine] = useState<number | null>(null);
   const [reaction, setReaction] = useState<{ serial: number; appleLine?: string; saleLine?: string }>({ serial: 0 });
   const [buying, setBuying] = useState(false);
@@ -246,8 +246,9 @@ export const MetatronShop = ({ onClose }: { onClose: () => void }) => {
   function advanceQuestDialogue() {
     if (!questDialogue) return;
     const { stage, beat } = questDialogue;
-    setQuestDialogue(beat === 2 ? undefined : { stage, beat: beat === 0 ? 1 : 2 });
-    setReaction(previous => ({ serial: previous.serial + 1, ...(beat === 2 && { saleLine: '' }) }));
+    const isLastBeat = beat >= QUEST_DIALOGUE[stage].length - 1;
+    setQuestDialogue(isLastBeat ? undefined : { stage, beat: beat + 1 });
+    setReaction(previous => ({ serial: previous.serial + 1, ...(isLastBeat && { saleLine: '' }) }));
   }
   function thankForQuest(stage: AppleQuestStage) {
     setQuestDialogue(undefined);
@@ -255,7 +256,7 @@ export const MetatronShop = ({ onClose }: { onClose: () => void }) => {
     setShowWait(false);
     setReaction(previous => ({ serial: previous.serial + 1, appleLine: stage === 'realm' ? REALM_QUEST_COMPLETE : APPLE_QUEST_COMPLETE }));
   }
-  const speech = questDialogue ? (questDialogue.beat === 0 ? QUEST_CALLOUT : QUEST_DIALOGUE[questDialogue.stage][questDialogue.beat === 1 ? 0 : 1]) : showWait ? idleLore[idleCount - 1] :
+  const speech = questDialogue ? QUEST_DIALOGUE[questDialogue.stage][questDialogue.beat] : showWait ? idleLore[idleCount - 1] :
     reaction.appleLine ?? reaction.saleLine ?? (line === null ? entryQuest === 'offered' ? APPLE_QUEST_LINE : entryQuest === 'realm' ? REALM_QUEST_LINE : entryQuest === 'first-completed' ? FIRST_QUEST_AFTER : entryQuest === 'completed' ? BOTH_QUESTS_AFTER : greeting : SALE_LINES[line]);
   return (
   <section
@@ -280,7 +281,7 @@ export const MetatronShop = ({ onClose }: { onClose: () => void }) => {
             ))}
           </div>
         </div>
-        {!buying && !!speech && (greetingReady || reaction.serial > 0 || showWait) && <ShopSpeech key={showWait ? 'wait-' + idleCount : reaction.serial + ':' + (entryQuest ?? '')} isReply={reaction.serial > 0 || showWait} text={speech ?? ''} lastVoice={lastVoice} excited={!questDialogue && !showWait && !!reaction.appleLine} onContinue={questDialogue ? advanceQuestDialogue : undefined} actionLabel={questDialogue?.beat === 2 ? 'Confirm' : 'Continue'} />}
+        {!buying && !!speech && (greetingReady || reaction.serial > 0 || showWait) && <ShopSpeech key={showWait ? 'wait-' + idleCount : reaction.serial + ':' + (entryQuest ?? '')} isReply={reaction.serial > 0 || showWait} text={speech ?? ''} lastVoice={lastVoice} excited={!questDialogue && !showWait && !!reaction.appleLine} onContinue={questDialogue ? advanceQuestDialogue : undefined} actionLabel={questDialogue && questDialogue.beat >= QUEST_DIALOGUE[questDialogue.stage].length - 1 ? 'Confirm' : 'Continue'} />}
       </div>
     </div>
 

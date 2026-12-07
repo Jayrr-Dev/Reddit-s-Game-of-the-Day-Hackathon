@@ -7,17 +7,72 @@ import { nextInt } from './rng.ts';
 import { shrineVisit } from './shrineBlessing.ts';
 import type { RunState } from './run.ts';
 
+// ===================================================================
+// QUEST OFFER DIALOGUE
+// Every offer speaks four beats: greeting, introduction, the ask, then
+// why the giver wants it (which also names the reward). The ask must
+// match capacityQuestObjective and the reward must match the item.
+// Wick Underwing: a flirty moth who loves a flame. Destroyed cards "burn".
+// Grint Rivetjaw: a gruff dwarf packmaker who judges you by your haul.
+// Archivist Ione: a hushing archivist who catalogues every foe.
+// ===================================================================
+type QuestBeats = readonly [greeting: string, introduction: string, ask: string, reason: string];
 const QUEST_COPY = {
-  'wayfarer-cache': ["A Place to Rest","A traveler left me once, darling. I kept his chest empty all these years. Show me you know what to let go of, and maybe I'll let you stay a while."],
-  'hollow-lockbox': ["The Empty Compartment","Hear that rattle? Nothing in the compartment, sweetheart. Hasn't been for years. Something in there just can't let go. I know the feeling."],
-  'vault-of-embers': ["The Last Hearth","I know every ember by name. They won't tell me what's under them. Perhaps they'll warm up to you. I certainly have."],
-  'wayfarer-pack': ["A Pilgrim's Load","A pilgrim left his gear here. Said the road had worn it out. The stitching was fine. It was the pilgrim who'd had enough."],
-  'hollow-satchel': ["The Long Road","Every patch on this satchel is a place I've been. Half those places aren't there anymore. Bring me iron that still remembers where it came from."],
-  'endless-knapsack': ["More Than It Holds","This thing lands like it weighs nothing. Saw a devil stuff a crown in it once. The crown never hit bottom."],
-  'pilgrim-sling': ["A Knot for the Road","Tie it tight. The road remembers what falls from it. My portraits have rather the same habit."],
-  'veil-satchel': ["Across the Veil","Keep your shadow on this side of the screen. It reached for something last time and took me all night to get it back."],
-  'hellbound-reliquary': ["What the Fire Leaves","The candles will not burn by that reliquary. I've decided to take the hint. If you hear someone call your name, it isn't me."],
-} as const satisfies Record<CapacityUpgradeId, readonly [string, string]>;
+  'wayfarer-cache': ['A Place to Rest', [
+    "Well, hello, handsome. Don't mind the wings. They flutter when I'm nervous.",
+    "Wick Underwing. I keep the little chests by the hearths, for the things travelers can't carry.",
+    'Destroy 10 cards in a single run. I do love to watch things burn.',
+    'A traveler who knows what to let go knows what to keep. Do it, and my Wayfarer Cache stashes 4 cards for you.',
+  ]],
+  'hollow-lockbox': ['The Empty Compartment', [
+    'You flew back to my light. I knew you would.',
+    "It's Wick, darling. Wick Underwing. Say it slowly next time.",
+    'Destroy 15 cards in one run. Let them burn bright for me.',
+    'Then this Hollow Lockbox is yours. It stashes 8 cards by the fire. Room enough for two.',
+  ]],
+  'vault-of-embers': ['The Last Hearth', [
+    "There you are. I've been circling this lamp all night.",
+    'Your Wick, still burning. Every moth in the Wilds is jealous of me.',
+    'Destroy 20 cards in a single run. Make it a bonfire.',
+    'Warm me up like that, and the Vault of Embers is yours. It keeps 16 cards safe by any hearth.',
+  ]],
+  'wayfarer-pack': ["A Pilgrim's Load", [
+    "Oi! Mind the straps. Every one's riveted by hand.",
+    'Grint Rivetjaw, packmaker of the Escarpment. Forty years and never a torn seam.',
+    'Bring in 5 new pieces of equipment in a single run.',
+    'No sense stitching a big pack for a demon who travels light. Prove you need the room, and my Wayfarer Pack gives you 16 slots.',
+  ]],
+  'hollow-satchel': ['The Long Road', [
+    "Hah! The demon with the bulging pack. Knew you'd be back.",
+    "Grint. Rivetjaw. Same as last time, if your memory's gone soft.",
+    'Find 2 pieces of Epic equipment or better in one run.',
+    'Good iron deserves a good home. Show me you can find it, and my Hollow Satchel gives you 20 slots.',
+  ]],
+  'endless-knapsack': ['More Than It Holds', [
+    "Well, look who's still walking. Back not broken yet?",
+    "Grint Rivetjaw. Last pack I'll ever make, and I've been saving it for you.",
+    'Find 3 Legendary pieces of equipment in a single run. No less.',
+    'Legends need room. Bring them, and the Endless Knapsack is yours. 24 slots, and a crown never hits bottom.',
+  ]],
+  'pilgrim-sling': ['A Knot for the Road', [
+    'Shh! Welcome, welcome. Mind your voice, the portraits are napping.',
+    'Archivist Ione. I keep a portrait of every foe the world has ever drawn.',
+    'Unlock more enemies in the Illusion Room. My shelves are missing faces.',
+    'Every face is a page in my archive. Fill them, and this Pilgrim Sling packs 5 Album cards for your run.',
+  ]],
+  'veil-satchel': ['Across the Veil', [
+    'Ah, my favorite contributor. Quietly now.',
+    'Ione, from the Archive. You have your own page now, did you know?',
+    'My shelves have gaps again. Unlock more enemies in the Illusion Room.',
+    'Fill them, and the Veil Satchel is yours. It carries 6 Album cards across the Veil.',
+  ]],
+  'hellbound-reliquary': ['What the Fire Leaves', [
+    'You came. Good. The portraits keep whispering your name.',
+    "Archivist Ione, still cataloguing. The worst of them I can't place.",
+    'Unlock more enemies in the Illusion Room. The rarest faces are still missing.',
+    'Finish my record, and the Hellbound Reliquary is yours. 7 Album cards, and not even fire will touch them.',
+  ]],
+} as const satisfies Record<CapacityUpgradeId, readonly [string, QuestBeats]>;
 
 export const CAPACITY_QUEST_HOSTS = {
   stash: { name: 'Wick Underwing', region: 'Veiled Wilds', art: 'quest-moth',
@@ -30,7 +85,7 @@ export const CAPACITY_QUEST_HOSTS = {
 const trackOrder = { stash: 0, backpack: 1, carry: 2 } as const;
 export const CAPACITY_QUESTS = CAPACITY_UPGRADES.map(item => ({
   item, requires: (item.tier - 1) * 3 + trackOrder[item.upgrade],
-  title: QUEST_COPY[item.id][0], line: QUEST_COPY[item.id][1], host: CAPACITY_QUEST_HOSTS[item.upgrade],
+  title: QUEST_COPY[item.id][0], lines: QUEST_COPY[item.id][1], host: CAPACITY_QUEST_HOSTS[item.upgrade],
 })).sort((a, b) => a.requires - b.requires);
 
 const CAPACITY_TARGETS = { stash: [10, 15, 20], backpack: [3, 5, 8], carry: [16, 40, 70] } as const;

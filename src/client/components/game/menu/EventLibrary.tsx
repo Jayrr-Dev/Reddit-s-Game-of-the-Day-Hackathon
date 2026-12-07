@@ -294,7 +294,7 @@ function EventPreview({ event, onClose, review }: { event: DevEvent; onClose: ()
       offers={previewStock} {...(dialogue && { greeting: dialogue })}/> : <EncounterScene title={drinkQuest?.title ?? event.title} kicker={drinkQuest?.host.name ?? (event.id === 'village-0' || event.id === 'campfire' ? '' : event.rarity)} plainHeading={event.id === 'campfire'}
       {...(!drinkQuest && (event.id === 'village-0' || event.id === 'campfire') && { choiceLayout: 'stack' as const })}
       centerChoices={wellBenny || event.id === 'frostbound-benny'}
-      art={<EventArt event={event}/>} offerCard={bennyPrize ?? (wellBenny || event.id === 'frostbound-benny' || event.id === 'hollow-watch' ? undefined : event.curio?.room.fixedCard)} description={innRested ? <p>{INN_RESTED_FLAVOR}</p> : drinkQuest ? <EncounterDialogue text={drinkQuest.line}/> : dialogue ? <EncounterDialogue text={dialogue}/> : <p>{drinkFlavor ?? event.description}</p>}
+      art={<EventArt event={event}/>} offerCard={bennyPrize ?? (wellBenny || event.id === 'frostbound-benny' || event.id === 'hollow-watch' ? undefined : event.curio?.room.fixedCard)} description={innRested ? <p>{INN_RESTED_FLAVOR}</p> : drinkQuest ? <EncounterDialogue text={drinkQuest.lines}/> : dialogue ? <EncounterDialogue text={dialogue}/> : <p>{drinkFlavor ?? event.description}</p>}
       narration={!bennyEvent && result && <EventRuleText text={result}/> }>
       {gainPop && <EventGainOverlay key={gainPop.number} kind={gainPop.kind} amount={gainPop.amount}/>}
       {innRested || bennyPrize ? <EncounterChoice label="Leave" detail={bennyPrize ? "Leave the well behind." : "Leave the hearth behind."} onClick={onClose} autoFocus/> : choices.map((choice, index) => <EncounterChoice key={choice.label} label={choice.label}

@@ -25,9 +25,9 @@ void test('meeting the previous Lord of Wrath requires three active curses inclu
   assert.equal(first.objective, 'Obtain two additional Curses after accepting this quest.');
   assert.equal(first.card, 'sinWrathEpic');
   assert.equal(followup.card, 'sinWrathLegendary');
-  assert.ok(makeSecretSite(8, true)?.flavour?.includes(followup.offer));
+  assert.ok(makeSecretSite(8, true)?.flavour?.includes(WRATH_DIALOGUE.challenge));
   assert.ok(secretAftermath(8)?.includes(followup.turnIn));
-  for (const line of [WRATH_DIALOGUE.omen, WRATH_DIALOGUE.offer, WRATH_DIALOGUE.trial, WRATH_DIALOGUE.key])
+  for (const line of [WRATH_DIALOGUE.omen, ...WRATH_DIALOGUE.offer, WRATH_DIALOGUE.trial, WRATH_DIALOGUE.key])
     assert.doesNotMatch(line, /conquest|curses|tantrum|wraith ender|seventh seal/i);
 });
 
@@ -43,9 +43,8 @@ void test('Green of Another Sort requires Hungry Maw, three trashes, and a full 
 });
 
 void test('Gluttony dialogue hints at excess without revealing his unlock rules', () => {
-  for (const { offer, trigger } of SIN_QUEST_DRAFTS.gluttony) {
-    assert.notEqual(offer, trigger);
-    assert.doesNotMatch(offer, /\d|forty|three|inventory|Hungry Maw|Inn or Shop/i);
+  for (const { offer } of SIN_QUEST_DRAFTS.gluttony) {
+    assert.doesNotMatch(offer.join(' '), /\d|forty|three|inventory|Hungry Maw|Inn or Shop/i);
   }
 });
 

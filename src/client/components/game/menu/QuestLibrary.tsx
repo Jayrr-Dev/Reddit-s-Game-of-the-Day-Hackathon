@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { getCard, type CardId } from '../../../../shared/game/cards';
 import { APPLE_QUEST_CHANCE, APPLE_QUEST_COUNT, APPLE_QUEST_SPEND, REALM_APPLE_QUEST_COUNT, REALM_APPLE_QUEST_SPEND } from '../../../../shared/game/ringShop';
-import { APPLE_QUEST_COMPLETE, QUEST_CALLOUT, QUEST_DIALOGUE, REALM_QUEST_COMPLETE } from '../../../content/metatronQuestDialogue';
+import { APPLE_QUEST_COMPLETE, QUEST_DIALOGUE, REALM_QUEST_COMPLETE } from '../../../content/metatronQuestDialogue';
 import { SIN_QUEST_DRAFTS, WRATH_SECRET_KEY } from '../../../../shared/game/sinQuests';
 import { SIN_CURIO_NAMES, SIN_CURIO_SCENES } from '../../../../shared/game/sinCurios';
 import { CardView } from '../CardView';
@@ -13,7 +13,7 @@ const metatronQuests = [
     title: 'Apples for Metatron',
     trigger: `After spending ${APPLE_QUEST_SPEND.toLocaleString('en-CA')} Gold total in Metatron’s shop, each paid purchase has a ${APPLE_QUEST_CHANCE}% chance to trigger the offer.`,
     objective: `Bring Metatron ${APPLE_QUEST_COUNT} Apples.`,
-    offer: [QUEST_CALLOUT, ...QUEST_DIALOGUE.offered],
+    offer: QUEST_DIALOGUE.offered,
     turnIn: APPLE_QUEST_COMPLETE,
     card: 'goldenApple',
   },
@@ -21,7 +21,7 @@ const metatronQuests = [
     title: 'Realm Apples for Metatron',
     trigger: `Complete the first quest and reach ${REALM_APPLE_QUEST_SPEND.toLocaleString('en-CA')} total Gold spent in Metatron’s shop. Each eligible paid purchase has a ${APPLE_QUEST_CHANCE}% chance to trigger the offer.`,
     objective: `Bring Metatron ${REALM_APPLE_QUEST_COUNT} Realm Apples.`,
-    offer: [QUEST_CALLOUT, ...QUEST_DIALOGUE.realm],
+    offer: QUEST_DIALOGUE.realm,
     turnIn: REALM_QUEST_COMPLETE,
     card: 'enchantedGoldenApple',
   },

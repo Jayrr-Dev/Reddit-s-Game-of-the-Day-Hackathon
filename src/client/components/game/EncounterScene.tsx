@@ -1,12 +1,12 @@
 import { GoldAmount } from './GoldAmount';
 import { playQuestAccepted, playSound, type Sound } from '../../lib/gameAudio';
-import { useId, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import type { CardId } from '../../../shared/game/cards';
 import { CardView } from './CardView';
 import { EventRuleText } from './EventRuleText';
 import { EventOptionIcon } from './EventOptionIcon';
 import { SpeechBubble } from '../ui/SpeechBubble';
-import { TypedSpeechText } from '../ui/TypedSpeechText';
+import { TypedSpeechText, typedSpeechDuration } from '../ui/TypedSpeechText';
 import { ProgressiveImg } from '../ui/ProgressiveImage';
 import './encounterScene.css';
 import './encounterCenteredChoices.css';
@@ -43,11 +43,36 @@ export function EncounterScene({ title, kicker = 'Encounter', art, offerCard, re
 export function EncounterImage({ src, alt = '', objectPosition, lighting }: {src:string;alt?:string;objectPosition?:string | undefined;lighting?:'dusk' | undefined}) {
   return <ProgressiveImg src={src} alt={alt} className="encounter-image" style={objectPosition || lighting ? { objectPosition, ...(lighting === 'dusk' && { filter: 'brightness(.66) saturate(.76) hue-rotate(14deg)' }) } : undefined} />;
 }
-/** Use the same typed fade as the game's shop dialogue. */
-export function EncounterDialogue({ text }: { text: string }) {
-  const line = text.replace(/^["“]|["”]$/g, '');
-  return <SpeechBubble className="encounter-dialogue" tail="left">
-    <TypedSpeechText key={line} text={line} />
+// --- DIALOGUE BEATS ---
+/** How long a finished beat stays readable before the next one replaces it. */
+const BEAT_READ_MS = 1800;
+const stripQuotes = (line: string) => line.replace(/^["“]|["”]$/g, '');
+
+/**
+ * One speech bubble that speaks its beats in order (greeting, introduction, ask, reason).
+ * Each beat types out, lingers, then gives way to the next; tapping the bubble skips ahead.
+ * The last beat stays, so the ask is still on screen while the player decides.
+ */
+export function EncounterDialogue({ text }: { text: string | readonly string[] }) {
+  const beats = (typeof text === 'string' ? [text] : text).map(stripQuotes);
+  const script = beats.join('\n');
+  // Index is tied to its script so a new conversation always starts at its first beat.
+  const [spoken, setSpoken] = useState({ script, index: 0 });
+  const index = spoken.script === script ? spoken.index : 0;
+  const line = beats[index] ?? '';
+  const hasMore = index < beats.length - 1;
+  const advance = () => { if (hasMore) setSpoken({ script, index: index + 1 }); };
+
+  useEffect(() => {
+    if (!hasMore) return;
+    const timer = window.setTimeout(() => setSpoken({ script, index: index + 1 }), typedSpeechDuration(line) + BEAT_READ_MS);
+    return () => window.clearTimeout(timer);
+  }, [script, index, line, hasMore]);
+
+  return <SpeechBubble className="encounter-dialogue" tail="left" data-more={hasMore || undefined} onClick={advance}
+    title={hasMore ? 'Tap to continue' : undefined}>
+    <TypedSpeechText key={script + ':' + index} text={line} />
+    {hasMore && <span className="encounter-dialogue-more" aria-hidden="true">▸</span>}
   </SpeechBubble>;
 }
 

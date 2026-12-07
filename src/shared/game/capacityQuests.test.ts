@@ -236,3 +236,17 @@ void test('Conquest v124 runs need half the Destroyed cards; older runs keep the
 void test('Fang First prints its draw bonus before the Momentum condition', () => {
   assert.deepEqual(describeCard('fangFirst').slice(-2), ['Draw 1', 'If Momentum']);
 });
+
+// --- QUEST DIALOGUE MATCHES THE QUEST ---
+void test('every capacity offer greets, introduces the host, asks for the real objective, and names the real reward', () => {
+  const numberIn = (text: string) => text.match(/\d+/)?.[0];
+  for (const quest of CAPACITY_QUESTS) {
+    const [, introduction, ask, reason] = quest.lines;
+    const hostWord = quest.host.name.split(' ').at(-1)!;
+    assert.ok(introduction.includes(hostWord) || introduction.includes(quest.host.name.split(' ')[0]!), quest.item.id + ' introduces ' + quest.host.name);
+    if (quest.item.upgrade === 'carry') assert.match(ask, /Illusion Room/, quest.item.id);
+    else assert.ok(ask.includes(numberIn(capacityQuestObjective(quest.item))!), quest.item.id + ' ask matches its objective');
+    assert.ok(reason.includes(quest.item.name), quest.item.id + ' names its reward');
+    assert.ok(reason.includes(numberIn(quest.item.summary)!), quest.item.id + ' states the reward size');
+  }
+});
