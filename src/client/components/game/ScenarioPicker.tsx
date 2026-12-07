@@ -304,6 +304,32 @@ const ScenarioPreview = ({ scenario, terrain, action }: {
   </span>;
 };
 
+// --- DECKSET SPLASHES ---
+const DECKSET_SPLASH = import.meta.glob<string>('../../assets/decksets/splash/*.webp', {
+  eager: true, query: '?url&no-inline', import: 'default',
+});
+const decksetSplashOf = (id: SandboxDeckId) => DECKSET_SPLASH[
+  `../../assets/decksets/splash/deckset-splash-${id}.webp`
+];
+
+function DecksetSplash({ src }: { src: string }) {
+  const root = useRef<HTMLSpanElement>(null);
+  const [visible, setVisible] = useState(typeof IntersectionObserver === 'undefined');
+  useEffect(() => {
+    if (visible) return;
+    const element = root.current;
+    const entries = element?.closest('.training-entries');
+    // The modal scrolls its body; the regular picker scrolls the grid itself.
+    const panel = entries?.classList.contains('training-deck-dialog-entries') ? entries.parentElement : entries;
+    if (element && panel) return observeTrainingArt(panel, element, () => setVisible(true));
+    const frame = requestAnimationFrame(() => setVisible(true));
+    return () => cancelAnimationFrame(frame);
+  }, [visible]);
+  return <span className="training-art training-deckset-splash" ref={root} aria-hidden="true">
+    {visible && <ProgressiveImg src={src} alt="" decoding="async" fetchPriority="low" />}
+  </span>;
+}
+
 const DeckPreview = ({ cards }: { cards: readonly CardId[] }) => (
   <span className="training-art training-deck-art" aria-hidden="true">
     {cards.map((cardId, index) => {
@@ -605,6 +631,7 @@ const TrainingDeckEntries = ({
         {decks.map(deck => {
           const cards = sandboxDeckCards(deck.id);
           const legendaryTarget = plannedLegendaries(deck.id);
+          const splash = decksetSplashOf(deck.id);
           return <div className="training-custom-tile" key={deck.id}>
             <EntryButton
               entry={{
@@ -612,7 +639,7 @@ const TrainingDeckEntries = ({
                 blurb: cards.length + ' cards, one copy each. ' + deck.blurb,
                 legendaryTarget,
               }}
-              preview={<DeckPreview cards={DECK_EXAMPLES[deck.id] ?? cards.slice(0, 3)} />}
+              preview={splash ? <DecksetSplash src={splash} /> : <DeckPreview cards={DECK_EXAMPLES[deck.id] ?? cards.slice(0, 3)} />}
               details={<>
                 {FEATURES.decksetKeywordBadges && <DecksetKeywordBadges cards={cards} />}
                 {isAdmin && (legendaryTarget !== 0 || deck.id === 'imbueSet') && <DecksetRarityCounts cards={cards} legendaryTarget={legendaryTarget} />}
