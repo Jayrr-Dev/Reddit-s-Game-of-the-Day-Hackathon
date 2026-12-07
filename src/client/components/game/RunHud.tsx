@@ -54,15 +54,16 @@ export const RunHud = ({ run, vitals, onOpenCharacter, onOpenProfile, onReturnFr
           <img src={portrait} alt="" />
           <span className="run-hud-level" aria-hidden="true">{run.character.level}</span>
         </button>}
+        {/* HP SITS BEFORE GOLD (Sam, 2026-12-07) */}
+        <span className="run-hud-stat text-hp" aria-label={'Health: ' + hp + ' of ' + maxHp}>
+          <Glyph name="heart" className="run-hud-metric-glyph" />
+          {hp}/{maxHp}
+        </span>
         {!onReturnFromEndless && <span className="run-hud-stat run-hud-gold" title="Run gold"><GoldAmount amount={sinCurioGold(run)}/></span>}
         {!!run.shrineBlessedFights && <span className="run-hud-stat text-accent" title={'+25% damage for ' + run.shrineBlessedFights + ' more fights'} aria-label={'+25% damage for ' + run.shrineBlessedFights + ' more fights'}>
           <Glyph name="sword" className="run-hud-metric-glyph" />{run.shrineBlessedFights}
         </span>}
         {activeShrineOfferings(run).map(offer => <ShrineOfferingChip key={offer.sourceId} {...offer} />)}
-        <span className="run-hud-stat text-hp" aria-label={'Health: ' + hp + ' of ' + maxHp}>
-          <Glyph name="heart" className="run-hud-metric-glyph" />
-          {hp}/{maxHp}
-        </span>
         <span className="run-hud-stat run-hud-score" aria-label={onReturnFromEndless ? run.stats.wavesCleared + ' waves cleared' : computeScore(run.stats) + ' points'}>
           <Glyph name="crown" className="run-hud-metric-glyph" />
           {onReturnFromEndless ? run.stats.wavesCleared : computeScore(run.stats)}<small>{onReturnFromEndless ? 'cleared' : 'pts'}</small>
