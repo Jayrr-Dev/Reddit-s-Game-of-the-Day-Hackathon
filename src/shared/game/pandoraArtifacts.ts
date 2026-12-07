@@ -44,6 +44,7 @@ export function dailyPandoraArtifact(power: BorrowedPower | undefined): PandoraA
   if (!power || !benefit || benefit.kind === 'curse') return undefined;
   const [name, icon] = benefit.kind === 'stat' ? DAILY_RELICS[benefit.stat]
     : benefit.kind === 'hp' ? benefit.percent ? ['Heartstone', 'heartstone'] as const : ['Bloodseed', 'bloodseed'] as const
+    : benefit.kind === 'randomImbue' ? ['Wild Seal', 'strike-seal'] as const
     : benefit.gift.kind === 'effect' && benefit.gift.effect.kind === 'guard' ? ['Seal of Warding', 'ward-seal'] as const
     : benefit.gift.kind === 'effect' && benefit.gift.effect.kind === 'heal' ? ['Seal of Mending', 'mend-seal'] as const
     : ['Seal of Striking', 'strike-seal'] as const;
