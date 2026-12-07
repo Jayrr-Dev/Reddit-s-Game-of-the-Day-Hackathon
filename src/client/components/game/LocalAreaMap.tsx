@@ -1,7 +1,7 @@
 import { locationDisplayName } from '../../lib/locationDisplayName';
 import { eventIllustration } from './menu/eventIllustrations';
-import { battleTrialWaveCount, fightStartLabel, siegePreviewInfo } from '../../../shared/game/battleTrials';
-import type { BattleTrial } from '../../../shared/constants/battleTrials';
+import { fightStartLabel } from '../../../shared/game/battleTrials';
+import { BATTLE_TRIAL_WAVES, type BattleTrial } from '../../../shared/constants/battleTrials';
 import { CAMPAIGN_REGION_NAMES } from '../../../shared/game/regionBalance';
 import { isSharedServiceRoom, REGIONAL_INN_ROOM, REGIONAL_SMITH_ROOM } from '../../../shared/game/mapShops';
 import { createPortal } from 'react-dom';
@@ -297,8 +297,8 @@ const TRIAL_ART = {
 const TRIAL_PREVIEW = {
   challenge: { difficulty: 'Moderate', info: 'Defeat an Officer or Elite. Win better cards and gear.', flavor: 'A captain bars the trail and dares you to pass.' },
   gauntlet: { difficulty: 'Hard', info: 'Defeat a commander in the final wave. Win better cards and gear.', flavor: 'Squad after squad holds the road.' },
-  siege: { difficulty: 'Very Hard', flavor: 'The garrison has dug in for a long fight.' },
-} satisfies Record<BattleTrial, { difficulty: string; info?: string; flavor: string }>;
+  siege: { difficulty: 'Very Hard', info: 'An Elite leads wave 5. Defeat the commanders and siege engine in the final wave for the best non-boss rewards.', flavor: 'The garrison has dug in for a long fight.' },
+} satisfies Record<BattleTrial, { difficulty: string; info: string; flavor: string }>;
 
 function nodeTrial(node: AreaMapNode, battle: AreaBattle | undefined) {
   return node.skirmish?.trial ?? node.trial ?? (node.kind === 'battle' && node.approach === undefined ? battle?.trial : undefined);
@@ -412,12 +412,10 @@ export function LocalAreaMap({ site, battles, heading = locationDisplayName(site
   const detailTrialPreview = detailTrial && TRIAL_PREVIEW[detailTrial];
   const detailIsFight = detailNode?.kind === 'battle' || detailNode?.kind === 'skirmish';
   const detailIsBoss = detailNode && visitKind(detailNode, battles) === 'boss';
-  const detailRulesVersion = branchSeed?.rulesVersion ?? branchSeed?.version ?? 0;
   const detailTrialBattle = detailNode?.skirmish ?? (detailNode?.approach === undefined ? detailBattle : undefined);
-  const detailWaves = detailTrial ? (detailTrialBattle?.trial === detailTrial ? detailTrialBattle.waves.length : battleTrialWaveCount(detailTrial, detailRulesVersion))
+  const detailWaves = detailTrial ? (detailTrialBattle?.trial === detailTrial ? detailTrialBattle.waves.length : BATTLE_TRIAL_WAVES[detailTrial])
     : detailIsBoss || (detailNode?.kind === 'battle' && detailNode.approach === undefined)
       ? detailBattle?.waves.length ?? 1 : 1;
-  const detailInfo = detailTrial === 'siege' ? siegePreviewInfo(detailRulesVersion, detailWaves) : detailTrialPreview && 'info' in detailTrialPreview ? detailTrialPreview.info : undefined;
   const detailDifficulty = detailIsBoss ? 'Boss' : detailTrialPreview?.difficulty
     ?? (detailWaves > 10 ? 'Very Hard' : detailWaves > 5 ? 'Hard' : 'Standard');
   const pendingCurio = clearedBranchRoom !== undefined && !interaction?.visited.includes(clearedBranchRoom);
@@ -695,7 +693,7 @@ export function LocalAreaMap({ site, battles, heading = locationDisplayName(site
             : <MapStopCopy
               info={<><span className="local-area-fight-waves">{detailPatrol && detailPatrol.format + ' · '}{detailWaves} {detailWaves === 1 ? 'wave' : 'waves'}</span>
                 {detailIsBoss ? <>Rest at a {BOSS_REST_LABEL} before the boss.</>
-                  : detailInfo ?? (village && detailNode.battle > 0 && !interaction
+                  : detailTrialPreview?.info ?? (village && detailNode.battle > 0 && !interaction
                     ? 'Clear Gate Watch to unlock this fight.' : 'Defeat every enemy to clear the encounter.')}</>}
               flavor={detailTrialPreview?.flavor ?? (detailIsBoss ? undefined : skirmishClue)} />
           : classified && detailNode.kind === 'building' && (detailNode.room === 1 || detailNode.room === REGIONAL_SMITH_ROOM) ? <MapStopCopy info="Buy Imbues or pay to reforge a card." flavor="The forge never cools, and the smith never asks whose blood is on your blade." />
