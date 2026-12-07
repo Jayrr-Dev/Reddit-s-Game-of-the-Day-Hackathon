@@ -25,6 +25,35 @@ import './sinShops.css';
 
 type Merchant = Exclude<SinCurioScene, 'wrath'>;
 
+// The line gets a full reading pause after the last letter has appeared.
+const MERCHANT_DIALOGUE_READ_MS = 3200;
+const merchantDialogueHold = (line: string, stepMs?: number) =>
+  Math.max(5000, typedSpeechDuration(line, stepMs) + MERCHANT_DIALOGUE_READ_MS);
+
+function MerchantGreeting({ line, className, tail, stepMs, managedBySmith, smithLeaving }: {
+  line: string; className: string; tail: 'left' | 'right'; stepMs: number | undefined;
+  managedBySmith: boolean; smithLeaving: boolean;
+}) {
+  const [phase, setPhase] = useState<'shown' | 'leaving' | 'hidden'>('shown');
+  useEffect(() => {
+    // The Blacksmith already has a timed entrance, greeting and idle dialogue.
+    if (managedBySmith) return;
+    const hold = merchantDialogueHold(line, stepMs);
+    const fade = window.setTimeout(() => setPhase('leaving'), hold);
+    const retire = window.setTimeout(() => setPhase('hidden'), hold + SPEECH_EXIT_MS);
+    return () => {
+      window.clearTimeout(fade);
+      window.clearTimeout(retire);
+    };
+  }, [line, managedBySmith, stepMs]);
+
+  if (phase === 'hidden') return null;
+  const leaving = smithLeaving || phase === 'leaving';
+  return <SpeechBubble className={className} tail={tail} data-speech-leaving={leaving || undefined} aria-hidden={leaving || undefined}>
+    <TypedSpeechText text={line} stepMs={stepMs}/>
+  </SpeechBubble>;
+}
+
 export function sinMerchant(sin: SinCurioScene | undefined) {
   return sin === 'wrath' ? undefined : sin;
 }
@@ -70,7 +99,7 @@ export function SinShop({ merchant, title, art, offers, gold, smith, smithName, 
       return () => window.clearTimeout(timer);
     }
     if (!greetingLines || (!replayCount && speechBeat + 1 >= greetingLines.length)) return;
-    const timer = window.setTimeout(() => setSpeechBeat(beat => beat + 1), Math.max(8500, spokenLine.length * 42 + 4500));
+    const timer = window.setTimeout(() => setSpeechBeat(beat => beat + 1), merchantDialogueHold(spokenLine, speechStepMs) + SPEECH_EXIT_MS + 400);
     return () => window.clearTimeout(timer);
   }, [greetingLines, replayCount, smith, smithLine, speechBeat, speechStage, speechStepMs, spokenLine]);
 
@@ -140,6 +169,7 @@ export function SinShop({ merchant, title, art, offers, gold, smith, smithName, 
   const stock = offers.flatMap((offer, index) => offer?.kind === 'card' && !isActiveCard(offer.id) ? [] : [{ offer, index }]);
   const shelfExit = Boolean(!preview && onLeave && !smith && !children);
   useSpeechClearOfPlaque(sceneRef, visibleSpeech);
+  const greetingKey = JSON.stringify([merchant, skin, smith, speechBeat, visibleSpeech]);
   const greetingOverStock = !skin && (merchant === 'envy' || merchant === 'sloth') && !smith && !children;
   useEffect(() => {
     if (!inspected) return;
@@ -174,7 +204,9 @@ export function SinShop({ merchant, title, art, offers, gold, smith, smithName, 
       {!runHeader && gold !== undefined && <p className="sin-shop-plaque-gold" aria-live="polite"><GoldAmount amount={gold}/></p>}
     </SinShopPlaque>}
     {skin && !runHeader && gold !== undefined && <ShopBalance gold={gold} />}
-    {visibleSpeech && !greetingOverStock && <SpeechBubble className="sin-shop-greeting" data-speech-leaving={smith && speechStage === 'fade' ? '' : undefined} tail={smith || skin === 'caskwright' ? 'left' : 'right'}><TypedSpeechText key={visibleSpeech} text={visibleSpeech} stepMs={speechStepMs}/></SpeechBubble>}
+    {visibleSpeech && !greetingOverStock && <MerchantGreeting key={greetingKey} className="sin-shop-greeting"
+      tail={smith || skin === 'caskwright' ? 'left' : 'right'} line={visibleSpeech} stepMs={speechStepMs}
+      managedBySmith={Boolean(smith)} smithLeaving={Boolean(smith && speechStage === 'fade')} />}
 
     <div className="ring-counter sin-shop-stock-area" aria-label={title + ' stock'}>
       {children ? <div className="sin-shop-imbue fantasy-float">
@@ -183,7 +215,8 @@ export function SinShop({ merchant, title, art, offers, gold, smith, smithName, 
         {children}
       </div> : <>
         <div className="ring-counter-layer"><div className="ring-counter-frame"><div className="ring-counter-shelf" data-shelf-exit={shelfExit || undefined}>
-          {visibleSpeech && greetingOverStock && <SpeechBubble className="sin-shop-shelf-greeting" tail="right"><TypedSpeechText key={visibleSpeech} text={visibleSpeech} stepMs={speechStepMs}/></SpeechBubble>}
+          {visibleSpeech && greetingOverStock && <MerchantGreeting key={greetingKey} className="sin-shop-shelf-greeting"
+            tail="right" line={visibleSpeech} stepMs={speechStepMs} managedBySmith={false} smithLeaving={false} />}
           <ul ref={stockRef} className="ring-counter-stock" aria-label="Shop stock">
             {stock.map(({ offer, index }) => {
               if (!offer) return <li className="ring-counter-item" key={index}><span className="ring-counter-name">Sold</span></li>;
