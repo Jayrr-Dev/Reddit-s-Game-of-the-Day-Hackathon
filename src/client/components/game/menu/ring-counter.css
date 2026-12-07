@@ -363,3 +363,7 @@ button.shop-reward-sigil { padding: 0; color: inherit; cursor: pointer; }
 .pandora-frame-jewel:last-child { top: auto; bottom: -3px; }
 .shop-mystery:not([data-opening]) .shop-mystery-label { margin-bottom: .35rem; color: #efd5a9; }
 .shop-mystery:not([data-opening]) .shop-mystery-action { margin-top: .4rem; }
+/* ONE NAME ROW: Metatron's items share name / art / price rows through subgrid, so a taller
+   face-up card keeps its name label level with the ring and box labels beside it. */
+.ring-counter .ring-counter-stock { grid-template-rows: auto auto auto; }
+.ring-counter .ring-counter-item { grid-row: span 3; grid-template-rows: subgrid; align-items: end; }

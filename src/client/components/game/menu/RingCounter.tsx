@@ -281,11 +281,12 @@ export function RingCounter({ onSale, onReroll, onBuyingChange, onEntryQuest, on
               const priceLabel = owned ? offer.name + (box ? ' bought' : ' owned') : free ? 'Claim ' + offer.name + ' for free' :
                 'Buy ' + offer.name + ' for ' + offer.price + ' Gold' + (short ? ', not enough Gold' : '');
               return <li key={offer.id} className="ring-counter-item" style={{ '--shop-slot': slot } as CSSProperties} data-rarity={offer.rarity} data-box={box || undefined}>
-                {/* CARD OFFERS: show the real card face, like the Sin shops; the face already carries the name. */}
+                {/* NAME LABEL: every shelf item, cards included, gets its name above it. */}
+                <span className="ring-counter-name" title={offer.name}>{offer.name}</span>
+                {/* CARD OFFERS: show the real card face, like the Sin shops. */}
                 {offer.slot === 'card' ? <div className="ring-counter-card" data-shop-inspect>
                   <CardView cardId={offer.cardId} label={'Inspect ' + offer.name} onClick={toggleInspect} />
                 </div> : <>
-                <span className="ring-counter-name" title={offer.name}>{offer.name}</span>
                 <button type="button" className="ring-counter-disc" aria-expanded={inspecting} aria-controls={inspecting ? detailsId : undefined} data-shop-inspect
                   aria-label={'Inspect ' + offer.name} onClick={toggleInspect}>
                   {free && <span className="pandora-free-ribbon" aria-hidden="true">Free</span>}
