@@ -54,12 +54,32 @@
   grid-template-columns: repeat(4, var(--inv-slot));
 }
 .inv-belt {
+  /* Darker band under the separator so the belt reads as its own area.
+     Side padding plus matching negative margin keeps columns aligned. */
+  position: relative;
   grid-column: 1 / -1;
   grid-template-columns: repeat(4, var(--inv-slot));
-  margin-top: 0.25rem;
-  padding-top: 0.45rem;
+  margin: 0.25rem -0.3rem 0;
+  padding: 0.45rem 0.3rem 0.3rem;
   border-top: 1px solid var(--line);
+  border-radius: 0 0 0.35rem 0.35rem;
+  background: rgb(74 46 20 / 0.17);
 }
+/* The belt's info button sits on the separator line, at the left. */
+.inv-belt > .inv-belt-info {
+  position: absolute;
+  top: 0;
+  left: 0.3rem;
+  translate: 0 -50%;
+  /* Same small badge as the item "i" on each square. */
+  width: 1.05rem;
+  height: 1.05rem;
+  color: #f5dcad;
+  background: #3d2924;
+  border-color: #b28d5b;
+  font-size: .69rem;
+}
+.inv-belt > .inv-belt-info:focus-visible { outline: 2px solid #6a3c11; outline-offset: 2px; }
 .inv-actions {
   grid-column: 1 / -1;
   display: flex;

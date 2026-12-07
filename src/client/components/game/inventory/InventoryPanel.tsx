@@ -12,6 +12,7 @@ import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { PANDORA_BOX_ITEM } from '../../../../shared/game/items';
 import { ItemInfoPopover } from '../../ui/ItemInfoPopover';
 import { SlotShell, TrashSlot } from './BagSlots';
+import { BeltRulesInfo } from './BeltRulesInfo';
 import { slotLook } from './slotLooks';
 import { usePointerDrag } from '../../../hooks/usePointerDrag';
 import { BAG_ZONE_ATTRIBUTE, targetOf, useBagActions, zoneOf, type BagHandlers, type BagTarget } from './useBagActions';
@@ -105,6 +106,7 @@ export const InventoryPanel = ({ owner, onOpenBox, ...handlers }: PanelProps) =>
           <BagGrid area="backpack" actions={actions} dnd={dnd} onInfo={inspect} className="inv-backpack" />
           <BagGrid area="belt" actions={actions} dnd={dnd} onInfo={inspect} className="inv-belt">
             <TrashSlot isOver={dnd.overZone === 'trash'} onTap={dnd.onTap(actions.tapTrash)} />
+            <BeltRulesInfo />
           </BagGrid>
           <div className="inv-actions">
             <button type="button" onClick={actions.sort}>Sort backpack</button>
