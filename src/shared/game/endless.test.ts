@@ -16,7 +16,7 @@ import { endlessDraftMove } from './endlessPayout.ts';
 import { dailyPandoraArtifact, storyPandoraArtifact } from './pandoraArtifacts.ts';
 import { PANDORA_RUN_EFFECTS } from './pandora.ts';
 import { starterNames } from './starters.ts';
-import { GENERALIZED_DECKSET_IDS, decksetOwnerOf } from './decksetCatalog.ts';
+import { CLASS_DECKSETS, GENERALIZED_DECKSET_IDS, decksetOwnerOf } from './decksetCatalog.ts';
 
 /** Class offers only: the general-pool slot is tested on its own. */
 const classOffers = (day: string, draft: EndlessDraft) => endlessDraftOffers(day, draft).filter(offer => !offer.general);
@@ -716,4 +716,27 @@ void test('old Daily drafts keep their revealed Pandora reward and indexed Borro
   assert.equal(dailyPandoraArtifact(newArtifact)?.icon, 'wild-seal');
   assert.notDeepEqual(draftBorrowedOffers(day, fresh, 10)[0], preWildPick);
   assert.equal(createEndless(day, fresh.cards, ENDLESS_BATTLE_VERSION).wildImbues, true);
+});
+
+void test('Daily v32 class drafts offer a card from the class deck pool every round, even after refreshes', () => {
+  const day = '2026-12-07';
+  const fromPool = (name: keyof typeof CLASS_DECKSETS, id: Parameters<typeof decksetOwnerOf>[0]) =>
+    (CLASS_DECKSETS[name] as readonly string[]).includes(decksetOwnerOf(id)!);
+  for (const { name, cards } of endlessDraftOffers(day, { number: 1, cards: [] })) {
+    assert.ok(name);
+    for (let number = 1; number <= 8; number++) {
+      let draft: EndlessDraft = { number, starter: name, cards: [...cards], startersApart: true, classOfferGuarantee: true, classPoolOffers: true,
+        pandora: 'deferred', powerPicks: { 10: 0, 20: 0 } };
+      while (draft.cards.length < endlessDraftSize(draft)) {
+        const offers = endlessDraftOffers(day, draft);
+        // Archer has few draftable pack cards; once every one is drafted there is nothing left to guarantee.
+        const left = ALL_CARD_IDS.some(id => fromPool(name, id) && isCardInPlay(id) && getCard(id).type !== 'imbue' &&
+          !STORY_PREVIEW_DECKSET_CARD_IDS.includes(id) && !draft.cards.includes(id));
+        const refreshed = endlessDraftOffers(day, refreshEndlessDraft(day, draft));
+        if (left) for (const round of [offers, refreshed])
+          assert.ok(round.some(offer => !offer.general && fromPool(name, offer.cards[0]!)), name + ' draft ' + number + ' pick ' + draft.cards.length);
+        draft = { ...draft, cards: [...draft.cards, offers[number % offers.length]!.cards[0]!] };
+      }
+    }
+  }
 });

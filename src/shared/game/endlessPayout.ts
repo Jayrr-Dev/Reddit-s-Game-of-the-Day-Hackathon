@@ -1,6 +1,6 @@
 import { endlessDraftOffers, endlessDraftSize, isDraftSize, pendingDraftPandora, pendingDraftPower, refreshEndlessDraft, rerollDraftPower, type EndlessDraft } from './endlessDraft.ts';
 import { validPowerTargets, powerTargetCount } from './borrowedDeckEdits.ts';
-import { createEndless, draftBorrowedOffers, draftPowerTargets, isEndlessBattleVersion, STARTERS_APART_ENDLESS_VERSION, VITAL_POWERS_ENDLESS_VERSION, WILD_IMBUE_ENDLESS_VERSION, endlessClearedWaves, reduceEndless, withDraftBorrowedPowers, type EndlessProfile } from './endless.ts';
+import { CLASS_POOL_OFFER_ENDLESS_VERSION, createEndless, draftBorrowedOffers, draftPowerTargets, isEndlessBattleVersion, STARTERS_APART_ENDLESS_VERSION, VITAL_POWERS_ENDLESS_VERSION, WILD_IMBUE_ENDLESS_VERSION, endlessClearedWaves, reduceEndless, withDraftBorrowedPowers, type EndlessProfile } from './endless.ts';
 import { LEVEL_CAP, progressionFromWins, xpToNextLevel } from './character.ts';
 import { goldRewardFor } from './gold.ts';
 import { MAX_RUN_ACTIONS, XP_PER_VICTORY } from './rules.ts';
@@ -121,7 +121,8 @@ export function verifiedEndlessWaves(start: EndlessRewardStart, claim: NonNullab
   const version = isEndlessBattleVersion(start.battleVersion) ? start.battleVersion : 6;
   let draft: EndlessDraft = { number: start.number, cards: [], ...(start.cardChoiceBonus && { cardChoiceBonus: start.cardChoiceBonus }),
     ...(version >= WILD_IMBUE_ENDLESS_VERSION && { wildImbues: true }), ...(version >= STARTERS_APART_ENDLESS_VERSION && { startersApart: true }),
-    ...(version >= VITAL_POWERS_ENDLESS_VERSION && { vitalPowers: true }) };
+    ...(version >= VITAL_POWERS_ENDLESS_VERSION && { vitalPowers: true }),
+    ...(version >= CLASS_POOL_OFFER_ENDLESS_VERSION && { classPoolOffers: true }) };
   for (const move of claim.draftMoves) {
     const next = endlessDraftMove(start.day, draft, move);
     if (next === draft) return;

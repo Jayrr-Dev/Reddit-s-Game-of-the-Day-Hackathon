@@ -8,6 +8,7 @@ import { DAILY_REST_SITE_ENDLESS_VERSION } from '../constants/dailyRestSite.ts';
 import { SINGLE_CELL_UNITS_ENDLESS_VERSION } from '../constants/singleCellUnits.ts';
 import { STARTERS_APART_ENDLESS_VERSION } from '../constants/dailyStarterPack.ts';
 import { VITAL_POWERS_ENDLESS_VERSION } from '../constants/vitalBoons.ts';
+import { CLASS_POOL_OFFER_ENDLESS_VERSION } from '../constants/dailyClassPoolOffer.ts';
 import { applyBorrowedPower, claimDailyPandoraPower, beginAreaBattle, createRun, isRunOver, runReducer, type RunAction, type RunState } from './run.ts';
 import type { CardId } from './cards.ts';
 import type { AreaSite } from './conquestAreas.ts';
@@ -31,16 +32,17 @@ export const CURRENT_BOARD_ENDLESS_VERSION = 21;
 /** v26: Wild Imbue joins the seeded reward pool for newly issued Daily Runs. */
 export const WILD_IMBUE_ENDLESS_VERSION = 26;
 export const PRE_WILD_IMBUE_ENDLESS_VERSION = HELD_CONSUMABLES_ENDLESS_VERSION;
-export { STARTERS_APART_ENDLESS_VERSION, VITAL_POWERS_ENDLESS_VERSION };
+export { CLASS_POOL_OFFER_ENDLESS_VERSION, STARTERS_APART_ENDLESS_VERSION, VITAL_POWERS_ENDLESS_VERSION };
 /** v27: Explore at a Respite can find a Story event from any biome. v28: Rest opens the campfire Rest Site. */
 /** v29: every non-boss unit fills a single cell. v30: the class pack sits on top of the 10/20 drafted picks. */
 /** v31: Sanctified Flesh and Dune Bulwark join the Borrowed Power pool (Rare+). */
-export const ENDLESS_BATTLE_VERSION = VITAL_POWERS_ENDLESS_VERSION;
-export type EndlessBattleVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | typeof NO_SIEGE_PULL_ENDLESS_VERSION | typeof CURRENT_BOARD_ENDLESS_VERSION | typeof PAID_MOVES_ENDLESS_VERSION | typeof DOUBLE_DAMAGE_ENDLESS_VERSION | typeof KEEPSAKE_ALL_ENDLESS_VERSION | typeof HELD_CONSUMABLES_ENDLESS_VERSION | typeof WILD_IMBUE_ENDLESS_VERSION | typeof EXPLORE_EVENTS_ENDLESS_VERSION | typeof DAILY_REST_SITE_ENDLESS_VERSION | typeof SINGLE_CELL_UNITS_ENDLESS_VERSION | typeof STARTERS_APART_ENDLESS_VERSION | typeof ENDLESS_BATTLE_VERSION;
+/** v32: every class draft round offers at least one card from the class's deck pool. */
+export const ENDLESS_BATTLE_VERSION = CLASS_POOL_OFFER_ENDLESS_VERSION;
+export type EndlessBattleVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | typeof NO_SIEGE_PULL_ENDLESS_VERSION | typeof CURRENT_BOARD_ENDLESS_VERSION | typeof PAID_MOVES_ENDLESS_VERSION | typeof DOUBLE_DAMAGE_ENDLESS_VERSION | typeof KEEPSAKE_ALL_ENDLESS_VERSION | typeof HELD_CONSUMABLES_ENDLESS_VERSION | typeof WILD_IMBUE_ENDLESS_VERSION | typeof EXPLORE_EVENTS_ENDLESS_VERSION | typeof DAILY_REST_SITE_ENDLESS_VERSION | typeof SINGLE_CELL_UNITS_ENDLESS_VERSION | typeof STARTERS_APART_ENDLESS_VERSION | typeof VITAL_POWERS_ENDLESS_VERSION | typeof ENDLESS_BATTLE_VERSION;
 
 /** Accept every saved Endless version without upgrading an active run. */
 export function isEndlessBattleVersion(value: unknown): value is EndlessBattleVersion {
-  return value === 1 || value === 2 || value === 3 || value === 4 || value === 5 || value === 6 || value === 7 || value === 8 || value === 9 || value === 10 || value === 11 || value === 12 || value === 13 || value === 14 || value === 15 || value === 16 || value === 17 || value === 18 || value === 19 || value === NO_SIEGE_PULL_ENDLESS_VERSION || value === CURRENT_BOARD_ENDLESS_VERSION || value === PAID_MOVES_ENDLESS_VERSION || value === DOUBLE_DAMAGE_ENDLESS_VERSION || value === KEEPSAKE_ALL_ENDLESS_VERSION || value === HELD_CONSUMABLES_ENDLESS_VERSION || value === WILD_IMBUE_ENDLESS_VERSION || value === EXPLORE_EVENTS_ENDLESS_VERSION || value === DAILY_REST_SITE_ENDLESS_VERSION || value === SINGLE_CELL_UNITS_ENDLESS_VERSION || value === STARTERS_APART_ENDLESS_VERSION || value === ENDLESS_BATTLE_VERSION;
+  return value === 1 || value === 2 || value === 3 || value === 4 || value === 5 || value === 6 || value === 7 || value === 8 || value === 9 || value === 10 || value === 11 || value === 12 || value === 13 || value === 14 || value === 15 || value === 16 || value === 17 || value === 18 || value === 19 || value === NO_SIEGE_PULL_ENDLESS_VERSION || value === CURRENT_BOARD_ENDLESS_VERSION || value === PAID_MOVES_ENDLESS_VERSION || value === DOUBLE_DAMAGE_ENDLESS_VERSION || value === KEEPSAKE_ALL_ENDLESS_VERSION || value === HELD_CONSUMABLES_ENDLESS_VERSION || value === WILD_IMBUE_ENDLESS_VERSION || value === EXPLORE_EVENTS_ENDLESS_VERSION || value === DAILY_REST_SITE_ENDLESS_VERSION || value === SINGLE_CELL_UNITS_ENDLESS_VERSION || value === STARTERS_APART_ENDLESS_VERSION || value === VITAL_POWERS_ENDLESS_VERSION || value === ENDLESS_BATTLE_VERSION;
 }
 export type EndlessProfile = { wins: number; xpStartWins?: number | undefined; bonusXp?: number | undefined;
   shopRings: ShopRingId[]; rings: RingProgress; edits: RunAction[] };

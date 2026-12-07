@@ -39,6 +39,8 @@ export type EndlessDraft = { number: number; cards: CardId[]; starter?: StarterN
   /** From Daily v30 the three-card class pack sits on top of the 10/20 drafted picks. */
   startersApart?: true;
   classOfferGuarantee?: true;
+  /** Daily v32+: the class guarantee needs a card from the class's deck pool, not just a focus type. */
+  classPoolOffers?: true;
   pandora?: 'revealing' | 'opened' | 'deferred';
   refreshesUsed?: number; roundRefresh?: number; powerPicks?: Partial<Record<DraftPowerStage, number>>;
   /** Borrowed Power rerolls per stage. Each one spends a token from the same pool as card refreshes. */
@@ -270,6 +272,7 @@ export function isSavedEndlessDraft(value: unknown): value is EndlessDraft {
     (!('wildImbues' in value) || value.wildImbues === true) &&
     (!('vitalPowers' in value) || value.vitalPowers === true) &&
     (!('classOfferGuarantee' in value) || value.classOfferGuarantee === true) &&
+    (!('classPoolOffers' in value) || value.classPoolOffers === true) &&
     (!('powerPicks' in value) || validStageCounters(value.powerPicks, 2)) &&
     (!('powerRerolls' in value) || validStageCounters(value.powerRerolls, FULL_DRAFT_REFRESHES)) &&
     (!('powerTargets' in value) || validPowerTargetLists(value.powerTargets)) &&
@@ -299,17 +302,19 @@ export function endlessDraftOffers(day: string, draft: EndlessDraft): DraftOffer
   });
   const available = rarePick || pool.length >= OFFER_COUNT ? pool : eligible;
   const starter = draft.classOfferGuarantee ? draft.starter : undefined;
+  const isClassCard = classCardTest(starter, draft.classPoolOffers === true);
   // Keep special-round picks but allow one standard
   // rarity class card if none in the defensive or rare pool matches.
-  const classPool = starter ? available.filter(id => ENDLESS_CLASS_TYPES[starter].includes(getCard(id).type)) : [];
-  const classFallback = starter && (rarePick || [7, 13].includes(count)) && classPool.length === 0
-    ? eligible.filter(id => {
-      const card = getCard(id);
-      return ENDLESS_CLASS_TYPES[starter].includes(card.type) &&
-        (card.rarity === 'common' || card.rarity === 'uncommon');
-    })
-    : classPool;
-  let offers = guaranteeClassOffer(seed, weightedDraftCards(seed, available, offerCount, draft.starter), classFallback, starter);
+  const classPool = available.filter(isClassCard);
+  const standardClass = () => eligible.filter(id => {
+    const { rarity } = getCard(id);
+    return isClassCard(id) && (rarity === 'common' || rarity === 'uncommon');
+  });
+  // Deck pool drafts fall back on any round; if no standard card is left, any class pool card will do.
+  const classFallback = classPool.length || !starter ? classPool
+    : draft.classPoolOffers ? (standardClass().length ? standardClass() : eligible.filter(isClassCard))
+    : (rarePick || [7, 13].includes(count)) ? standardClass() : classPool;
+  let offers = guaranteeClassOffer(seed, weightedDraftCards(seed, available, offerCount, draft.starter), classFallback, isClassCard, starter);
   for (let refresh = 1; refresh <= (draft.roundRefresh ?? 0); refresh++) {
     const fresh = available.filter(id => !offers.includes(id));
     const freshClass = classFallback.filter(id => !offers.includes(id));
@@ -318,17 +323,26 @@ export function endlessDraftOffers(day: string, draft: EndlessDraft): DraftOffer
     const changed = weightedDraftCards(refreshSeed, fresh, offerCount, draft.starter);
     const unchanged = weightedDraftCards(hashSeed(seed + ':fill:' + refresh), offers, offerCount, draft.starter);
     offers = guaranteeClassOffer(refreshSeed, [...changed, ...unchanged].slice(0, offerCount),
-      freshClass.length ? freshClass : classFallback, starter);
+      freshClass.length ? freshClass : classFallback, isClassCard, starter);
   }
   // The general slot always comes last, so older saved picks keep their offer indexes.
   const extra = draft.starter ? generalOffer(hashSeed(seed + ':general:' + (draft.roundRefresh ?? 0)), rarePick, [...draft.cards, ...offers]) : undefined;
   return [...offers.map((id): DraftOffer => ({ cards: [id] })), ...(extra ? [{ cards: [extra], general: true as const }] : [])];
 }
 
-/** Patch only when the ordinary mixed roll missed both of the chosen class's focus types. */
-function guaranteeClassOffer(seed: number, offers: CardId[], pool: CardId[], starter?: StarterName): CardId[] {
-  if (!starter || !offers.length || !pool.length ||
-      offers.slice(0, OFFER_COUNT).some(id => ENDLESS_CLASS_TYPES[starter].includes(getCard(id).type))) return offers;
+/**
+ * What counts as a class card for the guarantee: from Daily v32 a card from the class's
+ * deck pool (CLASS_DECKSETS); older drafts keep the focus-type check so their offers replay.
+ */
+function classCardTest(starter: StarterName | undefined, deckPool: boolean): (id: CardId) => boolean {
+  if (!starter) return () => false;
+  const packs: readonly FeaturedDecksetId[] = CLASS_DECKSETS[starter];
+  return deckPool ? id => packs.includes(decksetOwnerOf(id)!) : id => ENDLESS_CLASS_TYPES[starter].includes(getCard(id).type);
+}
+
+/** Patch only when the ordinary mixed roll has no class card in its class slots. */
+function guaranteeClassOffer(seed: number, offers: CardId[], pool: CardId[], isClassCard: (id: CardId) => boolean, starter?: StarterName): CardId[] {
+  if (!starter || !offers.length || !pool.length || offers.slice(0, OFFER_COUNT).some(isClassCard)) return offers;
   const [match] = weightedDraftCards(hashSeed(seed + ':class-guarantee'), pool, 1, starter);
   if (!match) return offers;
   const slot = Math.min(OFFER_COUNT, offers.length) - 1;
