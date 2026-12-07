@@ -249,7 +249,7 @@ void test('when the front row falls, the back row holds until a Charge', () => {
   assert.equal(canMove(charged, 'charge'), false);
 });
 
-void test('Charge is free unless it continues a movement streak; the front line still blocks it', () => {
+void test('Charge costs 1 plus the movement streak; the front line still blocks it', () => {
   const state = fight(['squire', 'priest'], []);
   assert.equal(canMove(state, 'charge'), false);
   assert.equal(move(state, 'charge'), state);
@@ -259,9 +259,11 @@ void test('Charge is free unless it continues a movement streak; the front line 
     unitOf(state, 'squire').uid
   );
   const broke = { ...felled, energy: 0 };
-  assert.equal(canMove(broke, 'charge'), true);
-  assert.equal(move(broke, 'charge').energy, 0);
-  const consecutive = { ...broke, lastMovement: { move: 'backStep' as const, streak: 1, turn: broke.turn } };
+  assert.equal(canMove(broke, 'charge'), false);
+  const one = { ...felled, energy: 1 };
+  assert.equal(canMove(one, 'charge'), true);
+  assert.equal(move(one, 'charge').energy, 0);
+  const consecutive = { ...one, lastMovement: { move: 'backStep' as const, streak: 1, turn: one.turn } };
   assert.equal(canMove(consecutive, 'charge'), false);
   assert.equal(move(consecutive, 'charge'), consecutive);
 });

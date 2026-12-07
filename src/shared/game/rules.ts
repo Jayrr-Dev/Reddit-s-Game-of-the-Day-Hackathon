@@ -54,7 +54,9 @@ export const MAX_IMBUES_PER_CARD = 3;
  * Energy it costs the villain to Charge: when the front row is empty,
  * the field closes in (up to CHARGE_ROWS rows) when the villain charges.
  */
-export const CHARGE_COST = 0;
+export const CHARGE_COST = 1;
+/** Base Charge and Back Step cost in runs issued before PAID_MOVES_CONQUEST_VERSION. */
+export const LEGACY_FREE_MOVE_COST = 0;
 /** Momentum (gained by charging) multiplies the next Melee card's damage. */
 export const MOMENTUM_DAMAGE_FACTOR = 1.5;
 export const CHARGE_MOMENTUM_DAMAGE_FACTOR = 1.75;
@@ -112,7 +114,7 @@ export const BUFF_KEYWORDS: readonly {
  * Energy it costs the villain to Back Step: with everyone in the front
  * row, the field falls back BACK_STEP_ROWS row (out of melee reach).
  */
-export const BACK_STEP_COST = 0;
+export const BACK_STEP_COST = 1;
 /**
  * Range attacks at their proper range (a villain card at a hero past
  * the front row, a hero shooting from past the front row) deal this

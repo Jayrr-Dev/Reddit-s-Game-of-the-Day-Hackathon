@@ -260,3 +260,14 @@
 @container (height < 420px) {
   .sin-shop-plaque-rule, .sin-shop-plaque-motto { display: none; }
 }
+
+/* ROADSIDE SINS: the Sin stands large in the bottom-right corner, behind the offer
+   shelf (the scene layer sits under the stock), so the wares read first. The extra
+   attribute selectors outrank the per-Sin regional placements above. */
+.sin-shop[data-roaming][data-merchant] .sin-room-art[data-sin-region][data-sin-room] {
+  --sin-layout-x: 80cqw;
+  --sin-floor: 2cqh;
+  --sin-foot: 2cqh;
+  --sin-host-width: 64cqw;
+  --sin-host-height: min(76cqh, 54cqw);
+}
