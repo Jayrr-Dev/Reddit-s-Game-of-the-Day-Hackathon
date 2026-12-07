@@ -1681,9 +1681,16 @@ const MAX_CARD_TEXT_CHARS = 48;
 
 // Wardbreaker's Sam-approved Back Step (2026-12-07) prints a 4th rule in the dense card layout.
 const SHARP_BACK_STEP_DENSE = new Set<CardId>(['wardbreaker']);
+const COMPACT_STORY_SUMMONS = new Set<CardId>([
+  'brambleFamiliar', 'chapelSentinel', 'cinderHound', 'kilnWitness', 'lanternWhelp', 'colossus', 'sedgeSaint',
+]);
 void test('every card text fits on the card face', () => {
   for (const cardId of ALL_CARD_IDS) {
     const lines = describeCard(cardId);
+    if (COMPACT_STORY_SUMMONS.has(cardId)) {
+      assert.ok(lines.length <= 5 && lines.every(line => !line.includes('\n') && line.length <= 21), cardId + ': ' + lines.join(' / '));
+      continue;
+    }
     // Summons print the unit's own stat block (name, Trigger, attacks) and fit it as one unit. HP is hidden on cards (Sam, 2026-12-07).
     const isSummonCard = lines[0]?.startsWith('Summon ') || getCard(cardId).effects.some(effect => effect.kind === 'place' && frostSummonMaxHp(effect.object) !== undefined);
     if (isSummonCard) continue;
