@@ -103,7 +103,7 @@ export const yulaelMovesFor = (unit: Pick<HeroUnit, 'heroId' | 'yulaelBleedKit' 
   if (unit.heroId !== YULAEL_BOSS_ID || (!unit.yulaelBleedKit && !unit.yulaelConcentrateKit)) return moves;
   return moves.map(move => {
     if (unit.yulaelConcentrateKit && move.name === YULAEL_PARRY) return {
-      ...move, name: YULAEL_CONCENTRATE, effects: [{ kind: 'retreatSelf', lines: 2, fullDistance: true }, { kind: 'concentratePower' }],
+      ...move, name: YULAEL_CONCENTRATE, effects: [{ kind: 'retreatSelf', lines: 2, fullDistance: true }, { kind: 'cleanse', who: 'self', amount: 3 }, { kind: 'concentratePower' }],
     };
     const strike = unit.yulaelBleedKit ? LIGHT_STRIKES.get(move.name) : undefined;
     if (!strike) return move;
