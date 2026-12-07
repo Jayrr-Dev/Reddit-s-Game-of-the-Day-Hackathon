@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { nameTraitNodes } from '../../content/traitNodeNames';
 import { createPortal } from 'react-dom';
 import { placeFloating } from '../../lib/floatingPlacement';
@@ -17,8 +17,6 @@ type Props = {
   onSetNode: (node: number, owned: boolean) => void;
   /** Locks spent nodes in; hidden when not given (e.g. the first-fight tutorial). */
   onSaveTraits?: (() => void) | undefined;
-  /** Control shown right of the points line, e.g. the Respec button. */
-  titleAction?: ReactNode;
 };
 const INKS: Record<Stat['key'], string> = {
   healingPercent: 'heal', cardsPerTurn: 'draw', handSize: 'draw', maxHp: 'hp', shieldPercent: 'guard', shieldFlat: 'guard', meleePercent: 'melee', meleeFlat: 'melee', bluntPercent: 'melee', bluntFlat: 'melee', sharpPercent: 'melee', sharpFlat: 'melee',
@@ -156,7 +154,7 @@ const SaveTraitsButton = ({ unsaved, onSave }: { unsaved: number; onSave: () => 
 const CIRCLE_DIAMETER: Record<number, number> = { 1: 15, 5: 26, 10: 36 };
 const JUNCTION_DIAMETER = 28;
 
-export const TraitSpiral = ({ trait, character, stats, onSetNode, onSaveTraits, titleAction }: Props) => {
+export const TraitSpiral = ({ trait, character, stats, onSetNode, onSaveTraits }: Props) => {
   const owned = new Set(traitNodeIds(character.traits, character.traitNodes, trait));
   const legacy = character.legacyTraitLayout;
   const twoPaths = isTwoPathTrait(trait) && !legacy;
@@ -266,13 +264,10 @@ export const TraitSpiral = ({ trait, character, stats, onSetNode, onSaveTraits, 
   }
   return (
     <section ref={spiral} className="trait-spiral" aria-label={TRAIT_LABELS[trait] + ' rewards'}>
-      {/* POINTS LEFT: the canvas title, like the skill tree's points line, with Respec beside it. */}
-      <div className="trait-spiral-head">
-        <strong className="trait-spiral-title" role="status">
-          {traitPointsAvailable(character)} {traitPointsAvailable(character) === 1 ? 'point' : 'points'} available
-        </strong>
-        {titleAction}
-      </div>
+      {/* POINTS LEFT: the canvas title, like the skill tree's points line. */}
+      <strong className="trait-spiral-title" role="status">
+        {traitPointsAvailable(character)} {traitPointsAvailable(character) === 1 ? 'point' : 'points'} available
+      </strong>
       <div className="trait-compact">
         {(['left', 'right', 'mixed'] as const).map((arm, i) => {
           const path = arms[arm];

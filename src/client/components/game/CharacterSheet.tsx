@@ -112,25 +112,11 @@ const STATS: ReadonlyArray<{ key: Stat; label: string; percent?: boolean }> = [
   { key: 'maxEnergy', label: 'Max energy' },
 ];
 
-/** RESPEC: refunds every trait point, asking first when it spends a Tome. */
-function TraitRespec({ character, onRespec, respecItem }: Pick<SheetProps, 'character' | 'onRespec' | 'respecItem'>) {
+function PlayerStats({ character, vitals, onRespec, respecItem }: Pick<SheetProps, 'character' | 'vitals' | 'onRespec' | 'respecItem'>) {
+  const stats = buildStats(character);
   const [isAskingRespec, setIsAskingRespec] = useState(false);
   /** Refunds every trait point with the paper sound. */
   const respec = () => { playSound('respec', 1, .72); onRespec?.(); };
-  if (!onRespec) return null;
-  return (
-    <>
-      <RespecButton item={respecItem} onClick={() => respecItem ? setIsAskingRespec(true) : respec()}
-        isDisabled={!TRAITS.some(id => character.traits[id] > 0)} />
-      {isAskingRespec && respecItem && <RespecDialog item={respecItem}
-        onCancel={() => setIsAskingRespec(false)}
-        onConfirm={() => { setIsAskingRespec(false); respec(); }} />}
-    </>
-  );
-}
-
-function PlayerStats({ character, vitals }: Pick<SheetProps, 'character' | 'vitals'>) {
-  const stats = buildStats(character);
   const flatAndPercent = (flat: number, percent: number) => '+' + flat + ' / +' + percent + '%';
   const groups = ['Melee', 'Magic', 'Range', 'Curses', 'Status Effects', 'Defense', 'Utility'] as const;
   const rows: { label: string; description: string; ink: string; icon: GlyphName; value: string; group?: typeof groups[number] }[] = [
@@ -158,6 +144,12 @@ function PlayerStats({ character, vitals }: Pick<SheetProps, 'character' | 'vita
     <section className="cs-player-stats" aria-label="Player stats">
       <div className="cs-player-stats-head">
         <h3>Player stats</h3>
+        {/* RESPEC: refunds every trait point; sits beside the stats it resets. */}
+        {onRespec && <RespecButton item={respecItem} onClick={() => respecItem ? setIsAskingRespec(true) : respec()}
+          isDisabled={!TRAITS.some(id => character.traits[id] > 0)} />}
+        {isAskingRespec && respecItem && <RespecDialog item={respecItem}
+          onCancel={() => setIsAskingRespec(false)}
+          onConfirm={() => { setIsAskingRespec(false); respec(); }} />}
       </div>
       <div className="cs-player-stats-list" role="region" aria-label="Stat values" tabIndex={0}>
         <div className="cs-stat-groups">{groups.map(group =>
@@ -209,10 +201,9 @@ const Traits = ({
       </div>
       <div className="cs-rank-panel">
         <TraitSpiral key={trait} character={character} trait={trait} stats={STATS}
-          onSetNode={(node, owned) => onSetTraitNode(trait, node, owned)} onSaveTraits={onSaveTraits}
-          titleAction={<TraitRespec character={character} onRespec={onRespec} respecItem={respecItem} />} />
+          onSetNode={(node, owned) => onSetTraitNode(trait, node, owned)} onSaveTraits={onSaveTraits} />
       </div>
-      <PlayerStats character={character} vitals={vitals} />
+      <PlayerStats character={character} vitals={vitals} onRespec={onRespec} respecItem={respecItem} />
     </>
   );
 };
