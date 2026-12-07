@@ -196,7 +196,7 @@ export const EVENT_LIBRARY: readonly DevEvent[] = [
   ...STORY_CURIOS.map((entry): DevEvent => ({
     id: entry.id, title: entry.title, type: entry.triggered ? 'Triggered' : entry.siteName ? 'Area' : entry.region ? 'Region' : 'Global', rarity: entry.rarity, art: entry.art,
     description: entry.description, ...((entry.siteName || entry.region) && { location: entry.siteName || entry.region }),
-    choices: [...storyCurioChoices(entry, entry.since === FIERY_CORRUPTION_CONQUEST_VERSION ? entry.since : undefined).map(choice => ({ label: choice.label, detail: storyCurioChoiceDetail(choice) })), { label: 'Leave', detail: STORY_CURIO_LEAVE_DETAIL }],
+    choices: [...storyCurioChoices(entry, entry.since === FIERY_CORRUPTION_CONQUEST_VERSION ? entry.since : undefined).map(choice => ({ label: choice.label, detail: storyCurioChoiceDetail(choice, entry.id) })), { label: 'Leave', detail: STORY_CURIO_LEAVE_DETAIL }],
     ...(!entry.triggered && { curio: { room: { title: entry.title, detail: entry.description }, ...(entry.region && { region: entry.region }), ...(entry.siteName && { siteName: entry.siteName }), ...(entry.approach && { approach: entry.approach }), ...(entry.outsideFinale && { outsideFinale: true }),
       ...(entry.lastRegionIndex !== undefined && { lastRegionIndex: entry.lastRegionIndex }),
       ...(entry.firstRegionIndex !== undefined && { firstRegionIndex: entry.firstRegionIndex }),
