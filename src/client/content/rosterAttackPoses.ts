@@ -7,6 +7,8 @@ type Clip = {
   frames: readonly number[];
   cells?: readonly number[];
   columns?: number;
+  /** Explicit grid rows when the playback revisits an authored cel. */
+  rows?: number;
   impactFrame?: number;
   span?: number;
   /** Actual move names, not broad action styles, so a shove never fires a projectile. */
@@ -24,7 +26,9 @@ const atlases = import.meta.glob([
 const FOUR = [0, 0.22, 0.57, 0.82];
 const FLOW_FRAMES = Array.from({ length: 16 }, (_, index) => index / 16);
 const CLIPS: Readonly<Record<string, Clip>> = {
-  gildedHalberdier: { pose: 'gilded-halberdier', width: 420, height: 420, frames: FOUR, moves: ['Halberd Sweep'] },
+  // Two distinct timed swings from the approved cels, with a reset between contacts.
+  gildedHalberdier: { pose: 'gilded-halberdier', width: 420, height: 420, columns: 4, rows: 1,
+    frames: [0, .14, .34, .49, .66, .83], cells: [0, 1, 2, 1, 2, 3], impactFrame: 4, moves: ['Halberd Sweep'] },
   gildedArbalist: { pose: 'gilded-arbalist', width: 440, height: 440, frames: FOUR, moves: ['Heavy Bolt'] },
   ragnaFrostmantle: { pose: 'ragna-frostmantle', width: 420, height: 420, frames: FOUR, moves: ['Rime Cleave'] },
   frostTrebuchet: { pose: 'frost-trebuchet', width: 512, height: 512, frames: FOUR, moves: ['Winch'] },
@@ -89,6 +93,16 @@ const TRAVEL_PAYOFFS: Partial<Record<HeroId, Pick<Clip, 'columns' | 'frames' | '
   holt: { columns: 4, frames: [0, .22, .49, .57, .82], cells: [0, 1, 4, 2, 3], impactFrame: 3 },
   lysa: { columns: 4, frames: [0, .22, .57, .75, .82], cells: [0, 1, 2, 4, 3], impactFrame: 2 },
 };
+
+// Unlike the two-hit sweep, the hook and guard use their own drawn actions.
+const HALBERDIER_TRACKS = [
+  { pose: 'gilded-halberdier-hook-and-haul', move: 'Hook and Haul', timing: [0, .16, .48, .78] },
+  { pose: 'gilded-halberdier-set-the-line', move: 'Set the Line', timing: [0, .14, .35, .88] },
+] as const;
+export const GILDED_HALBERDIER_POSES: readonly RuntimeClip[] = HALBERDIER_TRACKS.flatMap(({ pose, move, timing }) => {
+  const src = atlases[`../assets/heroes/roster-attack-poses/${pose}-poses.webp`];
+  return src ? [{ pose, moves: [move], src, frames: timing, width: 640, height: 420, columns: 2, impactFrame: 2, span: 640 / 420 }] : [];
+});
 
 const BY_PAYOFF = new Map<string, RuntimeClip>();
 for (const [id, [pose, move, width, height, span]] of Object.entries(PAYOFFS)) {

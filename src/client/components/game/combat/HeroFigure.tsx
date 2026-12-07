@@ -54,7 +54,7 @@ import { TownCrossbowmanSprite } from './TownCrossbowmanSprite';
 import { RogueSprite } from './RogueSprite';
 import { PriestSprite } from './PriestSprite';
 import { regionalSpriteOf } from '../../../content/regionalSprites';
-import { rosterPayoffOf, rosterPosesOf } from '../../../content/rosterAttackPoses';
+import { GILDED_HALBERDIER_POSES, rosterPayoffOf, rosterPosesOf } from '../../../content/rosterAttackPoses';
 import { RosterAttackFigure, RosterPosePlayback } from './RosterAttackFigure';
 import { RegionalAttack } from './RegionalAttack';
 import { SerisBattleFigure } from './SerisBattleFigure';
@@ -1656,7 +1656,10 @@ const RegionalSprite = ({ src, props }: { src: string; props: HeroFigureProps })
   const rosterClip = rosterPosesOf(props.heroId);
   if (rosterClip) return (
     <div className="regional-figure" data-regional-sprite={props.heroId}>
-      <RosterAttackFigure idle={src} clip={rosterClip} action={props.action} onIdleError={() => setFailed(true)} />
+      {props.heroId === 'gildedHalberdier' ? GILDED_HALBERDIER_POSES.reduceRight<ReactNode>(
+        (figure, clip) => <RosterPosePlayback key={clip.pose} clip={clip} action={props.action}>{figure}</RosterPosePlayback>,
+        <RosterAttackFigure idle={src} clip={rosterClip} action={props.action} onIdleError={() => setFailed(true)} />,
+      ) : <RosterAttackFigure idle={src} clip={rosterClip} action={props.action} onIdleError={() => setFailed(true)} />}
     </div>
   );
   if (props.heroId === 'mammothRider') return <MammothRiderFigure src={src} action={props.action} onIdleError={() => setFailed(true)} />;
