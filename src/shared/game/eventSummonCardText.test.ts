@@ -5,7 +5,7 @@ import { describeCard, describeCardSummon } from './describe.ts';
 import { createCombatant } from './combatant.ts';
 import { FIELD_OBJECTS, fieldObjectDamage, placeEffectOf, type PlaceEffect } from './fieldObjects.ts';
 
-test('each placement card uses the correct name in its tooltip and keeps the face compact', () => {
+void test('each placement card uses the correct name in its tooltip and keeps the face compact', () => {
   for (const id of Object.keys(CARDS) as CardId[]) {
     const card = getCard(id);
     const placement = placeEffectOf(card);
@@ -28,7 +28,7 @@ test('each placement card uses the correct name in its tooltip and keeps the fac
   assert.deepEqual(describeCard('cinderHound', undefined, undefined, 1), ['Summon 1', 'Trigger 3', 'Consume 2/3']);
 });
 
-test('tooltips preserve real HP, damage, and summon effects', () => {
+void test('tooltips preserve real HP, damage, and summon effects', () => {
   const player = { ...createCombatant(60, 60), borrowedStats: { magicPercent: 100, meleePercent: 100 } };
   const attackers = ['brambleFamiliar', 'cinderHound', 'lanternWhelp', 'sedgeSaint', 'colossus', 'shadeclutch', 'rimeFamiliar'] as const satisfies readonly PlaceEffect['object'][];
   for (const id of attackers) {
