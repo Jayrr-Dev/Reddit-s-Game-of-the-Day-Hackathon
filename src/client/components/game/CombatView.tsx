@@ -369,9 +369,6 @@ const PlayerBar = ({
       </div>
       <div className="table-energy relative flex min-w-0 flex-col items-center gap-1 pb-1">
         <GuardGainPops guard={combat.player.guard} />
-        <div className="table-hand-resources">
-          <EnergyTray manualPlays={combat.equipmentManualTurn === combat.turn ? combat.equipmentManualCount ?? 0 : 0} inspectable={energyInspectable} energy={combat.energy} energySpent={energySpent} bonusEnergyGained={combat.bonusEnergyGained ?? 0} infinite={!!combat.trainingInfiniteEnergy} reserve={combat.reserve} player={combat.player} />
-        </div>
         <div className="table-health-tools">
           <div className="table-spent-counters">
             <PileStack
@@ -391,8 +388,13 @@ const PlayerBar = ({
               onOpen={() => onOpenPile('removed')}
             />
           </div>
-          <PlayerHealthBar {...health} guard={combat.player.guard} incomingDamage={incomingDamage} burnDamage={burnDamage} lethal={lethal} hexDamage={hexDamage} hits={hits} frost={combat.player.statuses.frost}
-          />
+          <div className="table-health-center">
+            <div className="table-hand-resources">
+          <EnergyTray manualPlays={combat.equipmentManualTurn === combat.turn ? combat.equipmentManualCount ?? 0 : 0} inspectable={energyInspectable} energy={combat.energy} energySpent={energySpent} bonusEnergyGained={combat.bonusEnergyGained ?? 0} infinite={!!combat.trainingInfiniteEnergy} reserve={combat.reserve} player={combat.player} />
+            </div>
+            <PlayerHealthBar {...health} guard={combat.player.guard} incomingDamage={incomingDamage} burnDamage={burnDamage} lethal={lethal} hexDamage={hexDamage} hits={hits} frost={combat.player.statuses.frost}
+            />
+          </div>
           <div className="table-draw-counter">
             <PileStack
               count={combat.drawPile.length}

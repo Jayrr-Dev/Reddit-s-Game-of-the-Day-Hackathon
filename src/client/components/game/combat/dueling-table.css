@@ -324,16 +324,14 @@
   align-items: end;
   z-index: 2;
 }
-/* Center the Energy pips above the health-and-piles row. */
+/* Pin the Energy pips to the HP bar, independent of the taller piles. */
 .table-hand-resources {
-  display: grid;
-  width: 100%;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
-  gap: clamp(6px, 1.2cqw, 16px);
-  padding-top: 6px; /* space for the edges of stacked cards */
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: calc(100% + 4px);
+  display: flex;
+  justify-content: center;
 }
-.table-hand-resources > .table-pips { grid-column: 2; }
 /* Symmetric side tracks keep HP centered between the spent piles and the draw pile. */
 .table-health-tools {
   display: grid;
@@ -349,11 +347,9 @@
   justify-self: end;
 }
 .table-draw-counter { grid-column: 3; justify-self: start; }
-.table-health-tools > .table-player-health-frame {
-  grid-column: 2;
-  align-self: end;
-  width: 100%;
-}
+.table-health-center { position: relative; grid-column: 2; min-width: 0; }
+.table-health-center > .table-player-health-frame { width: 100%; }
+.table-health-center .table-player-resources { inset-block-end: calc(100% + 24px); }
 .table-player-resources > .table-move-hint { grid-column: 3; }
 .table-pips[data-inspectable] {
   pointer-events: auto;
