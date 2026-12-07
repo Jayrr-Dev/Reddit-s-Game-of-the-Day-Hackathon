@@ -35,6 +35,8 @@ function FoundJewelry({ id }: { id: ShopRingId }) {
 export type OfferViewProps = {
   title: string;
   rerolls?: number;
+  /** A boss pick is a fixed rarity draw, so it shows no Reroll button. */
+  fixedOffers?: boolean;
   subtitle: string;
   offers: CardId[];
   goldReward?: number | undefined;
@@ -131,12 +133,12 @@ const LootStep = ({ title, questReward, bossLoot, goldReward, xpReward, unlocked
 type CardPickStepProps = OfferViewProps & { showTotals: boolean };
 
 /** Step 2 (or the only step): pick one card, reroll or skip. */
-const CardPickStep = ({ title, rerolls, subtitle, offers, goldReward, xpReward, showTotals, onAction }: CardPickStepProps) => {
+const CardPickStep = ({ title, rerolls, fixedOffers, subtitle, offers, goldReward, xpReward, showTotals, onAction }: CardPickStepProps) => {
   const [selected, setSelected] = useState<number | null>(null);
   const isSpoils = rerolls !== undefined;
   return (
   <div className={`${isSpoils ? 'spoils-offer' : 'run-panel'} flex flex-col items-center gap-4`}>
-    <SpoilsHeading title={title} subtitle={selected === null ? subtitle : 'Select the highlighted card again to add it.'} />
+    <SpoilsHeading title={title} subtitle={selected === null ? subtitle : 'Take the highlighted card, or select it again.'} />
     {showTotals && <RewardTotals goldReward={goldReward} xpReward={xpReward} />}
     <div className={isSpoils ? 'spoils-cards' : 'flex flex-wrap justify-center gap-3'}>
       {offers.map((cardId, offerIndex) => (
@@ -148,8 +150,11 @@ const CardPickStep = ({ title, rerolls, subtitle, offers, goldReward, xpReward, 
         />
       ))}
     </div>
-    <div className="offer-actions flex items-center justify-center gap-2">
-    {isSpoils && <Button variant="menu" className="whitespace-nowrap" disabled={!rerolls}
+    <div className="offer-actions flex flex-wrap items-center justify-center gap-2">
+    {/* TAKE CARD: an explicit confirm, so a second click on a keyword can open its tooltip without claiming the card. */}
+    {selected !== null && <Button variant="menuPrimary" className="whitespace-nowrap"
+      onClick={() => onAction({ type: 'pickCard', offerIndex: selected })}>Take card</Button>}
+    {isSpoils && !fixedOffers && <Button variant="menu" className="whitespace-nowrap" disabled={!rerolls}
       onClick={() => { playSound('shuffle'); setSelected(null); onAction({ type: 'rerollReward' }); }}>Reroll ({rerolls})</Button>}
     <Button
       variant="menu" className="max-w-40"
