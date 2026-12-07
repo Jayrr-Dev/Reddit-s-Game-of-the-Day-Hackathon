@@ -1,3 +1,4 @@
+/* CHARGE FEEDBACK: [Momentum icon] +50% [sword], centred, fades out. */
 .charge-feedback {
   position: fixed;
   inset: 0;
@@ -6,23 +7,53 @@
   place-items: center;
   pointer-events: none;
   font-family: var(--font-display);
-  font-size: clamp(1.15rem, 4vw, 2.25rem);
+  font-size: clamp(1rem, 3.2vw, 1.75rem);
   font-weight: 800;
-  color: #ff5353;
-  -webkit-text-stroke: clamp(1.5px, .25vw, 3px) #000;
+  color: #fff;
+  -webkit-text-stroke: clamp(1px, 0.2vw, 2px) #000;
   paint-order: stroke fill;
   text-shadow: 0 2px 3px #000;
 }
 
-.charge-feedback > span {
+.charge-feedback-line {
+  display: flex;
+  align-items: center;
+  gap: 0.25em;
   animation: charge-feedback-fade 1150ms ease-out both;
 }
 
+/* The icons carry the Melee red, so the number itself stays calm white. */
+.charge-feedback-icon {
+  width: 1.1em;
+  height: 1.1em;
+  flex-shrink: 0;
+  color: var(--color-hp);
+  filter: drop-shadow(0 0 1.5px #000) drop-shadow(0 1px 2px #000);
+}
+
+/* A soft pop in, a hold, then a fade (no hard flash). */
 @keyframes charge-feedback-fade {
-  0%, 66% { opacity: 1; }
-  100% { opacity: 0; }
+  0% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  14% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  24%,
+  66% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .charge-feedback > span { animation: none; }
+  .charge-feedback-line {
+    animation: none;
+  }
 }
