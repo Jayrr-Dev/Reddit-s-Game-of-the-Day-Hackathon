@@ -72,3 +72,13 @@ void test('Momentum held before Knuckle Roll boosts its hit, then it grants fres
   assert.ok(start.heroes[0]!.hp - primed.heroes[0]!.hp > start.heroes[0]!.hp - plain.heroes[0]!.hp);
   assert.equal(primed.player.statuses.momentum, 1);
 });
+
+// Gallows Reversal reads attack, Back Step, Charge (Sam, 2026-12-07): the Charge comes last,
+// so its Momentum is left for the next melee instead of being spent by this card's hit.
+void test('Gallows Reversal hits, Back Steps, then Charges back in and keeps the Momentum', () => {
+  const base = fight();
+  const start = { ...base, heroes: [{ ...base.heroes[0]!, row: 'front' as const, hp: 999, maxHp: 999 }], hand: ['gallowsReversal'] as CardId[] };
+  const played = playCard(start, 0, start.heroes[0]!.uid);
+  assert.equal(played.heroes[0]!.row, 'front');
+  assert.equal(played.player.statuses.momentum, 1);
+});

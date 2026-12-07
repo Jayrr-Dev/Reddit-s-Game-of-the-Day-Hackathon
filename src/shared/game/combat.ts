@@ -2425,10 +2425,28 @@ const isTrailingMomentum = (effects: readonly CardEffect[], index: number): bool
   const lastAttack = effects.findLastIndex(line => (line.kind === 'damage' || line.kind === 'reap' || line.kind === 'random') && !isSelfEffect(line));
   return lastAttack >= 0 && index > lastAttack;
 };
-const withoutTrailingMomentum = (effects: readonly CardEffect[]): CardEffect[] =>
-  effects.filter((_, index) => !isTrailingMomentum(effects, index));
-const trailingMomentumCount = (effects: readonly CardEffect[]): number =>
-  effects.filter((_, index) => isTrailingMomentum(effects, index)).length;
+/**
+ * A Charge printed below a Melee card's last attack (Gallows Reversal: hit, Back Step, Charge)
+ * is the card's exit move: it runs after this card's hits spent the old stack, so the
+ * Momentum it grants is left for the next melee (Sam, 2026-12-07).
+ */
+const isTrailingCharge = (effects: readonly CardEffect[], index: number, type: CardDef['type']): boolean => {
+  if (type !== 'melee' || effects[index]?.kind !== 'charge') return false;
+  const lastAttack = effects.findLastIndex(line => (line.kind === 'damage' || line.kind === 'reap' || line.kind === 'random') && !isSelfEffect(line));
+  return lastAttack >= 0 && index > lastAttack;
+};
+const isHeldBack = (effects: readonly CardEffect[], index: number, type: CardDef['type']): boolean =>
+  isTrailingMomentum(effects, index) || isTrailingCharge(effects, index, type);
+const withoutTrailingMomentum = (effects: readonly CardEffect[], type: CardDef['type']): CardEffect[] =>
+  effects.filter((_, index) => !isHeldBack(effects, index, type));
+
+/** Resolves the held-back lines in printed order once the card's own hits have spent Momentum. */
+const resolveTrailingLines = (state: CombatState, effects: readonly CardEffect[], type: CardDef['type']): CombatState =>
+  effects.reduce<CombatState>((current, effect, index) => {
+    if (isTrailingMomentum(effects, index)) return gainCardMomentum(current);
+    if (effect.kind === 'charge' && isTrailingCharge(effects, index, type)) return moveFromCard(current, 'charge', effect.rows);
+    return current;
+  }, state);
 
 /** A Melee card uses up Momentum once it has resolved (all its hits). */
 const spendMomentum = (state: CombatState, cardDef: CardDef): CombatState =>
@@ -2773,7 +2791,7 @@ const cardBeats = (
   const worldAttackPercent = march + firstAttack + chargeAttackPercent + (opening.player.shrineDamagePercent ?? 0) + (plan.curioMovement?.percent ?? 0) + (plan.channelPercent ?? 0);
   if (march || firstAttack) opening = { ...opening, worldCurseFlags: { ...flags, ...(march && { marchTurn: opening.turn }), ...(firstAttack && { attacked: true as const }) } };
   const bonus = cardDef.momentumBonus && hasMomentumFor(opening.player, cardDef.type) ? cardDef.momentumBonus : undefined;
-  const printedOrder = withoutTrailingMomentum(equipment.effects);
+  const printedOrder = withoutTrailingMomentum(equipment.effects, cardDef.type);
   const effects = bonus ? [...printedOrder, bonus] : printedOrder;
   // Imbued damage joins the card's own Damage; the rest proc per hit.
   const { own, extra } = foldImbuedDamage(effects, plan.imbued, plan.extraHit);
@@ -3554,8 +3572,8 @@ function resolvePaidCard(
   reportImpacts?.(lastBeat === settled ? states : [...states, lastBeat]);
   const spentMomentum = spendMomentum(lastBeat, cardDef);
   const charged = lastChargeSlain !== undefined ? grantMomentum(spentMomentum) : spentMomentum;
-  // Momentum printed under the attack lands now, after this card's hits spent the old stack.
-  const resolved = Array.from({ length: trailingMomentumCount(cardDef.effects) }).reduce<CombatState>(state => gainCardMomentum(state), charged);
+  // Momentum (or a Melee Charge) printed under the attack lands now, after this card's hits spent the old stack.
+  const resolved = resolveTrailingLines(charged, cardDef.effects, cardDef.type);
   const kept = lapseActionBuffs(resolved, state.timedBuffs.length);
   const consumedAtCast = !!cardDef.lastingTurns && hasRunUses(cardId, state.player.legacyStoryPolish, state.player.runWideUses);
   const repeated = cardDef.lastingTurns ? undefined : repeatPlayedCard(kept, cardId, copy, ownedImbues, imbues, repeatSlot);
