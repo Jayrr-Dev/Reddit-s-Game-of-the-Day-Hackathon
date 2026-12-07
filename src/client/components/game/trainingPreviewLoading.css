@@ -1,0 +1,23 @@
+/* A fixed art well paints before any raster downloads. */
+.training-lineup:not([data-portrait-preview]) {
+  background: radial-gradient(ellipse at 50% 15%, #43384a, #282027 68%, #201920);
+}
+.training-lineup > .training-art-backdrop {
+  opacity: 0;
+  transition: opacity 160ms ease-out;
+}
+.training-lineup > .training-art-backdrop[data-ready] { opacity: 1; }
+.training-art-silhouette {
+  position: absolute;
+  inset: auto 0 5%;
+  margin-inline: auto;
+  display: block;
+  width: min(75%, 23px);
+  min-width: 15px;
+  height: min(65%, 45px);
+  background: #c5a585aa;
+  clip-path: polygon(38% 1%, 62% 1%, 72% 13%, 70% 32%, 84% 41%, 96% 66%, 81% 70%, 79% 96%, 57% 96%, 50% 76%, 43% 96%, 21% 96%, 19% 70%, 4% 66%, 16% 41%, 30% 32%, 28% 13%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .training-lineup > .training-art-backdrop { transition: none; }
+}

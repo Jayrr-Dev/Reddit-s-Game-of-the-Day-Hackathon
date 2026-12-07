@@ -18,7 +18,7 @@ import {
   isMapUnlocked,
   type UnlockAccess,
 } from '../../../shared/game/unlocks';
-import { Fragment, useEffect, useState, type CSSProperties, type MouseEventHandler, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type MouseEventHandler, type ReactNode } from 'react';
 import { getCard, type CardId } from '../../../shared/game/cards';
 import type { HeroId } from '../../../shared/game/heroes';
 import { drawSizeOf, type HeroAction } from '../../content/heroLooks';
@@ -71,6 +71,7 @@ import { FEATURES } from '../../../shared/game/features';
 import { DecksetPowerSummary } from './combat/DecksetPowerGraph';
 import { LockedPreview } from '../ui/LockedPreview';
 import './trainingRosterFilter.css';
+import './trainingPreviewLoading.css';
 
 // --- TYPES ---
 type PickerTab = 'scenarios' | 'units' | 'decks' | 'map';
@@ -212,10 +213,12 @@ const portraitStyle = (bounds: FigureBounds): CSSProperties =>
  * Given an action (the unit info showcase), the lead sways like it does
  * in the arena and plays that move.
  */
-const PreviewFigure = ({ heroId, isLead, action }: { heroId: HeroId; isLead: boolean; action?: HeroAction | null | undefined }) => {
+const PreviewFigure = ({ heroId, isLead, action, deferred, tile }: { heroId: HeroId; isLead: boolean; action?: HeroAction | null | undefined; deferred: boolean; tile: boolean }) => {
   const bounds = isLead ? FIGURE_BOUNDS[heroId] : undefined;
   const size = bounds?.size ?? drawSizeOf({ heroId });
-  const figure = <HeroFigure heroId={heroId} size={size} action={action ?? null} />;
+  const placeholder = <span className="training-art-silhouette" />;
+  const figure = deferred ? placeholder
+    : <HeroFigure heroId={heroId} size={size} action={action ?? null} previewPlaceholder={tile ? placeholder : undefined} />;
   const sway = idleSwayScaleOf(size, bounds);
   return (
     <span
@@ -233,25 +236,70 @@ const PreviewFigure = ({ heroId, isLead, action }: { heroId: HeroId; isLead: boo
   );
 };
 
-const ScenarioPreview = ({
-  scenario,
-  terrain,
-  action,
-}: {
+// One observer per scroll panel; previews start near the viewport, not
+// all at once. Text and controls stay mounted and usable, even without art.
+type TrainingArtWatcher = { observer: IntersectionObserver; reveal: Map<Element, () => void> };
+const artWatchers = new WeakMap<Element, TrainingArtWatcher>();
+
+function observeTrainingArt(panel: Element, element: Element, onReady: () => void) {
+  let watcher = artWatchers.get(panel);
+  if (!watcher) {
+    const reveal = new Map<Element, () => void>();
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const notify = reveal.get(entry.target);
+        observer.unobserve(entry.target);
+        reveal.delete(entry.target);
+        notify?.();
+      }
+    }, { root: panel, rootMargin: '120px 0px' });
+    watcher = { observer, reveal };
+    artWatchers.set(panel, watcher);
+  }
+  const { observer, reveal } = watcher;
+  reveal.set(element, onReady);
+  observer.observe(element);
+  return () => {
+    observer.unobserve(element);
+    reveal.delete(element);
+    if (reveal.size === 0 && artWatchers.get(panel) === watcher) {
+      observer.disconnect();
+      artWatchers.delete(panel);
+    }
+  };
+}
+
+function TrainingBackdrop({ src }: { src: string }) {
+  const [ready, setReady] = useState(false);
+  return <img alt="" src={src} decoding="async" fetchPriority="low"
+    className="training-art-backdrop" data-ready={ready || undefined}
+    onLoad={() => setReady(true)} onError={() => setReady(false)} />;
+}
+
+const ScenarioPreview = ({ scenario, terrain, action }: {
   scenario: SandboxScenario;
   terrain: string | undefined;
-  /** The lead's move playing now (unit info showcase); undefined: still. */
   action?: HeroAction | null | undefined;
-}) => (
-  <span className="training-art training-lineup" data-portrait-preview={action === undefined ? undefined : true} aria-hidden="true">
-    <ProgressiveImg alt="" src={terrain} />
-    {(FEATURED_HEROES[scenario.id] ?? scenario.heroIds.slice(0, 3)).map(
-      (heroId, i) => (
-        <PreviewFigure heroId={heroId} isLead={i === 0} action={i === 0 ? action : undefined} key={i} />
-      )
-    )}
-  </span>
-);
+}) => {
+  const tile = action === undefined;
+  const root = useRef<HTMLSpanElement>(null);
+  const [visible, setVisible] = useState(!tile || typeof IntersectionObserver === 'undefined');
+  useEffect(() => {
+    if (!tile || visible) return;
+    const element = root.current;
+    const panel = element?.closest('.training-entries');
+    if (element && panel) return observeTrainingArt(panel, element, () => setVisible(true));
+  }, [tile, visible]);
+  return <span ref={root} className="training-art training-lineup"
+    data-portrait-preview={tile ? undefined : true} data-deferred-art={tile && !visible || undefined} aria-hidden="true">
+    {visible && (tile ? terrain && <TrainingBackdrop src={terrain} key={terrain} /> : <ProgressiveImg alt="" src={terrain} />)}
+    {(FEATURED_HEROES[scenario.id] ?? scenario.heroIds.slice(0, 3)).map((heroId, i) => (
+      <PreviewFigure heroId={heroId} isLead={i === 0} action={i === 0 ? action : undefined}
+        deferred={!visible} tile={tile} key={i} />
+    ))}
+  </span>;
+};
 
 const DeckPreview = ({ cards }: { cards: readonly CardId[] }) => (
   <span className="training-art training-deck-art" aria-hidden="true">
