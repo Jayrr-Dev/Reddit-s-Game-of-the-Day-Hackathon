@@ -76,7 +76,7 @@ import { gainedStatusIds } from '../../lib/statusArrivals';
 import { useShockSplash } from '../../hooks/useShockSplash';
 import { Chip, type ChipProps } from '../ui/Chip';
 import { Glyph } from '../ui/Glyph';
-import { TintedText, type BoostedNumber } from '../ui/RichText';
+import { RichText, TintedText, type BoostedNumber } from '../ui/RichText';
 import { Tooltip } from '../ui/Tooltip';
 import {
   SHOCK_SPLASH,
@@ -95,6 +95,7 @@ type StatusChip = Required<Pick<ChipProps, 'glyph' | 'text' | 'toneClass'>> &
     shockCharge?: Charge;
     tier?: { kind: TieredStatus; rank: number };
     isDebuff?: boolean;
+    isBossPassive?: boolean;
     key: StatusId | PassiveId | 'guard' | 'disrupt' | 'intercept' | 'summonTrigger' | 'taunt' | 'stun' | 'angelParry' | 'starstepDodge';
     title: string;
     description: string;
@@ -177,7 +178,9 @@ const passiveChipsOf = (passives: readonly PassiveId[], combatant: HeroUnit): St
     ...PASSIVE_LOOK[id],
     text: id === 'hellsDomain' ? String(nextHellsDomainBurn(combatant.hellsDomainBurn))
       : id === 'ironMight' ? '+' + ironMightPercent(armorOf(combatant)) + '%' : PASSIVE_LOOK[id].text,
-    fill: toneVarOf(PASSIVE_LOOK[id]),
+    // Innate boss powers use gold ink, not a black glyph on a gold fill.
+    isBossPassive: PASSIVE_LOOK[id].toneClass === 'text-accent',
+    fill: PASSIVE_LOOK[id].toneClass === 'text-accent' ? undefined : toneVarOf(PASSIVE_LOOK[id]),
     title: PASSIVE_INFO[id].label,
     description: PASSIVE_INFO[id].description,
   }));
@@ -546,17 +549,24 @@ const ENEMY_TILE_POPOVER_GAP = 22;
 
 /** An enemy's small status tile retains its full detail on click. */
 export const EnemyStatusTile = ({ chip }: { chip: StatusChip }) => (
-  <Tooltip opensOn="click" gap={ENEMY_TILE_POPOVER_GAP}
-    content={{title: chip.title, description: chip.description, boostedNumber: chip.boostedNumber}}>
+  <Tooltip opensOn="click" gap={ENEMY_TILE_POPOVER_GAP} fitToViewport={chip.isBossPassive ?? false}
+    content={{
+      title: chip.title, description: chip.description, boostedNumber: chip.boostedNumber,
+      ...(chip.isBossPassive && {
+        look: { glyph: chip.glyph, toneClass: chip.toneClass },
+        body: <div className="text-accent [&_*]:text-accent"><RichText text={chip.description} /></div>,
+      }),
+    }}>
     <button type="button" aria-label={(chip.key === 'aloft' ? chip.title : [chip.title, chip.text].join(' ').trim()) + (chip.turnsLeft !== undefined ? ', ' + chip.turnsLeft + (chip.turnsLeft === 1 ? ' turn left' : ' turns left') : '')}
       data-status={chip.key}
-      className={`relative grid size-6 cursor-pointer place-items-center rounded-[3px] bg-surface-sunken ring-1 ring-edge focus-visible:outline-2 focus-visible:outline-accent ${chip.fill ? 'text-black' : chip.toneClass}`}
+      data-boss-passive={chip.isBossPassive || undefined}
+      className={`relative grid size-6 cursor-pointer place-items-center rounded-[3px] bg-surface-sunken ring-1 focus-visible:outline-2 focus-visible:outline-accent ${chip.isBossPassive ? 'ring-accent/75' : 'ring-edge'} ${chip.fill ? 'text-black' : chip.toneClass}`}
       style={{backgroundColor: chip.fill}}>
       <span className="enemy-status-icon" aria-hidden="true">
         {chipIconOf(chip) ?? <Glyph name={chip.glyph} className="block size-full" />}
       </span>
       {!chip.tier && chip.text && <span className="enemy-status-count" aria-hidden="true"
-        data-chars={chip.text.length}><span className="num-center">{chip.text}</span></span>}
+        data-chars={chip.text.length}><span className={`num-center ${chip.isBossPassive ? 'text-accent' : ''}`}>{chip.text}</span></span>}
       {chip.turnsLeft !== undefined && <StatusTurnPips turns={chip.turnsLeft} />}
     </button>
   </Tooltip>

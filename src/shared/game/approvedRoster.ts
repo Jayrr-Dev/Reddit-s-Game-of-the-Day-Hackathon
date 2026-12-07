@@ -37,11 +37,11 @@ export const APPROVED_ROSTER_VARIANTS = {
     signature(move('Heavy Bolt', attack('range', 8), { kind: 'weaken', amount: 1 })),
     move('Winch Back'), move('Pavise Wall', guard(10)),
   ])],
-  ragnaFrostmantle: ['Chief', 'holt', 'tank', 'sharp', 'human', officer(80, 'front', [
+  ragnaFrostmantle: ['Chief', 'holt', 'tank', 'sharp', 'human', { ...officer(80, 'front', [
     move('Shield Wall', guard(8, 'allies')),
     signature(move('Rime Cleave', attack('melee', 8, 2), { kind: 'frost', amount: 3 })),
     move('Horn of the March', wrath(2, 'allies')),
-  ])],
+  ]), passives: ['winterHolds'] }],
   vesperThreeBells: ['Cleric', 'maren', 'support', 'spell', 'human', officer(65, 'back', [
     move('First Bell', guard(6, 'allies'), protect('allies')),
     signature(move('Second Bell', attack('magic', 8), { kind: 'dispel', amount: 1 })),

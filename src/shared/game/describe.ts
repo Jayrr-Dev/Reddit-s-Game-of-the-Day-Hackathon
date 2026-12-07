@@ -536,6 +536,7 @@ export const isCurseKeyword = (title: string): boolean =>
 
 /** What each boss passive is called and does (always on). */
 export const PASSIVE_INFO: Record<PassiveId, StatusInfo> = {
+  winterHolds: { label: 'Winter Holds', description: 'Your Frost does not thaw while the Chief lives.' },
   ironMight: { label: IRON_MIGHT_NAME, description: `Deals **+${IRON_MIGHT_PER_ARMOR}% attack damage** per point of current Armor.` },
   hellsDomain: { label: HELLS_DOMAIN, description: `At the start of Kemor's turn, you gain **Burn ${HELLS_DOMAIN_START_BURN}**. The amount goes up by **1** each turn.` },
   adaptiveStoneskin: { label: 'Adaptive Stoneskin', description: 'Next turn, gain **Guard** equal to **50%** of HP lost this turn.' },
