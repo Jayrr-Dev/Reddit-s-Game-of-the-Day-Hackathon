@@ -10,7 +10,7 @@ import { canSetTraitNode, CURRENT_TRAIT_BOARD, progressionFromWins } from './cha
 import { createRun, type RunState } from './run.ts';
 import { ALL_CARD_IDS, STORY_PREVIEW_DECKSET_CARD_IDS, getCard, isCardInPlay } from './cards.ts';
 import { EVENT_DECKSET_CARD_IDS } from './eventDeckset.ts';
-import { draftRefreshesLeft, ENDLESS_CLASS_TYPES, GENERAL_DRAFT_POOL, endlessDraftRefreshes, endlessDraftOffers, openingClassPacks, endlessDraftSize, isSavedEndlessDraft, pendingDraftPandora, pendingDraftPower, refreshEndlessDraft, type EndlessDraft } from './endlessDraft.ts';
+import { draftPandoraAt, draftPickProgress, draftPowerAt, draftRefreshesLeft, ENDLESS_CLASS_TYPES, GENERAL_DRAFT_POOL, endlessDraftRefreshes, endlessDraftOffers, openingClassPacks, endlessDraftSize, isSavedEndlessDraft, pendingDraftPandora, pendingDraftPower, refreshEndlessDraft, type EndlessDraft } from './endlessDraft.ts';
 import { applyBorrowedPower, claimDailyPandoraPower, isRunAction, runReducer } from './run.ts';
 import { endlessDraftMove } from './endlessPayout.ts';
 import { dailyPandoraArtifact, storyPandoraArtifact } from './pandoraArtifacts.ts';
@@ -605,6 +605,44 @@ void test('a 10-card class draft finishes at ten and scales Pandora and both pow
   // Saves without a size stay 20-card drafts.
   const { size: _doneSize, ...legacy } = done;
   assert.equal(endlessDraftSize(legacy), 20);
+});
+
+void test('from Daily v30 the 3-card class pack sits on top: 10 picks make 13 cards, checkpoints count drafted picks', () => {
+  const day = '2026-12-07';
+  const pickTo = (target: EndlessDraft, cards: number) => {
+    let next = target;
+    while (next.cards.length < cards) next = endlessDraftMove(day, next, { type: 'pick', index: 0, at: next.cards.length });
+    return next;
+  };
+  for (const size of [10, 20] as const) {
+    const start: EndlessDraft = { number: 1, cards: [], startersApart: true };
+    const draft = endlessDraftMove(day, start, { type: 'pick', index: 1, at: 0, ...(size === 10 && { size }) });
+    assert.equal(draft.cards.length, 3);
+    assert.equal(endlessDraftSize(draft), size + 3);
+    assert.deepEqual(draftPickProgress(draft), { picks: 0, target: size });
+    const half = size / 2;
+    // Pandora after 4 / 8 drafted picks, powers after 5 and 10 / 10 and 20.
+    assert.equal(draftPandoraAt(draft), Math.round(size * 0.4) + 3);
+    assert.equal(draftPowerAt(draft, 10), half + 3);
+    assert.equal(draftPowerAt(draft, 20), size + 3);
+    let next = pickTo(draft, draftPandoraAt(draft) - 1);
+    assert.ok(!pendingDraftPandora(next));
+    next = pickTo(next, draftPandoraAt(draft));
+    assert.ok(pendingDraftPandora(next));
+    next = endlessDraftMove(day, next, { type: 'draftPandora', choice: 'defer' });
+    next = pickTo(next, half + 3);
+    assert.equal(pendingDraftPower(next), 10);
+    next = pickTo(endlessDraftMove(day, next, { type: 'draftPower', stage: 10, index: 0 }), size + 3);
+    assert.equal(next.cards.length, size + 3);
+    assert.deepEqual(draftPickProgress(next), { picks: size, target: size });
+    assert.equal(endlessDraftOffers(day, next).length, 0);
+    assert.equal(pendingDraftPower(next), 20);
+    const done = endlessDraftMove(day, next, { type: 'draftPower', stage: 20, index: 0 });
+    assert.ok(isSavedEndlessDraft(JSON.parse(JSON.stringify(done))));
+    assert.equal(isSavedEndlessDraft({ ...done, cards: [...done.cards, 'cleave'] }), false);
+    // Refresh tokens are unchanged: 5 for a 10-pick draft, 10 for 20.
+    assert.equal(endlessDraftRefreshes(done), size === 10 ? 5 : 10);
+  }
 });
 
 void test('every draft round adds a fourth general-pool offer, with Event and Quest cards only now and then', () => {

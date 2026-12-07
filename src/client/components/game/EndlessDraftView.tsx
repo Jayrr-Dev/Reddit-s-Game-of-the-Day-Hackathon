@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { getCard, type CardId } from '../../../shared/game/cards';
 import { playSound } from '../../lib/gameAudio';
 import { playCardStash } from '../../lib/acquisitionAudio';
-import { DRAFT_SIZES, ENDLESS_CLASS_TYPES, endlessDraftOffers, endlessDraftRefreshes, endlessDraftSize, refreshEndlessDraft, type DraftOffer, type DraftSize, type EndlessDraft } from '../../../shared/game/endlessDraft';
+import { DRAFT_SIZES, ENDLESS_CLASS_TYPES, draftPickProgress, endlessDraftOffers, endlessDraftRefreshes, endlessDraftSize, refreshEndlessDraft, type DraftOffer, type DraftSize, type EndlessDraft } from '../../../shared/game/endlessDraft';
 import { createCombatant } from '../../../shared/game/combatant';
 import { PileDialog } from './combat/PileDialog';
 import type { StarterName } from '../../../shared/game/starters';
@@ -92,6 +92,7 @@ export function EndlessDraftView({ day, draft, onPick, onBegin, loading, loadErr
   const count = draft.cards.length;
   const size = endlessDraftSize(draft);
   const complete = count === size;
+  const progress = draftPickProgress(draft);
   const offers = endlessDraftOffers(day, draft);
   const refreshes = endlessDraftRefreshes(draft) - (draft.refreshesUsed ?? 0);
   useEpicOfferReveal(count ? offers.flatMap(offer => offer.cards.slice(0, 1)) : []);
@@ -110,7 +111,7 @@ export function EndlessDraftView({ day, draft, onPick, onBegin, loading, loadErr
       {pandoraArtifact && <PandoraArtifactButton artifact={pandoraArtifact} />}
     </header>
     {count > 0 && <p className="draft-progress font-display text-base font-bold text-accent" aria-live="polite">
-      {draft.starter ? draft.starter + ' · ' : ''}{count} / {size} cards
+      {draft.starter ? draft.starter + ' · ' : ''}{progress.picks} / {progress.target} picks{draft.startersApart ? ' + 3 starters' : ''}
     </p>}
     {count === 0 ? <div className="endless-packs" aria-label="Daily Run classes">
       {offers.map((offer, index) => <OpeningPack key={offer.name} offer={offer}

@@ -34,6 +34,8 @@ export type EndlessDraft = { number: number; cards: CardId[]; starter?: StarterN
   cardChoiceBonus?: 1;
   /** Pin the reward pool across a save or reload. Missing means pre-Wild. */
   wildImbues?: true;
+  /** From Daily v30 the three-card class pack sits on top of the 10/20 drafted picks. */
+  startersApart?: true;
   classOfferGuarantee?: true;
   pandora?: 'revealing' | 'opened' | 'deferred';
   refreshesUsed?: number; roundRefresh?: number; powerPicks?: Partial<Record<DraftPowerStage, number>>;
@@ -46,11 +48,19 @@ export type EndlessDraft = { number: number; cards: CardId[]; starter?: StarterN
 
 // --- DRAFT CHECKPOINTS ---
 /** Anything that knows its draft length (a draft, or a save still being validated). */
-type DraftLength = { size?: DraftSize | undefined };
+type DraftLength = { size?: DraftSize | undefined; startersApart?: true | undefined };
 
-/** Scale a 20-card checkpoint to this draft's length: a 10-card draft opens Pandora at 4 and powers at 5 and 10. */
+/** Cards held before the first drafted pick: the class pack when it sits apart, else none (older drafts counted it). */
+export function draftStarterCards(draft: DraftLength): number {
+  return draft.startersApart ? ENDLESS_DRAFT_PACK_SIZE : 0;
+}
+
+/**
+ * Scale a 20-card checkpoint to this draft's length (a 10-card draft opens Pandora at 4 and powers
+ * at 5 and 10), then shift it past the class pack so it lands on that many drafted picks.
+ */
 function scaledCheckpoint(draft: DraftLength, fullDraftCards: number): number {
-  return Math.round(fullDraftCards * (draft.size ?? CLASS_DRAFT_SIZE) / CLASS_DRAFT_SIZE);
+  return Math.round(fullDraftCards * (draft.size ?? CLASS_DRAFT_SIZE) / CLASS_DRAFT_SIZE) + draftStarterCards(draft);
 }
 
 /** Card count at which this draft offers Pandora's Box. */
@@ -108,7 +118,7 @@ function validCounter(value: unknown, max: number): boolean {
 function validPowerTargetLists(value: unknown): boolean {
   return !!value && typeof value === 'object' && !Array.isArray(value) &&
     Object.entries(value).every(([stage, list]) => (stage === '10' || stage === '20') && Array.isArray(list) &&
-      list.length <= 3 && list.every(entry => validCounter(entry, CLASS_DRAFT_SIZE)));
+      list.length <= 3 && list.every(entry => validCounter(entry, CLASS_DRAFT_SIZE + ENDLESS_DRAFT_PACK_SIZE)));
 }
 
 /** Draft card positions a deck power can pick at this stage: copies destroyed at an earlier stage are gone. */
@@ -122,9 +132,15 @@ function validStageCounters(value: unknown, max: number): boolean {
     Object.entries(value).every(([stage, count]) => (stage === '10' || stage === '20') && validCounter(count, max));
 }
 
-/** Keep partly drafted 11-card decks playable after adding the class picker. */
+/** Total deck size: drafted picks plus a kept-apart class pack. Partly drafted 11-card decks stay playable. */
 export function endlessDraftSize(draft: EndlessDraft): number {
-  return draft.starter || draft.cards.length === 0 ? draft.size ?? CLASS_DRAFT_SIZE : LEGACY_DRAFT_SIZE;
+  return draft.starter || draft.cards.length === 0 ? (draft.size ?? CLASS_DRAFT_SIZE) + draftStarterCards(draft) : LEGACY_DRAFT_SIZE;
+}
+
+/** Drafted picks made so far and the pick target, for display: the class pack is not counted when it sits apart. */
+export function draftPickProgress(draft: EndlessDraft): { picks: number; target: number } {
+  const starters = draft.starter ? draftStarterCards(draft) : 0;
+  return { picks: Math.max(0, draft.cards.length - starters), target: endlessDraftSize(draft) - starters };
 }
 
 // --- OFFER POOLS ---
@@ -237,7 +253,9 @@ export function isSavedEndlessDraft(value: unknown): value is EndlessDraft {
   const savedSize = value && typeof value === 'object' && 'size' in value ? value.size : undefined;
   const size = isDraftSize(savedSize) ? savedSize : undefined;
   if (savedSize !== undefined && size === undefined) return false;
-  const length = { size };
+  const startersApart = value && typeof value === 'object' && 'startersApart' in value ? value.startersApart : undefined;
+  if (startersApart !== undefined && startersApart !== true) return false;
+  const length = { size, startersApart: startersApart === true ? true as const : undefined };
   return !!value && typeof value === 'object' && 'number' in value &&
     typeof value.number === 'number' && Number.isSafeInteger(value.number) && value.number > 0 &&
     'cards' in value && Array.isArray(value.cards) &&
@@ -253,7 +271,7 @@ export function isSavedEndlessDraft(value: unknown): value is EndlessDraft {
     (!('powerRerolls' in value) || validStageCounters(value.powerRerolls, FULL_DRAFT_REFRESHES)) &&
     (!('powerTargets' in value) || validPowerTargetLists(value.powerTargets)) &&
     (value.cards.length === 0 || (value.cards.length >= ENDLESS_DRAFT_PACK_SIZE &&
-      value.cards.length <= ('starter' in value ? size ?? CLASS_DRAFT_SIZE : LEGACY_DRAFT_SIZE))) &&
+      value.cards.length <= ('starter' in value ? (size ?? CLASS_DRAFT_SIZE) + draftStarterCards(length) : LEGACY_DRAFT_SIZE))) &&
     value.cards.every(isCardId) && keepsUniqueLimit(value.cards);
 }
 

@@ -3,7 +3,7 @@ import { acquisitionCueOf, type AcquisitionCue } from '../../lib/acquisition';
 import { isLegendaryGain } from '../../lib/acquisitionRarity';
 import { getCard, type CardId } from '../../../shared/game/cards';
 import { useCallback, useEffect, useReducer, useRef, useState, useSyncExternalStore } from 'react';
-import { createEndless, draftBorrowedOffers, draftPowerTargets, draftPandoraReward, ENDLESS_BATTLE_VERSION, endlessClearedWaves, endlessDraftCardChoiceBonus, endlessWaveNumber, isEndlessBattleVersion, PRE_WILD_IMBUE_ENDLESS_VERSION, WILD_IMBUE_ENDLESS_VERSION, reduceEndless, restoreEndlessProfile, withDraftBorrowedPowers, type EndlessBattleVersion, type EndlessProfile } from '../../../shared/game/endless';
+import { createEndless, draftBorrowedOffers, draftPowerTargets, draftPandoraReward, ENDLESS_BATTLE_VERSION, endlessClearedWaves, endlessDraftCardChoiceBonus, endlessWaveNumber, isEndlessBattleVersion, PRE_WILD_IMBUE_ENDLESS_VERSION, STARTERS_APART_ENDLESS_VERSION, WILD_IMBUE_ENDLESS_VERSION, reduceEndless, restoreEndlessProfile, withDraftBorrowedPowers, type EndlessBattleVersion, type EndlessProfile } from '../../../shared/game/endless';
 import { progressionFromWins, type RingProgress } from '../../../shared/game/character';
 import type { InitResponse, StreakSummary } from '../../../shared/types/api';
 import { CommentScoreButton } from './CommentScoreButton';
@@ -13,7 +13,7 @@ import { getVolume, playSound, subscribeVolume } from '../../lib/gameAudio';
 import { STARTER_THEMES, useMapAudio } from '../../lib/mapAudio';
 import { useGameSettings } from '../../hooks/useGameSettings';
 import type { StarterName } from '../../../shared/game/starters';
-import { draftRefreshesLeft, endlessDraftSize, isSavedEndlessDraft, pendingDraftPandora, pendingDraftPower, draftPandoraAt, type EndlessDraft } from '../../../shared/game/endlessDraft';
+import { draftPickProgress, draftRefreshesLeft, endlessDraftSize, isSavedEndlessDraft, pendingDraftPandora, pendingDraftPower, draftPandoraAt, draftStarterCards, type EndlessDraft } from '../../../shared/game/endlessDraft';
 import { isRunAction, isRunOver, type RunAction, type RunState } from '../../../shared/game/run';
 import { endlessDraftMove, isEndlessDraftMove, readEndlessXpCap, type EndlessDraftMove, type EndlessPayout, type EndlessRewardStart } from '../../../shared/game/endlessPayout';
 import { MAX_RUN_ACTIONS } from '../../../shared/game/rules';
@@ -86,7 +86,8 @@ function update(session: Session, event: Event): Session {
     const { start } = event;
     return { ...rest, actions: [], started: false, draft: { number: start?.number ?? (draft?.number ?? session.lastDraftNumber ?? 0) + 1, cards: [],
       ...(event.cardChoiceBonus && { cardChoiceBonus: event.cardChoiceBonus }),
-      ...((start ? start.battleVersion ?? 6 : ENDLESS_BATTLE_VERSION) >= WILD_IMBUE_ENDLESS_VERSION && { wildImbues: true }) },
+      ...((start ? start.battleVersion ?? 6 : ENDLESS_BATTLE_VERSION) >= WILD_IMBUE_ENDLESS_VERSION && { wildImbues: true }),
+      ...((start ? start.battleVersion ?? 6 : ENDLESS_BATTLE_VERSION) >= STARTERS_APART_ENDLESS_VERSION && { startersApart: true }) },
       ...(start && { rewardRunId: start.runId, profile: start.profile, battleVersion: start.battleVersion ?? 6, draftMoves: [] }),
       ...(start?.xpCap !== undefined && { rewardXpCap: start.xpCap }) };
   }
@@ -120,7 +121,7 @@ function DraftPandoraCheckpoint({ day, draft, onChoice }: {
   return <main className="run-results results-layout">
     <header>
       <h1>{PANDORA_BOX_NAME}</h1>
-      <p className="mt-2 text-sm text-ink-muted">Draft checkpoint · {draftPandoraAt(draft)} / {endlessDraftSize(draft)} cards</p>
+      <p className="mt-2 text-sm text-ink-muted">Draft checkpoint · {draftPandoraAt(draft) - draftStarterCards(draft)} / {draftPickProgress(draft).target} picks</p>
     </header>
     {/* The art is 86% wide (shared shop sizing), so centre it in its frame. */}
     <div className="w-40" aria-hidden="true"><MysteryChest className="mx-auto" /></div>
@@ -281,7 +282,7 @@ export function EndlessView({ data, rings, onBack, onStreak }: { data: InitRespo
           <div className="results-stats" style={{ gridTemplateColumns: resumable || hasDraft ? 'repeat(2, minmax(0, 1fr))' : '1fr' }}>
             <StatTile label="Best today" value={best + ' cleared'} />
             {resumable && <StatTile label="Current run" value={'Wave ' + endlessWaveNumber(run)} />}
-            {hasDraft && <StatTile label="Draft" value={draft.cards.length + ' / ' + endlessDraftSize(draft)} />}
+            {hasDraft && <StatTile label="Draft" value={draftPickProgress(draft).picks + ' / ' + draftPickProgress(draft).target} />}
           </div>
           <div className="results-actions">
             <Button variant="menuPrimary" disabled={loading} onClick={resumable ? () => setPage('battle') : hasDraft ? () => setPage('draft') : () => void startDraft()}>

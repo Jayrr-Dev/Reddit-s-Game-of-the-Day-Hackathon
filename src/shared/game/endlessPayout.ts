@@ -1,6 +1,6 @@
 import { endlessDraftOffers, endlessDraftSize, isDraftSize, pendingDraftPandora, pendingDraftPower, refreshEndlessDraft, rerollDraftPower, type EndlessDraft } from './endlessDraft.ts';
 import { validPowerTargets, powerTargetCount } from './borrowedDeckEdits.ts';
-import { createEndless, draftBorrowedOffers, draftPowerTargets, isEndlessBattleVersion, WILD_IMBUE_ENDLESS_VERSION, endlessClearedWaves, reduceEndless, withDraftBorrowedPowers, type EndlessProfile } from './endless.ts';
+import { createEndless, draftBorrowedOffers, draftPowerTargets, isEndlessBattleVersion, STARTERS_APART_ENDLESS_VERSION, WILD_IMBUE_ENDLESS_VERSION, endlessClearedWaves, reduceEndless, withDraftBorrowedPowers, type EndlessProfile } from './endless.ts';
 import { LEVEL_CAP, progressionFromWins, xpToNextLevel } from './character.ts';
 import { goldRewardFor } from './gold.ts';
 import { MAX_RUN_ACTIONS, XP_PER_VICTORY } from './rules.ts';
@@ -41,6 +41,10 @@ export const totalEndlessPayout = (awards: readonly EndlessPayout[]): EndlessPay
 export type EndlessRewardStart = { runId: string; day: string; number: number; profile: EndlessProfile; cardChoiceBonus?: 1; xpCap?: number; battleVersion?: import('./endless.ts').EndlessBattleVersion };
 
 const counter = (n: unknown, max: number): n is number => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 && n <= max;
+
+// --- DRAFT MOVE LIMIT ---
+/** Class pick + 20 picks + 10 shared refresh tokens + 2 Pandora steps + 2 powers = 35 (v30 drafts), with headroom. */
+const MAX_DRAFT_MOVES = 40;
 
 /** Rebuild draft cards from choices rather than trusting a deck from the client. */
 export function endlessDraftMove(day: string, draft: EndlessDraft, move: EndlessDraftMove): EndlessDraft {
@@ -86,7 +90,7 @@ export function isEndlessDraftMove(input: unknown): input is EndlessDraftMove {
 export function endlessRewardRequest(body: unknown) {
   if (!body || typeof body !== 'object' || !('runId' in body) || typeof body.runId !== 'string' ||
       !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(body.runId) ||
-      !('draftMoves' in body) || !Array.isArray(body.draftMoves) || body.draftMoves.length > 32 || !body.draftMoves.every(isEndlessDraftMove) ||
+      !('draftMoves' in body) || !Array.isArray(body.draftMoves) || body.draftMoves.length > MAX_DRAFT_MOVES || !body.draftMoves.every(isEndlessDraftMove) ||
       !('actions' in body) || !Array.isArray(body.actions) || body.actions.length > MAX_RUN_ACTIONS || !body.actions.every(isRunAction)) return;
   // Only actions exposed by the Endless battle interface are legal for account rewards.
   if (body.actions.some(action => !['playCard','endTurn','move','skipWait','disarmTrap','nextBattleWave','battleRespite','acceptDailyPandora','takeBorrowedPower','closeBorrowedPowers','dailyEventChoice','restSite','abandon','pickCard','rerollReward','equipItem'].includes(action.type))) return;
@@ -116,7 +120,7 @@ export function verifiedEndlessPayout(start: EndlessRewardStart, claim: NonNulla
 export function verifiedEndlessWaves(start: EndlessRewardStart, claim: NonNullable<ReturnType<typeof endlessRewardRequest>>) {
   const version = isEndlessBattleVersion(start.battleVersion) ? start.battleVersion : 6;
   let draft: EndlessDraft = { number: start.number, cards: [], ...(start.cardChoiceBonus && { cardChoiceBonus: start.cardChoiceBonus }),
-    ...(version >= WILD_IMBUE_ENDLESS_VERSION && { wildImbues: true }) };
+    ...(version >= WILD_IMBUE_ENDLESS_VERSION && { wildImbues: true }), ...(version >= STARTERS_APART_ENDLESS_VERSION && { startersApart: true }) };
   for (const move of claim.draftMoves) {
     const next = endlessDraftMove(start.day, draft, move);
     if (next === draft) return;
