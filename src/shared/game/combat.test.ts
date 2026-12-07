@@ -2691,7 +2691,7 @@ void test('each status reads as its name and number, one per line', () => {
   assert.deepEqual(describeCard('forcePush'), ['Knockback 2', 'Hex 2']);
   assert.deepEqual(describeCard('plague'), ['Hex 4', 'ALL units']);
   assert.deepEqual(describeCard('rainOfThorns'), ['Damage 5', 'Poison 4', 'Longrange', 'ALL units']);
-  assert.deepEqual(describeCard('cleave'), ['Damage 6', 'Frontline']);
+  assert.deepEqual(describeCard('cleave'), ['Damage 6', 'Charge', 'Frontline']);
   assert.deepEqual(describeCard('siegeBlast'), ['Damage 12', 'Knockback 2', 'Rampage', 'Frontline']);
   for (const id of ALL_CARD_IDS)
     assert.ok(!describeCard(id).join(' ').includes('Apply'), id);

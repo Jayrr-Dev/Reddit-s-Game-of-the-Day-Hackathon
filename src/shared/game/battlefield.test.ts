@@ -284,15 +284,18 @@ void test('charging gives Momentum: the next Melee card hits 50% harder, once', 
 
 void test('a front-row sweep cannot be played while the front row is empty', () => {
   const felled = playCard(
-    fight(['squire', 'priest'], ['ruin', 'cleave', 'plague', 'drain']),
+    fight(['squire', 'priest'], ['ruin', 'siegeBlast', 'plague', 'drain', 'cleave']),
     0,
     unitOf(fight(['squire', 'priest'], []), 'squire').uid
   );
-  // Hand is now Cleave, Plague, Drain; only the Priest (back row) is left.
+  // Hand is now Siege Blast, Plague, Drain, Cleave; only the Priest (back row) is left.
   assert.equal(canPlayCard(felled, 0), false);
   assert.equal(canPlayCard(felled, 1), true);
   assert.equal(canPlayCard(felled, 2), false);
   assert.equal(playCard(felled, 0, -1), felled);
+  // Cleave has Charge, so it advances and sweeps the Priest's row instead.
+  assert.equal(canPlayCard(felled, 3), true);
+  assert.ok(unitOf(playCard(felled, 3, -1), 'priest').hp < unitOf(felled, 'priest').hp);
 });
 
 void test('Momentum unused by the end of the turn is lost', () => {
