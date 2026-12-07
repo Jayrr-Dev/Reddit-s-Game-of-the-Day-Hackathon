@@ -783,6 +783,10 @@ const channelCastLine = (turns?: number) => turns === undefined ? 'Cast the card
   : 'Cast the card in **' + turns + '** ' + (turns === 1 ? 'turn' : 'turns');
 const channelTooltip = (turns?: number) => [channelCastLine(turns), CHANNEL_SCALE_LINE, CHANNEL_HASTE_LINE].join('\n');
 
+// --- BACKSTEP COPY ---
+/** Sam's short Backstep line: just how far you move back. */
+const backstepDescription = (rows: number | string): string => `Move back **${rows}**`;
+
 export const KEYWORD_INFO: Record<CardKeyword, StatusInfo> = {
   opening: { label: 'Opening', description: 'Starts in your hand on **turn one**. Uses a normal opening draw slot.' },
   hold: {
@@ -848,7 +852,7 @@ export const KEYWORD_INFO: Record<CardKeyword, StatusInfo> = {
   },
   distance: {
     label: 'Backstep',
-    description: 'Move back one line if there is room. As an attack keyword, triggers for free on hit.'
+    description: backstepDescription(1),
   },
   longRange: {
     label: LONGRANGE_LABEL,
@@ -965,6 +969,13 @@ export function describeKnockbackRule(line: string): StatusInfo | undefined {
   const distance = /\bKnockback\b\D*?(\d+)\b/.exec(line)?.[1];
   if (distance === undefined) return;
   return { ...KNOCKBACK_INFO, description: knockbackDescription(distance) };
+}
+
+/** Use the Backstep distance printed on the card; a bare "Backstep" moves 1. */
+export function describeBackstepRule(line: string): StatusInfo | undefined {
+  const match = /\bBackstep\b(?:\s+(\d+))?/.exec(line);
+  if (!match) return;
+  return { label: 'Backstep', description: backstepDescription(match[1] ?? 1) };
 }
 
 /** Use the Pull distance printed on the card rather than N. */
@@ -2389,6 +2400,7 @@ export const COUNTED_RULE_DESCRIBERS: Readonly<Record<string, (line: string) => 
   Push: describePushRule,
   Draw: describeDrawRule,
   Knockback: describeKnockbackRule,
+  Backstep: describeBackstepRule,
   Pull: describePullRule,
   Charge: describeChargeRule,
   Hit: describeHitRule,

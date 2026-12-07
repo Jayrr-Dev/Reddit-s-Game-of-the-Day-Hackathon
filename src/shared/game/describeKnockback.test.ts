@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { describeBurnRule, describeMightRule, describePiercingRule, describeReinforceRule, describeDispelRule, describeStrainedRule, describeFatigueRule, describePinRule, describeGuardRule, describeHitRule, describeKnockbackRule, describePullRule, describeChargeRule, GLOSSARY, isCurseKeyword } from './describe.ts';
+import { describeBurnRule, describeMightRule, describePiercingRule, describeReinforceRule, describeDispelRule, describeStrainedRule, describeFatigueRule, describePinRule, describeGuardRule, describeHitRule, describeKnockbackRule, describeBackstepRule, describePullRule, describeChargeRule, GLOSSARY, isCurseKeyword } from './describe.ts';
 
 void test('Knockback tooltips print the card distance and only the two core rules', () => {
   assert.equal(describeKnockbackRule('Knockback 2')?.description,
@@ -72,4 +72,10 @@ void test('Strained is a self-drawback, not a Curse', () => {
   assert.equal(isCurseKeyword('Strained'), false);
   assert.equal(isCurseKeyword('Strained 2'), false);
   assert.equal(isCurseKeyword('Hex 2'), true);
+});
+
+void test('Backstep tooltips say only how far you move back', () => {
+  assert.equal(describeBackstepRule('Backstep 2')?.description, 'Move back **2**');
+  assert.equal(describeBackstepRule('Backstep')?.description, 'Move back **1**');
+  assert.equal(describeBackstepRule('Damage 6'), undefined);
 });
