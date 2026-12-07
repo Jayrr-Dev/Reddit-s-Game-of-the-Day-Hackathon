@@ -13,12 +13,9 @@ import { HELL_RELICS_CONQUEST_VERSION } from '../../../shared/game/conquestAreas
 import { fightArenaOf } from '../../content/bossArenas';
 import { playBattleStart, playSound } from '../../lib/gameAudio';
 import { createBattleMusicContinuity } from '../../lib/mapAudio';
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { traitPointsAvailable, xpToNextLevel, type CharacterState } from '../../../shared/game/character';
-import { skillPointsLeft } from '../../../shared/game/skills';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { XpPoint } from '../../lib/xpFill';
 import { Button } from '../ui/Button';
-import { FantasyOrnament } from '../ui/FantasyOrnament';
-import '../ui/fantasyFrame.css';
 import { regionIndexOf } from '../../../shared/game/kingdom';
 import { chosenRegion, regionChoices, regionOfRun } from '../../../shared/game/regionRoutes';
 import { PANDORA_CURSE_BOUNTY, pandoraRunCopy } from '../../../shared/game/pandora';
@@ -28,6 +25,7 @@ import { BATTLE_DROPS_CONQUEST_VERSION } from '../../../shared/game/conquestArea
 import { latestVictoryDrop } from '../../../shared/game/battleJewelry';
 import { activeRunQuestlines } from '../../../shared/game/activeRunQuestlines';
 import { BattleCharacterSheet } from './BattleCharacterSheet';
+import { LevelUpDialog } from './LevelUpDialog';
 import {
   computeScore,
   optionsFor,
@@ -235,41 +233,6 @@ export const StoryDefeat = ({ run, onContinue }: { run: RunState; onContinue: ()
   </div>;
 };
 
-/** A level-up summary keeps the new level, unspent points, and next goal together. */
-function LevelUpDialog({ character, levels, onClose, onOpenCharacter }: {
-  character: CharacterState; levels: number; onClose: () => void; onOpenCharacter: () => void;
-}) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
-  const xpGoal = xpToNextLevel(character.level, character.legacyProgression, character.scaledExperience);
-  const earnedTraits = traitPointsAvailable(character) -
-    traitPointsAvailable({ ...character, level: character.level - levels });
-  useLayoutEffect(() => {
-    const node = dialog.current;
-    node?.showModal();
-    return () => { if (node?.open) node.close(); };
-  }, []);
-  return <dialog ref={dialog} className="level-up-dialog fantasy-float" aria-labelledby={titleId}
-    onCancel={event => { event.preventDefault(); onClose(); }}>
-    <FantasyOrnament />
-    <p className="level-up-kicker">Level up!</p>
-    <h2 id={titleId}>Level {character.level}</h2>
-    <dl className="level-up-points">
-      <div><dt>Trait points</dt><dd><strong>+{earnedTraits}</strong> earned <span>{traitPointsAvailable(character)} available</span></dd></div>
-      <div><dt>Skill points</dt><dd><strong>+{levels}</strong> earned <span>{skillPointsLeft(character)} available</span></dd></div>
-    </dl>
-    {xpGoal > 0 ? <div className="level-up-xp">
-      <p>{xpGoal - character.xp} XP to level {character.level + 1}</p>
-      <progress aria-label={'XP toward level ' + (character.level + 1)} value={character.xp} max={xpGoal} />
-      <small>{character.xp} / {xpGoal} XP</small>
-    </div> : <p className="level-up-kicker">Max level reached</p>}
-    <footer>
-      <Button variant="menu" onClick={onOpenCharacter}>Character Sheet</Button>
-      <Button variant="menuPrimary" onClick={onClose}>Continue</Button>
-    </footer>
-  </dialog>;
-}
-
 // --- COMPONENT ---
 /**
  * Fills the post exactly (no page scroll inside the feed). Combat owns
@@ -306,6 +269,15 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
   }, [run]);
   const vaultKeyOverlay = vaultKeyNotice > 0 && <EventNoticeOverlay key={vaultKeyNotice} label="Vault Key acquired"/>;
   const leveledAtReward = run.phase.kind === 'reward' && run.phase.leveledUp;
+  // XP BEFORE THE FIGHT: held while not on the spoils screen, so the level-up bar fills from here.
+  // (Adjusting state during render is React's pattern for tracking a previous value.)
+  // A reload on the spoils screen has no earlier XP, so the bar starts empty at the old level.
+  const [heldXp, setHeldXp] = useState<XpPoint>({ level: run.character.level, xp: run.character.xp });
+  if (run.phase.kind !== 'reward' && (heldXp.level !== run.character.level || heldXp.xp !== run.character.xp))
+    setHeldXp({ level: run.character.level, xp: run.character.xp });
+  const levelsGained = run.phase.kind === 'reward' ? run.phase.levelsGained ?? 1 : 0;
+  const levelUpStart = useMemo<XpPoint>(() => heldXp.level < run.character.level ? heldXp
+    : { level: Math.max(1, run.character.level - levelsGained), xp: 0 }, [heldXp, run.character.level, levelsGained]);
   // AUTO WAVE HANDOFF: a cleared field brings the next wave in on its own, whether it fell
   // mid-turn or during End Turn. nextBattleWave closes an unfinished turn exactly as End Turn would.
   const wavePending = run.phase.kind === 'combat' && run.area?.wavePending === true;
@@ -422,7 +394,7 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
       {explorationFade.curtain}
       {confirmWorldExit && onMainMenu && <WorldMapExitDialog onCancel={() => setConfirmWorldExit(false)} onExit={onMainMenu} />}
       {run.phase.kind === 'reward' && leveledAtReward && dismissedLevel !== levelKey && !showCharacter && (
-        <LevelUpDialog key={levelKey} character={run.character} levels={run.phase.levelsGained ?? 1}
+        <LevelUpDialog key={levelKey} character={run.character} levels={levelsGained} start={levelUpStart}
           onClose={() => setDismissedLevel(levelKey)}
           onOpenCharacter={() => { setDismissedLevel(levelKey); setShowCharacter('traits'); }} />
       )}

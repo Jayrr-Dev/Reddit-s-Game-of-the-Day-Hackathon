@@ -3679,13 +3679,21 @@ textarea,
 .level-up-points dd strong { color: #ffc363; font-size: 1rem; }
 .level-up-points dd span { display: block; color: #f1d6b5; }
 .level-up-xp { display: grid; justify-items: center; gap: .16rem; font-size: .75rem; }
-.level-up-xp progress {
-  appearance: none; width: 100%; height: .72rem; overflow:hidden; border-radius: .2rem;
-  background: #160d16; border:1px solid #8f6a40;
+.level-up-xp-bar {
+  position: relative; width: 100%; height: .72rem; overflow: hidden; border-radius: .2rem;
+  background: #1b111b; border: 1px solid #8f6a40;
 }
-.level-up-xp progress::-webkit-progress-bar { background:#1b111b; }
-.level-up-xp progress::-webkit-progress-value { background:linear-gradient(#f6ce80,#b97a37); }
-.level-up-xp progress::-moz-progress-bar { background:linear-gradient(#f6ce80,#b97a37); }
+/* Width is driven per frame by useXpFill; the fill is keyed per level so each wrap starts empty. */
+.level-up-xp-bar > span { display: block; height: 100%; background: linear-gradient(#f6ce80, #b97a37); }
+/* A soft sheen while it fills, so the bar reads as moving even on short passes. */
+.level-up-xp-bar[data-filling] > span { background: linear-gradient(90deg, #0000 40%, #fff6d899 75%, #0000) 0 0 / 200% 100%, linear-gradient(#f6ce80, #b97a37); animation: level-up-xp-sheen .7s linear infinite; }
+@keyframes level-up-xp-sheen { from { background-position: 100% 0, 0 0; } to { background-position: -100% 0, 0 0; } }
+/* Each new level number pops in as the bar wraps. */
+.level-up-number { display: inline-block; animation: level-up-number-pop .45s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes level-up-number-pop { from { transform: scale(1.45); color: #fff; text-shadow: 0 0 .8rem #ffcf6a; } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .level-up-xp-bar[data-filling] > span, .level-up-number { animation: none; }
+}
 .level-up-xp small { color: #f1d6b5; }
 .level-up-dialog footer { display: flex; flex-wrap: wrap; justify-content: center; gap: .45rem; margin-top: .9rem; }
 
