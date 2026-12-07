@@ -274,8 +274,8 @@ export const Tooltip = ({
    * line never breaks between it and the full stop after it.
    */
   isInline?: boolean;
-  /** "hover" (default): hover or long press. "click": a popover. */
-  opensOn?: 'hover' | 'click';
+  /** "hover": hover or long press. "click": toggle. "hover-or-tap": hover or toggle on tap. */
+  opensOn?: 'hover' | 'click' | 'hover-or-tap';
   /** Space between the label and the trigger (px). */
   gap?: number;
   /** Measure full content before positioning combat intent popovers. */
@@ -296,9 +296,43 @@ export const Tooltip = ({
   // NEVER LEAVE A PENDING TIMER BEHIND
   useEffect(() => () => window.clearTimeout(timerRef.current), []);
   const isPopover = opensOn === 'click';
-  useCloseOnOutsidePress(isPopover && placement !== null, triggerRef, popoverRef, () =>
-    setPlacement(null)
-  );
+  const tapsOpen = opensOn === 'hover-or-tap';
+  const tappedOpen = useRef(false);
+  useCloseOnOutsidePress((isPopover || tapsOpen) && placement !== null, triggerRef, popoverRef, () => {
+    tappedOpen.current = false;
+    setPlacement(null);
+  });
+
+  // Interactive card faces are already buttons. Use the button's own keyboard
+  // focus rather than putting another tab stop inside it.
+  useEffect(() => {
+    if (!tapsOpen || keyboardAccess) return undefined;
+    const trigger = triggerRef.current;
+    const card = trigger?.closest('button');
+    if (!trigger || !card) return undefined;
+
+    const showOnKeyboardFocus = () => {
+      if (!card.matches(':focus-visible')) return;
+      setLabelHost(labelHostOf(trigger));
+      setPlacement(placementFor(trigger, content.title, false, gap));
+    };
+    const dismiss = () => {
+      window.clearTimeout(timerRef.current);
+      tappedOpen.current = false;
+      setPlacement(null);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') dismiss();
+    };
+    card.addEventListener('focus', showOnKeyboardFocus);
+    card.addEventListener('blur', dismiss);
+    card.addEventListener('keydown', onKey);
+    return () => {
+      card.removeEventListener('focus', showOnKeyboardFocus);
+      card.removeEventListener('blur', dismiss);
+      card.removeEventListener('keydown', onKey);
+    };
+  }, [tapsOpen, keyboardAccess, content.title, gap]);
 
   /** Shows the label after `delayMs`, unless the pointer leaves first. */
   const showAfter = (delayMs: number) => {
@@ -314,6 +348,7 @@ export const Tooltip = ({
   /** Hides the label (and cancels one that was about to show). */
   const hide = () => {
     window.clearTimeout(timerRef.current);
+    tappedOpen.current = false;
     setPlacement(null);
   };
 
@@ -363,6 +398,24 @@ export const Tooltip = ({
       if (event.detail === 0) togglePopover();
     },
   };
+  const hoverOrTapHandlers = {
+    onPointerEnter,
+    onPointerLeave: (event: PointerEvent) => { if (event.pointerType === 'mouse' && !tappedOpen.current) hide(); },
+    onPointerDown: (event: PointerEvent) => {
+      if (event.button !== 0) return;
+      // Don't send this press to the surrounding card's drag or activation handlers.
+      event.stopPropagation();
+      if (event.pointerType !== 'mouse') {
+        tappedOpen.current = !placement;
+        togglePopover();
+      }
+    },
+    onClick: (event: MouseEvent) => {
+      event.stopPropagation();
+      if (event.detail === 0) togglePopover();
+    },
+    onDoubleClick: (event: MouseEvent) => event.stopPropagation(),
+  };
   const hoverHandlers = {
     onPointerEnter,
     onPointerDown,
@@ -381,7 +434,7 @@ export const Tooltip = ({
             ? `${content.title}: ${content.description}`
             : content.title
         }
-        {...(isPopover ? popoverHandlers : hoverHandlers)}
+        {...(isPopover ? popoverHandlers : tapsOpen ? hoverOrTapHandlers : hoverHandlers)}
         {...(keyboardAccess && !isPopover ? {
           tabIndex: 0,
           onFocus: () => showAfter(0),
