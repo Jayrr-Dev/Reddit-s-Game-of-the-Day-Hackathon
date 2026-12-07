@@ -15,14 +15,14 @@ const classStarterCards: Record<StarterName, readonly [CardId, CardId]> = {
   Warrior: ['cleave', 'jump'],
   Mage: ['frostBolt', 'repulse'],
   Hexer: ['whisperHex', 'beckon'],
-  Archer: ['barbedVolley', 'threadTheNeedle'],
+  Archer: ['barbedVolley', 'repellingShot'],
 };
 
 // Further upgraded swaps per class, applied in order: [card taken out, card put in].
 const CLASS_SWAPS: Partial<Record<StarterName, readonly (readonly [CardId, CardId])[]>> = {
   // Warrior (Sam, 2026-12-07): 4 Bash, 1 Cleave, 1 Charging Slash.
   Warrior: [['chainsOfGrief', 'backhand'], ['chargingBash', 'backhand']],
-  Archer: [['arrowShot', 'boltShot'], ['arrowShot', 'boltShot']],
+  Archer: [['arrowShot', 'boltShot'], ['arrowShot', 'boltShot'], ['backhand', 'arrowRain']],
 };
 
 export const starterPool = (name: StarterName): CardId[] => [

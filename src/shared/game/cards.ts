@@ -806,6 +806,9 @@ export const CARDS = {
   thornMail: card('Thorn Mail', 'defend', 3, 'rare', [guard(6), buff('thorns', 3)], { keywords: ['remove'] }),
   foldingGuard: card('Folding Guard', 'defend', 1, 'common', [guard(6), draw(1)]),
   threadTheNeedle: card('Thread the Needle', 'range', 0, 'common', [hit(3), draw(1)]),
+  // ARCHER STARTERS (Sam, 2026-12-07): the Archer's answers to Cleave and Repulse.
+  arrowRain: card('Arrow Rain', 'range', 1, 'common', [hitAll(5)]),
+  repellingShot: card('Repelling Shot', 'range', 1, 'common', [hit(6), knockback(1)]),
   hookAndFade: card('Hook and Fade', 'movement', 1, 'uncommon', [{ kind: 'backStep' }, guard(10)]),
   groundedBolt: card('Grounded Bolt', 'range', 2, 'uncommon', [hit(9), knockback(1), { kind: 'pin', amount: 1, target: 'one' }], { projectile: 'bolt' }),
   unweave: card('Unweave', 'magic', 2, 'uncommon', [{ kind: 'dispel', amount: 1, target: 'one' }, cleanse]),
@@ -910,6 +913,7 @@ export const STORY_PREVIEW_DECKSET_CARD_IDS: readonly CardId[] = [
   'threadTheNeedle', 'hookAndFade', 'groundedBolt', 'unweave', 'clearMind', 'emberParry',
   'rimePassage', 'mendingWax', 'thunderheadArrow', 'sunderSigil', 'rampartRend',
   ...NEW_STORY_UTILITY_CARD_IDS,
+  'arrowRain', 'repellingShot',
 ];
 
 /** Earliest zero-based region in which a campaign counter can be offered. */
