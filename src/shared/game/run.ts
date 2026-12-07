@@ -33,7 +33,7 @@ import { isWellOffering, rollWishingWell, type WellOffering, type WellFortune } 
 import { HEX_BOX, RESPEC_ITEM, type ItemId } from './items.ts';
 import { runTomesLeft } from './runTomes.ts';
 import { curioBagCanFitNewStack, canGrantCurioWorldItem, type CurioWorldItemFind, type CurioWorldItemGrant } from './storyCurioWorldItems.ts';
-import { bonusShop, GUARANTEED_SHOP_ROOM, isSharedServiceRoom, mapSinMerchant, regionalService, REGIONAL_INN_ROOM, REGIONAL_SMITH_ROOM } from './mapShops.ts';
+import { bonusShop, GUARANTEED_SHOP_ROOM, isSharedServiceRoom, mapSinMerchant, regionalService, roadsideSinMerchant, REGIONAL_INN_ROOM, REGIONAL_SMITH_ROOM } from './mapShops.ts';
 import { isStarterName, starterDeck, starterNames, starterPool, validStarter, type StarterName } from './starters.ts';
 import { planSkillPath, buySkill, isSkillPick, type SkillPick } from './skills.ts';
 import { bossPassiveTrade, rollBossEquipment, type BossEquipmentId } from './bossEquipment.ts';
@@ -123,7 +123,7 @@ import { FOURTH_SHADOW_ID, FOURTH_SHADOW_LIFT_ID, FORGE_LIFT_ROOM, FORGE_LIFT_NA
 import { advanceStoryCurioChain, closeStoryCurioChainsOutsideRegion, pendingStoryCurioChain, storyCurioChainEntry, type StoryCurioChainRef, type StoryCurioChains } from './storyCurioChains.ts';
 import { buildCurioAmbush } from './curioAmbush.ts';
 import { NO_RARITY_MISSES, nextRarityMisses, type RarityMisses } from './eventRarity.ts';
-import { curioMissesIn, nextCurioOdds, rollCurioOutcome, type CurioOdds } from './curioOdds.ts';
+import { curioMissesIn, nextCurioOdds, ROADSIDE_SINS_CONQUEST_VERSION, roadsideStepPercent, rollCurioOutcome, type CurioOdds } from './curioOdds.ts';
 
 // --- TYPES ---
 export type RunStats = {
@@ -151,6 +151,8 @@ export type RunPhase =
   | { kind: 'reward'; offers: CardId[]; goldEarned?: number; source?: 'horde' | 'elite' | 'champion'; rerolled?: boolean; rerollLimit?: number; rerollsUsed?: number; previousOffers?: CardId[]; leveledUp?: boolean; levelsGained?: number; bonusImbue?: CardId; foundCards?: CardId[]; secretAftermath?: string; bossLoot?: BossEquipmentId; bossCardRarity?: BossCardRarity; sealsKingdom?: true; trial?: BattleTrial; trialReturn?: TrialReturn }
   | { kind: 'grave' }
   | { kind: 'sin-curio'; sin: SinCurioScene; offers: (SinCurioOffer | null)[]; explored: number; visited?: readonly number[];
+      /** A roaming roadside shop met at a Curio, not a Shop stop on the map. */
+      roadside?: true;
       worldPurchase?: SinWorldItemId;
       blacksmith?: { sloth: boolean; revealed?: CardId; applied?: CardId; appliedIndex?: number; path?: BlacksmithPath; forgePrice?: typeof CHAOS_SMITH_PRICE; fulfilled?: true; forged?: CardId } }
   | { kind: 'greed-bargain'; explored?: number; event?: RoomEvent; visited?: readonly number[] }
@@ -1736,7 +1738,7 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
     const risingOdds = (state.conquestVersion ?? 0) >= CURIO_AMBUSH_CONQUEST_VERSION && specialCurio && !guard;
     const beforeCurioRoll = state;
     const misses = curioMissesIn(state.curioOdds, region);
-    const outcome = risingOdds ? rollCurioOutcome(nextInt(slothSeed, 100)[0], misses, slothEligible) : undefined;
+    const outcome = risingOdds ? rollCurioOutcome(nextInt(slothSeed, 100)[0], misses, slothEligible, roadsideStepPercent(state.conquestVersion ?? 0)) : undefined;
     if (outcome) state = { ...state, curioOdds: { region, ...nextCurioOdds(misses, outcome, slothEligible) } };
     if (outcome === 'ambush') {
         const ambushSeed = stopSeed(state.dailyKey, 'curio-ambush:' + state.attempt + ':' + area.site.name + ':' + area.battle + ':' + roomIndex, state.stop);
@@ -1746,6 +1748,15 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
             battles: [...area.battles, buildCurioAmbush(ambushSeed, state.stop)], curioAmbush: { area, phase: camp } });
     }
     const legacySloth = !risingOdds && (state.conquestVersion ?? 0) >= ROAMING_SLOTH_CONQUEST_VERSION && slothEligible && rollsRoamingSloth(slothSeed);
+    // ROADSIDE SINS: from v115 the roadside band opens any of the 6 shop Sins, each with its usual stock.
+    if ((outcome === 'sloth' || legacySloth) && (state.conquestVersion ?? 0) >= ROADSIDE_SINS_CONQUEST_VERSION) {
+        const sin = roadsideSinMerchant(stopSeed(state.dailyKey, 'roadside-sin:' + state.attempt + ':' + area.site.name + ':' + area.battle + ':' + roomIndex, state.stop));
+        const offers = sin === 'sloth'
+            ? rollRoamingSlothStock(sinCurioGold(state), slothSeed, state.deck, specialStock, legacyUtilityExclusions(state))
+            : rollSinCurioStock(sin, sinCurioGold(state), slothSeed, true, true, state.deck, specialStock, legacyUtilityExclusions(state));
+        return { ...state, phase: { kind: 'sin-curio', sin, roadside: true, explored: phase.explored + 1,
+                visited: [...visited, roomIndex], offers: currentPrices(offers) } };
+    }
     if (outcome === 'sloth' || legacySloth) {
         return { ...state, phase: { kind: 'sin-curio', sin: 'sloth', explored: phase.explored + 1,
                 visited: [...visited, roomIndex], offers: currentPrices(rollRoamingSlothStock(sinCurioGold(state), slothSeed, state.deck,

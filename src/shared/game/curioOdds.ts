@@ -9,6 +9,9 @@ export const ROAMING_SLOTH_PERCENT = 8;
 export const CURIO_FIGHT_BASE_PERCENT = 10;
 export const CURIO_FIGHT_STEP_PERCENT = 10;
 export const ROAMING_SLOTH_STEP_PERCENT = 5;
+/** Any of the 6 shop Sins can be the roadside encounter, and its ramp slows to 2% per miss (Sam, 2026-12-07). */
+export const ROADSIDE_SINS_CONQUEST_VERSION = 115;
+export const ROADSIDE_SINS_STEP_PERCENT = 2;
 
 // --- TYPES ---
 export type CurioOutcome = 'sloth' | 'ambush' | 'event';
@@ -27,12 +30,17 @@ export const curioFightChance = (fightMisses: number) =>
     CURIO_FIGHT_BASE_PERCENT + CURIO_FIGHT_STEP_PERCENT * fightMisses
   );
 
-/** Roaming Sloth chance in percent after a run of road Curios without her shop. */
-export const roamingSlothChance = (shopMisses: number) =>
-  Math.min(
-    100,
-    ROAMING_SLOTH_PERCENT + ROAMING_SLOTH_STEP_PERCENT * shopMisses
-  );
+/** How much the roadside shop chance rises per miss under a run's rules. */
+export const roadsideStepPercent = (version: number) =>
+  version >= ROADSIDE_SINS_CONQUEST_VERSION
+    ? ROADSIDE_SINS_STEP_PERCENT
+    : ROAMING_SLOTH_STEP_PERCENT;
+
+/** Roadside shop chance in percent after a run of road Curios without one. */
+export const roamingSlothChance = (
+  shopMisses: number,
+  stepPercent: number = ROAMING_SLOTH_STEP_PERCENT
+) => Math.min(100, ROAMING_SLOTH_PERCENT + stepPercent * shopMisses);
 
 /** Misses that still count here; a new region starts both chances fresh. */
 export const curioMissesIn = (
@@ -52,9 +60,12 @@ export const curioMissesIn = (
 export function rollCurioOutcome(
   roll: number,
   misses: CurioMisses,
-  slothEligible: boolean
+  slothEligible: boolean,
+  slothStepPercent: number = ROAMING_SLOTH_STEP_PERCENT
 ): CurioOutcome {
-  const slothBand = slothEligible ? roamingSlothChance(misses.shopMisses) : 0;
+  const slothBand = slothEligible
+    ? roamingSlothChance(misses.shopMisses, slothStepPercent)
+    : 0;
   if (roll < slothBand) return 'sloth';
   return roll < slothBand + curioFightChance(misses.fightMisses)
     ? 'ambush'

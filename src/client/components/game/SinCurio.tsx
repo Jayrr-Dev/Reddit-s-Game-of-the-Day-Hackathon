@@ -63,7 +63,8 @@ export function SinCurio({ run, onAction }: { run: RunState; onAction: (action: 
   if (!merchant) return <EncounterScene title={scene.name} kicker="Sin curio" art={<SinRoomArt sin={phase.sin}/>}>
     <EncounterChoice label="Leave" detail="Take the road again." onClick={leave}/>
   </EncounterScene>;
-  const roaming = !smith && merchant === 'sloth';
+  // Roadside shops from any Sin use the wayside look; older runs only ever met Sloth there.
+  const roaming = !smith && (merchant === 'sloth' || phase.roadside === true);
   return <SinShop merchant={merchant} runHeader
     title={smith ? 'Blacksmith' : scene.name}
     greeting={smith ? BLACKSMITH_GREETING : SIN_SHOP_GREETINGS[merchant]}

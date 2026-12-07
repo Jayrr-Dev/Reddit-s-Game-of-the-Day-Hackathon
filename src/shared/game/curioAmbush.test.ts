@@ -10,7 +10,9 @@ import {
 import { buildCurioAmbush, regionScenarios } from './curioAmbush.ts';
 import {
   CURIO_FIGHT_BASE_PERCENT,
+  ROADSIDE_SINS_CONQUEST_VERSION,
   ROAMING_SLOTH_PERCENT,
+  roadsideStepPercent,
   curioFightChance,
   nextCurioOdds,
   rollCurioOutcome,
@@ -88,13 +90,46 @@ void test('fight chance starts at 10% and rises 10% per Curio without a fight', 
 });
 
 void test('Sloth starts at its old 8% and rises 5% per road Curio without a shop', () => {
-  assert.deepEqual([0, 1, 2, 10, 30].map(roamingSlothChance), [
-    ROAMING_SLOTH_PERCENT,
-    13,
-    18,
-    58,
-    100,
-  ]);
+  assert.deepEqual(
+    [0, 1, 2, 10, 30].map((misses) => roamingSlothChance(misses)),
+    [ROAMING_SLOTH_PERCENT, 13, 18, 58, 100]
+  );
+});
+
+void test('from the roadside Sins version the roadside chance rises 2% per road Curio, not 5%', () => {
+  const step = roadsideStepPercent(ROADSIDE_SINS_CONQUEST_VERSION);
+  assert.equal(roadsideStepPercent(CURIO_AMBUSH_CONQUEST_VERSION), 5);
+  assert.deepEqual(
+    [0, 1, 2, 10, 46].map((misses) => roamingSlothChance(misses, step)),
+    [ROAMING_SLOTH_PERCENT, 10, 12, 28, 100]
+  );
+});
+
+void test('any of the 6 shop Sins can be the roadside encounter on new runs', () => {
+  const roadside = keys
+    .map((key) => {
+      // Every side lane is guarded on new runs, so stand past an already beaten guard.
+      const run = camp(key, ROADSIDE_SINS_CONQUEST_VERSION);
+      return runReducer(
+        { ...run, area: { ...run.area!, branchWon: { battle: 0, room: 0 } } },
+        visit(0)
+      );
+    })
+    .flatMap((run) =>
+      run.phase.kind === 'sin-curio' && run.phase.roadside
+        ? [run.phase.sin]
+        : []
+    );
+  // 300 first Curios at 8% gives ~24 roadside shops; Sloth alone was the only one before.
+  assert.ok(
+    roadside.length > 8 && roadside.length < 45,
+    'roadside: ' + roadside.length
+  );
+  assert.ok(
+    new Set(roadside).size >= 4,
+    'sins: ' + [...new Set(roadside)].join()
+  );
+  assert.ok(roadside.every((sin) => sin !== 'wrath'));
 });
 
 void test('Sloth keeps the low rolls, the fight takes the next band, events keep the rest', () => {

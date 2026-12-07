@@ -5,7 +5,7 @@ import { regionIndexOf, stopSeed } from './kingdom.ts';
 import { MAP_VISITS_CONQUEST_VERSION } from './mapVisits.ts';
 import { roadsideCurios } from './roadsideCurios.ts';
 import { STOPS_PER_REGION } from './rules.ts';
-import { nextInt, pickOne } from './rng.ts';
+import { nextInt, pickOne, type RngState } from './rng.ts';
 
 export const GUARANTEED_SHOP_ROOM = 45;
 export const BONUS_SHOP_CHANCE = 25;
@@ -72,6 +72,8 @@ export function bonusShop(site: AreaSite, battles: readonly AreaBattle[], seed: 
 }
 
 const MERCHANTS = ['greed', 'sloth', 'envy', 'lust', 'pride', 'gluttony'] as const;
+/** The roadside encounter can be any of the 6 shop Sins (Sam, 2026-12-07). */
+export const roadsideSinMerchant = (seed: RngState) => pickOne(seed, MERCHANTS)[0];
 export function mapSinMerchant(seed: AreaBranchSeed, site: AreaSite, battle: number, room: number) {
   return pickOne(stopSeed(seed.dailyKey, 'map-merchant:' + seed.attempt + ':' + site.name + ':' + battle + ':' + room, seed.stop),
     (seed.version ?? 0) >= ROAMING_SLOTH_CONQUEST_VERSION ? MERCHANTS.filter(merchant => merchant !== 'sloth') : MERCHANTS)[0];
