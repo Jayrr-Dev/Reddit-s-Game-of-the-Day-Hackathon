@@ -867,7 +867,7 @@ export const passivesOf = (
   // A Godly Blessing III unit adds its rolled boss passive.
   const blessed = godlyBossPassiveOf(unit.godlyPassive);
   const innate = blessed && !catalog.includes(blessed) ? [...catalog, blessed] : catalog;
-  // Only existing replays keep the original Swift action budget.
+  // Swift (+1 move) is granted per unit by run version (see rangerHasSwift).
   const traits: readonly PassiveId[] = usesRangerRework(unit) && unit.legacyRangerSwift ? [...innate, 'swift'] : innate;
   return isLongRangeOn() && usesSniperTactics(unit, hero) && !traits.includes('longRange') ? [...traits, 'longRange'] : traits;
 };

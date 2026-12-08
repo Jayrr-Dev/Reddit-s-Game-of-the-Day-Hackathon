@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { rangerHasSwift } from '../constants/rangerRework.ts';
+import { LATEST_CONQUEST_VERSION } from './conquestAreas.ts';
 import { actionsOf, endTurn, endTurnSteps, passivesOf, plannedHeroMove, removeFallen, startCombat } from './combat.ts';
 import { describeHeroIntent } from './describe.ts';
 import { getHero, type HeroId } from './heroes.ts';
@@ -163,7 +165,15 @@ void test('Reworked Ranger Hone adds damage to every Range hit of Marked Volley'
   assert.equal(plain.player.hp - honed.player.hp, 8);
 });
 
-void test('Ranger acts once in new games and only legacy replays keep Swift', () => {
+void test('Ranger keeps Swift (+1 move) only outside Conquest v132-v154', () => {
+  assert.ok(rangerHasSwift(131));
+  assert.ok(!rangerHasSwift(132));
+  assert.ok(!rangerHasSwift(154));
+  assert.ok(rangerHasSwift(155));
+  assert.ok(rangerHasSwift(LATEST_CONQUEST_VERSION));
+});
+
+void test('Ranger acts once without Swift and only legacy replays keep Swift', () => {
   const reworked = rangerFight(['lysa'], ['back']);
   assert.ok(!passivesOf(lysaOf(reworked)).includes('swift'));
   const legacySwift = { ...lysaOf(reworked), legacyRangerSwift: true as const };

@@ -896,7 +896,7 @@ export type HeroUnit = Combatant & {
   yulaelStrikeTuning?: true;
   yulaelLastStand?: true;
   yulaelAwakened?: true;
-  /** Preserve Swift only for previously issued Story rules. */
+  /** Ranger has Swift (+1 move): pre-v132 replays and v155+ runs. Name kept for saved fights. */
   legacyRangerSwift?: true;
   signatureCombo?: { readyTurn: number; lane: number; spent?: true };
   bloodHunt?: true;

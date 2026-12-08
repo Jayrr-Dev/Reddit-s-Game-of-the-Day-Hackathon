@@ -5,7 +5,7 @@ import { SLOW_OFFICER_GROWTH_CONQUEST_VERSION, SLOW_TIER_GROWTH_CONQUEST_VERSION
 import { YULAEL_BLEED_CONQUEST_VERSION, YULAEL_CONCENTRATE_CONQUEST_VERSION, YULAEL_STRIKE_TUNING_CONQUEST_VERSION, YULAEL_LAST_STAND_CONQUEST_VERSION, YULAEL_BOSS_ID } from './angelknightYulael.ts';
 import { BOSS_CARD_REROLLS_CONQUEST_VERSION, REGION_ARRIVAL_HEAL_CONQUEST_VERSION } from './conquestAreas.ts';
 import { SKIRMISH_SPOILS_CONQUEST_VERSION } from '../constants/skirmishSpoils.ts';
-import { RANGER_REWORK_CONQUEST_VERSION, RANGER_SINGLE_ACTION_CONQUEST_VERSION } from '../constants/rangerRework.ts';
+import { RANGER_REWORK_CONQUEST_VERSION, rangerHasSwift } from '../constants/rangerRework.ts';
 import { rewardSeedKey } from './runRewardSeeds.ts';
 import { NO_SIEGE_PULL_CONQUEST_VERSION } from './siegePullRules.ts';
 import { APPROVED_ROSTER_CONQUEST_VERSION } from './approvedRosterVersion.ts';
@@ -708,7 +708,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     yulaelConcentrateKit: (state.conquestVersion ?? 0) >= YULAEL_CONCENTRATE_CONQUEST_VERSION,
     yulaelBleedKit: (state.conquestVersion ?? 0) >= YULAEL_BLEED_CONQUEST_VERSION,
     paladinKit: (state.conquestVersion ?? 0) >= PALADIN_OFFICER_CONQUEST_VERSION,
-    legacyRangerSwift: (state.conquestVersion ?? 0) < RANGER_SINGLE_ACTION_CONQUEST_VERSION,
+    legacyRangerSwift: rangerHasSwift(state.conquestVersion ?? 0),
     runWideUses: usesLastAllRun(state),
     ...(rushTurnsOpened !== undefined && { storyCurioRushTurnsOpened: rushTurnsOpened }),
     ...(orderForFight && { curioDrawOrder: orderForFight }),
@@ -820,7 +820,7 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
     yulaelConcentrateKit: (state.conquestVersion ?? 0) >= YULAEL_CONCENTRATE_CONQUEST_VERSION,
     yulaelBleedKit: (state.conquestVersion ?? 0) >= YULAEL_BLEED_CONQUEST_VERSION,
     paladinKit: (state.conquestVersion ?? 0) >= PALADIN_OFFICER_CONQUEST_VERSION,
-    legacyRangerSwift: (state.conquestVersion ?? 0) < RANGER_SINGLE_ACTION_CONQUEST_VERSION,
+    legacyRangerSwift: rangerHasSwift(state.conquestVersion ?? 0),
     runWideUses: usesLastAllRun(state),
     legacyEnergyAccuracy: (state.conquestVersion ?? 0) < ENERGY_ACCURACY_CONQUEST_VERSION,
     legacyCombatSkills: (state.conquestVersion ?? 0) < 4,
