@@ -82,7 +82,6 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
   const conquestEnabled = canAccessStoryMode(publicStoryEnabled, data.isAdmin);
   // Endless Run on/off: the server's stored choice wins over the build default.
   const [endlessRun, setEndlessRun] = useState(data.endlessRun ?? FEATURES.endlessRun);
-  FEATURES.endlessRun = endlessRun;
   const showHellReturn = !!profile?.id && (run.conquestVersion ?? 0) >= HELL_RETURN_CONQUEST_VERSION &&
     run.phase.kind === 'fallen' && !run.earnedNextStashBoon && (run.phase.battlefield?.combat.player.hp ?? run.hp) <= 0;
   const mayRecover = !!profile?.id && !run.earnedNextStashBoon && (!!bossRecoveryDeck(run) || !!run.sealedHexCards?.length);
@@ -224,12 +223,12 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
     return (
       <IntroView
         key={data.isAdmin ? "admin" : "player"}
-        {...(onEnterPlayerView && { onEnterPlayerView })}
+        {...(onEnterPlayerView && { onEnterPlayerView: () => { setOpenDevOnReturn(true); onEnterPlayerView(); } })}
         {...(onExitPlayerView && { onExitPlayerView: (openDev = false) => {
           setOpenDevOnReturn(openDev);
           onExitPlayerView();
         } })}
-        openDevOnReturn={data.isAdmin && openDevOnReturn}
+        openDevOnReturn={openDevOnReturn}
         onDevClosed={() => setOpenDevOnReturn(false)}
         profileRings={run.character.ringProgress}
         data={{ ...data, streak }}

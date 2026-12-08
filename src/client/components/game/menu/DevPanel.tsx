@@ -25,7 +25,9 @@ type LibraryTab = 'sounds' | 'assets' | 'equipment' | 'artifacts' | 'events' | '
 type DevTab = LibraryTab | 'flags';
 type DevPanelProps = {
   onClose: () => void;
-  onEnterPlayerView?: () => void;
+  /** True while this tab plays by normal player rules; the checkbox mirrors it. */
+  playerView: boolean;
+  onPlayerViewChange: (enabled: boolean) => void;
   conquestEnabled: boolean;
   onConquestChange: (enabled: boolean) => void;
   endlessRun: boolean;
@@ -64,7 +66,7 @@ const FlagRow = ({ label, checked, disabled, onToggle }: FlagRowProps) => (
 
 // --- COMPONENT ---
 /** Renders the Dev sheet with its tabs; onClose returns to the menu. */
-export const DevPanel = ({ onClose, conquestEnabled, onConquestChange, endlessRun, onEndlessRunChange, onEnterPlayerView }: DevPanelProps) => {
+export const DevPanel = ({ onClose, conquestEnabled, onConquestChange, endlessRun, onEndlessRunChange, playerView, onPlayerViewChange }: DevPanelProps) => {
   const [tab, setTab] = useState<DevTab>('sounds');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -93,9 +95,9 @@ export const DevPanel = ({ onClose, conquestEnabled, onConquestChange, endlessRu
         {tab === 'flags' ? <div className="col-span-full flex w-full flex-col gap-2">
           {[{ id: 'conquest', label: 'Enable Story Mode for all players', checked: conquestEnabled, onToggle: toggleConquest },
             { id: 'endlessRun', label: 'Enable Endless Run for all players', checked: endlessRun, onToggle: toggleEndlessRun },
-            // Player View: ticking it switches this tab to normal player rules; the Dev shortcut returns to Admin View.
-            ...(onEnterPlayerView ? [{ id: 'playerView', label: 'Player View (normal player rules in this tab)', checked: false, onToggle: (on: boolean) => { if (on) onEnterPlayerView(); } }] : [])]
-            .map((flag) => <FlagRow key={flag.id} {...flag} disabled={saving} />)}
+            ].map((flag) => <FlagRow key={flag.id} {...flag} disabled={saving || playerView} />)}
+          {/* Player View: tick for normal player rules in this tab, untick to return to Admin View. Server flags lock while it is on (admin rights are off). */}
+          <FlagRow label="Player View (normal player rules in this tab)" checked={playerView} disabled={saving} onToggle={onPlayerViewChange} />
           {error && <p role="alert" className="text-xs text-ink">{error}</p>}
         </div> : DEV_TAB_VIEWS[tab]()}
       </div>
