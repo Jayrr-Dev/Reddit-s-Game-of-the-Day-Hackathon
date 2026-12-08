@@ -143,14 +143,14 @@ function pickFromTiers(state: RngState, tiers: readonly (readonly CardId[])[], c
 
 /**
  * One round's 4 cards, all from the kept decksets (Sam, 2026-12-08: "base the
- * draft on the deckset"). Unseen cards come first; when the decksets run dry the
- * filler is one rarity above, then the shared packs (Movement, Guard, Utility...),
- * and only then a card shown before. Unique cards never come back. Stored as
+ * draft on the deckset"). Every fitting deckset card has the same odds each round,
+ * seen or not, so repeats happen only by chance. When the decksets run dry the
+ * filler is one rarity above, then the shared packs (Movement, Guard, Utility...).
+ * Unique cards never come back. Stored as
  * theme = the 3 first cards and general = the 4th, so saved picks keep their slots.
  */
 function roundOffer(decksets: readonly FeaturedDecksetId[], seedKey: string, round: number, shownBefore: readonly CardId[]): RankedDailyOffer {
   const open = (id: CardId) => !(isUniqueCard(id) && shownBefore.includes(id));
-  const fresh = (id: CardId) => !shownBefore.includes(id);
   const seed = hashSeed(seedKey + ':ranked-daily:v4:' + decksets.join('+') + ':' + round);
   const rare = (round + 1) % RARE_ROUND_INTERVAL === 0;
   const fits = (id: CardId) => fitsRound(id, rare);
@@ -158,11 +158,11 @@ function roundOffer(decksets: readonly FeaturedDecksetId[], seedKey: string, rou
   const stepUp = (id: CardId) => !rare && getCard(id).rarity === 'rare';
   const themed = decksetCards(decksets).filter(open);
   const shared = GENERAL_POOL.filter(open);
+  // Seen cards stay in the first draw, so a repeat can happen by chance (Sam: "repeats allowed, just statistically").
   const tiers = [
-    themed.filter(id => fresh(id) && fits(id)),
-    themed.filter(id => fresh(id) && stepUp(id)),
-    shared.filter(id => fresh(id) && fits(id)),
     themed.filter(fits),
+    themed.filter(stepUp),
+    shared.filter(fits),
     [...themed, ...shared],
   ];
   const [all] = pickFromTiers(hashSeed(seed + ':deckset'), tiers, 4);

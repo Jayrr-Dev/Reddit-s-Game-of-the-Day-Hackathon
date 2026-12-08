@@ -31,15 +31,12 @@ void test('every round draws its 4 cards from the kept decksets (Sam, 2026-12-08
   }
 });
 
-void test('a card shown in an earlier round is not offered again while the decksets have fresh ones', async () => {
+void test('a card shown before can come back by chance, but most offers are new (Sam, 2026-12-08)', async () => {
   const { rankedDailyChoices } = await import('./rankedDaily.ts');
-  const seen = new Set<string>();
-  let repeats = 0;
-  for (let round = 0; round < RANKED_DAILY_DRAFT_ROUNDS; round++) {
-    for (const id of rankedDailyChoices(rankedDailyOffers(DAY, DECKS, round))) { if (seen.has(id)) repeats++; seen.add(id); }
-  }
-  // Two full decksets hold more than the 40 offers, so no card is shown twice.
-  assert.equal(repeats, 0);
+  const shown = Array.from({ length: RANKED_DAILY_DRAFT_ROUNDS }, (_, round) => rankedDailyChoices(rankedDailyOffers(DAY, DECKS, round))).flat();
+  const different = new Set(shown).size;
+  assert.ok(different < shown.length, 'repeats should be possible');
+  assert.ok(different >= shown.length / 2, 'only ' + different + ' different cards');
 });
 
 void test('the draft is the same for every player on a day and changes between days', () => {
