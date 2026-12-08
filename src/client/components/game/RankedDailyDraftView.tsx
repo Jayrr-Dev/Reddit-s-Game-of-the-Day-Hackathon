@@ -1,16 +1,18 @@
 // ===================================================================
 // RANKED DAILY DRAFT
-// The Daily Run's draft: pick a class, then 10 thematic rounds (3 cards
-// from 1 or 2 decksets plus 1 general card). Every player sees the same
-// offers; the server checks the picks again when the run starts.
+// The Daily Run's opening: class, 1 to 3 decksets, 10 draft rounds (3
+// cards from the kept decksets plus 1 general card) with a Curse or
+// Blessing and starting gear after the 5th pick. Steps live in
+// useRankedDailyFlow; the server checks every pick when the run starts.
 // ===================================================================
 
 import { useState } from 'react';
 import { rankedDailyModeName } from '../../../shared/game/features';
-import { RANKED_DAILY_DRAFT_ROUNDS, RANKED_DAILY_LEAD, RANKED_DAILY_RULES, rankedDailyChoices, rankedDailyOffers, type RankedDailyOffer } from '../../../shared/game/rankedDaily';
+import { RANKED_DAILY_DRAFT_ROUNDS, RANKED_DAILY_LEAD, RANKED_DAILY_RULES, rankedDailyChoices, type RankedDailyOffer, type RankedDailyStart } from '../../../shared/game/rankedDaily';
 import { decksetShortName } from '../../../shared/game/sandboxDecks';
 import { starterDeck, starterNames, type StarterName } from '../../../shared/game/starters';
 import { useCarryBag } from '../../hooks/useCarryBag';
+import { useRankedDailyFlow, type RankedDailyStep } from '../../hooks/useRankedDailyFlow';
 import { playCardStash } from '../../lib/acquisitionAudio';
 import { Button } from '../ui/Button';
 import { ModalDialog } from '../ui/ModalDialog';
@@ -18,6 +20,7 @@ import { TabBar } from '../ui/TabBar';
 import { CardView } from './CardView';
 import { CarryBagDialog } from './CarryBagDialog';
 import { DraftedCardRow } from './DraftedCardRow';
+import { BoonSideStage, BoonStage, DecksetStage, GearStage } from './RankedDailyOpening';
 import './endlessDraft.css';
 
 // --- TYPES ---
@@ -26,13 +29,24 @@ type RankedDailyDraftProps = {
   accountId: string | undefined;
   starting: boolean;
   onBack: () => void;
-  onBegin: (starter: StarterName, picks: number[], bringCards: string[]) => void;
+  onBegin: (start: RankedDailyStart) => void;
 };
 
 // --- HELPERS ---
-/** "Fire and Frost Decksets" style heading for a round's themes. */
+/** "Fire and Frost Decksets" style heading for the kept decksets. */
 const themeTitle = (offer: RankedDailyOffer): string =>
   offer.decksets.map(decksetShortName).join(' and ') + (offer.decksets.length > 1 ? ' Decksets' : ' Deckset');
+
+/** Heading for the non-draft steps. */
+const STEP_TITLES: Partial<Record<RankedDailyStep, string>> = {
+  decksets: 'Choose 1 to 3 Decksets', boonSide: 'Curse or Blessing?', boon: 'Choose one', amulet: 'Choose 1 Amulet',
+  rings: 'Choose 2 Rings', complete: 'Deck ready',
+};
+
+/** Primary button text for each step. */
+const PRIMARY_LABELS: Partial<Record<RankedDailyStep, string>> = {
+  decksets: 'Start drafting', draft: 'Add card', boon: 'Take it', amulet: 'Next', rings: 'Keep drafting',
+};
 
 // --- SUBCOMPONENTS ---
 /** The mode's rules in a modal: a lead line, the bullets, and one OK button. */
@@ -64,53 +78,58 @@ function RoundChoices({ offer, selected, onSelect, onPick }: {
   </div>;
 }
 
+/** The body of whichever step is open. */
+function StepBody({ day, flow }: { day: string; flow: ReturnType<typeof useRankedDailyFlow> }) {
+  switch (flow.step) {
+    case 'decksets': return <DecksetStage day={day} refreshes={flow.refreshes} chosen={flow.chosenSlots} onToggle={flow.toggleSlot} onRefresh={flow.refreshSlot} />;
+    case 'draft': return flow.offer ? <RoundChoices offer={flow.offer} selected={flow.selected} onSelect={flow.setSelected} onPick={index => { playCardStash(); flow.pickCard(index); }} /> : null;
+    case 'boonSide': return <BoonSideStage onSide={flow.chooseSide} />;
+    case 'boon': return <BoonStage offers={flow.boonOffers} selected={flow.boonPick} onSelect={flow.setBoonPick} />;
+    case 'amulet': return <GearStage ids={flow.gear.amulets} chosen={flow.amulet} onToggle={flow.toggleAmulet} />;
+    case 'rings': return <GearStage ids={flow.gear.rings} chosen={flow.rings} onToggle={flow.toggleRing} />;
+    default: return null;
+  }
+}
+
 // --- COMPONENT ---
-/** Class, then one pick per round, then Begin; Back leaves without spending the day's attempt. */
+/** Runs the opening steps, then Begin; Back leaves without spending the day's attempt. */
 export function RankedDailyDraftView({ day, accountId, starting, onBack, onBegin }: RankedDailyDraftProps) {
   const [starter, setStarter] = useState<StarterName>('Warrior');
-  const [picks, setPicks] = useState<number[] | null>(null);
-  const [selected, setSelected] = useState<number | null>(null);
-  const round = picks?.length ?? 0;
-  const isComplete = round === RANKED_DAILY_DRAFT_ROUNDS;
-  const offer = picks && !isComplete ? rankedDailyOffers(day, round) : undefined;
-  const drafted = (picks ?? []).map((pick, index) => rankedDailyChoices(rankedDailyOffers(day, index))[pick]!);
-  const bag = useCarryBag(accountId, [...starterDeck(starter), ...drafted]);
+  const flow = useRankedDailyFlow(day);
+  const bag = useCarryBag(accountId, [...starterDeck(starter), ...flow.drafted]);
   const [showBag, setShowBag] = useState(false);
   // The rules open once on entry; the Rules button brings them back.
   const [showRules, setShowRules] = useState(true);
+  const { step } = flow;
+  const isComplete = step === 'complete';
+  const isDrafting = flow.picks.length > 0 || step === 'draft';
 
-  /** Adds the chosen card and moves to the next round. */
-  const pick = (index: number | null) => {
-    if (index === null || !picks) return;
-    playCardStash();
-    setPicks([...picks, index]);
-    setSelected(null);
-  };
-  const primaryLabel = !picks ? 'Draft as ' + starter : isComplete ? (starting ? 'Starting…' : 'Begin ' + rankedDailyModeName()) : 'Add card';
+  const primaryLabel = step === 'class' ? 'Draft as ' + starter : isComplete ? (starting ? 'Starting…' : 'Begin ' + rankedDailyModeName()) : PRIMARY_LABELS[step];
+  /** Begin sends the whole opening to the server; any other step moves on. */
   const onPrimary = () => {
-    if (!picks) setPicks([]);
-    else if (isComplete) onBegin(starter, picks, bag.selected.map(card => card.id));
-    else pick(selected);
+    if (isComplete) onBegin(flow.startRequest(starter, bag.selected.map(card => card.id)));
+    else { if (step === 'draft') playCardStash(); flow.advance(); }
   };
+  const title = step === 'class' ? rankedDailyModeName() : step === 'draft' && flow.offer ? themeTitle(flow.offer) : STEP_TITLES[step];
 
   return <main className="run-results results-layout endless-draft" aria-labelledby="ranked-daily-title">
     <header>
-      <h1 id="ranked-daily-title">{!picks ? rankedDailyModeName() : isComplete ? 'Deck ready' : themeTitle(offer!)}</h1>
-      {picks && <p className="draft-progress font-display text-base font-bold text-accent" aria-live="polite">
-        {starter} · {round} / {RANKED_DAILY_DRAFT_ROUNDS} picks + 10 basic cards
+      <h1 id="ranked-daily-title">{title}</h1>
+      {isDrafting && <p className="draft-progress font-display text-base font-bold text-accent" aria-live="polite">
+        {starter} · {flow.picks.length} / {RANKED_DAILY_DRAFT_ROUNDS} picks + 10 basic cards
       </p>}
     </header>
-    {!picks && <ClassStage starter={starter} onStarter={setStarter} onRules={() => setShowRules(true)} />}
-    {!picks && showRules && <RulesDialog onClose={() => setShowRules(false)} />}
-    {offer && <RoundChoices offer={offer} selected={selected} onSelect={setSelected} onPick={pick} />}
+    {step === 'class' && <ClassStage starter={starter} onStarter={setStarter} onRules={() => setShowRules(true)} />}
+    {step === 'class' && showRules && <RulesDialog onClose={() => setShowRules(false)} />}
+    <StepBody day={day} flow={flow} />
     <div className="results-actions draft-primary">
-      <Button variant="menuPrimary" disabled={starting || (!!offer && selected === null)} onClick={onPrimary}>{primaryLabel}</Button>
+      {primaryLabel && <Button variant="menuPrimary" disabled={starting || !flow.canAdvance} onClick={onPrimary}>{primaryLabel}</Button>}
       {isComplete && <Button variant="menu" disabled={starting} aria-haspopup="dialog" onClick={() => setShowBag(true)}>
         Bring a Card{bag.selected.length > 0 ? ' (' + bag.selected.length + '/' + bag.capacity + ')' : ''}</Button>}
       <Button variant="menu" disabled={starting} onClick={onBack}>Back</Button>
     </div>
-    {showBag && <CarryBagDialog cards={bag.cards} starter={[...starterDeck(starter), ...drafted]} capacity={bag.capacity} selected={bag.selected}
+    {showBag && <CarryBagDialog cards={bag.cards} starter={[...starterDeck(starter), ...flow.drafted]} capacity={bag.capacity} selected={bag.selected}
       onPack={bag.pack} onRemove={bag.remove} onClose={() => setShowBag(false)} />}
-    {picks && <DraftedCardRow cards={drafted} />}
+    {isDrafting && <DraftedCardRow cards={flow.drafted} />}
   </main>;
 }

@@ -1,3 +1,4 @@
+import { rankedDailyBoonStats } from './rankedDailyBoons.ts';
 import { isAtRunStart, isDailyCity, isFinalRegion, isOneRegionDaily, isRankedDailyDeck, isRankedDailyDeckShape, rankedDailyXp, shrinkToRegionOne, type RankedDaily } from './rankedDailyRules.ts';
 import { SINGLE_CELL_UNITS_CONQUEST_VERSION } from '../constants/singleCellUnits.ts';
 import { PALADIN_OFFICER_CONQUEST_VERSION } from '../constants/paladinOfficer.ts';
@@ -78,7 +79,7 @@ import { INQUISITOR_KIT_CONQUEST_VERSION } from './regionUnits.ts';
 import { ANY_CARD_CHANNEL_CONQUEST_VERSION, HELD_CONSUMABLES_CONQUEST_VERSION, KEEPSAKE_ALL_CONQUEST_VERSION, DOUBLE_DAMAGE_CONQUEST_VERSION, PAID_MOVES_CONQUEST_VERSION, CLASS_SPOILS_CONQUEST_VERSION, HYBRID_FORMATION_CONQUEST_VERSION, MOMENTUM_STACK_CONQUEST_VERSION, GREED_REWARDS_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION } from './conquestAreas.ts';
 import { getHero, type HeroId } from './heroes.ts';
 import { combatOutcome, createHeroUnit, drawCards, endTurn, finishPlayerTurn, openPlayerRound, playCard, skipWait, startCombat, SELF_TARGET_UID } from './combat.ts';
-import { activeCopies, imbueBorrowedCopies, MIN_DECK_AFTER_DESTROY, rollBorrowedPowers, rollDailyPandora, type BorrowedPower } from './borrowedPowers.ts';
+import { activeCopies, imbueBorrowedCopies, MIN_DECK_AFTER_DESTROY, rollBorrowedPowers, rollDailyPandora, type BorrowedPower, type BorrowedStats } from './borrowedPowers.ts';
 import { applyDeckEdit, returnCopies, setAsideCopies } from './borrowedDeckEdits.ts';
 import { addFixedGuard, combatantBonuses } from './combatant.ts';
 import { formUp } from './battlefield.ts';
@@ -623,10 +624,18 @@ function acceptedLegendaryGiftDraw(state: RunState) {
   return acceptedLegendaryToll(state) === 'draw' ? 1 : 0;
 }
 
-/** The gift's borrowed stats plus an Energy toll, added stat by stat. */
+/** Adds two optional stat sets stat by stat. */
+function mergeStats(a: BorrowedStats | undefined, b: BorrowedStats | undefined): BorrowedStats | undefined {
+  if (!a || !b) return a ?? b;
+  const merged = { ...a };
+  for (const [stat, amount] of Object.entries(b) as [keyof BorrowedStats, number][]) merged[stat] = (merged[stat] ?? 0) + amount;
+  return merged;
+}
+
+/** The gift's borrowed stats plus an Energy toll and the Daily boon, added stat by stat. */
 function runGiftStats(state: RunState) {
   const gift = hellGiftStats(state.artifacts, (state.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION);
-  const toll = legendaryTollStats(acceptedLegendaryToll(state));
+  const toll = mergeStats(legendaryTollStats(acceptedLegendaryToll(state)), rankedDailyBoonStats(state.rankedDaily?.boon));
   if (!toll) return gift;
   const merged = { ...gift };
   for (const [stat, amount] of Object.entries(toll) as [keyof typeof toll, number][]) merged[stat] = (merged[stat] ?? 0) + amount;
@@ -3249,6 +3258,23 @@ export const applyCharacterAction = (
     case 'saveTraits': return saveTraits(character);
   }
 };
+
+/**
+ * Adds starting gear to the bag and wears it: the amulet in the amulet slot,
+ * rings from slot 1 on (slot 0 keeps the Iron Ring). Used by the Daily Run's
+ * equipment pick; HP follows any max HP the gear grants.
+ */
+export function equipStartingGear(state: RunState, ids: readonly string[]): RunState {
+  let character = state.character;
+  let ringIndex = 1;
+  for (const id of ids) {
+    const item = equipmentItem(id);
+    if (!item || (item.slot !== 'ring' && item.slot !== 'amulet')) continue;
+    character = { ...character, inventory: [...character.inventory, { id: item.id, name: item.name, slot: item.slot }] };
+    character = item.slot === 'amulet' ? equipItem(character, 'amulet', item.id) : equipItem(character, 'ring', item.id, ringIndex++);
+  }
+  return withTraitCharacter(state, character);
+}
 
 /**
  * Swaps in a character whose traits or equipment changed, then keeps HP

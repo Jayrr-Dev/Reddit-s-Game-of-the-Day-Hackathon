@@ -71,6 +71,7 @@ import { groupTrainingScenariosByRegion, trainingScenarioRegion } from '../../..
 import { useIsAdmin } from '../../lib/adminRole';
 import { decksetKeywordsOf } from '../../../shared/game/decksetKeywords';
 import { decksetIconOf } from '../../content/decksetIcon';
+import { decksetSplashOf } from '../../content/decksetSplash';
 import { FEATURES } from '../../../shared/game/features';
 import { DecksetPowerSummary } from './combat/DecksetPowerGraph';
 import { LockedPreview } from '../ui/LockedPreview';
@@ -309,13 +310,6 @@ const ScenarioPreview = ({ scenario, terrain, action, overlay }: {
 };
 
 // --- DECKSET SPLASHES ---
-const DECKSET_SPLASH = import.meta.glob<string>('../../assets/decksets/splash/*.webp', {
-  eager: true, query: '?url&no-inline', import: 'default',
-});
-const decksetSplashOf = (id: SandboxDeckId) => DECKSET_SPLASH[
-  `../../assets/decksets/splash/deckset-splash-${id}.webp`
-];
-
 /** A deckset's splash art, with its mark overlaid in the bottom-left corner. */
 function DecksetSplash({ src, icon }: { src: string; icon?: string | undefined }) {
   const root = useRef<HTMLSpanElement>(null);

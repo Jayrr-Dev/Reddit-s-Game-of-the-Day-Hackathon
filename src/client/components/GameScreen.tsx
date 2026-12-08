@@ -14,7 +14,7 @@ import { HELL_RETURN_CONQUEST_VERSION } from '../../shared/game/conquestAreas';
 import { bossRecoveryDeck } from '../../shared/game/bossRecovery';
 import type { LocalRecoveryBaseline } from '../../shared/game/runSave';
 import { canAccessStoryMode, DEFAULT_CONQUEST_ENABLED, FEATURES, rankedDailyModeName, rankedDailyOn } from '../../shared/game/features';
-import type { StarterName } from '../../shared/game/starters';
+import type { RankedDailyStart } from '../../shared/game/rankedDaily';
 import { canChooseRegion, regionOfRun } from '../../shared/game/regionRoutes';
 import { canOpenHexBox, isRunOver, type RunAction } from '../../shared/game/run';
 import type { FinishRunResponse, InitResponse, StartRunResponse } from '../../shared/types/api';
@@ -214,11 +214,11 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
   };
 
   /** Claims today's ranked Daily Run with the drafted deck, then plays it in the Story run slot. */
-  const handleRankedDaily = async (starter: StarterName, picks: number[], bringCards: string[]) => {
+  const handleRankedDaily = async (start: RankedDailyStart) => {
     if (isStarting) return;
     setIsStarting(true);
     try {
-      const started = await apiClient.startRankedDaily(starter, picks, bringCards);
+      const started = await apiClient.startRankedDaily(start);
       if (!started.profile) throw new Error('Could not start the Daily Run. Try again.');
       restart(started.profile);
       playSound('conquestStart', 1, .7);
@@ -246,7 +246,7 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
   if (endlessOpen && endlessRun) return <Suspense fallback={<Screen>Loading {dailyModeName()}…</Screen>}><EndlessView key={data.dailyKey} data={data} onStreak={setStreak}
     rings={run.character.ringProgress} onBack={() => { setEndlessOpen(false); void refresh(); }} /></Suspense>;
   if (rankedDraftOpen) return <RankedDailyDraftView day={data.dailyKey} accountId={data.accountId} starting={isStarting}
-    onBack={() => setRankedDraftOpen(false)} onBegin={(starter, picks, bringCards) => void handleRankedDaily(starter, picks, bringCards)} />;
+    onBack={() => setRankedDraftOpen(false)} onBegin={start => void handleRankedDaily(start)} />;
   if (conquestEnabled && choosing) return <StarterPicker accountId={data.accountId} starting={isStarting} onBack={()=>setChoosing(false)} onConfirm={(build, bringCard) => void handleStart(build, bringCard)} />;
   if (isPracticing)
     return <Suspense fallback={<Screen>Loading Illusion Training…</Screen>}><SandboxView onExit={() => setIsPracticing(false)} /></Suspense>;

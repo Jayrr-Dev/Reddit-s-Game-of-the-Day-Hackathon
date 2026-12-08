@@ -10,8 +10,10 @@
 import { ALL_CARD_IDS, STORY_PREVIEW_DECKSET_CARD_IDS, getCard, isCardInPlay, type CardId } from './cards.ts';
 import { CORE_DECKSET_IDS, ELEMENTAL_DECKSET_IDS, GENERALIZED_DECKSET_IDS, decksetOwnerOf, type FeaturedDecksetId } from './decksetCatalog.ts';
 import { isActiveCard } from './cardAvailability.ts';
-import { hashSeed, nextInt, pickDistinct } from './rng.ts';
-import { createRun, optionsFor, type RunState } from './run.ts';
+import { hashSeed, pickDistinct, shuffle } from './rng.ts';
+import { createRun, equipStartingGear, optionsFor, type RunState } from './run.ts';
+import { implementedEquipment } from './equipmentCatalog.ts';
+import { rankedDailyBoonOffers, type RankedDailyBoonKind } from './rankedDailyBoons.ts';
 import { CAMPAIGN_LENGTH } from './conquestAreas.ts';
 import type { RingProgress } from './character.ts';
 import { isStarterName, starterDeck, type StarterName } from './starters.ts';
@@ -21,6 +23,7 @@ import type { RunProfile } from '../types/api.ts';
 import { runStartStop, RANKED_DAILY_DRAFT_ROUNDS, RANKED_DAILY_SEED_KEY, isRankedDailyDeckShape, type RankedDaily } from './rankedDailyRules.ts';
 
 export * from './rankedDailyRules.ts';
+export * from './rankedDailyBoons.ts';
 
 // --- DRAFT CONFIGURATION ---
 /** Themed cards per offer (plus one general card). */
@@ -42,12 +45,45 @@ export const RANKED_DAILY_RULES: readonly string[] = [
   'Everyone gets the same drafts and the same seed.',
   'Start at level 1 with only the equipment you find in the run.',
   'You can still bring back cards.',
-  'Draft 10 cards on top of your 10-card basic set. XP is doubled.',
+  'Pick 1 to 3 decksets, then draft 10 cards from them on top of your 10-card basic set. XP is doubled.',
+  'After your 5th pick, take a Curse or a Blessing, then an amulet and 2 rings.',
 ];
 
 // --- TYPES ---
-/** One draft round: 3 cards from 1 or 2 rolled decksets, plus 1 general card. */
+/** One draft round: 3 cards from the chosen decksets, plus 1 general card. */
 export type RankedDailyOffer = { decksets: readonly FeaturedDecksetId[]; theme: readonly CardId[]; general: CardId };
+/** Refreshes used per deckset slot and the slots the player kept (1 to 3). */
+export type RankedDailyDecksetChoice = { refreshes: readonly number[]; chosen: readonly number[] };
+
+// --- DECKSET OFFER ---
+/** Deckset slots on the first screen (Sam, 2026-12-08). */
+export const RANKED_DAILY_DECKSET_SLOTS = 3;
+/** Refreshes each slot has on its own ("2 refresh PER DECK"). */
+export const RANKED_DAILY_DECKSET_REFRESHES = 2;
+
+/**
+ * The day's deckset order. WHY one shuffled list: slot i at refresh r shows
+ * entry i + 3r, so slots never share a deckset and a refresh never lands on
+ * one already shown, whatever order the player refreshes in.
+ */
+const decksetQueue = (dailyKey: string): readonly FeaturedDecksetId[] =>
+  shuffle(hashSeed(dailyKey + ':ranked-daily-decksets'), THEME_DECKSETS)[0];
+
+/** The deckset a slot shows after its refreshes, or undefined when out of range. */
+export function rankedDailyDecksetAt(dailyKey: string, slot: number, refreshes: number): FeaturedDecksetId | undefined {
+  const fits = Number.isSafeInteger(slot) && Number.isSafeInteger(refreshes) && slot >= 0 && slot < RANKED_DAILY_DECKSET_SLOTS
+    && refreshes >= 0 && refreshes <= RANKED_DAILY_DECKSET_REFRESHES;
+  return fits ? decksetQueue(dailyKey)[slot + RANKED_DAILY_DECKSET_SLOTS * refreshes] : undefined;
+}
+
+/** The decksets a choice keeps, in slot order; undefined when the choice is not valid. */
+export function rankedDailyChosenDecksets(dailyKey: string, choice: RankedDailyDecksetChoice): FeaturedDecksetId[] | undefined {
+  const { refreshes, chosen } = choice;
+  if (refreshes.length !== RANKED_DAILY_DECKSET_SLOTS || chosen.length < 1 || chosen.length > RANKED_DAILY_DECKSET_SLOTS) return undefined;
+  if (new Set(chosen).size !== chosen.length) return undefined;
+  const decksets = [...chosen].sort((a, b) => a - b).map(slot => rankedDailyDecksetAt(dailyKey, slot, refreshes[slot] ?? -1));
+  return decksets.every(id => id !== undefined) ? decksets.flatMap(id => id ? [id] : []) : undefined;
+}
 
 // --- POOLS ---
 /** Player cards that can be drafted (no unit, training or preview cards). */
@@ -65,7 +101,7 @@ function fitsRound(id: CardId, rare: boolean): boolean {
 const DRAFTABLE: readonly CardId[] = ALL_CARD_IDS.filter(isDraftable);
 /** Basic cards and the shared packs (Guard, Movement, Healing, Imbue, Utility) feed the general card. */
 const GENERAL_POOL: readonly CardId[] = DRAFTABLE.filter(id => getCard(id).rarity === 'basic' || GENERAL_DECKSETS.includes(decksetOwnerOf(id)!));
-/** Cards in one deckset, in catalog order so the seed picks the same cards everywhere. */
+/** Cards in the given decksets, in catalog order so the seed picks the same cards everywhere. */
 const decksetCards = (ids: readonly FeaturedDecksetId[]) => DRAFTABLE.filter(id => ids.includes(decksetOwnerOf(id)!));
 
 /** Prefer cards of the round's rarity; fall back to the whole pool when too few. */
@@ -75,19 +111,11 @@ function roundPool(pool: readonly CardId[], rare: boolean, need: number): readon
 }
 
 // --- DRAFT ---
-/** Rolls one or two theme decksets with enough cards for a full offer. */
-function rollDecksets(seed: number): FeaturedDecksetId[] {
-  const [two, next] = nextInt(seed, 2);
-  const [picked] = pickDistinct(next, THEME_DECKSETS, two + 1);
-  return decksetCards(picked).length >= RANKED_DAILY_THEME_CARDS ? picked : THEME_DECKSETS.slice(0, 2);
-}
-
-/** One round's offer, given the Unique cards earlier rounds already showed. */
-function roundOffer(dailyKey: string, round: number, offeredUnique: readonly CardId[]): RankedDailyOffer {
+/** One round's offer from the chosen decksets, given the Unique cards earlier rounds showed. */
+function roundOffer(dailyKey: string, decksets: readonly FeaturedDecksetId[], round: number, offeredUnique: readonly CardId[]): RankedDailyOffer {
   const open = (id: CardId) => !offeredUnique.includes(id);
-  const seed = hashSeed(dailyKey + ':ranked-daily:v1:' + round);
+  const seed = hashSeed(dailyKey + ':ranked-daily:v2:' + decksets.join('+') + ':' + round);
   const rare = (round + 1) % RARE_ROUND_INTERVAL === 0;
-  const decksets = rollDecksets(seed);
   const themePool = roundPool(decksetCards(decksets).filter(open), rare, RANKED_DAILY_THEME_CARDS);
   const [theme, next] = pickDistinct(hashSeed(seed + ':theme'), themePool, RANKED_DAILY_THEME_CARDS);
   const generalPool = roundPool(GENERAL_POOL.filter(id => open(id) && !theme.includes(id)), rare, 1);
@@ -98,24 +126,26 @@ function roundOffer(dailyKey: string, round: number, offeredUnique: readonly Car
 const draftCache = new Map<string, readonly RankedDailyOffer[]>();
 
 /**
- * The whole day's draft. It depends only on the day, never on the player's
- * class or picks, so every player sees the same offers. Unique cards are
- * never offered twice in one day's draft.
+ * The whole draft for the chosen decksets. It depends only on the day and
+ * the decksets, never on the class or picks, so players who keep the same
+ * decksets see the same offers. Unique cards are never offered twice.
  */
-export function rankedDailyDraft(dailyKey: string): readonly RankedDailyOffer[] {
-  const cached = draftCache.get(dailyKey);
+export function rankedDailyDraft(dailyKey: string, decksets: readonly FeaturedDecksetId[]): readonly RankedDailyOffer[] {
+  const key = dailyKey + '|' + decksets.join('+');
+  const cached = draftCache.get(key);
   if (cached) return cached;
   const offers: RankedDailyOffer[] = [];
   for (let round = 0; round < RANKED_DAILY_DRAFT_ROUNDS; round++) {
     const offeredUnique = offers.flatMap(rankedDailyChoices).filter(isUniqueCard);
-    offers.push(roundOffer(dailyKey, round, offeredUnique));
+    offers.push(roundOffer(dailyKey, decksets, round, offeredUnique));
   }
-  draftCache.set(dailyKey, offers);
+  draftCache.set(key, offers);
   return offers;
 }
 
-/** The offer for one round of the day's draft. */
-export const rankedDailyOffers = (dailyKey: string, round: number): RankedDailyOffer => rankedDailyDraft(dailyKey)[round]!;
+/** The offer for one round of the draft. */
+export const rankedDailyOffers = (dailyKey: string, decksets: readonly FeaturedDecksetId[], round: number): RankedDailyOffer =>
+  rankedDailyDraft(dailyKey, decksets)[round]!;
 
 /** The four cards of a round in display order: theme first, general last. */
 export function rankedDailyChoices(offer: RankedDailyOffer): CardId[] {
@@ -123,12 +153,48 @@ export function rankedDailyChoices(offer: RankedDailyOffer): CardId[] {
 }
 
 /** Basic set plus the picked card of each round, or undefined when a pick is not on offer. */
-export function rankedDailyDeck(dailyKey: string, starter: StarterName, picks: readonly number[], conquestVersion: number): CardId[] | undefined {
+export function rankedDailyDeck(dailyKey: string, decksets: readonly FeaturedDecksetId[], starter: StarterName, picks: readonly number[], conquestVersion: number): CardId[] | undefined {
   if (picks.length !== RANKED_DAILY_DRAFT_ROUNDS) return undefined;
-  const drafted = picks.map((pick, round) => rankedDailyChoices(rankedDailyOffers(dailyKey, round))[pick]);
+  const drafted = picks.map((pick, round) => rankedDailyChoices(rankedDailyOffers(dailyKey, decksets, round))[pick]);
   if (drafted.some(id => id === undefined)) return undefined;
   return [...starterDeck(starter, true, true, conquestVersion), ...drafted.flatMap(id => id ? [id] : [])];
 }
+
+// --- EQUIPMENT OFFER ---
+/** Amulets shown (keep 1) and rings shown (keep 2) after the boon (Sam, 2026-12-08). */
+export const RANKED_DAILY_AMULET_CHOICES = 3;
+export const RANKED_DAILY_RING_CHOICES = 5;
+export const RANKED_DAILY_RINGS_KEPT = 2;
+/** WHY Common to Rare: a level 1 run with Epic or Legendary gear would outclass Region 1. */
+const STARTING_GEAR_RARITIES: readonly string[] = ['Common', 'Uncommon', 'Rare'];
+
+/** Lootable gear of one slot and a starting rarity, in catalog order. */
+const gearPool = (slot: 'amulet' | 'ring'): readonly string[] =>
+  implementedEquipment.filter(item => item.slot === slot && STARTING_GEAR_RARITIES.includes(item.rarity)).map(item => item.id);
+
+/** The day's 3 amulets and 5 rings: the same for every player on a post. */
+export function rankedDailyGearOffer(dailyKey: string): { amulets: readonly string[]; rings: readonly string[] } {
+  const [amulets] = pickDistinct(hashSeed(dailyKey + ':ranked-daily-amulets'), gearPool('amulet'), RANKED_DAILY_AMULET_CHOICES);
+  const [rings] = pickDistinct(hashSeed(dailyKey + ':ranked-daily-rings'), gearPool('ring'), RANKED_DAILY_RING_CHOICES);
+  return { amulets, rings };
+}
+
+/** The picked amulet then rings, or undefined when a pick is not on offer. */
+export function rankedDailyGear(dailyKey: string, amulet: number, rings: readonly number[]): string[] | undefined {
+  const offer = rankedDailyGearOffer(dailyKey);
+  const pickedAmulet = offer.amulets[amulet];
+  const pickedRings = rings.map(index => offer.rings[index]);
+  if (!pickedAmulet || rings.length !== RANKED_DAILY_RINGS_KEPT || new Set(rings).size !== rings.length) return undefined;
+  return pickedRings.every(id => id !== undefined) ? [pickedAmulet, ...pickedRings.flatMap(id => id ? [id] : [])] : undefined;
+}
+
+// --- BOON ---
+/** What the player took after the 5th pick: a side and the index of its offer. */
+export type RankedDailyBoonPick = { kind: RankedDailyBoonKind; pick: number };
+
+/** The taken boon's id, or undefined when the pick is not on offer. */
+export const rankedDailyBoonId = (dailyKey: string, boon: RankedDailyBoonPick): string | undefined =>
+  rankedDailyBoonOffers(dailyKey, boon.kind)[boon.pick]?.id;
 
 // --- RUN SETUP ---
 /** Profile fields a ranked run reads (the rest of the profile is ignored on purpose). */
@@ -142,9 +208,10 @@ export type RankedDailyProfile = Pick<RunProfile, 'id' | 'wins' | 'conquestVersi
 export function rankedDailyRun(dailyKey: string, profile: RankedDailyProfile, ringProgress?: RingProgress, attempt = 0, localMaps = false): RunState {
   const run = createRun(dailyKey, ringProgress, attempt, 0, [], undefined, 1, profile.carriedCards, false, profile.conquestVersion,
     0, false, 0, [], localMaps, true, RANKED_DAILY_SEED_KEY, 0);
-  const { region } = profile.rankedDaily;
-  const { city } = profile.rankedDaily;
-  const ranked: RunState = { ...run, rankedDaily: { deck: [...profile.rankedDaily.deck], ...(region !== undefined && { region }), ...(city && { city }) } };
+  const { region, city, boon, gear } = profile.rankedDaily;
+  const daily: RankedDaily = { deck: [...profile.rankedDaily.deck], ...(region !== undefined && { region }), ...(city && { city }),
+    ...(boon && { boon }), ...(gear && { gear: [...gear] }) };
+  const ranked = equipStartingGear({ ...run, rankedDaily: daily }, gear ?? []);
   if (region === undefined) return ranked;
   // ONE REGION / CITY: begin at the region's first stop, or straight at its capital.
   const stop = runStartStop(ranked);
@@ -164,21 +231,57 @@ export function readRankedDaily(value: unknown): RankedDaily | undefined {
   if (!value || typeof value !== 'object' || !('deck' in value) || !isRankedDailyDeckShape(value.deck)) return undefined;
   const region = 'region' in value ? value.region : undefined;
   const city = 'city' in value && value.city === true;
-  return { deck: value.deck, ...(isCampaignRegion(region) && { region }), ...(city && { city: true as const }) };
+  const boon = 'boon' in value && typeof value.boon === 'string' ? value.boon : undefined;
+  const gear = 'gear' in value && isStringList(value.gear) ? value.gear : undefined;
+  return { deck: value.deck, ...(isCampaignRegion(region) && { region }), ...(city && { city: true as const }),
+    ...(boon && { boon }), ...(gear && { gear }) };
 }
 
 // --- START REQUEST ---
-/** What the client sends: class, one pick index per round, and packed card receipts. */
-export type RankedDailyStart = { starter: StarterName; picks: number[]; bringCards: string[] };
+/** What the client sends: class, decksets, picks, boon, gear and packed card receipts. */
+export type RankedDailyStart = {
+  starter: StarterName; decksets: RankedDailyDecksetChoice; picks: number[]; boon: RankedDailyBoonPick;
+  amulet: number; rings: number[]; bringCards: string[];
+};
+
+/** True for an array of safe integers. */
+const isIntList = (value: unknown): value is number[] => Array.isArray(value) && value.every(item => Number.isSafeInteger(item));
+/** True for an array of strings. */
+const isStringList = (value: unknown): value is string[] => Array.isArray(value) && value.every(item => typeof item === 'string');
+
+/** Reads the deckset choice part of a start request. */
+function readDecksetChoice(value: unknown): RankedDailyDecksetChoice | undefined {
+  if (!value || typeof value !== 'object' || !('refreshes' in value) || !('chosen' in value)) return undefined;
+  return isIntList(value.refreshes) && isIntList(value.chosen) ? { refreshes: value.refreshes, chosen: value.chosen } : undefined;
+}
+
+/** Reads the boon part of a start request. */
+function readBoonPick(value: unknown): RankedDailyBoonPick | undefined {
+  if (!value || typeof value !== 'object' || !('kind' in value) || !('pick' in value)) return undefined;
+  const { kind, pick } = value;
+  return (kind === 'curse' || kind === 'blessing') && typeof pick === 'number' && Number.isSafeInteger(pick) ? { kind, pick } : undefined;
+}
 
 /** Reads the start request body; undefined when any field is malformed. */
 export function readRankedDailyStart(body: unknown): RankedDailyStart | undefined {
   if (!body || typeof body !== 'object') return undefined;
   const starter = 'starter' in body ? body.starter : undefined;
   const picks = 'picks' in body ? body.picks : undefined;
+  const rings = 'rings' in body ? body.rings : undefined;
+  const amulet = 'amulet' in body ? body.amulet : undefined;
   const bringCards = 'bringCards' in body ? body.bringCards ?? [] : [];
-  if (!isStarterName(starter) || !isCarrySelection(bringCards)) return undefined;
-  if (!Array.isArray(picks) || picks.length !== RANKED_DAILY_DRAFT_ROUNDS || !picks.every(pick => Number.isSafeInteger(pick))) return undefined;
-  return { starter, picks: picks.filter((pick): pick is number => typeof pick === 'number'), bringCards };
+  const decksets = readDecksetChoice('decksets' in body ? body.decksets : undefined);
+  const boon = readBoonPick('boon' in body ? body.boon : undefined);
+  if (!isStarterName(starter) || !isCarrySelection(bringCards) || !decksets || !boon) return undefined;
+  if (!isIntList(picks) || picks.length !== RANKED_DAILY_DRAFT_ROUNDS || !isIntList(rings) || typeof amulet !== 'number' || !Number.isSafeInteger(amulet)) return undefined;
+  return { starter, decksets, picks, boon, amulet, rings, bringCards };
 }
 
+/** Everything a start request sets up, checked against the day's offers; undefined when any pick is off offer. */
+export function rankedDailySetup(dailyKey: string, input: RankedDailyStart, conquestVersion: number): { deck: CardId[]; boon: string; gear: string[] } | undefined {
+  const decksets = rankedDailyChosenDecksets(dailyKey, input.decksets);
+  const deck = decksets && rankedDailyDeck(dailyKey, decksets, input.starter, input.picks, conquestVersion);
+  const boon = rankedDailyBoonId(dailyKey, input.boon);
+  const gear = rankedDailyGear(dailyKey, input.amulet, input.rings);
+  return deck && boon && gear ? { deck, boon, gear } : undefined;
+}

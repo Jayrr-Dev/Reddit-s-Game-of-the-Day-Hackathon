@@ -24,6 +24,10 @@ export type RankedDaily = {
   region?: number;
   /** One expanded city at the region's capital instead of the whole region (Sam, 2026-12-08). */
   city?: true;
+  /** Curse or Blessing taken after the 5th pick (rankedDailyBoons.ts; Sam, 2026-12-08). */
+  boon?: string;
+  /** Amulet then rings picked before the run (equipped at the start). */
+  gear?: readonly string[];
 };
 
 // --- CONSTANTS ---

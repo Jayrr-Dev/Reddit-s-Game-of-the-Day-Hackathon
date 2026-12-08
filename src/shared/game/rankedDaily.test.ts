@@ -5,8 +5,10 @@ import { decksetOwnerOf } from './decksetCatalog.ts';
 import { LATEST_CONQUEST_VERSION } from './conquestAreas.ts';
 import {
   RANKED_DAILY_DRAFT_ROUNDS, RANKED_DAILY_THEME_CARDS, rankedDailyDeck, rankedDailyOffers, rankedDailyRun, rankedDailyXp,
-  rankedDailyRegion,
+  rankedDailyRegion, rankedDailyChosenDecksets, rankedDailyDecksetAt, rankedDailyBoonOffers, rankedDailyBoonStats, RANKED_DAILY_BLESSINGS,
+  smallestCurseUpsides, rankedDailyGear, rankedDailyGearOffer, rankedDailySetup, readRankedDailyStart,
 } from './rankedDaily.ts';
+import { equipmentItem } from './equipmentCatalog.ts';
 import { isFinalRegion, shrinkToRegionOne } from './rankedDailyRules.ts';
 import { CAMPAIGN_LENGTH } from './conquestAreas.ts';
 import { STOPS_PER_REGION } from './rules.ts';
@@ -17,42 +19,43 @@ import { starterDeck } from './starters.ts';
 // --- FIXTURES ---
 const DAY = '2026-12-08';
 const firstPicks = (): number[] => Array.from({ length: RANKED_DAILY_DRAFT_ROUNDS }, () => 0);
+const DECKS = rankedDailyChosenDecksets(DAY, { refreshes: [0, 0, 0], chosen: [0, 1] })!;
 
 // --- THEMATIC DRAFT ---
-void test('every round shows 3 cards from 1 or 2 decksets plus 1 general card', () => {
+void test('every round shows 3 cards from the kept decksets plus 1 general card', () => {
   for (let round = 0; round < RANKED_DAILY_DRAFT_ROUNDS; round++) {
-    const offer = rankedDailyOffers(DAY, round);
+    const offer = rankedDailyOffers(DAY, DECKS, round);
     assert.equal(offer.theme.length, RANKED_DAILY_THEME_CARDS);
-    assert.ok(offer.decksets.length === 1 || offer.decksets.length === 2);
+    assert.deepEqual(offer.decksets, DECKS);
     for (const id of offer.theme) assert.ok(offer.decksets.includes(decksetOwnerOf(id)!), id + ' is off theme');
     assert.ok(!offer.theme.includes(offer.general));
   }
 });
 
 void test('the draft is the same for every player on a day and changes between days', () => {
-  assert.deepEqual(rankedDailyOffers(DAY, 3), rankedDailyOffers(DAY, 3));
-  const days = ['2026-12-09', '2026-12-10', '2026-12-11'].map(day => rankedDailyOffers(day, 0));
-  assert.ok(days.some(offer => JSON.stringify(offer) !== JSON.stringify(rankedDailyOffers(DAY, 0))));
+  assert.deepEqual(rankedDailyOffers(DAY, DECKS, 3), rankedDailyOffers(DAY, DECKS, 3));
+  const days = ['2026-12-09', '2026-12-10', '2026-12-11'].map(day => rankedDailyOffers(day, DECKS, 0));
+  assert.ok(days.some(offer => JSON.stringify(offer) !== JSON.stringify(rankedDailyOffers(DAY, DECKS, 0))));
 });
 
 // --- DECK ---
 void test('the deck is the 10-card basic set plus the 10 drafted cards', () => {
-  const deck = rankedDailyDeck(DAY, 'Warrior', firstPicks(), LATEST_CONQUEST_VERSION);
+  const deck = rankedDailyDeck(DAY, DECKS, 'Warrior', firstPicks(), LATEST_CONQUEST_VERSION);
   const basics = starterDeck('Warrior', true, true, LATEST_CONQUEST_VERSION);
   assert.equal(deck?.length, 20);
   assert.deepEqual(deck?.slice(0, 10), basics);
-  assert.deepEqual(deck?.slice(10), Array.from({ length: 10 }, (_, round) => rankedDailyOffers(DAY, round).theme[0]));
+  assert.deepEqual(deck?.slice(10), Array.from({ length: 10 }, (_, round) => rankedDailyOffers(DAY, DECKS, round).theme[0]));
 });
 
 void test('picks outside the offers or a short draft are refused', () => {
-  assert.equal(rankedDailyDeck(DAY, 'Mage', [...firstPicks().slice(1)], LATEST_CONQUEST_VERSION), undefined);
-  assert.equal(rankedDailyDeck(DAY, 'Mage', [9, ...firstPicks().slice(1)], LATEST_CONQUEST_VERSION), undefined);
-  assert.ok(rankedDailyDeck(DAY, 'Mage', [3, ...firstPicks().slice(1)], LATEST_CONQUEST_VERSION));
+  assert.equal(rankedDailyDeck(DAY, DECKS, 'Mage', [...firstPicks().slice(1)], LATEST_CONQUEST_VERSION), undefined);
+  assert.equal(rankedDailyDeck(DAY, DECKS, 'Mage', [9, ...firstPicks().slice(1)], LATEST_CONQUEST_VERSION), undefined);
+  assert.ok(rankedDailyDeck(DAY, DECKS, 'Mage', [3, ...firstPicks().slice(1)], LATEST_CONQUEST_VERSION));
 });
 
 // --- RUN RULES ---
 const startRun = (runId: string) => {
-  const deck = rankedDailyDeck(DAY, 'Hexer', firstPicks(), LATEST_CONQUEST_VERSION)!;
+  const deck = rankedDailyDeck(DAY, DECKS, 'Hexer', firstPicks(), LATEST_CONQUEST_VERSION)!;
   return { deck, run: rankedDailyRun(DAY, { id: runId, wins: 0, rankedDaily: { deck }, storyStarter: 'Hexer', conquestVersion: LATEST_CONQUEST_VERSION }) };
 };
 
@@ -79,7 +82,7 @@ void test('a one-region Daily starts at the first stop of the day\'s region and 
   const region = rankedDailyRegion(DAY);
   assert.equal(region, rankedDailyRegion(DAY));
   assert.ok(region >= 0 && region < CAMPAIGN_LENGTH);
-  const deck = rankedDailyDeck(DAY, 'Warrior', firstPicks(), LATEST_CONQUEST_VERSION)!;
+  const deck = rankedDailyDeck(DAY, DECKS, 'Warrior', firstPicks(), LATEST_CONQUEST_VERSION)!;
   const run = rankedDailyRun(DAY, { id: 'one-region', wins: 0, rankedDaily: { deck, region: 3 }, conquestVersion: LATEST_CONQUEST_VERSION });
   assert.equal(run.stop, 3 * STOPS_PER_REGION + 1);
   assert.equal(isFinalRegion(run), true);
@@ -99,7 +102,7 @@ void test('one-region enemies shrink to Region 1 power on the locked growth curv
 });
 
 void test('a Daily city starts at the capital: streets, a city boss in the middle, the Region Boss last', () => {
-  const deck = rankedDailyDeck(DAY, 'Warrior', firstPicks(), LATEST_CONQUEST_VERSION)!;
+  const deck = rankedDailyDeck(DAY, DECKS, 'Warrior', firstPicks(), LATEST_CONQUEST_VERSION)!;
   for (const region of [0, 4, 8]) {
     const run = rankedDailyRun(DAY, { id: 'city', wins: 0, rankedDaily: { deck, region, city: true }, conquestVersion: LATEST_CONQUEST_VERSION });
     assert.equal(run.stop, (region + 1) * STOPS_PER_REGION);
@@ -114,4 +117,61 @@ void test('a Daily city starts at the capital: streets, a city boss in the middl
     assert.equal(battles.length, 10, 'twice a boss city\'s 5 fights');
     assert.equal(isFinalRegion(entered), true);
   }
+});
+
+// --- DECKSET PICK ---
+void test('three different decksets show, and each slot refreshes twice into decksets not yet shown', () => {
+  const shown = [0, 1, 2].flatMap(slot => [0, 1, 2].map(refresh => rankedDailyDecksetAt(DAY, slot, refresh)));
+  assert.equal(new Set(shown).size, 9);
+  assert.equal(rankedDailyDecksetAt(DAY, 0, 3), undefined);
+});
+
+void test('the player keeps 1 to 3 decksets; none or repeats are refused', () => {
+  assert.equal(rankedDailyChosenDecksets(DAY, { refreshes: [0, 0, 0], chosen: [] }), undefined);
+  assert.equal(rankedDailyChosenDecksets(DAY, { refreshes: [0, 0, 0], chosen: [1, 1] }), undefined);
+  assert.equal(rankedDailyChosenDecksets(DAY, { refreshes: [3, 0, 0], chosen: [0] }), undefined);
+  assert.deepEqual(rankedDailyChosenDecksets(DAY, { refreshes: [2, 0, 1], chosen: [2, 0] }), [rankedDailyDecksetAt(DAY, 0, 2), rankedDailyDecksetAt(DAY, 2, 1)]);
+});
+
+// --- CURSE OR BLESSING ---
+void test('no Blessing beats the smallest Curse upside on its stat', () => {
+  const ceilings = smallestCurseUpsides();
+  for (const blessing of Object.values(RANKED_DAILY_BLESSINGS)) {
+    const ceiling = ceilings[blessing.stat];
+    if (ceiling !== undefined) assert.ok(blessing.amount * 2 <= ceiling, blessing.name + ' is over half a Curse upside');
+  }
+});
+
+void test('3 Curses or 3 Blessings are offered and their stats reach the run', () => {
+  const curses = rankedDailyBoonOffers(DAY, 'curse');
+  assert.equal(curses.length, 3);
+  assert.ok(curses.every(boon => boon.kind === 'curse'));
+  const curseStats = rankedDailyBoonStats(curses[0]!.id)!;
+  assert.ok(Object.values(curseStats).some(amount => amount < 0), 'a Curse has a drawback');
+  const blessing = rankedDailyBoonOffers(DAY, 'blessing')[0]!;
+  assert.ok(Object.values(rankedDailyBoonStats(blessing.id)!).every(amount => amount > 0));
+});
+
+// --- EQUIPMENT ---
+void test('3 amulets and 5 rings are offered; 1 amulet and 2 different rings are kept', () => {
+  const offer = rankedDailyGearOffer(DAY);
+  assert.equal(offer.amulets.length, 3);
+  assert.equal(offer.rings.length, 5);
+  assert.ok(offer.amulets.every(id => equipmentItem(id)?.slot === 'amulet'));
+  assert.ok(offer.rings.every(id => equipmentItem(id)?.slot === 'ring'));
+  assert.deepEqual(rankedDailyGear(DAY, 2, [0, 4]), [offer.amulets[2], offer.rings[0], offer.rings[4]]);
+  assert.equal(rankedDailyGear(DAY, 0, [1, 1]), undefined);
+  assert.equal(rankedDailyGear(DAY, 3, [0, 1]), undefined);
+});
+
+void test('a full start request sets up the deck, boon and worn gear', () => {
+  const input = readRankedDailyStart({ starter: 'Warrior', decksets: { refreshes: [0, 0, 0], chosen: [0, 1] }, picks: firstPicks(),
+    boon: { kind: 'curse', pick: 1 }, amulet: 0, rings: [1, 2], bringCards: [] })!;
+  const setup = rankedDailySetup(DAY, input, LATEST_CONQUEST_VERSION)!;
+  assert.equal(setup.boon, rankedDailyBoonOffers(DAY, 'curse')[1]!.id);
+  const run = rankedDailyRun(DAY, { id: 'gear', wins: 0, rankedDaily: setup, conquestVersion: LATEST_CONQUEST_VERSION });
+  const offer = rankedDailyGearOffer(DAY);
+  assert.equal(run.character.equipment.amulet, offer.amulets[0]);
+  assert.deepEqual(run.character.equipment.rings.slice(1, 3), [offer.rings[1], offer.rings[2]]);
+  assert.equal(run.rankedDaily?.boon, setup.boon);
 });
