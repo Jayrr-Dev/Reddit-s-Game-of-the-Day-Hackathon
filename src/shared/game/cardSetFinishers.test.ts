@@ -1519,6 +1519,20 @@ void test('Utility defaults to 3 Uses and the five added limited items leave onl
   assert.ok(getCard('fieldRation').keywords.includes('unique'));
 });
 
+void test('Thin Cut deals 1 base damage and keeps Bleed 3, Guard 10 and Return 1', () => {
+  const id = 'thinCut';
+  const ready = loadHand([id]);
+  const target = ready.heroes[0]!;
+  assert.deepEqual(describeCard(id), ['Damage 1', 'Bleed 3', 'Guard 10', 'Return 1']);
+  const played = playCard(ready, 0, target.uid);
+  assert.equal(played.heroes[0]!.hp, target.hp - 1);
+  assert.equal(played.heroes[0]!.statuses.bleed, 3);
+  assert.equal(played.player.guard, 10);
+  assert.ok(played.hand.includes(id));
+  const old = { ...ready, player: { ...ready.player, legacyThinCut: true as const } };
+  assert.equal(playCard(old, 0, target.uid).heroes[0]!.hp, target.hp);
+});
+
 void test('Whisperblade sets up Bleed and draws a follow-up at zero Energy', () => {
   const fight = { ...loadHand(['whisperblade']), energy: 0, drawPile: ['backhand'] satisfies CardId[] };
   const played = playCard(fight, 0, fight.heroes[0]!.uid);

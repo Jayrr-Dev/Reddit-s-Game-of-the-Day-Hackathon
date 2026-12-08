@@ -1004,8 +1004,9 @@ export const hitsPerPlay = (cardDef: CardDef): number =>
 export const getCard = (id: CardId): CardDef => CARDS[id];
 
 /** Preserve card definitions already issued in older action logs. */
-export function cardForCombat(id: CardId, previousRules?: boolean, legacyCardTuning?: boolean, legacyScytheEbb?: boolean, legacyAngelHeart?: boolean, legacyWhisperblade?: boolean, legacyFollowUp?: boolean, legacyBash?: boolean): CardDef {
+export function cardForCombat(id: CardId, previousRules?: boolean, legacyCardTuning?: boolean, legacyScytheEbb?: boolean, legacyAngelHeart?: boolean, legacyWhisperblade?: boolean, legacyFollowUp?: boolean, legacyBash?: boolean, legacyThinCut?: boolean): CardDef {
   const definition = getCard(id);
+  if (id === 'thinCut' && legacyThinCut) return { ...definition, effects: [bleed(3), guard(10)] };
   if (legacyBash) {
     if (id === 'shieldlash') return { ...definition, effects: [{ kind: 'damage', amount: 10, hits: 1, target: 'one', guardBonus: { percent: 100, max: 10 } }] };
     if (id === 'steelReprisal') return { ...definition, effects: [{ kind: 'damage', amount: 11, hits: 1, target: 'one', guardBonus: { percent: 60, max: 15 } }, guard(6)] };
