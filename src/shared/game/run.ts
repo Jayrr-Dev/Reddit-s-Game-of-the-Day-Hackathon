@@ -43,6 +43,7 @@ import { legendaryGiftDrawPenalty, legendaryGiftTollOf, legendaryTollStats, isRe
 import { ENERGY_ACCURACY_CONQUEST_VERSION, GILDED_BANDS_CONQUEST_VERSION, REGIONAL_MOVES_CONQUEST_VERSION } from './conquestAreas.ts';
 import { tunedRegionFor } from './regionalEncounterBalance.ts';
 import { hasRioHorizonDive } from './rioDive.ts';
+import { hasLightningAspect } from './lightningAspect.ts';
 import { hasRioAirKit, hasRioAloftLightning } from './rioAir.ts';
 import { hasReveredSovereign } from './reveredSovereign.ts';
 import { hasRioDistantOpening, hasRioMidlineAirOpening, hasRioMidlineFlight } from './rioOpening.ts';
@@ -268,6 +269,7 @@ export type RunState = {
   currentEndlessGuardExpansion?: true;
   currentEndlessRioDive?: true;
   currentEndlessRioAir?: true;
+  currentEndlessLightningAspect?: true;
   currentEndlessRioAloftLightning?: true;
   /** Daily runs from DOUBLE_DAMAGE_ENDLESS_VERSION use the Double Damage Momentum rule. */
   currentEndlessDoubleDamage?: true;
@@ -793,6 +795,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     // Defensive Maneuvers ships with the Guard expansion; old signed combat keeps its own rules.
     defensiveManeuvers: hasRunGuardExpansion(state),
     rioAirKit: hasRioAirKit(state),
+    lightningAspect: hasLightningAspect(state),
     rioAloftLightning: hasRioAloftLightning(state),
     reveredSovereign: hasReveredSovereign(state),
     rioHorizonDive: hasRioHorizonDive(state),
@@ -938,6 +941,7 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
     // Defensive Maneuvers ships with the Guard expansion; old signed combat keeps its own rules.
     defensiveManeuvers: hasRunGuardExpansion(state),
     rioAirKit: hasRioAirKit(state),
+    lightningAspect: hasLightningAspect(state),
     rioAloftLightning: hasRioAloftLightning(state),
     reveredSovereign: hasReveredSovereign(state),
     rioHorizonDive: hasRioHorizonDive(state),

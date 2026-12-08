@@ -11,6 +11,7 @@ import { TaxiarchTactics } from './TaxiarchTactics';
 // ===================================================================
 
 import { BOSS_ENTRANCE_MS, BOSS_LANDING_MS, bossEntranceOf } from '../../../content/bossEntrances';
+import { RioStormArena } from './RioStormArena';
 import { bossIntroOf } from '../../../content/bossIntros';
 import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { activeRows, drawColumnOf, rowDepth, sizeOf } from '../../../../shared/game/battlefield';
@@ -263,6 +264,7 @@ export const BattlefieldView = memo(function BattlefieldView({
   const focused = heroes.find((unit) => unit.uid === focusUid);
   const taxiarch = heroes.find(unit => unit.taxiarch);
 
+  const rioStormUnit = heroes.find(unit => unit.heroId === 'grandGriffon' && unit.hp > 0 && !unit.inReserve);
   const kemorStorm = heroes.some(unit => unit.heroId === 'kemor' && unit.hp > 0 &&
     ((unit.hellsDomainBurn ?? 0) > 0 || unit.ruthlessSun !== undefined));
   const backdrop = bossArena?.motion === 'kemor' ? <KemorBackdrop revealed={heroes.some(unit => unit.heroId === 'kemor' && hasKemorReleasedSun(unit))}
@@ -300,6 +302,8 @@ export const BattlefieldView = memo(function BattlefieldView({
             background: `linear-gradient(transparent, rgb(20 14 24 / 0.18))`,
           }}
         />
+        {rioStormUnit && <RioStormArena key={rioStormUnit.uid} hp={rioStormUnit.hp} maxHp={rioStormUnit.maxHp}
+          introducing={bossEntrance.entering?.uid === rioStormUnit.uid} />}
         <div className="pointer-events-none absolute inset-0 z-0" data-heaven-seal-plane aria-hidden="true" />
         <div className="field-object-camera field-object-ground-camera"><CryobombGround explosions={fieldExplosions} whiteoutCast={whiteoutCast} /></div>
         <FieldWeather key={whiteoutCast ?? 'ambient'} weather={whiteoutCast ? 'snow' : weatherOf(heroes)} overArena={bossArena !== undefined} />

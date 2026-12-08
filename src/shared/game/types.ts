@@ -121,7 +121,7 @@ export type Statuses = Record<StatusId, number>;
  * intercept  the Wall: takes the Range hits aimed at the units behind it
  * passable   the Gate: the unit right behind it can Melee through it
  */
-export type PassiveId = 'reveredSovereign' | 'heroicLastStand' | 'vigor' | 'swift' | 'longRange' | 'anchored' | 'obstacle' | 'intercept' | 'passable' | 'divineIntervention' | 'heavy' | 'heavy2' | 'adaptiveStoneskin' | 'hellsDomain' | 'ironMight' | 'winterHolds';
+export type PassiveId = 'lightningAspect' | 'reveredSovereign' | 'heroicLastStand' | 'vigor' | 'swift' | 'longRange' | 'anchored' | 'obstacle' | 'intercept' | 'passable' | 'divineIntervention' | 'heavy' | 'heavy2' | 'adaptiveStoneskin' | 'hellsDomain' | 'ironMight' | 'winterHolds';
 
 /** Anything with HP that fights: the villain or a hero. */
 export type RetaliateAffliction = 'burn' | 'bleed';
@@ -914,6 +914,7 @@ export type HeroUnit = Combatant & {
   rioMidlineAirStart?: true;
   rioMidlineFlight?: true;
   rioAirKit?: true;
+  lightningAspect?: true;
   rioAloftLightning?: true;
   reveredSovereign?: true;
   rioLightningReady?: true;

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 420" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="shade" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#141c2c"/><stop offset=".62" stop-color="#36465f" stop-opacity=".83"/><stop offset="1" stop-color="#59657a" stop-opacity=".02"/></linearGradient>
+    <linearGradient id="slate" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#1c2739"/><stop offset=".64" stop-color="#4c5c72" stop-opacity=".67"/><stop offset="1" stop-color="#617084" stop-opacity="0"/></linearGradient>
+    <linearGradient id="silver" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#56697e" stop-opacity=".05"/><stop offset=".51" stop-color="#728698" stop-opacity=".42"/><stop offset="1" stop-color="#8997a6" stop-opacity="0"/></linearGradient>
+    <filter id="soft" x="-.1" y="-.35" width="1.2" height="1.7"><feGaussianBlur stdDeviation="15"/></filter>
+  </defs>
+  <g filter="url(#soft)">
+    <path fill="url(#shade)" d="M-100-100H1540V145Q1485 173 1412 152Q1343 135 1275 167Q1222 194 1137 178Q1073 170 1015 197Q941 227 869 188Q833 168 779 184Q704 201 658 158Q601 131 539 155Q469 189 384 155Q302 127 265 167Q210 208 130 174Q62 139-100 196Z"/>
+    <path fill="url(#slate)" opacity=".91" d="M-90 54Q-15 23 87 56Q147 79 210 54Q294 20 366 65Q423 98 501 102Q554 108 621 140Q706 178 787 151Q864 116 931 159Q1014 202 1065 176Q1152 124 1243 136Q1320 144 1369 102Q1430 57 1530 79L1540 236Q1434 251 1382 229Q1318 216 1248 245Q1176 271 1082 241Q1008 216 942 266Q900 297 826 279Q742 265 686 221Q616 192 543 218Q469 241 383 216Q313 198 265 226Q210 255 153 230Q65 191-100 246Z"/>
+    <path fill="url(#shade)" opacity=".76" d="M-146 24Q-35-12 88 33Q132 53 195 22Q250 2 315 43Q369 71 413 66Q500 52 549 86Q607 129 688 100Q768 73 835 103Q890 125 991 81Q1040 54 1110 82Q1194 111 1279 61Q1396 2 1549 36L1551 155Q1433 176 1356 162Q1293 144 1244 162Q1175 202 1112 165Q1046 131 1011 165Q952 200 876 186Q795 171 736 199Q683 215 619 185Q552 154 492 171Q418 191 373 155Q304 116 250 144Q171 188 96 151Q17 119-132 172Z"/>
+    <path fill="url(#silver)" d="M-100 161Q-18 117 75 149Q130 169 205 143Q300 111 375 171Q440 215 509 178Q569 144 640 183Q706 218 772 201Q862 169 937 210Q1005 248 1072 211Q1158 175 1234 199Q1293 218 1353 189Q1415 153 1528 164V295Q1421 312 1335 278Q1267 250 1194 286Q1125 317 1054 275Q984 238 919 276Q852 299 777 264Q704 236 632 271Q563 310 486 259Q416 226 345 257Q272 290 184 252Q111 218 33 264Q-39 303-100 261Z"/>
+  </g>
+</svg>

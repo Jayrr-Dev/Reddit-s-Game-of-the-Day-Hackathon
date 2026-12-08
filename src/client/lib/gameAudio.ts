@@ -22,6 +22,7 @@ import kemorAshfallDiveUrl from '../assets/audio/kemor-ashfall-dive-user.ogg';
 import kemorDefeatTeleportUrl from '../assets/audio/kemor-defeat-teleport.ogg';
 import kemorSunLaunchUrl from '../assets/audio/kemor-ruthless-sun-launch-user.ogg';
 import kemorSunSurgeUrl from '../assets/audio/kemor-ruthless-sun-surge.ogg';
+import rioStormRainUrl from '../assets/audio/rio-storm-rain.ogg';
 import kemorSunRumbleUrl from '../assets/audio/kemor-ruthless-sun-rumble-loop.ogg';
 // Final Judgment's big laser: Sam's laser boom (2026-12-04), replacing mikhael-rapture-laser-user.ogg.
 import mikhaelRaptureBeamUrl from '../assets/audio/mikhael-rapture-laser-boom.ogg';
@@ -449,7 +450,7 @@ export function playSlothChargeRumble() {
   };
 }
 
-function createKemorSunBed(url: string, gains: readonly number[], volumeCurve = 2) {
+function createLoopBed(url: string, gains: readonly number[], volumeCurve = 2, attackMs = 230) {
   const audio = new Audio(url);
   audio.loop = true;
   audio.preload = 'auto';
@@ -469,7 +470,7 @@ function createKemorSunBed(url: string, gains: readonly number[], volumeCurve = 
     const start = audio.volume;
     const startedAt = performance.now();
     const step = (now: number) => {
-      const progress = Math.min(1, (now - startedAt) / (target > start ? 230 : 440));
+      const progress = Math.min(1, (now - startedAt) / (target > start ? attackMs : 440));
       audio.volume = start + (target - start) * progress;
       if (progress < 1) frame = requestAnimationFrame(step);
       else if (target === 0) {
@@ -502,6 +503,13 @@ function createKemorSunBed(url: string, gains: readonly number[], volumeCurve = 
       audio.load();
     }
   };
+}
+
+/** Rain is battle-scoped and follows the existing SFX slider, including mute. */
+export function startRioRainBed() {
+  const rain = createLoopBed(rioStormRainUrl, [0, .68], 1, 4000);
+  rain.setLevel(1);
+  return rain.dispose;
 }
 
 // The trimmed and crossfaded ElevenLabs clip loops sample-exactly in Web Audio.
@@ -580,7 +588,7 @@ function createKemorRumble() {
 
 /** Fire through the charge, with a dedicated ElevenLabs seismic loop under the larger sun. */
 export function createKemorSunAmbience() {
-  const fire = createKemorSunBed(kemorSunAmbienceUrl, [0, .2, .33, .48]);
+  const fire = createLoopBed(kemorSunAmbienceUrl, [0, .2, .33, .48]);
   const rumble = createKemorRumble();
   return {
     setLevel(level: number) { fire.setLevel(level); rumble.setLevel(level); },

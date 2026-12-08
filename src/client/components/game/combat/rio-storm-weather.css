@@ -1,0 +1,60 @@
+/* Rio’s Watchtower stays visible through the opening cloud banks. */
+.rio-storm-sky, .rio-storm-rain { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.rio-storm-sky { z-index: 1; }
+.rio-storm-color {
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgb(24 35 55 / .56), rgb(44 56 78 / .28) 27%, transparent 67%);
+  opacity: .75; transition: opacity 4600ms ease;
+}
+.rio-storm-color::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgb(9 14 29 / .82), rgb(24 37 58 / .64) 26%, rgb(40 55 76 / .32) 51%, rgb(37 49 70 / .13) 76%, transparent);
+  opacity: 0; transition: opacity 4600ms ease;
+}
+.rio-storm-sky[data-rio-weather="storm"] .rio-storm-color { opacity: 1; }
+.rio-storm-sky[data-rio-weather="storm"] .rio-storm-color::after { opacity: .78; }
+.rio-storm-bank {
+  position: absolute; width: 150%; height: 57%; top: -10%; left: -23%;
+  background: url('../../../assets/terrain/rio-storm-cloud-bank.svg') center top / 100% 100% no-repeat;
+  animation: rio-cloud-drift 37s ease-in-out infinite alternate;
+  transition: opacity 5500ms ease;
+}
+.rio-storm-bank--far { opacity: .61; }
+.rio-storm-bank--near { top: -16%; height: 49%; animation-duration: 22s; animation-direction: alternate-reverse; opacity: .34; }
+.rio-storm-sky[data-rio-weather="storm"] .rio-storm-bank--far { opacity: .87; }
+.rio-storm-sky[data-rio-weather="storm"] .rio-storm-bank--near { opacity: .60; }
+@keyframes rio-cloud-drift { from { transform: translate3d(-8%, 0, 0); } to { transform: translate3d(11%, 2%, 0); } }
+
+.rio-storm-rain { --rio-rain-tile: 193px; z-index: 5; animation: rio-rain-build 5250ms ease-in both; }
+.rio-storm-rain--far { --rio-rain-opacity: .64; z-index: 1; }
+.rio-storm-rain--near { --rio-rain-tile: 269px; --rio-rain-opacity: .53; animation-delay: 1500ms; animation-duration: 5600ms; }
+.rio-storm-rain::before {
+  content: ''; position: absolute; inset: calc(-1 * var(--rio-rain-tile)) -22% -8%;
+  background: url('../../../assets/terrain/rio-storm-rain.svg') top left / var(--rio-rain-tile) var(--rio-rain-tile) repeat;
+  animation: rio-rain-travel .59s linear infinite;
+}
+.rio-storm-rain--near::before { background-position: 68px 103px; animation-duration: .41s; }
+@keyframes rio-rain-build { from { opacity: 0; } to { opacity: var(--rio-rain-opacity); } }
+@keyframes rio-rain-travel {
+  from { transform: skewX(-12deg) translateY(0); }
+  to { transform: skewX(-12deg) translateY(var(--rio-rain-tile)); }
+}
+
+.rio-storm-strike, .rio-storm-flash { position: absolute; inset: 0; }
+.rio-storm-flash {
+  background: linear-gradient(180deg, #eaf4ff, rgb(223 235 255 / .65) 46%, rgb(201 221 247 / .26) 95%);
+  animation: rio-storm-flash 340ms ease-out both;
+}
+.rio-storm-bolt {
+  position: absolute; inset: 0 0 auto; width: 100%; height: 38%; overflow: visible;
+  fill: none; stroke: #edf6ff; stroke-width: 2.1px; stroke-linecap: round; stroke-linejoin: round;
+  filter: drop-shadow(0 0 8px #adc8ff); animation: rio-storm-line-fade 300ms ease-out both;
+}
+@keyframes rio-storm-flash { 0% { opacity: .34; } 28% { opacity: .21; } 100% { opacity: 0; } }
+@keyframes rio-storm-line-fade { from { opacity: .93; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .rio-storm-bank, .rio-storm-rain::before { animation: none; }
+  .rio-storm-strike { display: none; }
+  .rio-storm-rain--far { --rio-rain-opacity: .23; }
+  .rio-storm-rain--near { display: none; }
+}

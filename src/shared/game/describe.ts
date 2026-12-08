@@ -581,6 +581,7 @@ export const isCurseKeyword = (title: string): boolean =>
 
 /** What each boss passive is called and does (always on). */
 export const PASSIVE_INFO: Record<PassiveId, StatusInfo> = {
+  lightningAspect: { label: 'Lightning Aspect', description: 'Rio gains **Guard** equal to half the Lightning damage he deals to your HP, rounded down.' },
   reveredSovereign: {
     label: 'Revered Sovereign',
     description: 'Every **3rd turn**, the King’s allies act **twice** while he lives.',

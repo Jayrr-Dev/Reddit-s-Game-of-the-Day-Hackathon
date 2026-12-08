@@ -541,7 +541,7 @@ export const describeUnitStats = (heroId: HeroId, might?: number, region?: numbe
   const hero = getHero(heroId);
   const traits = (heroId === 'holyKing' ? passivesOf({ heroId, reveredSovereign: true })
     : heroId === 'angelknightYulael' ? passivesOf({ heroId, yulaelLastStand: true })
-    : heroId === 'grandGriffon' ? passivesOf({ heroId, rioAirKit: true })
+    : heroId === 'grandGriffon' ? passivesOf({ heroId, rioAirKit: true, lightningAspect: true })
     : hero.archetype === 'sniper' ? passivesOf({ heroId, trainingSniper: true }) : hero.passives ?? []).map((passive) => ({
     label: 'Trait',
     value: PASSIVE_INFO[passive].label,
@@ -629,6 +629,7 @@ const sandboxSetup = (
     trainingSniper: true,
     defensiveManeuvers: true,
     rioAirKit: true,
+    lightningAspect: true,
     rioHorizonDive: true,
     rioAloftLightning: true,
     rioMidlineFlight: true,

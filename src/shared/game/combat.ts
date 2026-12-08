@@ -1,4 +1,5 @@
 import { TYRELL_ID, TYRELL_MOVES, isTyrellClosingAttack } from './tyrell.ts';
+import { lightningAspectGuard } from './lightningAspect.ts';
 import { RIO_LIGHTNING_SHOCK, RIO_LIGHTNING_TURNS, RIO_TWIN_LIGHTNING, RIO_TWIN_SKIES, rioTwinLightning, rioTwinSkies, type RioAirCue } from './rioAir.ts';
 import { LEGACY_STEADY_GROWTH, STEADY_GROWTH } from '../constants/tierGrowth.ts';
 import { godlyBossPassiveOf } from './godlyBlessing.ts';
@@ -276,6 +277,7 @@ export type CombatSetup = {
   rioMidlineAirStart?: boolean;
   rioMidlineFlight?: boolean;
   rioAirKit?: boolean;
+  lightningAspect?: boolean;
   rioAloftLightning?: boolean;
   reveredSovereign?: boolean;
   approvedSignatureCombos?: boolean;
@@ -488,7 +490,7 @@ export const startCombat = (setup: CombatSetup): CombatState => {
     heroes: formUp(
       setup.heroIds.map((id, index) =>
         withPinnedHome(assignRangedHome({ ...(setup.legacyStagArmorBreak && id === WINTERFALL_BOSS_ID && { legacyStagArmorBreak: true as const }), ...(setup.legacyArmorBreak && { legacyArmorBreak: true as const }), ...(setup.legacyHalfArmorRecovery && { legacyHalfArmorRecovery: true as const }), ...(setup.legacyFrostPenalty && { legacyFrostPenalty: true as const }), ...(setup.legacyWideUnits && { legacyWideUnits: true as const }), ...withRegionObstacleHp(createHeroUnit(id, index + 1, setup.might, false, setup.legacyInquisitor, setup.legacyFormation, setup.legacyUnitStats, setup.tunedRegion, setup.legacyOfficerScale, setup.legacyTierGrowth, setup.legacyOfficerGrowth, setup.legacySteadyGrowth), setup.regionalMoveRegion), ...(setup.regionalMoveRegion !== undefined && { regionalMoveRegion: setup.regionalMoveRegion }),
-          ...(setup.mountedTactics && { mountedTactics: true as const }), ...(setup.boltReloads && { boltReloads: true as const }), ...(setup.siegeCloseKnockback && { siegeCloseKnockback: true as const }), ...(setup.legacySiegePull && { legacySiegePull: true as const }), ...(setup.rioHorizonDive && id === 'grandGriffon' && { rioHorizonDive: true as const }), ...(setup.rioDistantStart && id === 'grandGriffon' && { rioDistantStart: true as const }), ...(setup.rioMidlineAirStart && id === 'grandGriffon' && { rioMidlineAirStart: true as const }), ...(setup.rioMidlineFlight && id === 'grandGriffon' && { rioMidlineFlight: true as const }), ...(setup.rioAirKit && id === 'grandGriffon' && { rioAirKit: true as const }), ...(setup.rioAloftLightning && id === 'grandGriffon' && { rioAloftLightning: true as const }), ...(setup.reveredSovereign && id === 'holyKing' && { reveredSovereign: true as const }), ...(setup.approvedSignatureCombos && { approvedSignatureCombos: true as const }), ...(setup.rangerRework && id === 'lysa' && { rangerRework: true as const }), ...(setup.paladinKit && id === 'valen' && { paladinKit: true as const }), ...(setup.yulaelBleedKit && id === YULAEL_BOSS_ID && { yulaelBleedKit: true as const }), ...(setup.yulaelConcentrateKit && id === YULAEL_BOSS_ID && { yulaelConcentrateKit: true as const }), ...(setup.yulaelStrikeTuning && id === YULAEL_BOSS_ID && { yulaelStrikeTuning: true as const }), ...(setup.yulaelLastStand && id === YULAEL_BOSS_ID && { yulaelLastStand: true as const }), ...(setup.legacyRangerSwift && id === 'lysa' && { legacyRangerSwift: true as const }), ...(setup.trainingSniper && getHero(id).archetype === 'sniper' && { trainingSniper: true as const }) }, setup.seed), setup.homeRows?.[index])
+          ...(setup.mountedTactics && { mountedTactics: true as const }), ...(setup.boltReloads && { boltReloads: true as const }), ...(setup.siegeCloseKnockback && { siegeCloseKnockback: true as const }), ...(setup.legacySiegePull && { legacySiegePull: true as const }), ...(setup.rioHorizonDive && id === 'grandGriffon' && { rioHorizonDive: true as const }), ...(setup.rioDistantStart && id === 'grandGriffon' && { rioDistantStart: true as const }), ...(setup.rioMidlineAirStart && id === 'grandGriffon' && { rioMidlineAirStart: true as const }), ...(setup.rioMidlineFlight && id === 'grandGriffon' && { rioMidlineFlight: true as const }), ...(setup.rioAirKit && id === 'grandGriffon' && { rioAirKit: true as const }), ...(setup.lightningAspect && id === 'grandGriffon' && { lightningAspect: true as const }), ...(setup.rioAloftLightning && id === 'grandGriffon' && { rioAloftLightning: true as const }), ...(setup.reveredSovereign && id === 'holyKing' && { reveredSovereign: true as const }), ...(setup.approvedSignatureCombos && { approvedSignatureCombos: true as const }), ...(setup.rangerRework && id === 'lysa' && { rangerRework: true as const }), ...(setup.paladinKit && id === 'valen' && { paladinKit: true as const }), ...(setup.yulaelBleedKit && id === YULAEL_BOSS_ID && { yulaelBleedKit: true as const }), ...(setup.yulaelConcentrateKit && id === YULAEL_BOSS_ID && { yulaelConcentrateKit: true as const }), ...(setup.yulaelStrikeTuning && id === YULAEL_BOSS_ID && { yulaelStrikeTuning: true as const }), ...(setup.yulaelLastStand && id === YULAEL_BOSS_ID && { yulaelLastStand: true as const }), ...(setup.legacyRangerSwift && id === 'lysa' && { legacyRangerSwift: true as const }), ...(setup.trainingSniper && getHero(id).archetype === 'sniper' && { trainingSniper: true as const }) }, setup.seed), setup.homeRows?.[index])
       ),
       setup.formation,
       [],
@@ -896,7 +898,7 @@ const VIGOR_ACTIONS = 2;
 
 /** A hero's built-in traits (none for most). */
 export const passivesOf = (
-  unit: Pick<HeroUnit, 'heroId' | 'regionalMoveRegion' | 'trainingSniper' | 'rangerRework' | 'legacyRangerSwift' | 'godlyPassive' | 'yulaelLastStand' | 'rioAirKit' | 'reveredSovereign'>
+  unit: Pick<HeroUnit, 'heroId' | 'regionalMoveRegion' | 'trainingSniper' | 'rangerRework' | 'legacyRangerSwift' | 'godlyPassive' | 'yulaelLastStand' | 'rioAirKit' | 'reveredSovereign' | 'lightningAspect'>
 ): readonly PassiveId[] => {
   const hero = getHero(unit.heroId);
   const catalog = (hero.passives ?? [])
@@ -909,6 +911,7 @@ export const passivesOf = (
     ...catalog,
     ...(blessed && !catalog.includes(blessed) ? [blessed] : []),
     ...(unit.heroId === 'holyKing' && unit.reveredSovereign ? ['reveredSovereign' as const] : []),
+    ...(unit.heroId === 'grandGriffon' && unit.lightningAspect ? ['lightningAspect' as const] : []),
   ];
   const sturdy = unit.heroId === 'grandGriffon' && unit.rioAirKit && !innate.includes('heavy') && !innate.includes('heavy2')
     ? [...innate, 'heavy' as const] : innate;
@@ -4403,7 +4406,7 @@ const applyHeroEffect = (
     case 'frost':
     case 'bleed':
     case 'shock':
-      return afflictVillain(state, effect.kind, power, accuracyBonusOf(actor, 'magic'), forecast);
+      return afflictVillain(state, effect.kind, power, accuracyBonusOf(actor, 'magic'), forecast, false, actor);
     case 'weaken':
       return afflictVillain(state, 'weaken', power, accuracyBonusOf(actor, 'magic'), forecast);
     case 'malaise':
@@ -4573,7 +4576,7 @@ const applyHeroEffect = (
       return forcePlayerMovement(grounded, effect.kind === 'pullPlayer', effect.lines);
     }
     case 'detonate':
-      return { ...state, player: burstShock(state.player) };
+      return grantLightningAspect(state.player, { ...state, player: burstShock(state.player) }, actor);
   }
 };
 
@@ -4654,6 +4657,13 @@ const rollDodge = (state: CombatState, bonusAccuracy = 0, forecast = false): [bo
  * Lays a hero's affliction on the villain unless it is dodged
  * (counted for the "Dodge" pop). Hex can't be dodged.
  */
+// Keep attribution on enemy resolution: weather, player moves and other owners do not feed Rio.
+const grantLightningAspect = (before: Combatant, after: CombatState, actor?: HeroUnit, directLightning = false): CombatState => {
+  if (actor?.heroId !== 'grandGriffon' || !actor.lightningAspect) return after;
+  const guard = lightningAspectGuard(before, after.player, directLightning);
+  return guard > 0 ? updateHeroes(after, [actor.uid], unit => unit.hp > 0 ? addFixedGuard(unit, guard) : unit) : after;
+};
+
 const afflictVillain = (
   state: CombatState,
   status: StatusId,
@@ -4661,15 +4671,17 @@ const afflictVillain = (
   bonusAccuracy: number,
   forecast: boolean,
   usesLandedHit = false,
+  shockActor?: HeroUnit,
 ): CombatState => {
   const [dodged, rolled] = status === 'hex' || usesLandedHit ? [false, state] : rollDodge(state, bonusAccuracy, forecast);
-  return {
+  const afflicted = {
     ...rolled,
     player: dodged
       ? dodge(rolled.player)
       : status === 'burn' ? applyBurn(rolled.player, amount)
         : status === 'hex' ? applyHex(rolled.player, amount) : addStatus(rolled.player, status, amount),
   };
+  return status === 'shock' ? grantLightningAspect(rolled.player, afflicted, shockActor) : afflicted;
 };
 
 /** True for a hero whose shots have Longrange. */
@@ -4818,15 +4830,16 @@ const heroShoots = (
       struck.heroes = counterAttacker(struck, ready.player, returned).heroes;
     }
     if (hasLanded && PHYSICAL_TYPES.has(type)) attackBlock.bleedHits++;
+    const activeHit = hasLanded ? grantLightningAspect(ready.player, struck, actor, effect.element === 'lightning') : struck;
     current = hasLanded
       ? (effect.perHit ?? []).reduce(
           (laid, proc) => {
             const { amount, original } = heroProcOutput(actor, proc);
-            return amount <= 0 && original > amount ? laid : afflictVillain(laid, proc.status, amount, bonusAccuracy, forecast, effect.penetrates);
+            return amount <= 0 && original > amount ? laid : afflictVillain(laid, proc.status, amount, bonusAccuracy, forecast, effect.penetrates, actor);
           },
-          struck
+          activeHit
         )
-      : struck;
+      : activeHit;
     if (!ready.player.legacyCombatSkills && hasLanded && effect.weapon === 'sharp' && struck.player.damageTaken > ready.player.damageTaken) {
       const { amount } = heroOutput(actor, 1);
       if (amount > 0) current = { ...current, player: addStatus(current.player, 'bleed', amount) };
@@ -4845,7 +4858,7 @@ const heroShoots = (
     if (hasLanded && circles && (!actor.rioAloftLightning || isAloft(actor)) && !isDefeated(current.player)) {
       const side: 'left' | 'right' = boltSide;
       boltSide = side === 'left' ? 'right' : 'left';
-      current = afflictVillain(current, 'shock', RIO_LIGHTNING_SHOCK, 0, forecast, true);
+      current = afflictVillain(current, 'shock', RIO_LIGHTNING_SHOCK, 0, forecast, true, actor);
       recordRio?.(current, { kind: 'bolt', side });
     }
   }
