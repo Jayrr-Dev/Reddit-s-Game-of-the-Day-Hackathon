@@ -7,7 +7,7 @@
 // Offers come from shared/game/rankedDaily.ts; the server checks every pick.
 // ===================================================================
 
-import { useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { equipmentItem } from '../../../shared/game/equipmentCatalog';
 import type { BorrowedStat } from '../../../shared/game/borrowedPowers';
 import {
@@ -96,6 +96,33 @@ export function DecksetStage({ day, refreshes, chosen, onToggle, onRefresh, onHo
   </>;
 }
 
+// --- SHELF POPOVER ---
+/** Gap kept between the popover and the screen or panel edge, in px. */
+const POPOVER_EDGE_GAP = 6;
+
+/**
+ * Item details centred above the disc, nudged sideways just enough to stay
+ * inside the panel and the viewport (Sam, 2026-12-08: "have it auto adjust").
+ * WHY measure: the shelf's width and the item count vary, so no fixed rule fits every edge item.
+ */
+function ShelfPopover({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [shift, setShift] = useState(0);
+  useLayoutEffect(() => {
+    const popover = ref.current;
+    if (!popover) return;
+    const box = popover.getBoundingClientRect();
+    const panel = popover.closest('main')?.getBoundingClientRect();
+    const left = Math.max(0, panel?.left ?? 0) + POPOVER_EDGE_GAP;
+    const right = Math.min(window.innerWidth, panel?.right ?? window.innerWidth) - POPOVER_EDGE_GAP;
+    const base = box.left - shift;
+    const width = box.width;
+    const next = base < left ? left - base : base + width > right ? right - (base + width) : 0;
+    if (Math.abs(next - shift) > .5) setShift(next);
+  }, [shift]);
+  return <div ref={ref} className="ring-counter-popover fantasy-float" data-jewelry style={{ '--pop-shift': shift + 'px' } as CSSProperties}>{children}</div>;
+}
+
 // --- SHOP SHELF ---
 /** One item on the shelf: name plate and round art disc. Tapping the disc picks it; hover or focus shows details. */
 type ShelfItem = { key: string; name: string; rarity?: string; art: ReactNode; info: ReactNode };
@@ -118,7 +145,7 @@ function ShopShelf({ items, chosen, label, onToggle }: {
           onFocus={() => setInspecting(index)} onBlur={() => setInspecting(null)} onClick={() => { playSound('equip', 1, .6); onToggle(index); }}>
           {item.art}{isTaken && <span className="daily-taken-mark" aria-hidden="true">✓</span>}
         </button>
-        {inspecting === index && <div className="ring-counter-popover fantasy-float" data-jewelry>{item.info}</div>}
+        {inspecting === index && <ShelfPopover>{item.info}</ShelfPopover>}
       </li>;
     })}
   </ul>;

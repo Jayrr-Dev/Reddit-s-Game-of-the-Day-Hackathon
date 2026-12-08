@@ -6,14 +6,16 @@
 // useRankedDailyFlow; the server checks every pick when the run starts.
 // ===================================================================
 
-import { useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { getVolume, playSound, subscribeVolume } from '../../lib/gameAudio';
 import { DECKSET_THEMES, useMapAudio } from '../../lib/mapAudio';
 import type { FeaturedDecksetId } from '../../../shared/game/decksetCatalog';
 import { rankedDailyModeName } from '../../../shared/game/features';
 import { RANKED_DAILY_DRAFT_ROUNDS, RANKED_DAILY_LEAD, RANKED_DAILY_DECKSET_TITLES, RANKED_DAILY_RULES, rankedDailyChoices, rankedDailyClass, isAtCopyCap, type RankedDailyOffer, type RankedDailyStart } from '../../../shared/game/rankedDaily';
 import { useRankedDailyFlow, type RankedDailyStep } from '../../hooks/useRankedDailyFlow';
-import { playCardStash } from '../../lib/acquisitionAudio';
+import { playCardStash, playRarityReveal } from '../../lib/acquisitionAudio';
+import { getCard } from '../../../shared/game/cards';
+import { equipmentItem } from '../../../shared/game/equipmentCatalog';
 import { Button } from '../ui/Button';
 import { ModalDialog } from '../ui/ModalDialog';
 import { CardView } from './CardView';
@@ -85,6 +87,10 @@ function RulesDialog({ onClose }: { onClose: () => void }) {
 function RoundChoices({ offer, drafted, selected, onSelect, onPick }: {
   offer: RankedDailyOffer; drafted: readonly CardId[]; selected: number | null; onSelect: (index: number) => void; onPick: (index: number) => void;
 }) {
+  const choices = rankedDailyChoices(offer);
+  const shownKey = choices.join(',');
+  // RARITY REVEAL: a round offering an Epic or Legendary card plays its sting once when it appears (Sam, 2026-12-08).
+  useEffect(() => { playRarityReveal(shownKey.split(',').map(id => getCard(id as CardId).rarity)); }, [shownKey]);
   return <div className="endless-draft-offers daily-offers" data-expanded data-tooltip-size="large" aria-label={themeTitle(offer) + ' and 1 general card'}>
     {/* Cards already at 2 copies are not shown; the rest keep their pick index. */}
     {rankedDailyChoices(offer).map((id, index) => isAtCopyCap(id, drafted) ? null : <CardView key={id + index} cardId={id} selected={index === selected}
@@ -129,6 +135,9 @@ function ReadyCard({ day, title, picks, children }: { day: string; title: string
 export function RankedDailyDraftView({ day, starting, isRanked, onBack, onBegin }: RankedDailyDraftProps) {
   const starter = rankedDailyClass(day);
   const flow = useRankedDailyFlow(day);
+  // RARITY REVEAL for the amulet and ring shelves, once per step.
+  const gearShown = flow.step === 'amulet' ? flow.gear.amulets : flow.step === 'rings' ? flow.gear.rings : undefined;
+  useEffect(() => { if (gearShown) playRarityReveal(gearShown.map(id => equipmentItem(id)?.rarity)); }, [flow.step]); // eslint-disable-line react-hooks/exhaustive-deps
   // DRAFT MUSIC: each round plays its deckset's theme; other steps play Birch Grove, the Endless draft track (Sam, 2026-12-08).
   const [hoveredDeckset, setHoveredDeckset] = useState<FeaturedDecksetId>();
   const themeDeckset = (flow.step === 'decksets' ? hoveredDeckset : undefined) ?? flow.offer?.decksets[0] ?? flow.decksets[0];

@@ -174,7 +174,7 @@ dialog:has(.daily-rule-cards) header { gap: .2rem; padding-bottom: .55rem; }
 .daily-shelf .ring-counter-item .ring-counter-popover,
 .daily-shelf .ring-counter-item:first-child .ring-counter-popover,
 .daily-shelf .ring-counter-item:last-child .ring-counter-popover,
-.daily-shelf .ring-counter-item:nth-child(n) .ring-counter-popover{left:50%;right:auto;top:auto;bottom:calc(100% + .34rem);transform:translateX(-50%)}
+.daily-shelf .ring-counter-item:nth-child(n) .ring-counter-popover{left:50%;right:auto;top:auto;bottom:calc(100% + .34rem);transform:translateX(calc(-50% + var(--pop-shift, 0px)));width:max-content;max-width:min(15rem,calc(100vw - 12px))}
 /* DAILY SHELF POPOVER PADDING: roomier inner spacing */
 .daily-shelf .ring-counter-item .ring-counter-popover{padding:.7rem 1rem .8rem}
 /* DAILY SHELF NAMES: no plate, black outline keeps text readable on art */
@@ -189,3 +189,8 @@ dialog:has(.daily-rule-cards) header { gap: .2rem; padding-bottom: .55rem; }
 .daily-ready-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem .9rem;width:100%;margin:.2rem 0 0;padding:.5rem 1.1rem;border-block:1px solid var(--float-edge);text-align:left}
 .daily-ready-facts dt{color:var(--color-ink-muted);font:700 .62rem var(--font-display);letter-spacing:.06em;text-transform:uppercase}
 .daily-ready-facts dd{margin:0;color:var(--color-ink);font:700 .85rem var(--font-display)}
+/* GEAR POPOVER: the item card is its own frame, so the popover adds no second frame and never scrolls (Sam, 2026-12-08). */
+.daily-shelf .ring-counter-popover:has(.equipment-library-item){padding:0 !important;border:0 !important;background:none !important;box-shadow:none !important;overflow:visible !important;max-height:none !important}
+.daily-shelf .ring-counter-popover:has(.equipment-library-item)>.fantasy-ornament,.daily-shelf .ring-counter-popover:has(.equipment-library-item)::before,.daily-shelf .ring-counter-popover:has(.equipment-library-item)::after{display:none !important}
+.daily-shelf .ring-counter-popover .equipment-library-item{max-height:none !important;overflow:visible !important;margin:0}
+.daily-shelf .ring-counter-popover .equipment-library-item *{scrollbar-width:none}

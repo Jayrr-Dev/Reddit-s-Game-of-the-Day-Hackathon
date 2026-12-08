@@ -29,3 +29,15 @@ export function playCardStash() {
   playSound('buffMinor', 1.15, .55);
   return playSound('reward', 1, 1);
 }
+
+// --- RARITY REVEAL ---
+/**
+ * A Legendary or Epic coming into view (Daily draft offers, shelves): Legendary plays
+ * the legendary fanfare, Epic a softer, pitched-down artifact reveal. Others stay silent.
+ */
+export function playRarityReveal(rarities: readonly (string | undefined)[]) {
+  const lower = rarities.map(rarity => rarity?.toLowerCase());
+  if (lower.includes('legendary')) return playLegendaryFind();
+  if (lower.includes('epic')) return playSound('artifactReveal', 1.1, .6);
+  return undefined;
+}
