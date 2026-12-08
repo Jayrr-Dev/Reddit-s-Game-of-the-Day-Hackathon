@@ -22,9 +22,12 @@ import { lookOfTerm } from '../../content/glossaryLooks';
 import type { Look } from '../../content/visuals';
 import { Button } from '../ui/Button';
 import { Glyph } from '../ui/Glyph';
-import { ModalDialog } from '../ui/ModalDialog';
 import { PileDialog } from './combat/PileDialog';
+import { FantasyOrnament } from '../ui/FantasyOrnament';
+import { JewelryInfo } from './JewelryInfo';
 import { EquipmentArt } from './EquipmentArt';
+import '../ui/fantasyFrame.css';
+import './menu/ring-counter.css';
 import { DECK_PREVIEW_PLAYER, DecksetKeywordBadges, DecksetSplash, EntryButton, InfoButton } from './ScenarioPicker';
 // WHY: the Training tile styles live with the combat table sheet; this screen can open before any fight loads it.
 import './combat/dueling-table.css';
@@ -34,12 +37,6 @@ import './rankedDailyOpening.css';
 /** A row of framed Training tiles. */
 const TileRow = ({ count, label, children }: { count: number; label: string; children: ReactNode }) =>
   <section className="training-entries daily-pick-row" data-training-tab="decks" data-count={count} aria-label={label}>{children}</section>;
-
-/** A tile's big centred icon over the parchment art strip. */
-const IconArt = ({ look, kind }: { look: Look; kind?: RankedDailyBoonKind }) =>
-  <span className="training-art daily-icon-art" data-boon={kind} aria-hidden="true">
-    <Glyph name={look.glyph} className={'daily-icon-glyph ' + look.toneClass} />
-  </span>;
 
 // --- DECKSETS ---
 type DecksetStageProps = {
@@ -85,6 +82,35 @@ export function DecksetStage({ day, refreshes, chosen, onToggle, onRefresh }: De
   </>;
 }
 
+// --- SHOP SHELF ---
+/** One item on the shelf: name plate, round art disc (tap for details), and a Take button. */
+type ShelfItem = { key: string; name: string; rarity?: string; art: ReactNode; info: ReactNode };
+
+/**
+ * Items laid out like the shops (Sam, 2026-12-08: "keep it like how my shops
+ * does it"): name over a round disc, details on tap, one button underneath.
+ */
+function ShopShelf({ items, chosen, label, onToggle, takeLabel = 'Take' }: {
+  items: readonly ShelfItem[]; chosen: readonly number[]; label: string; onToggle: (index: number) => void; takeLabel?: string;
+}) {
+  const [inspecting, setInspecting] = useState<number | null>(null);
+  return <ul className="ring-counter-stock daily-shelf" data-count={items.length} aria-label={label}>
+    {items.map((item, index) => {
+      const isTaken = chosen.includes(index);
+      const isOpen = inspecting === index;
+      return <li key={item.key} className="ring-counter-item" data-rarity={item.rarity} data-taken={isTaken || undefined}>
+        <span className="ring-counter-name" title={item.name}>{item.name}</span>
+        <button type="button" className="ring-counter-disc" aria-label={'Inspect ' + item.name} aria-expanded={isOpen}
+          onClick={() => setInspecting(isOpen ? null : index)}>{item.art}</button>
+        {isOpen && <div className="ring-counter-popover fantasy-float" data-jewelry>{item.info}</div>}
+        <button type="button" className="ring-counter-price" aria-pressed={isTaken} onClick={() => { setInspecting(null); onToggle(index); }}>
+          {isTaken ? '✓ Taken' : takeLabel}
+        </button>
+      </li>;
+    })}
+  </ul>;
+}
+
 // --- CURSE OR BLESSING ---
 /** The glossary word whose icon stands for each boon stat. */
 const STAT_TERMS: Partial<Record<BorrowedStat, string>> = {
@@ -92,76 +118,49 @@ const STAT_TERMS: Partial<Record<BorrowedStat, string>> = {
   bleedDamagePercent: 'Bleed', shieldPercent: 'Guard', shieldFlat: 'Guard', healingPercent: 'Healing', accuracyPercent: 'Accuracy',
 };
 const ENERGY_LOOK: Look = { glyph: 'bolt', toneClass: 'text-energy' };
-const CURSE_LOOK: Look = { glyph: 'skull', toneClass: 'text-hex' };
-const BLESSING_LOOK: Look = { glyph: 'heart', toneClass: 'text-heal' };
+const SIDE_LOOKS: Record<RankedDailyBoonKind, Look> = { curse: { glyph: 'skull', toneClass: 'text-hex' }, blessing: { glyph: 'heart', toneClass: 'text-heal' } };
 
 /** The icon for a boon's main stat. */
 const boonLook = (stat: BorrowedStat): Look => lookOfTerm(STAT_TERMS[stat] ?? '') ?? ENERGY_LOOK;
 
-/** A boon's rules split into its upside (green) and, for Curses, its drawback (red). */
-const BoonLines = ({ detail }: { detail: string }) =>
-  <span className="daily-boon-lines">
-    {detail.split(/(?<=\.) /).map(line => line.startsWith('-')
-      ? <span key={line} className="text-hp">− {line.slice(1)}</span>
-      : <span key={line} className="text-heal">+ {line.replace(/^\+/, '')}</span>)}
-  </span>;
+/** A glyph sized to fill a shelf disc. */
+const DiscGlyph = ({ look }: { look: Look }) => <Glyph name={look.glyph} className={'daily-disc-glyph ' + look.toneClass} />;
 
-const SIDES: Record<RankedDailyBoonKind, { name: string; blurb: string; look: Look }> = {
-  curse: { name: 'Curse', blurb: 'A big upside that comes with a drawback. Pick 1 of 3.', look: CURSE_LOOK },
-  blessing: { name: 'Blessing', blurb: 'A smaller upside with no drawback. Pick 1 of 3.', look: BLESSING_LOOK },
+/** A boon's rules: upside in green and, for Curses, the drawback in red. */
+const BoonLines = ({ detail }: { detail: string }) => <>
+  {detail.split(/(?<=\.) /).map(line => line.startsWith('-')
+    ? <span key={line} className="text-hp">− {line.slice(1)}</span>
+    : <span key={line} className="text-heal">+ {line.replace(/^\+/, '')}</span>)}
+</>;
+
+const SIDES: Record<RankedDailyBoonKind, { name: string; blurb: string }> = {
+  curse: { name: 'Curse', blurb: 'A big upside that comes with a drawback.' },
+  blessing: { name: 'Blessing', blurb: 'A smaller upside with no drawback.' },
 };
 
 /** The first choice: Curse or Blessing. */
 export function BoonSideStage({ onSide }: { onSide: (kind: RankedDailyBoonKind) => void }) {
-  return <TileRow count={2} label="Choose a Curse or a Blessing">
-    {(['curse', 'blessing'] as const).map(kind => <div key={kind} className="training-custom-tile daily-pick-tile">
-      <EntryButton entry={{ id: kind, name: SIDES[kind].name, blurb: SIDES[kind].blurb }} preview={<IconArt look={SIDES[kind].look} kind={kind} />}
-        isActive={false} onPick={() => onSide(kind)} />
-    </div>)}
-  </TileRow>;
+  const kinds = ['curse', 'blessing'] as const;
+  return <ShopShelf label="Choose a Curse or a Blessing" chosen={[]} takeLabel="Choose" onToggle={index => onSide(kinds[index]!)}
+    items={kinds.map(kind => ({ key: kind, name: SIDES[kind].name, art: <DiscGlyph look={SIDE_LOOKS[kind]} />,
+      info: <><FantasyOrnament /><strong>{SIDES[kind].name}</strong><span>{SIDES[kind].blurb}</span></> }))} />;
 }
 
 /** The three Curses or Blessings on offer. */
 export function BoonStage({ offers, selected, onSelect }: { offers: readonly RankedDailyBoon[]; selected: number | null; onSelect: (index: number) => void }) {
-  return <TileRow count={offers.length} label="Choose one">
-    {offers.map((boon, index) => <div key={boon.id} className="training-custom-tile daily-pick-tile">
-      <EntryButton entry={{ id: boon.id, name: boon.name, nameClass: boon.kind === 'curse' ? 'text-hex' : 'text-heal' }}
-        preview={<IconArt look={boonLook(boon.stat)} kind={boon.kind} />} details={<BoonLines detail={boon.detail} />}
-        isActive={selected === index} onPick={() => onSelect(index)} />
-    </div>)}
-  </TileRow>;
+  return <ShopShelf label="Choose one" chosen={selected === null ? [] : [selected]} onToggle={onSelect}
+    items={offers.map(boon => ({ key: boon.id, name: boon.name, rarity: boon.kind === 'curse' ? 'Epic' : 'Uncommon', art: <DiscGlyph look={boonLook(boon.stat)} />,
+      info: <><FantasyOrnament /><strong>{boon.name}</strong><small>{SIDES[boon.kind].name}</small><BoonLines detail={boon.detail} /></> }))} />;
 }
 
 // --- EQUIPMENT ---
-type GearItem = NonNullable<ReturnType<typeof equipmentItem>>;
-
-/** Full text of one piece of gear: description, bullets and flavour. */
-function GearInfo({ item, onClose }: { item: GearItem; onClose: () => void }) {
-  return <ModalDialog title={item.name} onDismiss={onClose}
-    actions={<Button variant="menuPrimary" className="col-span-2" autoFocus onClick={onClose}>OK</Button>}>
-    <p className="mb-2 text-ink-muted">{item.rarity} {item.slot === 'ring' ? 'Ring' : 'Amulet'} · {item.family}</p>
-    <p className="mb-2 text-ink">{item.description}</p>
-    {'flavor' in item && item.flavor && <p className="italic text-ink-muted">{item.flavor}</p>}
-  </ModalDialog>;
-}
-
-/** A row of amulets or rings in framed tiles; tap toggles a pick, "i" shows the full text. */
+/** Amulets or rings on the shelf, with the shop's own art and item details. */
 export function GearStage({ ids, chosen, onToggle }: { ids: readonly string[]; chosen: readonly number[]; onToggle: (index: number) => void }) {
-  const [info, setInfo] = useState<GearItem | null>(null);
-  return <>
-    <TileRow count={ids.length} label="Choose equipment">
-      {ids.map((id, index) => {
-        const item = equipmentItem(id);
-        if (!item) return null;
-        return <div key={id} className="training-custom-tile daily-pick-tile">
-          <EntryButton entry={{ id, name: item.name, blurb: item.description }}
-            preview={<span className="training-art daily-icon-art" aria-hidden="true"><EquipmentArt item={item} className="daily-gear-art" size={56} /></span>}
-            details={<span className="daily-gear-rarity" data-rarity={item.rarity}>{item.rarity}</span>}
-            isActive={chosen.includes(index)} onPick={() => onToggle(index)} />
-          <InfoButton name={item.name} label="Details" onInfo={() => setInfo(item)} />
-        </div>;
-      })}
-    </TileRow>
-    {info && <GearInfo item={info} onClose={() => setInfo(null)} />}
-  </>;
+  const items = ids.flatMap(id => {
+    const item = equipmentItem(id);
+    return item && (item.slot === 'ring' || item.slot === 'amulet') ? [{ key: id, name: item.name, rarity: item.rarity,
+      art: <EquipmentArt item={item} className="shop-item-art" size={64} />,
+      info: <JewelryInfo id={id} name={item.name} slot={item.slot} /> }] : [];
+  });
+  return <ShopShelf label="Choose equipment" items={items} chosen={chosen} onToggle={onToggle} />;
 }

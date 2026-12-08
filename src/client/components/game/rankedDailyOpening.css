@@ -45,3 +45,20 @@
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
 }
 .daily-pick-row .training-deckset-keywords { max-height: calc(3 * var(--keyword-row) + 2 * var(--keyword-gap)); overflow: hidden; }
+/* Primary and Back sit side by side in one row (Sam, 2026-12-08). */
+.endless-draft .results-actions.daily-actions-row { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-columns: none; width: min(100%, 30rem); }
+.daily-actions-row > * { flex: 1 1 0; min-width: 0; }
+/* --- SHOP SHELF (boons and gear): the shop's item row, static instead of over a scene --- */
+.daily-shelf.ring-counter-stock {
+  flex: none; container-type: inline-size;
+  grid-template-columns: repeat(var(--shelf-count, 3), minmax(0, 1fr));
+  width: min(100%, calc(var(--shelf-count, 3) * 8.5rem)); padding-top: .4rem;
+}
+.daily-shelf[data-count="2"] { --shelf-count: 2; }
+.daily-shelf[data-count="5"] { --shelf-count: 5; }
+.daily-shelf .ring-counter-disc { width: min(100%, 5rem); }
+.daily-shelf .ring-counter-name { white-space: normal; font-size: .78rem; }
+.daily-shelf .ring-counter-price { min-width: 5.5rem; }
+.daily-shelf .ring-counter-item[data-taken] .ring-counter-disc { box-shadow: inset 0 0 0 2px var(--item-rim), 0 0 14px var(--item-rim); }
+.daily-shelf .ring-counter-item[data-taken] .ring-counter-price { background: #614127; border-color: #ffdf9a; }
+.daily-disc-glyph { width: 55%; height: 55%; filter: drop-shadow(0 2px 2px #000); }

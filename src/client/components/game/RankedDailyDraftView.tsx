@@ -22,6 +22,7 @@ import { CarryBagDialog } from './CarryBagDialog';
 import { DraftedCardRow } from './DraftedCardRow';
 import { BoonSideStage, BoonStage, DecksetStage, GearStage } from './RankedDailyOpening';
 import './endlessDraft.css';
+import './rankedDailyOpening.css';
 
 // --- TYPES ---
 type RankedDailyDraftProps = {
@@ -122,7 +123,7 @@ export function RankedDailyDraftView({ day, accountId, starting, onBack, onBegin
     {step === 'class' && <ClassStage starter={starter} onStarter={setStarter} onRules={() => setShowRules(true)} />}
     {step === 'class' && showRules && <RulesDialog onClose={() => setShowRules(false)} />}
     <StepBody day={day} flow={flow} />
-    <div className="results-actions draft-primary">
+    <div className="results-actions draft-primary daily-actions-row">
       {primaryLabel && <Button variant="menuPrimary" disabled={starting || !flow.canAdvance} onClick={onPrimary}>{primaryLabel}</Button>}
       {isComplete && <Button variant="menu" disabled={starting} aria-haspopup="dialog" onClick={() => setShowBag(true)}>
         Bring a Card{bag.selected.length > 0 ? ' (' + bag.selected.length + '/' + bag.capacity + ')' : ''}</Button>}
