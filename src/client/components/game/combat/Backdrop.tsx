@@ -72,13 +72,14 @@ const scenes = [
 
 export const MAP_IMAGES = scenes.map(([image]) => image);
 export const MAP_NAMES = scenes.map(([, , , name]) => name);
+export const mapNameOf = (index: number) => MAP_NAMES[index % scenes.length] ?? scenes[0][3];
 /** The scene index for a map name, or -1 when the map has no scene. */
 export const mapIndexOf = (name: string | undefined) => name === undefined ? -1 : MAP_NAMES.findIndex(known => sameMapName(known, name));
 
-export type BattleTerrain = Readonly<{ image: string; vanishingX: number; horizon: number }>;
+export type BattleTerrain = Readonly<{ name: string; image: string; vanishingX: number; horizon: number }>;
 export function battlefieldTerrainOf(name: string | undefined): BattleTerrain | undefined {
   const entry = scenes[mapIndexOf(name)];
-  return entry && { image: entry[0], vanishingX: entry[1], horizon: entry[2] };
+  return entry && { name: entry[3], image: entry[0], vanishingX: entry[1], horizon: entry[2] };
 }
 
 /** Start practice in the elven forest so the new maps can be tested together. */

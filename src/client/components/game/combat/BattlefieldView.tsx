@@ -23,7 +23,8 @@ import { FIELD_ATTR, HERO_UID_ATTR } from '../../../hooks/useCardDrag';
 import { playSound } from '../../../lib/gameAudio';
 import './wavePresentation.css';
 import { cssVars, depthStyle } from '../../../lib/cssVars';
-import { type BattleTerrain, Backdrop } from './Backdrop';
+import { type BattleTerrain, Backdrop, mapNameOf } from './Backdrop';
+import { battlefieldZoomFor } from '../../../content/battlefieldCamera';
 import { CorruptedSunBackdrop } from './CorruptedSunBackdrop';
 import { KemorBackdrop } from './KemorBackdrop';
 import { hasKemorReleasedSun } from '../../../../shared/game/kemor';
@@ -271,7 +272,7 @@ export const BattlefieldView = memo(function BattlefieldView({
       data-arena-ground-plane={bossArena?.groundPlane}
       className={`parallax-stage relative min-h-0 flex-1 overflow-hidden ${skipClass}`}
       {...{ [FIELD_ATTR]: true }}
-      style={cssVars({ '--cam': cameraFor(focused, formation), '--travel-rows': travelRows, '--arena-half-ground': Number(bossArena?.groundPlane === 'half'), '--intro-ms': entrance?.durationMs ?? BOSS_ENTRANCE_MS, '--landing-ms': entrance?.landingMs ?? BOSS_LANDING_MS })}
+      style={cssVars({ '--cam': cameraFor(focused, formation), '--battlefield-zoom': battlefieldZoomFor((bossArena ?? cityBackdrop)?.name ?? mapNameOf(terrainIndex), travelRows), '--arena-half-ground': Number(bossArena?.groundPlane === 'half'), '--intro-ms': entrance?.durationMs ?? BOSS_ENTRANCE_MS, '--landing-ms': entrance?.landingMs ?? BOSS_LANDING_MS })}
     >
       <div data-kemor-sun-rumble={shakeClass ? undefined : kemorSunRumble} className={`absolute isolate inset-0 ${shakeClass}`}>
         <div className="field-camera pointer-events-none absolute inset-0" style={{ transformOrigin: bossArena?.motion === 'kemor' ? '50% 50%' : '50% var(--horizon)' }}>
