@@ -121,7 +121,7 @@ export function RankedDailyDraftView({ day, accountId, starting, onBack, onBegin
     <header>
       <h1 id="ranked-daily-title">{title}</h1>
       {isDrafting && <p className="draft-progress font-display text-base font-bold text-accent" aria-live="polite">
-        {starter} · {flow.picks.length} / {RANKED_DAILY_DRAFT_ROUNDS} picks + 10 basic cards
+        {starter} · {flow.picks.length} / {RANKED_DAILY_DRAFT_ROUNDS} picks
         <button type="button" className="daily-drafted-button" aria-haspopup="dialog" disabled={flow.drafted.length === 0}
           aria-label={'View drafted cards (' + flow.drafted.length + ')'} title="Drafted cards" onClick={() => setShowDrafted(true)}>
           <Glyph name="cards" className="size-4" />{flow.drafted.length}
