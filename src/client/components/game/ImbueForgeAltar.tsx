@@ -2,7 +2,9 @@ import { useRef, useState, type ReactNode } from 'react';
 import { getCard, type CardId } from '../../../shared/game/cards';
 import type { RunState } from '../../../shared/game/run';
 import { playHammerBurst, playSound } from '../../lib/gameAudio';
+import { usePagedGrid } from '../../hooks/usePagedGrid';
 import { Button } from '../ui/Button';
+import { PageNav } from '../ui/PageNav';
 import { CardAltar, CardAltarButton } from './CardAltar';
 import { CardView } from './CardView';
 import { EventOptionIcon } from './EventOptionIcon';
@@ -36,6 +38,7 @@ export function ImbueForgeAltar({ run, title, art, price, gold, targets: liveTar
   const targets = result ? lastTargets ?? [] : liveTargets;
   const index = result ? forged.index : selected;
   const card = index === undefined ? undefined : run.deck[index];
+  const { gridRef, pageItems, page, pageCount, setPage } = usePagedGrid(targets);
   const valid = !result && selected !== undefined && targets.includes(selected) && gold >= price;
 
   // HANDLERS
@@ -52,8 +55,8 @@ export function ImbueForgeAltar({ run, title, art, price, gold, targets: liveTar
     <div className="blacksmith-forge-layout" data-forged={result || undefined}>
       <section inert={result || undefined} aria-hidden={result || undefined} className="stash-side stash-side--bag blacksmith-card-picker" aria-label="Compatible cards">
         <header className="stash-side-heading"><h3>Choose a card</h3><output>{targets.length}</output></header>
-        <ul className="stash-bag-cards" aria-label="Compatible cards">
-          {targets.map(copy => <li key={copy}><button type="button" className="stash-card blacksmith-forge-card"
+        <ul ref={gridRef} className="stash-bag-cards" aria-label="Compatible cards">
+          {pageItems.map(copy => <li key={copy}><button type="button" className="stash-card blacksmith-forge-card"
             aria-pressed={copy === selected} aria-label={'Select ' + getCard(run.deck[copy]!).name + ', copy ' + (copy + 1)}
             data-own-sound draggable onDragStart={event => {
               drag.current = copy;
@@ -66,6 +69,7 @@ export function ImbueForgeAltar({ run, title, art, price, gold, targets: liveTar
             </span>
           </button></li>)}
         </ul>
+        <PageNav className="blacksmith-picker-pages" label="Card pages" page={page} pageCount={pageCount} onPage={setPage}/>
       </section>
       <div className="blacksmith-forge-target">
         <CardAltar charged={over || result} imbued={result} animateEntry={false}

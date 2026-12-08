@@ -37,7 +37,10 @@
 .blacksmith-forge-layout { display:grid; grid-template-columns:minmax(0,1.38fr) minmax(0,1fr); width:min(100%,43rem); gap:clamp(.35rem,2vw,1rem); align-items:center; }
 .blacksmith-forge-layout[data-forged] .blacksmith-card-picker { visibility:hidden; }
 .blacksmith-card-picker { --stash-card-base-width:6.5rem; --stash-card-base-height:10rem; --stash-card-readable-width:5.55rem; }
-.blacksmith-card-picker .stash-bag-cards { max-height:min(50dvh,21.5rem); }
+/* Paged grid (usePagedGrid): a fixed height that never scrolls; page size = whole cards that fit. */
+.blacksmith-card-picker .stash-bag-cards { --paged-grid-min:4rem; height:min(50dvh,22rem); max-height:none; overflow:hidden; gap:.4rem; padding:.3rem; grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--paged-grid-min)),1fr)); }
+.blacksmith-picker-pages { display:flex; align-items:center; justify-content:center; gap:.2rem; }
+.blacksmith-picker-pages .page-nav-count { min-width:2.25rem; text-align:center; font:bold .9rem var(--font-display); color:#edd5a9; }
 .blacksmith-forge-card:is([aria-pressed='true'],:focus-visible) { outline:2px solid #ffe0a3; outline-offset:2px; }
 .blacksmith-forge-target { display:grid; min-width:0; width:100%; place-items:center; gap:.65rem; }
 .blacksmith-forge-target .placement-altar { min-width:0; container-type:inline-size; }
@@ -54,7 +57,7 @@
 .blacksmith-close { max-width:12rem; gap:.4rem; }
 .blacksmith-close svg { width:1.18rem; height:1.18rem; }
 @media (max-width:470px) {
-  .blacksmith-card-picker .stash-bag-cards { max-height:min(52dvh,18rem); }
+  .blacksmith-card-picker .stash-bag-cards { --paged-grid-min:3.9rem; height:min(52dvh,17rem); }
   .blacksmith-forge-control .placement-action-button { min-width:0; padding-inline:.48rem; white-space:nowrap; font-size:.79rem; }
 }
 @container (min-width: 650px) {

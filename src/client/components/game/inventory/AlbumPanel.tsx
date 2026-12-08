@@ -4,13 +4,12 @@ import { getCard } from '../../../../shared/game/cards';
 import { CAPACITY_QUEST_HOSTS } from '../../../../shared/game/capacityQuests';
 import { ModalDialog } from '../../ui/ModalDialog';
 import { Button } from '../../ui/Button';
-import { IconButton } from '../../ui/IconButton';
+import { PageNav } from '../../ui/PageNav';
 import { CardView } from '../CardView';
 import './album.css';
 
 /** Cards per Hell Coffin page: two rows of three on phones, one row of six when wide. */
 const ALBUM_PAGE_SIZE = 6;
-const PAGE_ARROW_CLASS = 'size-8 disabled:cursor-default disabled:opacity-35';
 /* HELL COFFIN HELP RULES: short bullet lines for the "About the Hell Coffin" dialog. Bold term first, plain rule after. */
 const ALBUM_RULES = [
   { term: '2 copies', text: 'of each card max (1 if Unique).' },
@@ -36,14 +35,7 @@ export function AlbumPanel({ cards }: { cards: readonly CarryCard[] }) {
       <h3>Hell Coffin <span className="cs-inventory-count">{cards.length}</span></h3>
       <button className="album-info" type="button" title="About the Hell Coffin" aria-label="About the Hell Coffin"
         aria-haspopup="dialog" onClick={() => setInfoOpen(true)}>i</button>
-      {pageCount > 1 && <nav className="album-pagination" aria-label="Hell Coffin pages">
-        <IconButton icon="back" label="Previous page" className={PAGE_ARROW_CLASS}
-          disabled={shownPage === 0} onClick={() => setPage(shownPage - 1)} />
-        <span className="album-page-count" aria-live="polite">{shownPage + 1} / {pageCount}</span>
-        {/* The back glyph turned around reads as "next". */}
-        <IconButton icon="back" label="Next page" className={PAGE_ARROW_CLASS + ' [&_svg]:rotate-180'}
-          disabled={shownPage === pageCount - 1} onClick={() => setPage(shownPage + 1)} />
-      </nav>}
+      <PageNav className="album-pagination" label="Hell Coffin pages" page={shownPage} pageCount={pageCount} onPage={setPage} />
     </div>
     <div className="cs-compartment">
       <div className="album-slots">

@@ -19,5 +19,5 @@
 .album-slot[data-selected] .card-face { outline: 2px solid var(--color-card-trim-dark); outline-offset: 3px; }
 .album-empty { padding: 0 .55rem .55rem; }
 .album-pagination { display: flex; align-items: center; flex: none; margin-inline-start: auto; gap: .2rem; }
-.album-page-count { min-width: 2.25rem; text-align: center; white-space: nowrap; font: bold .9rem var(--font-display); color: var(--color-accent); }
+.album-pagination .page-nav-count { min-width: 2.25rem; text-align: center; white-space: nowrap; font: bold .9rem var(--font-display); color: var(--color-accent); }
 .cs-collection .album-slots:empty { padding-block: 0; }
