@@ -492,14 +492,21 @@ export function EventLibrary() {
   const [tier, setTier] = useState('All');
   const [approved, setApproved] = useState(restoreApprovals);
   const [resetCount, setResetCount] = useState(0);
+  const list = useRef<HTMLElement>(null);
   const needle = query.trim().toLowerCase();
+  useLayoutEffect(() => {
+    // A new filter starts at the top; opening or closing a preview is not a filter change.
+    const scrollPanel = list.current?.closest<HTMLElement>('[role="tabpanel"]');
+    if (scrollPanel) scrollPanel.scrollTop = 0;
+  }, [status, tier, needle]);
   const notLive = status === 'not-live';
   const catalog = orderDevEventsByRarity((notLive ? UNRELEASED_DEV_EVENTS : LIVE_DEV_EVENTS).flatMap(bennyPreviewVariants));
   const rows = catalog.filter(event => (tier === 'All' || event.rarity === tier)
     && [event.title,event.character,event.location,event.type,devEventSectionOf(event)].some(value => value?.toLowerCase().includes(needle)));
   const demos = notLive && tier === 'All' ? DEMOS.filter(entry => entry.title.toLowerCase().includes(needle)) : [];
   const current: PreviewEntry | undefined = demo ? { demo } : active ? { event: active } : undefined;
-  if (current) {
+  const renderPreview = () => {
+    if (!current) return null;
     const matching = orderedPreviewEntries(rows, demos);
     const full = orderedPreviewEntries(catalog, notLive ? DEMOS : []);
     const key = previewKey(current);
@@ -534,8 +541,9 @@ export function EventLibrary() {
     if (event.id === 'village-1') return <BlacksmithEventPreview key={instanceKey} {...props}/>;
     if (event.id === 'sin-wrath') return <WrathQuestPreview key={instanceKey} {...props}/>;
     return <EventPreview key={instanceKey} {...props} event={event}/>;
-  }
-  return <section className="dev-event-library" aria-label="Event library">
+  };
+  // Native modal previews make the list inert without removing it from layout or losing its scroll.
+  return <><section ref={list} className="dev-event-library" aria-label="Event library">
     <header>
       <h2>Event library</h2>
       <TabBar className="dev-event-status-tabs" ids={EVENT_STATUS_TABS} labels={EVENT_STATUS_LABELS} tab={status} onTab={setStatus}/>
@@ -571,5 +579,5 @@ export function EventLibrary() {
         )) : <EventCards events={group} onOpen={setActive}/>}
       </section>;
     })}
-  </section>;
+  </section>{renderPreview()}</>;
 }
