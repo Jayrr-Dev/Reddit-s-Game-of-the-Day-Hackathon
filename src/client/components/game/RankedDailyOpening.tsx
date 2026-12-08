@@ -1,7 +1,7 @@
 // ===================================================================
 // RANKED DAILY OPENING STAGES
 // The Daily Run's non-card steps (Sam, 2026-12-08): pick 1 to 3 of 3
-// decksets (6 refreshes shared by all slots), take a Curse or a Blessing after the 5th
+// decksets (2 refreshes shared by all slots), take a Curse or a Blessing after the 5th
 // pick, then 1 of 3 amulets and 2 of 5 rings. Every tile reuses the
 // Training deckset tile (framed art, icon, description, "i" info button).
 // Offers come from shared/game/rankedDaily.ts; the server checks every pick.

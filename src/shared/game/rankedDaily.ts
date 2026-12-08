@@ -72,7 +72,7 @@ export type RankedDailyDecksetChoice = { refreshOrder: readonly number[]; chosen
 /** Deckset slots on the first screen (Sam, 2026-12-08). */
 export const RANKED_DAILY_DECKSET_SLOTS = 3;
 /** Refreshes for the whole deckset screen, shared by all slots (Sam, 2026-12-08: "share the refresh count"). */
-export const RANKED_DAILY_DECKSET_REFRESHES = 6;
+export const RANKED_DAILY_DECKSET_REFRESHES = 2;
 
 /**
  * The day's deckset order. WHY one shuffled list: the first 3 fill the slots

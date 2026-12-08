@@ -126,8 +126,8 @@ void test('a Daily city starts at the capital: streets, a city boss in the middl
 
 // --- DECKSET PICK ---
 void test('refreshes share one pool across the slots and never bring back a deckset (Sam, 2026-12-08)', () => {
-  // All 6 refreshes on one slot is allowed; each shows a deckset not yet seen.
-  const shown = [0, 1, 2, 3, 4, 5, 6].flatMap(count => rankedDailyDecksetSlots(DAY, Array<number>(count).fill(0))!);
+  // Every refresh may go to one slot; each shows a deckset not yet seen.
+  const shown = Array.from({ length: RANKED_DAILY_DECKSET_REFRESHES + 1 }, (_, count) => count).flatMap(count => rankedDailyDecksetSlots(DAY, Array<number>(count).fill(0))!);
   assert.equal(new Set(shown).size, 3 + RANKED_DAILY_DECKSET_REFRESHES);
   assert.equal(rankedDailyDecksetSlots(DAY, Array<number>(RANKED_DAILY_DECKSET_REFRESHES + 1).fill(1)), undefined);
   assert.equal(rankedDailyDecksetSlots(DAY, [3]), undefined);
@@ -136,8 +136,8 @@ void test('refreshes share one pool across the slots and never bring back a deck
 void test('the player keeps 1 to 3 decksets; none or repeats are refused', () => {
   assert.equal(rankedDailyChosenDecksets(DAY, { refreshOrder: [], chosen: [] }), undefined);
   assert.equal(rankedDailyChosenDecksets(DAY, { refreshOrder: [], chosen: [1, 1] }), undefined);
-  const slots = rankedDailyDecksetSlots(DAY, [2, 0, 0])!;
-  assert.deepEqual(rankedDailyChosenDecksets(DAY, { refreshOrder: [2, 0, 0], chosen: [2, 0] }), [slots[0], slots[2]]);
+  const slots = rankedDailyDecksetSlots(DAY, [2, 0])!;
+  assert.deepEqual(rankedDailyChosenDecksets(DAY, { refreshOrder: [2, 0], chosen: [2, 0] }), [slots[0], slots[2]]);
 });
 
 // --- CURSE OR BLESSING ---
