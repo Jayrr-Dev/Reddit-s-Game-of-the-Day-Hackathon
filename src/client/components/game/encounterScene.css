@@ -223,6 +223,11 @@
 
 /* Multi-beat dialogue: a small pulsing cue shows more is coming, and the bubble is tappable. */
 .encounter-dialogue[data-more] { cursor: pointer; }
-.encounter-dialogue-more { margin-inline-start: .35em; opacity: .7; animation: encounter-dialogue-more 1.1s ease-in-out infinite alternate; }
-@keyframes encounter-dialogue-more { from { opacity: .25; } to { opacity: .85; } }
-@media (prefers-reduced-motion: reduce) { .encounter-dialogue-more { animation: none; } }
+.encounter-dialogue:has(.encounter-dialogue-next) { padding-inline-end: 1.7rem; }
+.encounter-dialogue-next { position: absolute; right: .3rem; bottom: .25rem; display: grid; place-items: center;
+  width: 1.3rem; height: 1.3rem; padding: 0; border: 0; background: none; color: #f2c36e; cursor: pointer;
+  animation: encounter-dialogue-next .9s ease-in-out infinite alternate; }
+.encounter-dialogue-next svg { width: .7rem; height: .7rem; }
+.encounter-dialogue-next:focus-visible { outline: 1px solid #f2c36e; border-radius: .2rem; }
+@keyframes encounter-dialogue-next { from { opacity: .45; transform: translateX(0); } to { opacity: 1; transform: translateX(2px); } }
+@media (prefers-reduced-motion: reduce) { .encounter-dialogue-next { animation: none; } }

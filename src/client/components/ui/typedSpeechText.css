@@ -7,3 +7,4 @@
   .typed-speech-letter, .game-speech-bubble[data-speech-leaving] { animation: none; }
   .game-speech-bubble[data-speech-leaving] { opacity: 0; }
 }
+[data-typed-speech][data-instant] .typed-speech-letter { animation: none; }

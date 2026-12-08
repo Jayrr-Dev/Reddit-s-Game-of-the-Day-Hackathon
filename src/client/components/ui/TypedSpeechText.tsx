@@ -10,11 +10,11 @@ export function typedSpeechDuration(text: string, stepMs = STEP_MS): number {
 }
 
 /** Fade one character at a time while preserving normal word wrapping and readable text. */
-export function TypedSpeechText({ text, accessible = true, stepMs = STEP_MS }: { text: string; accessible?: boolean; stepMs?: number | undefined }) {
+export function TypedSpeechText({ text, accessible = true, stepMs = STEP_MS, instant = false }: { text: string; accessible?: boolean; stepMs?: number | undefined; instant?: boolean }) {
   let index = 0;
   return <>
     {accessible && <span className="sr-only">{text}</span>}
-    <span aria-hidden="true" data-typed-speech>{text.split(/(\s+)/).map((word, position) =>
+    <span aria-hidden="true" data-typed-speech data-instant={instant || undefined}>{text.split(/(\s+)/).map((word, position) =>
       !word || /^\s+$/.test(word) ? word : <span key={position} className="typed-speech-word">
         {Array.from(word, (letter, local) => <span key={local}
           className="typed-speech-letter"

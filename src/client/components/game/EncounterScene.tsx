@@ -7,6 +7,7 @@ import { EventRuleText } from './EventRuleText';
 import { EventOptionIcon } from './EventOptionIcon';
 import { SpeechBubble } from '../ui/SpeechBubble';
 import { TypedSpeechText, typedSpeechDuration } from '../ui/TypedSpeechText';
+import { tapDialogue, type DialogueStep } from './dialogueStep';
 import { ProgressiveImg } from '../ui/ProgressiveImage';
 import './encounterScene.css';
 import './encounterCenteredChoices.css';
@@ -44,35 +45,38 @@ export function EncounterImage({ src, alt = '', objectPosition, lighting }: {src
   return <ProgressiveImg src={src} alt={alt} className="encounter-image" style={objectPosition || lighting ? { objectPosition, ...(lighting === 'dusk' && { filter: 'brightness(.66) saturate(.76) hue-rotate(14deg)' }) } : undefined} />;
 }
 // --- DIALOGUE BEATS ---
-/** How long a finished beat stays readable before the next one replaces it. */
-const BEAT_READ_MS = 1800;
+/** Dialogue types slower than ambient speech so a whole beat can be read as it appears. */
+const DIALOGUE_STEP_MS = 55;
 const stripQuotes = (line: string) => line.replace(/^["“]|["”]$/g, '');
 
 /**
  * One speech bubble that speaks its beats in order (greeting, introduction, ask, reason).
- * Each beat types out, lingers, then gives way to the next; tapping the bubble skips ahead.
+ * Beats never auto-advance: a tap finishes the typing, then the Next arrow (or another tap) moves on.
  * The last beat stays, so the ask is still on screen while the player decides.
  */
 export function EncounterDialogue({ text }: { text: string | readonly string[] }) {
   const beats = (typeof text === 'string' ? [text] : text).map(stripQuotes);
   const script = beats.join('\n');
-  // Index is tied to its script so a new conversation always starts at its first beat.
-  const [spoken, setSpoken] = useState({ script, index: 0 });
-  const index = spoken.script === script ? spoken.index : 0;
-  const line = beats[index] ?? '';
-  const hasMore = index < beats.length - 1;
-  const advance = () => { if (hasMore) setSpoken({ script, index: index + 1 }); };
+  // Step is tied to its script so a new conversation always starts at its first beat.
+  const [spoken, setSpoken] = useState({ script, step: { index: 0, typed: false } as DialogueStep });
+  const step = spoken.script === script ? spoken.step : { index: 0, typed: false };
+  const line = beats[step.index] ?? '';
+  const hasMore = step.index < beats.length - 1;
+  const tap = () => setSpoken({ script, step: tapDialogue(step, beats.length) });
 
+  // TYPING DONE: mark the beat typed once its letters have all faded in, so the Next arrow shows.
   useEffect(() => {
-    if (!hasMore) return;
-    const timer = window.setTimeout(() => setSpoken({ script, index: index + 1 }), typedSpeechDuration(line) + BEAT_READ_MS);
+    if (step.typed) return;
+    const timer = window.setTimeout(() => setSpoken({ script, step: { index: step.index, typed: true } }), typedSpeechDuration(line, DIALOGUE_STEP_MS));
     return () => window.clearTimeout(timer);
-  }, [script, index, line, hasMore]);
+  }, [script, step.index, step.typed, line]);
 
-  return <SpeechBubble className="encounter-dialogue" tail="left" data-more={hasMore || undefined} onClick={advance}
-    title={hasMore ? 'Tap to continue' : undefined}>
-    <TypedSpeechText key={script + ':' + index} text={line} />
-    {hasMore && <span className="encounter-dialogue-more" aria-hidden="true">▸</span>}
+  return <SpeechBubble className="encounter-dialogue" tail="left" data-more={hasMore || !step.typed || undefined} onClick={tap}>
+    <TypedSpeechText key={script + ':' + step.index} text={line} stepMs={DIALOGUE_STEP_MS} instant={step.typed} />
+    {hasMore && step.typed && <button type="button" className="encounter-dialogue-next" aria-label="Next"
+      onClick={event => { event.stopPropagation(); tap(); }}>
+      <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 2l6 4-6 4z" fill="currentColor"/></svg>
+    </button>}
   </SpeechBubble>;
 }
 
