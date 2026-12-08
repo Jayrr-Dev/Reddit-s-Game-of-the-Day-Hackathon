@@ -403,3 +403,9 @@
 .local-area-map[data-route-focus] :is(.local-area-pin, .local-area-door-button)[data-reachable] :is(.area-stop-landmark, .local-area-pin-icon, .local-area-door-icon, .village-stop-art, .atlas-landmark) {
   filter: drop-shadow(0 0 5px #4f8fe0) drop-shadow(0 0 10px #4f8fe0aa);
 }
+
+/* FIGHT PIN GLOW
+   Fight pins (Skirmish, Challenge, Gauntlet, Siege) sit on their own plaque, so the blue
+   "next stop" and hover halo painted a stray blue disc behind the art (Sam, 2026-12-08).
+   The two extra attribute selectors out-rank the route-focus and atlas/urban hover glows. */
+.local-area-map .local-area-pin[data-kind][data-status] .local-area-pin-icon:has(> .local-fight-art) { filter: none; }
