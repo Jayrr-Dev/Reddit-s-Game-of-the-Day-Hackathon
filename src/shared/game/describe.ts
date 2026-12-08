@@ -585,7 +585,7 @@ export const isCurseKeyword = (title: string): boolean =>
 
 /** What each boss passive is called and does (always on). */
 export const PASSIVE_INFO: Record<PassiveId, StatusInfo> = {
-  masterSwordsman: { label: 'Master Swordsman', description: 'Gain **Parry 1** after every 3 attacks. A multi-hit move counts as one attack.' },
+  masterSwordsman: { label: 'Master Swordsman', description: 'Gain **Parry 1** after every 3 attacks. A multi-hit move counts as one attack.', flavor: 'Almost as good as a sword saint' },
   lightningAspect: { label: 'Lightning Aspect', description: 'Rio gains **Guard** equal to half the Lightning damage he deals to your HP, rounded down.' },
   reveredSovereign: {
     label: 'Revered Sovereign',
