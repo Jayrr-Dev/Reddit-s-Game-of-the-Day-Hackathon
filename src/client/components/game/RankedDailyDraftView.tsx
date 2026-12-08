@@ -1,7 +1,7 @@
 // ===================================================================
 // RANKED DAILY DRAFT
 // The Daily Run's opening: class, 1 to 3 decksets, 10 draft rounds (3
-// cards from the kept decksets plus 1 general card) with a Curse or
+// cards from the kept decksets plus 2 Generalized cards) with a Curse or
 // Blessing and starting gear after the 5th pick. Steps live in
 // useRankedDailyFlow; the server checks every pick when the run starts.
 // ===================================================================
@@ -86,7 +86,7 @@ function RulesDialog({ onClose }: { onClose: () => void }) {
   </ModalDialog>;
 }
 
-/** The four cards of one round; the general card is the last one. */
+/** The five cards of one round; the 2 Generalized cards are last. */
 function RoundChoices({ offer, drafted, selected, onSelect, onPick }: {
   offer: RankedDailyOffer; drafted: readonly CardId[]; selected: number | null; onSelect: (index: number) => void; onPick: (index: number) => void;
 }) {
@@ -94,7 +94,7 @@ function RoundChoices({ offer, drafted, selected, onSelect, onPick }: {
   const shownKey = choices.join(',');
   // RARITY REVEAL: a round offering an Epic or Legendary card plays its sting once when it appears (Sam, 2026-12-08).
   useEffect(() => { playRarityReveal(shownKey.split(',').map(id => getCard(id as CardId).rarity)); }, [shownKey]);
-  return <div className="endless-draft-offers daily-offers" data-expanded data-tooltip-size="large" aria-label={themeTitle(offer) + ' and 1 general card'}>
+  return <div className="endless-draft-offers daily-offers" data-expanded data-tooltip-size="large" aria-label={themeTitle(offer) + ' and 2 Generalized cards'}>
     {/* Capped cards are already swapped for a Movement, Guard or Utility card. */}
     {choices.map((id, index) => <CardView key={id + index} cardId={id} selected={index === selected}
       onClick={() => onSelect(index)} onDoubleClick={() => onPick(index)} />)}

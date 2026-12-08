@@ -22,12 +22,15 @@ const firstPicks = (): number[] => Array.from({ length: RANKED_DAILY_DRAFT_ROUND
 const DECKS = rankedDailyChosenDecksets(DAY, { refreshOrder: [], chosen: [0, 1] })!;
 
 // --- THEMATIC DRAFT ---
-void test('every round draws its 4 cards from the kept decksets (Sam, 2026-12-08)', async () => {
+void test('every round offers 5: 3 from the kept decksets, then 2 from the Generalized Decksets (Sam, 2026-12-08)', async () => {
   const { rankedDailyChoices } = await import('./rankedDaily.ts');
+  const { GENERALIZED_DECKSET_IDS } = await import('./decksetCatalog.ts');
+  const generalized: readonly string[] = GENERALIZED_DECKSET_IDS;
   for (let round = 0; round < RANKED_DAILY_DRAFT_ROUNDS; round++) {
     const cards = rankedDailyChoices(rankedDailyOffers(DAY, DECKS, round));
-    assert.equal(new Set(cards).size, 4);
-    for (const id of cards) assert.ok(DECKS.includes(decksetOwnerOf(id)!), id + ' is off deckset');
+    assert.equal(new Set(cards).size, 5);
+    for (const id of cards.slice(0, 3)) assert.ok(DECKS.includes(decksetOwnerOf(id)!), id + ' is off deckset');
+    for (const id of cards.slice(3)) assert.ok(generalized.includes(decksetOwnerOf(id)!), id + ' is not Generalized');
   }
 });
 
@@ -191,7 +194,7 @@ void test('a small deckset never shows a gap: capped cards are swapped for Movem
   for (let round = 0; round < RANKED_DAILY_DRAFT_ROUNDS; round++) {
     const drafted = rankedDailyDrafted(DAY, ['bluntSet'], picks)!;
     const choices = rankedDailyChoices(rankedDailyOffers(DAY, ['bluntSet'], round), drafted);
-    assert.equal(choices.length, 4);
+    assert.equal(choices.length, 5);
     assert.ok(choices.every(id => !isAtCopyCap(id, drafted)));
     picks.push(0);
   }

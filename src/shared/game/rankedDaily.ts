@@ -27,7 +27,7 @@ export * from './rankedDailyRules.ts';
 export * from './rankedDailyBoons.ts';
 
 // --- DRAFT CONFIGURATION ---
-/** Themed cards per offer (plus one general card). */
+/** Deckset cards per offer (plus 2 Generalized cards). */
 export const RANKED_DAILY_THEME_CARDS = 3;
 /** Every fifth pick offers Rare or better, like the Endless draft. */
 const RARE_ROUND_INTERVAL = 5;
@@ -63,8 +63,8 @@ export const rankedDailyClass = (dailyKey: string): StarterName =>
   starterNames[hashSeed(dailyKey + ':ranked-daily-class') % starterNames.length] ?? 'Warrior';
 
 // --- TYPES ---
-/** One draft round: 3 cards from the chosen decksets, plus 1 general card. */
-export type RankedDailyOffer = { decksets: readonly FeaturedDecksetId[]; theme: readonly CardId[]; general: CardId };
+/** One draft round: 3 cards from the chosen decksets, plus 2 Generalized cards. */
+export type RankedDailyOffer = { decksets: readonly FeaturedDecksetId[]; theme: readonly CardId[]; general: readonly CardId[] };
 /** The slots refreshed, in order (one shared pool), and the slots the player kept (1 to 3). */
 export type RankedDailyDecksetChoice = { refreshOrder: readonly number[]; chosen: readonly number[] };
 
@@ -146,13 +146,18 @@ function pickFromTiers(state: RngState, tiers: readonly (readonly CardId[])[], c
 // --- DRAFT ---
 
 
+/** Generalized cards per round, after the deckset cards (Sam, 2026-12-08: pick from 5, "2 are from the generalized deckset"). */
+const GENERALIZED_CARDS_PER_ROUND = 2;
+/** Cards of the Generalized Decksets (Guard, Movement, Healing), as Training lists them. */
+const GENERALIZED_POOL: readonly CardId[] = DRAFTABLE.filter(id => (GENERALIZED_DECKSET_IDS as readonly FeaturedDecksetId[]).includes(decksetOwnerOf(id)!));
+
 /**
- * One round's 4 cards, all from the kept decksets (Sam, 2026-12-08: "base the
- * draft on the deckset"). Every fitting deckset card has the same odds each round,
- * seen or not, so repeats happen only by chance. When the decksets run dry the
- * filler is one rarity above, then the shared packs (Movement, Guard, Utility...).
- * Unique cards never come back. Stored as
- * theme = the 3 first cards and general = the 4th, so saved picks keep their slots.
+ * One round's 5 cards: 3 from the kept decksets ("base the draft on the
+ * deckset"), then 2 from the Generalized Decksets. Every fitting card has the
+ * same odds each round, seen or not, so repeats happen only by chance. A short
+ * deckset pool fills one rarity above, then from the shared packs. Unique cards
+ * never come back. Stored as theme = the 3 first cards, general = the last 2,
+ * so the slot numbers of saved picks stay the same.
  */
 function roundOffer(decksets: readonly FeaturedDecksetId[], seedKey: string, round: number, shownBefore: readonly CardId[]): RankedDailyOffer {
   const open = (id: CardId) => !(isUniqueCard(id) && shownBefore.includes(id));
@@ -163,15 +168,13 @@ function roundOffer(decksets: readonly FeaturedDecksetId[], seedKey: string, rou
   const stepUp = (id: CardId) => !rare && getCard(id).rarity === 'rare';
   const themed = decksetCards(decksets).filter(open);
   const shared = GENERAL_POOL.filter(open);
-  // Seen cards stay in the first draw, so a repeat can happen by chance (Sam: "repeats allowed, just statistically").
-  const tiers = [
-    themed.filter(fits),
-    themed.filter(stepUp),
-    shared.filter(fits),
-    [...themed, ...shared],
-  ];
-  const [all] = pickFromTiers(hashSeed(seed + ':deckset'), tiers, 4);
-  return { decksets, theme: all.slice(0, 3), general: all[3]! };
+  const generalized = GENERALIZED_POOL.filter(open);
+  const [theme, next] = pickFromTiers(hashSeed(seed + ':deckset'), [
+    themed.filter(fits), themed.filter(stepUp), shared.filter(fits), [...themed, ...shared],
+  ], RANKED_DAILY_THEME_CARDS);
+  const unused = (pool: readonly CardId[]) => pool.filter(id => !theme.includes(id));
+  const [general] = pickFromTiers(next, [unused(generalized.filter(fits)), unused(generalized), unused(shared)], GENERALIZED_CARDS_PER_ROUND);
+  return { decksets, theme, general };
 }
 
 const draftCache = new Map<string, readonly RankedDailyOffer[]>();
@@ -199,18 +202,17 @@ export function rankedDailyDraft(dailyKey: string, decksets: readonly FeaturedDe
 export const rankedDailyOffers = (dailyKey: string, decksets: readonly FeaturedDecksetId[], round: number): RankedDailyOffer =>
   rankedDailyDraft(dailyKey, decksets)[round]!;
 
-/** The four cards of a round in display order: theme first, general last. */
 /** Shared-pack cards that may fill a capped slot; Unique cards stay out so a fill never breaks the one-copy rule. */
 const SHARED_FILL: readonly CardId[] = GENERAL_POOL.filter(id => !isUniqueCard(id));
 
 /**
- * The round's 4 cards. A card already at the copy cap is swapped for a seeded
+ * The round's 5 cards. A card already at the copy cap is swapped for a seeded
  * filler: a deckset card one rarity above it, else a shared-pack card (Movement,
  * Guard, Utility...) of its rarity, else any shared-pack card (Sam, 2026-12-08).
  * WHY seed by the offer and slot: the server rebuilds the same choices from the same picks.
  */
 export function rankedDailyChoices(offer: RankedDailyOffer, drafted: readonly CardId[] = []): CardId[] {
-  const base = [...offer.theme, offer.general];
+  const base = [...offer.theme, ...offer.general];
   return base.reduce<CardId[]>((shown, id, slot) => {
     if (!isAtCopyCap(id, drafted)) return [...shown, id];
     const usable = (card: CardId) => !isAtCopyCap(card, drafted) && !base.includes(card) && !shown.includes(card) && !isUniqueCard(card);
