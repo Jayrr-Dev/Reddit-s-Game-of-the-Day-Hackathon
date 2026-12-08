@@ -28,7 +28,7 @@ const siege = (moves: HeroMove[]): Partial<HeroDef> =>
 export type ApprovedRosterId = 'gildedHalberdier' | 'gildedArbalist' | 'ragnaFrostmantle' | 'vesperThreeBells' | 'hildeBrassbeard' | 'orreryKeeperAldric' | 'sunCaptainAzhar' | 'eclipseMarshalDaerys' | 'frostTrebuchet' | 'thornpodBombard' | 'hymnEngine' | 'starfallLens' | 'sunMirror' | 'dragonfireSiphon' | 'judgmentEngine';
 
 export const APPROVED_ROSTER_VARIANTS = {
-  gildedHalberdier: ['Gilded Halberdier', 'squire', 'fighter', 'sharp', 'human', elite(42, 'front', [
+  gildedHalberdier: ['Halberdier', 'squire', 'fighter', 'sharp', 'human', elite(42, 'front', [
     signature(move('Hook and Haul', attack('melee', 6), { kind: 'pullPlayer', lines: 1 })),
     signature(move('Halberd Sweep', attack('melee', 4, 2), { kind: 'bleed', amount: 1 })),
     move('Set the Line', guard(8)),

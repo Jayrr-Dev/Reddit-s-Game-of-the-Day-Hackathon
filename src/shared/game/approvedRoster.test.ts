@@ -57,6 +57,12 @@ void test('v100 trial wave ten brings the correct siege weapon and the named new
   }
 });
 
+void test('the Halberdier uses its short title without changing its footprint', () => {
+  const hero = getCatalogHero('gildedHalberdier');
+  assert.equal(hero.name, 'Halberdier');
+  assert.equal(hero.size, 1.5);
+});
+
 void test('v100 Lowlands mid-Siege can field either new Elite without replacing the legacy commanders', () => {
   const leaders = Array.from({ length: 35 }, (_, seed) =>
     buildTrialBattle('siege', stop(0), seed * 9329, V100).waves[4]!.heroIds[0]);

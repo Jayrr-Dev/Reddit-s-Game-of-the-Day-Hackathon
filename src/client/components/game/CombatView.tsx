@@ -693,7 +693,9 @@ export const CombatView = ({
     if (combat.player.guard > before.player.guard) playSound('guardSet', 1, .8);
     else if (enemyGains.guard && !stagArmoredUp) playSound('guardSet', 1, .75);
     if (stagArmoredUp) playSound('armorUp', .84, .99);
-    if (enemyGains.major) playSound('enemyMajorBuff', 1, .66);
+    // The player gets the same barrier activation cue as Kemor on a stack gain.
+    const gainedInvincible = combat.player.statuses.invincible > before.player.statuses.invincible;
+    if (gainedInvincible || enemyGains.major) playSound('enemyMajorBuff', 1, gainedInvincible ? .85 : .66);
     if (combat.player.statuses.armor > before.player.statuses.armor) playSound('armorUp', 1, .85);
     if (combat.player.hp > before.player.hp || (combat.player.consumeHeals ?? 0) > (before.player.consumeHeals ?? 0)) playSound('heal', 1, .82);
     else if (combat.heroes.some(unit => before.heroes.some(old => old.uid === unit.uid && unit.hp > old.hp)))
