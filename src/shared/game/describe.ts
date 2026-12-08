@@ -1,4 +1,4 @@
-import { ARTUS_BACK_STEP, ARTUS_RETURN_CHARGE, ARTUS_CALL, ARTUS_CALL_PRIEST, ARTUS_CLOSE, ARTUS_PRIEST_NAME, ARTUS_ORDERS, ARTUS_SOLO_DEFEND, ARTUS_TAKEOVER, artusRecoveryHeal } from './artusSupport.ts';
+import { ARTUS_EXECUTION, ARTUS_EXECUTION_WINDUP, ARTUS_BACK_STEP, ARTUS_RETURN_CHARGE, ARTUS_CALL, ARTUS_CALL_PRIEST, ARTUS_CLOSE, ARTUS_PRIEST_NAME, ARTUS_ORDERS, ARTUS_SOLO_DEFEND, ARTUS_TAKEOVER, artusRecoveryHeal } from './artusSupport.ts';
 import { RIO_THUNDERCRY, RIO_THUNDERCRY_MOVE } from './rioThundercry.ts';
 import { RIO_LIGHTNING_LINGER_TURNS, RIO_LIGHTNING_SHOCK, RIO_LIGHTNING_TURNS, RIO_TWIN_SKIES, rioMidlineLightning, rioTwinSkies } from './rioAir.ts';
 import { newRosterTraitNote } from './newRosterComboEffects.ts';
@@ -2085,6 +2085,7 @@ const describeHeroEffect = (
         : type === 'melee' && weapon === 'sharp' ? 'Sharp' : ATTACK_NAME[type];
       const text = effect.hits > 1 ? `${perHit}×${effect.hits}` : `${perHit}`;
       const hoverText = effect.hits > 1 ? String(perHit * effect.hits) : undefined;
+      if (effect.artusExecution) return { kind: ATTACK_INTENT[type], text, label: " Melee damage. Frontline only. Deals 50% of the King's missing HP." };
       const hitChance = player ? heroAttackHitChance(unit, effect, player) : 1;
       const diveRule = unit.rioHorizonDive && effect.damagePerHorizonPercent
         ? (player || isAloft(unit) ? '\nDistance from player: ' + (isAloft(unit) ? unit.unifiedAloft ? battleDistanceOf(unit) : Math.min(3, battleDistanceOf(unit)) : 0) : '') +
@@ -2355,7 +2356,9 @@ const describeMove = (
   player?: Combatant
 ): MoveIntent => {
   const unit = withChargeMomentum(moving, heroMove);
-  const windup = approvedRosterWindup(unit.heroId, heroMove.name);
+  const windup = heroMove === ARTUS_EXECUTION_WINDUP
+    ? "Raises his sword. King's Execution hits the Frontline next turn for 50% of his missing HP. Move back to avoid it."
+    : approvedRosterWindup(unit.heroId, heroMove.name);
   const traitNote = newRosterTraitNote(unit, heroMove.name);
   return {
     name: heroMove.name,
@@ -2459,7 +2462,7 @@ export const describeHeroIntent = (
     return { name: 'Stunned', moves: [{ name: 'Stunned', isSignature: false, intents: [intent] }], intents: [intent] };
   }
   const actor = settleTemporaryGuard(unit);
-  const planned = plannedHeroMoves(actor, heroes, fieldObjects, context);
+  const planned = plannedHeroMoves(actor, heroes, fieldObjects, context && { ...context, ...(player && { player }) });
   const moves =
     planned.length === 0
       ? [ADVANCE_MOVE]
@@ -2495,7 +2498,7 @@ export const describeHeroMoveList = (heroId: HeroId, might?: number, region?: nu
     ...(region !== undefined && { regionalMoveRegion: region }), ...(heroId === 'grandGriffon' && { rioHorizonDive: true as const, rioAirKit: true as const, rioAloftLightning: true as const, rioMidlineFlight: true as const, rioThundercry: true as const, rioLingeringLightning: true as const, rioWatchtowerKit: true as const, rioReducedDive: true as const, rioMidlinePhase: true as const }) };
   const home = hero.archetype === 'sniper' ? assignRangedHome(ready, 0) : ready;
   const unit: HeroUnit = { ...home, row: home.rangedHomeRow ?? hero.row, col: 0 };
-  const moveList = heroId === 'holyKing' ? [ARTUS_CALL, ...ARTUS_ORDERS, ARTUS_TAKEOVER, ARTUS_CALL_PRIEST, ARTUS_CLOSE, ARTUS_SOLO_DEFEND, ARTUS_BACK_STEP, ARTUS_RETURN_CHARGE,
+  const moveList = heroId === 'holyKing' ? [ARTUS_CALL, ...ARTUS_ORDERS, ARTUS_TAKEOVER, ARTUS_CALL_PRIEST, ARTUS_CLOSE, ARTUS_SOLO_DEFEND, ARTUS_BACK_STEP, ARTUS_RETURN_CHARGE, ARTUS_EXECUTION_WINDUP, ARTUS_EXECUTION,
     ...movesForHeroPhase(unit, hero).filter(move => move.effects.some(effect => effect.kind === 'attack'))] : movesForHeroPhase(unit, hero);
   const firstPhase = (unit.rioAirKit ? [...moveList, rioTwinSkies, rioMidlineLightning, RIO_THUNDERCRY_MOVE] : moveList).flatMap((heroMove) => {
     const move = describeMove(unit, heroId === WINTERFALL_BOSS_ID && heroMove.name === STAG_LOCK ? stagLockMove(heroMove, armorOf(unit)) : heroMove);

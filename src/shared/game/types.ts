@@ -676,6 +676,7 @@ export type HeroEffect =
       /** Add this percentage of base damage per Horizon point before landing. */
       damagePerHorizonPercent?: number;
       currentHpDamageFraction?: number;
+      artusExecution?: true;
       /** Farthest lane this attack reaches, including the front lane. */
       maxRange?: 1 | 2 | 3;
       /**
@@ -934,6 +935,9 @@ export type HeroUnit = Combatant & {
   artusSupport?: true;
   artusPriest?: true;
   artusTookOver?: true;
+  artusPinTurn?: number;
+  artusExecutionPinTurn?: number | undefined;
+  artusExecutionReady?: boolean;
   artusRecovery?: number | undefined;
   rioLightningReady?: true;
   rioTwinSkiesUsed?: true;

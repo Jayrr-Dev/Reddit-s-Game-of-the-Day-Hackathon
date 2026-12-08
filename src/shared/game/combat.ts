@@ -1,4 +1,4 @@
-import { ARTUS_CALL, ARTUS_CALL_PRIEST, ARTUS_CLOSE, ARTUS_BACK_STEP, ARTUS_RETURN_CHARGE, ARTUS_PRIEST_MOVES, ARTUS_PRIEST_NAME, leoKingOf, ARTUS_DEFEND, ARTUS_HP_FACTOR, ARTUS_ORDERS, ARTUS_RECOVERY, ARTUS_RECOVERY_TURNS, ARTUS_SOLO_DEFEND, ARTUS_TAKEOVER, artusRecoveryHeal, tyrellOf } from './artusSupport.ts';
+import { ARTUS_EXECUTION, ARTUS_EXECUTION_WINDUP, artusExecutionDamage, ARTUS_CALL, ARTUS_CALL_PRIEST, ARTUS_CLOSE, ARTUS_BACK_STEP, ARTUS_RETURN_CHARGE, ARTUS_PRIEST_MOVES, ARTUS_PRIEST_NAME, leoKingOf, ARTUS_DEFEND, ARTUS_HP_FACTOR, ARTUS_ORDERS, ARTUS_RECOVERY, ARTUS_RECOVERY_TURNS, ARTUS_SOLO_DEFEND, ARTUS_TAKEOVER, artusRecoveryHeal, tyrellOf } from './artusSupport.ts';
 import { TYRELL_ID, TYRELL_MOVES, isTyrellClosingAttack } from './tyrell.ts';
 import { RIO_THUNDERCRY_MOVE } from './rioThundercry.ts';
 import { lightningAspectGuard } from './lightningAspect.ts';
@@ -845,7 +845,7 @@ function planRioHalfRotation(unit: HeroUnit, heroes: readonly HeroUnit[], player
 }
 
 /** Ranged and magic moves still go past a barrel. Only a blocked melee march can swing at it. */
-export function plannedHeroMove(unit: HeroUnit, heroes: readonly HeroUnit[], objects: readonly FieldObject[] = [], context?: Pick<CombatState, 'travelRows' | 'turn'>): PlannedMove | null {
+export function plannedHeroMove(unit: HeroUnit, heroes: readonly HeroUnit[], objects: readonly FieldObject[] = [], context?: (Pick<CombatState, 'travelRows' | 'turn'> & Partial<Pick<CombatState, 'player'>>)): PlannedMove | null {
   if ((unit.frozenTurns ?? 0) > 0 || (unit.stunTurns ?? 0) > 0) return null;
   if (unit.artusPriest) return leoKingOf(unit, heroes) ? { move: ARTUS_PRIEST_MOVES[unit.moveIndex % ARTUS_PRIEST_MOVES.length]!, index: unit.moveIndex } : null;
   if (unit.artusSupport) {
@@ -858,7 +858,12 @@ export function plannedHeroMove(unit: HeroUnit, heroes: readonly HeroUnit[], obj
       return { move: move === ARTUS_RECOVERY && (unit.artusRecovery || unit.hp >= unit.maxHp) ? ARTUS_DEFEND : move, index };
     }
     if (!unit.artusTookOver) return { move: ARTUS_TAKEOVER, index: -1 };
+    if (unit.artusExecutionReady) return { move: ARTUS_EXECUTION, index: index - 1 };
     if (unit.hp * 4 <= unit.maxHp && canMakeMove(ARTUS_CALL_PRIEST, unit, summonField())) return { move: ARTUS_CALL_PRIEST, index: index - 1 };
+    const leoPin = heroes.find(hero => hero.artusPriest && hero.hp > 0 && hero.summonerUid === unit.uid)?.artusPinTurn;
+    if (unit.row === 'front' && context?.player?.statuses.pin && leoPin !== undefined &&
+        leoPin !== unit.artusExecutionPinTurn && context.turn - leoPin <= 1)
+      return { move: ARTUS_EXECUTION_WINDUP, index: index - 1 };
     const strikes = movesForHeroPhase(unit, getHero(unit.heroId)).filter(move => move.effects.some(effect => effect.kind === 'attack'));
     const rotation = [...strikes, ARTUS_SOLO_DEFEND, ARTUS_BACK_STEP, ARTUS_RETURN_CHARGE];
     const planned = rotation[index % rotation.length]!;
@@ -1021,7 +1026,7 @@ export const actionsOf = (unit: Pick<HeroUnit, 'heroId' | 'rangerRework' | 'lega
 export const plannedHeroMoves = (
   unit: HeroUnit,
   heroes: readonly HeroUnit[],
-  objects: readonly FieldObject[] = [], context?: Pick<CombatState, 'travelRows' | 'turn'>
+  objects: readonly FieldObject[] = [], context?: (Pick<CombatState, 'travelRows' | 'turn'> & Partial<Pick<CombatState, 'player'>>)
 ): PlannedMove[] => {
   const planned: PlannedMove[] = [];
   let cursor = unit;
@@ -1140,6 +1145,10 @@ export const heroAttackOf = (
   legacyRangeRules = false,
   ignoresOutOfRange = false,
 ): { type: HeroAttackType; perHit: number; original: number } => {
+  if (effect.artusExecution) {
+    const { original, amount } = heroOutput(unit, artusExecutionDamage(unit));
+    return { type: effect.type, perHit: amount, original };
+  }
   if (effect.guardMultiplier !== undefined) {
     const damage = unit.guard * effect.guardMultiplier + Math.round(unit.hp * (effect.currentHpDamageFraction ?? 0));
     const { original, amount } = heroOutput(unit, damage);
@@ -4482,6 +4491,7 @@ const applyHeroEffect = (
   const power = support?.amount ?? 0;
   switch (effect.kind) {
     case 'attack':
+      if (effect.artusExecution && (actor.row !== 'front' || rosterVillainLine(state) !== 0)) return state;
       return heroShoots(state, actor, effect, attackBlock, forecast, undefined, recordPulse, recordRio, twinSkies);
     case 'rioTwinLightning':
       if (effect.small) return updateHeroes(state, [actor.uid], unit => ({ ...unit,
@@ -4538,6 +4548,8 @@ const applyHeroEffect = (
       return afflictVillain(state, 'malaise', power, accuracyBonusOf(actor, 'magic'), forecast);
     case 'pin': {
       const pinned = afflictVillain(state, 'pin', power, accuracyBonusOf(actor, 'magic'), forecast);
+      if (actor.artusPriest && pinned.player.statuses.pin > state.player.statuses.pin)
+        return updateHeroes(pinned, [actor.uid], unit => ({ ...unit, artusPinTurn: state.turn }));
       return effect.basaltCage && power > 0 && pinned.player.statuses.pin > 0 &&
         pinned.player.dodgedHits === state.player.dodgedHits
         ? { ...pinned, player: { ...pinned.player, basaltCageTurns: pinned.player.statuses.pin } }
@@ -5055,6 +5067,7 @@ const heroActs = (
   uid: number,
   isLast: boolean,
   forecast: boolean,
+  planned: PlannedMove | null,
   recordAttack?: (state: CombatState) => void,
   beforeRetreat?: (state: CombatState) => void,
   afterAdvance?: (state: CombatState) => void,
@@ -5062,7 +5075,6 @@ const heroActs = (
 ): CombatState => {
   const actor = state.heroes.find((unit) => unit.uid === uid);
   if (!actor || isDefeated(state.player)) return state;
-  const planned = plannedHeroMove(actor, state.heroes, state.fieldObjects, state);
   if (planned?.fieldTargetUid !== undefined) return hitBlockingBarrel(state, actor, planned, isLast);
 
   // A move's afflictions ride its attack: one proc per landed hit.
@@ -5169,6 +5181,11 @@ const heroActs = (
       ...(isLast && unit.rioTwinLightning && (unit.rioLingeringLightning || (hasAttack && !unit.rioAloftLightning)) && {
         rioTwinLightning: rioLightningAfterTurn(unit, state.turn),
       }),
+      ...(name === ARTUS_EXECUTION_WINDUP.name && {
+        artusExecutionReady: true,
+        artusExecutionPinTurn: state.heroes.find(ally => ally.hp > 0 && ally.artusPriest && ally.summonerUid === unit.uid)?.artusPinTurn,
+      }),
+      ...(name === ARTUS_EXECUTION.name && { artusExecutionReady: false }),
       moveIndex: planned ? planned.index + 1 : unit.moveIndex,
       ...(planned?.yulaelCombo && { yulaelCombo: planned.yulaelCombo, yulaelScrambledMove: undefined }),
       ...((name === YULAEL_BACKSTEP && !effects.length || actor.yulaelCombo?.followUp === 'chargeStrike') &&
@@ -5887,12 +5904,14 @@ const resolveTurnSteps = (raw: CombatState, forecast = false): TurnStep[] => {
       }
       const actor = current.heroes.find((unit) => unit.uid === uid);
       if (!actor) break;
-      const planned = plannedHeroMove(actor, current.heroes, current.fieldObjects, current);
+      const artusContext = actor.artusSupport && state.player.statuses.pin > current.player.statuses.pin ? { ...current, player: state.player } : current;
+      const planned = plannedHeroMove(actor, current.heroes, current.fieldObjects, artusContext);
       const hasMove = planned !== null;
       // Out of moves early, or flying up: this is its last action
       // (upkeep runs now).
       const isLast = action === actions || !hasMove || endsHeroActions(planned.move, actor);
-      const attackType = planned?.fieldTargetUid !== undefined ? 'melee' : plannedAttackType(actor, planned);
+      const executionMiss = planned?.move === ARTUS_EXECUTION && (actor.row !== 'front' || rosterVillainLine(current) !== 0);
+      const attackType = executionMiss ? null : planned?.fieldTargetUid !== undefined ? 'melee' : plannedAttackType(actor, planned);
       const skyCharge = planned?.move.name === MIKHAEL_SKY_CHARGE;
       const taxiarchStorm = !!actor.taxiarch && planned?.move.name === TAXIARCH_STORM;
       const rapture = planned?.move.name === MIKHAEL_FINAL_JUDGMENT;
@@ -5907,7 +5926,7 @@ const resolveTurnSteps = (raw: CombatState, forecast = false): TurnStep[] => {
       let afterComboAdvance: CombatState | undefined;
       const bowling = planned?.move.bowlingCombo === 'followUp' && !forecast;
       const colossusCharge = planned?.move.colossusCombo === 'followUp' && !forecast;
-      const acted = heroActs(current, uid, isLast, forecast,
+      const acted = heroActs(current, uid, isLast, forecast, planned,
         (skyCharge || judgment || taxiarchStorm || tyrellDouble) && !forecast ? beat => impacts.push(beat) : undefined,
         beat => { beforeRetreat = beat; },
         bowling || colossusCharge || tyrellClosing ? beat => { afterComboAdvance = beat; } : undefined,

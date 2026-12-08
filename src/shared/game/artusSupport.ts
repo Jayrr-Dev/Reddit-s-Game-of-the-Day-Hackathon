@@ -26,6 +26,9 @@ export const ARTUS_ORDERS = [
   move('Rally', guard(.1), brace(1), order('might', 3)),
 ] as const;
 export const ARTUS_TAKEOVER = move('Rage Charge', { kind: 'artusTakeover' }, guard(.2), brace(3), { kind: 'armor', amount: 5, cap: true });
+export const ARTUS_EXECUTION_WINDUP = move('Execution Windup', guard(.12), brace(2));
+export const ARTUS_EXECUTION = move("King's Execution", { kind: 'attack', type: 'melee', amount: 0, hits: 1, artusExecution: true });
+export const artusExecutionDamage = (unit: HeroUnit): number => Math.round((unit.maxHp - unit.hp) * .5);
 export const ARTUS_CLOSE = move('Royal Advance', { kind: 'advanceSelf', lines: 1 }, guard(.14), brace(2), { kind: 'armor', amount: 5, cap: true });
 export const ARTUS_CALL_PRIEST = move('Call High Priest Leo', { kind: 'summon', heroId: 'priest', count: 1, onceAt: { row: 'horizon', col: 1 }, artusPriest: true }, guard(.14), brace(2));
 export const ARTUS_PRIEST_NAME = 'High Priest Leo';

@@ -127,3 +127,28 @@ test('Artus telegraphs and executes a one-row back step and a separate return ch
   assert.equal(moveName(state), 'Royal Charge');
   assert.equal(artus(endTurn(state)).row, 'front');
 });
+
+test("Leo's landed Pin queues one two-turn King's Execution, even after Pin expires", () => {
+  let state = endTurn(startSolo());
+  state = change(state, artus(state).uid, hero => ({ ...hero, hp: Math.floor(hero.maxHp / 4) }));
+  state = endTurn(state);
+  state = change(state, leo(state).uid, hero => ({ ...hero, moveIndex: 5 }));
+  const binding = endTurnSteps(state).find(beat => beat.move?.name === 'Sanctified Bind')!;
+  assert.ok(binding.state.player.statuses.pin > 0);
+  assert.equal(leo(binding.state).artusPinTurn, state.turn);
+  state = endTurn(state);
+  assert.equal(moveName(state), 'Execution Windup');
+  assert.equal(describeHeroIntent(artus(state), state.heroes, 0, state.player, state.fieldObjects, state).name, 'Execution Windup');
+  const armed = endTurn(state);
+  assert.equal(artus(armed).artusExecutionReady, true);
+  const clear = { ...armed, player: { ...armed.player, guard: 0, statuses: { ...armed.player.statuses, pin: 0, invincible: 0, parry: 0 } } };
+  assert.equal(moveName(clear), "King's Execution");
+  const hit = endTurnSteps(clear).find(beat => beat.move?.name === "King's Execution")!;
+  assert.equal(clear.player.hp - hit.state.player.hp, Math.round((artus(clear).maxHp - artus(clear).hp) / 2));
+  const miss = endTurnSteps({ ...clear, travelRows: -1 }).find(beat => beat.move?.name === "King's Execution")!;
+  assert.equal(miss.attackType, null);
+  assert.equal(miss.state.player.hp, clear.player.hp);
+  assert.equal(artus(miss.state).artusExecutionReady, false);
+  const pinnedAgain = { ...hit.state, player: { ...hit.state.player, statuses: { ...hit.state.player.statuses, pin: 1 } } };
+  assert.notEqual(moveName(pinnedAgain), 'Execution Windup');
+});
