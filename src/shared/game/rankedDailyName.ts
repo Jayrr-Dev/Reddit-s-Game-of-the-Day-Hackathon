@@ -7,7 +7,7 @@
 // ===================================================================
 
 import { campaignRegionBoss, dailyBossRegion } from './conquestAreas.ts';
-import { getHero } from './heroes.ts';
+import { getHero, type HeroId } from './heroes.ts';
 import { hashSeed } from './rng.ts';
 import { CAMPAIGN_REGION_NAMES } from './regionBalance.ts';
 import { rankedDailyRegion } from './rankedDaily.ts';
@@ -27,9 +27,10 @@ const TITLE_PATTERNS: readonly ((region: string, boss: string) => string)[] = [
 
 // --- DAY FACTS ---
 /** The day's region name and its boss's full name. */
-export function rankedDailyFacts(dailyKey: string): { region: string; boss: string } {
+export function rankedDailyFacts(dailyKey: string): { region: string; boss: string; bossId: HeroId } {
   const index = rankedDailyRegion(dailyKey);
-  return { region: CAMPAIGN_REGION_NAMES[index] ?? 'Unknown Lands', boss: getHero(campaignRegionBoss(dailyBossRegion(dailyKey))).name };
+  const bossId = campaignRegionBoss(dailyBossRegion(dailyKey));
+  return { region: CAMPAIGN_REGION_NAMES[index] ?? 'Unknown Lands', boss: getHero(bossId).name, bossId };
 }
 
 // --- NAME ---

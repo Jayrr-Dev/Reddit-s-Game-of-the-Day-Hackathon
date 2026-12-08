@@ -19,6 +19,8 @@ import { equipmentItem } from '../../../shared/game/equipmentCatalog';
 import { Button } from '../ui/Button';
 import { ModalDialog } from '../ui/ModalDialog';
 import { CardView } from './CardView';
+import { HeroFigure } from './combat/HeroFigure';
+import { drawSizeOf } from '../../content/heroLooks';
 import type { CardId } from '../../../shared/game/cards';
 import { PileDialog } from './combat/PileDialog';
 import { DECK_PREVIEW_PLAYER } from './ScenarioPicker';
@@ -35,6 +37,7 @@ import ruleArtGates from '../../assets/terrain/castle-gates.webp';
 import './endlessDraft.css';
 import { rankedDailyFacts, rankedDailyTitle } from '../../../shared/game/rankedDailyName';
 import { decksetShortName } from '../../../shared/game/sandboxDecks';
+import './restSite.css';
 import './rankedDailyOpening.css';
 
 // --- TYPES ---
@@ -115,7 +118,7 @@ function StepBody({ day, flow, onHoverDeckset }: { day: string; flow: ReturnType
 // --- READY CARD ---
 /** The finished-deck screen: a framed card with art, the pick count and the Begin / Bring a Card buttons. */
 function ReadyCard({ day, decksets, children }: { day: string; decksets: readonly FeaturedDecksetId[]; children: ReactNode }) {
-  const { region, boss } = rankedDailyFacts(day);
+  const { region, boss, bossId } = rankedDailyFacts(day);
   // What today's run holds: the same for every player on the post.
   const facts: [string, string][] = [
     ['Region', region], ['Region Boss', boss],
@@ -123,8 +126,13 @@ function ReadyCard({ day, decksets, children }: { day: string; decksets: readonl
   ];
   return <section className="daily-ready-card fantasy-float" aria-labelledby="ranked-daily-title">
     <FantasyOrnament />
-    <img src={ruleArtGates} alt="" />
+    {/* The day's final boss in front of the gates, with the area and boss names under it (Sam, 2026-12-08). */}
+    <div className="boss-respite-art daily-ready-art" role="img" aria-label={boss + ' awaits'}>
+      <img className="encounter-image" src={ruleArtGates} alt="" />
+      <div className="boss-respite-art__portrait" aria-hidden="true"><HeroFigure heroId={bossId} size={drawSizeOf({ heroId: bossId })} /></div>
+    </div>
     <h1 id="ranked-daily-title" className="!text-ink">{rankedDailyTitle(day)}</h1>
+    <p className="daily-ready-sub">{region} · {boss}</p>
     <dl className="daily-ready-facts">{facts.map(([term, value]) => <div key={term}><dt>{term}</dt><dd>{value}</dd></div>)}</dl>
     <div className="daily-ready-actions">{children}</div>
   </section>;

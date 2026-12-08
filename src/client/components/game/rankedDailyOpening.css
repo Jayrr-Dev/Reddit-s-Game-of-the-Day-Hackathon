@@ -194,3 +194,7 @@ dialog:has(.daily-rule-cards) header { gap: .2rem; padding-bottom: .55rem; }
 .daily-shelf .ring-counter-popover:has(.equipment-library-item)>.fantasy-ornament,.daily-shelf .ring-counter-popover:has(.equipment-library-item)::before,.daily-shelf .ring-counter-popover:has(.equipment-library-item)::after{display:none !important}
 .daily-shelf .ring-counter-popover .equipment-library-item{max-height:none !important;overflow:visible !important;margin:0}
 .daily-shelf .ring-counter-popover .equipment-library-item *{scrollbar-width:none}
+.daily-ready-card .daily-ready-art{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border-bottom:1px solid var(--float-edge)}
+.daily-ready-card .daily-ready-art>.encounter-image{width:100%;height:100%;object-fit:cover}
+.daily-ready-card .daily-ready-art{position:relative;inset:auto}
+.daily-ready-card .daily-ready-art .boss-respite-art__portrait{left:50%;top:auto;bottom:2%;width:46%;height:92%}
