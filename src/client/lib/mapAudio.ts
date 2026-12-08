@@ -339,6 +339,9 @@ const SIN_THEMES: Readonly<Record<string, { score: string; mapId: string }>> = {
   sloth: { score: slothTheme, mapId: 'Ancient Ruins' },
 };
 
+/** The Pride theme's file, for the Daily ready screen (Sam, 2026-12-08). */
+export const PRIDE_THEME_URL = prideTheme;
+
 /** Whether this sin has a theme song of their own. */
 export const hasSinTheme = (sin: string | undefined) => sin !== undefined && sin in SIN_THEMES;
 

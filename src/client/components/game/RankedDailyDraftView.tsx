@@ -8,7 +8,7 @@
 
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { getVolume, playSound, subscribeVolume } from '../../lib/gameAudio';
-import { DECKSET_THEMES, useMapAudio } from '../../lib/mapAudio';
+import { DECKSET_THEMES, PRIDE_THEME_URL, useMapAudio } from '../../lib/mapAudio';
 import type { FeaturedDecksetId } from '../../../shared/game/decksetCatalog';
 import { rankedDailyModeName } from '../../../shared/game/features';
 import { RANKED_DAILY_DRAFT_ROUNDS, RANKED_DAILY_LEAD, RANKED_DAILY_DECKSET_TITLES, RANKED_DAILY_RULES, rankedDailyChoices, rankedDailyClass, isAtCopyCap, type RankedDailyOffer, type RankedDailyStart } from '../../../shared/game/rankedDaily';
@@ -142,7 +142,10 @@ export function RankedDailyDraftView({ day, starting, isRanked, onBack, onBegin 
   const [hoveredDeckset, setHoveredDeckset] = useState<FeaturedDecksetId>();
   const themeDeckset = (flow.step === 'decksets' ? hoveredDeckset : undefined) ?? flow.offer?.decksets[0] ?? flow.decksets[0];
   const musicVolume = useSyncExternalStore(subscribeVolume, () => getVolume('music'));
-  useMapAudio({ mapId: (themeDeckset && DECKSET_THEMES[themeDeckset]) ?? 'Birch Grove', active: true, bossActive: false, musicVolume: musicVolume / 100, sfxVolume: 0 });
+  // Before the battle (the Deck ready card) Pride's theme plays (Sam, 2026-12-08).
+  const isReady = flow.step === 'complete';
+  useMapAudio({ mapId: isReady ? 'Monastery' : (themeDeckset && DECKSET_THEMES[themeDeckset]) ?? 'Birch Grove', active: true, bossActive: false,
+    musicOverride: isReady ? PRIDE_THEME_URL : undefined, musicVolume: musicVolume / 100, sfxVolume: 0 });
   const [showDrafted, setShowDrafted] = useState(false);
   // The rules open once on entry; the Rules button brings them back.
   const [showRules, setShowRules] = useState(true);
