@@ -1,6 +1,7 @@
-import type { CSSProperties } from 'react';
+import { useEffect, useSyncExternalStore, type CSSProperties } from 'react';
 import type { HeroAction } from '../../../content/heroLooks';
 import { HERO_ATTACK_MS } from '../../../hooks/useHeroTurn';
+import { isImageLoaded, loadFullImage, subscribeToImageLoads } from '../../../lib/imagePlaceholders';
 import idle from '../../../assets/heroes/holy-king-arturus-idle.webp';
 import overhead from '../../../assets/heroes/holy-king-arturus-overhead.webp';
 import stab from '../../../assets/heroes/holy-king-arturus-stab.webp';
@@ -17,13 +18,25 @@ const poseFor = (action: HeroAction | null | undefined): keyof typeof ATLAS | un
 /** Art-only cues on the King's existing moves; combat timing and effects stay in the engine. */
 export function HolyKingSprite({ action }: { action?: HeroAction | null | undefined }) {
   const pose = poseFor(action);
+  const atlas = pose && ATLAS[pose];
+  const poseReady = useSyncExternalStore(subscribeToImageLoads, () => Boolean(atlas && isImageLoaded(atlas)), () => false);
+  useEffect(() => {
+    // CSS backgrounds are otherwise requested only when the first action is rendered.
+    // Decode the authored sheets as soon as Arturus appears, and retain the idle on failure.
+    void loadFullImage(overhead);
+    void loadFullImage(stab);
+    void loadFullImage(raise);
+  }, []);
+  useEffect(() => {
+    if (atlas) void loadFullImage(atlas);
+  }, [atlas]);
   return <div className="arturus-sprite-wrap" data-arturus-sprite="" aria-hidden="true">
-    <div className="arturus-sprite" data-arturus-pose={pose} data-arturus-move={pose ? action?.moveName : undefined} style={{
+    <div className="arturus-sprite" data-arturus-pose={poseReady ? pose : undefined} data-arturus-move={pose ? action?.moveName : undefined} style={{
       '--arturus-idle': `url("${idle}")`,
       '--arturus-pose-time': `${HERO_ATTACK_MS}ms`,
-      ...(pose && { '--arturus-atlas': `url("${ATLAS[pose]}")` }),
+      ...(poseReady && atlas && { '--arturus-atlas': `url("${atlas}")` }),
     } as CSSProperties}>
-      {pose && <div key={action?.moveName ?? pose} className="arturus-sprite-frames" />}
+      {poseReady && <div key={action?.moveName ?? pose} className="arturus-sprite-frames" />}
     </div>
   </div>;
 }

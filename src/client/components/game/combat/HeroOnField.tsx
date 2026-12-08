@@ -56,6 +56,7 @@ import { regionalAspectOf } from '../../../content/regionalSprites';
 import { bossIntroIdOf, bossIntroOf } from '../../../content/bossIntros';
 import { ASSASSIN_ART, BODY_HEIGHT, BODY_WIDTH, figureAspect, headTopShare, idleSwayScaleOf } from '../../../lib/heroFigure';
 import { FIGURE_BOUNDS } from '../../../content/figureBounds';
+import { artSoleOffsetShare, bodyHeightShare, heightInchesOf, unitHeightOf, unitHeightScaleOf } from '../../../content/unitHeight';
 import { frostTintStyleOf } from '../../../content/frostTint';
 import { moodOf } from '../../../lib/heroMood';
 import { seeded } from '../../../lib/seeded';
@@ -240,6 +241,8 @@ function usesAirRows(unit: HeroUnit) {
     moves.some(move => move.effects.some(effect => effect.kind === 'soar')));
 }
 
+const laneHeightAtFeetOf = (unit: HeroUnit) => isDeep(unit) ? 0.82 : isBoss(unit) || heroVisualTemplateOf(unit.heroId) === 'apollyonSeraph' ? 0.76 : 0.58;
+
 const boxStyle = (unit: HeroUnit, field: readonly HeroUnit[], sunDepth?: number): CSSProperties => {
   // Project each Hover lane onto the floor; the engine still owns the actual distance.
   const { feet } = rowPerspective(unit.row);
@@ -255,7 +258,7 @@ const boxStyle = (unit: HeroUnit, field: readonly HeroUnit[], sunDepth?: number)
   const center = 0.5 + (columnCenter - 0.5) * span;
   const columns = oversized ? BOSS_DRAW_COLUMNS : sizeOf(unit);
   const width = (columns / BATTLEFIELD_COLUMNS) * depthScale * castScale;
-  const heightAtFeet = isDeep(unit) ? 0.82 : oversized ? 0.76 : 0.58;
+  const heightAtFeet = laneHeightAtFeetOf(unit);
   return {
     left: `${100 * (center - width / 2)}%`,
     width: `${100 * width}%`,
@@ -269,6 +272,11 @@ const boxStyle = (unit: HeroUnit, field: readonly HeroUnit[], sunDepth?: number)
 /** An idle-art box in frame percentages. FX and weapons in motion don't move the HUD. */
 const visualBoxStyle = (unit: HeroUnit, size: HeroSize, cervielSecondPhase: boolean): CSSProperties => {
   if (cervielSecondPhase) return { left: '19%', top: '0%', width: '62%', height: '100%' };
+  const calibrated = unitHeightOf(unit.heroId);
+  if (calibrated && heightInchesOf(calibrated.height) && bodyHeightShare(calibrated.art)) {
+    const { crownY, canvasHeight } = calibrated.art;
+    return { left: '8%', top: `${100 * crownY / canvasHeight}%`, width: '84%', height: `${100 * bodyHeightShare(calibrated.art)}%` };
+  }
   const box = FIGURE_BOUNDS[heroVisualTemplateOf(unit.heroId)];
   if (!box) {
     const top = headTopShare(size) * 100;
@@ -522,6 +530,20 @@ export function RuinOnField({ ruin, field }: { ruin: ObstacleRuin; field: readon
 
 const bodyStyleOf = (unit: HeroUnit, size: HeroSize): CSSProperties => {
   const rowScale = { front: 1.28, back: 1.45, horizon: 1.65 }[unit.row];
+  const calibrated = unitHeightOf(unit.heroId);
+  if (calibrated && heightInchesOf(calibrated.height) && bodyHeightShare(calibrated.art)) {
+    // Normalize the existing slot to the same untrimmed lane box, regardless of tier or footprint.
+    const slotRatio = .58 / laneHeightAtFeetOf(unit);
+    const frontCorrection = unit.row === 'front' ? FRONT_DRAW_TRIM_PX * (slotRatio - 1) : 0;
+    const ratio = unitHeightScaleOf(unit.heroId);
+    const reference = `min(max(1px, calc(${100 * slotRatio * rowScale}cqh + (${frontCorrection * rowScale}px))), ${28 * rowDistanceScale(unit.row)}vw)`;
+    const height = `calc(${reference} * ${ratio})`;
+    return {
+      height,
+      aspectRatio: (calibrated.art.canvasWidth ?? calibrated.art.canvasHeight) / calibrated.art.canvasHeight,
+      bottom: `calc(${height} * ${-artSoleOffsetShare(calibrated.art)})`,
+    };
+  }
   const scale = isDeep(unit)
     ? Math.min(rowScale, 1.2)
     : isBoss(unit)
