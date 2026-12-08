@@ -1,7 +1,7 @@
 // ===================================================================
 // RANKED DAILY OPENING STAGES
 // The Daily Run's non-card steps (Sam, 2026-12-08): pick 1 to 3 of 3
-// decksets (2 refreshes per slot), take a Curse or a Blessing after the 5th
+// decksets (6 refreshes shared by all slots), take a Curse or a Blessing after the 5th
 // pick, then 1 of 3 amulets and 2 of 5 rings. Every tile reuses the
 // Training deckset tile (framed art, icon, description, "i" info button).
 // Offers come from shared/game/rankedDaily.ts; the server checks every pick.
@@ -11,7 +11,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode }
 import { equipmentItem } from '../../../shared/game/equipmentCatalog';
 import type { BorrowedStat } from '../../../shared/game/borrowedPowers';
 import {
-  RANKED_DAILY_DECKSET_REFRESHES, RANKED_DAILY_DECKSET_SLOTS, rankedDailyDecksetAt,
+  RANKED_DAILY_DECKSET_REFRESHES, RANKED_DAILY_DECKSET_SLOTS, rankedDailyDecksetSlots,
   type RankedDailyBoon, type RankedDailyBoonKind,
 } from '../../../shared/game/rankedDaily';
 import { decksetShortName, namedDeckset, sandboxDeckCards } from '../../../shared/game/sandboxDecks';
@@ -52,24 +52,21 @@ const TileRow = ({ count, label, children }: { count: number; label: string; chi
 const DAILY_KEYWORD_CHIPS = 6;
 
 type DecksetStageProps = {
-  day: string; refreshes: readonly number[]; chosen: readonly number[];
+  day: string; refreshOrder: readonly number[]; chosen: readonly number[];
   onToggle: (slot: number) => void; onRefresh: (slot: number) => void;
   /** Hovering a deckset previews its music theme (Sam, 2026-12-08); undefined when the pointer leaves. */
   onHover?: (deckset: FeaturedDecksetId | undefined) => void;
 };
 
-/** One deckset slot: the Training deckset tile, its info button, and its own Refresh. */
-function DecksetTile({ day, slot, refreshes, isChosen, onToggle, onRefresh, onView }: {
-  day: string; slot: number; refreshes: number; isChosen: boolean;
+/** One deckset slot: the Training deckset tile, its info button, and a Refresh that spends the shared pool. */
+function DecksetTile({ id, refreshesLeft, isChosen, onToggle, onRefresh, onView }: {
+  id: FeaturedDecksetId; refreshesLeft: number; isChosen: boolean;
   onToggle: () => void; onRefresh: () => void; onView: (name: string, cards: readonly CardId[]) => void;
 }) {
-  const id = rankedDailyDecksetAt(day, slot, refreshes);
-  if (!id) return null;
   const deck = namedDeckset(id);
   const cards = sandboxDeckCards(id);
   const splash = decksetSplashOf(id);
   const name = RANKED_DAILY_DECKSET_TITLES[id] ?? (deck?.name ?? decksetShortName(id)).replace(/ Deckset$/, '');
-  const refreshesLeft = RANKED_DAILY_DECKSET_REFRESHES - refreshes;
   return <div className="training-custom-tile daily-pick-tile daily-deckset-tile">
     <EntryButton entry={{ id, name, ...(deck?.blurb && { blurb: deck.blurb }), icon: splash ? undefined : decksetIconOf(id) }}
       preview={splash ? <DecksetSplash src={splash} icon={decksetIconOf(id)} /> : null}
@@ -83,12 +80,14 @@ function DecksetTile({ day, slot, refreshes, isChosen, onToggle, onRefresh, onVi
 }
 
 /** Three deckset slots in an even row; tap to keep, "i" to see the cards, Refresh to swap that slot. */
-export function DecksetStage({ day, refreshes, chosen, onToggle, onRefresh, onHover }: DecksetStageProps) {
+export function DecksetStage({ day, refreshOrder, chosen, onToggle, onRefresh, onHover }: DecksetStageProps) {
   const [viewed, setViewed] = useState<{ name: string; cards: readonly CardId[] } | null>(null);
-  const slots = Array.from({ length: RANKED_DAILY_DECKSET_SLOTS }, (_, slot) => slot);
+  const slots = rankedDailyDecksetSlots(day, refreshOrder) ?? [];
+  // One pool for every slot (Sam, 2026-12-08: "share the refresh count").
+  const refreshesLeft = RANKED_DAILY_DECKSET_REFRESHES - refreshOrder.length;
   return <>
     <TileRow count={RANKED_DAILY_DECKSET_SLOTS} label="Choose 1 to 3 decksets">
-      {slots.map(slot => <div key={slot} className="contents" onMouseEnter={() => onHover?.(rankedDailyDecksetAt(day, slot, refreshes[slot] ?? 0))} onMouseLeave={() => onHover?.(undefined)}><DecksetTile day={day} slot={slot} refreshes={refreshes[slot] ?? 0} isChosen={chosen.includes(slot)}
+      {slots.map((id, slot) => <div key={slot} className="contents" onMouseEnter={() => onHover?.(id)} onMouseLeave={() => onHover?.(undefined)}><DecksetTile id={id} refreshesLeft={refreshesLeft} isChosen={chosen.includes(slot)}
         onToggle={() => onToggle(slot)} onRefresh={() => onRefresh(slot)} onView={(name, cards) => setViewed({ name, cards })} /></div>)}
     </TileRow>
     {viewed && <PileDialog pile="deck" cards={viewed.cards} showCardPower={false} groupByRarity titleOverride={viewed.name}

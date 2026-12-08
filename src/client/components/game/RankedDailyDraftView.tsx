@@ -104,7 +104,7 @@ function RoundChoices({ offer, drafted, selected, onSelect, onPick }: {
 /** The body of whichever step is open. */
 function StepBody({ day, flow, onHoverDeckset }: { day: string; flow: ReturnType<typeof useRankedDailyFlow>; onHoverDeckset: (deckset: FeaturedDecksetId | undefined) => void }) {
   switch (flow.step) {
-    case 'decksets': return <DecksetStage day={day} refreshes={flow.refreshes} chosen={flow.chosenSlots} onToggle={slot => { playSound('equip', 1, .6); flow.toggleSlot(slot); }} onHover={onHoverDeckset} onRefresh={flow.refreshSlot} />;
+    case 'decksets': return <DecksetStage day={day} refreshOrder={flow.refreshOrder} chosen={flow.chosenSlots} onToggle={slot => { playSound('equip', 1, .6); flow.toggleSlot(slot); }} onHover={onHoverDeckset} onRefresh={flow.refreshSlot} />;
     case 'draft': return flow.offer ? <RoundChoices offer={flow.offer} drafted={flow.drafted} selected={flow.selected} onSelect={index => { playSound('cardClick', 1, .5); flow.setSelected(index); }} onPick={index => { playCardStash(); flow.pickCard(index); }} /> : null;
     case 'boonSide': return <BoonSideStage onSide={side => { playSound('equip', 1, .6); flow.chooseSide(side); }} />;
     case 'boon': return <BoonStage offers={flow.boonOffers} selected={flow.boonPick} onSelect={pick => { playSound('equip', 1, .6); flow.setBoonPick(pick); }} />;

@@ -26,7 +26,8 @@ const toggleIndex = (list: readonly number[], index: number, max: number): numbe
 /** All opening state plus the one primary action for the current step. */
 export function useRankedDailyFlow(day: string) {
   const [step, setStep] = useState<RankedDailyStep>('decksets');
-  const [refreshes, setRefreshes] = useState<number[]>(() => Array<number>(RANKED_DAILY_DECKSET_SLOTS).fill(0));
+  // The slots refreshed, in order; all slots spend one shared pool.
+  const [refreshOrder, setRefreshOrder] = useState<number[]>([]);
   const [chosenSlots, setChosenSlots] = useState<number[]>([]);
   const [decksets, setDecksets] = useState<FeaturedDecksetId[]>([]);
   const [picks, setPicks] = useState<number[]>([]);
@@ -41,10 +42,10 @@ export function useRankedDailyFlow(day: string) {
   const gear = rankedDailyGearOffer(day);
   const boonOffers = rankedDailyBoonOffers(day, boonKind);
 
-  /** Spends one of a slot's refreshes; a kept slot is dropped since its deckset changed. */
+  /** Spends one refresh from the shared pool; a kept slot is dropped since its deckset changed. */
   const refreshSlot = (slot: number) => {
-    if ((refreshes[slot] ?? 0) >= RANKED_DAILY_DECKSET_REFRESHES) return;
-    setRefreshes(refreshes.map((count, index) => index === slot ? count + 1 : count));
+    if (refreshOrder.length >= RANKED_DAILY_DECKSET_REFRESHES) return;
+    setRefreshOrder([...refreshOrder, slot]);
     setChosenSlots(chosenSlots.filter(item => item !== slot));
   };
 
@@ -69,7 +70,7 @@ export function useRankedDailyFlow(day: string) {
   /** Moves past the current step (Begin is handled by the view). */
   const advance = () => {
     if (step === 'decksets') {
-      const kept = rankedDailyChosenDecksets(day, { refreshes, chosen: chosenSlots });
+      const kept = rankedDailyChosenDecksets(day, { refreshOrder, chosen: chosenSlots });
       if (kept) { setDecksets(kept); setStep('draft'); }
     } else if (step === 'draft') pickCard(selected);
     else if (step === 'boon') setStep('draft');
@@ -79,12 +80,12 @@ export function useRankedDailyFlow(day: string) {
 
   /** The start request for the server, once every step is done. */
   const startRequest = (starter: StarterName, bringCards: string[]): RankedDailyStart => ({
-    starter, decksets: { refreshes, chosen: chosenSlots }, picks, boon: { kind: boonKind, pick: boonPick ?? 0 },
+    starter, decksets: { refreshOrder, chosen: chosenSlots }, picks, boon: { kind: boonKind, pick: boonPick ?? 0 },
     amulet: amulet[0] ?? 0, rings, bringCards,
   });
 
   return {
-    step, refreshes, chosenSlots, decksets, picks, drafted, offer, selected, setSelected, gear, boonOffers, boonPick, amulet, rings, canAdvance,
+    step, refreshOrder, chosenSlots, decksets, picks, drafted, offer, selected, setSelected, gear, boonOffers, boonPick, amulet, rings, canAdvance,
     toggleSlot: (slot: number) => setChosenSlots(toggleIndex(chosenSlots, slot, RANKED_DAILY_DECKSET_SLOTS)),
     refreshSlot, pickCard, chooseSide, setBoonPick, advance, startRequest,
     toggleAmulet: (index: number) => setAmulet(toggleIndex(amulet, index, 1)),

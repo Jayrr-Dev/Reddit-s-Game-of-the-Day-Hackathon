@@ -5,7 +5,7 @@ import { decksetOwnerOf } from './decksetCatalog.ts';
 import { LATEST_CONQUEST_VERSION } from './conquestAreas.ts';
 import {
   RANKED_DAILY_DRAFT_ROUNDS, rankedDailyDeck, rankedDailyOffers, rankedDailyRun, rankedDailyXp,
-  rankedDailyRegion, rankedDailyChosenDecksets, rankedDailyDecksetAt, rankedDailyBoonOffers, rankedDailyBoonStats, RANKED_DAILY_BLESSINGS,
+  rankedDailyRegion, rankedDailyChosenDecksets, rankedDailyDecksetSlots, RANKED_DAILY_DECKSET_REFRESHES, rankedDailyBoonOffers, rankedDailyBoonStats, RANKED_DAILY_BLESSINGS,
   smallestCurseUpsides, rankedDailyGear, rankedDailyGearOffer, rankedDailySetup, readRankedDailyStart,
 } from './rankedDaily.ts';
 import { equipmentItem } from './equipmentCatalog.ts';
@@ -19,7 +19,7 @@ import { starterDeck } from './starters.ts';
 // --- FIXTURES ---
 const DAY = '2026-12-08';
 const firstPicks = (): number[] => Array.from({ length: RANKED_DAILY_DRAFT_ROUNDS }, () => 0);
-const DECKS = rankedDailyChosenDecksets(DAY, { refreshes: [0, 0, 0], chosen: [0, 1] })!;
+const DECKS = rankedDailyChosenDecksets(DAY, { refreshOrder: [], chosen: [0, 1] })!;
 
 // --- THEMATIC DRAFT ---
 void test('every round draws its 4 cards from the kept decksets (Sam, 2026-12-08)', async () => {
@@ -125,17 +125,19 @@ void test('a Daily city starts at the capital: streets, a city boss in the middl
 });
 
 // --- DECKSET PICK ---
-void test('three different decksets show, and each slot refreshes twice into decksets not yet shown', () => {
-  const shown = [0, 1, 2].flatMap(slot => [0, 1, 2].map(refresh => rankedDailyDecksetAt(DAY, slot, refresh)));
-  assert.equal(new Set(shown).size, 9);
-  assert.equal(rankedDailyDecksetAt(DAY, 0, 3), undefined);
+void test('refreshes share one pool across the slots and never bring back a deckset (Sam, 2026-12-08)', () => {
+  // All 6 refreshes on one slot is allowed; each shows a deckset not yet seen.
+  const shown = [0, 1, 2, 3, 4, 5, 6].flatMap(count => rankedDailyDecksetSlots(DAY, Array<number>(count).fill(0))!);
+  assert.equal(new Set(shown).size, 3 + RANKED_DAILY_DECKSET_REFRESHES);
+  assert.equal(rankedDailyDecksetSlots(DAY, Array<number>(RANKED_DAILY_DECKSET_REFRESHES + 1).fill(1)), undefined);
+  assert.equal(rankedDailyDecksetSlots(DAY, [3]), undefined);
 });
 
 void test('the player keeps 1 to 3 decksets; none or repeats are refused', () => {
-  assert.equal(rankedDailyChosenDecksets(DAY, { refreshes: [0, 0, 0], chosen: [] }), undefined);
-  assert.equal(rankedDailyChosenDecksets(DAY, { refreshes: [0, 0, 0], chosen: [1, 1] }), undefined);
-  assert.equal(rankedDailyChosenDecksets(DAY, { refreshes: [3, 0, 0], chosen: [0] }), undefined);
-  assert.deepEqual(rankedDailyChosenDecksets(DAY, { refreshes: [2, 0, 1], chosen: [2, 0] }), [rankedDailyDecksetAt(DAY, 0, 2), rankedDailyDecksetAt(DAY, 2, 1)]);
+  assert.equal(rankedDailyChosenDecksets(DAY, { refreshOrder: [], chosen: [] }), undefined);
+  assert.equal(rankedDailyChosenDecksets(DAY, { refreshOrder: [], chosen: [1, 1] }), undefined);
+  const slots = rankedDailyDecksetSlots(DAY, [2, 0, 0])!;
+  assert.deepEqual(rankedDailyChosenDecksets(DAY, { refreshOrder: [2, 0, 0], chosen: [2, 0] }), [slots[0], slots[2]]);
 });
 
 // --- CURSE OR BLESSING ---
@@ -170,7 +172,7 @@ void test('3 amulets and 5 rings are offered; 1 amulet and 2 different rings are
 });
 
 void test('a full start request sets up the deck, boon and worn gear', () => {
-  const input = readRankedDailyStart({ starter: 'Warrior', decksets: { refreshes: [0, 0, 0], chosen: [0, 1] }, picks: firstPicks(),
+  const input = readRankedDailyStart({ starter: 'Warrior', decksets: { refreshOrder: [], chosen: [0, 1] }, picks: firstPicks(),
     boon: { kind: 'curse', pick: 1 }, amulet: 0, rings: [1, 2], bringCards: [] })!;
   const setup = rankedDailySetup(DAY, input, LATEST_CONQUEST_VERSION)!;
   assert.equal(setup.boon, rankedDailyBoonOffers(DAY, 'curse')[1]!.id);

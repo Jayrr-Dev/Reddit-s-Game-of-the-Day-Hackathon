@@ -65,36 +65,41 @@ export const rankedDailyClass = (dailyKey: string): StarterName =>
 // --- TYPES ---
 /** One draft round: 3 cards from the chosen decksets, plus 1 general card. */
 export type RankedDailyOffer = { decksets: readonly FeaturedDecksetId[]; theme: readonly CardId[]; general: CardId };
-/** Refreshes used per deckset slot and the slots the player kept (1 to 3). */
-export type RankedDailyDecksetChoice = { refreshes: readonly number[]; chosen: readonly number[] };
+/** The slots refreshed, in order (one shared pool), and the slots the player kept (1 to 3). */
+export type RankedDailyDecksetChoice = { refreshOrder: readonly number[]; chosen: readonly number[] };
 
 // --- DECKSET OFFER ---
 /** Deckset slots on the first screen (Sam, 2026-12-08). */
 export const RANKED_DAILY_DECKSET_SLOTS = 3;
-/** Refreshes each slot has on its own ("2 refresh PER DECK"). */
-export const RANKED_DAILY_DECKSET_REFRESHES = 2;
+/** Refreshes for the whole deckset screen, shared by all slots (Sam, 2026-12-08: "share the refresh count"). */
+export const RANKED_DAILY_DECKSET_REFRESHES = 6;
 
 /**
- * The day's deckset order. WHY one shuffled list: slot i at refresh r shows
- * entry i + 3r, so slots never share a deckset and a refresh never lands on
- * one already shown, whatever order the player refreshes in.
+ * The day's deckset order. WHY one shuffled list: the first 3 fill the slots
+ * and every refresh, on any slot, takes the next unseen entry, so slots never
+ * share a deckset and a refresh never brings back one already shown.
  */
 const decksetQueue = (dailyKey: string): readonly FeaturedDecksetId[] =>
   shuffle(hashSeed(dailyKey + ':ranked-daily-decksets'), THEME_DECKSETS)[0];
 
-/** The deckset a slot shows after its refreshes, or undefined when out of range. */
-export function rankedDailyDecksetAt(dailyKey: string, slot: number, refreshes: number): FeaturedDecksetId | undefined {
-  const fits = Number.isSafeInteger(slot) && Number.isSafeInteger(refreshes) && slot >= 0 && slot < RANKED_DAILY_DECKSET_SLOTS
-    && refreshes >= 0 && refreshes <= RANKED_DAILY_DECKSET_REFRESHES;
-  return fits ? decksetQueue(dailyKey)[slot + RANKED_DAILY_DECKSET_SLOTS * refreshes] : undefined;
+/** True when a refresh order is valid: real slots, within the shared pool. */
+const isRefreshOrder = (order: readonly number[]): boolean => order.length <= RANKED_DAILY_DECKSET_REFRESHES
+  && order.every(slot => Number.isSafeInteger(slot) && slot >= 0 && slot < RANKED_DAILY_DECKSET_SLOTS);
+
+/** The deckset in each slot after the refreshes, replayed in order; undefined for a bad order. */
+export function rankedDailyDecksetSlots(dailyKey: string, refreshOrder: readonly number[]): FeaturedDecksetId[] | undefined {
+  if (!isRefreshOrder(refreshOrder)) return undefined;
+  const queue = decksetQueue(dailyKey);
+  return refreshOrder.reduce<FeaturedDecksetId[]>((slots, refreshed, index) =>
+    slots.map((id, slot) => slot === refreshed ? queue[RANKED_DAILY_DECKSET_SLOTS + index]! : id), queue.slice(0, RANKED_DAILY_DECKSET_SLOTS));
 }
 
 /** The decksets a choice keeps, in slot order; undefined when the choice is not valid. */
 export function rankedDailyChosenDecksets(dailyKey: string, choice: RankedDailyDecksetChoice): FeaturedDecksetId[] | undefined {
-  const { refreshes, chosen } = choice;
-  if (refreshes.length !== RANKED_DAILY_DECKSET_SLOTS || chosen.length < 1 || chosen.length > RANKED_DAILY_DECKSET_SLOTS) return undefined;
-  if (new Set(chosen).size !== chosen.length) return undefined;
-  const decksets = [...chosen].sort((a, b) => a - b).map(slot => rankedDailyDecksetAt(dailyKey, slot, refreshes[slot] ?? -1));
+  const { refreshOrder, chosen } = choice;
+  const slots = rankedDailyDecksetSlots(dailyKey, refreshOrder);
+  if (!slots || chosen.length < 1 || chosen.length > RANKED_DAILY_DECKSET_SLOTS || new Set(chosen).size !== chosen.length) return undefined;
+  const decksets = [...chosen].sort((a, b) => a - b).map(slot => slots[slot]);
   return decksets.every(id => id !== undefined) ? decksets.flatMap(id => id ? [id] : []) : undefined;
 }
 
@@ -338,8 +343,8 @@ const isStringList = (value: unknown): value is string[] => Array.isArray(value)
 
 /** Reads the deckset choice part of a start request. */
 function readDecksetChoice(value: unknown): RankedDailyDecksetChoice | undefined {
-  if (!value || typeof value !== 'object' || !('refreshes' in value) || !('chosen' in value)) return undefined;
-  return isIntList(value.refreshes) && isIntList(value.chosen) ? { refreshes: value.refreshes, chosen: value.chosen } : undefined;
+  if (!value || typeof value !== 'object' || !('refreshOrder' in value) || !('chosen' in value)) return undefined;
+  return isIntList(value.refreshOrder) && isIntList(value.chosen) ? { refreshOrder: value.refreshOrder, chosen: value.chosen } : undefined;
 }
 
 /** Reads the boon part of a start request. */
