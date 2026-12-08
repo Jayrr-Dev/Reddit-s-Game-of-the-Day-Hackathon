@@ -23,6 +23,12 @@ export const CITY_STREET_LABELS: Readonly<Record<CityStreetKind, string>> = {
 /** Curio rooms behind each street fight; one of them is guarded by a side fight. */
 export const STREET_ROOMS = 2;
 
+// --- CITY GATE BUILDINGS ---
+// Sam (2026-12-08): the two stops behind the City Gate are random town buildings, not Curios,
+// so players can still reach an Inn, Blacksmith or Shop late in the run, away from the villages.
+/** Runs issued at this Conquest version or later get buildings behind the City Gate. */
+export const CITY_GATE_BUILDINGS_CONQUEST_VERSION = 156;
+
 // --- BOARD ---
 /** The board is this many screens tall and scrolls; every row below is a percent of the whole board. */
 export const BOSS_CITY_BOARD_SCREENS = 2.6;

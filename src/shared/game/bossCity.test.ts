@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BOSS_CITY_CONQUEST_VERSION, STREET_ROOMS } from '../constants/bossCity.ts';
+import { BOSS_CITY_CONQUEST_VERSION, CITY_GATE_BUILDINGS_CONQUEST_VERSION, STREET_ROOMS } from '../constants/bossCity.ts';
 import { CITY_OBSTACLE_IDS } from '../constants/cityObstacles.ts';
 import { areaMapNodes } from './areaMap.ts';
 import { cityStreetGuard, isStreetCity } from './bossCity.ts';
@@ -91,4 +91,41 @@ void test('the map shows every stop of the tall city, bottom to top', () => {
   // Each later fight sits higher on the board.
   fights.slice(1).forEach((node, index) => assert.ok(node.y < fights[index]!.y));
   assert.equal(nodes.filter(node => node.kind === 'curio').length, 2 + 3 * STREET_ROOMS + battles[4]!.rooms);
+});
+
+// --- CITY GATE BUILDINGS (v156) ---
+/** The camp after the City Gate fight on a v156 run. */
+function gateBuildingCamp(dailyKey: string): RunState {
+  const run = createRun(dailyKey, undefined, 0, 0, [], undefined, 1, undefined, false, CITY_GATE_BUILDINGS_CONQUEST_VERSION);
+  const battles = buildAreaBattles(CITY, dailyKey, STOP, 0, CITY_GATE_BUILDINGS_CONQUEST_VERSION, 0);
+  return { ...run, stop: STOP, hp: 30, phase: { kind: 'area-camp', explored: 0 },
+    area: { site: CITY, stop: { kind: 'horde', heroIds: [], site: CITY }, battles, battle: 1, wave: 0, approach: 0 } };
+}
+
+void test('the City Gate opens two different random buildings instead of Curios; other streets keep Curios', () => {
+  const seen = new Set<number>();
+  for (const key of KEYS) {
+    const battles = buildAreaBattles(CITY, key, STOP, 0, CITY_GATE_BUILDINGS_CONQUEST_VERSION, 0);
+    const buildings = battles[1]!.buildings!;
+    assert.equal(new Set(buildings).size, STREET_ROOMS, key);
+    buildings.forEach(room => seen.add(room));
+    assert.equal(battles[2]!.buildings, undefined);
+    const gateStops = areaMapNodes(CITY, battles).filter(node => node.battle === 1 && node.kind !== 'battle');
+    assert.deepEqual(gateStops.map(node => node.room), [...buildings]);
+    assert.ok(gateStops.every(node => node.label !== 'Curio'), key);
+  }
+  assert.equal(seen.size, 3, 'Inn, Blacksmith and Shop all appear across seeds');
+  assert.equal(buildAreaBattles(CITY, KEYS[0]!, STOP, 0, BOSS_CITY_CONQUEST_VERSION, 0)[1]!.buildings, undefined, 'v121 runs keep Curios');
+});
+
+void test('entering an open City Gate building opens that service', () => {
+  for (const key of KEYS) {
+    const camp = gateBuildingCamp(key);
+    const battles = camp.area!.battles;
+    const open = battles[1]!.buildings!.filter(room => !cityStreetGuard(CITY, battles, 1, room, guardSeed(key)));
+    assert.equal(open.length, 1, key);
+    const next = runReducer(camp, { type: 'areaCamp', choice: 'explore', room: open[0]! });
+    assert.notEqual(next, camp, key);
+    assert.match(next.phase.kind, /rest-site|sin-curio/, key);
+  }
 });

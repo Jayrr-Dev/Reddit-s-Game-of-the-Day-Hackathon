@@ -3,6 +3,7 @@ import type { RoomEvent } from './conquestAreas.ts';
 import { BATTLE_TRIAL_NAMES, type BattleTrial } from '../constants/battleTrials.ts';
 import { approachTrialOf } from './battleTrials.ts';
 import { isStreetCity } from './bossCity.ts';
+import { REGIONAL_INN_ROOM, REGIONAL_SMITH_ROOM } from './mapShops.ts';
 import { BOSS_CITY_LANES, BOSS_CITY_ROWS, CITY_STREET_LABELS } from '../constants/bossCity.ts';
 
 export type AreaTerrain = 'road' | 'village' | 'city' | 'citadel' | 'tunnels' | 'bridge' | 'woods' | 'peak';
@@ -90,6 +91,13 @@ export function areaMapNodes(site: AreaSite, battles: readonly AreaBattle[], bra
 }
 
 // --- BOSS CITY (v121) ---
+/** Pin label and kind for a City Gate building, matching the regional service pins. */
+// A function, not a table: mapShops imports this module, so its room numbers are read at call time.
+function cityBuildingPin(room: number): Pick<AreaMapNode, 'label' | 'kind'> {
+  if (room === REGIONAL_INN_ROOM) return { label: 'Wayside Inn', kind: 'building' };
+  if (room === REGIONAL_SMITH_ROOM) return { label: 'Blacksmith', kind: 'building' };
+  return { label: 'Shop', kind: 'curio' };
+}
 /** Every stop of a tall boss city, already laid out bottom (grass) to top (boss and exit). */
 function streetCityMapNodes(site: AreaSite, battles: readonly AreaBattle[], trialSeed?: ApproachTrialSeed): AreaMapNode[] {
   const rows = BOSS_CITY_ROWS;
@@ -107,8 +115,12 @@ function streetCityMapNodes(site: AreaSite, battles: readonly AreaBattle[], tria
     const index = offset + 1;
     const y = rows.lastStreet + (last - 1 - index) * rows.section;
     return [{ id: 'battle-' + index, label: battle.street ? CITY_STREET_LABELS[battle.street] : BATTLE_LABEL[battle.finish], kind: 'battle', battle: index, x: 50, y },
-      ...Array.from({ length: battle.rooms }, (_, room): AreaMapNode => ({ id: 'room-' + index + '-' + room, label: 'Curio', kind: 'curio',
-        battle: index, room, x: BOSS_CITY_LANES.street[room] ?? 50, y: y - rows.curioRise }))];
+      ...Array.from({ length: battle.rooms }, (_, lane): AreaMapNode => {
+        const x = BOSS_CITY_LANES.street[lane] ?? 50;
+        const building = battle.buildings?.[lane];
+        if (building === undefined) return { id: 'room-' + index + '-' + lane, label: 'Curio', kind: 'curio', battle: index, room: lane, x, y: y - rows.curioRise };
+        return { id: 'room-' + index + '-' + building, ...cityBuildingPin(building), battle: index, room: building, x, y: y - rows.curioRise };
+      })];
   });
   const boss = battles[last]!;
   const bossLanes = BOSS_CITY_LANES.bossCurios[boss.rooms] ?? BOSS_CITY_LANES.bossCurios[3]!;

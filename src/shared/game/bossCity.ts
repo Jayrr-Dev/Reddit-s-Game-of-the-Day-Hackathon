@@ -7,11 +7,12 @@
 // so the Wall and Barricade fights sit among the regular city side fights.
 // The battle list itself marks a street city (AreaBattle.street), so the map and the
 // run reducer read the same source of truth.
-import { BOSS_CITY_CONQUEST_VERSION, BOSS_CITY_ROWS, CITY_STREET_LABELS, STREET_ROOMS, type CityStreetKind } from '../constants/bossCity.ts';
+import { BOSS_CITY_CONQUEST_VERSION, BOSS_CITY_ROWS, CITY_GATE_BUILDINGS_CONQUEST_VERSION, CITY_STREET_LABELS, STREET_ROOMS, type CityStreetKind } from '../constants/bossCity.ts';
 import { APPROVED_ROSTER_CONQUEST_VERSION, buildBranchSkirmish, hasAreaApproaches, isLastRegion, type AreaBattle, type AreaSite, type Wave } from './conquestAreas.ts';
 import { siegeEngineOf, sideFight } from './battleTrials.ts';
 import { GATE_SIEGE_CONQUEST_VERSION } from '../constants/cityObstacles.ts';
 import { stopSeed } from './kingdom.ts';
+import { GUARANTEED_SHOP_ROOM, REGIONAL_INN_ROOM, REGIONAL_SMITH_ROOM } from './mapShops.ts';
 import { nextInt, shuffle } from './rng.ts';
 import type { HeroId } from './heroes.ts';
 import type { AreaMapNode } from './areaMap.ts';
@@ -53,6 +54,23 @@ export function cityStreetBattle(kind: CityStreetKind, wave: Wave, region: numbe
     waves: [{ ...wave, name: CITY_STREET_LABELS[kind], heroIds: [kind, ...defenders] }] };
 }
 
+// --- CITY GATE BUILDINGS ---
+
+/**
+ * From v156 the City Gate's two Curios become two different random buildings, fixed by the daily seed.
+ * Room numbers reuse the regional services (Inn, Blacksmith, Shop), so the map, pins and reducer already know them.
+ */
+export function withGateBuildings(battle: AreaBattle, dailyKey: string, stop: number, siteName: string, version: number): AreaBattle {
+  if (version < CITY_GATE_BUILDINGS_CONQUEST_VERSION) return battle;
+  const [picked] = shuffle(stopSeed(dailyKey, 'boss-city-gate-buildings-v1:' + siteName, stop), [REGIONAL_INN_ROOM, REGIONAL_SMITH_ROOM, GUARANTEED_SHOP_ROOM]);
+  return { ...battle, buildings: picked.slice(0, battle.rooms) };
+}
+
+/** True when this room is one of a street fight's buildings. */
+export function isCityBuildingRoom(battle: AreaBattle | undefined, room: number | undefined): boolean {
+  return room !== undefined && (battle?.buildings?.includes(room) ?? false);
+}
+
 // --- STREET SIDE FIGHTS ---
 /** Seed fields the guard needs; matches AreaBranchSeed. */
 type GuardSeed = { dailyKey: string; stop: number; attempt: number; version?: number | undefined; rulesVersion?: number | undefined };
@@ -66,7 +84,8 @@ export function cityStreetGuard(site: AreaSite, battles: readonly AreaBattle[], 
   if (battles[battleIndex]?.street === undefined) return undefined;
   const rng = stopSeed(seed.dailyKey, 'boss-city-guard-v1:' + seed.attempt + ':' + site.name + ':' + battleIndex, seed.stop);
   const [guarded] = nextInt(rng, STREET_ROOMS);
-  if (room !== guarded) return undefined;
+  // A building lane keeps the same guard draw; it just answers to the building's room number.
+  if (room !== (battles[battleIndex]?.buildings?.[guarded] ?? guarded)) return undefined;
   const version = seed.rulesVersion ?? seed.version ?? 0;
   return sideFight(seed.stop, version, rng + 7, () => buildBranchSkirmish(rng, seed.stop, room, true, false), true);
 }

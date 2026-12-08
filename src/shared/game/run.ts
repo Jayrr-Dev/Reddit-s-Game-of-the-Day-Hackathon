@@ -31,6 +31,7 @@ import { curioAlbumSelectedCopies, isCurioAlbumTransferAction, type CurioAlbumTr
 import { prepareCurioAlbumDeckRemoval, prepareCurioDeckDestruction, type CurioDeckCopy } from './storyCurioDeckOperations.ts';
 import { storyCurioFor, storyCurioChoices, storyCurioHpCost, type StoryCurioChoice } from './storyCurios.ts';
 import { dailyEventChoices, rollDailyExploreEvent, type DailyEventChoice, type DailyExploreOdds } from './dailyExploreEvents.ts';
+import { isCityBuildingRoom } from './bossCity.ts';
 import { resolveShrine, resolveShrineOffering, shrineOfferingBlessing, shrineOfferingTier, SHRINE_BLESSED_FIGHTS, SHRINE_DAMAGE_BONUS, type ShrineOfferingBlessingId, type ShrineOfferingTierId } from './shrineBlessing.ts';
 import { capacityQuestVisit, resolveCapacityQuest } from './capacityQuests.ts';
 import { CURIO_COOLDOWN_CONQUEST_VERSION, MATCH_GIRL_CONQUEST_VERSION, HOLLOW_WATCH_CONQUEST_VERSION, BLACKSMITH_EVENT_CONQUEST_VERSION, GUARANTEED_INN_DRINK_CONQUEST_VERSION, INN_DRINK_CONQUEST_VERSION, RUN_GEAR_QUEST_CONQUEST_VERSION, CAPACITY_GOALS_CONQUEST_VERSION, WORLD_CAPACITY_CONQUEST_VERSION, HELL_RETURN_CONQUEST_VERSION, TOME_SHOPS_CONQUEST_VERSION, REGIONAL_SPOILS_CONQUEST_VERSION, ROAMING_SLOTH_CONQUEST_VERSION, DAWNFIRE_PRIDE_CONQUEST_VERSION, RED_TRAIL_CONQUEST_VERSION, EVENT_RARITY_CONQUEST_VERSION, LEGENDARY_GIFT_DRAW_CONQUEST_VERSION, RARE_PITY_CONQUEST_VERSION, CURIO_AMBUSH_CONQUEST_VERSION } from './conquestAreas.ts';
@@ -1852,7 +1853,8 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
         return lane?.canContinue ? leaveCamp(state, area) : state;
     const oneWay = oneWayOutdoorRoutes(area.site, state.conquestVersion);
     const service = shopMap ? regionalService(area.site, area.battles, shopSeed) : undefined;
-    const sharedService = service?.room === pickedRoom && service?.battle === area.battle;
+    // City Gate buildings (v156) reuse the regional service rooms, so every service branch below opens them too.
+    const sharedService = (service?.room === pickedRoom && service?.battle === area.battle) || isCityBuildingRoom(battle, pickedRoom);
     const sharedShop = sharedService && pickedRoom === GUARANTEED_SHOP_ROOM;
     const innHere = service?.room === REGIONAL_INN_ROOM && service.battle === area.battle;
     const isCampfire = (state.conquestVersion ?? 0) >= MAP_VISITS_CONQUEST_VERSION && pickedRoom === CAMPFIRE_ROOM
