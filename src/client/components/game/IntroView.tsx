@@ -72,9 +72,8 @@ export type IntroViewProps = {
   onStart: () => void;
   onEndless?: () => void;
   /** Ranked Daily Run button (above Story Mode); absent when the mode is off or the player is signed out. */
-  rankedDaily?: { played: boolean; onOpen: () => void };
+  rankedDaily?: { played: boolean; resuming?: boolean; onOpen: () => void };
   /** The run in the Story slot is today's ranked Daily Run. */
-  resumingRankedDaily?: boolean;
   /** Opens the target-dummy practice fight (testing aid). */
   onPractice: () => void;
 };
@@ -218,7 +217,6 @@ export const IntroView = ({
   onStart,
   onEndless,
   rankedDaily,
-  resumingRankedDaily = false,
   onPractice,
   onEnterPlayerView,
   onExitPlayerView,
@@ -283,13 +281,13 @@ export const IntroView = ({
           {note && <p className="text-center text-[10px] leading-tight text-ink-muted">{note}</p>}
           {/* Status ribbon like the shop's "Free" (Sam, 2026-12-08): Ready until today's ranked run is done, then a check.
               This button only shows when no Daily run is in progress, so "played" here means the ranked run is over. */}
-          {rankedDaily && !resumingRankedDaily && <Button variant="menuPrimary" className="home-shop-button" disabled={isStarting} onClick={rankedDaily.onOpen}
-            aria-label={rankedDailyModeName() + (rankedDaily.played ? ', done today' : ', ready')}>
-            {rankedDailyModeName()}
+          {rankedDaily && <Button variant="menuPrimary" className="home-shop-button" disabled={isStarting} onClick={rankedDaily.onOpen}
+            aria-label={rankedDaily.resuming ? 'Resume ' + rankedDailyModeName() : rankedDailyModeName() + (rankedDaily.played ? ', done today' : ', ready')}>
+            {(rankedDaily.resuming ? 'Resume ' : '') + rankedDailyModeName()}
             <span className="pandora-free-ribbon daily-ready-ribbon" aria-hidden="true">{rankedDaily.played ? '\u2713\uFE0E' : 'Ready'}</span>
           </Button>}
           <Button variant="menuPrimary" onClick={event => { if (!expandForPlay(event, 'story')) onStart(); }} disabled={isStarting || !conquestEnabled} data-own-sound={!canResume ? true : undefined}>
-            {!conquestEnabled ? storyModeName() + ' · Locked' : resumingRankedDaily ? 'Resume ' + rankedDailyModeName() : canResume ? 'Resume ' + storyModeName() : storyModeName()}
+            {!conquestEnabled ? storyModeName() + ' · Locked' : canResume ? 'Resume ' + storyModeName() : storyModeName()}
           </Button>
           {onEndless && <Button variant="menuPrimary" onClick={event => { if (!expandForPlay(event, 'daily')) onEndless(); }}>{dailyModeName()}</Button>}
           <div className="grid w-full grid-cols-2 gap-2">

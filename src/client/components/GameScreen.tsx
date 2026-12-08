@@ -13,7 +13,7 @@ import { showToast } from '@devvit/web/client';
 import { HELL_RETURN_CONQUEST_VERSION } from '../../shared/game/conquestAreas';
 import { bossRecoveryDeck } from '../../shared/game/bossRecovery';
 import type { LocalRecoveryBaseline } from '../../shared/game/runSave';
-import { canAccessStoryMode, DEFAULT_CONQUEST_ENABLED, FEATURES, rankedDailyModeName, rankedDailyOn } from '../../shared/game/features';
+import { canAccessStoryMode, DEFAULT_CONQUEST_ENABLED, FEATURES, rankedDailyOn } from '../../shared/game/features';
 import type { RankedDailyStart } from '../../shared/game/rankedDaily';
 import { canChooseRegion, regionOfRun } from '../../shared/game/regionRoutes';
 import { canOpenHexBox, isRunOver, type RunAction } from '../../shared/game/run';
@@ -76,7 +76,11 @@ type SessionProps = {
 // --- SESSION ---
 /** One visit to the post: title screen, any number of runs, results. */
 const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlayerView }: SessionProps) => {
-  const { run, actions, hasProgress, act, restart, profile, attempt, initialRings } = useRun(data.dailyKey, data.accountId, data.localPreview === true);
+  const story = useRun(data.dailyKey, data.accountId, data.localPreview === true);
+  const daily = useRun(data.dailyKey, data.accountId, data.localPreview === true, 'rankedDaily');
+  const [playingDaily, setPlayingDaily] = useState(false);
+  const { run, actions, hasProgress, act, profile } = playingDaily ? daily : story;
+  const canResumeDaily = !!daily.profile?.rankedDaily && daily.hasProgress && !isRunOver(daily.run);
   const { entries, dailyRunEntries, refresh } = useLeaderboard();
   // Daily Run banks waves while the session stays open, so the home badge follows the server's streak.
   const [streak, setStreak] = useState(data.streak);
@@ -105,7 +109,7 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
     : content;
   const withMapScope = (content: ReactNode) => <MapExpansionScope.Provider value={mapScope}>
     {withHexBox(content)}
-    {data.isAdmin && <Button variant="menu" className="admin-run-reset" disabled={isStarting}
+    {data.isAdmin && !playingDaily && <Button variant="menu" className="admin-run-reset" disabled={isStarting}
       onClick={() => setConfirmReset(true)}>Reset run</Button>}
     {data.isAdmin && confirmReset && <ConfirmDialog title="Reset this run?" confirmLabel="Reset run" cancelLabel="Keep playing"
       onCancel={() => setConfirmReset(false)} onConfirm={() => { setConfirmReset(false); void handleStart(undefined, undefined, true); }}>
@@ -119,8 +123,6 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
   const [playIntent] = useState(takePlayIntent);
   const [endlessOpen, setEndlessOpen] = useState(playIntent === 'daily');
   const [rankedDraftOpen, setRankedDraftOpen] = useState(false);
-  // The Daily Run plays in the Story run slot, so an unfinished Story run is replaced only after a confirm.
-  const [confirmReplace, setConfirmReplace] = useState(false);
   // The day's ranked attempt is spent once the server has started it (here or on another device).
   const [hasRanked, setHasRanked] = useState(data.hasStartedRankedRun);
   const [openDevOnReturn, setOpenDevOnReturn] = useState(false);
@@ -128,9 +130,9 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
   const [mindStoneEntry, setMindStoneEntry] = useState<string>();
   const isFallen = run.phase.kind === 'fallen';
   const isFinished = isRunOver(run);
-  const canResume = conquestEnabled && hasProgress && !isFinished;
-  const canBindOldPrep = !!data.accountId && canResume && !profile && isAtRunStart(run) &&
-    run.phase.kind === 'route' && !actions.some(action => action.type === 'chooseStop');
+  const canResume = conquestEnabled && story.hasProgress && !isRunOver(story.run);
+  const canBindOldPrep = !!data.accountId && canResume && !story.profile && isAtRunStart(story.run) &&
+    story.run.phase.kind === 'route' && !story.actions.some(action => action.type === 'chooseStop');
 
   const latest = useRef(actions);
   useEffect(() => { latest.current = actions; }, [actions]);
@@ -167,18 +169,19 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
     void save();
     return () => { active = false; clearTimeout(timer); };
   }, [id, run.goldVictories.length, run.worldShopPurchases?.length, run.storyCurioWorldItems?.length, run.shinigamiTradedApple, run.foundHexBox, run.consumedAlbumUtilitySlots?.length, run.capacityQuestClaims?.length, run.respecs?.length]);
-  const sendLocalRecovery = data.localPreview === true && mayRecover && run.wonRecoveryBoss === true;
-  const submit = useCallback((log: RunAction[]) => finishRun(log, id, sendLocalRecovery
-    ? { ...(profile && { profile }), attempt, initialRings } : undefined),
-    [attempt, finishRun, id, initialRings, profile, sendLocalRecovery]);
+  const storyRunId = story.profile?.id;
+  const storyCanRecover = !!storyRunId && !story.run.earnedNextStashBoon &&
+    (!!bossRecoveryDeck(story.run) || !!story.run.sealedHexCards?.length);
+  const sendLocalRecovery = data.localPreview === true && storyCanRecover && story.run.wonRecoveryBoss === true;
+  const submitStory = useCallback((log: RunAction[]) => finishRun(log, storyRunId, sendLocalRecovery
+    ? { ...(story.profile && { profile: story.profile }), attempt: story.attempt, initialRings: story.initialRings } : undefined),
+    [story.attempt, finishRun, storyRunId, story.initialRings, story.profile, sendLocalRecovery]);
+  const dailyRunId = daily.profile?.id;
+  const submitDaily = useCallback((log: RunAction[]) => finishRun(log, dailyRunId), [finishRun, dailyRunId]);
   const onSaved = useCallback(() => void refresh(), [refresh]);
-  const { submission, reset, retry } = useRunSubmission({
-    run,
-    actions,
-    isActive: isPlaying,
-    finishRun: submit,
-    onSaved,
-  });
+  const storySubmission = useRunSubmission({ run: story.run, actions: story.actions, isActive: isPlaying && !playingDaily, finishRun: submitStory, onSaved });
+  const dailySubmission = useRunSubmission({ run: daily.run, actions: daily.actions, isActive: isPlaying && playingDaily, finishRun: submitDaily, onSaved });
+  const { submission, retry } = playingDaily ? dailySubmission : storySubmission;
   useRunJourney(run, isPlaying);
   useProfileLevelSync(run, act, data.localPreview ? undefined : id, isPlaying);
 
@@ -195,13 +198,14 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
     setViewedDefeat(false);
     try {
       if (resetCurrent || !canResume || canBindOldPrep) {
-        const started = await startRun(undefined, bringCards, build?.selected ?? run.rewardStarter);
+        const started = await startRun(undefined, bringCards, build?.selected ?? story.run.rewardStarter);
         if (data.accountId && !started.profile) throw new Error('Could not load your saved character. Try again before starting.');
-        restart(started.profile, build ?? started.build);
+        story.restart(started.profile, build ?? started.build);
         playSound('conquestStart', 1, .7);
-        reset();
+        storySubmission.reset();
       }
       setChoosing(false);
+      setPlayingDaily(false);
       journeys.start();
       setIsPlaying(true);
     } catch (error) {
@@ -213,16 +217,18 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
     }
   };
 
-  /** Claims today's ranked Daily Run with the drafted deck, then plays it in the Story run slot. */
+  /** Claims today's ranked Daily Run and plays it in its own save slot. */
   const handleRankedDaily = async (start: RankedDailyStart) => {
     if (isStarting) return;
     setIsStarting(true);
     try {
       const started = await apiClient.startRankedDaily(start);
       if (!started.profile) throw new Error('Could not start the Daily Run. Try again.');
-      restart(started.profile);
+      daily.restart(started.profile);
+      setPlayingDaily(true);
+      setViewedDefeat(false);
       playSound('conquestStart', 1, .7);
-      reset();
+      dailySubmission.reset();
       setRankedDraftOpen(false);
       setHasRanked(true);
       journeys.start();
@@ -244,18 +250,14 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
   }, []);
 
   if (endlessOpen && endlessRun) return <Suspense fallback={<Screen>Loading {dailyModeName()}…</Screen>}><EndlessView key={data.dailyKey} data={data} onStreak={setStreak}
-    rings={run.character.ringProgress} onBack={() => { setEndlessOpen(false); void refresh(); }} /></Suspense>;
+    rings={story.run.character.ringProgress} onBack={() => { setEndlessOpen(false); void refresh(); }} /></Suspense>;
   if (rankedDraftOpen) return <RankedDailyDraftView day={data.dailyKey} accountId={data.accountId} starting={isStarting} isRanked={!hasRanked}
     onBack={() => setRankedDraftOpen(false)} onBegin={start => void handleRankedDaily(start)} />;
   if (conquestEnabled && choosing) return <StarterPicker accountId={data.accountId} starting={isStarting} onBack={()=>setChoosing(false)} onConfirm={(build, bringCard) => void handleStart(build, bringCard)} />;
   if (isPracticing)
     return <Suspense fallback={<Screen>Loading Illusion Training…</Screen>}><SandboxView onExit={() => setIsPracticing(false)} /></Suspense>;
-  if (!conquestEnabled || !isPlaying) {
-    return (<>
-      {confirmReplace && <ConfirmDialog title={'Start the ' + rankedDailyModeName() + '?'} confirmLabel="Replace Story run" cancelLabel="Keep Story run"
-        onCancel={() => setConfirmReplace(false)} onConfirm={() => { setConfirmReplace(false); setRankedDraftOpen(true); }}>
-        <p>Your unfinished Story run will be replaced. Your profile and earned rewards are kept.</p>
-      </ConfirmDialog>}
+  if ((!conquestEnabled && !playingDaily) || !isPlaying) {
+    return (
       <IntroView
         key={data.isAdmin ? "admin" : "player"}
         {...(onEnterPlayerView && { onEnterPlayerView: () => { setOpenDevOnReturn(true); onEnterPlayerView(); } })}
@@ -265,7 +267,7 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
         } })}
         openDevOnReturn={openDevOnReturn}
         onDevClosed={() => setOpenDevOnReturn(false)}
-        profileRings={run.character.ringProgress}
+        profileRings={story.run.character.ringProgress}
         data={{ ...data, streak }}
         entries={entries}
         dailyRunEntries={dailyRunEntries}
@@ -278,11 +280,15 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
         onEndlessRunChange={setEndlessRun}
         onStart={() => void handleStart()}
         {...(endlessRun && { onEndless: () => setEndlessOpen(true) })}
-        {...(rankedDailyOn() && !!data.accountId && { rankedDaily: { played: hasRanked, onOpen: () => { if (canResume) setConfirmReplace(true); else setRankedDraftOpen(true); } } })}
-        resumingRankedDaily={canResume && !!run.rankedDaily}
+        {...(rankedDailyOn() && !!data.accountId && { rankedDaily: { played: hasRanked, resuming: canResumeDaily, onOpen: () => {
+          if (!canResumeDaily) { setRankedDraftOpen(true); return; }
+          setPlayingDaily(true);
+          setViewedDefeat(false);
+          setIsPlaying(true);
+        } } })}
         onPractice={() => setIsPracticing(true)}
       />
-    </>);
+    );
   }
   if (run.phase.kind === 'route' && isAtRunStart(run)) {
     const seed = id ?? [data.accountId ?? 'guest', run.dailyKey, run.attempt].join(':');
@@ -322,7 +328,10 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
         ringDrops={run.ringDrops}
         submission={submission}
         entries={entries}
-        onPlayAgain={() => void handleStart()}
+        onPlayAgain={() => {
+          if (playingDaily) setRankedDraftOpen(true);
+          else void handleStart();
+        }}
         onBackToMenu={() => {
           if (mustSaveRetreat && submission.status !== 'saved') { showToast('Save this retreat before leaving.'); return; }
           try { if (mayRecover || showHellReturn) window.sessionStorage.setItem(resultsKey, '1'); } catch { /* optional */ }

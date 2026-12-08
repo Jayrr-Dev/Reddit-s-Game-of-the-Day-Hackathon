@@ -44,7 +44,17 @@ export type LoggedRun = {
 /** Original browser save baseline for isolated local-preview recovery only. */
 export type LocalRecoveryBaseline = Pick<LoggedRun, 'profile' | 'attempt' | 'initialRings'>;
 
-const logKey = (dailyKey: string) => `villain-arc:run:${dailyKey}`;
+export type RunSaveSlot = 'story' | 'rankedDaily';
+const logKey = (dailyKey: string, slot: RunSaveSlot = 'story') =>
+  (slot === 'rankedDaily' ? 'villain-arc:ranked-daily:' : 'villain-arc:run:') + dailyKey;
+const isRankedLog = (saved: unknown): boolean => !!saved && typeof saved === 'object' &&
+  'profile' in saved && !!saved.profile && typeof saved.profile === 'object' &&
+  'rankedDaily' in saved.profile && !!readRankedDaily(saved.profile.rankedDaily);
+const savedForSlot = (storage: SaveStore, day: string, slot: RunSaveSlot): unknown => {
+  const legacy = read(storage, logKey(day));
+  if (slot === 'story') return isRankedLog(legacy) ? null : legacy;
+  return read(storage, logKey(day, slot)) ?? (isRankedLog(legacy) ? legacy : null);
+};
 const awardPrefix = 'villain-arc:ring-awards:';
 const awardKey = (state: LoggedRun) =>
   `${awardPrefix}${state.run.dailyKey}:${state.attempt}`;
@@ -207,11 +217,12 @@ const isWinBaseline = (value: unknown): value is number =>
 export const restoreLoggedRun = (
   day: string,
   storage?: SaveStore,
-  localMaps = false
+  localMaps = false,
+  slot: RunSaveSlot = 'story'
 ): LoggedRun => {
   if (storage) {
     try {
-      const saved = read(storage, logKey(day));
+      const saved = savedForSlot(storage, day, slot);
       if (Array.isArray(saved)) {
         return restoreActions(day, saved, emptyProgress(), 0, false, true, undefined, undefined, false, localMaps);
       }
@@ -265,7 +276,7 @@ export const restoreLoggedRun = (
           'traitRuleVersion' in saved && typeof saved.traitRuleVersion === 'number' ? saved.traitRuleVersion : 0
         );
       }
-      return newAttempt(day, lifetimeRings(storage), 0);
+      return newAttempt(day, slot === 'story' ? lifetimeRings(storage) : emptyProgress(), 0);
     } catch {
       /* Storage may be unavailable in a webview. */
     }
@@ -273,7 +284,7 @@ export const restoreLoggedRun = (
   return newAttempt(day, emptyProgress(), 0);
 };
 
-export const saveLoggedRun = (state: LoggedRun, storage?: SaveStore): void => {
+export const saveLoggedRun = (state: LoggedRun, storage?: SaveStore, slot: RunSaveSlot = state.profile?.rankedDaily ? 'rankedDaily' : 'story'): void => {
   if (!storage) return;
   try {
     const current = state.run.character.ringProgress;
@@ -284,7 +295,7 @@ export const saveLoggedRun = (state: LoggedRun, storage?: SaveStore): void => {
     const newSlots = current.rareSlots.filter(
       (index) => !state.initialRings.rareSlots.includes(index)
     );
-    if (bossWins || newSlots.length) {
+    if (slot === 'story' && (bossWins || newSlots.length)) {
       const key = awardKey(state);
       const earned = progressOf(read(storage, key));
       const rareSlots = slots([...earned.rareSlots, ...newSlots]);
@@ -300,8 +311,14 @@ export const saveLoggedRun = (state: LoggedRun, storage?: SaveStore): void => {
           })
         );
     }
-    const key = logKey(state.run.dailyKey);
-    const old = read(storage, key);
+    const day = state.run.dailyKey;
+    const key = logKey(day, slot);
+    // An existing Daily used the Story key. Copy it before any Story write replaces it.
+    if (slot === 'story' && isRankedLog(read(storage, key)) && !storage.getItem(logKey(day, 'rankedDaily'))) {
+      const legacy = storage.getItem(key);
+      if (legacy) storage.setItem(logKey(day, 'rankedDaily'), legacy);
+    }
+    const old = savedForSlot(storage, day, slot);
     if (
       old &&
       typeof old === 'object' &&
@@ -338,13 +355,14 @@ export const saveLoggedRun = (state: LoggedRun, storage?: SaveStore): void => {
 export const restartLoggedRun = (
   state: LoggedRun,
   storage?: SaveStore,
-  localMaps = false
+  localMaps = false,
+  slot: RunSaveSlot = state.profile?.rankedDaily ? 'rankedDaily' : 'story'
 ): LoggedRun => {
-  if (state.actions.length) saveLoggedRun(state, storage);
-  let initialRings = state.run.character.ringProgress;
+  if (state.actions.length) saveLoggedRun(state, storage, slot);
+  let initialRings = slot === 'story' ? state.run.character.ringProgress : emptyProgress();
   if (storage) {
     try {
-      const latest = read(storage, logKey(state.run.dailyKey));
+      const latest = savedForSlot(storage, state.run.dailyKey, slot);
       if (
         latest &&
         typeof latest === 'object' &&
@@ -357,8 +375,8 @@ export const restartLoggedRun = (
             Array.isArray(latest.actions) &&
             latest.actions.length > 0))
       )
-        return restoreLoggedRun(state.run.dailyKey, storage, localMaps);
-      const earned = lifetimeRings(storage);
+        return restoreLoggedRun(state.run.dailyKey, storage, localMaps, slot);
+      const earned = slot === 'story' ? lifetimeRings(storage) : emptyProgress();
       initialRings = {
         bossWins: Math.max(earned.bossWins, initialRings.bossWins),
         rareSlots: slots([...earned.rareSlots, ...initialRings.rareSlots]),

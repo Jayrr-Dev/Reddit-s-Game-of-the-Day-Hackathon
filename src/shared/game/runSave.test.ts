@@ -7,6 +7,8 @@ import {
   traitNodeIds,
 } from './character.ts';
 import { replayForScore, replayForScoreAndUnlocks } from './replayForScore.ts';
+import { RANKED_DAILY_DRAFT_ROUNDS, rankedDailyRun } from './rankedDaily.ts';
+import { starterDeck } from './starters.ts';
 import { playBotRun } from './testBot.ts';
 import {
   restartLoggedRun,
@@ -196,4 +198,56 @@ void test('saved runs and server replays use the point budget from when the run 
   assert.equal(replayForScoreAndUnlocks(day, actions).state.character.traits.strength, 0);
   saveLoggedRun(current, storage);
   assert.deepEqual(restoreLoggedRun(day, storage), current);
+});
+
+const dailyFixture = (day: string, id: string): LoggedRun => {
+  const { initialRings } = restoreLoggedRun(day);
+  const deck = Array.from({ length: RANKED_DAILY_DRAFT_ROUNDS }, () => starterDeck('Warrior')[0]!);
+  const profile = { id, wins: 0, rankedDaily: { deck, region: 1, city: true as const } };
+  return { profile, initialRings, attempt: 0, run: rankedDailyRun(day, profile), actions: [{ type: 'abandon' }] };
+};
+
+void test('Daily and Story keep separate logs and attempts across reload, replay, and either save order', () => {
+  const day = 'independent-slots';
+  const storage = store();
+  const story = earn({ ...restoreLoggedRun(day, storage), profile: { id: 'story-id', wins: 0 } }, 2, [10]);
+  saveLoggedRun(story, storage);
+  const storyKey = 'villain-arc:run:' + day;
+  const originalStory = storage.getItem(storyKey);
+  const daily = dailyFixture(day, 'daily-id');
+  saveLoggedRun(daily, storage, 'rankedDaily');
+  const restoredDaily = restoreLoggedRun(day, storage, false, 'rankedDaily');
+  assert.equal(restoredDaily.profile?.id, 'daily-id');
+  assert.deepEqual(restoredDaily.actions, daily.actions);
+  assert.equal(restoredDaily.run.phase.kind, 'fallen');
+  assert.equal(storage.getItem(storyKey), originalStory);
+  assert.deepEqual(restoreLoggedRun(day, storage).actions, story.actions);
+  const dailyReplay = restartLoggedRun(restoredDaily, storage, false, 'rankedDaily');
+  assert.equal(dailyReplay.attempt, 1);
+  assert.deepEqual(dailyReplay.initialRings, { bossWins: 0, rareSlots: [] });
+  saveLoggedRun(dailyReplay, storage, 'rankedDaily');
+  assert.equal(restoreLoggedRun(day, storage, false, 'rankedDaily').attempt, 1);
+  assert.equal(restoreLoggedRun(day, storage).attempt, 0);
+  assert.equal(storage.getItem(storyKey), originalStory);
+  saveLoggedRun(earn(dailyReplay, 5, [6]), storage, 'rankedDaily');
+  assert.deepEqual(restoreLoggedRun('next-day', storage).initialRings, { bossWins: 2, rareSlots: [10] });
+});
+
+void test('an old shared-slot Daily save survives the first Story write', () => {
+  const day = 'legacy-shared';
+  const storage = store();
+  const oldDaily = dailyFixture(day, 'legacy-daily');
+  storage.setItem('villain-arc:run:' + day, JSON.stringify({
+    profile: oldDaily.profile, attempt: 4, actions: oldDaily.actions, initialRings: oldDaily.initialRings,
+  }));
+  const freshStory = restoreLoggedRun(day, storage);
+  assert.equal(freshStory.attempt, 0);
+  assert.deepEqual(freshStory.actions, []);
+  assert.equal(restoreLoggedRun(day, storage, false, 'rankedDaily').profile?.id, 'legacy-daily');
+  saveLoggedRun(freshStory, storage);
+  const migrated = restoreLoggedRun(day, storage, false, 'rankedDaily');
+  assert.equal(migrated.profile?.id, 'legacy-daily');
+  assert.equal(migrated.attempt, 4);
+  assert.deepEqual(migrated.actions, oldDaily.actions);
+  assert.equal(restoreLoggedRun(day, storage).profile, undefined);
 });

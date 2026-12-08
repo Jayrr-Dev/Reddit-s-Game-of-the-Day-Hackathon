@@ -12,6 +12,7 @@ import {
   restoreLoggedRun,
   saveLoggedRun,
   type LoggedRun,
+  type RunSaveSlot,
 } from '../../shared/game/runSave';
 import { rankedDailyRun } from '../../shared/game/rankedDaily';
 
@@ -48,18 +49,18 @@ const loggedRunReducer = (state: AudibleRun, event: RunEvent): AudibleRun => {
       acquisitionCue: acquisitionCueOf(state.run, run, event.action, isLegendaryGain) ?? state.acquisitionCue };
 };
 
-export const useRun = (dailyKey: string, accountId?: string, localMaps = false) => {
+export const useRun = (dailyKey: string, accountId?: string, localMaps = false, slot: RunSaveSlot = 'story') => {
   const [state, send] = useReducer(loggedRunReducer, dailyKey, (day): AudibleRun =>
-    restoreLoggedRun(day, browserStore(accountId), localMaps)
+    restoreLoggedRun(day, browserStore(accountId), localMaps, slot)
   );
   useAcquisitionCue(state.acquisitionCue);
-  useEffect(() => saveLoggedRun(state, browserStore(accountId)), [state, accountId]);
+  useEffect(() => saveLoggedRun(state, browserStore(accountId), slot), [state, accountId, slot]);
   useEffect(() => {
     // Reddit can recreate the view. On return, take any actions played in the larger view.
-    const resumeView = () => send({ type: 'resumeView', state: restoreLoggedRun(dailyKey, browserStore(accountId), localMaps) });
+    const resumeView = () => send({ type: 'resumeView', state: restoreLoggedRun(dailyKey, browserStore(accountId), localMaps, slot) });
     window.addEventListener('focus', resumeView);
     return () => window.removeEventListener('focus', resumeView);
-  }, [dailyKey, accountId, localMaps]);
+  }, [dailyKey, accountId, localMaps, slot]);
   // FIRST WAVE (Sam, 2026-12-06): runs issued before v84 adopt the no-Arriving first wave
   // from now on. It is a logged action, so the server's replay matches the client.
   // Only a run already under way: an empty log must stay empty so a fresh run can still be set up.
@@ -77,7 +78,7 @@ export const useRun = (dailyKey: string, accountId?: string, localMaps = false) 
     [localMaps]
   );
   const restart = useCallback((profile?: LoggedRun["profile"], build?: PlayerBuild) => {
-    const next = restartLoggedRun(state, browserStore(accountId), localMaps);
+    const next = restartLoggedRun(state, browserStore(accountId), localMaps, slot);
     if (!next.actions.length && profile) {
       next.profile = profile;
       next.run = profile.rankedDaily ? rankedDailyRun(dailyKey, { ...profile, rankedDaily: profile.rankedDaily }, next.initialRings, next.attempt, localMaps) : createRun(dailyKey, next.initialRings, next.attempt, profile.wins, profile.shopRings, profile.pandoraEffect, profile.cardRules, profile.carriedCards ?? profile.carriedCard, profile.progressionVersion !== 2, profile.conquestVersion, profile.xpStartWins, profile.vigorVersion !== 1, profile.bonusXp, profile.defeatedSins, localMaps, profile.spoilsFive, profile.id, profile.startingTomes, profile.startingCapacity, profile.startingStashBoon);
@@ -106,9 +107,9 @@ export const useRun = (dailyKey: string, accountId?: string, localMaps = false) 
         if(updated!==next.run){ next.run=updated; next.actions = [...next.actions,action]; }
       }
     }
-    saveLoggedRun(next, browserStore(accountId));
+    saveLoggedRun(next, browserStore(accountId), slot);
     send({ type: 'restart', state: next });
-  }, [state, accountId, dailyKey, localMaps]);
+  }, [state, accountId, dailyKey, localMaps, slot]);
   return {
     run: state.run,
     actions: state.actions,
