@@ -135,7 +135,8 @@ export function RankedDailyDraftView({ day, accountId, starting, onBack, onBegin
       {primaryLabel && <Button variant="menuPrimary" disabled={starting || !flow.canAdvance} onClick={onPrimary}>{primaryLabel}</Button>}
       {isComplete && <Button variant="menu" disabled={starting} aria-haspopup="dialog" onClick={() => setShowBag(true)}>
         Bring a Card{bag.selected.length > 0 ? ' (' + bag.selected.length + '/' + bag.capacity + ')' : ''}</Button>}
-      <Button variant="menu" disabled={starting} onClick={onBack}>Back</Button>
+      {/* Back only before the draft starts (Sam, 2026-12-08); after that the steps only go forward. */}
+      {(step === 'class' || step === 'decksets') && <Button variant="menu" disabled={starting} onClick={onBack}>Back</Button>}
     </div>
     {showBag && <CarryBagDialog cards={bag.cards} starter={[...starterDeck(starter), ...flow.drafted]} capacity={bag.capacity} selected={bag.selected}
       onPack={bag.pack} onRemove={bag.remove} onClose={() => setShowBag(false)} />}
