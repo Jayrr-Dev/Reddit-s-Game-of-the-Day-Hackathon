@@ -258,14 +258,14 @@ const persistentHexSpread: Partial<Record<string, readonly [number, number, numb
   meleeSet: [28, 1, 3], // Sharp Back Step cards (2026-12-07) add 2 centred cards; Cleave with Charge adds 1. Sam's playtest picks: Warpath Edge at cost 2 and Wraith's Advance with Charge 2 read high.
   cursedSet: [18, 2, 7], // Cursed Doll gained Pin 1. Chains of Grief joined as a Common. Dampen/Blind/Fracture removed; Panic gained Lasting 2; Consume Curses and Force Reap added. Chains of Grief went to Hex 3.
   fireSet: [8, 2, 10], // Ember Cask payload priced; Channel growth lifts the channeled fire spells; Flamelance Piercing 3 reads high.
-  movementSet: [29, 3, 1], // Rush Potion and Gale Tonic Hold again (v140) and read centred. Demonlord's Assault doubles all damage while Momentum lasts (v138) and stands out. // Includes Gale Tonic; Rush Potion reads weak since it lost Hold. Duelist footwork (2026-12-07, theme over balance): the meter barely prices Parry, so Measured Retreat and Double Back read weak.
+  movementSet: [28, 3, 1], // Grave Road heals 7 (2026-12-08). / Rush Potion and Gale Tonic Hold again (v140) and read centred. Demonlord's Assault doubles all damage while Momentum lasts (v138) and stands out. // Includes Gale Tonic; Rush Potion reads weak since it lost Hold. Duelist footwork (2026-12-07, theme over balance): the meter barely prices Parry, so Measured Retreat and Double Back read weak.
   otherSet: [16, 3, 6], // Potions and food Hold (v140), which the meter prices up. The new Sootcap Censer is narrow; Blood Pact is a high-payoff one-shot.
   // Arcane Charge playtest: the big Wait spells read high at the flat 8 damage per Energy;
   // they were tuned against Mikhael in the boss simulator instead.
   // Dark Surge (Energy per active Channel) and Arcane Shell (channeled Guard) score weak: the meter can't count Channels.
   magicSet: [5, 7, 10], // The meter now counts Channel growth as spells fire (x1.25 per turn), so long Channels read high.
   // Candle Debt (Sam, 2026-12-07) is now a pure Energy loan (+3 now, Strained 3), which the meter reads as weak (68%).
-  healingSet: [23, 2, 3], // Bloodmoss Tonic and Angel Heart Elixir Hold (v140). Mage heals now carry Use N per fight (Sam, 2026-12-07), which the meter counts like Remove.
+  healingSet: [19, 2, 3], // Five heal cards heal 7 (2026-12-08). / Bloodmoss Tonic and Angel Heart Elixir Hold (v140). Mage heals now carry Use N per fight (Sam, 2026-12-07), which the meter counts like Remove.
   frostSet: [12, 1, 8], // After the Frost rework; damaging Ice summons' Frost on hit is not priced yet. Ice Golem (Frost only) is priced by its Frost.
 };
 

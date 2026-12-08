@@ -2,6 +2,10 @@
 import type { CardDef, CardEffect, CardRarity, CardType } from './types.ts';
 import type { CardTraits } from './cards.ts';
 
+// SHARED HEAL VALUES
+/** Flat heal on non-Utility healing cards (Sam, 2026-12-08: lowered from 10 to 7). */
+const CARD_HEAL_SMALL = 7;
+
 type Define = (name: string, type: CardType, cost: number, rarity: CardRarity, effects: CardEffect[], traits?: CardTraits) => CardDef;
 
 /** Register cards by their intended set, even when their effects cross themes. */
@@ -189,7 +193,7 @@ export function createDecksetExpansion(define: Define) {
     shortRetreat: define('Beast Charge', 'movement', 1, 'common', [{ kind: 'charge' }, { kind: 'guard', amount: 7 }]),
     paceTheBreach: define('Pace the Breach', 'movement', 1, 'common', [{ kind: 'backStep' }, { kind: 'guard', amount: 8 }, { kind: 'draw', amount: 1 }]),
     sidewind: define('Sidewind', 'movement', 1, 'uncommon', [{ kind: 'rush', amount: 1 }, { kind: 'guard', amount: 10 }]),
-    graveRoad: define('Grave Road', 'movement', 1, 'uncommon', [{ kind: 'backStep' }, { kind: 'heal', amount: 10 }]),
+    graveRoad: define('Grave Road', 'movement', 1, 'uncommon', [{ kind: 'backStep' }, { kind: 'heal', amount: CARD_HEAL_SMALL }]),
     backtrail: define('Backtrail', 'movement', 1, 'uncommon', [{ kind: 'charge' }, { kind: 'draw', amount: 3 }]),
     rooksStride: define('Rook\'s Stride', 'movement', 1, 'uncommon', [{ kind: 'move', amount: 1 }, { kind: 'guard', amount: 11 }]),
     coffinStep: define('Coffin Step', 'movement', 2, 'uncommon', [{ kind: 'rush', amount: 2 }, { kind: 'guard', amount: 15 }]),
@@ -329,20 +333,20 @@ export function createDecksetExpansion(define: Define) {
   const healingSet = {
     stitchFlesh: define('Stitch Flesh', 'magic', 0, 'common', [{ kind: 'heal', amount: 6 }], { element: 'healing' }),
     bitterroot: define('Bitterroot', 'magic', 1, 'common', [{ kind: 'heal', amount: 5 }, { kind: 'guard', amount: 11 }], { element: 'healing' }),
-    ashPoultice: define('Ash Poultice', 'magic', 2, 'common', [{ kind: 'heal', amount: 10 }, { kind: 'guard', amount: 7 }], { element: 'healing' }),
-    cinderBalm: define('Cinder Balm', 'magic', 1, 'common', [{ kind: 'heal', amount: 10 }, { kind: 'cleanse' }], { element: 'healing' }),
+    ashPoultice: define('Ash Poultice', 'magic', 2, 'common', [{ kind: 'heal', amount: CARD_HEAL_SMALL }, { kind: 'guard', amount: 7 }], { element: 'healing' }),
+    cinderBalm: define('Cinder Balm', 'magic', 1, 'common', [{ kind: 'heal', amount: CARD_HEAL_SMALL }, { kind: 'cleanse' }], { element: 'healing' }),
     gutterTriage: define('Gutter Triage', 'magic', 1, 'common', [{ kind: 'heal', amount: 7 }, { kind: 'draw', amount: 2 }], { element: 'healing' }),
     clearTheWound: define('Clear the Wound', 'magic', 1, 'common', [{ kind: 'heal', amount: 11 }, { kind: 'guard', amount: 6 }], { element: 'healing', waitTurns: 1 }),
     hearthBroth: define('Hearth Broth', 'magic', 1, 'common', [{ kind: 'heal', amount: 7 }, { kind: 'energy', amount: 2 }], { keywords: ['remove'], element: 'healing' }),
     boneNeedle: define('Bone Needle', 'magic', 1, 'common', [{ kind: 'heal', amount: 9 }, { kind: 'damage', amount: 5, hits: 1, target: 'one' }], { element: 'healing' }),
     slowRecovery: define('Slow Recovery', 'magic', 1, 'common', [{ kind: 'heal', amount: 3 }], { element: 'healing', lastingTurns: 4 }),
-    restfulBreath: define('Restful Breath', 'magic', 1, 'common', [{ kind: 'backStep' }, { kind: 'heal', amount: 10 }], { element: 'healing' }),
+    restfulBreath: define('Restful Breath', 'magic', 1, 'common', [{ kind: 'backStep' }, { kind: 'heal', amount: CARD_HEAL_SMALL }], { element: 'healing' }),
     candleSalve: define('Candle Salve', 'magic', 1, 'common', [{ kind: 'heal', amount: 8 }, { kind: 'brace', amount: 1 }, { kind: 'guard', amount: 4 }], { element: 'healing' }),
     lastStitch: define('Last Stitch', 'magic', 2, 'uncommon', [{ kind: 'heal', amount: 12 }, { kind: 'guard', amount: 8 }], { element: 'healing' }),
     briarRemedy: define('Briar Remedy', 'magic', 2, 'uncommon', [{ kind: 'heal', amount: 9 }, { kind: 'cleanse' }, { kind: 'draw', amount: 2 }], { element: 'healing' }),
     feverbreak: define('Feverbreak', 'magic', 2, 'uncommon', [{ kind: 'heal', amount: 8 }, { kind: 'armor', amount: 1 }], { keywords: ['remove'], element: 'healing' }),
     warmAsh: define('Warm Ash', 'magic', 2, 'uncommon', [{ kind: 'heal', amount: 8 }, { kind: 'draw', amount: 4 }], { element: 'healing', waitTurns: 1 }),
-    fleshBind: define('Flesh Bind', 'magic', 2, 'uncommon', [{ kind: 'heal', amount: 10 }, { kind: 'protect' }], { keywords: ['remove'], element: 'healing' }),
+    fleshBind: define('Flesh Bind', 'magic', 2, 'uncommon', [{ kind: 'heal', amount: CARD_HEAL_SMALL }, { kind: 'protect' }], { keywords: ['remove'], element: 'healing' }),
     mercyDraught: define('Mercy Draught', 'magic', 2, 'uncommon', [{ kind: 'heal', amount: 8 }, { kind: 'energy', amount: 4 }], { element: 'healing', waitTurns: 1 }),
     nightVigil: define('Night Vigil', 'magic', 3, 'uncommon', [{ kind: 'heal', amount: 16 }, { kind: 'guard', amount: 14 }, { kind: 'brace', amount: 2 }], { element: 'healing', waitTurns: 1 }),
     candleWard: define('Candle Ward', 'magic', 1, 'rare', [{ kind: 'heal', amount: 16 }, { kind: 'cleanse' }], { keywords: ['remove'], element: 'healing' }),
@@ -350,7 +354,7 @@ export function createDecksetExpansion(define: Define) {
     suturePsalm: define('Suture Psalm', 'magic', 1, 'rare', [{ kind: 'heal', amount: 15 }, { kind: 'cleanse' }], { keywords: ['remove'], element: 'healing' }),
     kindlyDarkness: define('Kindly Darkness', 'magic', 1, 'epic', [{ kind: 'heal', amount: 8 }, { kind: 'energy', amount: 2 }], { keywords: ['remove'], element: 'healing' }),
     regenerateFlesh: define('Regenerate Flesh', 'magic', 2, 'epic', [{ kind: 'heal', amount: 5, percentMaxHp: true }], { element: 'healing', lastingTurns: 4 }),
-    bloodwell: define('Bloodwell', 'magic', 1, 'epic', [{ kind: 'heal', amount: 10 }, { kind: 'damage', amount: 5, hits: 1, target: 'one' }], { element: 'healing' }),
+    bloodwell: define('Bloodwell', 'magic', 1, 'epic', [{ kind: 'heal', amount: CARD_HEAL_SMALL }, { kind: 'damage', amount: 5, hits: 1, target: 'one' }], { element: 'healing' }),
   };
   const sets = { archerSet, rangerSet, meleeSet, bluntSet, rogueSet, assassinSet, magicSet, cursedSet, guardSet, movementSet, imbueSet, otherSet, fireSet, frostSet, lightningSet, healingSet };
   const cards = { ...archerSet, ...rangerSet, ...meleeSet, ...bluntSet, ...rogueSet, ...assassinSet, ...magicSet, ...cursedSet, ...guardSet, ...movementSet, ...imbueSet, ...otherSet, ...fireSet, ...frostSet, ...lightningSet, ...healingSet };
