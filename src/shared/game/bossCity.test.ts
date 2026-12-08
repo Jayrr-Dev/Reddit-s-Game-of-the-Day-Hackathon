@@ -169,3 +169,33 @@ void test('v159 capitals add an Elite to each non-boss fight; City Boss cities a
     assert.deepEqual(units(CITY, key, CAPITAL_ELITES_CONQUEST_VERSION), units(CITY, key, WALL_BREACH_GARRISON_CONQUEST_VERSION));
   }
 });
+
+// --- DAILY CITY MAP AUDIT (Sam, 2026-12-08: "see what is causing the bug systematically") ---
+void test('every Daily city Curio and town building has a road, and every guard fight sits on it', async () => {
+  const { withLaneGuards } = await import('./laneGuards.ts');
+  const { bossCityLinks } = await import('./bossCity.ts');
+  const { placeStreetGuards } = await import('./areaMap.ts');
+  const { conquestStops } = await import('./conquestAreas.ts');
+  const { rankedDailyRegion } = await import('./rankedDaily.ts');
+  const { STOPS_PER_REGION } = await import('./rules.ts');
+  for (let day = 1; day <= 40; day++) {
+    const dailyKey = '2026-12-' + String(day).padStart(2, '0') + (day > 31 ? ':' + day : '');
+    const stop = (rankedDailyRegion(dailyKey) + 1) * STOPS_PER_REGION;
+    const site = conquestStops(dailyKey, stop, undefined, LATEST_CONQUEST_VERSION).map(entry => entry.site).find(entry => entry?.kind === 'capital');
+    if (!site) continue;
+    const battles = buildAreaBattles(site, dailyKey, stop, 0, LATEST_CONQUEST_VERSION, 0, 1, true);
+    assert.ok(battles.some(battle => battle.finish === 'location-boss'), dailyKey + ': the City Boss guards the gate');
+    const seed = { dailyKey, stop, attempt: 0, version: LATEST_CONQUEST_VERSION, rulesVersion: LATEST_CONQUEST_VERSION };
+    const nodes = placeStreetGuards(withLaneGuards(areaMapNodes(site, battles, true), site, battles, seed));
+    const links = bossCityLinks(nodes, 99, { x: 50, y: 0 });
+    const reaches = (node: { x: number; y: number }) => links.some(link => link.to.x === node.x && link.to.y === node.y);
+    for (const node of nodes.filter(entry => (entry.kind === 'curio' || entry.kind === 'building' || entry.kind === 'skirmish') && entry.approach === undefined)) {
+      assert.ok(reaches(node), dailyKey + ': ' + node.id + ' (' + node.label + ') has no road');
+    }
+    for (const battle of battles.flatMap((entry, index) => entry.grassland ? [index] : [])) {
+      const building = nodes.find(node => node.battle === battle && node.room !== undefined && battles[battle]!.buildings?.includes(node.room) && node.kind !== 'skirmish');
+      assert.ok(building, dailyKey + ': grassland ' + battle + ' has its building');
+      assert.ok(nodes.some(node => node.kind === 'skirmish' && node.battle === battle && node.room === building.room), dailyKey + ': grassland ' + battle + ' building is guarded');
+    }
+  }
+});

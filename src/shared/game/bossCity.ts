@@ -167,7 +167,7 @@ export function bossCityLinks(nodes: readonly AreaMapNode[], entryY: number, exi
   });
   // STREETS: each fight opens its Curios (a guarded one through its side fight) and the next fight.
   fights.forEach((fight, index) => {
-    nodes.filter(node => node.kind === 'curio' && node.battle === fight.battle && node.approach === undefined).forEach(room => {
+    nodes.filter(node => (node.kind === 'curio' || node.kind === 'building') && node.battle === fight.battle && node.approach === undefined).forEach(room => {
       const guard = nodes.find(node => node.kind === 'skirmish' && node.battle === fight.battle && node.room === room.room);
       if (guard) links.push({ from: fight, to: guard }, { from: guard, to: room });
       else links.push({ from: fight, to: room });
