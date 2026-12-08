@@ -2308,8 +2308,9 @@ export function storyCurioChoiceBlockReason(state: RunState, option: StoryCurioC
   if (option.randomWorldCurse && !storyCurioCursePool(state, 'any').length) return 'No Curse left to give.';
   if (option.effect.kind === 'tieredCard' && !storyCurioHasFilteredReward(state, option.effect.primary) && !storyCurioHasFilteredReward(state, option.effect.fallback)) return 'No cards left to offer.';
   if (option.curseFamily && !storyCurioCursePool(state, option.curseFamily, option.effect.kind === 'lethalRevive').length) return 'No Curse left to give.';
+  // The duel's prize is a Legendary amulet, so a full pack blocks it; say so instead of a vague "Not available".
   if (option.effect.kind === 'colossusDuel' && (!state.area || state.phase.kind !== 'area-camp' || !state.phase.storyCurio ||
-      !rollColossusAmulet(state, state.phase.storyCurio.id))) return 'Not available here.';
+      !rollColossusAmulet(state, state.phase.storyCurio.id))) return curioBagCanFitNewStack(state) ? 'Not available here.' : 'Your pack is full.';
   if (option.effect.kind === 'card' &&
       (option.effect.card === 'colossus' || option.effect.card === 'corruptedSun') &&
       runOwnsUnique(state, state.deck, option.effect.card)) return 'You already own this card.';

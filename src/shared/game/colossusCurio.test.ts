@@ -7,7 +7,7 @@ import { describeCard } from './describe.ts';
 import { equipmentItem } from './equipmentCatalog.ts';
 import { FIELD_OBJECTS, fieldFrostOnHit, frostSummonMaxHp, openPlacementSlots } from './fieldObjects.ts';
 import { capacityTiersForBag } from './capacityUpgrades.ts';
-import { createRun, runReducer, type RunState } from './run.ts';
+import { createRun, runReducer, storyCurioChoiceBlockReason, type RunState } from './run.ts';
 import { storyCurioChoices, storyCurioFor } from './storyCurios.ts';
 
 const id = 'curio-the-grace-that-forgot-you';
@@ -79,4 +79,14 @@ void test('the exclusive Legendary summon has separate HP and Blunt damage inste
   const played = playCard({ ...initial, energy: 10 }, 0, tile, [tile]);
   assert.equal(played.fieldObjects?.[0]?.hp, 54);
   assert.equal(played.fieldObjects?.[0]?.hitsRemaining, 5);
+});
+
+void test('a full pack blocks the seal with a pack-full reason, not "Not available here"', () => {
+  const initial = atEvent();
+  const seal = storyCurioChoices(storyCurioFor(id)!, version)[0]!;
+  assert.equal(storyCurioChoiceBlockReason(initial, seal), undefined);
+  const bag = initial.startingCapacity!.worldItemBag!;
+  const full = { ...initial, startingCapacity: { ...initial.startingCapacity!,
+    worldItemBag: { ...bag, album: Array.from({ length: 40 }, (_, n) => 'filler' + n) } } } as RunState;
+  assert.equal(storyCurioChoiceBlockReason(full, seal), 'Your pack is full.');
 });
