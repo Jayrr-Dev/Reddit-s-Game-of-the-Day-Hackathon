@@ -22,17 +22,24 @@ const firstPicks = (): number[] => Array.from({ length: RANKED_DAILY_DRAFT_ROUND
 const DECKS = rankedDailyChosenDecksets(DAY, { refreshes: [0, 0, 0], chosen: [0, 1] })!;
 
 // --- THEMATIC DRAFT ---
-void test('every round: 2 class cards first, then 2 from the class and the kept decksets (Sam, 2026-12-08)', async () => {
-  const { CLASS_DECKSETS } = await import('./decksetCatalog.ts');
-  const { rankedDailyClass, rankedDailyChoices } = await import('./rankedDaily.ts');
-  const classSets: readonly string[] = CLASS_DECKSETS[rankedDailyClass(DAY)];
+void test('every round draws its 4 cards from the kept decksets (Sam, 2026-12-08)', async () => {
+  const { rankedDailyChoices } = await import('./rankedDaily.ts');
   for (let round = 0; round < RANKED_DAILY_DRAFT_ROUNDS; round++) {
-    const offer = rankedDailyOffers(DAY, DECKS, round);
-    const cards = rankedDailyChoices(offer);
+    const cards = rankedDailyChoices(rankedDailyOffers(DAY, DECKS, round));
     assert.equal(new Set(cards).size, 4);
-    for (const id of cards.slice(0, 2)) assert.ok(classSets.includes(decksetOwnerOf(id)!), id + ' is not a class card');
-    for (const id of cards.slice(2)) assert.ok([...classSets, ...DECKS].includes(decksetOwnerOf(id)!), id + ' is off class and deckset');
+    for (const id of cards) assert.ok(DECKS.includes(decksetOwnerOf(id)!), id + ' is off deckset');
   }
+});
+
+void test('a card shown in an earlier round is not offered again while the decksets have fresh ones', async () => {
+  const { rankedDailyChoices } = await import('./rankedDaily.ts');
+  const seen = new Set<string>();
+  let repeats = 0;
+  for (let round = 0; round < RANKED_DAILY_DRAFT_ROUNDS; round++) {
+    for (const id of rankedDailyChoices(rankedDailyOffers(DAY, DECKS, round))) { if (seen.has(id)) repeats++; seen.add(id); }
+  }
+  // Two full decksets hold more than the 40 offers, so no card is shown twice.
+  assert.equal(repeats, 0);
 });
 
 void test('the draft is the same for every player on a day and changes between days', () => {
