@@ -1,8 +1,10 @@
 import { isDailyKey } from '../utils/dailyKey.ts';
+import { RIO_FRONTLINE_OPENING_CONQUEST_VERSION } from './rioOpening.ts';
 import type { HeroMove } from './types.ts';
 
 export const RIO_AIR_CONQUEST_VERSION = 181;
 export const RIO_AIR_ENDLESS_VERSION = 47;
+export const RIO_ALOFT_LIGHTNING_ENDLESS_VERSION = 48;
 const RIO_AIR_DAILY_START = '2026-12-09';
 
 export const RIO_TWIN_SKIES = 'Twin Skies';
@@ -23,3 +25,6 @@ export const hasRioAirKit = (run: { dailyKey: string; rankedDaily?: unknown; con
   run.rankedDaily
     ? isDailyKey(run.dailyKey) && run.dailyKey >= RIO_AIR_DAILY_START
     : run.currentEndlessRioAir === true || (run.conquestVersion ?? 0) >= RIO_AIR_CONQUEST_VERSION;
+
+export const hasRioAloftLightning = (run: Parameters<typeof hasRioAirKit>[0] & { currentEndlessRioAloftLightning?: true | undefined }): boolean =>
+  hasRioAirKit(run) && (run.currentEndlessRioAloftLightning === true || (run.conquestVersion ?? 0) >= RIO_FRONTLINE_OPENING_CONQUEST_VERSION);

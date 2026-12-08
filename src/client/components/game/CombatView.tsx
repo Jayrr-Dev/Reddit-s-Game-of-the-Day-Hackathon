@@ -99,7 +99,7 @@ import { CardFlights } from './combat/CardFlights';
 import { BattlefieldView } from './combat/BattlefieldView';
 import { BasaltCage } from './combat/BasaltCage';
 import { HeroShots } from './combat/HeroShots';
-import { RioTwinLightningStrike } from './combat/RioTwinMagic';
+import { RioTwinLightningLayer } from './combat/RioTwinMagic';
 import { MOVEMENT_LOOK } from '../../content/visuals';
 import { EnemyDustTrail } from './combat/EnemyDustTrail';
 import { MoveFailPops } from './combat/MoveFailPops';
@@ -1488,7 +1488,7 @@ export const CombatView = ({
           />
           <BasaltCage active={combat.player.hp > 0 && combat.player.statuses.pin > 0 && (combat.player.basaltCageTurns ?? 0) > 0} />
           <HeroShots acting={heroTurn.acting} fieldHits={heroTurn.interceptedShots} />
-          {heroTurn.rioBolt && <RioTwinLightningStrike key={heroTurn.rioBolt.key} bolt={heroTurn.rioBolt} />}
+          <RioTwinLightningLayer bolt={heroTurn.rioBolt} />
           <PlayerShots shots={shots} sweeps={sweeps} dusts={dusts} />
           {wasAmbushed && <AmbushBanner />}
           {isWaveMarchingIn && waveLabel && <WaveBanner key={formationKey} label={waveLabel} />}

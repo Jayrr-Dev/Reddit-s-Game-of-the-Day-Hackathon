@@ -314,8 +314,9 @@ export const SANDBOX_SCENARIOS: readonly SandboxScenario[] = [
   {
     id: 'grandGriffon',
     name: 'Grand Griffon Rio',
-    blurb: 'Starts on the Horizon, then soars out of reach and dives.',
+    blurb: 'Starts grounded on the Frontline, then takes flight to set up diving attacks.',
     heroIds: ['grandGriffon'],
+    startsInPlace: true,
   },
   {
     id: 'tempestWyrm',
@@ -627,7 +628,7 @@ const sandboxSetup = (
     defensiveManeuvers: true,
     rioAirKit: true,
     rioHorizonDive: true,
-    rioDistantStart: heroIds.length === 1 && heroIds[0] === 'grandGriffon',
+    rioAloftLightning: true,
     boltReloads: true,
     siegeCloseKnockback: true,
     approvedSignatureCombos: true,
@@ -731,7 +732,7 @@ export const createSandboxWith = (
   });
   const isDummyLineup = heroIds.length > 0 && heroIds.every(id => id === 'punchingDummy');
   const placed = isDummyLineup ? { ...fresh, heroes: seatPunchingDummies(fresh.heroes, dummyPractice), waveArrival: false }
-    : startsInPlace && !fresh.heroes.some(unit => unit.rioDistantStart) ? { ...fresh, heroes: walkHome(fresh.heroes) } : fresh;
+    : startsInPlace ? { ...fresh, heroes: walkHome(fresh.heroes) } : fresh;
   return blessings?.some(Boolean) ? { ...placed, heroes: blessLineup(placed.heroes, blessings, seed) } : placed;
 };
 

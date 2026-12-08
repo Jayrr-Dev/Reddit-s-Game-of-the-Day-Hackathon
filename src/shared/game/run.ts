@@ -43,7 +43,7 @@ import { legendaryGiftDrawPenalty, legendaryGiftTollOf, legendaryTollStats, isRe
 import { ENERGY_ACCURACY_CONQUEST_VERSION, GILDED_BANDS_CONQUEST_VERSION, REGIONAL_MOVES_CONQUEST_VERSION } from './conquestAreas.ts';
 import { tunedRegionFor } from './regionalEncounterBalance.ts';
 import { hasRioHorizonDive } from './rioDive.ts';
-import { hasRioAirKit } from './rioAir.ts';
+import { hasRioAirKit, hasRioAloftLightning } from './rioAir.ts';
 import { hasRioDistantOpening } from './rioOpening.ts';
 import { GUARD_EXPANSION_CARD_IDS, hasRunGuardExpansion, isGuardExpansionCard, type GuardExpansionRun } from './guardExpansionAvailability.ts';
 import { ALL_CARD_IDS, CAMPAIGN_CARD_REGIONS, NEW_STORY_UTILITY_CARD_IDS, isCardId, isCardInPlay } from './cards.ts';
@@ -267,6 +267,7 @@ export type RunState = {
   currentEndlessGuardExpansion?: true;
   currentEndlessRioDive?: true;
   currentEndlessRioAir?: true;
+  currentEndlessRioAloftLightning?: true;
   /** Daily runs from DOUBLE_DAMAGE_ENDLESS_VERSION use the Double Damage Momentum rule. */
   currentEndlessDoubleDamage?: true;
   /** Daily runs from KEEPSAKE_ALL_ENDLESS_VERSION give Keepsake's +1 Consume to every eligible card. */
@@ -791,6 +792,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     // Defensive Maneuvers ships with the Guard expansion; old signed combat keeps its own rules.
     defensiveManeuvers: hasRunGuardExpansion(state),
     rioAirKit: hasRioAirKit(state),
+    rioAloftLightning: hasRioAloftLightning(state),
     rioHorizonDive: hasRioHorizonDive(state),
     rioDistantStart: battle.finish === 'location-boss' && first.heroIds.length === 1 && first.heroIds[0] === 'grandGriffon' && hasRioDistantOpening(state),
     legacyCardTuning: !state.currentEndlessCardTuning && (state.conquestVersion ?? 0) < CARD_TUNING_CONQUEST_VERSION,
@@ -932,6 +934,7 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
     // Defensive Maneuvers ships with the Guard expansion; old signed combat keeps its own rules.
     defensiveManeuvers: hasRunGuardExpansion(state),
     rioAirKit: hasRioAirKit(state),
+    rioAloftLightning: hasRioAloftLightning(state),
     rioHorizonDive: hasRioHorizonDive(state),
     legacyCardTuning: !state.currentEndlessCardTuning && (state.conquestVersion ?? 0) < CARD_TUNING_CONQUEST_VERSION,
     legacyScytheEbb: !state.currentEndlessScytheEbb && (state.conquestVersion ?? 0) < SCYTHE_EBB_CONQUEST_VERSION,

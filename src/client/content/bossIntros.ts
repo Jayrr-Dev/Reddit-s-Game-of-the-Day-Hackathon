@@ -23,7 +23,7 @@ const OVERRIDES: Partial<Record<HeroId, BossIntroId>> = {
   grandangelRaziel: 'manifest',
   grandangelGeonosis: 'manifest',
   lightLordMori: 'manifest',
-  grandGriffon: 'crashLanding',
+  grandGriffon: 'groundMarch',
 };
 
 /** Stage the actual body first, rather than putting every boss in a falling animation. */

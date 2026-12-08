@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { addStatus } from './combatant.ts';
-import { heavyOf, forcedDistance } from './battlefield.ts';
+import { heavyOf, forcedDistance, pullHero } from './battlefield.ts';
 import { endTurn, endTurnSteps, passivesOf, plannedHeroMove, startCombat } from './combat.ts';
 import { describeHeroMoveList } from './describe.ts';
 import { RIO_AIR_CONQUEST_VERSION, RIO_AIR_ENDLESS_VERSION, RIO_TWIN_LIGHTNING, RIO_TWIN_SKIES, hasRioAirKit } from './rioAir.ts';
@@ -9,7 +9,7 @@ import { isConquestVersion } from './conquestAreas.ts';
 import { isEndlessBattleVersion } from './endless.ts';
 import { createSandboxWith } from './sandbox.ts';
 
-const fight = (rioAirKit = true) => startCombat({ hp: 500, maxHp: 500, seed: 9, deck: ['backhand'], heroIds: ['grandGriffon'], might: 1, rioAirKit });
+const fight = (rioAirKit = true, rioAloftLightning = false) => startCombat({ hp: 500, maxHp: 500, seed: 9, deck: ['backhand'], heroIds: ['grandGriffon'], might: 1, rioAirKit, rioAloftLightning });
 
 void test('Twin Skies is one airborne action below half HP with two independently timed charges, then the old dive remains available', () => {
   const fresh = fight();
@@ -97,4 +97,37 @@ void test('Heavy 1 and new attacks are available in Training, not retroactive fo
   assert.equal(hasRioAirKit({ dailyKey: '2026-12-08', conquestVersion: RIO_AIR_CONQUEST_VERSION - 1 }), false);
   assert.equal(hasRioAirKit({ dailyKey: '2026-12-08', conquestVersion: RIO_AIR_CONQUEST_VERSION, rankedDaily: true }), false);
   assert.equal(hasRioAirKit({ dailyKey: '2026-12-09', rankedDaily: true }), true);
+});
+
+void test('current Twin Lightning is cast airborne and fires before Heavenly Dive lands', () => {
+  const opening = fight(true, true);
+  const grounded = endTurn(opening);
+  assert.equal(plannedHeroMove(grounded.heroes[0]!, grounded.heroes)?.move.name, 'Heavenly Drive');
+  assert.equal(grounded.heroes[0]?.rioTwinLightning, undefined);
+  const ascent = endTurn(grounded);
+  assert.ok(ascent.heroes[0]!.statuses.aloft > 0);
+  const casting = endTurnSteps(ascent);
+  const opened = casting.find(beat => beat.rioAirCue?.kind === 'lightning-open');
+  assert.ok(opened?.state.heroes[0]!.statuses.aloft);
+  const charged = casting.at(-1)!.state;
+  assert.equal(plannedHeroMove(charged.heroes[0]!, charged.heroes)?.move.name, 'Heavenly Dive');
+  const tumbling = endTurnSteps(charged);
+  const bolt = tumbling.find(step => step.rioAirCue?.kind === 'bolt');
+  assert.ok(bolt?.state.heroes[0]!.statuses.aloft);
+  assert.equal(bolt?.state.player.statuses.shock, 4);
+  const landed = tumbling.at(-1)!.state.heroes[0]!;
+  assert.equal(landed.statuses.aloft, 0);
+  assert.equal(landed.rioTwinLightning, undefined);
+  const pulled = pullHero(charged.heroes, charged.heroes[0]!.uid, 3, true)[0]!;
+  assert.equal(pulled.statuses.aloft, 0);
+  assert.equal(pulled.rioTwinLightning, undefined);
+  const blockedBolt = endTurnSteps({ ...charged, heroes: [{ ...pulled, moveIndex: 0, rioTwinLightning: { turns: 2, castTurn: 2 } }] });
+  assert.ok(!blockedBolt.some(step => step.rioAirCue?.kind === 'bolt'));
+});
+
+void test('Twin Skies takes precedence when Rio first reaches his air phase below half', () => {
+  const fresh = fight(true, true);
+  const [rio] = fresh.heroes;
+  const airborne = { ...rio!, hp: 20, moveIndex: 2, statuses: { ...rio!.statuses, aloft: 3 } };
+  assert.equal(plannedHeroMove(airborne, [airborne])?.move.name, RIO_TWIN_SKIES);
 });

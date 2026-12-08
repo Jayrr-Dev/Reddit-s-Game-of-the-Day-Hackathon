@@ -82,6 +82,7 @@ import { MagicCircle } from '../fx/MagicCircle';
 import { RioSkySeals } from './RioTwinMagic';
 import { TYRELL_ID } from '../../../../shared/game/tyrell';
 import { tyrellClipOf } from '../../../content/tyrellMotion';
+import { rioPoseOf } from '../../../content/rioMotion';
 import { RIO_TWIN_LIGHTNING, RIO_TWIN_SKIES } from '../../../../shared/game/rioAir';
 
 // --- TYPES ---
@@ -680,7 +681,7 @@ export const HeroOnField = memo(function HeroOnField({
   const isRio = unit.heroId === 'grandGriffon';
   const rioSkyCharge = isRio && action?.moveName === RIO_TWIN_SKIES;
   const rioTwinMagic = rioSkyCharge || (isRio && action?.moveName === RIO_TWIN_LIGHTNING);
-  const authoredAttack = rioTwinMagic || (unit.heroId === TYRELL_ID && !!tyrellClipOf(action?.moveName));
+  const authoredAttack = rioTwinMagic || (isRio && !!rioPoseOf(action)) || (unit.heroId === TYRELL_ID && !!tyrellClipOf(action?.moveName));
   // Eclipse Basin's rear lanes project into the sky. This is visual only:
   // moving there does not grant the combat effects of Aloft.
   const kemorHover = isKemorHovering(unit) || (action?.moveName === RUTHLESS_SUN && unit.ruthlessSun === 3);
@@ -771,7 +772,8 @@ export const HeroOnField = memo(function HeroOnField({
               className="hero-flight relative h-full w-full"
               {...{ [HERO_ANCHOR_ATTR]: true }}
             >
-              {isRio && <RioSkySeals skies={rioSkyCharge} lightning={(unit.rioTwinLightning?.turns ?? 0) > 0}
+              {isRio && <RioSkySeals skies={rioSkyCharge && isAloft(unit)} aloft={isAloft(unit)}
+                lightning={(unit.rioTwinLightning?.turns ?? 0) > 0 && (!unit.rioAloftLightning || isAloft(unit))}
                 strike={action?.rioCharge?.side} />}
               {slothInertiaCharging && (
                 <div className="sloth-inertia-backdrop" aria-hidden="true">

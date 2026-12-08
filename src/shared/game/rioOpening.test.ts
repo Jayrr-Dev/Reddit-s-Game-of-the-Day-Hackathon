@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { cellsOf, rowsOf } from './battlefield.ts';
-import { targetsFor } from './combat.ts';
+import { endTurn, targetsFor } from './combat.ts';
 import { buildAreaBattles, conquestStops, isConquestVersion, type ConquestVersion } from './conquestAreas.ts';
 import { canMove, move } from './movement.ts';
 import { RIO_AIR_CONQUEST_VERSION } from './rioAir.ts';
 import { RIO_DIVE_CONQUEST_VERSION } from './rioDive.ts';
-import { RIO_DISTANT_OPENING_CONQUEST_VERSION } from './rioOpening.ts';
+import { RIO_DISTANT_OPENING_CONQUEST_VERSION, RIO_FRONTLINE_OPENING_CONQUEST_VERSION } from './rioOpening.ts';
 import { beginAreaBattle, createRun } from './run.ts';
 
 const day = '2026-12-08';
@@ -66,4 +66,20 @@ void test('new Rio kit reaches the real Giltgate Story fight and preserves older
   assert.equal(startGiltgateRio(RIO_DISTANT_OPENING_CONQUEST_VERSION).heroes[0]?.rioAirKit, undefined);
   assert.equal(startGiltgateRio(RIO_AIR_CONQUEST_VERSION, day, true).heroes[0]?.rioAirKit, undefined);
   assert.equal(startGiltgateRio(RIO_AIR_CONQUEST_VERSION, '2026-12-09', true).heroes[0]?.rioAirKit, true);
+});
+
+void test('new Giltgate fights start Rio grounded on Frontline and old replay spacing stays unchanged', () => {
+  const fresh = startGiltgateRio(RIO_FRONTLINE_OPENING_CONQUEST_VERSION);
+  const [rio] = fresh.heroes;
+  assert.ok(isConquestVersion(RIO_FRONTLINE_OPENING_CONQUEST_VERSION));
+  assert.equal(rio?.row, 'front');
+  assert.equal(rio.statuses.aloft, 0);
+  assert.equal(rio.rioAirKit, true);
+  assert.equal(rio.rioAloftLightning, true);
+  assert.deepEqual(targetsFor(fresh, 'backhand').map(unit => unit.uid), [rio.uid]);
+  assert.equal(startGiltgateRio(RIO_AIR_CONQUEST_VERSION).heroes[0]?.row, 'horizon');
+  assert.equal(startGiltgateRio(RIO_AIR_CONQUEST_VERSION).heroes[0]?.rioAloftLightning, undefined);
+  assert.equal(startGiltgateRio(RIO_FRONTLINE_OPENING_CONQUEST_VERSION, '2026-12-09', true).heroes[0]?.row, 'front');
+  assert.equal(startGiltgateRio(RIO_FRONTLINE_OPENING_CONQUEST_VERSION, day, true).heroes[0]?.rioAloftLightning, undefined);
+  assert.ok(endTurn({ ...fresh, heroes: [{ ...rio, moveIndex: 1 }] }).heroes[0]!.statuses.aloft > 0);
 });

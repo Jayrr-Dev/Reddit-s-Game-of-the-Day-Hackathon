@@ -77,9 +77,7 @@ import { prefersReducedMotion } from '../../../lib/motion';
 import yulaelLastStandAtlas from '../../../assets/heroes/regions/angelknight-yulael-last-stand.webp';
 import yulaelFlightAtlas from '../../../assets/heroes/regions/angelknight-yulael-flight.webp';
 import wyvernFlightAtlas from '../../../assets/heroes/regions/wyvern-flight-atlas.webp';
-import rioAirborneIdle from '../../../assets/heroes/rio-airborne-idle.webp';
-import { RIO_TWIN_LIGHTNING, RIO_TWIN_SKIES } from '../../../../shared/game/rioAir';
-import rioAirborneStill from '../../../assets/heroes/rio-airborne-still.webp';
+import { RioFigure } from './RioFigure';
 import rioSkyBank from '../../../assets/heroes/rio-twin-skies-bank.webp';
 import rioSkyLunge from '../../../assets/heroes/rio-twin-skies-lunge.webp';
 
@@ -1741,12 +1739,7 @@ const BaseHeroFigure = (props: HeroFigureProps) => {
       <img className="rio-twin-charge--pose rio-twin-charge--lunge" src={rioSkyLunge} alt="" draggable={false} />
     </div>;
   }
-  if (props.heroId === 'grandGriffon' && props.aloft && (!props.action || props.action.moveName === RIO_TWIN_SKIES || props.action.moveName === RIO_TWIN_LIGHTNING)) return (
-    <picture className="pointer-events-none block size-full" data-rio-airborne-idle="" aria-hidden="true">
-      <source media="(prefers-reduced-motion: reduce)" srcSet={rioAirborneStill} />
-      <img className="size-full select-none object-contain object-bottom" alt="" draggable={false} src={rioAirborneIdle} />
-    </picture>
-  );
+  if (props.heroId === 'grandGriffon') return <RioFigure action={props.action} aloft={props.aloft} />;
   if (props.heroId === 'colossus') return <ColossusFigure attacking={props.action?.style === 'melee'} charging={props.action?.colossusCharging === true} />;
   if (props.heroId === 'bard') return <div className="relative size-full"><BardSprite action={props.action} /></div>;
   if (props.heroId === 'squire') return <div className="relative size-full"><SquireSprite action={props.action} /></div>;
@@ -1755,7 +1748,7 @@ const BaseHeroFigure = (props: HeroFigureProps) => {
   if (props.heroId === 'priest') return <div className="relative size-full"><PriestSprite action={props.action} /></div>;
   if (props.heroId === 'townCrossbowman') return <TownCrossbowmanSprite action={props.action} />;
   const src = regionalSpriteOf(props.heroId);
-  if (src && props.heroId === TYRELL_ID) return <TyrellFigure idle={src} action={props.action} />;
+  if (src && props.heroId === TYRELL_ID) return <div className="size-full origin-bottom scale-[1.25]" data-tyrell-size="1.25"><TyrellFigure idle={src} action={props.action} /></div>;
   if (src && props.heroId === 'winterfallStag') return <WinterfallStagFigure src={src} action={props.action} />;
   return src
     ? <RegionalSprite key={src} src={src} props={props} />

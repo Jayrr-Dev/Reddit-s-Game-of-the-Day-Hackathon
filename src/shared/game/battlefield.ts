@@ -962,7 +962,7 @@ export const displacementDestinations = (heroes: readonly HeroUnit[], unit: Hero
 
 /** Place a flying unit on the ground using the normal flight landing seats. */
 const landAloftUnit = (heroes: HeroUnit[], unit: HeroUnit, row: HeroRow): HeroUnit[] => {
-  const land = { ...unit, row, approachedAloft: 0, statuses: { ...unit.statuses, aloft: 0 } };
+  const land = { ...unit, row, approachedAloft: 0, ...(unit.rioAloftLightning && { rioTwinLightning: undefined }), statuses: { ...unit.statuses, aloft: 0 } };
   if (row === unit.row) return heroes.map(hero => hero.uid === unit.uid ? land : hero);
   const seats = seatInRow(heroes, unit, row, true);
   const reserve = seats ? null : reserveColumn(heroes, unit, row, true);
