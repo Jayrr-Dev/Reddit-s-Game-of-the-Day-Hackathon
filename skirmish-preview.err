@@ -1,0 +1,107 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - import "./scripts/local-preview" without a file extension (vite.local.config.ts:5:30). Add the file extension
+  - import "../src/shared/game/laterRegionBalance" without a file extension (scripts/local-preview.ts:1:39). Add the file extension
+  - import "../src/shared/game/endless" without a file extension (scripts/local-preview.ts:2:40). Add the file extension
+  - import "../src/shared/game/shinigami" without a file extension (scripts/local-preview.ts:3:39). Add the file extension
+  - import "../src/shared/game/equipmentCatalog" without a file extension (scripts/local-preview.ts:4:37). Add the file extension
+  - import "../src/shared/game/conquestAreas" without a file extension (scripts/local-preview.ts:5:1230). Add the file extension
+  - import "../src/shared/game/capacityUpgrades" without a file extension (scripts/local-preview.ts:6:73). Add the file extension
+  - import "../src/shared/game/capacityQuests" without a file extension (scripts/local-preview.ts:7:36). Add the file extension
+  - import "../src/shared/game/endless" without a file extension (scripts/local-preview.ts:8:45). Add the file extension
+  - import "../src/shared/game/endlessPayout" without a file extension (scripts/local-preview.ts:9:150). Add the file extension
+  - import "../src/shared/game/features" without a file extension (scripts/local-preview.ts:16:119). Add the file extension
+  - import "../src/shared/game/playerBuild" without a file extension (scripts/local-preview.ts:17:45). Add the file extension
+  - import "../src/shared/game/skillRespec" without a file extension (scripts/local-preview.ts:18:53). Add the file extension
+  - import "../src/shared/game/conquestAreas" without a file extension (scripts/local-preview.ts:19:539). Add the file extension
+  - import "../src/shared/game/character" without a file extension (scripts/local-preview.ts:20:38). Add the file extension
+  - import "../src/shared/game/hexBox" without a file extension (scripts/local-preview.ts:21:103). Add the file extension
+  - import "../src/shared/game/storyCurioWorldItems" without a file extension (scripts/local-preview.ts:22:45). Add the file extension
+  - import "../src/shared/game/items" without a file extension (scripts/local-preview.ts:23:76). Add the file extension
+  - import "../src/shared/game/bossRecovery" without a file extension (scripts/local-preview.ts:24:117). Add the file extension
+  - import "../src/shared/game/cardAvailability" without a file extension (scripts/local-preview.ts:25:30). Add the file extension
+  - import "../src/shared/game/cards" without a file extension (scripts/local-preview.ts:26:26). Add the file extension
+  - import "../src/shared/game/ringShop" without a file extension (scripts/local-preview.ts:27:334). Add the file extension
+  - import "../src/shared/game/activeQuestlines" without a file extension (scripts/local-preview.ts:28:42). Add the file extension
+  - import "../src/shared/game/carryCards" without a file extension (scripts/local-preview.ts:29:60). Add the file extension
+  - import "../src/shared/game/run" without a file extension (scripts/local-preview.ts:30:119). Add the file extension
+  - import "../src/shared/game/battleJewelry" without a file extension (scripts/local-preview.ts:31:58). Add the file extension
+  - import "../src/shared/game/gold" without a file extension (scripts/local-preview.ts:32:37). Add the file extension
+  - import "../src/shared/game/lifetimeStats" without a file extension (scripts/local-preview.ts:33:68). Add the file extension
+  - import "../src/shared/game/unlocks" without a file extension (scripts/local-preview.ts:34:31). Add the file extension
+  - import "../src/shared/game/previewRunRecovery" without a file extension (scripts/local-preview.ts:36:41). Add the file extension
+  - import "../src/shared/utils/dailyKey" without a file extension (scripts/local-preview.ts:37:29). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+11:41:48 AM [vite] (client) [console.error] You are calling ReactDOMClient.createRoot() on a container that has already been passed to createRoot() before. Instead, call root.render() on the existing root instead if you want to update it.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - import "./scripts/local-preview" without a file extension (vite.local.config.ts:5:30). Add the file extension
+  - import "../src/shared/game/laterRegionBalance" without a file extension (scripts/local-preview.ts:1:39). Add the file extension
+  - import "../src/shared/game/endless" without a file extension (scripts/local-preview.ts:2:40). Add the file extension
+  - import "../src/shared/game/shinigami" without a file extension (scripts/local-preview.ts:3:39). Add the file extension
+  - import "../src/shared/game/equipmentCatalog" without a file extension (scripts/local-preview.ts:4:37). Add the file extension
+  - import "../src/shared/game/conquestAreas" without a file extension (scripts/local-preview.ts:5:1230). Add the file extension
+  - import "../src/shared/game/capacityUpgrades" without a file extension (scripts/local-preview.ts:6:73). Add the file extension
+  - import "../src/shared/game/capacityQuests" without a file extension (scripts/local-preview.ts:7:36). Add the file extension
+  - import "../src/shared/game/endless" without a file extension (scripts/local-preview.ts:8:45). Add the file extension
+  - import "../src/shared/game/endlessPayout" without a file extension (scripts/local-preview.ts:9:150). Add the file extension
+  - import "../src/shared/game/features" without a file extension (scripts/local-preview.ts:16:119). Add the file extension
+  - import "../src/shared/game/playerBuild" without a file extension (scripts/local-preview.ts:17:45). Add the file extension
+  - import "../src/shared/game/skillRespec" without a file extension (scripts/local-preview.ts:18:53). Add the file extension
+  - import "../src/shared/game/conquestAreas" without a file extension (scripts/local-preview.ts:19:539). Add the file extension
+  - import "../src/shared/game/character" without a file extension (scripts/local-preview.ts:20:38). Add the file extension
+  - import "../src/shared/game/hexBox" without a file extension (scripts/local-preview.ts:21:103). Add the file extension
+  - import "../src/shared/game/storyCurioWorldItems" without a file extension (scripts/local-preview.ts:22:45). Add the file extension
+  - import "../src/shared/game/items" without a file extension (scripts/local-preview.ts:23:76). Add the file extension
+  - import "../src/shared/game/bossRecovery" without a file extension (scripts/local-preview.ts:24:117). Add the file extension
+  - import "../src/shared/game/cardAvailability" without a file extension (scripts/local-preview.ts:25:30). Add the file extension
+  - import "../src/shared/game/cards" without a file extension (scripts/local-preview.ts:26:26). Add the file extension
+  - import "../src/shared/game/ringShop" without a file extension (scripts/local-preview.ts:27:334). Add the file extension
+  - import "../src/shared/game/activeQuestlines" without a file extension (scripts/local-preview.ts:28:42). Add the file extension
+  - import "../src/shared/game/carryCards" without a file extension (scripts/local-preview.ts:29:60). Add the file extension
+  - import "../src/shared/game/run" without a file extension (scripts/local-preview.ts:30:119). Add the file extension
+  - import "../src/shared/game/battleJewelry" without a file extension (scripts/local-preview.ts:31:58). Add the file extension
+  - import "../src/shared/game/gold" without a file extension (scripts/local-preview.ts:32:37). Add the file extension
+  - import "../src/shared/game/lifetimeStats" without a file extension (scripts/local-preview.ts:33:68). Add the file extension
+  - import "../src/shared/game/unlocks" without a file extension (scripts/local-preview.ts:34:31). Add the file extension
+  - import "../src/shared/game/previewRunRecovery" without a file extension (scripts/local-preview.ts:36:41). Add the file extension
+  - import "../src/shared/utils/dailyKey" without a file extension (scripts/local-preview.ts:37:29). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+[PLUGIN_TIMINGS] JavaScript callbacks ran for 2.5s of the 3.2s build (79%).
+
+  total  %build  calls   avg   max  callback
+   2.5s     79%    221  11ms  1.6s  plugin vite:native-config-compat-check · transform
+
+Learn more at https://rolldown.rs/reference/InputOptions.checks#bundlertimings
+
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - import "./scripts/local-preview" without a file extension (vite.local.config.ts:5:30). Add the file extension
+  - import "../src/shared/game/laterRegionBalance" without a file extension (scripts/local-preview.ts:1:39). Add the file extension
+  - import "../src/shared/game/endless" without a file extension (scripts/local-preview.ts:2:40). Add the file extension
+  - import "../src/shared/game/shinigami" without a file extension (scripts/local-preview.ts:3:39). Add the file extension
+  - import "../src/shared/game/equipmentCatalog" without a file extension (scripts/local-preview.ts:4:37). Add the file extension
+  - import "../src/shared/game/conquestAreas" without a file extension (scripts/local-preview.ts:5:1230). Add the file extension
+  - import "../src/shared/game/capacityUpgrades" without a file extension (scripts/local-preview.ts:6:73). Add the file extension
+  - import "../src/shared/game/capacityQuests" without a file extension (scripts/local-preview.ts:7:36). Add the file extension
+  - import "../src/shared/game/endless" without a file extension (scripts/local-preview.ts:8:45). Add the file extension
+  - import "../src/shared/game/endlessPayout" without a file extension (scripts/local-preview.ts:9:150). Add the file extension
+  - import "../src/shared/game/features" without a file extension (scripts/local-preview.ts:16:119). Add the file extension
+  - import "../src/shared/game/playerBuild" without a file extension (scripts/local-preview.ts:17:45). Add the file extension
+  - import "../src/shared/game/skillRespec" without a file extension (scripts/local-preview.ts:18:53). Add the file extension
+  - import "../src/shared/game/conquestAreas" without a file extension (scripts/local-preview.ts:19:539). Add the file extension
+  - import "../src/shared/game/character" without a file extension (scripts/local-preview.ts:20:38). Add the file extension
+  - import "../src/shared/game/hexBox" without a file extension (scripts/local-preview.ts:21:103). Add the file extension
+  - import "../src/shared/game/storyCurioWorldItems" without a file extension (scripts/local-preview.ts:22:45). Add the file extension
+  - import "../src/shared/game/items" without a file extension (scripts/local-preview.ts:23:76). Add the file extension
+  - import "../src/shared/game/bossRecovery" without a file extension (scripts/local-preview.ts:24:117). Add the file extension
+  - import "../src/shared/game/cardAvailability" without a file extension (scripts/local-preview.ts:25:30). Add the file extension
+  - import "../src/shared/game/cards" without a file extension (scripts/local-preview.ts:26:26). Add the file extension
+  - import "../src/shared/game/ringShop" without a file extension (scripts/local-preview.ts:27:334). Add the file extension
+  - import "../src/shared/game/activeQuestlines" without a file extension (scripts/local-preview.ts:28:42). Add the file extension
+  - import "../src/shared/game/carryCards" without a file extension (scripts/local-preview.ts:29:60). Add the file extension
+  - import "../src/shared/game/run" without a file extension (scripts/local-preview.ts:30:119). Add the file extension
+  - import "../src/shared/game/battleJewelry" without a file extension (scripts/local-preview.ts:31:58). Add the file extension
+  - import "../src/shared/game/gold" without a file extension (scripts/local-preview.ts:32:37). Add the file extension
+  - import "../src/shared/game/lifetimeStats" without a file extension (scripts/local-preview.ts:33:68). Add the file extension
+  - import "../src/shared/game/unlocks" without a file extension (scripts/local-preview.ts:34:31). Add the file extension
+  - import "../src/shared/game/previewRunRecovery" without a file extension (scripts/local-preview.ts:36:41). Add the file extension
+  - import "../src/shared/utils/dailyKey" without a file extension (scripts/local-preview.ts:37:29). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.

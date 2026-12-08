@@ -1,0 +1,13 @@
+
+  VITE v8.4.1  ready in 2165 ms
+
+  ➜  Local:   http://127.0.0.1:5295/
+  ➜  press h + enter to show help
+11:40:35 AM [vite] (client) [optimizer] scanning dependencies...
+11:41:48 AM [vite] (client) hmr update /skirmish-spoils-preview.tsx, /index.css
+11:41:48 AM [vite] src/shared/game/run.ts changed, restarting server...
+11:41:48 AM [vite] src/shared/game/conquestAreas.ts changed, restarting server...
+11:41:48 AM [vite] (client) hmr invalidate /skirmish-spoils-preview.tsx No exports
+11:41:48 AM [vite] (client) page reload skirmish-spoils-preview.tsx
+11:41:50 AM [vite] server restarted.
+11:41:56 AM [vite] server restarted.
