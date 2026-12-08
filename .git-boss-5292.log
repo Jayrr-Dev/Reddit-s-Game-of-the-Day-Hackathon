@@ -1,0 +1,17 @@
+
+  VITE v8.4.1  ready in 2580 ms
+
+  ➜  Local:   http://127.0.0.1:5292/
+  ➜  press h + enter to show help
+11:25:34 AM [vite] (client) [optimizer] scanning dependencies...
+11:29:24 AM [vite] (client) hmr update /components/GameScreen.tsx
+11:29:24 AM [vite] (client) hmr update /components/GameScreen.tsx, /index.css
+11:29:24 AM [vite] (client) hmr update /components/GameScreen.tsx, /index.css
+11:29:24 AM [vite] (client) hmr update /components/GameScreen.tsx, /components/game/StarterPicker.tsx, /components/game/IntroView.tsx, /components/game/HexBoxControl.tsx, /components/game/EndlessView.tsx, /components/game/menu/DevPanel.tsx, /components/game/BossRecoveryPicker.tsx, /components/game/ProfileView.tsx, /components/game/SandboxView.tsx, /components/game/ConquestPrelude.tsx, /components/game/VillainRunGame.tsx, /components/game/menu/EventLibrary.tsx, /components/game/GildedVaultArrival.tsx and 15 more
+11:29:24 AM [vite] scripts/local-preview.ts changed, restarting server...
+11:29:24 AM [vite] (client) hmr update /components/GameScreen.tsx, /index.css
+11:29:26 AM [vite] server restarted.
+11:29:41 AM [vite] scripts/local-preview.ts changed, restarting server...
+11:29:41 AM [vite] scripts/local-preview-recovery.ts changed, restarting server...
+11:29:43 AM [vite] server restarted.
+11:29:47 AM [vite] server restarted.
