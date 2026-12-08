@@ -861,9 +861,13 @@ export function plannedHeroMove(unit: HeroUnit, heroes: readonly HeroUnit[], obj
     if (unit.artusExecutionReady) return { move: ARTUS_EXECUTION, index: index - 1 };
     if (unit.hp * 4 <= unit.maxHp && canMakeMove(ARTUS_CALL_PRIEST, unit, summonField())) return { move: ARTUS_CALL_PRIEST, index: index - 1 };
     const leoPin = heroes.find(hero => hero.artusPriest && hero.hp > 0 && hero.summonerUid === unit.uid)?.artusPinTurn;
-    if (unit.row === 'front' && context?.player?.statuses.pin && leoPin !== undefined &&
-        leoPin !== unit.artusExecutionPinTurn && context.turn - leoPin <= 1)
-      return { move: ARTUS_EXECUTION_WINDUP, index: index - 1 };
+    if (context?.player?.statuses.pin && leoPin !== undefined &&
+        leoPin !== unit.artusExecutionPinTurn && context.turn - leoPin <= 1) {
+      if (unit.row === 'front') return { move: ARTUS_EXECUTION_WINDUP, index: index - 1 };
+      const lines = rowDepth(unit.row);
+      if (advanceHeroBy(summonField(), unit, lines).some(hero => hero.uid === unit.uid && hero.row === 'front'))
+        return { move: { ...ARTUS_EXECUTION_WINDUP, effects: [{ kind: 'advanceSelf', lines }, ...ARTUS_EXECUTION_WINDUP.effects] }, index: index - 1 };
+    }
     const strikes = movesForHeroPhase(unit, getHero(unit.heroId)).filter(move => move.effects.some(effect => effect.kind === 'attack'));
     const rotation = [...strikes, ARTUS_SOLO_DEFEND, ARTUS_BACK_STEP, ARTUS_RETURN_CHARGE];
     const planned = rotation[index % rotation.length]!;

@@ -139,7 +139,12 @@ test("Leo's landed Pin queues one two-turn King's Execution, even after Pin expi
   state = endTurn(state);
   assert.equal(moveName(state), 'Execution Windup');
   assert.equal(describeHeroIntent(artus(state), state.heroes, 0, state.player, state.fieldObjects, state).name, 'Execution Windup');
-  const armed = endTurn(state);
+  const midline = change(state, artus(state).uid, hero => ({ ...hero, row: 'back' }));
+  assert.equal(moveName(midline), 'Execution Windup');
+  const pinnedKing = change(midline, artus(midline).uid, hero => ({ ...hero, statuses: { ...hero.statuses, pin: 1 } }));
+  assert.notEqual(moveName(pinnedKing), 'Execution Windup');
+  const armed = endTurn(midline);
+  assert.equal(artus(armed).row, 'front');
   assert.equal(artus(armed).artusExecutionReady, true);
   const clear = { ...armed, player: { ...armed.player, guard: 0, statuses: { ...armed.player.statuses, pin: 0, invincible: 0, parry: 0 } } };
   assert.equal(moveName(clear), "King's Execution");

@@ -2356,7 +2356,7 @@ const describeMove = (
   player?: Combatant
 ): MoveIntent => {
   const unit = withChargeMomentum(moving, heroMove);
-  const windup = heroMove === ARTUS_EXECUTION_WINDUP
+  const windup = heroMove.name === ARTUS_EXECUTION_WINDUP.name
     ? "Raises his sword. King's Execution hits the Frontline next turn for 50% of his missing HP. Move back to avoid it."
     : approvedRosterWindup(unit.heroId, heroMove.name);
   const traitNote = newRosterTraitNote(unit, heroMove.name);
