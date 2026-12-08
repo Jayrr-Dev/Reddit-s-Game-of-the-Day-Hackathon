@@ -702,6 +702,24 @@ export const HeroOnField = memo(function HeroOnField({
     const timer = window.setTimeout(clearWince, 180);
     return () => { window.clearTimeout(timer); clearWince(); };
   }, [flinchRef, lastHitId]);
+  // Keep the hook order stable when the same actor switches to a death or star render.
+  const showFootwork = !unit.taxiarchStar && !isDying && (unit.hp > 0 || beforeDeath);
+  const footworkSlot = useRef<HTMLButtonElement>(null);
+  const footworkClip = unit.heroId === TYRELL_ID ? tyrellClipOf(action?.moveName) : undefined;
+  const footworkSide = action?.tyrellFootworkSide;
+  const footworkPlayback = action?.tyrellPlayback;
+  const footworkCells = sizeOf(unit);
+  useLayoutEffect(() => {
+    const element = footworkSlot.current;
+    if (!showFootwork || !element?.animate || !footworkClip || footworkSide === undefined || prefersReducedMotion()) return;
+    // A column's projected pitch relative to the actor's slot width. Keep the lateral motion
+    // separate from the charge's normal depth transition.
+    const duration = tyrellClipMs(footworkClip);
+    const row = element.getAttribute('data-tyrell-footwork-row') as HeroUnit['row'];
+    const pitch = 100 * rowFormationSpan(row) / (footworkCells * rowDistanceScale(row));
+    const travel = element.animate(tyrellFootworkKeyframes(footworkClip, footworkSide, pitch), { duration, fill: 'both' });
+    return () => travel.cancel();
+  }, [footworkClip, footworkSide, footworkPlayback, footworkCells, showFootwork]);
   if (unit.taxiarchStar && !isDying) return (
     <button type="button" aria-label="Sealed star. Hit it with a Range card to deflect it."
       onClick={() => onTap(unit.uid)} onPointerEnter={event => { if (event.pointerType === 'mouse') onHover(unit.uid); }}
@@ -774,22 +792,6 @@ export const HeroOnField = memo(function HeroOnField({
   const kemorHover = isKemorHovering(unit) || (action?.moveName === RUTHLESS_SUN && unit.ruthlessSun === 3);
   const kemorAirLane = unit.heroId === 'kemor' && unit.row !== 'front' && !kemorHover;
   const slot = boxStyle(kemorHover ? { ...unit, row: 'front' } : visualUnit, formation, kemorHover ? rowDepth(unit.row) : undefined);
-  const footworkSlot = useRef<HTMLButtonElement>(null);
-  const footworkClip = unit.heroId === TYRELL_ID ? tyrellClipOf(action?.moveName) : undefined;
-  const footworkSide = action?.tyrellFootworkSide;
-  const footworkPlayback = action?.tyrellPlayback;
-  const footworkCells = sizeOf(unit);
-  useLayoutEffect(() => {
-    const element = footworkSlot.current;
-    if (!element?.animate || !footworkClip || footworkSide === undefined || prefersReducedMotion()) return;
-    // A column's projected pitch relative to the actor's slot width. Keep the lateral motion
-    // separate from the charge's normal depth transition.
-    const duration = tyrellClipMs(footworkClip);
-    const row = element.getAttribute('data-tyrell-footwork-row') as HeroUnit['row'];
-    const pitch = 100 * rowFormationSpan(row) / (footworkCells * rowDistanceScale(row));
-    const travel = element.animate(tyrellFootworkKeyframes(footworkClip, footworkSide, pitch), { duration, fill: 'both' });
-    return () => travel.cancel();
-  }, [footworkClip, footworkSide, footworkPlayback, footworkCells]);
   const { feet } = rowPerspective(unit.row);
   const secondPhase = unit.phase === 2 && hero.secondPhase?.visual === 'cervielBladeVolley';
   const mood = moodOf({
