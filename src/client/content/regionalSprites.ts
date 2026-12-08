@@ -77,6 +77,7 @@ const ASPECT_BY_ART: Readonly<Record<string, number>> = {
   'sun-priest': 0.669,
   'thorn-caller': 0.633,
   'town-crossbowman': 0.719,
+  'kings-hand-tyrell': 1,
   'tunnel-cutter': 0.782,
   'winged-lancer': 0.912,
   'winterfall-stag': 1,

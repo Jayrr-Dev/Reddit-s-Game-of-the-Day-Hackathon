@@ -1,3 +1,4 @@
+import { TYRELL_ID, TYRELL_MOVES, isTyrellClosingAttack } from './tyrell.ts';
 import { RIO_LIGHTNING_SHOCK, RIO_LIGHTNING_TURNS, RIO_TWIN_LIGHTNING, RIO_TWIN_SKIES, rioTwinLightning, rioTwinSkies, type RioAirCue } from './rioAir.ts';
 import { LEGACY_STEADY_GROWTH, STEADY_GROWTH } from '../constants/tierGrowth.ts';
 import { godlyBossPassiveOf } from './godlyBlessing.ts';
@@ -572,7 +573,7 @@ const canMakeMove = (
     const charge = heroMove.effects.find(part => part.kind === 'advanceSelf');
     if (effect.kind === 'advanceSelf') {
       if (effect.backlineOnly && unit.row !== 'horizon') return false;
-      if (unit.row === 'front') return (unit.heroId === 'sunCaptainAzhar' && heroMove.name === 'Noon Charge') || !!effect.mountedCharge || (isAloft(unit) && unit.statuses.pin <= 0);
+      if (unit.row === 'front') return isTyrellClosingAttack(unit.heroId, heroMove.name) || (unit.heroId === 'sunCaptainAzhar' && heroMove.name === 'Noon Charge') || !!effect.mountedCharge || (isAloft(unit) && unit.statuses.pin <= 0);
       if (effect.mountedCharge && isAloft(unit) && !isPinned(unit)) return true;
       return advanceHeroBy(heroes, withAloft(unit, 0), effect.lines).some(foe => foe.uid === unit.uid && foe.row === 'front');
     }
@@ -761,6 +762,8 @@ const plannedHeroMoveInFormation = (
   if (unit.heroId === 'archangelMikhael' && unit.phase === 2 && unit.row === 'horizon' && next?.index !== scheduledIndex) {
     return { move: { name: 'Regain Formation', effects: [] }, index: scheduledIndex - 1 };
   }
+  // In melee, Tyrell follows the authored rotation; at range he prioritizes a way in.
+  if (unit.heroId === TYRELL_ID && unit.row === 'front') return next ?? null;
   // A scheduled ward, takeoff or gate cast takes precedence over a recovery charge.
   if (next && (next.move.name === RUTHLESS_SUN || isAloft(unit) || isSoaring(next.move) || next.move.effects.some(effect =>
     effect.kind === 'heavenGates' || (next.index === unit.moveIndex && effect.kind === 'protect' && effect.turns !== undefined)))) return next;
@@ -4858,7 +4861,9 @@ const heroActs = (
   const line = taxiarchPlayerLine(state);
   const effects = foldPerHitAfflictions(planned?.move.effects ?? []);
   const hasAttack = effects.some((effect) => effect.kind === 'attack');
-  const judgment = hasAttack && planned?.move.name === MIKHAEL_FINAL_JUDGMENT;
+  const judgment = hasAttack && name === MIKHAEL_FINAL_JUDGMENT;
+  const tyrellDouble = actor.heroId === TYRELL_ID && name === TYRELL_MOVES.doubleSwing;
+  const recordPerHit = judgment || tyrellDouble || name === TAXIARCH_STORM;
   // A HIT FOR 0 PROCS NOTHING: a move whose attacks all came to 0 (missed,
   // dodged, or stopped by Armor) lays none of its effects on the villain.
   let hasLanded = false;
@@ -4884,7 +4889,7 @@ const heroActs = (
     if (!freshActor || isDefeated(freshActor) || isDefeated(current.player) ||
         (isCloaked(current.player) && !resonance && isDirectHeroTarget(effect) && name !== 'Sixfold Verdict')) {
       if (effect.kind === 'attack' && recordAttack) {
-        for (let hit = 0; hit < (judgment ? effect.hits : 1); hit++) recordAttack(current);
+        for (let hit = 0; hit < (judgment || tyrellDouble ? effect.hits : 1); hit++) recordAttack(current);
       }
       return current;
     }
@@ -4892,7 +4897,7 @@ const heroActs = (
       return knockSummonFromEnemy(current, attackBlock.interceptedUid, effect.lines);
     }
     // A pull or Vault Charge can only land its melee hit if it closed the gap.
-    if ((effects[0]?.kind === 'pullPlayer' || name === YULAEL_CHARGE && effects[0]?.kind === 'advanceSelf') &&
+    if ((effects[0]?.kind === 'pullPlayer' || isTyrellClosingAttack(actor.heroId, name) || name === YULAEL_CHARGE && effects[0]?.kind === 'advanceSelf') &&
         effect.kind === 'attack' && effect.type === 'melee' &&
         freshActor.row !== 'front' && !isAloft(freshActor)) return current;
     const isSkipped = hasAttack && !hasLanded && isOnVillain(effect);
@@ -4904,7 +4909,7 @@ const heroActs = (
     const effectResult = effect.kind === 'knockBack' && (planned?.move.colossusCombo === 'setup' || actor.heroId === WINTERFALL_BOSS_ID || vaultCharge)
       ? forcePlayerMovement(current, false, effect.lines, true, true,
         (actor.heroId === WINTERFALL_BOSS_ID && name === STAG_ANTLER_CHARGE) || vaultCharge ? uid : undefined)
-      : applyHeroEffect(current, freshActor, effect, attackBlock, forecast, judgment || name === TAXIARCH_STORM ? recordAttack : undefined, recordRio, name === RIO_TWIN_SKIES);
+      : applyHeroEffect(current, freshActor, effect, attackBlock, forecast, recordPerHit ? recordAttack : undefined, recordRio, name === RIO_TWIN_SKIES);
     const next = flushEquipmentDraw(effectResult);
     if (effect.kind === 'advanceSelf') afterAdvance?.(next);
     if (effect.kind === 'retreatSelf' && next.heroes.find(unit => unit.uid === uid)?.row !== freshActor.row)
@@ -4915,7 +4920,7 @@ const heroActs = (
     if (effect.kind === 'attack') {
       const connected = villainWasHit(current.player, next.player);
       hasLanded ||= connected;
-      if (!judgment && name !== TAXIARCH_STORM) recordAttack?.(next);
+      if (!recordPerHit) recordAttack?.(next);
       if (connected && actor.heroId === 'sunMirror' && name === 'Solar Lance') return { ...next, rosterGlareTurn: state.turn + 1 };
     }
     return next;
@@ -5267,6 +5272,8 @@ export type TurnStep = {
   skyChargeBeat?: -1 | 0 | 1 | 2;
   rioAirCue?: RioAirCue;
   rioAttackHit?: true;
+  tyrellAttackHit?: 0 | 1;
+  tyrellAdvance?: true;
   stormBeat?: number;
   bowlingRollBeat?: 'tuck' | 'roll' | 'impact';
   colossusChargeBeat?: 'advance' | 'impact';
@@ -5665,6 +5672,8 @@ const resolveTurnSteps = (raw: CombatState, forecast = false): TurnStep[] => {
       const rapture = planned?.move.name === MIKHAEL_FINAL_JUDGMENT;
       const judgment = rapture && attackType !== null;
       const impacts: CombatState[] = [];
+      const tyrellDouble = heroId === TYRELL_ID && planned?.move.name === TYRELL_MOVES.doubleSwing;
+      const tyrellClosing = isTyrellClosingAttack(heroId, planned?.move.name);
       const rioSkies = planned?.move.name === RIO_TWIN_SKIES;
       const rioLightning = planned?.move.name === RIO_TWIN_LIGHTNING;
       const rioBeats: { state: CombatState; cue?: RioAirCue }[] = [];
@@ -5673,9 +5682,9 @@ const resolveTurnSteps = (raw: CombatState, forecast = false): TurnStep[] => {
       const bowling = planned?.move.bowlingCombo === 'followUp' && !forecast;
       const colossusCharge = planned?.move.colossusCombo === 'followUp' && !forecast;
       const acted = heroActs(current, uid, isLast, forecast,
-        (skyCharge || judgment || taxiarchStorm) && !forecast ? beat => impacts.push(beat) : undefined,
+        (skyCharge || judgment || taxiarchStorm || tyrellDouble) && !forecast ? beat => impacts.push(beat) : undefined,
         beat => { beforeRetreat = beat; },
-        bowling || colossusCharge ? beat => { afterComboAdvance = beat; } : undefined,
+        bowling || colossusCharge || tyrellClosing ? beat => { afterComboAdvance = beat; } : undefined,
         !forecast && (rioSkies || (actor.rioTwinLightning && attackType && planned?.fieldTargetUid === undefined))
           ? (state, cue) => rioBeats.push({ state, ...(cue && { cue }) }) : undefined);
       // A combo setup (Pin Set, Inertia Shatter) holds its line so the follow-up Charge has room.
@@ -5705,6 +5714,16 @@ const resolveTurnSteps = (raw: CombatState, forecast = false): TurnStep[] => {
             { actorUid: uid, attackType: null, move: null, bowlingRollBeat: 'tuck', state: current },
             { actorUid: uid, attackType: null, move: null, bowlingRollBeat: 'roll', state: afterComboAdvance },
             { actorUid: uid, attackType, move: planned.move, bowlingRollBeat: 'impact', state: next },
+          );
+        } else if (tyrellDouble && !forecast && planned && impacts.length) {
+          impacts.forEach((state, index) => steps.push({ actorUid: uid, attackType, move: planned.move,
+            tyrellAttackHit: index === 0 ? 0 : 1, state }));
+          steps.push({ actorUid: null, attackType: null, move: null, state: next });
+        } else if (tyrellClosing && !forecast && planned && afterComboAdvance &&
+            afterComboAdvance.heroes.some(unit => unit.uid === uid && unit.row !== actor.row)) {
+          steps.push(
+            { actorUid: uid, attackType: null, move: planned.move, tyrellAdvance: true, state: afterComboAdvance },
+            { actorUid: uid, attackType, move: planned.move, state: next },
           );
         } else if (rioLightning && !forecast && planned) {
           steps.push({ actorUid: uid, attackType: null, move: planned.move, rioAirCue: { kind: 'lightning-open' }, state: next });

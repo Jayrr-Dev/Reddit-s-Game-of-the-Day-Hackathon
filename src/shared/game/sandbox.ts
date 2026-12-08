@@ -1,3 +1,4 @@
+import { TYRELL_ID } from './tyrell.ts';
 import { blessLineup, type GodlyBlessingTier } from './godlyBlessing.ts';
 import { tunedRegionFor } from './regionalEncounterBalance.ts';
 // ===================================================================
@@ -273,6 +274,13 @@ export const SANDBOX_SCENARIOS: readonly SandboxScenario[] = [
     name: 'Ivory Host',
     blurb: 'Five new enemies: forced movement, Shock combos, and Buff disruption.',
     heroIds: ['hornedSentinel', 'stormLancer', 'swordPrelate', 'wingedArcher', 'sevenEyedOracle'],
+    startsInPlace: true,
+  },
+  {
+    id: TYRELL_ID,
+    name: getHero(TYRELL_ID).name,
+    blurb: 'A frontline duelist who closes gaps, blocks, then strings together heavy sword swings.',
+    heroIds: [TYRELL_ID],
     startsInPlace: true,
   },
   {

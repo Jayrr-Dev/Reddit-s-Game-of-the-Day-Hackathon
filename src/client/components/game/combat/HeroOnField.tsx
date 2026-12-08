@@ -80,6 +80,8 @@ import { EnemyHealthShield } from './EnemyHealthShield';
 import { PickMark } from './PickMark';
 import { MagicCircle } from '../fx/MagicCircle';
 import { RioSkySeals } from './RioTwinMagic';
+import { TYRELL_ID } from '../../../../shared/game/tyrell';
+import { tyrellClipOf } from '../../../content/tyrellMotion';
 import { RIO_TWIN_LIGHTNING, RIO_TWIN_SKIES } from '../../../../shared/game/rioAir';
 
 // --- TYPES ---
@@ -678,6 +680,7 @@ export const HeroOnField = memo(function HeroOnField({
   const isRio = unit.heroId === 'grandGriffon';
   const rioSkyCharge = isRio && action?.moveName === RIO_TWIN_SKIES;
   const rioTwinMagic = rioSkyCharge || (isRio && action?.moveName === RIO_TWIN_LIGHTNING);
+  const authoredAttack = rioTwinMagic || (unit.heroId === TYRELL_ID && !!tyrellClipOf(action?.moveName));
   // Eclipse Basin's rear lanes project into the sky. This is visual only:
   // moving there does not grant the combat effects of Aloft.
   const kemorHover = isKemorHovering(unit) || (action?.moveName === RUTHLESS_SUN && unit.ruthlessSun === 3);
@@ -729,7 +732,7 @@ export const HeroOnField = memo(function HeroOnField({
       data-kemor-air-lane={kemorAirLane ? '' : undefined}
       data-kemor-hover={kemorHover ? '' : undefined}
       aria-label={`${unit.nickname ? unit.nickname + ' (' + hero.name + ')' : hero.name}, ${unit.hp} of ${unit.maxHp} HP, ${rowLabel(combatRowOf(unit))}`}
-      className={`${beforeDeath || seeThrough ? 'pointer-events-none' : 'pointer-events-auto'} field-hero-slot absolute ${AIM_CLASS[aim]} ${seeThrough ? 'opacity-30' : ''} ${action && !rioTwinMagic && unit.heroId !== 'kemor' && unit.heroId !== 'mammothRider' && unit.heroId !== 'bard' && unit.heroId !== 'holyKing' && !hasGlacierClip(unit.heroId, action.style) && !hasPaintedRegionalPose(unit.heroId, action) ? (LIFT_ACTION_CLASS[action.style] ?? '') : ''}`}
+      className={`${beforeDeath || seeThrough ? 'pointer-events-none' : 'pointer-events-auto'} field-hero-slot absolute ${AIM_CLASS[aim]} ${seeThrough ? 'opacity-30' : ''} ${action && !authoredAttack && unit.heroId !== 'kemor' && unit.heroId !== 'mammothRider' && unit.heroId !== 'bard' && unit.heroId !== 'holyKing' && !hasGlacierClip(unit.heroId, action.style) && !hasPaintedRegionalPose(unit.heroId, action) ? (LIFT_ACTION_CLASS[action.style] ?? '') : ''}`}
       style={slot}
       data-aloft={isAloft(unit) ? unit.statuses.aloft : undefined}
       data-mikhael-horizon={isMikhael && isAloft(unit) ? aloftDistance(unit.statuses.aloft, aloftApproachOf(unit)) : undefined}
@@ -761,7 +764,7 @@ export const HeroOnField = memo(function HeroOnField({
         >
           {entrance && <BossLanding effect={entrance.effect} />}
           <div
-            className={`absolute bottom-0 left-1/2 -translate-x-1/2 ${action && !rioTwinMagic && unit.heroId !== 'kemor' && unit.heroId !== 'mammothRider' && unit.heroId !== 'bard' && unit.heroId !== 'holyKing' && !hasGlacierClip(unit.heroId, action.style) && !hasPaintedRegionalPose(unit.heroId, action) && action.skyChargeBeat === undefined && !bowlingRoll && !(unit.heroId === 'shieldmaiden' && action.style === 'melee') && !(unit.heroId === 'archangelMikhael' && unit.phase !== 2) ? bodyActionClass(action) : ''}`}
+            className={`absolute bottom-0 left-1/2 -translate-x-1/2 ${action && !authoredAttack && unit.heroId !== 'kemor' && unit.heroId !== 'mammothRider' && unit.heroId !== 'bard' && unit.heroId !== 'holyKing' && !hasGlacierClip(unit.heroId, action.style) && !hasPaintedRegionalPose(unit.heroId, action) && action.skyChargeBeat === undefined && !bowlingRoll && !(unit.heroId === 'shieldmaiden' && action.style === 'melee') && !(unit.heroId === 'archangelMikhael' && unit.phase !== 2) ? bodyActionClass(action) : ''}`}
             style={bodyStyle}
           >
             <div
@@ -780,7 +783,7 @@ export const HeroOnField = memo(function HeroOnField({
               <div className={`${isStill ? '' : 'hero-step-gait '}relative h-full w-full`}>
                 {/* IDLE SWAY: figure and pick mark rock together */}
                 <div
-                  className={`relative h-full w-full origin-bottom ${isStill || rioTwinMagic || unit.heroId === 'kemor' || (unit.heroId === 'archangelMikhael' && unit.phase !== 2) ? '' : 'animate-hero-sway'}`}
+                  className={`relative h-full w-full origin-bottom ${isStill || authoredAttack || unit.heroId === 'kemor' || (unit.heroId === 'archangelMikhael' && unit.phase !== 2) ? '' : 'animate-hero-sway'}`}
                   style={swayStyle(unit, size)}
                 >
                   <div

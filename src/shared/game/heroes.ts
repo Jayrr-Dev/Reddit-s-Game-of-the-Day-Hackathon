@@ -1,3 +1,4 @@
+import { TYRELL, TYRELL_ID } from './tyrell.ts';
 import { YULAEL_NAME, YULAEL_MOVES } from './angelknightYulael.ts';
 import { BALLISTA_WINCH_BACK } from './siegePullRules.ts';
 import { WINTERFALL_BOSS_NAME, WINTERFALL_STAG_MOVES } from './winterfallStag.ts';
@@ -708,11 +709,11 @@ const BASE_HEROES = {
 
 // --- DERIVED DATA ---
 export type LegacyHeroId = keyof typeof BASE_HEROES;
-export type HeroId = LegacyHeroId | RegionalVariantId;
+export type HeroId = LegacyHeroId | RegionalVariantId | typeof TYRELL_ID;
 
 export const heroVisualTemplateOf = (id: HeroId): LegacyHeroId =>
-  id === 'grandangelApollyon' ? 'apollyonSeraph' : id === 'grandangelSariel' ? 'angelAssassin'
-    : Object.hasOwn(BASE_HEROES, id) ? id as LegacyHeroId : regionalVisualTemplate(id as Exclude<HeroId, LegacyHeroId>);
+  id === TYRELL_ID ? 'squire' : id === 'grandangelApollyon' ? 'apollyonSeraph' : id === 'grandangelSariel' ? 'angelAssassin'
+    : Object.hasOwn(BASE_HEROES, id) ? id as LegacyHeroId : regionalVisualTemplate(id as RegionalVariantId);
 
 export { LEGACY_REGIONAL_UNIT_IDS };
 export const REGIONAL_UNIT_IDS: readonly Readonly<Record<Exclude<HeroArchetype, 'sniper'>, readonly HeroId[]>>[] = regionalUnitIds;
@@ -761,7 +762,7 @@ const legacyWithRoles = Object.fromEntries(
   })
 ) as { [K in LegacyHeroId]: (typeof BASE_HEROES)[K] & { archetype: HeroArchetype; weapon: HeroWeapon } };
 
-export const HEROES = { ...legacyWithRoles, ...buildRegionalUnits(BASE_HEROES) };
+export const HEROES = { ...legacyWithRoles, ...buildRegionalUnits(BASE_HEROES), [TYRELL_ID]: TYRELL };
 
 const HEAVY_KNIGHTS = new Set<HeroId>(['paladin', 'templar', 'hornedSentinel', 'moonKnight', 'sunKnight', 'royalGuard', 'constellationGuard', 'glacierWarden', 'dwarfShieldbearer']);
 

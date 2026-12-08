@@ -1,0 +1,29 @@
+import type { HeroDef, HeroEffect } from './types.ts';
+
+export const TYRELL_ID = 'kingsHandTyrell';
+export const TYRELL_MOVES = {
+  leftSwing: 'Left Swing',
+  rightSwing: 'Right Swing',
+  jumpAttack: 'Jump Attack',
+  block: 'Block',
+  doubleSwing: 'Double Swing',
+  chargingAttack: 'Charging Attack',
+} as const;
+
+const blade = (amount: number, hits = 1): HeroEffect => ({ kind: 'attack', type: 'melee', amount, hits });
+
+export const TYRELL: HeroDef = {
+  name: "Tyrell, the King's Hand", tier: 'elite', unitType: 'human', archetype: 'fighter', weapon: 'sharp',
+  maxHp: 96, hue: 25, speed: 5, row: 'front', size: 1,
+  moves: [
+    { name: TYRELL_MOVES.leftSwing, effects: [blade(9)] },
+    { name: TYRELL_MOVES.rightSwing, effects: [blade(11)] },
+    { name: TYRELL_MOVES.jumpAttack, effects: [{ kind: 'advanceSelf', lines: 1 }, blade(15)] },
+    { name: TYRELL_MOVES.block, effects: [{ kind: 'guard', who: 'self', amount: 17 }] },
+    { name: TYRELL_MOVES.doubleSwing, effects: [blade(7, 2)] },
+    { name: TYRELL_MOVES.chargingAttack, effects: [{ kind: 'advanceSelf', lines: 2 }, blade(17)] },
+  ],
+};
+
+export const isTyrellClosingAttack = (heroId: string, moveName?: string): boolean => heroId === TYRELL_ID &&
+  (moveName === TYRELL_MOVES.jumpAttack || moveName === TYRELL_MOVES.chargingAttack);

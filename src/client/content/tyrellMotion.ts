@@ -1,0 +1,32 @@
+import { TYRELL_MOVES } from '../../shared/game/tyrell.ts';
+
+export const TYRELL_ATLAS_COLUMNS = 3;
+type TyrellMove = (typeof TYRELL_MOVES)[keyof typeof TYRELL_MOVES];
+type TyrellClip = Readonly<{
+  file: string;
+  holds: readonly number[];
+  contacts: readonly number[];
+  travelAt?: number;
+}>;
+
+/** Each impact is synchronized to the beginning of its authored contact cel. */
+const CLIPS = {
+  [TYRELL_MOVES.leftSwing]: { file: 'left-swing', holds: [60, 140, 60, 90, 230], contacts: [200] },
+  [TYRELL_MOVES.rightSwing]: { file: 'right-swing', holds: [60, 140, 60, 90, 230], contacts: [200] },
+  [TYRELL_MOVES.jumpAttack]: { file: 'jump-attack', holds: [60, 170, 160, 90, 300], contacts: [480], travelAt: 230 },
+  [TYRELL_MOVES.block]: { file: 'block', holds: [75, 135, 90, 100, 200], contacts: [210] },
+  [TYRELL_MOVES.doubleSwing]: { file: 'double-swing', holds: [85, 120, 110, 135, 350], contacts: [205, 450] },
+  [TYRELL_MOVES.chargingAttack]: { file: 'charging-attack', holds: [60, 110, 135, 75, 220], contacts: [380], travelAt: 60 },
+} as const satisfies Readonly<Record<TyrellMove, TyrellClip>>;
+
+export function tyrellClipOf(move?: string): TyrellClip | undefined {
+  return move && Object.hasOwn(CLIPS, move) ? CLIPS[move as TyrellMove] : undefined;
+}
+
+export const tyrellClipMs = (clip: TyrellClip): number => clip.holds.reduce((sum, ms) => sum + ms, 0);
+
+export function tyrellFramePosition(frame: number, rows: number): string {
+  const x = frame % TYRELL_ATLAS_COLUMNS * 50;
+  const y = rows > 1 ? Math.floor(frame / TYRELL_ATLAS_COLUMNS) * 100 / (rows - 1) : 0;
+  return `${x}% ${y}%`;
+}

@@ -44,6 +44,8 @@ import {
 } from '../../../lib/heroFigure';
 import { CreatureFigure } from './CreatureFigure';
 import { SpriteFallback } from './SpriteFallback';
+import { TYRELL_ID } from '../../../../shared/game/tyrell';
+import { TyrellFigure } from './TyrellFigure';
 import { HeroFace } from './HeroFace';
 import { BardSprite } from './BardSprite';
 import { SquireSprite } from './SquireSprite';
@@ -1753,6 +1755,7 @@ const BaseHeroFigure = (props: HeroFigureProps) => {
   if (props.heroId === 'priest') return <div className="relative size-full"><PriestSprite action={props.action} /></div>;
   if (props.heroId === 'townCrossbowman') return <TownCrossbowmanSprite action={props.action} />;
   const src = regionalSpriteOf(props.heroId);
+  if (src && props.heroId === TYRELL_ID) return <TyrellFigure idle={src} action={props.action} />;
   if (src && props.heroId === 'winterfallStag') return <WinterfallStagFigure src={src} action={props.action} />;
   return src
     ? <RegionalSprite key={src} src={src} props={props} />

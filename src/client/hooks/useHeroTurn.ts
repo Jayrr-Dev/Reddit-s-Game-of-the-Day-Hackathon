@@ -12,6 +12,8 @@
 import { HELLS_DOMAIN, KEMOR_ASHFALL_LAND_MS, KEMOR_MOVES, RUTHLESS_SUN, RUTHLESS_SUN_REVEAL_MS, RUTHLESS_SUN_WINDUP_MS } from '../../shared/game/kemor';
 import { YULAEL_ASCENT, YULAEL_BOSS_ID, YULAEL_CHARGE, YULAEL_VERDICT } from '../../shared/game/angelknightYulael';
 import { yulaelAttackMs } from '../content/yulaelAttackMotion';
+import { TYRELL_ID } from '../../shared/game/tyrell';
+import { tyrellClipMs, tyrellClipOf } from '../content/tyrellMotion';
 import { STAG_CLAMP, WINTERFALL_BOSS_ID } from '../../shared/game/winterfallStag';
 import { newCryobombs, type FieldExplosion } from '../../shared/game/fieldObjects';
 import { CRYOBOMB_WINDUP_MS } from '../lib/cryobombMotion';
@@ -43,7 +45,7 @@ import { RIO_BOLT_IMPACT_MS, RIO_BOLT_TRAVEL_MS, RIO_CHARGE_APPROACH_MS, RIO_CHA
 
 // --- TYPES ---
 /** One beat of playback: an engine step, or a signature's charge-up. */
-type Beat = TurnStep & { rioBoltLaunch?: true; rioChargeImpact?: RioCharge['side']; rioRepeatedHit?: true; mammothCharge?: boolean; cryobombsPriming?: readonly FieldExplosion[]; isCharge?: boolean; cervielVolleyKey?: number; impactCardId?: CardId; waitCast?: NonNullable<TurnStep['waitReleases']>[number] };
+type Beat = TurnStep & { tyrellPlayback?: { key: number; holdMs: number }; rioBoltLaunch?: true; rioChargeImpact?: RioCharge['side']; rioRepeatedHit?: true; mammothCharge?: boolean; cryobombsPriming?: readonly FieldExplosion[]; isCharge?: boolean; cervielVolleyKey?: number; impactCardId?: CardId; waitCast?: NonNullable<TurnStep['waitReleases']>[number] };
 const MAMMOTH_CHARGE_MS = 440;
 
 type Playback = { steps: Beat[]; index: number };
@@ -92,6 +94,7 @@ const beatMs = (steps: readonly Beat[], index: number): number => {
   const step = steps[index];
   const next = steps[index + 1];
   const before = steps[index - 1];
+  if (step?.tyrellPlayback) return step.tyrellPlayback.holdMs;
   if (step?.cryobombsPriming) return CRYOBOMB_WINDUP_MS;
   if (step?.rioAirCue?.kind === 'bolt') return step.rioBoltLaunch ? RIO_BOLT_TRAVEL_MS : RIO_BOLT_IMPACT_MS;
   if (step?.rioAirCue?.kind === 'charge') return RIO_CHARGE_APPROACH_MS;
@@ -185,6 +188,7 @@ const actionOf = (step: Beat, uid: number): HeroAction => {
       ? { isCharging: step.isCharge === true } : {}),
     isTwoHanded: step.move?.isTwoHanded ?? false,
     ...(step.move && { moveName: step.move.name }),
+    ...(step.tyrellPlayback && { tyrellPlayback: step.tyrellPlayback.key }),
     ...(step.mammothCharge && { mammothCharge: true }),
     ...(step.colossusChargeBeat === 'advance' && { colossusCharging: true }),
     ...(element && { element }),
@@ -216,7 +220,8 @@ const actingAt = (
     steps
       .slice(first, index + 1)
       .flatMap((step, offset) =>
-        step.actorUid === null || step.heavenVolley || step.rioAirCue?.kind === 'bolt' || step.rioRepeatedHit
+        step.actorUid === null || step.heavenVolley || step.rioAirCue?.kind === 'bolt' || step.rioRepeatedHit ||
+        (step.tyrellPlayback && step.tyrellPlayback.key !== steps[index]?.tyrellPlayback?.key)
           ? []
           : [[step.actorUid, { ...actionOf(step, step.actorUid), playbackBeat: first + offset }] as const]
       )
@@ -246,6 +251,32 @@ const withSignatureCharges = (steps: readonly TurnStep[]): Beat[] =>
     }
     const before = steps[index - 1];
     if (!before) return [step];
+    // One authored strip stays mounted across windup, movement and impact beats.
+    const tyrellClip = step.move && step.actorUid !== null &&
+      step.state.heroes.some(unit => unit.uid === step.actorUid && unit.heroId === TYRELL_ID)
+      ? tyrellClipOf(step.move.name) : undefined;
+    if (tyrellClip) {
+      const firstContact = tyrellClip.contacts[0]!;
+      const total = tyrellClipMs(tyrellClip);
+      const secondContact = tyrellClip.contacts[1] ?? total;
+      const withHold = (entry: TurnStep, key: number, holdMs: number): Beat => ({
+        ...entry, tyrellPlayback: { key, holdMs: Math.max(1, holdMs) },
+      });
+      const windup = { ...step, state: before.state, attackType: null } as const;
+      if (step.tyrellAdvance) {
+        const travelAt = tyrellClip.travelAt ?? 80;
+        return [withHold(windup, index, travelAt), withHold(step, index, firstContact - travelAt)];
+      }
+      if (before.tyrellAdvance && before.actorUid === step.actorUid) {
+        return [withHold(step, index - 1, total - firstContact)];
+      }
+      if (step.tyrellAttackHit === 1 && before.tyrellAttackHit === 0 && before.actorUid === step.actorUid) {
+        return [withHold(step, index - 1, total - secondContact)];
+      }
+      const anotherHit = step.tyrellAttackHit === 0 && steps[index + 1]?.tyrellAttackHit === 1 &&
+        steps[index + 1]?.actorUid === step.actorUid;
+      return [withHold(windup, index, firstContact), withHold(step, index, (anotherHit ? secondContact : total) - firstContact)];
+    }
     // Preserve the engine's one-hit steps. A bolt gets exactly one visual flight from its own seal.
     if (step.rioAirCue?.kind === 'bolt') return [{ ...step, state: before.state, rioBoltLaunch: true }, step];
     if (step.rioAirCue) return [step];
@@ -455,7 +486,7 @@ export const useHeroTurn = (
     arrowStep: step && !step.isCharge && step.attackType && step.actorUid !== null && actionOf(step, step.actorUid).style === 'range' ? step : undefined,
     element: step?.attackType === 'magic' ? (step.heavenVolley ? step.heavenVolley.sealOffset === undefined ? HEAVEN_GATES_ELEMENT : undefined : step.actorUid !== null ? actionOf(step, step.actorUid).element : step.move?.element) : undefined,
     /** How many blows the attack on screen right now strikes (0: none). */
-    strikes: step?.rioAttackHit ? 1 : step?.rioAirCue ? 0 : step?.stormBeat !== undefined ? 1 : step?.judgmentBeat !== undefined ? (step.judgmentBeat < 0 ? 0 : 1) : step?.skyChargeBeat !== undefined ? (step.skyChargeBeat < 0 ? 0 : 1) : step?.heavenVolley && step.heavenVolley.index >= 0 ? 1 : strikesOf(step?.move ?? null),
+    strikes: step?.tyrellPlayback ? (step.attackType ? 1 : 0) : step?.rioAttackHit ? 1 : step?.rioAirCue ? 0 : step?.stormBeat !== undefined ? 1 : step?.judgmentBeat !== undefined ? (step.judgmentBeat < 0 ? 0 : 1) : step?.skyChargeBeat !== undefined ? (step.skyChargeBeat < 0 ? 0 : 1) : step?.heavenVolley && step.heavenVolley.index >= 0 ? 1 : strikesOf(step?.move ?? null),
     rioBolt: playback && step?.rioBoltLaunch && step.rioAirCue?.kind === 'bolt' && step.actorUid !== null
       ? { uid: step.actorUid, side: step.rioAirCue.side, key: `${step.state.turn}:${playback.index}` } : undefined,
     heavenVolley: step?.heavenVolley,
