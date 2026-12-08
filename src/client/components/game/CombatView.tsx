@@ -167,6 +167,9 @@ import { StatusRow } from './StatusRow';
 
 import { useGameSettings, type TrainingSettings } from '../../hooks/useGameSettings';
 
+/** Share of max HP a single heal needs to get the loud mighty-heal sound. */
+const MIGHTY_HEAL_FRACTION = .2;
+
 // --- TYPES ---
 // BOLT SHOOTERS: ballistas and crossbows fire bolts, which share Sam's bolt release
 // (the ballista pitched down for its heavier string).
@@ -697,7 +700,13 @@ export const CombatView = ({
     const gainedInvincible = combat.player.statuses.invincible > before.player.statuses.invincible;
     if (gainedInvincible || enemyGains.major) playSound('enemyMajorBuff', 1, gainedInvincible ? .85 : .66);
     if (combat.player.statuses.armor > before.player.statuses.armor) playSound('armorUp', 1, .85);
-    if (combat.player.hp > before.player.hp || (combat.player.consumeHeals ?? 0) > (before.player.consumeHeals ?? 0)) playSound('heal', 1, .82);
+    const healed = combat.player.hp - before.player.hp;
+    if (healed > 0 || (combat.player.consumeHeals ?? 0) > (before.player.consumeHeals ?? 0)) {
+      // MIGHTY HEAL: a heal of 20%+ max HP (a channeled Curaga) plays louder, with a power-up swell under it.
+      const isMightyHeal = healed >= combat.player.maxHp * MIGHTY_HEAL_FRACTION;
+      playSound('heal', 1, isMightyHeal ? 1 : .82);
+      if (isMightyHeal) playSound('cleansePowerUp', .8, .9);
+    }
     else if (combat.heroes.some(unit => before.heroes.some(old => old.uid === unit.uid && unit.hp > old.hp)))
       playSound('heal', 1, .65);
     const id = impactCard.current;

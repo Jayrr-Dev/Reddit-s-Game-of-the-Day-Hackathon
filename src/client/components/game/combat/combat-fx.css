@@ -205,6 +205,23 @@
   20% { opacity: 1; }
   100% { opacity: 0; transform: translate(var(--drift), -180px) scale(.2); }
 }
+/* TOP-TIER HEAL LINES: thin green streaks shoot up the whole view, staggered over ~1.5 s. */
+.pov-heal-line {
+  position: absolute;
+  bottom: -20%;
+  width: 3px;
+  height: var(--line-length);
+  border-radius: 2px;
+  background: linear-gradient(to top, transparent, #74ff86 60%, #e6ffe9);
+  box-shadow: 0 0 8px #2bd33d;
+  opacity: 0;
+  animation: pov-heal-line-rise 520ms cubic-bezier(.3, .6, .4, 1) both;
+}
+@keyframes pov-heal-line-rise {
+  0% { opacity: 0; transform: translateY(0); }
+  15%, 70% { opacity: .95; }
+  100% { opacity: 0; transform: translateY(-130vh); }
+}
 @media (prefers-reduced-motion: reduce) { .pov-heal-particles { display: none; } }
 @keyframes pov-heal-circle-open {
   0% { opacity: 0; scale: .42; rotate: -35deg; }
