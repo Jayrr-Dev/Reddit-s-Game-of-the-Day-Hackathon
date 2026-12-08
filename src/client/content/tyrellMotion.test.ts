@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { TYRELL_MOVES } from '../../shared/game/tyrell.ts';
-import { nextTyrellFootworkSide, TYRELL_PARRY_MS, tyrellClipMs, tyrellClipOf, tyrellFootworkKeyframes, tyrellFramePosition,
-  tyrellParryClips, tyrellParryKeyframes, type TyrellFootworkSide } from './tyrellMotion.ts';
+import { createSandboxWith } from '../../shared/game/sandbox.ts';
+import { TYRELL_ID, TYRELL_MOVES } from '../../shared/game/tyrell.ts';
+import { tyrellFootworkSide, TYRELL_PARRY_MS, tyrellClipMs, tyrellClipOf, tyrellFootworkKeyframes, tyrellFramePosition,
+  tyrellParryClips, tyrellParryKeyframes } from './tyrellMotion.ts';
 
 void test('all authored Tyrell reactions end at a held pose and impact only on frame boundaries', () => {
   for (const move of Object.values(TYRELL_MOVES)) {
@@ -23,20 +24,27 @@ void test('all authored Tyrell reactions end at a held pose and impact only on f
   assert.equal(tyrellFramePosition(4, 2), '50% 100%');
 });
 
-void test('Tyrell steps to alternating flanks and recovers to the same anchor within each clip', () => {
-  const sides: TyrellFootworkSide[] = [];
-  for (const move of [TYRELL_MOVES.leftSwing, TYRELL_MOVES.doubleSwing, TYRELL_MOVES.chargingAttack, TYRELL_MOVES.riposte]) {
-    const side = nextTyrellFootworkSide(sides.at(-1));
-    sides.push(side);
-    const clip = tyrellClipOf(move)!;
-    const frames = tyrellFootworkKeyframes(clip, side);
-    assert.equal(frames.length, clip.contacts.length + 2);
-    assert.equal(frames[0]?.transform, 'translateX(0%)');
-    assert.equal(frames.at(-1)?.transform, 'translateX(0%)');
+void test('Tyrell picks an open flank, breaking a centered tie 50/50', () => {
+  const [tyrell] = createSandboxWith(7, [TYRELL_ID], true).heroes;
+  const unit = { ...tyrell!, col: 1 };
+  const blocker = { ...unit, uid: unit.uid + 1, col: 0 };
+  assert.equal(tyrellFootworkSide(unit, [unit], .4999), -1);
+  assert.equal(tyrellFootworkSide(unit, [unit], .5), 1);
+  assert.equal(tyrellFootworkSide(unit, [unit, blocker], 0), 1);
+  assert.equal(tyrellFootworkSide(unit, [unit, { ...blocker, col: 2 }], .99), -1);
+  assert.equal(tyrellFootworkSide(unit, [unit, blocker, { ...blocker, uid: blocker.uid + 1, col: 2 }], 0), undefined);
+  const edge = { ...unit, col: 0 };
+  assert.equal(tyrellFootworkSide(edge, [edge, { ...blocker, col: 2 }], 0), 1);
+  assert.equal(tyrellFootworkSide({ ...unit, statuses: { ...unit.statuses, pin: 1 } }, [unit], 0), undefined);
+});
+
+void test('Tyrell travels one projected column, holds across both contacts, and returns to his anchor', () => {
+  const clip = tyrellClipOf(TYRELL_MOVES.doubleSwing)!;
+  for (const side of [-1, 1] as const) {
+    const frames = tyrellFootworkKeyframes(clip, side, 82);
     assert.deepEqual(frames.map(frame => frame.offset), [0, ...clip.contacts.map(contact => contact / tyrellClipMs(clip)), 1]);
-    assert.ok(frames.slice(1, -1).every(frame => frame.transform === (side === -1 ? 'translateX(-18%)' : 'translateX(18%)')));
+    assert.deepEqual(frames.map(frame => frame.translate), ['0% 0', side * 82 + '% 0', side * 82 + '% 0', '0% 0']);
   }
-  assert.deepEqual(sides, [-1, 1, -1, 1]);
 });
 
 void test('Tyrell alternates high and low poses only on confirmed parry counter increments', () => {

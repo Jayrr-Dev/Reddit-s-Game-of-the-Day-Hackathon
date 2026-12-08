@@ -2266,7 +2266,7 @@ const describeHeroEffect = (
       const amount = heroOutput(unit, effect.amount).amount;
       const buff = { might: 'Might', invincible: 'Invincibility', move: 'Move', cleanse: 'Cleanse', guard: 'Guard' }[effect.buff];
       return { kind: effect.buff === 'guard' ? 'guard' : 'buff', text: String(amount), showValue: true,
-        label: `${buff} ${amount} for Tyrell, the King's Hand${effect.buff === 'might' ? ' for the rest of the fight.' : '.'}` };
+        label: `${buff} ${amount} for Tyrell${effect.buff === 'might' ? ' for the rest of the fight.' : '.'}` };
     }
     case 'artusPriestAid': {
       const amount = heroOutput(unit, effect.amount).amount;

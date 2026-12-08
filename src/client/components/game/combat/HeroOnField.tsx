@@ -13,7 +13,7 @@ import { SlothBowlingRoll } from './SlothBowlingRoll';
 import './secret-retreat.css';
 import './kemor-hit-recoil.css';
 import { CervielSecondPhase } from './CervielSecondPhase';
-import { memo, useEffect, useLayoutEffect, useState, type CSSProperties } from 'react';
+import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import {
   aloftApproachOf,
   aloftDistance,
@@ -26,6 +26,7 @@ import {
   isObstacle,
 } from '../../../../shared/game/battlefield';
 import { rowLabel } from '../../../../shared/game/describe';
+import { prefersReducedMotion } from '../../../lib/motion';
 import { cssVars } from '../../../lib/cssVars';
 import { rowDistanceScale, rowFormationSpan, rowGroundBottom, rowPerspective } from './rowPerspective';
 import { getHero, heroVisualTemplateOf, unitTypeOf } from '../../../../shared/game/heroes';
@@ -85,7 +86,7 @@ import { RioSkySeals } from './RioTwinMagic';
 import { preloadRioDefeat, RioDefeat } from './RioDefeat';
 import { preloadTyrellDefeat, TyrellDefeat } from './TyrellDefeat';
 import { TYRELL_ID } from '../../../../shared/game/tyrell';
-import { TYRELL_IDLE_HEAD_Y, TYRELL_IDLE_SOLE_Y, TYRELL_LEGACY_DISPLAY_SCALE, tyrellClipOf } from '../../../content/tyrellMotion';
+import { TYRELL_IDLE_HEAD_Y, TYRELL_IDLE_SOLE_Y, TYRELL_LEGACY_DISPLAY_SCALE, tyrellClipMs, tyrellClipOf, tyrellFootworkKeyframes } from '../../../content/tyrellMotion';
 import { RIO_INTRO_SCREECH_DURATION_MS, RIO_PROUD_CRY } from '../../../content/rioIntroCue';
 import { RIO_THUNDERCRY_DURATION_MS } from '../../../content/rioThundercryMotion';
 import { rioStormActive } from '../../../content/rioStorm';
@@ -773,6 +774,22 @@ export const HeroOnField = memo(function HeroOnField({
   const kemorHover = isKemorHovering(unit) || (action?.moveName === RUTHLESS_SUN && unit.ruthlessSun === 3);
   const kemorAirLane = unit.heroId === 'kemor' && unit.row !== 'front' && !kemorHover;
   const slot = boxStyle(kemorHover ? { ...unit, row: 'front' } : visualUnit, formation, kemorHover ? rowDepth(unit.row) : undefined);
+  const footworkSlot = useRef<HTMLButtonElement>(null);
+  const footworkClip = unit.heroId === TYRELL_ID ? tyrellClipOf(action?.moveName) : undefined;
+  const footworkSide = action?.tyrellFootworkSide;
+  const footworkPlayback = action?.tyrellPlayback;
+  const footworkCells = sizeOf(unit);
+  useLayoutEffect(() => {
+    const element = footworkSlot.current;
+    if (!element?.animate || !footworkClip || footworkSide === undefined || prefersReducedMotion()) return;
+    // A column's projected pitch relative to the actor's slot width. Keep the lateral motion
+    // separate from the charge's normal depth transition.
+    const duration = tyrellClipMs(footworkClip);
+    const row = element.getAttribute('data-tyrell-footwork-row') as HeroUnit['row'];
+    const pitch = 100 * rowFormationSpan(row) / (footworkCells * rowDistanceScale(row));
+    const travel = element.animate(tyrellFootworkKeyframes(footworkClip, footworkSide, pitch), { duration, fill: 'both' });
+    return () => travel.cancel();
+  }, [footworkClip, footworkSide, footworkPlayback, footworkCells]);
   const { feet } = rowPerspective(unit.row);
   const secondPhase = unit.phase === 2 && hero.secondPhase?.visual === 'cervielBladeVolley';
   const mood = moodOf({
@@ -812,6 +829,8 @@ export const HeroOnField = memo(function HeroOnField({
     {kemorAirLane && <MikhaelFloorShadow unit={unit} slot={slot} top={unit.row === 'horizon' ? 59 : 66} />}
     {isRio && <RioFloorShadow unit={unit} slot={slot} restStyle={bodyStyle} />}
     <button
+      ref={unit.heroId === TYRELL_ID ? footworkSlot : undefined}
+      data-tyrell-footwork-row={unit.heroId === TYRELL_ID ? unit.row : undefined}
       type="button"
       onClick={() => onTap(unit.uid)}
       disabled={beforeDeath || (formationPending && formationDelay !== undefined)}

@@ -13,7 +13,7 @@ import { HELLS_DOMAIN, KEMOR_ASHFALL_LAND_MS, KEMOR_MOVES, RUTHLESS_SUN, RUTHLES
 import { YULAEL_ASCENT, YULAEL_BOSS_ID, YULAEL_CHARGE, YULAEL_VERDICT } from '../../shared/game/angelknightYulael';
 import { yulaelAttackMs } from '../content/yulaelAttackMotion';
 import { TYRELL_ID } from '../../shared/game/tyrell';
-import { nextTyrellFootworkSide, tyrellClipMs, tyrellClipOf, type TyrellFootworkSide } from '../content/tyrellMotion';
+import { tyrellFootworkSide, tyrellClipMs, tyrellClipOf, type TyrellFootworkSide } from '../content/tyrellMotion';
 import { STAG_CLAMP, WINTERFALL_BOSS_ID } from '../../shared/game/winterfallStag';
 import { newCryobombs, type FieldExplosion } from '../../shared/game/fieldObjects';
 import { CRYOBOMB_WINDUP_MS } from '../lib/cryobombMotion';
@@ -249,8 +249,8 @@ const actingAt = (
  * acting (its halo gathers light) but the field still shows the state
  * from before the move, so the damage lands when the move fires.
  */
-const withSignatureCharges = (steps: readonly TurnStep[], tyrellLastSide: Map<number, TyrellFootworkSide>): Beat[] => {
-  const sidesByClip = new Map<number, TyrellFootworkSide>();
+const withSignatureCharges = (steps: readonly TurnStep[]): Beat[] => {
+  const sidesByClip = new Map<number, TyrellFootworkSide | undefined>();
   return steps.flatMap((step, index): Beat[] => {
     if (step.waitReleases?.length || step.lastingPulses?.length) {
       const quiet = { actorUid: null, attackType: null, move: null } as const;
@@ -279,9 +279,9 @@ const withSignatureCharges = (steps: readonly TurnStep[], tyrellLastSide: Map<nu
       const secondContact = tyrellClip.contacts[1] ?? total;
       const withHold = (entry: TurnStep, key: number, holdMs: number): Beat => {
         let footworkSide = sidesByClip.get(key);
-        if (footworkSide === undefined && step.move?.effects.some(effect => effect.kind === 'attack')) {
-          footworkSide = nextTyrellFootworkSide(tyrellLastSide.get(actorUid));
-          tyrellLastSide.set(actorUid, footworkSide);
+        if (!sidesByClip.has(key) && step.move?.effects.some(effect => effect.kind === 'attack')) {
+          const unit = step.state.heroes.find(hero => hero.uid === actorUid);
+          footworkSide = unit && tyrellFootworkSide(unit, step.state.heroes, Math.random());
           sidesByClip.set(key, footworkSide);
         }
         return { ...entry, tyrellPlayback: { key, holdMs: Math.max(1, holdMs), ...(footworkSide !== undefined && { footworkSide }) } };
@@ -434,7 +434,6 @@ export const useHeroTurn = (
     unit.uid === step.actorUid && unit.heroId === 'archangelMikhael' && unit.statuses.aloft === 0 &&
     previous?.state.heroes.some(prior => prior.uid === unit.uid && prior.statuses.aloft > 0));
   const gateLaunch = useRef<{ seed: number; at: number } | undefined>(undefined);
-  const tyrellLastSide = useRef(new Map<number, TyrellFootworkSide>());
 
   // NEXT BEAT AFTER A PAUSE; AFTER THE LAST ONE, COMMIT THE REAL ACTION
   useEffect(() => {
@@ -468,7 +467,7 @@ export const useHeroTurn = (
     if (playback) return;
     const steps = endTurnSteps(combat);
     if (steps.length === 0) return;
-    const beats = withSignatureCharges(steps, tyrellLastSide.current);
+    const beats = withSignatureCharges(steps);
     const withCryobombs = beats.flatMap((beat, index): Beat[] => {
       const before = beats[index - 1]?.state ?? combat;
       const cryobombsPriming = newCryobombs(before.fieldExplosions, beat.state.fieldExplosions);

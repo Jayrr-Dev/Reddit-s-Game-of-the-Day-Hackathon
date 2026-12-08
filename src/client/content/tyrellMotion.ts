@@ -1,3 +1,6 @@
+import { drawColumnOf, isPinned, isCellOpen, sizeOf } from '../../shared/game/battlefield.ts';
+import { BATTLEFIELD_COLUMNS } from '../../shared/game/rules.ts';
+import type { HeroUnit } from '../../shared/game/types.ts';
 import { TYRELL_LEGACY_RIGHT_SWING, TYRELL_MOVES } from '../../shared/game/tyrell.ts';
 
 export const TYRELL_ATLAS_COLUMNS = 3;
@@ -61,24 +64,35 @@ export function tyrellParryKeyframes(sources: readonly string[]): Keyframe[] {
 
 export type TyrellFootworkSide = -1 | 1;
 
-/** Count attack clips, not their individual playback beats or hits. */
-export function nextTyrellFootworkSide(previous?: TyrellFootworkSide): TyrellFootworkSide {
-  return previous === -1 ? 1 : -1;
+/** Pick the nearest visible open flank. The tie roll is cosmetic, not combat RNG. */
+export function tyrellFootworkSide(unit: HeroUnit, field: readonly HeroUnit[], tieRoll: number): TyrellFootworkSide | undefined {
+  if (isPinned(unit)) return;
+  const visible = field.filter(other => other.hp > 0 && !other.inReserve);
+  const others = visible.filter(other => other.uid !== unit.uid);
+  const origin = drawColumnOf(unit, visible);
+  const open = (side: TyrellFootworkSide) => {
+    const col = origin + side;
+    return col >= 0 && col + sizeOf(unit) <= BATTLEFIELD_COLUMNS &&
+      Array.from({ length: sizeOf(unit) }, (_, index) => col + index)
+        .every(candidate => isCellOpen(others, { row: unit.row, col: candidate }));
+  };
+  const left = open(-1), right = open(1);
+  return left && right ? (tieRoll < .5 ? -1 : 1) : left ? -1 : right ? 1 : undefined;
 }
 
 /** Offset the authored cels toward a flank at contact, then settle onto the current lane anchor. */
-export function tyrellFootworkKeyframes(clip: TyrellClip, side: TyrellFootworkSide): Keyframe[] {
+export function tyrellFootworkKeyframes(clip: TyrellClip, side: TyrellFootworkSide, slotPercent: number): Keyframe[] {
   const total = tyrellClipMs(clip);
   const first = clip.contacts[0]!;
   const last = clip.contacts.at(-1)!;
   const flank = 'cubic-bezier(.45, 0, .3, 1)';
   const settle = 'cubic-bezier(.4, 0, .2, 1)';
-  const step = 'translateX(' + (side * 18) + '%)';
+  const step = (side * slotPercent) + '% 0';
   return [
-    { offset: 0, transform: 'translateX(0%)', easing: flank },
-    { offset: first / total, transform: step, easing: last === first ? settle : 'linear' },
-    ...(last > first ? [{ offset: last / total, transform: step, easing: settle }] : []),
-    { offset: 1, transform: 'translateX(0%)' },
+    { offset: 0, translate: '0% 0', easing: flank },
+    { offset: first / total, translate: step, easing: last === first ? settle : 'linear' },
+    ...(last > first ? [{ offset: last / total, translate: step, easing: settle }] : []),
+    { offset: 1, translate: '0% 0' },
   ];
 }
 

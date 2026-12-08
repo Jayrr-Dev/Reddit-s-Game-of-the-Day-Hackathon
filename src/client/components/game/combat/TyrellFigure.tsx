@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { HeroAction } from '../../../content/heroLooks';
-import { TYRELL_ATLAS_COLUMNS, TYRELL_PARRY_MS, tyrellClipMs, tyrellClipOf, tyrellFootworkKeyframes, tyrellFramePosition,
-  tyrellParryClips, tyrellParryKeyframes, type TyrellFootworkSide } from '../../../content/tyrellMotion';
+import { TYRELL_ATLAS_COLUMNS, TYRELL_PARRY_MS, tyrellClipMs, tyrellClipOf, tyrellFramePosition,
+  tyrellParryClips, tyrellParryKeyframes } from '../../../content/tyrellMotion';
 import { prefersReducedMotion } from '../../../lib/motion';
 
 const atlases = import.meta.glob<string>('../../../assets/heroes/tyrell-*.webp', { eager: true, query: '?url', import: 'default' });
@@ -9,7 +9,7 @@ type Clip = NonNullable<ReturnType<typeof tyrellClipOf>>;
 const atlasOf = (file: string): string | undefined => atlases['../../../assets/heroes/tyrell-' + file + '.webp'];
 
 /** Play an authored attack or Block strip at its existing in-combat timing. */
-function TyrellPose({ src, clip, footworkSide }: { src: string; clip: Clip; footworkSide: TyrellFootworkSide | undefined }) {
+function TyrellPose({ src, clip }: { src: string; clip: Clip }) {
   const layer = useRef<HTMLDivElement>(null);
   const rows = Math.ceil(clip.holds.length / TYRELL_ATLAS_COLUMNS);
   const total = tyrellClipMs(clip);
@@ -24,11 +24,8 @@ function TyrellPose({ src, clip, footworkSide }: { src: string; clip: Clip; foot
     keys.push({ offset: 1, backgroundPosition: tyrellFramePosition(clip.holds.length - 1, rows) });
     const timing = { duration: total, fill: 'both' } as const;
     const play = layer.current.animate(keys, timing);
-    const footwork = footworkSide !== undefined
-      ? layer.current.animate(tyrellFootworkKeyframes(clip, footworkSide), timing)
-      : undefined;
-    return () => { play.cancel(); footwork?.cancel(); };
-  }, [clip, footworkSide, rows, total]);
+    return () => play.cancel();
+  }, [clip, rows, total]);
   return <div className="flex size-full items-end justify-center" style={{ containerType: 'size' }} aria-hidden="true">
     <div ref={layer} data-tyrell-pose={clip.file} className="pointer-events-none shrink-0 select-none"
       style={{ width: 'min(100cqw, 100cqh)', aspectRatio: '1', backgroundImage: `url("${src}")`,
@@ -82,7 +79,7 @@ export function TyrellFigure({ idle, action, parryBlocks = 0 }: {
     <div ref={base} className="size-full">
       {clip && src && ready.has(src)
         ? <TyrellPose key={action?.tyrellPlayback ?? action?.playbackBeat ?? clip.file}
-          src={src} clip={clip} footworkSide={action?.tyrellFootworkSide} />
+          src={src} clip={clip} />
         : <img data-tyrell-idle="" className="pointer-events-none size-full select-none object-contain object-bottom"
           src={idle} draggable={false} alt="" aria-hidden="true" />}
     </div>

@@ -31,7 +31,7 @@ export const tyrellMovesFor = (unit: HeroUnit, moves: readonly HeroMove[]): read
     ? moves.map(move => move.name === TYRELL_MOVES.riposte ? legacyRightSwing : move) : moves;
 
 export const TYRELL: HeroDef = {
-  name: "Tyrell, the King's Hand", tier: 'officer', unitType: 'human', archetype: 'fighter', weapon: 'sharp',
+  name: 'Tyrell', tier: 'officer', unitType: 'human', archetype: 'fighter', weapon: 'sharp',
   maxHp: 96, hue: 25, speed: 5, row: 'front', size: 1, passives: ['heavy'],
   moves: [
     { name: TYRELL_MOVES.leftSwing, effects: [blade(9)] },
