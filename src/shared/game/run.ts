@@ -1,5 +1,5 @@
 import { rankedDailyBoonStats } from './rankedDailyBoons.ts';
-import { isAtRunStart, isDailyCity, isFinalRegion, isOneRegionDaily, isRankedDailyDeck, isRankedDailyDeckShape, rankedDailyXp, shrinkToRegionOne, type RankedDaily } from './rankedDailyRules.ts';
+import { rankedDailyRewardExclusions, isAtRunStart, isDailyCity, isFinalRegion, isOneRegionDaily, isRankedDailyDeck, isRankedDailyDeckShape, rankedDailyXp, shrinkToRegionOne, type RankedDaily } from './rankedDailyRules.ts';
 import { SINGLE_CELL_UNITS_CONQUEST_VERSION } from '../constants/singleCellUnits.ts';
 import { PALADIN_OFFICER_CONQUEST_VERSION } from '../constants/paladinOfficer.ts';
 import { OFFICER_CURVE_CONQUEST_VERSION } from '../constants/officerCurve.ts';
@@ -495,13 +495,22 @@ export function rewardRerollsLeft(phase: Extract<RunState['phase'], { kind: 'rew
 // --- CREATION ---
 
 /** Owned shop rings are part of the trusted run baseline, not a player action. */
-const disabledCardExclusions = (state: Pick<RunState, 'conquestVersion' | 'currentEndlessStoryPolish'>): CardId[] =>
-  ((state.conquestVersion ?? 0) >= STORY_POLISH_CONQUEST_VERSION || state.currentEndlessStoryPolish) ? [...DISABLED_CARD_IDS] : [];
+const disabledCardExclusions = (state: Pick<RunState, 'conquestVersion' | 'currentEndlessStoryPolish' | 'rankedDaily'>): CardId[] =>
+  [...((state.conquestVersion ?? 0) >= STORY_POLISH_CONQUEST_VERSION || state.currentEndlessStoryPolish) ? DISABLED_CARD_IDS : [], ...rankedDailyRewardExclusions(state.rankedDaily)];
+
+/**
+ * The class whose cards spoils must include. A ranked Daily with kept decksets
+ * has none: its rewards follow the decksets, not the class (Sam, 2026-12-08).
+ */
+const rewardClassMatch = (state: Pick<RunState, 'rewardStarter' | 'rankedDaily'>): StarterName | undefined =>
+  state.rankedDaily?.decksets?.length ? undefined : state.rewardStarter;
 
 /** Preserve the reward and merchant seed pools of runs issued before the Utility release. */
-const legacyUtilityExclusions = (state: Pick<RunState, 'conquestVersion'>): readonly CardId[] =>
-  (state.conquestVersion ?? 0) < HOLLOW_WATCH_CONQUEST_VERSION ? NEW_STORY_UTILITY_CARD_IDS
-  : (state.conquestVersion ?? 0) >= STORY_POLISH_CONQUEST_VERSION ? DISABLED_CARD_IDS : [];
+const legacyUtilityExclusions = (state: Pick<RunState, 'conquestVersion' | 'rankedDaily'>): readonly CardId[] => [
+  ...(state.conquestVersion ?? 0) < HOLLOW_WATCH_CONQUEST_VERSION ? NEW_STORY_UTILITY_CARD_IDS
+  : (state.conquestVersion ?? 0) >= STORY_POLISH_CONQUEST_VERSION ? DISABLED_CARD_IDS : [],
+  // A ranked Daily rewards only its decksets' cards (rankedDailyRules.ts).
+  ...rankedDailyRewardExclusions(state.rankedDaily)];
 
 const initialCharacter = (ringProgress: RingProgress | undefined, wins: number, shopRings: readonly ShopRingId[], legacyProgression: boolean, xpStartWins?: number, bonusXp = 0) => {
   const base = createCharacter(ringProgress);
@@ -957,7 +966,7 @@ function freshBossRerollOffers(
   deck = state.deck,
 ): CardId[] {
   return rollBossCardOffers(seed, rarity, regionIndexOf(state.stop), {
-    exclude: [...previous, ...legacyUtilityExclusions(state)], classMatch: state.rewardStarter, omitImbues: true,
+    exclude: [...previous, ...legacyUtilityExclusions(state)], classMatch: rewardClassMatch(state), omitImbues: true,
     skillPicks: state.character.skillPicks, deck: runOwnedCards(state, deck), specialImbues: !!state.deckImbues,
     offerCount: count, strictBossRarity: true,
   });
@@ -1138,7 +1147,7 @@ const settleCombat = (
     : undefined;
   const spoils = hellGiftRewardBonuses(state.artifacts, (state.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION);
   const offerBonus = cardOfferBonus(character.equipment) + (spoils.cardChoices ?? 0) + (combineWorldCurseRules(state.pandoraEffect, state.matchGirlCurse, state.blackNoteCurse, ...(state.storyCurioCurses ?? []))?.cardChoices ?? 0);
-  const classMatch = classSpoils ? state.rewardStarter : undefined;
+  const classMatch = classSpoils ? rewardClassMatch(state) : undefined;
   const allowsBossRerolls = (state.conquestVersion ?? 0) >= BOSS_CARD_REROLLS_CONQUEST_VERSION;
   const storySpoils = !bossCardRarity && storyPreview
     ? rollStoryPreviewSpoils(rewardSeed, battle?.trial ?? previewRewardSource(source, battle), regionIndexOf(state.stop), {
@@ -1234,7 +1243,7 @@ function trialSpoils(state: RunState, trial: BattleTrial | undefined, lane: { ba
   const offerBonus = cardOfferBonus(state.character.equipment) + (spoils.cardChoices ?? 0) + (curses?.cardChoices ?? 0);
   const rewardSeed = stopSeed(rewardSeedKey(state), 'reward:trial:' + lane.battle + ':' + lane.room, state.stop);
   const { offers, rareOffset } = rollStoryPreviewSpoils(rewardSeed, trial ?? 'horde', region, {
-    exclude: legacyUtilityExclusions(state), starter: classSpoils ? undefined : state.rewardStarter, classMatch: classSpoils ? state.rewardStarter : undefined,
+    exclude: legacyUtilityExclusions(state), starter: classSpoils ? undefined : state.rewardStarter, classMatch: classSpoils ? rewardClassMatch(state) : undefined,
     omitImbues: classSpoils, skillPicks: state.character.skillPicks, deck: runOwnedCards(state), specialImbues: !!state.deckImbues,
     ...(spoils.legendaryPoints && { legendaryPoints: spoils.legendaryPoints }),
     offerCount: (!classSpoils && state.spoilsFive ? 5 : OFFER_SIZE) + offerBonus,
@@ -3602,7 +3611,7 @@ const reduceRunAction = (state: RunState, action: RunAction): RunState => {
       const spoils = hellGiftRewardBonuses(state.artifacts, (state.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION);
       const offerBonus = cardOfferBonus(state.character.equipment) + (spoils.cardChoices ?? 0) + (combineWorldCurseRules(state.pandoraEffect, state.matchGirlCurse, state.blackNoteCurse, ...(state.storyCurioCurses ?? []))?.cardChoices ?? 0);
       const classSpoils = (state.conquestVersion ?? 0) >= CLASS_SPOILS_CONQUEST_VERSION;
-      const classMatch = classSpoils ? state.rewardStarter : undefined;
+      const classMatch = classSpoils ? rewardClassMatch(state) : undefined;
       const freshBossOffers = phase.bossCardRarity
         ? freshBossRerollOffers(state, rewardSeed, phase.bossCardRarity, phase.offers.length, excluded) : undefined;
       if (freshBossOffers?.length === 0) return state;

@@ -200,3 +200,21 @@ void test('a small deckset never shows a gap: capped cards are swapped for Movem
   }
   assert.ok(rankedDailyDrafted(DAY, ['bluntSet'], picks));
 });
+
+// --- CARD REWARDS (Sam, 2026-12-08: "based on the deckset", not the class) ---
+void test('a Daily with kept decksets offers reward cards only from those decksets', async () => {
+  const { rankedDailyRewardExclusions } = await import('./rankedDailyRules.ts');
+  const { rollStoryPreviewSpoils, rollBossCardOffers } = await import('./rewards.ts');
+  const { hashSeed } = await import('./rng.ts');
+  const kept = ['archerSet', 'frostSet'] as const;
+  const exclude = rankedDailyRewardExclusions({ deck: [], decksets: kept });
+  for (const region of [0, 4, 8]) {
+    const { offers } = rollStoryPreviewSpoils(hashSeed('spoils' + region), 'challenge', region, { exclude, omitImbues: true, offerCount: 3, regionalRarity: true });
+    const boss = rollBossCardOffers(hashSeed('boss' + region), 'legendary', region, { exclude, omitImbues: true, offerCount: 3, strictBossRarity: true });
+    for (const cards of [offers, boss]) {
+      assert.equal(cards.length, 3);
+      for (const id of cards) assert.ok((kept as readonly string[]).includes(decksetOwnerOf(id)!), id + ' is off deckset');
+    }
+  }
+  assert.deepEqual(rankedDailyRewardExclusions({ deck: [] }), [], 'older Daily runs keep the old pool');
+});

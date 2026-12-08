@@ -5,7 +5,8 @@
 // run setup live in rankedDaily.ts.
 // ===================================================================
 
-import { isCardId, type CardId } from './cards.ts';
+import { ALL_CARD_IDS, isCardId, type CardId } from './cards.ts';
+import { decksetOwnerOf, type FeaturedDecksetId } from './decksetCatalog.ts';
 import { starterDeckSize } from './starters.ts';
 import { isLastRegion } from './conquestAreas.ts';
 import { regionIndexOf } from './kingdom.ts';
@@ -28,6 +29,8 @@ export type RankedDaily = {
   boon?: string;
   /** Amulet then rings picked before the run (equipped at the start). */
   gear?: readonly string[];
+  /** Decksets kept in the opening; card rewards roll only from these (Sam, 2026-12-08). */
+  decksets?: readonly FeaturedDecksetId[];
 };
 
 // --- CONSTANTS ---
@@ -97,4 +100,24 @@ export function shrinkToRegionOne<T extends { maxHp: number; hp: number; might: 
   if (region <= 0) return unit;
   const factor = 1 / Math.sqrt(regionPowerRatio(region, tier));
   return { ...unit, maxHp: Math.max(1, Math.round(unit.maxHp * factor)), hp: Math.max(1, Math.round(unit.hp * factor)), might: unit.might * factor };
+}
+
+// --- CARD REWARDS ---
+const rewardExclusionCache = new Map<string, readonly CardId[]>();
+
+/**
+ * Cards a ranked Daily may NOT offer as rewards: everything outside its kept
+ * decksets (Sam, 2026-12-08: "it should be based on the deckset", not the class). WHY an
+ * exclusion list: every reward roll already honours exclusions, so one list
+ * covers spoils, boss cards, rerolls and events. Empty for older runs.
+ */
+export function rankedDailyRewardExclusions(daily: RankedDaily | undefined): readonly CardId[] {
+  if (!daily?.decksets?.length) return [];
+  const key = daily.decksets.join('+');
+  const cached = rewardExclusionCache.get(key);
+  if (cached) return cached;
+  const allowed: readonly FeaturedDecksetId[] = daily.decksets;
+  const excluded = ALL_CARD_IDS.filter(id => { const owner = decksetOwnerOf(id); return !owner || !allowed.includes(owner as FeaturedDecksetId); });
+  rewardExclusionCache.set(key, excluded);
+  return excluded;
 }

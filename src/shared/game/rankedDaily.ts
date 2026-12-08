@@ -8,7 +8,7 @@
 // ===================================================================
 
 import { ALL_CARD_IDS, getCard, isCardInPlay, type CardId } from './cards.ts';
-import { CORE_DECKSET_IDS, ELEMENTAL_DECKSET_IDS, GENERALIZED_DECKSET_IDS, decksetOwnerOf, type FeaturedDecksetId } from './decksetCatalog.ts';
+import { CORE_DECKSET_IDS, ELEMENTAL_DECKSET_IDS, GENERALIZED_DECKSET_IDS, decksetOwnerOf, isFeaturedDeckset, type FeaturedDecksetId } from './decksetCatalog.ts';
 import { isActiveCard } from './cardAvailability.ts';
 import { hashSeed, pickDistinct, shuffle, type RngState } from './rng.ts';
 import { createRun, equipStartingGear, optionsFor, type RunState } from './run.ts';
@@ -327,8 +327,9 @@ export function readRankedDaily(value: unknown): RankedDaily | undefined {
   const city = 'city' in value && value.city === true;
   const boon = 'boon' in value && typeof value.boon === 'string' ? value.boon : undefined;
   const gear = 'gear' in value && isStringList(value.gear) ? value.gear : undefined;
+  const decksets = 'decksets' in value && isStringList(value.decksets) ? value.decksets.filter(isFeaturedDeckset) : undefined;
   return { deck: value.deck, ...(isCampaignRegion(region) && { region }), ...(city && { city: true as const }),
-    ...(boon && { boon }), ...(gear && { gear }) };
+    ...(boon && { boon }), ...(gear && { gear }), ...(decksets?.length && { decksets }) };
 }
 
 // --- START REQUEST ---
@@ -372,10 +373,10 @@ export function readRankedDailyStart(body: unknown): RankedDailyStart | undefine
 }
 
 /** Everything a start request sets up, checked against the day's offers; undefined when any pick is off offer. */
-export function rankedDailySetup(dailyKey: string, input: RankedDailyStart, conquestVersion: number): { deck: CardId[]; boon: string; gear: string[] } | undefined {
+export function rankedDailySetup(dailyKey: string, input: RankedDailyStart, conquestVersion: number): { deck: CardId[]; boon: string; gear: string[]; decksets: FeaturedDecksetId[] } | undefined {
   const decksets = rankedDailyChosenDecksets(dailyKey, input.decksets);
   const deck = decksets && rankedDailyDeck(dailyKey, decksets, input.starter, input.picks, conquestVersion);
   const boon = rankedDailyBoonId(dailyKey, input.boon);
   const gear = rankedDailyGear(dailyKey, input.amulet, input.rings);
-  return deck && boon && gear ? { deck, boon, gear } : undefined;
+  return deck && boon && gear ? { deck, boon, gear, decksets: decksets! } : undefined;
 }
