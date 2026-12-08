@@ -480,7 +480,7 @@ export const CARDS = {
   venomDart: card('Poison Dart', 'range', 1, 'common', [hit(3), poison(8)], { projectile: 'other' }),
   frostBolt: card('Rime Salvo', 'magic', 1, 'common', [hit(2, 2)], { ...ICE, elementOnHitAmount: 4 }),
   // HEALING SPELLS
-  mend: card('Mend', 'magic', 1, 'common', [{ kind: 'heal', amount: 10, percentMaxHp: true }], HEALING),
+  mend: card('Mend', 'magic', 2, 'common', [{ kind: 'heal', amount: 10, percentMaxHp: true }], HEALING),
   curaga: card('Curaga', 'magic', 3, 'legendary', [{ kind: 'heal', amount: 15, percentMaxHp: true }],
     { ...HEALING, ...REMOVES, waitTurns: 5 }),
   siphonBolt: card(
