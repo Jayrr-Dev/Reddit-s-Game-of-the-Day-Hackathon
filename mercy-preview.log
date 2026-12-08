@@ -1,0 +1,8 @@
+
+  VITE v8.4.1  ready in 2221 ms
+
+  ➜  Local:   http://127.0.0.1:5297/
+  ➜  press h + enter to show help
+11:45:03 AM [vite] (client) [optimizer] scanning dependencies...
+11:51:45 AM [vite] (client) hmr update /mercy-hp-preview.tsx, /index.css
+11:52:37 AM [vite] (client) hmr update /mercy-hp-preview.tsx, /index.css
