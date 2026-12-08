@@ -123,7 +123,7 @@ export function RankedDailyDraftView({ day, accountId, starting, onBack, onBegin
 
   return <main className="run-results results-layout endless-draft daily-draft" aria-labelledby="ranked-daily-title">
     <header>
-      <h1 id="ranked-daily-title" className="text-center">{title}</h1>
+      <h1 id="ranked-daily-title" className="text-center !text-ink">{title}</h1>
       {step === 'decksets' && <p className="draft-progress font-display text-base font-bold text-accent">Today's class: {starter}</p>}
       {isDrafting && <p className="draft-progress font-display text-base font-bold text-accent" aria-live="polite">
         {starter} · {flow.picks.length} / {RANKED_DAILY_DRAFT_ROUNDS} picks
