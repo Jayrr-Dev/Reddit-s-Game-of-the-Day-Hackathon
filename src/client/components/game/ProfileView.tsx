@@ -141,11 +141,12 @@ export function ProfileView({
       setTestActions(previous => [...previous, action]);
       return;
     }
+    const priced = action.type === 'buySkill' ? { ...action, currentProfilePrice: true as const } : action;
     setBuild((previous) => {
       const current = profileRun(data.dailyKey, { wins, xpStartWins, bonusXp, shopRings, rings }, previous.character);
       return runReducer(current, action) === current
         ? previous
-        : { ...previous, character: [...previous.character, action] };
+        : { ...previous, character: [...previous.character, priced] };
     });
   }
   /** Spends a Tome of Regret (free for admins, checked by the server), then refunds every trait node. */

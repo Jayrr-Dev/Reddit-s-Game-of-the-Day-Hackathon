@@ -3,7 +3,7 @@ import { bossPassiveTrade } from './bossEquipment.ts';
 import { storyCurioRelicHealingReduction, type StoryCurioRelicId } from './storyCurioRelics.ts';
 import { AZRAELS_REMEMBRANCE, equipmentValue, STARTER_AMULET_NAME } from './equipmentCatalog.ts';
 import { shopAmuletBonus } from './amuletBonuses.ts';
-import { buySkill, healingSkillBonusOf, isSkillPick, type SkillPick } from './skills.ts';
+import { healingSkillBonusOf, isSkillPick, restoreSkillPurchase, type SkillPick } from './skills.ts';
 import type { CombatState } from './types.ts';
 import type { BorrowedStats } from './borrowedPowers.ts';
 import { PLAYER_MAX_HP, PLAYER_HP_CAP, LEGACY_PLAYER_HP_CAP, CARDS_PER_TURN, LEGACY_CARDS_PER_TURN, RESERVE_ENERGY_SLOTS, XP_PER_VICTORY } from './rules.ts';
@@ -64,6 +64,10 @@ export type CharacterState = {
   scaledExperience?: true;
   /** Earns 1 skill point every second level instead of every level (Conquest v123 runs and the profile). */
   halfSkillPoints?: true;
+  /** Daily modifiers can double the rate, independently of the base rate. */
+  doubleSkillPoints?: true;
+  /** New final skill ranks cost 5 points. Existing paid ranks retain their price. */
+  fivePointCapstones?: true;
   level: number;
   xp: number;
   traits: Traits;
@@ -475,7 +479,7 @@ function fitLegacyBuild(traits: Traits, spent: number, budget: number): Traits {
 }
 
 export const restoreCharacter = (value: unknown, training = false): CharacterState => {
-  const fresh = createCharacter(training ? trainingRingProgress() : undefined);
+  const fresh: CharacterState = { ...createCharacter(training ? trainingRingProgress() : undefined), ...(training && { fivePointCapstones: true }) };
   if (!value || typeof value !== 'object') return fresh;
   const { level, xp, traits, equipment } = value as CharacterState;
   if (
@@ -536,6 +540,8 @@ export const restoreCharacter = (value: unknown, training = false): CharacterSta
     traits: restoredTraits, inventory, ringProgress,
     ...((value as Partial<CharacterState>).twoPointVigor === true && { twoPointVigor: true }),
     ...((value as Partial<CharacterState>).halfSkillPoints === true && { halfSkillPoints: true }),
+    ...((value as Partial<CharacterState>).doubleSkillPoints === true && { doubleSkillPoints: true }),
+    ...((training || (value as Partial<CharacterState>).fivePointCapstones === true) && { fivePointCapstones: true }),
     ...((training || (value as Partial<CharacterState>).balancedTraitBoard === true) && { balancedTraitBoard: true }),
     ...((training || (value as Partial<CharacterState>).arcaneCharge === true) && { arcaneCharge: true }),
     ...((training || (value as Partial<CharacterState>).edgeArms === true) && { edgeArms: true }),
@@ -549,7 +555,7 @@ export const restoreCharacter = (value: unknown, training = false): CharacterSta
       { highestVigor: Math.max(isTraitRank(highestVigor) ? highestVigor : 0, traits.vigor) }) };
   if ('skillPicks' in value && Array.isArray(value.skillPicks)) {
     for (const pick of value.skillPicks.slice(0, restoredLevel)) {
-      if (isSkillPick(pick)) character = buySkill(character, pick);
+      if (isSkillPick(pick)) character = restoreSkillPurchase(character, pick);
     }
   }
   // Rebuild explicit saved loadouts from empty slots, including deliberate unequips.

@@ -14,7 +14,7 @@ import type { CardId } from './cards.ts';
 import type { AreaSite } from './conquestAreas.ts';
 import { buildEndlessWaves } from './endlessWaves.ts';
 import { stopLocation } from './routeLocation.ts';
-import { characterEdit } from './playerBuild.ts';
+import { characterEdit, replayProfileEdits } from './playerBuild.ts';
 import { isRunAction } from './run.ts';
 import { isRingIndex, withCurrentTraitBoard, type RingProgress } from './character.ts';
 import { shopRingIds, type ShopRingId } from './ringShop.ts';
@@ -49,12 +49,13 @@ export const THIN_CUT_TUNING_ENDLESS_VERSION = 40;
 export const RUSH_NIGHTSHADE_ENDLESS_VERSION = 41;
 export const VEILBREAKER_ENDLESS_VERSION = 42;
 export const FORTIFY_ENDLESS_VERSION = 43;
-export const ENDLESS_BATTLE_VERSION = FORTIFY_ENDLESS_VERSION;
-export type EndlessBattleVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | typeof NO_SIEGE_PULL_ENDLESS_VERSION | typeof CURRENT_BOARD_ENDLESS_VERSION | typeof PAID_MOVES_ENDLESS_VERSION | typeof DOUBLE_DAMAGE_ENDLESS_VERSION | typeof KEEPSAKE_ALL_ENDLESS_VERSION | typeof HELD_CONSUMABLES_ENDLESS_VERSION | typeof WILD_IMBUE_ENDLESS_VERSION | typeof EXPLORE_EVENTS_ENDLESS_VERSION | typeof DAILY_REST_SITE_ENDLESS_VERSION | typeof SINGLE_CELL_UNITS_ENDLESS_VERSION | typeof STARTERS_APART_ENDLESS_VERSION | typeof VITAL_POWERS_ENDLESS_VERSION | typeof CLASS_POOL_OFFER_ENDLESS_VERSION | typeof PARRY_ROLL_ENDLESS_VERSION | typeof CARD_TUNING_ENDLESS_VERSION | typeof SCYTHE_EBB_ENDLESS_VERSION | typeof ANGEL_HEART_TUNING_ENDLESS_VERSION | typeof WHISPERBLADE_TUNING_ENDLESS_VERSION | typeof FOLLOW_UP_TUNING_ENDLESS_VERSION | typeof BASH_LEVELS_ENDLESS_VERSION | typeof THIN_CUT_TUNING_ENDLESS_VERSION | typeof ENDLESS_BATTLE_VERSION;
+export const CAPSTONE_COST_ENDLESS_VERSION = 44;
+export const ENDLESS_BATTLE_VERSION = CAPSTONE_COST_ENDLESS_VERSION;
+export type EndlessBattleVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | typeof NO_SIEGE_PULL_ENDLESS_VERSION | typeof CURRENT_BOARD_ENDLESS_VERSION | typeof PAID_MOVES_ENDLESS_VERSION | typeof DOUBLE_DAMAGE_ENDLESS_VERSION | typeof KEEPSAKE_ALL_ENDLESS_VERSION | typeof HELD_CONSUMABLES_ENDLESS_VERSION | typeof WILD_IMBUE_ENDLESS_VERSION | typeof EXPLORE_EVENTS_ENDLESS_VERSION | typeof DAILY_REST_SITE_ENDLESS_VERSION | typeof SINGLE_CELL_UNITS_ENDLESS_VERSION | typeof STARTERS_APART_ENDLESS_VERSION | typeof VITAL_POWERS_ENDLESS_VERSION | typeof CLASS_POOL_OFFER_ENDLESS_VERSION | typeof PARRY_ROLL_ENDLESS_VERSION | typeof CARD_TUNING_ENDLESS_VERSION | typeof SCYTHE_EBB_ENDLESS_VERSION | typeof ANGEL_HEART_TUNING_ENDLESS_VERSION | typeof WHISPERBLADE_TUNING_ENDLESS_VERSION | typeof FOLLOW_UP_TUNING_ENDLESS_VERSION | typeof BASH_LEVELS_ENDLESS_VERSION | typeof THIN_CUT_TUNING_ENDLESS_VERSION | typeof RUSH_NIGHTSHADE_ENDLESS_VERSION | typeof VEILBREAKER_ENDLESS_VERSION | typeof FORTIFY_ENDLESS_VERSION | typeof ENDLESS_BATTLE_VERSION;
 
 /** Accept every saved Endless version without upgrading an active run. */
 export function isEndlessBattleVersion(value: unknown): value is EndlessBattleVersion {
-  return value === 1 || value === 2 || value === 3 || value === 4 || value === 5 || value === 6 || value === 7 || value === 8 || value === 9 || value === 10 || value === 11 || value === 12 || value === 13 || value === 14 || value === 15 || value === 16 || value === 17 || value === 18 || value === 19 || value === NO_SIEGE_PULL_ENDLESS_VERSION || value === CURRENT_BOARD_ENDLESS_VERSION || value === PAID_MOVES_ENDLESS_VERSION || value === DOUBLE_DAMAGE_ENDLESS_VERSION || value === KEEPSAKE_ALL_ENDLESS_VERSION || value === HELD_CONSUMABLES_ENDLESS_VERSION || value === WILD_IMBUE_ENDLESS_VERSION || value === EXPLORE_EVENTS_ENDLESS_VERSION || value === DAILY_REST_SITE_ENDLESS_VERSION || value === SINGLE_CELL_UNITS_ENDLESS_VERSION || value === STARTERS_APART_ENDLESS_VERSION || value === VITAL_POWERS_ENDLESS_VERSION || value === CLASS_POOL_OFFER_ENDLESS_VERSION || value === PARRY_ROLL_ENDLESS_VERSION || value === CARD_TUNING_ENDLESS_VERSION || value === SCYTHE_EBB_ENDLESS_VERSION || value === ANGEL_HEART_TUNING_ENDLESS_VERSION || value === WHISPERBLADE_TUNING_ENDLESS_VERSION || value === FOLLOW_UP_TUNING_ENDLESS_VERSION || value === BASH_LEVELS_ENDLESS_VERSION || value === THIN_CUT_TUNING_ENDLESS_VERSION || value === ENDLESS_BATTLE_VERSION;
+  return value === 1 || value === 2 || value === 3 || value === 4 || value === 5 || value === 6 || value === 7 || value === 8 || value === 9 || value === 10 || value === 11 || value === 12 || value === 13 || value === 14 || value === 15 || value === 16 || value === 17 || value === 18 || value === 19 || value === NO_SIEGE_PULL_ENDLESS_VERSION || value === CURRENT_BOARD_ENDLESS_VERSION || value === PAID_MOVES_ENDLESS_VERSION || value === DOUBLE_DAMAGE_ENDLESS_VERSION || value === KEEPSAKE_ALL_ENDLESS_VERSION || value === HELD_CONSUMABLES_ENDLESS_VERSION || value === WILD_IMBUE_ENDLESS_VERSION || value === EXPLORE_EVENTS_ENDLESS_VERSION || value === DAILY_REST_SITE_ENDLESS_VERSION || value === SINGLE_CELL_UNITS_ENDLESS_VERSION || value === STARTERS_APART_ENDLESS_VERSION || value === VITAL_POWERS_ENDLESS_VERSION || value === CLASS_POOL_OFFER_ENDLESS_VERSION || value === PARRY_ROLL_ENDLESS_VERSION || value === CARD_TUNING_ENDLESS_VERSION || value === SCYTHE_EBB_ENDLESS_VERSION || value === ANGEL_HEART_TUNING_ENDLESS_VERSION || value === WHISPERBLADE_TUNING_ENDLESS_VERSION || value === FOLLOW_UP_TUNING_ENDLESS_VERSION || value === BASH_LEVELS_ENDLESS_VERSION || value === THIN_CUT_TUNING_ENDLESS_VERSION || value === RUSH_NIGHTSHADE_ENDLESS_VERSION || value === VEILBREAKER_ENDLESS_VERSION || value === FORTIFY_ENDLESS_VERSION || value === ENDLESS_BATTLE_VERSION;
 }
 export type EndlessProfile = { wins: number; xpStartWins?: number | undefined; bonusXp?: number | undefined;
   shopRings: ShopRingId[]; rings: RingProgress; edits: RunAction[] };
@@ -102,7 +103,9 @@ function endlessBuild(day: string, battleVersion?: EndlessBattleVersion, profile
   const { legacyRetainNodes: _legacyRetainNodes, ...updated } = starter.character;
   const ready = (battleVersion ?? 0) >= CURRENT_BOARD_ENDLESS_VERSION ? { ...starter, character: withCurrentTraitBoard(starter.character) }
     : (battleVersion ?? 0) >= 10 ? { ...starter, character: { ...updated, ...((battleVersion ?? 0) >= 17 && { balancedTraitBoard: true as const }), ...((battleVersion ?? 0) < 16 && { legacyEnduranceDraw: true as const }) } } : starter;
-  return profile?.edits.reduce(runReducer, ready) ?? ready;
+  const priced = (battleVersion ?? 0) >= CAPSTONE_COST_ENDLESS_VERSION
+    ? { ...ready, character: { ...ready.character, fivePointCapstones: true as const } } : ready;
+  return profile ? replayProfileEdits(priced, profile.edits) : priced;
 }
 
 /** Pin the equipped amulet's card offer bonus when a new draft is created. */

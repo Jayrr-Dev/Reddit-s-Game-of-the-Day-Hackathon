@@ -78,7 +78,7 @@ import { cardsOfRarity, getCard, STARTER_DECK, type CardId } from './cards.ts';
 import { runHellGiftOffers } from './hellGiftRoll.ts';
 import { getRunArtifact, HELL_ARTIFACTS, hellGiftCards, hellGiftRewardBonuses, hellGiftSeed, hellGiftStats, hellRelicRule, isHellArtifact, type HellArtifactId, type RunArtifactId } from './hellArtifacts.ts';
 import { INQUISITOR_KIT_CONQUEST_VERSION } from './regionUnits.ts';
-import { FORTIFY_CONQUEST_VERSION, VEILBREAKER_CONQUEST_VERSION, ANY_CARD_CHANNEL_CONQUEST_VERSION, HELD_CONSUMABLES_CONQUEST_VERSION, KEEPSAKE_ALL_CONQUEST_VERSION, DOUBLE_DAMAGE_CONQUEST_VERSION, PARRY_ROLL_CONQUEST_VERSION, CARD_TUNING_CONQUEST_VERSION, SCYTHE_EBB_CONQUEST_VERSION, ANGEL_HEART_TUNING_CONQUEST_VERSION, WHISPERBLADE_TUNING_CONQUEST_VERSION, FOLLOW_UP_TUNING_CONQUEST_VERSION, BASH_LEVELS_CONQUEST_VERSION, THIN_CUT_TUNING_CONQUEST_VERSION, RUSH_NIGHTSHADE_CONQUEST_VERSION, PAID_MOVES_CONQUEST_VERSION, CLASS_SPOILS_CONQUEST_VERSION, HYBRID_FORMATION_CONQUEST_VERSION, MOMENTUM_STACK_CONQUEST_VERSION, GREED_REWARDS_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION } from './conquestAreas.ts';
+import { CAPSTONE_COST_CONQUEST_VERSION, FORTIFY_CONQUEST_VERSION, VEILBREAKER_CONQUEST_VERSION, ANY_CARD_CHANNEL_CONQUEST_VERSION, HELD_CONSUMABLES_CONQUEST_VERSION, KEEPSAKE_ALL_CONQUEST_VERSION, DOUBLE_DAMAGE_CONQUEST_VERSION, PARRY_ROLL_CONQUEST_VERSION, CARD_TUNING_CONQUEST_VERSION, SCYTHE_EBB_CONQUEST_VERSION, ANGEL_HEART_TUNING_CONQUEST_VERSION, WHISPERBLADE_TUNING_CONQUEST_VERSION, FOLLOW_UP_TUNING_CONQUEST_VERSION, BASH_LEVELS_CONQUEST_VERSION, THIN_CUT_TUNING_CONQUEST_VERSION, RUSH_NIGHTSHADE_CONQUEST_VERSION, PAID_MOVES_CONQUEST_VERSION, CLASS_SPOILS_CONQUEST_VERSION, HYBRID_FORMATION_CONQUEST_VERSION, MOMENTUM_STACK_CONQUEST_VERSION, GREED_REWARDS_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION } from './conquestAreas.ts';
 import { getHero, type HeroId } from './heroes.ts';
 import { combatOutcome, createHeroUnit, drawCards, endTurn, finishPlayerTurn, openPlayerRound, playCard, skipWait, startCombat, SELF_TARGET_UID } from './combat.ts';
 import { activeCopies, imbueBorrowedCopies, MIN_DECK_AFTER_DESTROY, rollBorrowedPowers, rollDailyPandora, type BorrowedPower, type BorrowedStats } from './borrowedPowers.ts';
@@ -428,7 +428,7 @@ export type RunAction =
   | { type: 'setTraitNode'; trait: TraitId; node: number; owned: boolean }
   | { type: 'setTraitPathRank'; trait: TraitId; path: TraitPath; rank: number }
   | { type: 'skillPath'; pick: SkillPick }
-  | { type: 'buySkill'; pick: SkillPick }
+  | { type: 'buySkill'; pick: SkillPick; currentProfilePrice?: true }
   | { type: 'allocateTrait'; trait: TraitId }
   | { type: 'equipItem'; slot: EquipmentSlot; itemId: string | null; ringIndex?: number }
   /** Destroys an owned ring or amulet (trashed from the Inventory). */
@@ -556,6 +556,7 @@ export const createRun = (dailyKey: string, ringProgress?: RingProgress, attempt
   dailyKey,
   stop: 1,
   character: { ...character, ...((conquestVersion ?? 0) >= BALANCED_TRAITS_CONQUEST_VERSION && { balancedTraitBoard: true as const }), ...((conquestVersion ?? 0) >= ARCANE_CHARGE_CONQUEST_VERSION && { arcaneCharge: true as const }), ...((conquestVersion ?? 0) >= EDGE_ARMS_CONQUEST_VERSION && { edgeArms: true as const }), ...((conquestVersion ?? 0) >= SPECIFIC_ARMS_CONQUEST_VERSION && { specificArms: true as const }), ...((conquestVersion ?? 0) < ENDURANCE_DRAW_CONQUEST_VERSION && { legacyRetainNodes: true as const }), ...((conquestVersion ?? 0) >= ENDURANCE_DRAW_CONQUEST_VERSION && (conquestVersion ?? 0) < ENDURANCE_HAND_CONQUEST_VERSION && { legacyEnduranceDraw: true as const }), ...((conquestVersion ?? 0) >= STORY_POLISH_CONQUEST_VERSION && { twoPointVigor: true as const }), ...((conquestVersion ?? 0) >= HALF_SKILL_POINTS_CONQUEST_VERSION && { halfSkillPoints: true as const }), ...(legacyVigor && { legacyVigor: true }),
+    ...((conquestVersion ?? 0) >= CAPSTONE_COST_CONQUEST_VERSION && { fivePointCapstones: true as const }),
     ...((conquestVersion === 2 || conquestVersion === 3) && { legacyTraitLayout: true }) },
   hp: (pandoraEffect === 'half-life' || pandoraEffect === 'half-life-double-gold') ? Math.ceil(maxHp / 2) : maxHp,
   maxHp,
@@ -3808,8 +3809,9 @@ export const isRunAction = (value: unknown): value is RunAction => {
         isTraitNode(value.node) && 'owned' in value && typeof value.owned === 'boolean';
     case 'setTraitPathRank': return 'trait' in value && isTrait(value.trait) && 'path' in value && isTraitPath(value.path) && 'rank' in value && isTraitRank(value.rank) && value.rank <= traitPathCap(value.trait, value.path);
     case 'setTraitRank': return 'trait' in value && isTrait(value.trait) && 'rank' in value && isTraitRank(value.rank);
-    case 'skillPath':
-    case 'buySkill': return 'pick' in value && isSkillPick(value.pick);
+    case 'skillPath': return 'pick' in value && isSkillPick(value.pick);
+    case 'buySkill': return 'pick' in value && isSkillPick(value.pick) &&
+      (!('currentProfilePrice' in value) || value.currentProfilePrice === true);
     case 'allocateTrait': return 'trait' in value && isTrait(value.trait);
     case 'equipItem': return 'slot' in value && (value.slot === 'ring' || value.slot === 'amulet') && (!('ringIndex' in value) || (value.slot === 'ring' && isRingIndex(value.ringIndex))) && 'itemId' in value && (typeof value.itemId === 'string' || value.itemId === null);
     case 'discardItem': return 'itemId' in value && typeof value.itemId === 'string';

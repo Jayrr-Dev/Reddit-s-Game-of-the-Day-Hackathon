@@ -67,9 +67,29 @@ export function profileBaseRun(dailyKey: string, totals: ProfileTotals): RunStat
   const run = createRun(dailyKey, totals.rings, 0, totals.wins, totals.shopRings, undefined, undefined, undefined, false,
     STORY_CURIO_PACT_CONQUEST_VERSION, totals.xpStartWins, false, totals.bonusXp ?? 0);
   // The profile is not an issued run, so it always shows today's board and skill point rate (same as new runs).
-  return { ...run, character: { ...withCurrentTraitBoard(run.character), halfSkillPoints: true } };
+  return { ...run, character: { ...withCurrentTraitBoard(run.character), halfSkillPoints: true, fivePointCapstones: true } };
+}
+
+/** Only profile history can use an old price. Ordinary run actions always use their start's rules. */
+export function replayProfileEdits(start: RunState, edits: readonly RunAction[]): RunState {
+  let run = start;
+  for (const edit of edits) {
+    const currentPrice = edit.type === 'buySkill' && edit.currentProfilePrice === true;
+    if ((edit.type !== 'buySkill' && edit.type !== 'skillPath') || currentPrice === !!run.character.fivePointCapstones) {
+      run = runReducer(run, edit);
+      continue;
+    }
+    const { fivePointCapstones, ...character } = run.character;
+    const priced = { ...run, character: { ...character, ...(currentPrice && { fivePointCapstones: true as const }) } };
+    const next = runReducer(priced, edit);
+    if (next !== priced) {
+      const { fivePointCapstones: _oldPrice, ...updated } = next.character;
+      run = { ...next, character: { ...updated, ...(fivePointCapstones && { fivePointCapstones }) } };
+    }
+  }
+  return run;
 }
 
 /** Replay saved profile edits; client and server both read the profile through this. */
 export const profileRun = (dailyKey: string, totals: ProfileTotals, edits: readonly RunAction[]): RunState =>
-  edits.reduce(runReducer, profileBaseRun(dailyKey, totals));
+  replayProfileEdits(profileBaseRun(dailyKey, totals), edits);

@@ -424,7 +424,7 @@ void test('a fresh Endless run fills HP after replaying Vigor edits without chan
   assert.equal(legacyRetainNodes, true);
   const { legacyVigor, ...currentBoard } = oldCharacter;
   assert.equal(legacyVigor, true);
-  assert.deepEqual(fresh.character, { ...currentBoard, ...CURRENT_TRAIT_BOARD, highestVigorHp: 71 });
+  assert.deepEqual(fresh.character, { ...currentBoard, ...CURRENT_TRAIT_BOARD, fivePointCapstones: true, highestVigorHp: 71 });
   const paid = applyBorrowedPower(fresh, { rarity: 'rare', benefit: { kind: 'stat', stat: 'startingEnergy', amount: 1 },
     price: { kind: 'blood', percent: 20 }, seed: 123 });
   assert.equal(paid.phase.kind, 'combat');

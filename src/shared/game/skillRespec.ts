@@ -17,6 +17,18 @@ export function allowsSkillEdits(before: PlayerBuild, after: PlayerBuild): boole
   }) && next.slice(old.length).every(a => a.type === 'buySkill');
 }
 
+/** Server stamps new purchases at today's price and keeps canonical prices on the saved prefix. */
+export function priceNewProfilePurchases(before: PlayerBuild, after: PlayerBuild): PlayerBuild {
+  const saved = before.character.filter(isSkillAction);
+  let index = 0;
+  return { ...after, character: after.character.map(action => {
+    if (!isSkillAction(action)) return action;
+    const previous = saved[index++];
+    if (previous) return previous;
+    return action.type === 'buySkill' ? { ...action, currentProfilePrice: true } : action;
+  }) };
+}
+
 export function respecBuildSkills(build: PlayerBuild, items: ItemBag, character: Pick<CharacterState, 'skillPicks'>) {
   if (!character.skillPicks?.length) return { status: 'empty' } as const;
   const next = spendItem(items, RESPEC_ITEM);

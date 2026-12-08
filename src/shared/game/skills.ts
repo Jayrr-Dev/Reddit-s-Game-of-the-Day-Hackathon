@@ -14,6 +14,8 @@ export type SkillPick = {
   branch: number;
   tier: number;
   slot: number;
+  /** Only stored on purchased 5-SP capstones; absent on grandfathered picks. */
+  paidCapstonePrice?: 5;
 };
 export type Circle = { x: number; parents: number[] };
 export const tiers: Circle[][] = [
@@ -43,17 +45,19 @@ export function isSkillPick(v: unknown): v is SkillPick {
     index(v.tier, tiers.length) &&
     'slot' in v &&
     index(v.slot, tiers[v.tier]!.length) &&
-    !('option' in v)
+    !('option' in v) &&
+    (!('paidCapstonePrice' in v) || (v.tier === 3 && v.paidCapstonePrice === 5))
   );
 }
 export const skillCap = (tier: number) => (tier % 3 === 0 ? 1 : 5);
-/** ENTRY COST: a path's entry circle costs this many points; every other rank costs 1. */
 export const ENTRY_SKILL_COST = 3;
-/** Points one rank of a circle on `tier` costs. */
-export const skillCost = (tier: number): number =>
-  tier === 0 ? ENTRY_SKILL_COST : 1;
-/** Skill points a list of rank purchases costs. */
-const skillPointsOf = (picks: readonly SkillPick[]): number => picks.reduce((sum, pick) => sum + skillCost(pick.tier), 0);
+export const CAPSTONE_SKILL_COST = 5;
+/** Price to buy a new rank in this character's ruleset. */
+export const skillCost = (tier: number, rules?: Pick<CharacterState, 'fivePointCapstones'>): number =>
+  tier === 0 ? ENTRY_SKILL_COST : tier === tiers.length - 1 && rules?.fivePointCapstones ? CAPSTONE_SKILL_COST : 1;
+/** When replaying a purchase, preserve the amount originally paid. */
+const skillPointsOf = (picks: readonly SkillPick[]): number =>
+  picks.reduce((sum, pick) => sum + (pick.paidCapstonePrice ?? skillCost(pick.tier)), 0);
 /** "Spend 3 skill points": one wording for the tooltip, the button and the check. */
 const skillPointsMessage = (verb: string, points: number): string => verb + ' ' + points + (points === 1 ? ' skill point' : ' skill points');
 // --- SKILL POINT INCOME ---
@@ -62,11 +66,10 @@ const skillPointsMessage = (verb: string, points: number): string => verb + ' ' 
  * level on halfSkillPoints characters. Saved builds that spent more replay their
  * picks in order through buySkill, so only the newest excess picks drop.
  */
-export const skillPointsEarned = (c: Pick<CharacterState, 'level' | 'halfSkillPoints'>): number =>
-  c.halfSkillPoints ? Math.floor(c.level / 2) : c.level;
+export const skillPointsEarned = (c: Pick<CharacterState, 'level' | 'halfSkillPoints' | 'doubleSkillPoints'>): number =>
+  Math.floor(c.level * (c.doubleSkillPoints ? 2 : 1) / (c.halfSkillPoints ? 2 : 1));
 export const skillPointsLeft = (c: CharacterState) =>
-  skillPointsEarned(c) -
-  (c.skillPicks ?? []).reduce((spent, pick) => spent + skillCost(pick.tier), 0);
+  skillPointsEarned(c) - skillPointsOf(c.skillPicks ?? []);
 
 // --- SKILL EFFECTS ---
 /** A circle that does something in combat: its name and rules text. */
@@ -463,7 +466,8 @@ function requiredInvestment(tier: number) {
 
 export function skillRequirement(
   c: CharacterState,
-  pick: SkillPick
+  pick: SkillPick,
+  cost = skillCost(pick.tier, c),
 ): string | null {
   if (!isSkillPick(pick)) return 'Unknown circle';
   const { branch, tier, slot } = pick;
@@ -479,13 +483,23 @@ export function skillRequirement(
     )
   )
     return 'Requires one rank in a connected circle below';
-  return skillPointsLeft(c) >= skillCost(tier)
+  return skillPointsLeft(c) >= cost
     ? null
-    : 'Needs ' + skillCost(tier) + ' skill points';
+    : 'Needs ' + cost + ' skill points';
 }
 /** Append valid purchases in order for deterministic replay. */
 export function buySkill(c: CharacterState, pick: SkillPick): CharacterState {
-  return skillRequirement(c, pick)
+  if (!isSkillPick(pick)) return c;
+  const { branch, tier, slot } = pick;
+  const cost = skillCost(tier, c);
+  return skillRequirement(c, pick, cost)
+    ? c
+    : { ...c, skillPicks: [...(c.skillPicks ?? []), { branch, tier, slot, ...(cost === CAPSTONE_SKILL_COST && { paidCapstonePrice: CAPSTONE_SKILL_COST }) }] };
+}
+
+/** Restore an owned rank without repricing it during a refund or save migration. */
+export function restoreSkillPurchase(c: CharacterState, pick: SkillPick): CharacterState {
+  return skillRequirement(c, pick, pick.paidCapstonePrice ?? skillCost(pick.tier))
     ? c
     : { ...c, skillPicks: [...(c.skillPicks ?? []), pick] };
 }
@@ -510,7 +524,7 @@ export function planSkillPath(
     while (waiting.length) {
       const deferred: SkillPick[] = [];
       for (const p of waiting) {
-        const result = buySkill(next, p);
+        const result = restoreSkillPurchase(next, p);
         if (result === next) deferred.push(p);
         else next = result;
       }
@@ -617,8 +631,9 @@ export function skillPurchases(c: CharacterState, pick: SkillPick) {
     };
   }
   steps.push(pick);
-  if (skillPointsOf(steps) > skillPointsLeft(c))
-    return { steps: [], message: skillPointsMessage('Requires', skillPointsOf(steps)) };
+  const price = steps.reduce((total, step) => total + skillCost(step.tier, c), 0);
+  if (price > skillPointsLeft(c))
+    return { steps: [], message: skillPointsMessage('Requires', price) };
   let next = c;
   for (const step of steps) {
     const blocked = skillRequirement(next, step);
@@ -627,6 +642,6 @@ export function skillPurchases(c: CharacterState, pick: SkillPick) {
   }
   return {
     steps,
-    message: skillPointsMessage('Spend', skillPointsOf(steps)),
+    message: skillPointsMessage('Spend', price),
   };
 }

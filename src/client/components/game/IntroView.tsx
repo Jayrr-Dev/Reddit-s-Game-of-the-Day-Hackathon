@@ -107,7 +107,7 @@ const rankedNote = (data: InitResponse, canResume: boolean): string | null => {
   if (canResume)
     return 'Pick up where you left off.';
   if (data.localPreview) return 'Local preview. Runs are unranked.';
-  if (rankedDailyOn()) return data.hasStartedRankedRun ? 'Replays are practice. Your first run today is on the board.' : 'Only your first ' + rankedDailyModeName() + ' today is ranked.';
+  if (rankedDailyOn()) return data.hasStartedRankedRun ? 'Replays are practice.\nYour first run today is on the board.' : 'Only your first ' + rankedDailyModeName() + ' today is ranked.';
   return data.hasStartedRankedRun
     ? null
     : 'Your first run today is ranked. Make it count.';
@@ -278,7 +278,7 @@ export const IntroView = ({
       <div className="home-menu-actions relative flex shrink-0 justify-center px-14 pb-6">
         {/* MENU */}
         <nav ref={menuRef} className="flex w-full max-w-60 flex-col items-center gap-2">
-          {note && <p className="text-center text-[10px] leading-tight text-ink-muted">{note}</p>}
+          {note && <p className="whitespace-pre-line text-center text-[10px] leading-tight text-ink-muted">{note}</p>}
           {/* Status ribbon like the shop's "Free" (Sam, 2026-12-08): Ready until today's ranked run is done, then a check.
               This button only shows when no Daily run is in progress, so "played" here means the ranked run is over. */}
           {rankedDaily && <Button variant="menuPrimary" className="home-shop-button" disabled={isStarting} onClick={rankedDaily.onOpen}

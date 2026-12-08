@@ -21,7 +21,7 @@ import { isStarterName, starterNames, type StarterName } from './starters.ts';
 import { isCarrySelection } from './carryCards.ts';
 import { isUniqueCard } from './unique.ts';
 import type { RunProfile } from '../types/api.ts';
-import { runStartStop, RANKED_DAILY_DRAFT_ROUNDS, RANKED_DAILY_SEED_KEY, isRankedDailyDeckShape, type RankedDaily } from './rankedDailyRules.ts';
+import { hasRankedDailyGrowthBonus, runStartStop, RANKED_DAILY_DRAFT_ROUNDS, RANKED_DAILY_SEED_KEY, isRankedDailyDeckShape, type RankedDaily } from './rankedDailyRules.ts';
 
 export * from './rankedDailyRules.ts';
 export * from './rankedDailyBoons.ts';
@@ -41,10 +41,10 @@ const THEME_DECKSETS: readonly FeaturedDecksetId[] = [...CORE_DECKSET_IDS, ...EL
 export const RANKED_DAILY_LEAD = 'A new challenge every day.';
 
 /** Player-facing rules, shown in the rules dialog on the draft screen. */
-export const RANKED_DAILY_RULES: readonly string[] = [
+export const rankedDailyRulesFor = (day: string): readonly string[] => [
   'Only your **first run** ranks.',
   'Same seed for everyone.',
-  'Level 1. Double XP.',
+  hasRankedDailyGrowthBonus(day) ? 'Level 1\nTriple XP\nDouble SP' : 'Level 1. Double XP.',
   'Pick decksets, draft 10 cards.',
   'Pick 5: Curse or Blessing, plus gear.',
   'One city, gates to Region Boss.',
@@ -305,7 +305,10 @@ export function rankedDailyRun(dailyKey: string, profile: RankedDailyProfile, ri
   const { region, city, boon, gear } = profile.rankedDaily;
   const daily: RankedDaily = { deck: [...profile.rankedDaily.deck], ...(region !== undefined && { region }), ...(city && { city }),
     ...(boon && { boon }), ...(gear && { gear: [...gear] }) };
-  const ranked = equipStartingGear({ ...run, rankedDaily: daily }, gear ?? []);
+  const character = { ...run.character };
+  if (hasRankedDailyGrowthBonus(dailyKey)) character.doubleSkillPoints = true;
+  else delete character.fivePointCapstones; // Keep the previous challenge's prices through its replay.
+  const ranked = equipStartingGear({ ...run, character, rankedDaily: daily }, gear ?? []);
   if (region === undefined) return ranked;
   // ONE REGION / CITY: begin at the region's first stop, or straight at its capital.
   const stop = runStartStop(ranked);

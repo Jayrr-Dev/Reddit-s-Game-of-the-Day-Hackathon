@@ -261,7 +261,7 @@ export function SkillTree({
                       ? skillCap(t) === 1 ? 13 : 10.5
                       : skillCap(t) === 1 ? 10 : 5.5;
                     const plan = skillPurchases(character, pick);
-                    const cost = skillCost(t);
+                    const cost = skillCost(t, character);
                     const label =
                       (effect ? `${effect.name}. ${effect.description}. ${name}` : name) +
                       ', step ' +
@@ -371,7 +371,7 @@ export function SkillTree({
                 <span className="cs-node-rank">Rank {rank}/{skillCap(active.tier)}</span>
               </header>
               {effect && <div className="cs-node-effect"><RichText text={effect.description} /></div>}
-              <p className="cs-skill-requirement">Cost per rank: {skillCost(active.tier)} SP</p>
+              <p className="cs-skill-requirement">Cost per rank: {skillCost(active.tier, character)} SP</p>
               {rank === 0 && purchases && (
                 <p className="cs-skill-requirement">{purchases.message}</p>
               )}

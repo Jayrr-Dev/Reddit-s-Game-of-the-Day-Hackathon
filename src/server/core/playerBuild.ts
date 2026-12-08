@@ -1,6 +1,6 @@
 import { redis } from '@devvit/web/server';
 import { currentDecksOnly, defaultBuild, isPlayerBuild, profileRun, type PlayerBuild } from '../../shared/game/playerBuild';
-import { allowsSkillEdits, respecBuildSkills } from '../../shared/game/skillRespec';
+import { allowsSkillEdits, priceNewProfilePurchases, respecBuildSkills } from '../../shared/game/skillRespec';
 import type { ShopRingId } from '../../shared/game/ringShop';
 import { getItems } from './playerItems';
 import { redisKeys } from './redisKeys';
@@ -22,10 +22,12 @@ export async function writePlayerBuild(id: string, build: PlayerBuild, reset?: P
     let pending = false;
     let complete = false;
     try {
-      if (!allowsSkillEdits(await getBuild(id), build)) return { status: 'stale' } as const;
+      const existing = await getBuild(id);
+      if (!allowsSkillEdits(existing, build)) return { status: 'stale' } as const;
+      const priced = priceNewProfilePurchases(existing, build);
       const result = reset
-        ? respecBuildSkills(build, await getItems(id), profileRun('profile', reset, build.character).character)
-        : { status: 'saved', build } as const;
+        ? respecBuildSkills(priced, await getItems(id), profileRun('profile', reset, priced.character).character)
+        : { status: 'saved', build: priced } as const;
       if (result.status !== 'saved' && result.status !== 'respec') return result;
       await tx.multi(); pending = true;
       await tx.set(key, JSON.stringify(result.build));

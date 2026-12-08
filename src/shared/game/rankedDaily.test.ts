@@ -16,6 +16,8 @@ import { computeScore, isRunOver, runReducer } from './run.ts';
 import { replayRankedDailyAndUnlocks } from './replayForScore.ts';
 import { rewardSeedKey } from './runRewardSeeds.ts';
 import { starterDeck } from './starters.ts';
+import { skillPointsEarned } from './skills.ts';
+import { rankedDailyRulesFor } from './rankedDaily.ts';
 
 // --- FIXTURES ---
 const DAY = '2026-12-08';
@@ -102,6 +104,24 @@ void test('XP is doubled and reward rolls are shared by every player', () => {
   assert.equal(rankedDailyXp(startRun('a').run, 40), 80);
   assert.equal(rewardSeedKey(startRun('a').run), rewardSeedKey(startRun('b').run));
   assert.ok(getCard(startRun('a').deck[0]!));
+});
+
+void test('new challenge triples battle XP and doubles skill-point income; the earlier challenge replays unchanged', () => {
+  const { deck, run: previous } = startRun('previous');
+  const day = '2026-12-09';
+  const profile: Parameters<typeof rankedDailyRun>[1] = { id: 'boosted', wins: 0, rankedDaily: { deck }, conquestVersion: LATEST_CONQUEST_VERSION };
+  const run = rankedDailyRun(day, profile);
+  assert.equal(run.character.level, 1);
+  assert.equal(rankedDailyXp(previous, 40), 80);
+  assert.equal(rankedDailyXp(run, 40), 120);
+  assert.equal(rankedDailyXp({ dailyKey: day }, 40), 40);
+  assert.equal(skillPointsEarned({ ...previous.character, level: 8 }), 4);
+  assert.equal(skillPointsEarned({ ...run.character, level: 8 }), 8);
+  assert.equal(skillPointsEarned(run.character), 1);
+  assert.equal(previous.character.fivePointCapstones, undefined);
+  assert.equal(replayRankedDailyAndUnlocks(day, [], profile).state.character.doubleSkillPoints, true);
+  assert.equal(rankedDailyRulesFor(DAY)[2], 'Level 1. Double XP.');
+  assert.equal(rankedDailyRulesFor(day)[2], 'Level 1\nTriple XP\nDouble SP');
 });
 
 // --- ONE REGION (Sam, 2026-12-08) ---

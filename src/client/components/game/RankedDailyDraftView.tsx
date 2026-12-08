@@ -11,7 +11,7 @@ import { getVolume, playSound, subscribeVolume } from '../../lib/gameAudio';
 import { DECKSET_THEMES, PRIDE_THEME_URL, useMapAudio } from '../../lib/mapAudio';
 import type { FeaturedDecksetId } from '../../../shared/game/decksetCatalog';
 import { rankedDailyModeName } from '../../../shared/game/features';
-import { RANKED_DAILY_DRAFT_ROUNDS, RANKED_DAILY_LEAD, RANKED_DAILY_DECKSET_TITLES, RANKED_DAILY_RULES, rankedDailyChoices, rankedDailyClass, type RankedDailyOffer, type RankedDailyStart } from '../../../shared/game/rankedDaily';
+import { RANKED_DAILY_DRAFT_ROUNDS, RANKED_DAILY_LEAD, RANKED_DAILY_DECKSET_TITLES, rankedDailyRulesFor, rankedDailyChoices, rankedDailyClass, type RankedDailyOffer, type RankedDailyStart } from '../../../shared/game/rankedDaily';
 import { useRankedDailyFlow, type RankedDailyStep } from '../../hooks/useRankedDailyFlow';
 import { playCardStash, playRarityReveal } from '../../lib/acquisitionAudio';
 import { getCard } from '../../../shared/game/cards';
@@ -69,18 +69,20 @@ const PRIMARY_LABELS: Partial<Record<RankedDailyStep, string>> = {
 
 // --- SUBCOMPONENTS ---
 // --- RULE CARD ART ---
-// One painting per rule, in RANKED_DAILY_RULES order (rank, seed, level, decksets, boon + gear, one city).
+// One painting per rule, in rankedDailyRulesFor order (rank, seed, level, decksets, boon + gear, one city).
 const RULE_ART: readonly string[] = [ruleArtStar, ruleArtSeed, ruleArtHearth, ruleArtCards, ruleArtAltar, ruleArtGates];
 
 /** The mode's rules in a modal: a lead line, then one small framed card per rule with its painting on top. */
-function RulesDialog({ onClose }: { onClose: () => void }) {
+function RulesDialog({ day, onClose }: { day: string; onClose: () => void }) {
   return <ModalDialog title={rankedDailyModeName() + ' Rules'} header={RANKED_DAILY_LEAD} onDismiss={onClose}
     actions={<Button variant="menuPrimary" className="col-span-2" autoFocus onClick={onClose}>OK</Button>}>
     <ul className="daily-rule-cards">
-      {RANKED_DAILY_RULES.map((rule, index) => <li key={rule} className="daily-rule-card fantasy-float">
+      {rankedDailyRulesFor(day).map((rule, index) => <li key={rule} className="daily-rule-card fantasy-float">
         <FantasyOrnament />
         {RULE_ART[index] && <img src={RULE_ART[index]} alt="" aria-hidden />}
-        <p className="daily-rule-text"><RichText text={rule} /></p>
+        <p className="daily-rule-text">{rule.split('\n').map(line => (
+          <span className="block" key={line}><RichText text={line} /></span>
+        ))}</p>
       </li>)}
     </ul>
   </ModalDialog>;
@@ -189,7 +191,7 @@ export function RankedDailyDraftView({ day, starting, isRanked, onBack, onBegin 
     <p className="daily-run-kind" data-ranked={isRanked || undefined}>{isRanked ? 'Ranked Run' : 'Practice Run'}</p>
     {/* Rules live behind a "?" in the top-right corner (Sam, 2026-12-08). */}
     {step === 'decksets' && <button type="button" className="daily-rules-button" aria-haspopup="dialog" aria-label="Rules" title="Rules" onClick={() => setShowRules(true)}>?</button>}
-    {step === 'decksets' && showRules && <RulesDialog onClose={() => setShowRules(false)} />}
+    {step === 'decksets' && showRules && <RulesDialog day={day} onClose={() => setShowRules(false)} />}
     <StepBody day={day} flow={flow} onHoverDeckset={setHoveredDeckset} />
     {isComplete ? <ReadyCard day={day} decksets={flow.decksets}>{actions}</ReadyCard>
       : <div className="results-actions draft-primary daily-actions-row">{actions}</div>}
