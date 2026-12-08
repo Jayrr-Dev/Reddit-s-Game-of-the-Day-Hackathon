@@ -160,7 +160,7 @@ void test('Knockback 2 crosses a full row and shoves the landing occupant sidewa
     assert.equal(boosted.energy, defended.energy);
     assert.equal(boosted.player.statuses.move, 1);
     const second = playCard(boosted, 0, -1);
-    assert.equal(second.energy, boosted.energy - 1);
+    assert.equal(second.energy, boosted.energy, "first Follow Up grants Rush for the second");
     assert.equal(endTurn(pushed).followUpReady, false);
   }
 });
@@ -174,7 +174,12 @@ void test('Follow Up gives Move +1 and is free after a Pull moves an enemy', () 
   const boosted = playCard(pulled, 0, -1);
   assert.equal(boosted.energy, pulled.energy);
   assert.equal(boosted.player.statuses.move, 1);
-  assert.deepEqual(describeCard('followUp'), ['Distance 1']);
+  assert.equal(boosted.player.statuses.rush, 1);
+  assert.equal(boosted.player.statuses.parry, 0);
+  assert.deepEqual(describeCard('followUp'), ['Distance 1', 'Rush 1']);
+  const old = { ...pulled, player: { ...pulled.player, legacyFollowUp: true as const } };
+  assert.equal(playCard(old, 0, -1).player.statuses.rush, 0);
+  assert.deepEqual(describeCard('followUp', old.player), ['Distance 1']);
 });
 
 void test('Move 1 boosts the next Charge or Back Step and is then spent', () => {

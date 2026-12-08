@@ -1606,7 +1606,7 @@ export const describeCardRules = (
   imbues: readonly Imbue[] = [],
   liveX?: number,
 ): string[] => {
-  const cardDef = cardForCombat(cardId, attacker?.legacyEnergyAccuracy, attacker?.legacyCardTuning, attacker?.legacyScytheEbb, attacker?.legacyAngelHeart, attacker?.legacyWhisperblade);
+  const cardDef = cardForCombat(cardId, attacker?.legacyEnergyAccuracy, attacker?.legacyCardTuning, attacker?.legacyScytheEbb, attacker?.legacyAngelHeart, attacker?.legacyWhisperblade, attacker?.legacyFollowUp);
   // Imbued damage reads inside the card's own Damage number (8 -> 13).
   const gifts = imbuedEffects(imbues);
   const { own } = foldImbuedDamage(equipmentPrintedEffects(cardDef, attacker), gifts, cardHasKeyword(cardId, imbues, 'extraHit'));
@@ -1705,7 +1705,7 @@ export const describeCardRules = (
   });
   if (cardDef.lastingAfflictionDamagePercent) lines.push('+' + cardDef.lastingAfflictionDamagePercent + '% Affliction Damage');
   if (cardDef.requiredKillsInOneHit) lines.unshift(`Kill ${cardDef.requiredKillsInOneHit} in one blow this fight`);
-  if (cardId === 'followUp') lines.splice(0, lines.length, 'Distance 1');
+
 
   const targetLine = cardDef.targets > 1 && !own.some(effect => effect.kind === 'shuffle') ? [`${TARGET_INFO.label} ${cardDef.targets}`] : [];
   if (equipmentValue(attacker?.equipment, 'stormRosary') && cardDef.effects.some(effect => effect.kind === 'shock')) lines.push('Chain: choose an adjacent enemy; choose the primary again to skip.');
@@ -1816,7 +1816,7 @@ const describeCardFace = (
   repeatRemaining?: number,
   liveX?: number,
 ): string[] => {
-  const cardDef = cardForCombat(cardId, attacker?.legacyEnergyAccuracy, attacker?.legacyCardTuning, attacker?.legacyScytheEbb, attacker?.legacyAngelHeart, attacker?.legacyWhisperblade);
+  const cardDef = cardForCombat(cardId, attacker?.legacyEnergyAccuracy, attacker?.legacyCardTuning, attacker?.legacyScytheEbb, attacker?.legacyAngelHeart, attacker?.legacyWhisperblade, attacker?.legacyFollowUp);
   const placement = placeEffectOf(cardDef);
   if (placement) {
     const item = FIELD_OBJECTS[placement.object];
@@ -1899,7 +1899,7 @@ export type CardDamagePenalty = {
 
 /** Explain the modifiers already used by an aimed card preview; no combat changes. */
 export function describeCardDamagePenalties(cardId: CardId, attacker?: Combatant, target?: HeroUnit, imbues: readonly Imbue[] = []): CardDamagePenalty[] {
-  const card = cardForCombat(cardId, attacker?.legacyEnergyAccuracy, attacker?.legacyCardTuning, attacker?.legacyScytheEbb, attacker?.legacyAngelHeart, attacker?.legacyWhisperblade);
+  const card = cardForCombat(cardId, attacker?.legacyEnergyAccuracy, attacker?.legacyCardTuning, attacker?.legacyScytheEbb, attacker?.legacyAngelHeart, attacker?.legacyWhisperblade, attacker?.legacyFollowUp);
   const penalties: CardDamagePenalty[] = [];
   const add = (kind: CardDamagePenalty['kind'], label: string, multiplier: number) => {
     const percent = Math.round((1 - multiplier) * 100);

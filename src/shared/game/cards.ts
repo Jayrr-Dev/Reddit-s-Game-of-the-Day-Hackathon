@@ -542,7 +542,7 @@ export const CARDS = {
     { kind: 'rush', amount: 2 }, draw(1),
   ]),
   jump: card('Jump', 'movement', 1, 'common', [{ kind: 'momentum' }, guard(8)]),
-  followUp: card('Follow Up', 'movement', 1, 'common', [{ kind: 'move', amount: 1 }]),
+  followUp: card('Follow Up', 'movement', 1, 'common', [{ kind: 'move', amount: 1 }, { kind: 'rush', amount: 1 }]),
   chargeForward: card('Charge Forward', 'movement', 0, 'common', [{ kind: 'charge' }]),
   retreat: card('Retreat', 'movement', 0, 'common', [{ kind: 'backStep' }, guard(5)]),
   evasiveStep: card('Evasive Step', 'movement', 1, 'common', [
@@ -1004,8 +1004,9 @@ export const hitsPerPlay = (cardDef: CardDef): number =>
 export const getCard = (id: CardId): CardDef => CARDS[id];
 
 /** Preserve card definitions already issued in older action logs. */
-export function cardForCombat(id: CardId, previousRules?: boolean, legacyCardTuning?: boolean, legacyScytheEbb?: boolean, legacyAngelHeart?: boolean, legacyWhisperblade?: boolean): CardDef {
+export function cardForCombat(id: CardId, previousRules?: boolean, legacyCardTuning?: boolean, legacyScytheEbb?: boolean, legacyAngelHeart?: boolean, legacyWhisperblade?: boolean, legacyFollowUp?: boolean): CardDef {
   const definition = getCard(id);
+  if (id === 'followUp' && legacyFollowUp) return { ...definition, effects: [{ kind: 'move', amount: 1 }] };
   if (id === 'whisperblade' && legacyWhisperblade) return { ...definition, repeatAfterPlay: { name: 'Return', count: 1 } };
   if (id === 'pilgrimStep' && legacyAngelHeart) return { ...definition, uses: 3, effects: [{ kind: 'heal', amount: 10, percentMaxHp: true }] };
   if (id === 'ebbAndFlow' && legacyScytheEbb) {
