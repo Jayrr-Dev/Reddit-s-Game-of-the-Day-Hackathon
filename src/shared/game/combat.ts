@@ -2,6 +2,7 @@ import { TYRELL_ID, TYRELL_MOVES, isTyrellClosingAttack } from './tyrell.ts';
 import { RIO_LIGHTNING_SHOCK, RIO_LIGHTNING_TURNS, RIO_TWIN_LIGHTNING, RIO_TWIN_SKIES, rioTwinLightning, rioTwinSkies, type RioAirCue } from './rioAir.ts';
 import { LEGACY_STEADY_GROWTH, STEADY_GROWTH } from '../constants/tierGrowth.ts';
 import { godlyBossPassiveOf } from './godlyBlessing.ts';
+import { REVERED_SOVEREIGN_PERIOD } from './reveredSovereign.ts';
 import { isSiegeHero } from './siegePullRules.ts';
 import { JUDGMENT_HALO_CHARGE, JUDGMENT_SPEAR_OF_HEAVEN } from './approvedRoster.ts';
 import { approvedSignatureMove, cannonBacklashDamage, isNextToCannon } from './existingSignatureCombos.ts';
@@ -274,6 +275,7 @@ export type CombatSetup = {
   rioDistantStart?: boolean;
   rioAirKit?: boolean;
   rioAloftLightning?: boolean;
+  reveredSovereign?: boolean;
   approvedSignatureCombos?: boolean;
   rangerRework?: boolean;
   paladinKit?: boolean;
@@ -484,7 +486,7 @@ export const startCombat = (setup: CombatSetup): CombatState => {
     heroes: formUp(
       setup.heroIds.map((id, index) =>
         withPinnedHome(assignRangedHome({ ...(setup.legacyStagArmorBreak && id === WINTERFALL_BOSS_ID && { legacyStagArmorBreak: true as const }), ...(setup.legacyArmorBreak && { legacyArmorBreak: true as const }), ...(setup.legacyHalfArmorRecovery && { legacyHalfArmorRecovery: true as const }), ...(setup.legacyFrostPenalty && { legacyFrostPenalty: true as const }), ...(setup.legacyWideUnits && { legacyWideUnits: true as const }), ...withRegionObstacleHp(createHeroUnit(id, index + 1, setup.might, false, setup.legacyInquisitor, setup.legacyFormation, setup.legacyUnitStats, setup.tunedRegion, setup.legacyOfficerScale, setup.legacyTierGrowth, setup.legacyOfficerGrowth, setup.legacySteadyGrowth), setup.regionalMoveRegion), ...(setup.regionalMoveRegion !== undefined && { regionalMoveRegion: setup.regionalMoveRegion }),
-          ...(setup.mountedTactics && { mountedTactics: true as const }), ...(setup.boltReloads && { boltReloads: true as const }), ...(setup.siegeCloseKnockback && { siegeCloseKnockback: true as const }), ...(setup.legacySiegePull && { legacySiegePull: true as const }), ...(setup.rioHorizonDive && id === 'grandGriffon' && { rioHorizonDive: true as const }), ...(setup.rioDistantStart && id === 'grandGriffon' && { rioDistantStart: true as const }), ...(setup.rioAirKit && id === 'grandGriffon' && { rioAirKit: true as const }), ...(setup.rioAloftLightning && id === 'grandGriffon' && { rioAloftLightning: true as const }), ...(setup.approvedSignatureCombos && { approvedSignatureCombos: true as const }), ...(setup.rangerRework && id === 'lysa' && { rangerRework: true as const }), ...(setup.paladinKit && id === 'valen' && { paladinKit: true as const }), ...(setup.yulaelBleedKit && id === YULAEL_BOSS_ID && { yulaelBleedKit: true as const }), ...(setup.yulaelConcentrateKit && id === YULAEL_BOSS_ID && { yulaelConcentrateKit: true as const }), ...(setup.yulaelStrikeTuning && id === YULAEL_BOSS_ID && { yulaelStrikeTuning: true as const }), ...(setup.yulaelLastStand && id === YULAEL_BOSS_ID && { yulaelLastStand: true as const }), ...(setup.legacyRangerSwift && id === 'lysa' && { legacyRangerSwift: true as const }), ...(setup.trainingSniper && getHero(id).archetype === 'sniper' && { trainingSniper: true as const }) }, setup.seed), setup.homeRows?.[index])
+          ...(setup.mountedTactics && { mountedTactics: true as const }), ...(setup.boltReloads && { boltReloads: true as const }), ...(setup.siegeCloseKnockback && { siegeCloseKnockback: true as const }), ...(setup.legacySiegePull && { legacySiegePull: true as const }), ...(setup.rioHorizonDive && id === 'grandGriffon' && { rioHorizonDive: true as const }), ...(setup.rioDistantStart && id === 'grandGriffon' && { rioDistantStart: true as const }), ...(setup.rioAirKit && id === 'grandGriffon' && { rioAirKit: true as const }), ...(setup.rioAloftLightning && id === 'grandGriffon' && { rioAloftLightning: true as const }), ...(setup.reveredSovereign && id === 'holyKing' && { reveredSovereign: true as const }), ...(setup.approvedSignatureCombos && { approvedSignatureCombos: true as const }), ...(setup.rangerRework && id === 'lysa' && { rangerRework: true as const }), ...(setup.paladinKit && id === 'valen' && { paladinKit: true as const }), ...(setup.yulaelBleedKit && id === YULAEL_BOSS_ID && { yulaelBleedKit: true as const }), ...(setup.yulaelConcentrateKit && id === YULAEL_BOSS_ID && { yulaelConcentrateKit: true as const }), ...(setup.yulaelStrikeTuning && id === YULAEL_BOSS_ID && { yulaelStrikeTuning: true as const }), ...(setup.yulaelLastStand && id === YULAEL_BOSS_ID && { yulaelLastStand: true as const }), ...(setup.legacyRangerSwift && id === 'lysa' && { legacyRangerSwift: true as const }), ...(setup.trainingSniper && getHero(id).archetype === 'sniper' && { trainingSniper: true as const }) }, setup.seed), setup.homeRows?.[index])
       ),
       setup.formation,
       [],
@@ -886,7 +888,7 @@ const VIGOR_ACTIONS = 2;
 
 /** A hero's built-in traits (none for most). */
 export const passivesOf = (
-  unit: Pick<HeroUnit, 'heroId' | 'regionalMoveRegion' | 'trainingSniper' | 'rangerRework' | 'legacyRangerSwift' | 'godlyPassive' | 'yulaelLastStand' | 'rioAirKit'>
+  unit: Pick<HeroUnit, 'heroId' | 'regionalMoveRegion' | 'trainingSniper' | 'rangerRework' | 'legacyRangerSwift' | 'godlyPassive' | 'yulaelLastStand' | 'rioAirKit' | 'reveredSovereign'>
 ): readonly PassiveId[] => {
   const hero = getHero(unit.heroId);
   const catalog = (hero.passives ?? [])
@@ -895,13 +897,24 @@ export const passivesOf = (
       ? 'heroicLastStand' : passive);
   // A Godly Blessing III unit adds its rolled boss passive.
   const blessed = godlyBossPassiveOf(unit.godlyPassive);
-  const innate = blessed && !catalog.includes(blessed) ? [...catalog, blessed] : catalog;
+  const innate: readonly PassiveId[] = [
+    ...catalog,
+    ...(blessed && !catalog.includes(blessed) ? [blessed] : []),
+    ...(unit.heroId === 'holyKing' && unit.reveredSovereign ? ['reveredSovereign' as const] : []),
+  ];
   const sturdy = unit.heroId === 'grandGriffon' && unit.rioAirKit && !innate.includes('heavy') && !innate.includes('heavy2')
     ? [...innate, 'heavy' as const] : innate;
   // Swift (+1 move) is granted per unit by run version (see rangerHasSwift).
   const traits: readonly PassiveId[] = usesRangerRework(unit) && unit.legacyRangerSwift ? [...sturdy, 'swift'] : sturdy;
   return isLongRangeOn() && usesSniperTactics(unit, hero) && !traits.includes('longRange') ? [...traits, 'longRange'] : traits;
 };
+
+/** The King's living allies get a minimum of two actions, not a second stacking Vigor. */
+export const withReveredSovereignActions = (normal: number, unit: HeroUnit, heroes: readonly HeroUnit[], turn = 0): number =>
+  turn > 0 && turn % REVERED_SOVEREIGN_PERIOD === 0 && unit.heroId !== 'holyKing' &&
+  !isObstacle(unit) && !unit.taxiarchStar &&
+  heroes.some(king => king.heroId === 'holyKing' && king.reveredSovereign && king.hp > 0)
+    ? Math.max(2, normal) : normal;
 
 /** How many moves a hero makes each enemy turn: one, plus one for Vigor or Swift. */
 export const actionsOf = (unit: Pick<HeroUnit, 'heroId' | 'rangerRework' | 'legacyRangerSwift' | 'godlyPassive' | 'yulaelFocusTurns' | 'yulaelLastStand'>
@@ -926,7 +939,8 @@ export const plannedHeroMoves = (
   const planned: PlannedMove[] = [];
   let cursor = unit;
   // Imperative on purpose: each pick starts after the one before it.
-  for (let action = 0; action < actionsOf(unit); action += 1) {
+  const budget = withReveredSovereignActions(actionsOf(unit), unit, heroes, context?.turn);
+  for (let action = 0; action < budget; action += 1) {
     const next = plannedHeroMove(cursor, heroes, objects, context);
     if (!next) break;
     planned.push(next);
@@ -5653,7 +5667,8 @@ const resolveTurnSteps = (raw: CombatState, forecast = false): TurnStep[] => {
       if (!current.heroes.some(unit => unit.uid === uid && unit.hp > 0)) continue;
     }
     const afterBurn = current.heroes.find(unit => unit.uid === uid);
-    const actions = afterBurn?.yulaelLastStand ? actionsOf(afterBurn) : legacyActions;
+    const ordinaryActions = afterBurn?.yulaelLastStand ? actionsOf(afterBurn) : legacyActions;
+    const actions = afterBurn ? withReveredSovereignActions(ordinaryActions, afterBurn, current.heroes, current.turn) : ordinaryActions;
     for (let action = 1; action <= actions; action += 1) {
       const poisoned = poisonStep(current, uid);
       if (poisoned) {

@@ -1,3 +1,4 @@
+import { ARTURUS_ROYAL_GUARD } from './reveredSovereign.ts';
 import { TYRELL_ID } from './tyrell.ts';
 import { blessLineup, type GodlyBlessingTier } from './godlyBlessing.ts';
 import { tunedRegionFor } from './regionalEncounterBalance.ts';
@@ -286,8 +287,8 @@ export const SANDBOX_SCENARIOS: readonly SandboxScenario[] = [
   {
     id: 'holyKing',
     name: 'Holy King Arturus',
-    blurb: 'A solo boss who alternates Protection, forced movement, and sword attacks.',
-    heroIds: ['holyKing'],
+    blurb: 'The King’s royal escort acts twice every third turn while he lives.',
+    heroIds: [...ARTURUS_ROYAL_GUARD],
     startsInPlace: true,
   },
   {
@@ -538,7 +539,8 @@ const columnsLabel = (size: number): string => size + (size === 1 ? ' column' : 
  */
 export const describeUnitStats = (heroId: HeroId, might?: number, region?: number, rank = unitRankLabel(heroId)): UnitStat[] => {
   const hero = getHero(heroId);
-  const traits = (heroId === 'angelknightYulael' ? passivesOf({ heroId, yulaelLastStand: true })
+  const traits = (heroId === 'holyKing' ? passivesOf({ heroId, reveredSovereign: true })
+    : heroId === 'angelknightYulael' ? passivesOf({ heroId, yulaelLastStand: true })
     : heroId === 'grandGriffon' ? passivesOf({ heroId, rioAirKit: true })
     : hero.archetype === 'sniper' ? passivesOf({ heroId, trainingSniper: true }) : hero.passives ?? []).map((passive) => ({
     label: 'Trait',
@@ -629,6 +631,7 @@ const sandboxSetup = (
     rioAirKit: true,
     rioHorizonDive: true,
     rioAloftLightning: true,
+    reveredSovereign: true,
     boltReloads: true,
     siegeCloseKnockback: true,
     approvedSignatureCombos: true,

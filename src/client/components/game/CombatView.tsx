@@ -1462,6 +1462,7 @@ export const CombatView = ({
             heroes={combat.heroes}
             player={combat.player}
             travelRows={combat.travelRows ?? 0}
+            combatTurn={combat.turn}
             ruins={combat.ruins ?? []}
             taxiarchLine={combat.taxiarchLine}
             terrainIndex={terrainIndex}

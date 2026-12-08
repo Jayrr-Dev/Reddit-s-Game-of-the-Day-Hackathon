@@ -42,10 +42,10 @@ void test('Oracle telegraphs and applies the one-turn Buff lock', () => {
   assert.equal(spell.state.player.hp, tagged.player.hp);
 });
 
-void test('Holy King has a dedicated solo boss encounter and actually applies Royal Aegis', () => {
+void test('Holy King has a dedicated royal escort encounter and still applies Royal Aegis', () => {
   const scenario = SANDBOX_SCENARIOS.find(({ id }) => id === 'holyKing')!;
   const fight = createSandboxWith(19, scenario.heroIds, true);
-  assert.deepEqual(fight.heroes.map(({ heroId }) => heroId), ['holyKing']);
+  assert.deepEqual(fight.heroes.map(({ heroId }) => heroId), ['holyKing', 'archer', 'priest']);
   const king = fight.heroes[0]!;
   assert.equal(getHero(king.heroId).tier, 'boss');
   const beat = endTurnSteps(fight).find(({ move }) => move?.name === 'Royal Aegis');

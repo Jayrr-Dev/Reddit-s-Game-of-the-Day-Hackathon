@@ -42,6 +42,8 @@ export type HeroPlateProps = {
   player: Combatant;
   showName: boolean;
   formationDelay?: number | undefined;
+  combatTurn: number;
+  travelRows: number;
   /** Every hero on the field (the plan shown depends on them). */
   field: readonly HeroUnit[];
   fieldObjects?: readonly FieldObject[] | undefined;
@@ -140,6 +142,8 @@ const IntentChips = ({
   field,
   fieldObjects,
   player,
+  combatTurn,
+  travelRows,
   debuffBonus = 0,
   isArriving = false,
 }: {
@@ -147,11 +151,13 @@ const IntentChips = ({
   field: readonly HeroUnit[];
   fieldObjects?: readonly FieldObject[] | undefined;
   player: Combatant;
+  combatTurn: number;
+  travelRows: number;
   /** The villain's Debilitate share, so attack chips show the real hit. */
   debuffBonus?: number;
   isArriving?: boolean;
 }) => {
-  const moves = isArriving ? [ARRIVING_MOVE] : describeHeroIntent(unit, field, debuffBonus, player, fieldObjects).moves;
+  const moves = isArriving ? [ARRIVING_MOVE] : describeHeroIntent(unit, field, debuffBonus, player, fieldObjects, { turn: combatTurn, travelRows }).moves;
   const row = unit.heroId === YULAEL_BOSS_ID && moves.length > 1;
   return <div className="hero-action-chips" data-action-layout={row ? 'row' : undefined}
     role={row ? 'group' : undefined} aria-label={row ? 'Upcoming actions, in order' : undefined}>
@@ -174,7 +180,7 @@ const StunStars = () => (
 
 // --- COMPONENT ---
 /** Renders one hero's plate, with color-coded names for elites and bosses. */
-export const HeroPlate = memo(function HeroPlate({ unit, field, fieldObjects, player, showName, formationDelay, isArriving = false, onTarget, onHover }: HeroPlateProps) {
+export const HeroPlate = memo(function HeroPlate({ unit, field, fieldObjects, player, combatTurn, travelRows, showName, formationDelay, isArriving = false, onTarget, onHover }: HeroPlateProps) {
   const anchorRef = useRef<HTMLDivElement>(null);
   const [layer, setLayer] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => {
@@ -216,7 +222,7 @@ export const HeroPlate = memo(function HeroPlate({ unit, field, fieldObjects, pl
                 {/* A named Officer or Elite shows its region and role on a small second line. */}
                 {unit.nickname && <span className="hero-plate-type">{unitTypeLine(unit)}</span>}
               </span>}
-              <IntentChips unit={unit} field={field} fieldObjects={fieldObjects} player={player} debuffBonus={debuffPowerOf(player.skillPicks)} isArriving={isArriving} />
+              <IntentChips unit={unit} field={field} fieldObjects={fieldObjects} player={player} combatTurn={combatTurn} travelRows={travelRows} debuffBonus={debuffPowerOf(player.skillPicks)} isArriving={isArriving} />
             </div>
             <div className="hero-plate-health">
               <EnemyStatuses

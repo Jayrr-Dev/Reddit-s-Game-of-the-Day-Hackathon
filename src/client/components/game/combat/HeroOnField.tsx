@@ -119,6 +119,8 @@ export type HeroOnFieldProps = {
   /** Every hero on the field (what this one plans depends on them). */
   field: readonly HeroUnit[];
   formation: readonly HeroUnit[];
+  combatTurn: number;
+  travelRows: number;
   fieldObjects?: readonly FieldObject[] | undefined;
   onTap: (uid: number) => void;
   onHover: (uid: number | null) => void;
@@ -643,6 +645,8 @@ export const HeroOnField = memo(function HeroOnField({
   compactBurn,
   field,
   formation,
+  combatTurn,
+  travelRows,
   fieldObjects,
   seeThrough = false,
   onTap,
@@ -879,7 +883,7 @@ export const HeroOnField = memo(function HeroOnField({
                       <MagicCircle complexity="large" seed={327} color="#ffe4a0" />
                     </div>
                   )}
-                  <HeroPlate unit={unit} field={field} fieldObjects={fieldObjects} player={player} showName={showName} formationDelay={formationDelay} isArriving={isArriving}
+                  <HeroPlate unit={unit} field={field} fieldObjects={fieldObjects} player={player} combatTurn={combatTurn} travelRows={travelRows} showName={showName} formationDelay={formationDelay} isArriving={isArriving}
                     onTarget={targetable ? () => onTap(unit.uid) : undefined}
                     onHover={hovered => onHover(hovered ? unit.uid : null)} />
                 </div>

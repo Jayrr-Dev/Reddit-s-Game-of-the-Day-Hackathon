@@ -211,6 +211,7 @@ const passiveChipsOf = (passives: readonly PassiveId[], combatant: HeroUnit): St
     fill: PASSIVE_LOOK[id].toneClass === 'text-accent' ? undefined : toneVarOf(PASSIVE_LOOK[id]),
     title: PASSIVE_INFO[id].label,
     description: PASSIVE_INFO[id].description,
+    ...(PASSIVE_INFO[id].flavor && { flavor: PASSIVE_INFO[id].flavor, flavorTone: 'gold' }),
   }));
 
 /** Preview the existing stacks, before another application adds to them. */

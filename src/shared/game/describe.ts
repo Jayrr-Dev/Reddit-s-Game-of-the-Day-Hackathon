@@ -581,6 +581,11 @@ export const isCurseKeyword = (title: string): boolean =>
 
 /** What each boss passive is called and does (always on). */
 export const PASSIVE_INFO: Record<PassiveId, StatusInfo> = {
+  reveredSovereign: {
+    label: 'Revered Sovereign',
+    description: 'Every **3rd turn**, the King’s allies act **twice** while he lives.',
+    flavor: 'Great Leaders can command people to act.',
+  },
   heroicLastStand: { label: YULAEL_LAST_STAND, description: 'At **⅔ HP**, she takes **1 extra move** per turn. At **⅓ HP**, she takes **1 more**.' },
   winterHolds: { label: 'Winter Holds', description: 'Your Frost does not thaw while the Chief lives.' },
   ironMight: { label: IRON_MIGHT_NAME, description: `Deals **+${IRON_MIGHT_PER_ARMOR}% attack damage** per point of current Armor.` },

@@ -44,6 +44,7 @@ import { ENERGY_ACCURACY_CONQUEST_VERSION, GILDED_BANDS_CONQUEST_VERSION, REGION
 import { tunedRegionFor } from './regionalEncounterBalance.ts';
 import { hasRioHorizonDive } from './rioDive.ts';
 import { hasRioAirKit, hasRioAloftLightning } from './rioAir.ts';
+import { hasReveredSovereign } from './reveredSovereign.ts';
 import { hasRioDistantOpening } from './rioOpening.ts';
 import { GUARD_EXPANSION_CARD_IDS, hasRunGuardExpansion, isGuardExpansionCard, type GuardExpansionRun } from './guardExpansionAvailability.ts';
 import { ALL_CARD_IDS, CAMPAIGN_CARD_REGIONS, NEW_STORY_UTILITY_CARD_IDS, isCardId, isCardInPlay } from './cards.ts';
@@ -793,6 +794,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     defensiveManeuvers: hasRunGuardExpansion(state),
     rioAirKit: hasRioAirKit(state),
     rioAloftLightning: hasRioAloftLightning(state),
+    reveredSovereign: hasReveredSovereign(state),
     rioHorizonDive: hasRioHorizonDive(state),
     rioDistantStart: battle.finish === 'location-boss' && first.heroIds.length === 1 && first.heroIds[0] === 'grandGriffon' && hasRioDistantOpening(state),
     legacyCardTuning: !state.currentEndlessCardTuning && (state.conquestVersion ?? 0) < CARD_TUNING_CONQUEST_VERSION,
@@ -935,6 +937,7 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
     defensiveManeuvers: hasRunGuardExpansion(state),
     rioAirKit: hasRioAirKit(state),
     rioAloftLightning: hasRioAloftLightning(state),
+    reveredSovereign: hasReveredSovereign(state),
     rioHorizonDive: hasRioHorizonDive(state),
     legacyCardTuning: !state.currentEndlessCardTuning && (state.conquestVersion ?? 0) < CARD_TUNING_CONQUEST_VERSION,
     legacyScytheEbb: !state.currentEndlessScytheEbb && (state.conquestVersion ?? 0) < SCYTHE_EBB_CONQUEST_VERSION,

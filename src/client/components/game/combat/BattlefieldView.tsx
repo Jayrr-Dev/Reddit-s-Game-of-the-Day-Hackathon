@@ -70,6 +70,7 @@ export type BattlefieldViewProps = {
   judgmentBeat?: number | undefined;
   judgmentClosing?: boolean;
   travelRows: number;
+  combatTurn: number;
   /** Broken Walls and Gates leave ruins where they stood until the villain Charges past them. */
   ruins: readonly ObstacleRuin[];
   taxiarchLine?: number | undefined;
@@ -180,6 +181,7 @@ export const BattlefieldView = memo(function BattlefieldView({
   judgmentBeat,
   judgmentClosing,
   travelRows,
+  combatTurn,
   ruins,
   taxiarchLine,
   focusUid,
@@ -310,7 +312,7 @@ export const BattlefieldView = memo(function BattlefieldView({
           ...ghosts.map(unit => ({ unit, isDying: true, beforeDeath: false })),
         ].map(({ unit, isDying, beforeDeath }) => (
           <RowLayer key={unit.uid} row={unit.row}>
-            <HeroOnField unit={unit} player={player} formationDelay={arrivalDelays.get(unit.uid)} formationPending={formationPending} isArriving={isArriving} isDying={isDying} beforeDeath={beforeDeath} fieldObjects={fieldObjects}
+            <HeroOnField unit={unit} player={player} combatTurn={combatTurn} travelRows={travelRows} formationDelay={arrivalDelays.get(unit.uid)} formationPending={formationPending} isArriving={isArriving} isDying={isDying} beforeDeath={beforeDeath} fieldObjects={fieldObjects}
               compactBurn={heroes.length + ghosts.length >= DENSE_FIRE_TARGETS}
               isFocused={!isDying && unit.uid === focusUid}
               showName={!isDying && unit.uid === nameUid}
