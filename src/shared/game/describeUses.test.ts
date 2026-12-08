@@ -9,17 +9,17 @@ void test('every Use card puts its final-use behavior in the tooltip only', () =
     const lines = describeCard(id);
     assert.ok(lines.every(line => !line.includes('The final use')), id);
     assert.equal(lines.some(line => /\bConsume \d+\/\d+/.test(line)), getCard(id).keywords.includes('exhaust'), id);
-    if (getCard(id).keywords.includes('exhaust')) assert.match(describeCardUse(id)?.description ?? '', /\nThe final use \*\*(destroys|removes)\*\*/, id);
+    if (getCard(id).keywords.includes('exhaust')) assert.match(describeCardUse(id)?.description ?? '', /\nThe final use \*\*(DESTROYS|removes)\*\*/, id);
   }
 });
 
 void test('Uses tooltip matches three-use Apples, three-use potions, and spent uses', () => {
   assert.ok(describeCard('goldenApple').some(line => /\bConsume 3\/3/.test(line)));
   assert.equal(describeCardUse('goldenApple')?.label, 'Consume');
-  assert.match(describeCardUse('goldenApple')?.description ?? '', /destroys\*\* this copy for the rest of the run/);
+  assert.match(describeCardUse('goldenApple')?.description ?? '', /\*\*DESTROYS\*\* this copy for \*\*the run\*\*/);
   assert.match(describeCardUse('goldenApple')?.description ?? '', /\*\*3\*\* plays left/);
   assert.ok(describeCard('healingPotion').some(line => line.includes('Consume 3/3')));
-  assert.match(describeCardUse('healingPotion')?.description ?? '', /destroys\*\* this copy for the rest of the run/);
+  assert.match(describeCardUse('healingPotion')?.description ?? '', /\*\*DESTROYS\*\* this copy for \*\*the run\*\*/);
   assert.ok(describeCard('rushPotion').some(line => line.includes('Consume 3/3')));
   assert.match(describeCardUse('rushPotion')?.description ?? '', /\*\*3\*\* plays left/);
   assert.ok(describeCard('rushPotion', undefined, undefined, 1).some(line => line.includes('Consume 2/3')));

@@ -224,7 +224,7 @@ void test('run-wide Uses: a fight starts with every spent use, not only consumab
 void test('run-wide Uses: the tooltip says the run, not the fight', () => {
   const text = describeCardUse('rushPotion', 1, { runWideUses: true })?.description ?? '';
   assert.match(text, /left this run/);
-  assert.match(text, /for the rest of the run/);
+  assert.match(text, /\*\*DESTROYS\*\* this copy for \*\*the run\*\*/);
 });
 
 void test('run-wide Uses: the opt-in action is valid and idempotent', () => {

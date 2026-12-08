@@ -878,7 +878,7 @@ export const KEYWORD_INFO: Record<CardKeyword, StatusInfo> = {
   },
   exhaust: {
     label: 'Consume',
-    description: 'Limited plays per run\nThe final use **destroys** this copy for the rest of the run.'
+    description: 'Limited plays per run\nThe final use **DESTROYS** this copy for **the run**.'
   },
   fightUse: {
     label: 'Use',
@@ -1471,8 +1471,8 @@ export const describeCardUse = (
     description: isFightUse(cardId)
       ? `**Remove** after **${left}** ${left === 1 ? 'play' : 'plays'} from your deck\nOnly for the current battle`
       : runLimited
-      ? `**${left}** ${left === 1 ? 'play' : 'plays'} left this run\nThe final use **destroys** this copy for the rest of the run.`
-      : `**${left}** ${left === 1 ? 'play' : 'plays'} left this fight\nThe final use **destroys** this copy for the fight.`,
+      ? `**${left}** ${left === 1 ? 'play' : 'plays'} left this run\nThe final use **DESTROYS** this copy for **the run**.`
+      : `**${left}** ${left === 1 ? 'play' : 'plays'} left this fight\nThe final use **DESTROYS** this copy for the fight.`,
   };
 };
 
