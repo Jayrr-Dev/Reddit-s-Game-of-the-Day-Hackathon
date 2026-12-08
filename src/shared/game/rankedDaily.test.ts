@@ -174,9 +174,3 @@ void test('a full start request sets up the deck, boon and worn gear', () => {
   assert.equal(run.rankedDaily?.boon, setup.boon);
 });
 
-// --- DUPLICATES (Sam, 2026-12-08) ---
-void test('later rounds often re-offer an earlier card so duplicates can be drafted', () => {
-  const draft = rankedDailyDraft(DAY, DECKS);
-  const repeats = draft.filter((offer, round) => offer.theme.some(id => draft.slice(0, round).some(earlier => earlier.theme.includes(id))));
-  assert.ok(repeats.length >= 2);
-});

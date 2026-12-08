@@ -30,8 +30,8 @@ export * from './rankedDailyBoons.ts';
 export const RANKED_DAILY_THEME_CARDS = 3;
 /** Every fifth pick offers Rare or better, like the Endless draft. */
 const RARE_ROUND_INTERVAL = 5;
-/** Percent chance a round re-offers a card an earlier round showed, so duplicates come up more (Sam, 2026-12-08). */
-const REPEAT_OFFER_PERCENT = 50;
+/** Percent chance a round re-offers an earlier card. 0 = off (Sam removed the duplicate boost, 2026-12-08). */
+const REPEAT_OFFER_PERCENT = 0;
 /** Decksets that are not a theme: the shared packs feed the general card instead. */
 const GENERAL_DECKSETS: readonly FeaturedDecksetId[] = [...GENERALIZED_DECKSET_IDS, 'imbueSet', 'otherSet'];
 const THEME_DECKSETS: readonly FeaturedDecksetId[] = [...CORE_DECKSET_IDS, ...ELEMENTAL_DECKSET_IDS]
