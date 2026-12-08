@@ -7,12 +7,13 @@
 
 import { useState } from 'react';
 import { rankedDailyModeName } from '../../../shared/game/features';
-import { RANKED_DAILY_DRAFT_ROUNDS, RANKED_DAILY_RULES, rankedDailyChoices, rankedDailyOffers, type RankedDailyOffer } from '../../../shared/game/rankedDaily';
+import { RANKED_DAILY_DRAFT_ROUNDS, RANKED_DAILY_LEAD, RANKED_DAILY_RULES, rankedDailyChoices, rankedDailyOffers, type RankedDailyOffer } from '../../../shared/game/rankedDaily';
 import { decksetShortName } from '../../../shared/game/sandboxDecks';
 import { starterDeck, starterNames, type StarterName } from '../../../shared/game/starters';
 import { useCarryBag } from '../../hooks/useCarryBag';
 import { playCardStash } from '../../lib/acquisitionAudio';
 import { Button } from '../ui/Button';
+import { ModalDialog } from '../ui/ModalDialog';
 import { TabBar } from '../ui/TabBar';
 import { CardView } from './CardView';
 import { CarryBagDialog } from './CarryBagDialog';
@@ -34,13 +35,22 @@ const themeTitle = (offer: RankedDailyOffer): string =>
   offer.decksets.map(decksetShortName).join(' and ') + (offer.decksets.length > 1 ? ' Decksets' : ' Deckset');
 
 // --- SUBCOMPONENTS ---
-/** Class tabs plus the mode's rules, shown before the first pick. */
-function RulesStage({ starter, onStarter }: { starter: StarterName; onStarter: (name: StarterName) => void }) {
-  return <section className="mx-auto flex w-full max-w-md flex-col gap-2" aria-label="Daily Run rules">
-    <ul className="list-disc pl-5 text-left text-xs leading-snug text-ink-muted">
+/** The mode's rules in a modal: a lead line, the bullets, and one OK button. */
+function RulesDialog({ onClose }: { onClose: () => void }) {
+  return <ModalDialog title={rankedDailyModeName() + ' Rules'} onDismiss={onClose}
+    actions={<Button variant="menuPrimary" className="col-span-2" autoFocus onClick={onClose}>OK</Button>}>
+    <p className="mb-3 text-ink">{RANKED_DAILY_LEAD}</p>
+    <ul className="flex list-disc flex-col gap-1.5 pl-5 text-left leading-snug">
       {RANKED_DAILY_RULES.map(rule => <li key={rule}>{rule}</li>)}
     </ul>
+  </ModalDialog>;
+}
+
+/** Class tabs plus a button that reopens the rules, shown before the first pick. */
+function ClassStage({ starter, onStarter, onRules }: { starter: StarterName; onStarter: (name: StarterName) => void; onRules: () => void }) {
+  return <section className="mx-auto flex w-full max-w-md flex-col items-center gap-2" aria-label="Choose a class">
     <TabBar ids={starterNames} labels={{ Warrior: 'Warrior', Mage: 'Mage', Hexer: 'Hexer', Archer: 'Archer' }} tab={starter} onTab={onStarter} />
+    <Button variant="menu" aria-haspopup="dialog" onClick={onRules}>Rules</Button>
   </section>;
 }
 
@@ -66,6 +76,8 @@ export function RankedDailyDraftView({ day, accountId, starting, onBack, onBegin
   const drafted = (picks ?? []).map((pick, index) => rankedDailyChoices(rankedDailyOffers(day, index))[pick]!);
   const bag = useCarryBag(accountId, [...starterDeck(starter), ...drafted]);
   const [showBag, setShowBag] = useState(false);
+  // The rules open once on entry; the Rules button brings them back.
+  const [showRules, setShowRules] = useState(true);
 
   /** Adds the chosen card and moves to the next round. */
   const pick = (index: number | null) => {
@@ -88,7 +100,8 @@ export function RankedDailyDraftView({ day, accountId, starting, onBack, onBegin
         {starter} · {round} / {RANKED_DAILY_DRAFT_ROUNDS} picks + 10 basic cards
       </p>}
     </header>
-    {!picks && <RulesStage starter={starter} onStarter={setStarter} />}
+    {!picks && <ClassStage starter={starter} onStarter={setStarter} onRules={() => setShowRules(true)} />}
+    {!picks && showRules && <RulesDialog onClose={() => setShowRules(false)} />}
     {offer && <RoundChoices offer={offer} selected={selected} onSelect={setSelected} onPick={pick} />}
     <div className="results-actions draft-primary">
       <Button variant="menuPrimary" disabled={starting || (!!offer && selected === null)} onClick={onPrimary}>{primaryLabel}</Button>

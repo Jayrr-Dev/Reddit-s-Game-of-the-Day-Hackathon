@@ -33,9 +33,12 @@ const THEME_DECKSETS: readonly FeaturedDecksetId[] = [...CORE_DECKSET_IDS, ...EL
   .filter(id => !GENERAL_DECKSETS.includes(id));
 
 // --- RULES TEXT ---
-/** Player-facing rules, shown on the draft screen. */
+/** One-line summary shown above the rules list. */
+export const RANKED_DAILY_LEAD = 'A fresh challenge every day, the same for every player.';
+
+/** Player-facing rules, shown in the rules dialog on the draft screen. */
 export const RANKED_DAILY_RULES: readonly string[] = [
-  'One ranked attempt per day. Only this run places you on the leaderboard.',
+  'Only your first run of the day ranks on the leaderboard. Replays are practice.',
   'Everyone gets the same drafts and the same seed.',
   'Start at level 1 with only the equipment you find in the run.',
   'You can still bring back cards.',
