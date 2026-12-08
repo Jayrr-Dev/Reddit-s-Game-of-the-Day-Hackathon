@@ -51,6 +51,7 @@ import { hasRioChargeApproach } from './rioOpening.ts';
 import { hasRioThundercry } from './rioThundercry.ts';
 import { hasLightningAspect } from './lightningAspect.ts';
 import { hasLingeringRioLightning, hasRioAirKit, hasRioAloftLightning } from './rioAir.ts';
+import { hasTyrellSwordsman } from './tyrell.ts';
 import { hasReveredSovereign } from './reveredSovereign.ts';
 import { hasRioDistantOpening, hasRioMidlineAirOpening, hasRioMidlineFlight } from './rioOpening.ts';
 import { GUARD_EXPANSION_CARD_IDS, hasRunGuardExpansion, isGuardExpansionCard, type GuardExpansionRun } from './guardExpansionAvailability.ts';
@@ -282,6 +283,7 @@ export type RunState = {
   currentEndlessRioMidlinePhase?: true;
   currentEndlessMovementShockShed?: true;
   currentEndlessArtusSupport?: true;
+  currentEndlessTyrellSwordsman?: true;
   currentEndlessRioSkiesSeals?: true;
   currentEndlessLightningAspect?: true;
   currentEndlessRioThundercry?: true;
@@ -823,6 +825,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     rioLingeringLightning: hasLingeringRioLightning(state),
     reveredSovereign: hasReveredSovereign(state),
     artusSupport: hasArtusSupport(state),
+    tyrellSwordsman: hasTyrellSwordsman(state),
     rioHorizonDive: hasRioHorizonDive(state),
     rioMidlineFlight: hasRioMidlineFlight(state),
     rioMidlineAirStart: battle.finish === 'location-boss' && first.heroIds.length === 1 && first.heroIds[0] === 'grandGriffon' && hasRioMidlineAirOpening(state),
@@ -979,6 +982,7 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
     rioLingeringLightning: hasLingeringRioLightning(state),
     reveredSovereign: hasReveredSovereign(state),
     artusSupport: hasArtusSupport(state),
+    tyrellSwordsman: hasTyrellSwordsman(state),
     rioHorizonDive: hasRioHorizonDive(state),
     legacyCardTuning: !state.currentEndlessCardTuning && (state.conquestVersion ?? 0) < CARD_TUNING_CONQUEST_VERSION,
     legacyScytheEbb: !state.currentEndlessScytheEbb && (state.conquestVersion ?? 0) < SCYTHE_EBB_CONQUEST_VERSION,

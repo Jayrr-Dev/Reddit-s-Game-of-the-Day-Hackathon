@@ -1,9 +1,17 @@
-import type { HeroDef, HeroEffect } from './types.ts';
+import { isDailyKey } from '../utils/dailyKey.ts';
+import type { HeroDef, HeroEffect, HeroMove, HeroUnit } from './types.ts';
+
+export const TYRELL_SWORDSMAN_CONQUEST_VERSION = 196;
+export const TYRELL_SWORDSMAN_ENDLESS_VERSION = 58;
+export const TYRELL_SWORDSMAN_PERIOD = 3;
+export const hasTyrellSwordsman = (run: { dailyKey: string; conquestVersion?: number | undefined; rankedDaily?: unknown; currentEndlessTyrellSwordsman?: true }): boolean =>
+  (run.currentEndlessTyrellSwordsman === true || (run.conquestVersion ?? 0) >= TYRELL_SWORDSMAN_CONQUEST_VERSION) &&
+    (!run.rankedDaily || (isDailyKey(run.dailyKey) && run.dailyKey >= '2026-12-09'));
 
 export const TYRELL_ID = 'kingsHandTyrell';
 export const TYRELL_MOVES = {
   leftSwing: 'Left Swing',
-  rightSwing: 'Right Swing',
+  riposte: 'Riposte',
   jumpAttack: 'Jump Attack',
   block: 'Block',
   doubleSwing: 'Double Swing',
@@ -15,12 +23,19 @@ export const TYRELL_MOVES = {
 const parry = (amount: number): HeroEffect => ({ kind: 'parry', amount });
 const blade = (amount: number, hits = 1): HeroEffect => ({ kind: 'attack', type: 'melee', amount, hits });
 
+export const TYRELL_LEGACY_RIGHT_SWING = 'Right Swing';
+const legacyRightSwing: HeroMove = { name: TYRELL_LEGACY_RIGHT_SWING, effects: [blade(11)] };
+
+export const tyrellMovesFor = (unit: HeroUnit, moves: readonly HeroMove[]): readonly HeroMove[] =>
+  unit.heroId === TYRELL_ID && !unit.tyrellSwordsman
+    ? moves.map(move => move.name === TYRELL_MOVES.riposte ? legacyRightSwing : move) : moves;
+
 export const TYRELL: HeroDef = {
   name: "Tyrell, the King's Hand", tier: 'officer', unitType: 'human', archetype: 'fighter', weapon: 'sharp',
   maxHp: 96, hue: 25, speed: 5, row: 'front', size: 1, passives: ['heavy'],
   moves: [
     { name: TYRELL_MOVES.leftSwing, effects: [blade(9)] },
-    { name: TYRELL_MOVES.rightSwing, effects: [blade(11)] },
+    { name: TYRELL_MOVES.riposte, effects: [blade(8), parry(1)] },
     { name: TYRELL_MOVES.jumpAttack, effects: [{ kind: 'advanceSelf', lines: 1 }, blade(15)] },
     { name: TYRELL_MOVES.block, effects: [{ kind: 'guard', who: 'self', amount: 17 }] },
     { name: TYRELL_MOVES.doubleSwing, effects: [blade(7, 2)] },

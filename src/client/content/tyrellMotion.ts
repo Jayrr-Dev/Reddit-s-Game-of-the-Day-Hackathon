@@ -1,4 +1,4 @@
-import { TYRELL_MOVES } from '../../shared/game/tyrell.ts';
+import { TYRELL_LEGACY_RIGHT_SWING, TYRELL_MOVES } from '../../shared/game/tyrell.ts';
 
 export const TYRELL_ATLAS_COLUMNS = 3;
 /** Visual-only scale; used by the art and its unscaled HUD together. */
@@ -18,7 +18,7 @@ type TyrellClip = Readonly<{
 /** Each impact is synchronized to the beginning of its authored contact cel. */
 const CLIPS = {
   [TYRELL_MOVES.leftSwing]: { file: 'left-swing', holds: [60, 140, 60, 90, 230], contacts: [200] },
-  [TYRELL_MOVES.rightSwing]: { file: 'right-swing', holds: [60, 140, 60, 90, 230], contacts: [200] },
+  [TYRELL_MOVES.riposte]: { file: 'right-swing', holds: [60, 140, 60, 90, 230], contacts: [200] },
   [TYRELL_MOVES.jumpAttack]: { file: 'jump-attack', holds: [60, 170, 160, 90, 300], contacts: [480], travelAt: 230 },
   [TYRELL_MOVES.block]: { file: 'block', holds: [75, 135, 90, 100, 200], contacts: [210] },
   [TYRELL_MOVES.doubleSwing]: { file: 'double-swing', holds: [85, 120, 110, 135, 350], contacts: [205, 450] },
@@ -27,6 +27,7 @@ const CLIPS = {
 } as const satisfies Readonly<Record<Exclude<TyrellMove, typeof TYRELL_MOVES.measuredRetreat>, TyrellClip>>;
 
 export function tyrellClipOf(move?: string): TyrellClip | undefined {
+  if (move === TYRELL_LEGACY_RIGHT_SWING) return CLIPS[TYRELL_MOVES.riposte];
   return move && Object.hasOwn(CLIPS, move) ? CLIPS[move as keyof typeof CLIPS] : undefined;
 }
 

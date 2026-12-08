@@ -10,6 +10,7 @@ import { stagIronAvalancheMove, stagLockMove, STAG_CLAMP, stagClampMove, STAG_IR
 import { HELLS_DOMAIN, HELLS_DOMAIN_START_BURN, RUTHLESS_SUN, ruthlessSunBurn } from './kemor.ts';
 import { tunedMoves, tunedRegionFor } from './regionalEncounterBalance.ts';
 import { aloftHeightOf, assignRangedHome, battleDistanceOf, canHoldBackline, clampAloftHeight, isAloft, isPinned, maxAloftDistanceOf } from './battlefield.ts';
+import { TYRELL_ID } from './tyrell.ts';
 import { movesForHeroPhase, spendsBolt } from './heroPhases.ts';
 import { equipmentPrintedEffects } from './equipmentRules.ts';
 import { equipmentValue } from './equipmentCatalog.ts';
@@ -584,6 +585,7 @@ export const isCurseKeyword = (title: string): boolean =>
 
 /** What each boss passive is called and does (always on). */
 export const PASSIVE_INFO: Record<PassiveId, StatusInfo> = {
+  masterSwordsman: { label: 'Master Swordsman', description: 'Gain **Parry 1** after every 3 attacks. A multi-hit move counts as one attack.' },
   lightningAspect: { label: 'Lightning Aspect', description: 'Rio gains **Guard** equal to half the Lightning damage he deals to your HP, rounded down.' },
   reveredSovereign: {
     label: 'Revered Sovereign',
@@ -2498,7 +2500,7 @@ export const describeHeroMoveList = (heroId: HeroId, might?: number, region?: nu
   const ready = { unifiedAloft: true as const, ...createHeroUnit(heroId, 0, might ?? 1, false, false, false, false, tunedRegionFor(region)), trainingSniper: true as const, mountedTactics: true as const, boltReloads: true as const, paladinKit: true as const, ...(heroId === YULAEL_BOSS_ID && { yulaelBleedKit: true as const, yulaelConcentrateKit: true as const, yulaelStrikeTuning: true as const }),
     ...(region !== undefined && { regionalMoveRegion: region }), ...(heroId === 'grandGriffon' && { rioHorizonDive: true as const, rioAirKit: true as const, rioAloftLightning: true as const, rioMidlineFlight: true as const, rioThundercry: true as const, rioLingeringLightning: true as const, rioWatchtowerKit: true as const, rioReducedDive: true as const, rioMidlinePhase: true as const }) };
   const home = hero.archetype === 'sniper' ? assignRangedHome(ready, 0) : ready;
-  const unit: HeroUnit = { ...home, row: home.rangedHomeRow ?? hero.row, col: 0 };
+  const unit: HeroUnit = { ...home, row: home.rangedHomeRow ?? hero.row, col: 0, ...(heroId === TYRELL_ID && { tyrellSwordsman: true as const }) };
   const moveList = heroId === 'holyKing' ? [ARTUS_CALL, ...ARTUS_ORDERS, ARTUS_TAKEOVER, ARTUS_CALL_PRIEST, ARTUS_CLOSE, ARTUS_SOLO_DEFEND, ARTUS_BACK_STEP, ARTUS_RETURN_CHARGE, ARTUS_EXECUTION_WINDUP, ARTUS_EXECUTION,
     ...movesForHeroPhase(unit, hero).filter(move => move.effects.some(effect => effect.kind === 'attack'))] : movesForHeroPhase(unit, hero);
   const firstPhase = (unit.rioAirKit ? [...moveList, rioTwinSkies, rioMidlineLightning, RIO_THUNDERCRY_MOVE] : moveList).flatMap((heroMove) => {

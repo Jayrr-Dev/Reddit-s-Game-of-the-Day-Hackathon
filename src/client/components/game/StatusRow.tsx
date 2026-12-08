@@ -226,7 +226,8 @@ const passiveChipsOf = (passives: readonly PassiveId[], combatant: HeroUnit): St
     isBossPassive: PASSIVE_LOOK[id].toneClass === 'text-accent',
     fill: PASSIVE_LOOK[id].toneClass === 'text-accent' ? undefined : toneVarOf(PASSIVE_LOOK[id]),
     title: PASSIVE_INFO[id].label,
-    description: PASSIVE_INFO[id].description,
+    description: id === 'masterSwordsman'
+      ? `${PASSIVE_INFO[id].description}\nProgress: ${combatant.tyrellAttackProgress ?? 0}/3.` : PASSIVE_INFO[id].description,
     ...(PASSIVE_INFO[id].flavor && { flavor: PASSIVE_INFO[id].flavor, flavorTone: 'gold' }),
   }));
 

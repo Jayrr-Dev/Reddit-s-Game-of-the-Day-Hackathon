@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { endTurn, endTurnSteps, plannedHeroMove } from './combat.ts';
-import { describeHeroMoveList } from './describe.ts';
+import { endTurn, endTurnSteps, passivesOf, plannedHeroMove, startCombat } from './combat.ts';
+import { describeHeroMoveList, PASSIVE_INFO } from './describe.ts';
 import { ELITE_IDS, getHero, LEGACY_REGIONAL_UNIT_IDS, REGIONAL_UNIT_IDS } from './heroes.ts';
 import { createSandboxWith, groupScenariosByUnitType, SANDBOX_SCENARIOS, soloUnitScenario } from './sandbox.ts';
-import { TYRELL_ID, TYRELL_MOVES } from './tyrell.ts';
+import { hasTyrellSwordsman, TYRELL_ID, TYRELL_LEGACY_RIGHT_SWING, TYRELL_MOVES, TYRELL_SWORDSMAN_CONQUEST_VERSION } from './tyrell.ts';
 
 const start = () => {
   const state = createSandboxWith(7, [TYRELL_ID], true);
@@ -13,6 +13,8 @@ const start = () => {
 
 void test('Tyrell is an inspectable human Officer in Training, with no Campaign spawn or Holy King replacement', () => {
   assert.equal(getHero(TYRELL_ID).tier, 'officer');
+  assert.ok(passivesOf(start().heroes[0]!).includes('masterSwordsman'));
+  assert.equal(PASSIVE_INFO.masterSwordsman.label, 'Master Swordsman');
   assert.equal(getHero('holyKing').name, 'Holy King Arturus');
   const scenario = SANDBOX_SCENARIOS.find(entry => entry.id === TYRELL_ID);
   assert.deepEqual(scenario?.heroIds, [TYRELL_ID]);
@@ -23,12 +25,16 @@ void test('Tyrell is an inspectable human Officer in Training, with no Campaign 
   assert.ok([...LEGACY_REGIONAL_UNIT_IDS, ...REGIONAL_UNIT_IDS].every(region => Object.values(region).every(ids => !ids.includes(TYRELL_ID))));
 });
 
-void test('solo Tyrell rotates through eight moves, with Parry only on Measured Retreat', () => {
+void test('solo Tyrell rotates through eight moves, with Parry from Riposte, Measured Retreat, and every third attack', () => {
   let fight = start();
+  let attacks = 0;
   for (const name of Object.values(TYRELL_MOVES)) {
     assert.equal(plannedHeroMove(fight.heroes[0]!, fight.heroes)?.move.name, name);
     const next = endTurn(fight);
-    const parryGain = name === TYRELL_MOVES.measuredRetreat ? 2 : 0;
+    const directParry = name === TYRELL_MOVES.measuredRetreat ? 2 : name === TYRELL_MOVES.riposte ? 1 : 0;
+    const attacking = name !== TYRELL_MOVES.block && name !== TYRELL_MOVES.measuredRetreat;
+    const parryGain = directParry + (attacking && ++attacks % 3 === 0 ? 1 : 0);
+    assert.equal(next.heroes[0]!.tyrellAttackProgress ?? 0, attacks % 3, name);
     assert.equal(next.heroes[0]!.statuses.parry - fight.heroes[0]!.statuses.parry, parryGain, name);
     if (name === TYRELL_MOVES.measuredRetreat) {
       assert.equal(next.heroes[0]!.row, 'back');
@@ -41,13 +47,31 @@ void test('solo Tyrell rotates through eight moves, with Parry only on Measured 
       assert.deepEqual(strikes.map(step => step.tyrellAttackHit), [0, 1]);
       assert.deepEqual(strikes.map(step => step.state.player.hp), [fight.player.hp - 7, fight.player.hp - 14]);
       assert.equal(fight.player.hp - next.player.hp, 14);
-    } else if (name === TYRELL_MOVES.rightSwing) {
-      assert.equal(fight.player.hp - next.player.hp, 11);
+    } else if (name === TYRELL_MOVES.riposte) {
+      assert.equal(fight.player.hp - next.player.hp, 8);
     } else {
       assert.ok(next.player.hp < fight.player.hp);
     }
     fight = next;
   }
+});
+
+void test('only the new Artus encounter grants the summoned Officer Master Swordsman', () => {
+  for (const enabled of [false, true]) {
+    const initial = startCombat({ heroIds: ['holyKing'], hp: 500, maxHp: 500, deck: ['backhand'],
+      seed: 71, might: 1, formation: 'home', artusSupport: true, tyrellSwordsman: enabled });
+    const fight = endTurn(initial);
+    const tyrell = fight.heroes.find(unit => unit.heroId === TYRELL_ID)!;
+    assert.equal(passivesOf(tyrell).includes('masterSwordsman'), enabled);
+    const riposteTurn = { ...tyrell, moveIndex: 1 };
+    const move = plannedHeroMove(riposteTurn, fight.heroes.map(unit => unit.uid === tyrell.uid ? riposteTurn : unit))!.move;
+    assert.equal(move.name, enabled ? TYRELL_MOVES.riposte : TYRELL_LEGACY_RIGHT_SWING);
+    assert.equal(move.effects.some(effect => effect.kind === 'parry'), enabled);
+  }
+  const version = TYRELL_SWORDSMAN_CONQUEST_VERSION;
+  assert.equal(hasTyrellSwordsman({ dailyKey: '2026-12-09', conquestVersion: version - 1 }), false);
+  assert.equal(hasTyrellSwordsman({ dailyKey: '2026-12-08', conquestVersion: version, rankedDaily: true }), false);
+  assert.equal(hasTyrellSwordsman({ dailyKey: '2026-12-09', conquestVersion: version, rankedDaily: true }), true);
 });
 
 void test('jump and Rush close from midline and Charge closes from Horizon without striking through occupied lines', () => {

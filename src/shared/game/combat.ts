@@ -1,5 +1,5 @@
 import { ARTUS_EXECUTION, ARTUS_EXECUTION_WINDUP, artusExecutionDamage, ARTUS_CALL, ARTUS_CALL_PRIEST, ARTUS_CLOSE, ARTUS_BACK_STEP, ARTUS_RETURN_CHARGE, ARTUS_PRIEST_MOVES, ARTUS_PRIEST_NAME, leoKingOf, ARTUS_DEFEND, ARTUS_HP_FACTOR, ARTUS_ORDERS, ARTUS_RECOVERY, ARTUS_RECOVERY_TURNS, ARTUS_SOLO_DEFEND, ARTUS_TAKEOVER, artusRecoveryHeal, tyrellOf } from './artusSupport.ts';
-import { TYRELL_ID, TYRELL_MOVES, isTyrellClosingAttack } from './tyrell.ts';
+import { TYRELL_ID, TYRELL_MOVES, TYRELL_SWORDSMAN_PERIOD, isTyrellClosingAttack } from './tyrell.ts';
 import { RIO_THUNDERCRY_MOVE } from './rioThundercry.ts';
 import { lightningAspectGuard } from './lightningAspect.ts';
 import { RIO_DIVE_DAMAGE_PERCENT } from './rioDive.ts';
@@ -293,6 +293,7 @@ export type CombatSetup = {
   rioSkiesSeals?: boolean;
   reveredSovereign?: boolean;
   artusSupport?: boolean;
+  tyrellSwordsman?: boolean;
   approvedSignatureCombos?: boolean;
   rangerRework?: boolean;
   paladinKit?: boolean;
@@ -506,7 +507,7 @@ export const startCombat = (setup: CombatSetup): CombatState => {
     heroes: formUp(
       setup.heroIds.map((id, index) =>
         withPinnedHome(assignRangedHome({ ...(setup.legacyStagArmorBreak && id === WINTERFALL_BOSS_ID && { legacyStagArmorBreak: true as const }), ...(setup.legacyArmorBreak && { legacyArmorBreak: true as const }), ...(setup.legacyHalfArmorRecovery && { legacyHalfArmorRecovery: true as const }), ...(setup.legacyFrostPenalty && { legacyFrostPenalty: true as const }), ...(setup.legacyWideUnits && { legacyWideUnits: true as const }), ...withRegionObstacleHp(createHeroUnit(id, index + 1, setup.might, false, setup.legacyInquisitor, setup.legacyFormation, setup.legacyUnitStats, setup.tunedRegion, setup.legacyOfficerScale, setup.legacyTierGrowth, setup.legacyOfficerGrowth, setup.legacySteadyGrowth), setup.regionalMoveRegion), ...(setup.regionalMoveRegion !== undefined && { regionalMoveRegion: setup.regionalMoveRegion }),
-          ...(setup.mountedTactics && { mountedTactics: true as const }), ...(setup.boltReloads && { boltReloads: true as const }), ...(setup.siegeCloseKnockback && { siegeCloseKnockback: true as const }), ...(setup.legacySiegePull && { legacySiegePull: true as const }), ...(setup.rioChargeApproach && id === 'grandGriffon' && { rioChargeApproach: true as const }), ...(setup.rioHorizonDive && id === 'grandGriffon' && { rioHorizonDive: true as const }), ...(setup.rioDistantStart && id === 'grandGriffon' && { rioDistantStart: true as const }), ...(setup.rioMidlineAirStart && id === 'grandGriffon' && { rioMidlineAirStart: true as const }), ...(setup.rioMidlineFlight && id === 'grandGriffon' && { rioMidlineFlight: true as const }), ...(setup.rioAirKit && id === 'grandGriffon' && { rioAirKit: true as const }), ...(unifiedAloftHeight !== undefined && { unifiedAloft: true as const, aloftHeight: unifiedAloftHeight }), ...(setup.lightningAspect && id === 'grandGriffon' && { lightningAspect: true as const }), ...(setup.rioThundercry && id === 'grandGriffon' && { rioThundercry: true as const }), ...(setup.rioAloftLightning && id === 'grandGriffon' && { rioAloftLightning: true as const }), ...(setup.rioLingeringLightning && id === 'grandGriffon' && { rioLingeringLightning: true as const }), ...(setup.rioWatchtowerKit && id === 'grandGriffon' && { rioWatchtowerKit: true as const }), ...(setup.rioReducedDive && id === 'grandGriffon' && { rioReducedDive: true as const }), ...(setup.rioMidlinePhase && id === 'grandGriffon' && { rioMidlinePhase: true as const }), ...(setup.rioSkiesSeals && id === 'grandGriffon' && { rioSkiesSeals: true as const }), ...(setup.reveredSovereign && id === 'holyKing' && { reveredSovereign: true as const }), ...(setup.artusSupport && id === 'holyKing' && { artusSupport: true as const, reveredSovereign: true as const }), ...(setup.approvedSignatureCombos && { approvedSignatureCombos: true as const }), ...(setup.rangerRework && id === 'lysa' && { rangerRework: true as const }), ...(setup.paladinKit && id === 'valen' && { paladinKit: true as const }), ...(setup.yulaelBleedKit && id === YULAEL_BOSS_ID && { yulaelBleedKit: true as const }), ...(setup.yulaelConcentrateKit && id === YULAEL_BOSS_ID && { yulaelConcentrateKit: true as const }), ...(setup.yulaelStrikeTuning && id === YULAEL_BOSS_ID && { yulaelStrikeTuning: true as const }), ...(setup.yulaelLastStand && id === YULAEL_BOSS_ID && { yulaelLastStand: true as const }), ...(setup.legacyRangerSwift && id === 'lysa' && { legacyRangerSwift: true as const }), ...(setup.trainingSniper && getHero(id).archetype === 'sniper' && { trainingSniper: true as const }) }, setup.seed), setup.artusSupport && id === 'holyKing' ? 'horizon' : setup.homeRows?.[index])
+          ...(setup.mountedTactics && { mountedTactics: true as const }), ...(setup.boltReloads && { boltReloads: true as const }), ...(setup.siegeCloseKnockback && { siegeCloseKnockback: true as const }), ...(setup.legacySiegePull && { legacySiegePull: true as const }), ...(setup.rioChargeApproach && id === 'grandGriffon' && { rioChargeApproach: true as const }), ...(setup.rioHorizonDive && id === 'grandGriffon' && { rioHorizonDive: true as const }), ...(setup.rioDistantStart && id === 'grandGriffon' && { rioDistantStart: true as const }), ...(setup.rioMidlineAirStart && id === 'grandGriffon' && { rioMidlineAirStart: true as const }), ...(setup.rioMidlineFlight && id === 'grandGriffon' && { rioMidlineFlight: true as const }), ...(setup.rioAirKit && id === 'grandGriffon' && { rioAirKit: true as const }), ...(unifiedAloftHeight !== undefined && { unifiedAloft: true as const, aloftHeight: unifiedAloftHeight }), ...(setup.lightningAspect && id === 'grandGriffon' && { lightningAspect: true as const }), ...(setup.rioThundercry && id === 'grandGriffon' && { rioThundercry: true as const }), ...(setup.rioAloftLightning && id === 'grandGriffon' && { rioAloftLightning: true as const }), ...(setup.rioLingeringLightning && id === 'grandGriffon' && { rioLingeringLightning: true as const }), ...(setup.rioWatchtowerKit && id === 'grandGriffon' && { rioWatchtowerKit: true as const }), ...(setup.rioReducedDive && id === 'grandGriffon' && { rioReducedDive: true as const }), ...(setup.rioMidlinePhase && id === 'grandGriffon' && { rioMidlinePhase: true as const }), ...(setup.rioSkiesSeals && id === 'grandGriffon' && { rioSkiesSeals: true as const }), ...(setup.reveredSovereign && id === 'holyKing' && { reveredSovereign: true as const }), ...(setup.tyrellSwordsman && (id === 'holyKing' || id === TYRELL_ID) && { tyrellSwordsman: true as const }), ...(setup.artusSupport && id === 'holyKing' && { artusSupport: true as const, reveredSovereign: true as const }), ...(setup.approvedSignatureCombos && { approvedSignatureCombos: true as const }), ...(setup.rangerRework && id === 'lysa' && { rangerRework: true as const }), ...(setup.paladinKit && id === 'valen' && { paladinKit: true as const }), ...(setup.yulaelBleedKit && id === YULAEL_BOSS_ID && { yulaelBleedKit: true as const }), ...(setup.yulaelConcentrateKit && id === YULAEL_BOSS_ID && { yulaelConcentrateKit: true as const }), ...(setup.yulaelStrikeTuning && id === YULAEL_BOSS_ID && { yulaelStrikeTuning: true as const }), ...(setup.yulaelLastStand && id === YULAEL_BOSS_ID && { yulaelLastStand: true as const }), ...(setup.legacyRangerSwift && id === 'lysa' && { legacyRangerSwift: true as const }), ...(setup.trainingSniper && getHero(id).archetype === 'sniper' && { trainingSniper: true as const }) }, setup.seed), setup.artusSupport && id === 'holyKing' ? 'horizon' : setup.homeRows?.[index])
       ),
       setup.formation,
       [],
@@ -983,7 +984,7 @@ const VIGOR_ACTIONS = 2;
 
 /** A hero's built-in traits (none for most). */
 export const passivesOf = (
-  unit: Pick<HeroUnit, 'heroId' | 'regionalMoveRegion' | 'trainingSniper' | 'rangerRework' | 'legacyRangerSwift' | 'godlyPassive' | 'yulaelLastStand' | 'rioAirKit' | 'reveredSovereign' | 'lightningAspect'>
+  unit: Pick<HeroUnit, 'heroId' | 'regionalMoveRegion' | 'trainingSniper' | 'rangerRework' | 'legacyRangerSwift' | 'godlyPassive' | 'yulaelLastStand' | 'rioAirKit' | 'reveredSovereign' | 'lightningAspect' | 'tyrellSwordsman'>
 ): readonly PassiveId[] => {
   const hero = getHero(unit.heroId);
   const catalog = (hero.passives ?? [])
@@ -995,6 +996,7 @@ export const passivesOf = (
   const innate: readonly PassiveId[] = [
     ...catalog,
     ...(blessed && !catalog.includes(blessed) ? [blessed] : []),
+    ...(unit.heroId === TYRELL_ID && unit.tyrellSwordsman ? ['masterSwordsman' as const] : []),
     ...(unit.heroId === 'holyKing' && unit.reveredSovereign ? ['reveredSovereign' as const] : []),
     ...(unit.heroId === 'grandGriffon' && unit.lightningAspect ? ['lightningAspect' as const] : []),
   ];
@@ -4378,6 +4380,7 @@ const summonHeroes = (
     ...createHeroUnit(effect.heroId, state.nextUid + index, summonMight, false, summoner.legacyInquisitor, summoner.legacyFormation, summoner.legacyUnitStats, groveSapling ? VEILED_WILDS_REGION : undefined, false, summoner.legacyTierGrowth, summoner.legacyOfficerGrowth, summoner.legacySteadyGrowth),
     ...(state.unifiedAloftHeight !== undefined && { unifiedAloft: true as const, aloftHeight: state.unifiedAloftHeight }),
     ...(groveSapling && { regionalMoveRegion: VEILED_WILDS_REGION }),
+    ...(effect.heroId === TYRELL_ID && summoner.tyrellSwordsman && { tyrellSwordsman: true as const }),
     ...(effect.artusPriest && { nickname: ARTUS_PRIEST_NAME, artusPriest: true as const, hp: Math.max(1, Math.round(summoner.maxHp * .47)), maxHp: Math.max(1, Math.round(summoner.maxHp * .47)), rangedHomeRow: 'horizon' as const }),
     row,
     col,
@@ -5093,6 +5096,7 @@ const heroActs = (
   // dodged, or stopped by Armor) lays none of its effects on the villain.
   let hasLanded = false;
   let firedBolt = false;
+  let attacked = false;
   const attackBlock: HeroAttackBlock = { invincible: false, bleedHits: 0 };
   const acted = effects.reduce<CombatState>((current, effect, index) => {
     if (actor.taxiarch && name === TAXIARCH_STRIDE && line >= 2) return current;
@@ -5129,6 +5133,7 @@ const heroActs = (
     if (isSkipped) return current;
     if (effect.kind === 'attack' && planned?.move.element) effect = { ...effect, element: planned.move.element };
     firedBolt ||= spendsBolt(freshActor, effect);
+    attacked ||= effect.kind === 'attack';
     // This shoves the player, so the Colossus's own Heavy cannot absorb its setup.
     const vaultCharge = actor.heroId === YULAEL_BOSS_ID && name === YULAEL_CHARGE;
     const effectResult = effect.kind === 'knockBack' && (planned?.move.colossusCombo === 'setup' || actor.heroId === WINTERFALL_BOSS_ID || vaultCharge)
@@ -5199,7 +5204,7 @@ const heroActs = (
       ...(unit.heroId === 'judgmentEngine' && planned && { judgmentSpearReady: name === JUDGMENT_HALO_CHARGE ? true as const : undefined }),
       ...((name === TAXIARCH_STORM) && { row: 'horizon' as const }),
     };
-    return settleTaxiarch(updated, name, state.turn, line);
+    return settleTaxiarch(attacked ? recordTyrellAttack(updated) : updated, name, state.turn, line);
   });
   const drained = Math.max(0, acted.player.hp - afterBleed.hp);
   const wolf = settled.heroes.find(unit => unit.bloodHunt && !isDefeated(unit));
@@ -5233,6 +5238,13 @@ function knockSummonFromEnemy(state: CombatState, uid: number, lines: number): C
 }
 
 /** Spend the attack on the blocking summon, with no overflow to the player. */
+function recordTyrellAttack(unit: HeroUnit): HeroUnit {
+  if (unit.heroId !== TYRELL_ID || !unit.tyrellSwordsman || isDefeated(unit)) return unit;
+  const progress = ((unit.tyrellAttackProgress ?? 0) + 1) % TYRELL_SWORDSMAN_PERIOD;
+  const tracked = { ...unit, tyrellAttackProgress: progress };
+  return progress === 0 ? addStatus(tracked, 'parry', 1) : tracked;
+}
+
 function hitBlockingBarrel(state: CombatState, actor: HeroUnit, plan: PlannedMove, isLast: boolean): CombatState {
   const target = plan.fieldTargetUid;
   if (target === undefined) return state;
@@ -5261,7 +5273,7 @@ function hitBlockingBarrel(state: CombatState, actor: HeroUnit, plan: PlannedMov
     moveIndex: plan.index + 1,
     };
   });
-  return removeFallen(current);
+  return removeFallen(updateHeroes(current, [actor.uid], recordTyrellAttack));
 }
 
 /** Hero effects that land on the villain (afflictions, Knockback). */
