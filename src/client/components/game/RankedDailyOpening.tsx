@@ -42,6 +42,9 @@ const TileRow = ({ count, label, children }: { count: number; label: string; chi
   <section className="training-entries daily-pick-row" data-training-tab="decks" data-count={count} aria-label={label}>{children}</section>;
 
 // --- DECKSETS ---
+/** Keyword chips per deckset tile: its most common ones only (Sam, 2026-12-08). */
+const DAILY_KEYWORD_CHIPS = 4;
+
 type DecksetStageProps = {
   day: string; refreshes: readonly number[]; chosen: readonly number[];
   onToggle: (slot: number) => void; onRefresh: (slot: number) => void;
@@ -62,7 +65,7 @@ function DecksetTile({ day, slot, refreshes, isChosen, onToggle, onRefresh, onVi
   return <div className="training-custom-tile daily-pick-tile">
     <EntryButton entry={{ id, name, ...(deck?.blurb && { blurb: deck.blurb }), icon: splash ? undefined : decksetIconOf(id) }}
       preview={splash ? <DecksetSplash src={splash} icon={decksetIconOf(id)} /> : null}
-      details={<DecksetKeywordBadges cards={cards} />} isActive={isChosen} onPick={onToggle} />
+      details={<DecksetKeywordBadges cards={cards} limit={DAILY_KEYWORD_CHIPS} />} isActive={isChosen} onPick={onToggle} />
     <InfoButton name={name} label="View cards" onInfo={() => onView(name, cards)} />
     <Button variant="menu" className="daily-refresh" disabled={refreshesLeft <= 0} onClick={onRefresh}
       aria-label={'Refresh ' + name + ', ' + refreshesLeft + ' left'}>

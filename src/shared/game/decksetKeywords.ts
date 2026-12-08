@@ -25,3 +25,10 @@ export function decksetKeywordsOf(cards: readonly CardId[]): string[] {
   }
   return [...labels].sort((a, b) => a.localeCompare(b));
 }
+
+/** The deckset's most common keywords, counted by how many cards carry each (ties keep first-seen order). */
+export function topDecksetKeywords(cards: readonly CardId[], limit: number): string[] {
+  const counts = new Map<string, number>();
+  for (const id of new Set(cards)) for (const keyword of decksetKeywordsOf([id])) counts.set(keyword, (counts.get(keyword) ?? 0) + 1);
+  return [...counts].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([keyword]) => keyword);
+}

@@ -69,7 +69,7 @@ import { campaignRegionBackdropName, groupMapsByCampaignRegion } from '../../../
 import { groupTrainingUnitsByRegion, trainingUnitLabels, trainingUnitRegion } from '../../../shared/game/trainingUnitCatalog';
 import { groupTrainingScenariosByRegion, trainingScenarioRegion } from '../../../shared/game/trainingScenarioCatalog';
 import { useIsAdmin } from '../../lib/adminRole';
-import { decksetKeywordsOf } from '../../../shared/game/decksetKeywords';
+import { decksetKeywordsOf, topDecksetKeywords } from '../../../shared/game/decksetKeywords';
 import { decksetIconOf } from '../../content/decksetIcon';
 import { decksetSplashOf } from '../../content/decksetSplash';
 import { FEATURES } from '../../../shared/game/features';
@@ -710,8 +710,8 @@ const DECKSET_TONE_ORDER = new Map([
   'range', 'ink-muted', 'ink',
 ].map((tone, index) => ['text-' + tone, index] as const));
 
-export function DecksetKeywordBadges({ cards }: { cards: readonly CardId[] }) {
-  const keywords = decksetKeywordsOf(cards).map(keyword => ({
+export function DecksetKeywordBadges({ cards, limit }: { cards: readonly CardId[]; limit?: number }) {
+  const keywords = (limit ? topDecksetKeywords(cards, limit) : decksetKeywordsOf(cards)).map(keyword => ({
     keyword,
     look: lookOfTerm(keyword) ?? DECKSET_RULE_LOOKS.get(keyword),
   }));
