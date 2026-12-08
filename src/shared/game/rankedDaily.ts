@@ -46,7 +46,7 @@ export const RANKED_DAILY_RULES: readonly string[] = [
   'Start at level 1. XP is doubled.',
   'Pick 1 to 3 decksets, then draft 10 cards.',
   'After pick 5: a Curse or Blessing, 1 amulet and 2 rings.',
-  'Bring-back cards are allowed.',
+  'One area: fight through a single city, from its gates to the Region Boss.',
 ];
 
 // --- TYPES ---
