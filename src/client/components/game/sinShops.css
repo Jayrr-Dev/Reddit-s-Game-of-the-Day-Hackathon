@@ -228,6 +228,15 @@
 .sin-shop .sin-service-cards > * { flex: none; scroll-snap-align: start; }
 /* Pride's buyback shelf reuses the shop stock look; centre the row inside the service panel. */
 .sin-shop .sin-service-gear { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; margin: 0; padding: 0; list-style: none; }
+.sin-shop-imbue:has(> [data-gear-buyback]) { max-height: calc(100% - 3.5rem); }
+.sin-shop .sin-service-gear-inspect {
+  display: flex; flex-direction: column; align-items: center; gap: .2rem;
+  width: clamp(2.4rem, 11cqw, 5.3rem); max-width: 100%; padding: 0;
+  border-radius: .3rem; cursor: pointer;
+}
+.sin-shop .sin-service-gear-inspect .ring-counter-name { background: transparent; }
+.sin-shop .sin-service-gear-inspect:is(:hover, :focus-visible) .ring-counter-name { text-decoration: underline; }
+.sin-shop .sin-service-gear-inspect:focus-visible { outline: 2px solid #ffe4a2; outline-offset: 2px; }
 /* Leave and View services share one centred row under the stock. */
 .sin-shop .sin-shop-shelf-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; margin-top: .75rem; }
 .sin-shop .sin-shop-shelf-actions > .sin-shop-leave { margin: 0; }

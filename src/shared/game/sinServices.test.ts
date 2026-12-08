@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ROADSIDE_SINS_CONQUEST_VERSION, type ConquestVersion } from './conquestAreas.ts';
+import { LATEST_CONQUEST_VERSION, ROADSIDE_SINS_CONQUEST_VERSION, type ConquestVersion } from './conquestAreas.ts';
 import { getCard } from './cards.ts';
 import { matchesStoryRewardClass } from './rewards.ts';
 import { blacksmithForgeTargets, createRun, sinServiceCardTargets, runReducer, sinCurioGold, type RunState } from './run.ts';
@@ -89,6 +89,27 @@ void test('Pride hands over one random weapon card of each blade rarity', () => 
     assert.equal(sinCurioGold(armed), sinCurioGold(run) - SIN_SERVICES[service].price);
     assert.equal(runReducer(armed, { type: 'sinService', service }), armed);
   }
+});
+
+void test('Pride’s premium blade purchase can roll Epic or Legendary Melee or Range for 140 Gold', () => {
+  const run = atShop('pride', LATEST_CONQUEST_VERSION);
+  const premium = sinServicesFor('pride', LATEST_CONQUEST_VERSION).find(service => service.id === 'bladeEpic')!;
+  assert.match(premium.detail, /Epic\+ Melee or Range/);
+  assert.equal(premium.price, 140);
+  const earned = new Set<string>();
+  for (let attempt = 0; attempt < 64; attempt++) {
+    const armed = runReducer({ ...run, attempt }, { type: 'sinService', service: 'bladeEpic' });
+    const gained = armed.deck.at(-1)!;
+    assert.equal(armed.deck.length, run.deck.length + 1);
+    assert.equal(sinCurioGold(armed), sinCurioGold(run) - 140);
+    assert.equal(armed.phase.kind === 'sin-curio' && armed.phase.serviceCard, gained);
+    const { type, rarity } = getCard(gained);
+    assert.ok(type === 'melee' || type === 'range');
+    earned.add(rarity);
+  }
+  assert.deepEqual(earned, new Set(['epic', 'legendary']));
+  const legacy = sinServicesFor('pride', SIN_SERVICES_CONQUEST_VERSION).find(service => service.id === 'bladeEpic')!;
+  assert.match(legacy.detail, /Epic Melee or Range/);
 });
 
 // --- GREED TRADES ---

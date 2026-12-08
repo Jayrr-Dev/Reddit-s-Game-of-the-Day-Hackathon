@@ -3,7 +3,7 @@
 // - Gluttony eats 1, 2 or 3 cards you choose for 75 / 180 / 300 (v133; before: 1 card, or every copy of one).
 // - Envy consumes 1 random Curse, or sells you a new one (Curses carry benefits too).
 // - Sloth adds 1 random Imbue to a card, or strips the newest Imbue from one.
-// - Pride buys up to 3 pieces of equipment for his armoury, and hands out a random Rare or Epic weapon card.
+// - Pride buys up to 3 pieces of equipment for his armoury, and hands out a random Rare or Epic+ weapon card.
 // - Lust heals you.
 // - Greed trades a card you hand him for a random class card of the same rarity, or one rarity higher.
 // Each menu lists 2-3 options, cheapest first (Sam, 2026-12-07). Each service has a use limit per visit. Rules live in run.ts (useSinService).
@@ -15,7 +15,7 @@ import { CHAOS_SMITH_PRICE, SLOT_PRICE, type SinCurioScene } from './sinCurios.t
 import { WORLD_CURSES, worldCurseRules, type WorldCurseId } from './worldCurses.ts';
 
 // --- CONSTANTS ---
-import { GLUTTONY_COURSES_CONQUEST_VERSION, SIN_SERVICES_CONQUEST_VERSION } from '../constants/sinServices.ts';
+import { GLUTTONY_COURSES_CONQUEST_VERSION, PRIDE_EPIC_PLUS_CONQUEST_VERSION, SIN_SERVICES_CONQUEST_VERSION } from '../constants/sinServices.ts';
 export { GLUTTONY_COURSES_CONQUEST_VERSION, SIN_SERVICES_CONQUEST_VERSION };
 
 /** Menu order: within a Sin, cheapest first. */
@@ -37,11 +37,14 @@ export type SinService = {
 /** Lust's heals, as a fraction of max HP (Sam, 2026-12-07: 10%, 25% and 50%). */
 export const LUST_HEAL_FRACTIONS = { healLight: 0.1, healMid: 0.25, heal: 0.5 } as const;
 /** Rarity of the weapon card each of Pride's blade services hands out. */
-export const PRIDE_BLADE_RARITY = { bladeRare: 'rare', bladeEpic: 'epic' } as const;
+type PrideBladeRarity = 'rare' | 'epic' | 'epicPlus';
+export const prideBladeRarity = (service: 'bladeRare' | 'bladeEpic', version: number): PrideBladeRarity =>
+  service === 'bladeRare' ? 'rare' : version < PRIDE_EPIC_PLUS_CONQUEST_VERSION ? 'epic' : 'epicPlus';
 /** Melee and Range cards in play at a rarity: the pool Pride's blades draw from. */
-export const prideBladePool = (rarity: 'rare' | 'epic'): CardId[] => ALL_CARD_IDS.filter(id => {
+export const prideBladePool = (rarity: PrideBladeRarity): CardId[] => ALL_CARD_IDS.filter(id => {
   const card = getCard(id);
-  return card.rarity === rarity && (card.type === 'melee' || card.type === 'range') && isCardInPlay(id) && !card.trainingOnly && !card.questOnly;
+  const eligibleRarity = rarity === 'epicPlus' ? card.rarity === 'epic' || card.rarity === 'legendary' : card.rarity === rarity;
+  return eligibleRarity && (card.type === 'melee' || card.type === 'range') && isCardInPlay(id) && !card.trainingOnly && !card.questOnly;
 });
 /** Rarity Greed deals back for a traded card. Basic counts as Common; nothing beats Legendary. */
 const TRADE_LADDER = ['common', 'uncommon', 'rare', 'epic', 'legendary'] as const;
@@ -91,7 +94,7 @@ export const SIN_SERVICES: Readonly<Record<SinServiceId, SinService>> = {
   },
   bladeEpic: {
     id: 'bladeEpic', merchant: 'pride', label: 'A Blade Worth Bearing', price: 140, target: 'none', usesPerVisit: 1,
-    detail: 'From his own rack, for one who could be worthy. Gain 1 random Epic Melee or Range card.',
+    detail: 'From his own rack, for one who could be worthy. Gain 1 random Epic+ Melee or Range card.',
   },
   tradeSame: {
     id: 'tradeSame', merchant: 'greed', label: 'A Fair Exchange', price: 40, target: 'card', usesPerVisit: 1,
@@ -132,6 +135,9 @@ export function gluttonyBites(service: SinServiceId, version: number): number | 
 // --- QUERIES ---
 /** One service as a run with this version is offered it (price and copy). */
 export function sinServiceFor(id: SinServiceId, version: number): SinService {
+  if (id === 'bladeEpic' && prideBladeRarity(id, version) === 'epic') {
+    return { ...SIN_SERVICES[id], detail: SIN_SERVICES[id].detail.replace('Epic+', 'Epic') };
+  }
   const legacy = version < GLUTTONY_COURSES_CONQUEST_VERSION ? LEGACY_GLUTTONY[id] : undefined;
   return legacy ? { ...SIN_SERVICES[id], ...legacy } : SIN_SERVICES[id];
 }

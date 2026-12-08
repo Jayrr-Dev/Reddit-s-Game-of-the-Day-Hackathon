@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { ZoomDialog } from './CardZoom';
+import { JewelryInfo } from './JewelryInfo';
 import { getCard } from '../../../shared/game/cards';
 import { equipmentItem } from '../../../shared/game/equipmentCatalog';
 import { canUseSinService, sinServiceCardTargets, sinServiceGearTargets, type RunState } from '../../../shared/game/run';
@@ -45,14 +47,23 @@ export function SinServiceMenu({ run, services, onChoose, onBack }: MenuProps) {
 // --- PRIDE'S SHELF ---
 /** Gear Pride will buy, drawn like shop stock: the piece's art, its name, and what he pays. */
 function GearSaleShelf({ run, onSell }: { run: RunState; onSell: (itemId: string) => void }) {
+  const [inspectedId, setInspectedId] = useState<string>();
   return <ul className="ring-counter-stock sin-service-gear" aria-label="Equipment the Pinnacle of Strength will buy">
     {sinServiceGearTargets(run).map(itemId => {
       const item = equipmentItem(itemId);
       if (!item) return null;
       const price = gearSalePrice(item.rarity);
       return <li key={itemId} className="ring-counter-item" data-rarity={item.rarity}>
-        <span className="ring-counter-name" title={item.name}>{item.name}</span>
-        <span className="ring-counter-disc"><ShopJewelryArt offer={{ id: item.id, slot: item.slot }}/></span>
+        <button type="button" className="sin-service-gear-inspect" aria-label={'Inspect ' + item.name} aria-haspopup="dialog"
+          onClick={() => setInspectedId(itemId)}>
+          <span className="ring-counter-name">{item.name}</span>
+          <span className="ring-counter-disc"><ShopJewelryArt offer={{ id: item.id, slot: item.slot }}/></span>
+        </button>
+        {inspectedId === itemId && <ZoomDialog label={item.name} onClose={() => setInspectedId(undefined)}>
+          <div className="ring-counter-popover fantasy-float" data-jewelry>
+            <JewelryInfo id={item.id} name={item.name} slot={item.slot} equipment={run.character.equipment}/>
+          </div>
+        </ZoomDialog>}
         <button type="button" className="ring-counter-price" aria-label={'Sell ' + item.name + ' for ' + price + ' Gold'}
           onClick={() => onSell(itemId)}><GoldCoins/> {price}</button>
       </li>;
@@ -68,7 +79,7 @@ export function SinServicePicker({ run, service, onBack, onConfirm }: PickerProp
   const bites = gluttonyBites(service, version);
   if (typeof bites === 'number' && bites > 1) return <CoursePicker run={run} service={service} detail={detail} bites={bites} onBack={onBack}
     onConfirm={indices => onConfirm({ indices })}/>;
-  return <div className="sin-service-picker">
+  return <div className="sin-service-picker" data-gear-buyback={service === 'sellGear' || undefined}>
     <p>{detail}</p>
     {target === 'card'
       ? <div className="sin-service-cards" role="group" aria-label="Choose a card">

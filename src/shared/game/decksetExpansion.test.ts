@@ -141,6 +141,21 @@ void test("Wraith's Advance Dispels, Charges 2, then hits, and reaches two lines
   assert.ok(after.heroes.find(unit => unit.uid === target.uid)!.damageTaken > 0);
 });
 
+void test('Veilbreaker Cut dispels before charging and striking the Frontline', () => {
+  const id = 'veilbreakerCut';
+  const card = getCard(id);
+  assert.equal(card.cost, 3);
+  assert.equal(card.frontlineOnly, true);
+  assert.deepEqual(describeCard(id), ['Dispel 1', 'Charge 2', 'Damage 13']);
+  const state = demoBoard(id, 'front');
+  const target = state.heroes[0]!;
+  const protectedTarget = { ...target, statuses: { ...target.statuses, invincible: 1 } };
+  const played = playCard({ ...state, heroes: [protectedTarget, ...state.heroes.slice(1)] }, 0, target.uid);
+  const defender = played.heroes.find(unit => unit.uid === target.uid) ?? played.fallen.find(unit => unit.uid === target.uid);
+  assert.ok(defender && defender.damageTaken > 0, 'Dispel removed Invincible before damage');
+  assert.equal(played.player.guard, state.player.guard);
+});
+
 void test('Coal Ram Knocks back 2 and only targets the Frontline (Sam)', () => {
   const card = getCard('coalRam');
   assert.deepEqual(card.effects, [

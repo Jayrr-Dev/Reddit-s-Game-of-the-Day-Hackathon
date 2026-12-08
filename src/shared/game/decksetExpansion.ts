@@ -82,7 +82,7 @@ export function createDecksetExpansion(define: Define) {
     brokenScabbard: define('Broken Scabbard', 'melee', 1, 'uncommon', [{ kind: 'damage', amount: 10, hits: 1, target: 'one' }, { kind: 'backStep' }], { edge: 'sharp' }),
     returnOfTheScythe: define('Return of the Scythe', 'melee', 2, 'rare', [{ kind: 'pull', rows: 1 }, { kind: 'damage', amount: 10, hits: 1, target: 'one' }], { laneSplitPull: true, edge: 'sharp' }),
     hookAndSever: define('Hook and Sever', 'melee', 2, 'rare', [{ kind: 'pull', rows: 2 }, { kind: 'damage', amount: 12, hits: 1, target: 'one' }], { edge: 'sharp', momentumBonus: { kind: 'draw', amount: 1 } }),
-    veilbreakerCut: define('Veilbreaker Cut', 'melee', 3, 'rare', [{ kind: 'damage', amount: 13, hits: 1, target: 'one' }, { kind: 'guard', amount: 5 }], { keywords: ['charge'], edge: 'sharp' }),
+    veilbreakerCut: define('Veilbreaker Cut', 'melee', 3, 'rare', [{ kind: 'dispel', amount: 1, target: 'one' }, { kind: 'charge', rows: 2 }, { kind: 'damage', amount: 13, hits: 1, target: 'one' }], { edge: 'sharp', frontlineOnly: true }),
     gravebladePursuit: define('Graveblade Pursuit', 'melee', 2, 'rare', [{ kind: 'damage', amount: 9, hits: 1, target: 'all' }], { edge: 'sharp', momentumBonus: { kind: 'guard', amount: 7 } }),
     thornstepMassacre: define('Thornstep Massacre', 'melee', 3, 'epic', [{ kind: 'pull', rows: 2 }, { kind: 'damage', amount: 17, hits: 1, target: 'one' }], { edge: 'sharp', momentumBonus: { kind: 'draw', amount: 2 } }),
     gallowsReversal: define('Gallows Reversal', 'melee', 3, 'epic', [{ kind: 'damage', amount: 11, hits: 1, target: 'all' }, { kind: 'backStep' }, { kind: 'charge' }], { edge: 'sharp' }),

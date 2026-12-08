@@ -1004,8 +1004,12 @@ export const hitsPerPlay = (cardDef: CardDef): number =>
 export const getCard = (id: CardId): CardDef => CARDS[id];
 
 /** Preserve card definitions already issued in older action logs. */
-export function cardForCombat(id: CardId, previousRules?: boolean, legacyCardTuning?: boolean, legacyScytheEbb?: boolean, legacyAngelHeart?: boolean, legacyWhisperblade?: boolean, legacyFollowUp?: boolean, legacyBash?: boolean, legacyThinCut?: boolean, legacyRushNightshade?: boolean): CardDef {
+export function cardForCombat(id: CardId, previousRules?: boolean, legacyCardTuning?: boolean, legacyScytheEbb?: boolean, legacyAngelHeart?: boolean, legacyWhisperblade?: boolean, legacyFollowUp?: boolean, legacyBash?: boolean, legacyThinCut?: boolean, legacyRushNightshade?: boolean, legacyVeilbreaker?: boolean): CardDef {
   const definition = getCard(id);
+  if (id === 'veilbreakerCut' && legacyVeilbreaker) {
+    const { frontlineOnly: _frontlineOnly, ...legacy } = definition;
+    return { ...legacy, keywords: ['charge'], effects: [hit(13), guard(5)] };
+  }
   if (id === 'nightshadeDance' && !previousRules && legacyRushNightshade) {
     return { ...definition, effects: [{ kind: 'damage', amount: 1, hits: 9, target: 'all', allRandomly: true }, poison(4, 'all')] };
   }
