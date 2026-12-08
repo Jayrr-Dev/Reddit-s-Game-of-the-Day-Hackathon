@@ -3,6 +3,8 @@
 // Turns the player's saved profile into RPG bag sections. The screen only
 // draws what this module returns, so new things to carry are added here.
 // ===================================================================
+import { BELT_SLOTS } from '../constants/game.ts';
+import type { BagLayout } from './bagLayout.ts';
 import { isCapacityUpgrade } from './capacityUpgrades.ts';
 import { getCard, type CardId } from './cards.ts';
 import type { CarryCard } from './carryCards.ts';
@@ -92,6 +94,19 @@ export const inventoryStacks = (owner: InventoryOwner): InventorySlot[] =>
 /** Equipped jewelry belongs to Equipment, not a backpack or belt cell. */
 export const backpackStacks = (owner: InventoryOwner): InventorySlot[] =>
   inventoryStacks(owner).filter(slot => slot.kind !== 'jewelry' || !slot.equipped);
+
+/** Owned, unequipped jewelry in belt order. Stale and duplicate cells are ignored. */
+export function equipmentBeltOf(character: CharacterState, belt?: BagLayout['belt']): CharacterState['inventory'][number][] {
+  const worn = new Set([...character.equipment.rings, character.equipment.amulet]);
+  const remaining = new Map(character.inventory.filter(item => !worn.has(item.id)).map(item =>
+    [stackKey({ kind: 'jewelry', id: item.id }), item]));
+  return (belt ?? []).slice(0, BELT_SLOTS).flatMap(key => {
+    const item = key === null ? undefined : remaining.get(key);
+    if (!item || key === null) return [];
+    remaining.delete(key);
+    return [item];
+  });
+}
 
 /** A stack's key is unique across kinds, since two kinds may share an id. */
 export const stackKey = (slot: Pick<InventorySlot, 'kind' | 'id'>) => `${slot.kind}:${slot.id}`;

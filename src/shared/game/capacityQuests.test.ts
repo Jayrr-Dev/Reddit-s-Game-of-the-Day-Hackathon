@@ -105,8 +105,11 @@ void test('the nine quests unlock separate tiers and do not reduce existing inve
     assert.deepEqual(CAPACITY_QUESTS.filter(q => q.item.upgrade === group).map(q => q.item.tier), [1, 2, 3]);
   assert.equal(carrySlotsForBag({}), 4);
   assert.equal(carrySlotsForBag({ 'hellbound-reliquary': 1 }), 7);
-  assert.equal(backpackSlotsForBag({ 'endless-knapsack': 1 }), 24);
-  assert.equal(arrangeBag(undefined, [], 24).backpack.length, 24);
+  assert.equal(backpackSlotsForBag({}), 16);
+  assert.equal(backpackSlotsForBag({ 'wayfarer-pack': 1 }), 20);
+  assert.equal(backpackSlotsForBag({ 'hollow-satchel': 1 }), 24);
+  assert.equal(backpackSlotsForBag({ 'endless-knapsack': 1 }), 28);
+  assert.equal(arrangeBag(undefined, [], 28).backpack.length, 28);
   assert.equal(restStashCapacity(initial()), 2);
   assert.equal(restStashDeckFloor(initial()), 1);
   assert.equal(restStashCapacity({ ...initial(), capacityQuestClaims: ['wayfarer-cache'] }), 4);

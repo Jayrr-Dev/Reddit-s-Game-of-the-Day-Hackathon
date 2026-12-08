@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BACKPACK_SLOTS } from '../constants/game.ts';
-import { STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION } from './conquestAreas.ts';
+import { LARGER_BACKPACK_CONQUEST_VERSION, STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION, type ConquestVersion } from './conquestAreas.ts';
 import {
   createRun,
   canChooseStoryCurio,
@@ -16,7 +16,7 @@ const moth = STORY_CURIOS.find((event) => event.id === MOTH_ID);
 const letItOut = moth?.choices[0];
 
 /** A run standing at the Moth in the Lock with the given gold and pack contents. */
-function atMoth(gold: number, packAlbum: readonly string[] = []): RunState {
+function atMoth(gold: number, packAlbum: readonly string[] = [], version: ConquestVersion = LARGER_BACKPACK_CONQUEST_VERSION): RunState {
   const base = createRun(
     'moth-block-test',
     undefined,
@@ -27,7 +27,7 @@ function atMoth(gold: number, packAlbum: readonly string[] = []): RunState {
     1,
     undefined,
     false,
-    STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION
+    version
   );
   return {
     ...base,
@@ -96,4 +96,12 @@ void test('every Curio choice that is blocked says why', () => {
           );
       }
     }
+});
+
+void test('Curios accept a new stack at 12 items in a new run but honor the original cap when replaying', () => {
+  assert.ok(letItOut);
+  const twelveStacks = Array.from({ length: 12 }, (_, i) => 'card-' + i);
+  assert.equal(canChooseStoryCurio(atMoth(149, twelveStacks), letItOut), true);
+  const legacy = atMoth(149, twelveStacks, STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION);
+  assert.match(storyCurioChoiceBlockReason(legacy, letItOut) ?? '', /pack is full/i);
 });

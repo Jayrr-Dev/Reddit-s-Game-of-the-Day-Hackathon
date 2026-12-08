@@ -1,5 +1,7 @@
 // --- CHARACTER SHEET ---
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import type { BagLayout } from '../../../shared/game/bagLayout';
+import { equipmentBeltOf } from '../../../shared/game/inventory';
 import { playSound } from '../../lib/gameAudio';
 import { useNewItems } from '../../hooks/useNewItems';
 import { useEquipSounds } from '../../hooks/useEquipSounds';
@@ -54,6 +56,7 @@ type SheetProps = {
   deck?: ReactNode;
   /** When given with a profile, an Inventory tab follows the Profile tab. */
   inventory?: ReactNode;
+  equipmentBelt?: BagLayout['belt'] | undefined;
   album?: ReactNode;
   /** When given, Respec asks first and shows the item it spends. */
   respecItem?: RespecItem | undefined;
@@ -222,7 +225,8 @@ const ringRequirement = (character: CharacterState, index: number) => {
 const Equipment = ({
   character,
   onEquip,
-}: Pick<SheetProps, 'character' | 'onEquip'>) => {
+  equipmentBelt,
+}: Pick<SheetProps, 'character' | 'onEquip' | 'equipmentBelt'>) => {
   const [selected, setSelected] = useState<number | 'amulet'>(0);
   const [inspected, setInspected] = useState<{ id: string; anchor: HTMLElement }>();
   const inspectedItem = character.inventory.find(item => item.id === inspected?.id);
@@ -250,9 +254,7 @@ const Equipment = ({
   );
   const target =
     typeof selected === 'number' ? `Ring slot ${selected + 1}` : 'Amulet slot';
-  const unworn = character.inventory.filter(
-    (item) => item.id !== amulet && !rings.includes(item.id)
-  );
+  const unworn = equipmentBeltOf(character, equipmentBelt);
   return (
     <div className="cs-equipment">
       <section className="cs-paper cs-loadout-case" aria-label="Equipment slots">
@@ -336,13 +338,13 @@ const Equipment = ({
           </div>
         </div>
       </section>
-      <section className="cs-paper cs-inventory cs-loadout-case" aria-label="Unequipped inventory">
-        <h3>Available jewelry <span className="cs-inventory-count">{unworn.length} {unworn.length === 1 ? 'item' : 'items'}</span></h3>
+      <section className="cs-paper cs-inventory cs-loadout-case" aria-label="Equipment Belt">
+        <h3>Equipment Belt <span className="cs-inventory-count">{unworn.length} {unworn.length === 1 ? 'item' : 'items'}</span></h3>
         <div className="cs-compartment">
           {!unworn.length && (
-            <p className="cs-bag-empty">No unequipped jewelry.</p>
+            <p className="cs-bag-empty">Move a ring or amulet to the belt in Inventory to equip it here.</p>
           )}
-          {unworn.length > 0 && <div className="cs-inventory-list" tabIndex={0} role="region" aria-label="Inventory items">
+          {unworn.length > 0 && <div className="cs-inventory-list" tabIndex={0} role="region" aria-label="Belt equipment">
           {unworn.map((item) => {
             const destination = item.slot === 'ring' ? nearestRingSlot(item.id) : undefined;
             const broken = character.equipment.broken?.includes(item.id);
@@ -410,6 +412,7 @@ export const CharacterSheet = ({
   profile,
   deck,
   inventory,
+  equipmentBelt,
   album,
   respecItem,
   skillRespec,
@@ -533,7 +536,7 @@ export const CharacterSheet = ({
         ) : page === 'skills' ? (
           <SkillTree character={character} onSkill={onSkill} skillRespec={skillRespec} allowFreeRefund={allowFreeSkillRefund} />
         ) : (
-          <Equipment character={character} onEquip={onEquip} />
+          <Equipment character={character} onEquip={onEquip} equipmentBelt={equipmentBelt} />
         )}
       </div>
       </div>

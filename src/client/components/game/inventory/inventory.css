@@ -10,7 +10,7 @@
    The sheet is min(32rem, 100cqh - .85rem) tall (see characterSheet.css);
    --inv-rows is set by InventoryPanel from the backpack size. --- */
 .inv-panel {
-  --inv-chrome: 14.6rem;
+  --inv-chrome: 15.6rem;
   --inv-fit: calc((min(32rem, 100cqh - 0.85rem) - var(--inv-chrome)) / var(--inv-rows, 5) - 0.3rem);
   --inv-slot: clamp(2rem, var(--inv-fit), 3.2rem);
   display: grid;
@@ -33,7 +33,7 @@
 }
 
 /* --- LAYOUT: one 4-square grid, so every row lines up edge to edge.
-   The backpack is 4 x 4; the belt (3 + trash) fills the row below. --- */
+   The backpack starts at 4 x 4; the four-slot belt fills the row below. --- */
 .inv-bag {
   width: fit-content;
   max-width: 100%;
@@ -60,17 +60,29 @@
   grid-column: 1 / -1;
   grid-template-columns: repeat(4, var(--inv-slot));
   margin: 0.25rem -0.3rem 0;
-  padding: 0.45rem 0.3rem 0.3rem;
-  border-top: 1px solid var(--line);
-  border-radius: 0 0 0.35rem 0.35rem;
-  background: rgb(74 46 20 / 0.17);
+  padding: 0.2rem 0.3rem 0.3rem;
+  border: 1px solid #67432e;
+  border-radius: 0.35rem;
+  background:
+    repeating-radial-gradient(ellipse at 30% 24%, #e6b17d0a 0 1px, transparent 1px 4px),
+    linear-gradient(160deg, #714629, #4b2b20 65%, #573525);
+  box-shadow: inset 0 0 0 1px #dbac7350, inset 0 -2px 5px #2e140d90;
 }
-/* The belt's info button sits on the separator line, at the left. */
-.inv-belt > .inv-belt-info {
-  position: absolute;
-  top: 0;
-  left: 0.3rem;
-  translate: 0 -50%;
+.inv-belt-label {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 1.15rem;
+  color: #f7e2bc;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.inv-belt-count { font-variant-numeric: tabular-nums; }
+.inv-belt-label > .inv-belt-info {
+  position: static;
+  flex: 0 0 auto;
   /* Same small badge as the item "i" on each square. */
   width: 1.05rem;
   height: 1.05rem;
@@ -79,7 +91,8 @@
   border-color: #b28d5b;
   font-size: .69rem;
 }
-.inv-belt > .inv-belt-info:focus-visible { outline: 2px solid #6a3c11; outline-offset: 2px; }
+.inv-belt-label > .inv-belt-info:focus-visible { outline: 2px solid #f5dcad; outline-offset: 2px; }
+.inv-belt .inv-cell { background: #bb915e; border-color: #3f281d; }
 .inv-actions {
   grid-column: 1 / -1;
   display: flex;
@@ -95,6 +108,14 @@
   font-weight: 700;
   background: color-mix(in srgb, var(--paper-shadow) 42%, transparent);
 }
+
+.inv-actions .inv-trash-action {
+  color: #81212a;
+  background: transparent;
+  border-color: transparent;
+}
+.inv-actions .inv-trash-action:not(:disabled):hover { text-decoration: underline; }
+.inv-actions .inv-trash-action:disabled { opacity: 0.55; }
 
 /* --- SQUARES --- */
 .inv-cell {
@@ -126,9 +147,6 @@
   width: 62%;
   height: 62%;
   color: var(--color-blood);
-}
-.inv-trash .inv-glyph {
-  color: var(--faded-ink);
 }
 .inv-slot {
   position: absolute;

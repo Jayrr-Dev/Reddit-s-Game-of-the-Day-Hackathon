@@ -1,7 +1,7 @@
 // ===================================================================
 // INVENTORY PANEL
-// An arrangeable RPG bag: a 4 x 4 backpack and a belt strip with a
-// trash slot. Wearing jewelry stays on the Equipment tab.
+// An arrangeable RPG bag: the backpack and its four-slot equipment belt.
+// Wearing jewelry stays on the Equipment tab.
 // Drag to move a stack, or tap it to see its details.
 // ===================================================================
 import { useContext, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
@@ -12,12 +12,12 @@ import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { HEX_BOX, PANDORA_BOX_ITEM } from '../../../../shared/game/items';
 import { HexBoxOpener } from '../hexBoxOpener';
 import { ItemInfoPopover } from '../../ui/ItemInfoPopover';
-import { SlotShell, TrashSlot } from './BagSlots';
+import { SlotShell } from './BagSlots';
 import { BeltRulesInfo } from './BeltRulesInfo';
 import { slotLook } from './slotLooks';
 import { usePointerDrag } from '../../../hooks/usePointerDrag';
 import { BAG_ZONE_ATTRIBUTE, targetOf, useBagActions, zoneOf, type BagHandlers, type BagTarget } from './useBagActions';
-import { BACKPACK_COLUMNS } from '../../../../shared/constants/game';
+import { BACKPACK_COLUMNS, BELT_SLOTS } from '../../../../shared/constants/game';
 import './inventory.css';
 
 // --- TYPES ---
@@ -110,15 +110,19 @@ export const InventoryPanel = ({ owner, onOpenBox, ...handlers }: PanelProps) =>
         <div className="cs-compartment inv-layout">
           <BagGrid area="backpack" actions={actions} dnd={dnd} onInfo={inspect} className="inv-backpack" />
           <BagGrid area="belt" actions={actions} dnd={dnd} onInfo={inspect} className="inv-belt">
-            <TrashSlot isOver={dnd.overZone === 'trash'} onTap={dnd.onTap(actions.tapTrash)} />
-            <BeltRulesInfo />
+            <div className="inv-belt-label">
+              <span>Belt <span className="inv-belt-count">{actions.bag.belt.filter(key => key !== null).length}/{BELT_SLOTS}</span></span>
+              <BeltRulesInfo />
+            </div>
           </BagGrid>
           <div className="inv-actions">
-            <button type="button" onClick={actions.sort}>Sort backpack</button>
+            <button type="button" aria-label="Sort backpack" onClick={actions.sort}>Sort</button>
             <button type="button" onClick={actions.clear}>Clear</button>
+            {actions.selected && <button type="button" className="inv-trash-action" aria-haspopup="dialog"
+              title={actions.selected.isTrashable ? 'Trash selected item' : 'This item cannot be trashed'}
+              disabled={!actions.selected.isTrashable} onClick={actions.tapTrash}>Trash</button>}
           </div>
           {used > actions.capacity && <p className="inv-bag-hint">Extra stacks are in overflow rows.</p>}
-          {actions.notice && <p className="inv-notice inv-bag-hint" role="status">{actions.notice}</p>}
         </div>
       </section>
       {inspected && <InventoryDetails stack={inspected.stack} anchor={inspected.anchor} onOpenBox={onOpenBox} onClose={() => setInspected(undefined)} />}

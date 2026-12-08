@@ -5,11 +5,14 @@ import { arrangeBag, isBagLayout, moveStack, placeStack, sortBackpack } from './
 void test('arranging keeps saved spots, drops lost stacks and fills new ones in', () => {
   const saved = { backpack: [null, 'a', 'gone'], belt: ['b'] };
   const bag = arrangeBag(saved, ['a', 'b', 'c']);
-  assert.equal(bag.backpack.length, 12);
-  assert.equal(bag.belt.length, 3);
+  assert.equal(bag.backpack.length, 16);
+  assert.equal(bag.belt.length, 4);
   assert.deepEqual(bag.backpack.slice(0, 3), ['c', 'a', null]);
   assert.equal(bag.belt[0], 'b');
   assert.ok(isBagLayout(bag));
+  const fourth = moveStack(bag, { area: 'backpack', index: 0 }, { area: 'belt', index: 3 });
+  assert.deepEqual(fourth.belt, ['b', null, null, 'c']);
+  assert.ok(isBagLayout(fourth));
 });
 
 void test('the backpack grows by a row when full', () => {

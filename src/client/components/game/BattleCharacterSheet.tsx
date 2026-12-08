@@ -22,7 +22,7 @@ import type { QuestProgressRow } from '../../../shared/game/activeRunQuestlines'
 import type { RunStats } from '../../../shared/game/run';
 import type { RunCurseView } from '../../../shared/game/runCurses';
 
-type Props = Omit<ComponentProps<typeof RunCharacterSheet>, 'profile' | 'deck' | 'inventory' | 'album'> & {
+type Props = Omit<ComponentProps<typeof RunCharacterSheet>, 'profile' | 'deck' | 'inventory' | 'equipmentBelt' | 'album'> & {
   /** The deck in this fight, listed on the Deck tab. */
   deck: readonly CardId[];
   usesSpent?: import('../../../shared/game/types').UsesSpent | undefined;
@@ -70,6 +70,7 @@ export const BattleCharacterSheet = ({ deck, usesSpent, artifacts, curioArtifact
       {...sheet}
       {...(!training && runTomes !== undefined && runRespecProps(runTomes, onAction))}
       allowFreeSkillRefund={training}
+      equipmentBelt={layout?.belt}
       profile={
         <>
           <ProfileStrip username={username} wins={wins} gold={gold} />

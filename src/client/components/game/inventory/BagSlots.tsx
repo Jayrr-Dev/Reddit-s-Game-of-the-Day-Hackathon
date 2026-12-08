@@ -1,12 +1,11 @@
 // ===================================================================
 // BAG SLOTS
-// The tappable squares of the Inventory: bag cells, equipment slots and
-// the trash. Each is a drop zone for a dragged stack (pointer drag, so
+// The tappable squares of the Inventory. Each is a drop zone for a
+// dragged stack (pointer drag, so
 // it works on touch too), and a tap target as the fallback.
 // ===================================================================
 import type { PointerEvent, ReactNode } from 'react';
 import type { InventorySlot } from '../../../../shared/game/inventory';
-import { Glyph } from '../../ui/Glyph';
 import { slotLook } from './slotLooks';
 import { BAG_ZONE_ATTRIBUTE } from './useBagActions';
 
@@ -40,14 +39,5 @@ export const SlotShell = ({ stack, label, isSelected, placeholder, className = '
     {stack && onInfo && <button type="button" className="inv-info" aria-haspopup="dialog"
       aria-label={`About ${stack.name}`} title={`About ${stack.name}`}
       onPointerDown={event => event.stopPropagation()} onClick={event => onInfo(event.currentTarget)}>i</button>}
-  </div>
-);
-
-// --- TRASH ---
-/** The trash square at the end of the belt. */
-export const TrashSlot = ({ isOver, onTap }: { isOver: boolean; onTap: () => void }) => (
-  <div className="inv-cell inv-trash" data-over={isOver} {...{ [BAG_ZONE_ATTRIBUTE]: 'trash' }}>
-    <div className="inv-art" aria-hidden="true"><Glyph name="trash" className="inv-glyph" /></div>
-    <button type="button" className="inv-slot" aria-label="Trash the selected item" onClick={onTap} />
   </div>
 );

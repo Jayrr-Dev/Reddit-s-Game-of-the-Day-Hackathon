@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createCharacter } from './character.ts';
-import { backpackStacks, inventoryOf, inventoryStacks, stackKey } from './inventory.ts';
+import { backpackStacks, equipmentBeltOf, inventoryOf, inventoryStacks, stackKey } from './inventory.ts';
 import { startingBag } from './items.ts';
 
 void test('the inventory lists consumables and owned jewelry, and no unowned cards', () => {
@@ -43,4 +43,17 @@ void test('unspent shop cards appear as backpack stacks under their real card na
   assert.equal(card.name, 'Beckon');
   assert.equal(stackKey(card), 'card:test-shop:2026-11-27T12.0');
   assert.equal(slots.filter(slot => slot.kind === 'card').length, 1);
+});
+
+void test('Equipment Belt lists only owned unequipped jewelry, in belt order', () => {
+  const base = createCharacter();
+  const character = {
+    ...base,
+    inventory: [...base.inventory, { ...base.inventory[0]!, id: 'spare-ring' }, { ...base.inventory[0]!, id: 'backpack-ring' }],
+  };
+  const ids = (belt?: Array<string | null>) => equipmentBeltOf(character, belt).map(item => item.id);
+  assert.deepEqual(ids(), []);
+  assert.deepEqual(ids(['jewelry:spare-ring', 'item:tome-of-regret', 'jewelry:travelers-amulet']), ['spare-ring', 'travelers-amulet']);
+  assert.deepEqual(ids(['jewelry:iron-ring', 'jewelry:unowned', 'jewelry:spare-ring']), ['spare-ring']);
+  assert.deepEqual(ids(['jewelry:spare-ring', 'jewelry:spare-ring', null]), ['spare-ring']);
 });

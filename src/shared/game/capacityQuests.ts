@@ -42,19 +42,19 @@ const QUEST_COPY = {
     "Oi! Mind the straps. Every one's riveted by hand.",
     'Grint Rivetjaw, packmaker of the Escarpment. Forty years and never a torn seam.',
     'Bring in 5 new pieces of equipment in a single run.',
-    'No sense stitching a big pack for a demon who travels light. Prove you need the room, and my Riveted Rucksack gives you 16 slots.',
+    'No sense stitching a big pack for a demon who travels light. Prove you need the room, and my Riveted Rucksack gives you 20 slots.',
   ]],
   'hollow-satchel': ['The Long Road', [
     "Hah! The demon with the bulging pack. Knew you'd be back.",
     "Grint. Rivetjaw. Same as last time, if your memory's gone soft.",
     'Find 2 pieces of Epic equipment or better in one run.',
-    'Good iron deserves a good home. Show me you can find it, and my Ironstitch Haversack gives you 20 slots. Iron thread, every stitch.',
+    'Good iron deserves a good home. Show me you can find it, and my Ironstitch Haversack gives you 24 slots. Iron thread, every stitch.',
   ]],
   'endless-knapsack': ['More Than It Holds', [
     "Well, look who's still walking. Back not broken yet?",
     "Grint Rivetjaw. Last pack I'll ever make, and I've been saving it for you.",
     'Find 3 Legendary pieces of equipment in a single run. No less.',
-    'Legends need room. Bring them, and Rivetjaw\'s Bottomless Pack is yours. 24 slots, and a crown never hits bottom.',
+    'Legends need room. Bring them, and Rivetjaw\'s Bottomless Pack is yours. 28 slots, and a crown never hits bottom.',
   ]],
   'pilgrim-sling': ['A Knot for the Road', [
     'Shh! Welcome, welcome. Mind your voice, the portraits are napping.',

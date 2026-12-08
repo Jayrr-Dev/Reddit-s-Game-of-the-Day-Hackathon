@@ -1,6 +1,6 @@
 import { BACKPACK_COLUMNS, BACKPACK_SLOTS } from '../constants/game.ts';
 import { capacityTierInRun } from './capacityQuests.ts';
-import { STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION } from './conquestAreas.ts';
+import { LARGER_BACKPACK_CONQUEST_VERSION, STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION } from './conquestAreas.ts';
 import { hasPandoraDrops, victoryItemReceipts } from './gold.ts';
 import { HEX_BOX, REALM_APPLE, RESPEC_ITEM, type ItemId } from './items.ts';
 import type { RunState } from './run.ts';
@@ -43,7 +43,9 @@ export function curioBagCanFitNewStack(run: RunState, owned = curioOwnedItems(ru
     ...baseline.album.map(id => 'card:' + id),
   ]);
   const used = stacks.size - baseline.belt.filter(key => stacks.has(key)).length;
-  return used < BACKPACK_SLOTS + BACKPACK_COLUMNS * capacityTierInRun(run, 'backpack');
+  // Keep item choices stable when replaying an attempt started with the smaller pack.
+  const base = (run.conquestVersion ?? 0) >= LARGER_BACKPACK_CONQUEST_VERSION ? BACKPACK_SLOTS : 12;
+  return used < base + BACKPACK_COLUMNS * capacityTierInRun(run, 'backpack');
 }
 
 /** One ledger key per accepted event stage, regardless of reward count or choice. */

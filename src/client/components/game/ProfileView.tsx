@@ -238,6 +238,7 @@ export function ProfileView({
       </main>
     );
 
+  const bagLayout = usesTestBag ? testBag ?? build.bag : build.bag;
   // --- CHARACTER SHEET, OPENING ON THE PROFILE TAB ---
   return (<>
     <RunCharacterSheet
@@ -247,10 +248,11 @@ export function ProfileView({
       respecItem={respecItem}
       skillRespec={{ item: { ...respecItem, isFree: false }, pending: respeccingSkills || saving || !valid || !decksValid, onConfirm: () => void respecSkills() }}
       album={<AlbumPanel cards={carry} />}
+      equipmentBelt={bagLayout?.belt}
       inventory={
         <InventoryPanel
           owner={{ character, bag: items }}
-          layout={usesTestBag ? testBag ?? build.bag : build.bag}
+          layout={bagLayout}
           onLayout={(bag) => usesTestBag ? setTestBag(bag) : setBuild((previous) => ({ ...previous, bag }))}
           onTrash={(stack) => void trash(stack)}
           onOpenBox={data.accountId && !usesTestBag ? () => void openBox() : undefined}

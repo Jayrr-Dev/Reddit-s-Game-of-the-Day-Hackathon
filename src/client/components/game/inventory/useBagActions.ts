@@ -16,10 +16,8 @@ import { backpackSlotsForBag } from '../../../../shared/game/capacityUpgrades';
 import { backpackStacks, stackKey, type InventoryOwner, type InventorySlot } from '../../../../shared/game/inventory';
 
 // --- TYPES ---
-/** Everything a stack can be dropped on. */
-export type BagTarget =
-  | { kind: 'cell'; cell: BagCell }
-  | { kind: 'trash' };
+/** A cell that can receive a dragged stack. */
+export type BagTarget = { kind: 'cell'; cell: BagCell };
 export type BagHandlers = {
   layout: BagLayout | undefined;
   onLayout: (layout: BagLayout) => void;
@@ -30,14 +28,13 @@ export type BagHandlers = {
 /** The attribute that marks a square as a drop zone for a dragged stack. */
 export const BAG_ZONE_ATTRIBUTE = 'data-bag-zone';
 
-/** Names a target as a drop-zone string, e.g. "cell:belt:2" or "trash". */
+/** Names a target as a drop-zone string, e.g. "cell:belt:2". */
 export const zoneOf = (target: BagTarget): string =>
-  target.kind === 'cell' ? `cell:${target.cell.area}:${target.cell.index}` : 'trash';
+  `cell:${target.cell.area}:${target.cell.index}`;
 
 /** Reads a drop-zone string back into a target. */
 export const targetOf = (zone: string | null): BagTarget | null => {
   const [kind, a, b] = (zone ?? '').split(':');
-  if (kind === 'trash') return { kind: 'trash' };
   if (kind === 'cell' && (a === 'backpack' || a === 'belt')) return { kind: 'cell', cell: { area: a, index: Number(b) } };
   return null;
 };
@@ -50,13 +47,11 @@ export function useBagActions(owner: InventoryOwner, { layout, onLayout, onTrash
   const capacity = backpackSlotsForBag(owner.bag);
   const bag = arrangeBag(layout, keys, capacity);
   const [selectedKey, setSelectedKey] = useState<string | undefined>();
-  const [notice, setNotice] = useState('');
   const stackOf = (key: string | null | undefined) => stacks.find((stack) => stackKey(stack) === key);
   const selected = stackOf(selectedKey);
 
   /** Selects a stack, or clears the selection when it is tapped again. */
   const toggle = (key: string) => {
-    setNotice('');
     setSelectedKey((current) => (current === key ? undefined : key));
   };
 
@@ -68,12 +63,9 @@ export function useBagActions(owner: InventoryOwner, { layout, onLayout, onTrash
     onLayout(from ? moveStack(bag, from, cell) : placeStack(bag, key, cell));
   };
 
-  /** Moves a stack onto a target, following the trash rule. */
+  /** Moves a stack to a backpack or belt cell. */
   const drop = (stack: InventorySlot, target: BagTarget) => {
-    setNotice('');
-    if (target.kind === 'cell') toCell(stack, target.cell);
-    else if (!stack.isTrashable) return setNotice('That can’t be trashed.');
-    else onTrash(stack);
+    toCell(stack, target.cell);
     setSelectedKey(undefined);
   };
 
@@ -81,13 +73,11 @@ export function useBagActions(owner: InventoryOwner, { layout, onLayout, onTrash
   const tap = (heldKey: string | null) => {
     if (heldKey) return toggle(heldKey);
     setSelectedKey(undefined);
-    setNotice('');
   };
 
   /** The dedicated trash button opens confirmation for the selected item. */
   const tapTrash = () => {
-    if (selected) return drop(selected, { kind: 'trash' });
-    setNotice('Select an item, then tap the trash.');
+    if (selected?.isTrashable) onTrash(selected);
   };
 
   return {
@@ -95,7 +85,6 @@ export function useBagActions(owner: InventoryOwner, { layout, onLayout, onTrash
     capacity,
     stacks,
     selected,
-    notice,
     stackOf,
     tap,
     tapTrash,
