@@ -48,6 +48,7 @@ import { implementedEquipment } from './equipmentCatalog.ts';
 import { isWellOffering, rollWishingWell, type WellOffering, type WellFortune } from './wishingWell.ts';
 import { HEX_BOX, RESPEC_ITEM, type ItemId } from './items.ts';
 import { runTomesLeft } from './runTomes.ts';
+import { addRunSpoilsJewelry, type RunSpoilsJewelry } from './overburden.ts';
 import { curioBagCanFitNewStack, canGrantCurioWorldItem, type CurioWorldItemFind, type CurioWorldItemGrant } from './storyCurioWorldItems.ts';
 import { bonusShop, GUARANTEED_SHOP_ROOM, isSharedServiceRoom, mapSinMerchant, regionalService, roadsideSinMerchant, REGIONAL_INN_ROOM, REGIONAL_SMITH_ROOM } from './mapShops.ts';
 import { isStarterName, knownStarter, starterDeck, starterNames, starterPool, validStarter, type StarterName } from './starters.ts';
@@ -368,6 +369,7 @@ export type RunState = {
   usesSpent: UsesSpent;
   stats: RunStats;
   goldVictories: GoldVictory[];
+  runSpoilsJewelry?: RunSpoilsJewelry[];
   sinCurioSpent?: number;
   hellGiftGold?: number;
   townWellVisits?: Readonly<Record<string, WellFortune>>;
@@ -3724,7 +3726,7 @@ const reduceRunAction = (state: RunState, action: RunAction): RunState => {
 
 /** Count gear found, not gear still owned; equipping or discarding does not undo progress. */
 export const runReducer = (state: RunState, action: RunAction): RunState => {
-  const next = reduceRunAction(state, action);
+  const next = addRunSpoilsJewelry(state, reduceRunAction(state, action));
   if ((state.conquestVersion ?? 0) < CAPACITY_GOALS_CONQUEST_VERSION || next.character.inventory === state.character.inventory)
     return next;
   const newlyFound = next.character.inventory.filter(item =>

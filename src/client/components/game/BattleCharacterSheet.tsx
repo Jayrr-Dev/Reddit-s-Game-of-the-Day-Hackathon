@@ -17,10 +17,11 @@ import { AlbumPanel } from './inventory/AlbumPanel';
 import { ProfileDeck, ProfileQuestlines, ProfileStrip, ProfileStats } from './profileParts';
 import { RunCharacterSheet } from './RunCharacterSheet';
 import type { RespecItem } from './RespecDialog';
-import { getItem, RESPEC_ITEM } from '../../../shared/game/items';
-import type { RespecTarget, RunAction } from '../../../shared/game/run';
+import { getItem, itemQuantity, RESPEC_ITEM, type ItemBag, type ItemId } from '../../../shared/game/items';
+import type { RespecTarget, RunAction, RunState } from '../../../shared/game/run';
 import type { QuestProgressRow } from '../../../shared/game/activeRunQuestlines';
 import type { RunStats } from '../../../shared/game/run';
+import { runOverburden } from '../../../shared/game/overburden';
 import type { RunCurseView } from '../../../shared/game/runCurses';
 
 type Props = Omit<ComponentProps<typeof RunCharacterSheet>, 'profile' | 'deck' | 'inventory' | 'equipmentBelt' | 'album'> & {
@@ -32,6 +33,8 @@ type Props = Omit<ComponentProps<typeof RunCharacterSheet>, 'profile' | 'deck' |
   training?: boolean;
   runQuests?: readonly QuestProgressRow[] | undefined;
   runStats?: RunStats | undefined;
+  /** Active Campaign snapshot for loot at risk. */
+  run?: RunState | undefined;
   artifacts?: readonly RunArtifactId[] | undefined;
   /** Named event artifacts and Curio relics carried this run. */
   curioArtifacts?: readonly CurioArtifactView[] | undefined;
@@ -57,16 +60,22 @@ const runRespecProps = (owned: number, onAction: (action: RunAction) => void) =>
 };
 
 /** Run character sheet plus the Profile and Inventory tabs. */
-export const BattleCharacterSheet = ({ deck, usesSpent, artifacts, curioArtifacts, pandoraArtifact, standaloneArtifacts = false, training = false, allowRepack = training, runStats, runQuests, runTomes, curses, ...sheet }: Props) => {
+export const BattleCharacterSheet = ({ deck, usesSpent, artifacts, curioArtifacts, pandoraArtifact, standaloneArtifacts = false, training = false, allowRepack = training, runStats, runQuests, runTomes, curses, run, ...sheet }: Props) => {
   const username = useContext(PlayerName);
   const { ready, items, discard, layout: savedLayout, setLayout, carryCards, wins, gold, lifetimeStats, activeQuestlines } = useSavedBag(training);
   const { character, onAction } = sheet;
-  const { layout, onLayout } = useInventoryLayout({ character, bag: items }, savedLayout, ready, setLayout);
+  const loot = !training && run ? runOverburden(run) : undefined;
+  const bag: ItemBag = { ...items };
+  for (const id of Object.keys(loot?.pendingItems ?? {}) as ItemId[]) {
+    const pending = itemQuantity(loot?.pendingItems ?? {}, id);
+    if (pending > 0) bag[id] = itemQuantity(items, id) + pending;
+  }
+  const { layout, onLayout } = useInventoryLayout({ character, bag }, savedLayout, ready, setLayout);
 
   /** Jewelry is dropped from the character; consumables from the saved bag. */
   const trash = (stack: InventorySlot) => {
     if (stack.kind === 'jewelry') onAction({ type: 'discardItem', itemId: stack.id });
-    else if (stack.kind === 'item') void discard(stack.id);
+    else if (stack.kind === 'item' && itemQuantity(loot?.pendingItems ?? {}, stack.id) === 0) void discard(stack.id);
   };
 
   return (
@@ -90,7 +99,9 @@ export const BattleCharacterSheet = ({ deck, usesSpent, artifacts, curioArtifact
       album={<AlbumPanel cards={carryCards} />}
       inventory={
         <InventoryPanel
-          owner={{ character, bag: items }}
+          owner={{ character, bag }}
+          atRisk={loot?.atRisk}
+          pendingItems={loot?.pendingItems}
           layout={layout}
           allowRepack={allowRepack}
           onLayout={onLayout}

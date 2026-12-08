@@ -14,6 +14,7 @@ type SlotShellProps = {
   stack: InventorySlot | undefined;
   label: string;
   isSelected: boolean;
+  atRisk?: boolean;
   /** Drawn when the slot is empty (an outline for equipment slots). */
   placeholder?: ReactNode;
   className?: string;
@@ -28,12 +29,13 @@ type SlotShellProps = {
 };
 
 /** One square: the stack's picture under a button, with its quantity badge. */
-export const SlotShell = ({ stack, label, isSelected, placeholder, className = '', zone, isOver, onTap, onPress, onInfo }: SlotShellProps) => (
-  <div className={`inv-cell ${className}`} data-kind={stack?.kind} data-empty={!stack} data-over={isOver}
+export const SlotShell = ({ stack, label, isSelected, atRisk = false, placeholder, className = '', zone, isOver, onTap, onPress, onInfo }: SlotShellProps) => (
+  <div className={`inv-cell ${className}`} data-kind={stack?.kind} data-empty={!stack} data-over={isOver} data-at-risk={atRisk || undefined}
     data-draggable={!!onPress} {...{ [BAG_ZONE_ATTRIBUTE]: zone }} onPointerDown={onPress}>
     <div className="inv-art" inert aria-hidden="true">{stack ? slotLook(stack).icon : placeholder}</div>
-    <button type="button" className="inv-slot" aria-pressed={isSelected} aria-label={label} onClick={onTap}>
+    <button type="button" className="inv-slot" aria-pressed={isSelected} aria-label={atRisk ? label + ', at risk of being lost when the run ends' : label} onClick={onTap}>
       {stack && stack.quantity > 1 && <b className="inv-qty">{stack.quantity}</b>}
+      {atRisk && <b className="inv-risk-mark" aria-hidden="true">!</b>}
       {stack?.kind === 'jewelry' && stack.equipped && <b className="inv-worn" title="Equipped">E</b>}
     </button>
     {stack && onInfo && <button type="button" className="inv-info" aria-haspopup="dialog"

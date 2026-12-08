@@ -50,6 +50,7 @@ import { isPandoraRunEffect } from '../../shared/game/pandora';
 import { isAppleQuestStage, isShopOfferId, shopRingIds } from '../../shared/game/ringShop';
 import { goldRewardFor, hasPandoraDrops, scoreForVictory, victoryItemReceipts } from '../../shared/game/gold';
 import { victoryJewelryDrops } from '../../shared/game/battleJewelry';
+import { runOverburden, usesOverburden } from '../../shared/game/overburden';
 import { MAX_RUN_ACTIONS } from '../../shared/game/rules';
 import {
   canOpenHexBox,
@@ -422,8 +423,10 @@ async function verifyProgress(day: string, body: FinishRunRequest, userId: strin
   if (effect === 'half-life' && run.goldVictories.length > 0) await creditPandoraBounty(userId, body.runId, testVisit);
   const runId = body.runId;
   const risingBattleDrops = (run.conquestVersion ?? 0) >= BATTLE_DROPS_CONQUEST_VERSION;
+  const loot = runOverburden(run);
   await recordAppleFinds(userId, [
-    ...(!testVisit || !risingBattleDrops ? victoryItemReceipts(runId, run.goldVictories, risingBattleDrops, hasPandoraDrops(run.conquestVersion)) : []),
+    ...(!testVisit || !risingBattleDrops ? victoryItemReceipts(runId, run.goldVictories, risingBattleDrops, hasPandoraDrops(run.conquestVersion)).filter(drop => !!testVisit || !loot.deferredItemIds.has(drop.id)) : []),
+    ...(ending && !testVisit ? loot.keptItems : []),
     ...(!testVisit && run.shinigamiTradedApple ? [shinigamiAppleReceipt(runId)] : []),
     ...(!testVisit ? capacityQuestDrops(run) : []),
     ...(!testVisit ? storyCurioWorldItemReceipts(runId, run) : []),
@@ -431,7 +434,8 @@ async function verifyProgress(day: string, body: FinishRunRequest, userId: strin
     ...(run.foundHexBox ? [{ id: runId + ':hex-box-event', item: HEX_BOX } as const] : []),
     ...runRespecReceipts(runId, run),
   ]);
-  if (risingBattleDrops) await creditBattleJewelryDrops(userId, victoryJewelryDrops(runId, run.goldVictories, hasPandoraDrops(run.conquestVersion)), testVisit);
+  if (risingBattleDrops) await creditBattleJewelryDrops(userId,
+    usesOverburden(run) && !testVisit ? (ending ? loot.keptJewelry : []) : victoryJewelryDrops(runId, run.goldVictories, hasPandoraDrops(run.conquestVersion)), testVisit);
   if (testVisit) return { run, testVisit };
   if (saved && typeof saved === 'object' && 'albumReceipts' in saved && isCarrySelection(saved.albumReceipts)) {
     await retireUsedAlbumUtilities(userId, saved.albumReceipts, run.consumedAlbumUtilitySlots ?? [], (run.conquestVersion ?? 0) >= HELL_RETURN_CONQUEST_VERSION);

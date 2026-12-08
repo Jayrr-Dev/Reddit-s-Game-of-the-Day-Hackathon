@@ -266,3 +266,31 @@
 .inv-info:focus-visible { outline: 2px solid #6a3c11; outline-offset: 2px; }
 .inv-bag-hint { grid-column: 1 / -1; margin: .05rem 0 0; font-size: .7rem; color: var(--faded-ink); }
 .inv-detail-body > .equipment-library-item { width: 100%; }
+
+/* Overburden highlights at-risk loot without moving it out of its slot. */
+.inv-panel[data-overburden='true'] { --inv-chrome: 18.5rem; }
+.inv-overburden {
+  display: grid;
+  gap: 0.05rem;
+  margin: 0.15rem 0 0.35rem;
+  color: #7b2226;
+  font-size: 0.73rem;
+  line-height: 1.2;
+}
+.inv-overburden strong { color: #8d2026; font-size: 0.84rem; }
+.inv-cell[data-at-risk='true'] {
+  border-color: #a92d34;
+  background: #d89991;
+  box-shadow: inset 0 0 0 1px #a92d34;
+}
+.inv-cell[data-at-risk='true'] .inv-art { background: rgb(173 25 39 / 0.14); }
+.inv-risk-mark {
+  position: absolute;
+  inset: 0.12rem auto auto 0.16rem;
+  min-width: 0.78rem;
+  border-radius: 999px;
+  background: #86282d;
+  color: #fff;
+  font: 700 0.72rem/0.78rem var(--font-display);
+  text-align: center;
+}

@@ -21,3 +21,6 @@
 .album-pagination { display: flex; align-items: center; flex: none; margin-inline-start: auto; gap: .2rem; }
 .album-pagination .page-nav-count { min-width: 2.25rem; text-align: center; white-space: nowrap; font: bold .9rem var(--font-display); color: var(--color-accent); }
 .cs-collection .album-slots:empty { padding-block: 0; }
+
+/* The shared modal title keeps its typography and uses Hex purple for this help dialog. */
+dialog:has(.album-help-rules) > header > h2 { color: var(--color-hex); }

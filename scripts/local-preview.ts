@@ -30,7 +30,8 @@ import { metatronActiveQuestlines } from '../src/shared/game/activeQuestlines';
 import { availableCarryCards, consumeAlbumUtilities } from '../src/shared/game/carryCards';
 import { canOpenHexBox, computeScore, createRun, isRunAction, isRunOver, replayRun, runReducer, type RunAction } from '../src/shared/game/run';
 import { creditBattleJewelry, victoryJewelryDrops } from '../src/shared/game/battleJewelry';
-import { victoryItemReceipts } from '../src/shared/game/gold';
+import { hasPandoraDrops, victoryItemReceipts } from '../src/shared/game/gold';
+import { runOverburden, usesOverburden } from '../src/shared/game/overburden';
 import { addStoryRunToLifetimeStats, countsForLifetimeStats } from '../src/shared/game/lifetimeStats';
 import { EMPTY_UNLOCKS } from '../src/shared/game/unlocks';
 import type { BuyRingResponse, RunProfile, FinishRunResponse, InitResponse, LeaderboardResponse, ProfileResponse, RingShopResponse, StartRunResponse } from '../src/shared/types/api';
@@ -307,7 +308,7 @@ export function localPreview(): Plugin {
   const localLog = (data: unknown) => data && typeof data === 'object' &&
     'actions' in data && Array.isArray(data.actions) && data.actions.every(isRunAction)
     ? { runId: 'runId' in data && typeof data.runId === 'string' ? data.runId : '', actions: data.actions as RunAction[] } : undefined;
-  const creditWorldItems = (runId: string, run: ReturnType<typeof localRun>) => {
+  const creditWorldItems = (runId: string, run: ReturnType<typeof localRun>, ending = false) => {
     const baseline = localBaselines.get(runId);
     if (!baseline) return;
     if (run.transformedIronRing) localRemembrance = true;
@@ -318,9 +319,11 @@ export function localPreview(): Plugin {
     const carry = consumeAlbumUtilities(wallet.carry, baseline.albumReceipts ?? [], run.consumedAlbumUtilitySlots ?? [], (run.conquestVersion ?? 0) >= HELL_RETURN_CONQUEST_VERSION);
     if (carry && carry !== wallet.carry) wallet = { ...wallet, carry };
     const risingBattleDrops = (run.conquestVersion ?? 0) >= BATTLE_DROPS_CONQUEST_VERSION;
-    if (risingBattleDrops) wallet = creditBattleJewelry(wallet, victoryJewelryDrops(runId, run.goldVictories)) ?? wallet;
+    const spoils = runOverburden(run);
+    if (risingBattleDrops) wallet = creditBattleJewelry(wallet, usesOverburden(run) ? (ending ? spoils.keptJewelry : []) : victoryJewelryDrops(runId, run.goldVictories, hasPandoraDrops(run.conquestVersion))) ?? wallet;
     const grants: { id: string; item: import('../src/shared/game/items').ItemId; quantity?: number }[] = [
-      ...victoryItemReceipts(runId, run.goldVictories, risingBattleDrops),
+      ...victoryItemReceipts(runId, run.goldVictories, risingBattleDrops, hasPandoraDrops(run.conquestVersion)).filter(drop => !spoils.deferredItemIds.has(drop.id)),
+      ...(ending ? spoils.keptItems : []),
       ...(run.shinigamiTradedApple ? [shinigamiAppleReceipt(runId)] : []),
       ...capacityQuestDrops(run),
       ...storyCurioWorldItemReceipts(runId, run),
@@ -394,7 +397,7 @@ export function localPreview(): Plugin {
       }
     }
     const run = localRun(runId, actions);
-    creditWorldItems(runId, run);
+    creditWorldItems(runId, run, true);
     const { stats } = run;
     const receipt = runId.slice(runId.indexOf(':') + 1);
     if (baseline && isRunOver(run)) finishedRuns.add(runId);
