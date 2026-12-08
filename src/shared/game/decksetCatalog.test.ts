@@ -251,6 +251,7 @@ void test('Ember Parry replaces Twin Coals in the Fire set without duplicating i
 // These playtest spreads document the change without hiding outliers or
 // letting them grow unnoticed. The bell curve remains the tuning target.
 const persistentHexSpread: Partial<Record<string, readonly [number, number, number]>> = {
+  guardSet: [21, 2, 3], // Wardplate Retort's Bash 7 and Knockback 2 score as another standout.
   bluntSet: [22, 0, 7], // Momentum now priced against a 2+ Energy Melee follow-up (Hammer Windup centres).
   // Sam doubled every card's Poison (1 becomes 3), so most Poison cards now read past 200%.
   rangerSet: [24, 0, 5],
