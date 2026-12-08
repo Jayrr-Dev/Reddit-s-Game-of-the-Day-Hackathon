@@ -159,3 +159,14 @@ dialog:has(.daily-rule-cards) header { gap: .2rem; padding-bottom: .55rem; }
 /* Same art height on every deckset card, whatever the text below wraps to (Sam, 2026-12-08). */
 .daily-pick-row .daily-deckset-tile .training-deckset-splash { --daily-art: clamp(86px, 19.2vh, 144px); flex: 0 0 var(--daily-art); height: var(--daily-art); min-height: var(--daily-art); max-height: var(--daily-art); }
 .daily-deckset-tile > .training-entry { aspect-ratio: auto; }
+/* Keyword badges: always 2 per line, a long word trims rather than wrapping (Sam, 2026-12-08). */
+.daily-deckset-tile .training-deckset-keywords { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.daily-deckset-tile .training-keyword-chip { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.daily-deckset-tile .training-deckset-keywords > * { min-width: 0; }
+.daily-deckset-tile .training-deckset-keywords > :not(.sr-only) { display: flex; }
+.daily-deckset-tile .training-keyword-chip { width: 100%; padding-inline: .4rem; gap: .25rem; }
+.daily-deckset-tile .training-deckset-keywords { column-gap: .3rem; }
+/* One line shorter (Sam, 2026-12-08): blurbs cap at 4 lines. */
+.daily-deckset-tile .training-entry-copy > span:nth-child(2) { -webkit-line-clamp: 4; }
+.daily-deckset-tile .training-entry-copy > span:nth-child(2) { -webkit-line-clamp: 3; }
+.daily-deckset-tile .training-keyword-chip { font-size: .64rem; }

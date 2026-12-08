@@ -47,7 +47,7 @@ const TileRow = ({ count, label, children }: { count: number; label: string; chi
 
 // --- DECKSETS ---
 /** Keyword chips per deckset tile: its most common ones only (Sam, 2026-12-08). */
-const DAILY_KEYWORD_CHIPS = 4;
+const DAILY_KEYWORD_CHIPS = 6;
 
 type DecksetStageProps = {
   day: string; refreshes: readonly number[]; chosen: readonly number[];
