@@ -12,7 +12,7 @@ import { SPEECH_EXIT_MS, TypedSpeechText, typedSpeechDuration } from '../ui/Type
 import { Button } from '../ui/Button';
 import { EventOptionIcon } from './EventOptionIcon';
 import { CardView } from './CardView';
-import { CardZoom } from './CardZoom';
+import { CardZoom, ZoomDialog } from './CardZoom';
 import { JewelryInfo } from './JewelryInfo';
 import { GoldCoins } from './profileParts';
 import { MysteryChest } from './menu/MysteryReveal';
@@ -232,7 +232,7 @@ export function SinShop({ merchant, title, art, offers, gold, smith, smithName, 
                   onClick={() => setSelected(inspecting ? undefined : index)}>
                   {offer.kind === 'item' ? <ShopJewelryArt offer={offer}/> : offer.kind === 'world' ? <WorldItemArt item={getItem(offer.id)} className="shop-item-art"/> : <MysteryChest/>}
                 </button>}
-                {inspecting && (offer.kind === 'item' ? (
+                {inspecting && (offer.kind !== 'card' || offer.mystery) && <ZoomDialog label={offer.name} onClose={() => setSelected(undefined)}>{offer.kind === 'item' ? (
                   <div className="ring-counter-popover fantasy-float" id={detailsId} data-sin-shop-inspect data-jewelry>
                     <JewelryInfo id={offer.id} name={offer.name} slot={offer.slot} givenRarity={offer.rarity}/>
                   </div>
@@ -240,14 +240,13 @@ export function SinShop({ merchant, title, art, offers, gold, smith, smithName, 
                   <div className="ring-counter-popover fantasy-float" id={detailsId} data-sin-shop-inspect>
                     <FantasyOrnament/><strong>{offer.name}</strong><small>Rare world item</small><p className="whitespace-pre-line">{getItem(offer.id).description}</p>
                   </div>
-                ) : offer.mystery ? (
+                ) : (
                   <div className="ring-counter-popover fantasy-float" id={detailsId} data-sin-shop-inspect>
                     <FantasyOrnament/><strong>{offer.name}</strong><p>Imbue one card here, outside battle.</p>
                   </div>
-                ) : (
-                  // A modal card zoom never collides with the Sin's speech bubble or the shelf.
-                  <CardZoom id={offer.id} onClose={() => setSelected(undefined)} />
-                ))}
+                )}</ZoomDialog>}
+                {/* A modal card zoom never collides with the Sin's speech bubble or the shelf. */}
+                {inspecting && offer.kind === 'card' && !offer.mystery && <CardZoom id={offer.id} onClose={() => setSelected(undefined)} />}
                 {preview ? <span className="ring-counter-price"><GoldCoins/> {offer.price}</span> :
                   <button type="button" className="ring-counter-price" disabled={!canBuy?.(offer)}
                     aria-label={(box ? 'Open ' : 'Buy ') + offer.name + ' for ' + offer.price + ' Gold'}

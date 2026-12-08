@@ -1,20 +1,29 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { getCard, type CardId } from '../../../shared/game/cards';
 import { CardView } from './CardView';
 import './cardZoom.css';
 
-/** Enlarge the printed card without replacing its rules or tooltips. */
-export function CardZoom({ id, onClose }: { id: CardId; onClose: () => void }) {
+// ZOOM DIALOG
+/** Modal that shows one thing large over a dimmed backdrop; backdrop click or Escape closes it. */
+export function ZoomDialog({ label, onClose, children }: { label: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     const dialog = ref.current;
     dialog?.showModal();
     return () => dialog?.close();
   }, []);
-  return <dialog ref={ref} className="card-zoom" aria-label={getCard(id).name + ' enlarged'}
+  return <dialog ref={ref} className="card-zoom" aria-label={label}
     onCancel={event => { event.preventDefault(); event.stopPropagation(); onClose(); }}
     onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
-    <button type="button" className="card-zoom-dismiss" autoFocus onClick={onClose}>Close enlarged card</button>
-    <div className="card-zoom-face"><CardView cardId={id} isPreview /></div>
+    <button type="button" className="card-zoom-dismiss" autoFocus onClick={onClose}>Close</button>
+    {children}
   </dialog>;
+}
+
+// CARD ZOOM
+/** Enlarge the printed card without replacing its rules or tooltips. */
+export function CardZoom({ id, onClose }: { id: CardId; onClose: () => void }) {
+  return <ZoomDialog label={getCard(id).name + ' enlarged'} onClose={onClose}>
+    <div className="card-zoom-face"><CardView cardId={id} isPreview /></div>
+  </ZoomDialog>;
 }

@@ -14,3 +14,9 @@
   background: var(--color-surface); color: var(--color-ink);
 }
 .card-zoom-dismiss:not(:focus-visible) { clip-path: inset(50%); }
+/* Shop item details (jewelry, world items, boxes) shown as a dialog instead of a popover. */
+.card-zoom .ring-counter-popover {
+  position: static; transform: none; left: auto;
+  width: min(22rem, calc(100vw - 2rem)); max-width: none; max-height: calc(100dvh - 3rem);
+  overflow: auto;
+}
