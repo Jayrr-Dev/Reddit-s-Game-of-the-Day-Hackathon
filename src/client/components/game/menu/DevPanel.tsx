@@ -48,6 +48,18 @@ const DEV_TAB_VIEWS: Record<LibraryTab, () => ReactNode> = {
 /** Draws a library section's heading. */
 const renderHeading = (label: string) => <SectionHeading key={label}>{label}</SectionHeading>;
 
+// --- FLAG ROW ---
+interface FlagRowProps { label: string; checked: boolean; disabled: boolean; onToggle: (enabled: boolean) => void | Promise<void> }
+
+/** One full-width feature flag bar: label on the left, checkbox on the right. */
+const FlagRow = ({ label, checked, disabled, onToggle }: FlagRowProps) => (
+  <label className="flex w-full cursor-pointer items-center justify-between gap-3 rounded border border-edge px-3 py-2 text-sm text-ink">
+    <span>{label}</span>
+    <input type="checkbox" className="size-4 shrink-0 accent-[var(--color-accent)]" checked={checked}
+      disabled={disabled} onChange={(event) => void onToggle(event.currentTarget.checked)} />
+  </label>
+);
+
 // --- COMPONENT ---
 /** Renders the Dev sheet with its tabs; onClose returns to the menu. */
 export const DevPanel = ({ onClose, conquestEnabled, onConquestChange, onEnterPlayerView }: DevPanelProps) => {
@@ -75,19 +87,16 @@ export const DevPanel = ({ onClose, conquestEnabled, onConquestChange, onEnterPl
         <TabBar ids={DEV_TABS} labels={DEV_TAB_LABELS} tab={tab} onTab={setTab} className="min-w-0 flex-1 max-[640px]:flex! max-[640px]:flex-wrap max-[640px]:[&>button]:min-w-[56px] max-[640px]:[&>button]:flex-1" />
       </div>
       <div key={tab} className="training-entries w-full" role="tabpanel" aria-label={DEV_TAB_LABELS[tab]}>
-        {tab === 'flags' ? <>
-          <label className="flex items-center gap-2 rounded border border-edge px-3 py-2 text-sm text-ink">
-            <input type="checkbox" className="size-4 accent-[var(--color-accent)]" checked={conquestEnabled}
-              disabled={saving} onChange={(event) => void toggleConquest(event.currentTarget.checked)} />
-            Enable Story Mode for all players
-          </label>
-          {onEnterPlayerView && <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-edge px-3 py-2 text-sm text-ink">
+        {tab === 'flags' ? <div className="col-span-full flex w-full flex-col gap-2">
+          {[{ id: 'conquest', label: 'Enable Story Mode for all players', checked: conquestEnabled, onToggle: toggleConquest }]
+            .map((flag) => <FlagRow key={flag.id} {...flag} disabled={saving} />)}
+          {onEnterPlayerView && <div className="flex w-full items-center justify-between gap-3 rounded border border-edge px-3 py-2 text-sm text-ink">
             <span>Use normal player rules in this tab. The Dev shortcut returns you to Admin View.</span>
-            <button type="button" className="rounded border border-accent/50 px-3 py-1.5 text-accent hover:bg-accent/10"
+            <button type="button" className="shrink-0 rounded border border-accent/50 px-3 py-1.5 text-accent hover:bg-accent/10"
               disabled={saving} onClick={onEnterPlayerView}>Enter Player View</button>
           </div>}
           {error && <p role="alert" className="text-xs text-ink">{error}</p>}
-        </> : DEV_TAB_VIEWS[tab]()}
+        </div> : DEV_TAB_VIEWS[tab]()}
       </div>
     </MenuPanel>
   );
