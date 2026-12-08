@@ -39,6 +39,7 @@ import cathedralNave from '../../assets/terrain/cathedral-nave.webp';
 import { FEATURES } from '../../../shared/game/features';
 import { RANKED_DAILY_DECKSET_TITLES } from '../../../shared/game/rankedDaily';
 import './rankedDailyOpening.css';
+import { playSound } from '../../lib/gameAudio';
 
 // --- SHARED ---
 /** A row of framed Training tiles. */
@@ -110,8 +111,8 @@ function ShopShelf({ items, chosen, label, onToggle }: {
       return <li key={item.key} className="ring-counter-item" data-rarity={item.rarity} data-taken={isTaken || undefined}
         onMouseEnter={() => setInspecting(index)} onMouseLeave={() => setInspecting(null)}>
         <span className="ring-counter-name" title={item.name}>{item.name}</span>
-        <button type="button" className="ring-counter-disc" aria-label={'Take ' + item.name} aria-pressed={isTaken}
-          onFocus={() => setInspecting(index)} onBlur={() => setInspecting(null)} onClick={() => onToggle(index)}>
+        <button type="button" className="ring-counter-disc" aria-label={'Take ' + item.name} aria-pressed={isTaken} data-own-sound
+          onFocus={() => setInspecting(index)} onBlur={() => setInspecting(null)} onClick={() => { playSound('equip', 1, .6); onToggle(index); }}>
           {item.art}{isTaken && <span className="daily-taken-mark" aria-hidden="true">✓</span>}
         </button>
         {inspecting === index && <div className="ring-counter-popover fantasy-float" data-jewelry>{item.info}</div>}
