@@ -37,7 +37,7 @@ import { Hono, type Context } from 'hono';
 import { context, reddit, redis } from '@devvit/web/server';
 import { replayForScore, replayForScoreAndUnlocks, replayRankedDailyAndUnlocks } from '../../shared/game/replayForScore';
 import { readRankedDaily, readRankedDailyStart } from '../../shared/game/rankedDaily';
-import { startRankedDaily } from '../core/rankedDailyRun';
+import { isRankedDailyAttempt, startRankedDaily } from '../core/rankedDailyRun';
 import { getUnlocks, recordUnlocks } from '../core/playerUnlocks';
 import { isCardId } from '../../shared/game/cards';
 import { isStarterName, starterDeck } from '../../shared/game/starters';
@@ -524,7 +524,7 @@ api.post('/run/finish', async (c) => {
       await recordLifetimeStoryRun(userId, body.runId, finalState.stats, getDailyKey());
 
     // Ranked Daily on: only its run ranks (packed cards allowed). Off: the Story rules as before.
-    const completedRanked = (rankedDailyOn() ? !!finalState.rankedDaily : !finalState.pandoraEffect && !finalState.carriedCards?.length) && await completeRun(dailyKey, userId);
+    const completedRanked = (rankedDailyOn() ? !!finalState.rankedDaily && await isRankedDailyAttempt(userId, dailyKey, body.runId) : !finalState.pandoraEffect && !finalState.carriedCards?.length) && await completeRun(dailyKey, userId);
     const isRanked = !finalState.earnedNextStashBoon && completedRanked;
     const [board, streak] = await Promise.all([
       isRanked
@@ -568,7 +568,7 @@ api.post('/daily-ranked/start', async c => {
   try {
     const result = await startRankedDaily(userId, getCurrentPostDailyKey(), input);
     if ('error' in result) return jsonError(c, result.status, result.error);
-    return c.json<StartRunResponse>({ type: 'runStart', isRanked: true, profile: result.profile });
+    return c.json<StartRunResponse>({ type: 'runStart', isRanked: result.isRanked, profile: result.profile });
   } catch (error) {
     console.error('api/daily-ranked/start failed', error);
     return jsonError(c, 500, toErrorMessage(error));

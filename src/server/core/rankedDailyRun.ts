@@ -1,21 +1,22 @@
 // ===================================================================
 // RANKED DAILY RUN (SERVER)
-// Starts the day's one ranked Daily Run: checks the draft against the
+// Starts a Daily Run (the day's first one ranks, replays are practice): checks the draft against the
 // shared offers, claims the day's ranked attempt, and saves the baseline
 // the finish replay reads. Rules live in shared/game/rankedDaily.ts.
 // ===================================================================
 
 import { randomUUID } from 'node:crypto';
 import { redis } from '@devvit/web/server';
+import { DAILY_DATA_TTL_DAYS } from '../../shared/constants/game';
 import { LATEST_CONQUEST_VERSION } from '../../shared/game/conquestAreas';
 import { rankedDailyDeck, type RankedDailyStart } from '../../shared/game/rankedDaily';
 import type { RunProfile } from '../../shared/types/api';
-import { beginRun, hasStartedRankedRun } from './rankedRun';
+import { beginRun } from './rankedRun';
 import { bindRunItems } from './playerRingShop';
 import { redisKeys } from './redisKeys';
 
 // --- TYPES ---
-export type RankedDailyResult = { profile: RunProfile } | { error: string; status: 400 | 409 };
+export type RankedDailyResult = { profile: RunProfile; isRanked: boolean } | { error: string; status: 400 | 409 };
 
 // --- START ---
 /**
@@ -24,7 +25,6 @@ export type RankedDailyResult = { profile: RunProfile } | { error: string; statu
  * packed cards, then mark the attempt started.
  */
 export async function startRankedDaily(userId: string, day: string, input: RankedDailyStart): Promise<RankedDailyResult> {
-  if (await hasStartedRankedRun(day, userId)) return { status: 409, error: 'You already used today\'s ranked Daily Run. Come back tomorrow.' };
   const deck = rankedDailyDeck(day, input.starter, input.picks, LATEST_CONQUEST_VERSION);
   if (!deck) return { status: 400, error: 'Those picks are not in today\'s draft.' };
   const base: RunProfile = { id: randomUUID(), wins: 0, xpStartWins: 0, bonusXp: 0, storyStarter: input.starter, cardRules: 1,
@@ -32,6 +32,15 @@ export async function startRankedDaily(userId: string, day: string, input: Ranke
   const profile = input.bringCards.length ? await bindRunItems(userId, day, base, undefined, input.bringCards, deck, true) : base;
   if (!profile) return { status: 400, error: 'One or more packed cards are unavailable. Pick again.' };
   if (!input.bringCards.length) await redis.set(redisKeys.runBaseline(userId, day, profile.id), JSON.stringify(profile));
-  if (!await beginRun(day, userId)) return { status: 409, error: 'You already used today\'s ranked Daily Run. Come back tomorrow.' };
-  return { profile };
+  // WHY: replays are allowed (Sam, 2026-12-08), but only the first run of the
+  // day ranks. Its id is stored so a later replay cannot take its place.
+  const isRanked = await beginRun(day, userId);
+  if (isRanked) await redis.set(redisKeys.rankedDailyRunId(day, userId), profile.id, { expiration: new Date(Date.now() + DAILY_DATA_TTL_DAYS * 86_400_000) });
+  return { profile, isRanked };
+}
+
+// --- FINISH ---
+/** True when this run id is the player's ranked Daily attempt for the day. */
+export async function isRankedDailyAttempt(userId: string, day: string, runId: string | undefined): Promise<boolean> {
+  return !!runId && await redis.get(redisKeys.rankedDailyRunId(day, userId)) === runId;
 }

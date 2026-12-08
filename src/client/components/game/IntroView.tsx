@@ -108,7 +108,7 @@ const rankedNote = (data: InitResponse, canResume: boolean): string | null => {
   if (canResume)
     return 'Pick up where you left off.';
   if (data.localPreview) return 'Local preview. Runs are unranked.';
-  if (rankedDailyOn()) return data.hasStartedRankedRun ? null : 'Only the ' + rankedDailyModeName() + ' is ranked. One attempt a day.';
+  if (rankedDailyOn()) return data.hasStartedRankedRun ? 'Replays are practice. Your first run today is on the board.' : 'Only your first ' + rankedDailyModeName() + ' today is ranked.';
   return data.hasStartedRankedRun
     ? null
     : 'Your first run today is ranked. Make it count.';
@@ -281,8 +281,8 @@ export const IntroView = ({
         {/* MENU */}
         <nav ref={menuRef} className="flex w-full max-w-60 flex-col items-center gap-2">
           {note && <p className="text-center text-[10px] leading-tight text-ink-muted">{note}</p>}
-          {rankedDaily && !resumingRankedDaily && <Button variant="menuPrimary" disabled={rankedDaily.played || isStarting} onClick={rankedDaily.onOpen}>
-            {rankedDaily.played ? rankedDailyModeName() + ' · Played today' : rankedDailyModeName()}
+          {rankedDaily && !resumingRankedDaily && <Button variant="menuPrimary" disabled={isStarting} onClick={rankedDaily.onOpen}>
+            {rankedDaily.played ? rankedDailyModeName() + ' · Practice' : rankedDailyModeName()}
           </Button>}
           <Button variant="menuPrimary" onClick={event => { if (!expandForPlay(event, 'story')) onStart(); }} disabled={isStarting || !conquestEnabled} data-own-sound={!canResume ? true : undefined}>
             {!conquestEnabled ? 'Story Mode · Locked' : resumingRankedDaily ? 'Resume ' + rankedDailyModeName() : canResume ? 'Resume Story Mode' : 'Story Mode'}
