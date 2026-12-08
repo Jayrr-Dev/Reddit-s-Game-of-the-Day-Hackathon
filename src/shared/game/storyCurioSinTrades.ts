@@ -158,7 +158,7 @@ export const ENVY_CURSE_CURIO = {
   description: 'Envy blocks the road, turning a Curse seal over in her fingers. Her eyes never leave your deck.',
   choices: [{
     label: 'Give Her a Card',
-    detail: 'She takes one card from your deck and lays a Curse on you. Starter or Common: Death. Uncommon: Famine. Rare: War. Epic or Legendary: Conquest.',
+    detail: 'She takes what you love. What she leaves behind is worse.',
     destroyCopies: { count: 1, eligibility: 'eligible' },
     effect: { kind: 'envyCurse' },
     outcome: 'She holds the card to her chest. Something settles on your shoulders.',
