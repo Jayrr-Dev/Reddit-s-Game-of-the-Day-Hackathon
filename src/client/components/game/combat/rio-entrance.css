@@ -1,0 +1,106 @@
+.rio-entrance-cels { display: none; }
+
+/* The authored descent and foothold are only on Rio's entrance stage. */
+.unit-stage[data-boss-intro='crashLanding']:has(.rio-ground-figure) {
+  animation-name: rio-entrance-drop;
+  animation-timing-function: cubic-bezier(.55,.07,.83,.5);
+}
+@keyframes rio-entrance-drop {
+  0% { --entrance-lift: 1.7; }
+  36% { --entrance-lift: 1.02; }
+  70% { --entrance-lift: .56; }
+  100% { --entrance-lift: 0; }
+}
+.unit-stage[data-boss-intro='crashLanding']:has(.rio-ground-figure) > .boss-arrive {
+  animation-name: rio-entrance-arrive;
+}
+@keyframes rio-entrance-arrive {
+  0% { opacity: 0; }
+  28%, 100% { opacity: 1; }
+}
+.unit-stage[data-boss-intro='crashLanding'] .rio-ground-figure > [data-rio-ground-idle] {
+  animation: rio-entrance-idle calc(var(--landing-ms, 760) * 1ms + 250ms) steps(1, end) both;
+}
+.unit-stage[data-boss-intro='crashLanding'] .rio-entrance-cels {
+  display: block;
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  pointer-events: none;
+}
+.rio-entrance-art {
+  display: grid;
+  position: absolute;
+  inset: 0;
+  place-items: end center;
+}
+.rio-entrance-cel {
+  grid-area: 1 / 1;
+  width: min(100cqw, 100cqh);
+  aspect-ratio: 1;
+  background-size: 300% 200%;
+  background-repeat: no-repeat;
+}
+.rio-entrance-cel--open {
+  width: 100%;
+  height: 100%;
+  animation: rio-entrance-open calc(var(--landing-ms, 760) * 1ms) steps(1, end) both;
+}
+.rio-entrance-cel--dive {
+  animation: rio-entrance-dive calc(var(--landing-ms, 760) * 1ms) steps(1, end) both;
+}
+.rio-entrance-cel--land {
+  /* Both planted cels are registered to the standing sprite's foot baseline. */
+  animation: rio-entrance-land 250ms steps(1, end) calc(var(--landing-ms, 760) * 1ms) both;
+}
+@keyframes rio-entrance-open {
+  0% { visibility: visible; }
+  39%, 100% { visibility: hidden; }
+}
+@keyframes rio-entrance-dive {
+  0% { visibility: hidden; }
+  39% { visibility: visible; }
+  100% { visibility: hidden; }
+}
+@keyframes rio-entrance-land {
+  /* 512px cels: standing toe Y=501, crouch Y=446, recovery Y=467.
+     Shift by 55/512 then 34/512 of the square, not by a shared amount. */
+  0% { visibility: hidden; background-position: 0 100%; translate: 0 10.7421875%; }
+  .1% { visibility: visible; }
+  54% { background-position: 50% 100%; translate: 0 6.640625%; }
+  100% { visibility: hidden; }
+}
+@keyframes rio-entrance-idle {
+  from { visibility: hidden; }
+  to { visibility: visible; }
+}
+
+.unit-stage[data-boss-intro='crashLanding']:has(.rio-ground-figure) .boss-dust { display: none; }
+/* The leading edge of the dust starts at the same 501/512 line as the toes. */
+.rio-entrance-dust {
+  position: absolute;
+  bottom: min(2.1484375cqw, 2.1484375cqh);
+  width: min(39%, 160px);
+  aspect-ratio: 2 / 1;
+  opacity: 0;
+  border-radius: 50%;
+  transform-origin: 50% 100%;
+  background: radial-gradient(ellipse, #dfc9a1dd 0%, #ad876876 35%, transparent 72%);
+  animation: rio-entrance-dust 1050ms cubic-bezier(.2,.7,.4,1) calc(var(--landing-ms, 760) * 1ms) forwards;
+}
+.rio-entrance-dust--left { left: 40%; --dx: -38%; }
+.rio-entrance-dust--right { left: 60%; --dx: 38%; }
+@keyframes rio-entrance-dust {
+  0% { opacity: 0; transform: translate(-50%, 0) scale(.45); }
+  13% { opacity: .94; }
+  52% { opacity: .64; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), -23%) scale(1.85); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .unit-stage[data-boss-intro='crashLanding']:has(.rio-ground-figure),
+  .unit-stage[data-boss-intro='crashLanding']:has(.rio-ground-figure) > .boss-arrive,
+  .unit-stage[data-boss-intro='crashLanding'] .rio-ground-figure > [data-rio-ground-idle],
+  .unit-stage[data-boss-intro='crashLanding']:has(.rio-ground-figure) .boss-dust { animation: none; }
+  .unit-stage[data-boss-intro='crashLanding'] .rio-entrance-cels { display: none; }
+}

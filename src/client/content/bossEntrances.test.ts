@@ -127,6 +127,7 @@ void test('Greed bears the Gold Glutton title', () => {
 
 void test('Rio captions and Sol dialogue still match their recorded scripts', () => {
   const rio = bossEntranceOf('grandGriffon');
+  assert.equal(rio.landingMs, 760);
   assert.equal(rio.voice?.cue, 'bossRioVoice');
   assert.equal(rio.voice?.captions?.map(({ text }) => text).join(' ').toLowerCase(), rio.line.toLowerCase());
   const sol = bossEntranceOf('holyDragon');

@@ -199,6 +199,7 @@ const BOSS_ENTRANCES: Partial<Record<HeroId, BossEntrance>> = {
   dragonRiderCaptain: { epithet: 'Captain of the Roost', line: 'The young still cannot fly. That is why I am still here.' },
   previousLordOfWrath: { epithet: 'The Unseated Lord', line: 'Sit in my seat a century. Then tell me which of us has learned to wait.' },
   grandGriffon: {
+    landingMs: 760,
     epithet: 'Talon of the High Sky',
     line: 'Demon, we meet again. You came for vengeance. So did I. For my master!',
     durationMs: 12800,

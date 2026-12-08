@@ -80,6 +80,7 @@ import wyvernFlightAtlas from '../../../assets/heroes/regions/wyvern-flight-atla
 import { RioFigure } from './RioFigure';
 import { unitHeightOf } from '../../../content/unitHeight';
 import rioSkyBank from '../../../assets/heroes/rio-twin-skies-bank.webp';
+import { rioFeatherFilter } from '../../../content/rioPalette';
 import rioSkyLunge from '../../../assets/heroes/rio-twin-skies-lunge.webp';
 
 // --- TYPES ---
@@ -1736,8 +1737,8 @@ const BaseHeroFigure = (props: HeroFigureProps) => {
     const { side, impact } = props.action.rioCharge;
     return <div key={props.action.playbackBeat} className="rio-twin-charge" data-rio-twin-charge="" data-side={side}
       data-phase={impact ? 'impact' : 'approach'} aria-hidden="true">
-      {!impact && <img className="rio-twin-charge--pose rio-twin-charge--bank" src={rioSkyBank} alt="" draggable={false} />}
-      <img className="rio-twin-charge--pose rio-twin-charge--lunge" src={rioSkyLunge} alt="" draggable={false} />
+      {!impact && <img className="rio-twin-charge--pose rio-twin-charge--bank" src={rioSkyBank} style={{ filter: rioFeatherFilter }} alt="" draggable={false} />}
+      <img className="rio-twin-charge--pose rio-twin-charge--lunge" src={rioSkyLunge} style={{ filter: rioFeatherFilter }} alt="" draggable={false} />
     </div>;
   }
   if (props.heroId === 'grandGriffon') return <RioFigure action={props.action} aloft={props.aloft} />;

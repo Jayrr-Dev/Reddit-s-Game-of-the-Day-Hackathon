@@ -35,8 +35,8 @@ import {
 } from './HolyHalo';
 
 // --- CONSTANTS: PALETTE ---
-const PLUMAGE = { lit: '#f7efe6', shade: '#e6dccf' };
-const BREAST = { lit: '#e8dccd', shade: '#d3c4b2' };
+const PLUMAGE = { lit: '#f3f4fa', shade: '#e0e4ef' };
+const BREAST = { lit: '#e3e7f2', shade: '#c4cad9' };
 const WING = {
   outerLit: '#9a80a3',
   outerShade: '#7f6789',
@@ -119,7 +119,7 @@ const BELLY: readonly Point[] = [
   [768, 900],
   [640, 900],
 ];
-/** The cream breast under the white plumage. */
+/** The shaded breast under the white plumage. */
 const BREAST_SHAPE: readonly Point[] = [
   [768, 495],
   [640, 470],

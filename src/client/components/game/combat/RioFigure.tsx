@@ -10,6 +10,8 @@ import type { HeroAction } from '../../../content/heroLooks';
 import { RIO_POSES, rioPoseOf, type RioPose } from '../../../content/rioMotion';
 import { prefersReducedMotion } from '../../../lib/motion';
 import { tyrellFramePosition as atlasFramePosition } from '../../../content/tyrellMotion';
+import { rioFeatherFilter } from '../../../content/rioPalette';
+import './rio-entrance.css';
 
 const atlases = { attack: attackAtlas, charge: chargeAtlas, takeoff: takeoffAtlas, smite: smiteAtlas };
 const imgClass = 'pointer-events-none size-full select-none object-contain object-bottom';
@@ -36,7 +38,7 @@ function RioPosePlayback({ pose, aloft }: { pose: RioPose; aloft: boolean }) {
       style={{ width: 'min(100cqw, 100cqh)', aspectRatio: '1', backgroundImage: 'url("' + atlases[pose] + '")',
         backgroundSize: '300% 200%', backgroundRepeat: 'no-repeat',
         backgroundPosition: atlasFramePosition(holds.length - 1, 2),
-        translate: pose === 'smite' && !aloft ? '0 15%' : undefined }} />
+        translate: pose === 'smite' && !aloft ? '0 15%' : undefined, filter: rioFeatherFilter }} />
   </div>;
 }
 
@@ -59,7 +61,19 @@ export function RioFigure({ action, aloft }: { action?: HeroAction | null | unde
   }
   if (aloft) return <picture className="pointer-events-none block size-full" data-rio-airborne-idle="" aria-hidden="true">
     <source media="(prefers-reduced-motion: reduce)" srcSet={rioAirborneStill} />
-    <img className={imgClass} alt="" draggable={false} src={rioAirborneIdle} />
+    <img className={imgClass} alt="" draggable={false} src={rioAirborneIdle} style={{ filter: rioFeatherFilter }} />
   </picture>;
-  return <img data-rio-ground-idle="" className={imgClass} src={rioIdle} draggable={false} alt="" aria-hidden="true" />;
+  return <div className="rio-ground-figure relative size-full" aria-hidden="true">
+    <img data-rio-ground-idle="" className={imgClass} src={rioIdle} draggable={false} alt="" />
+    <div className="rio-entrance-cels" aria-hidden="true">
+      <div className="rio-entrance-art" style={{ filter: rioFeatherFilter }}>
+        <img className={imgClass + ' rio-entrance-cel rio-entrance-cel--open'} src={rioAirborneStill} alt="" draggable={false} />
+        <div className="rio-entrance-cel rio-entrance-cel--dive"
+          style={{ backgroundImage: 'url("' + chargeAtlas + '")', backgroundPosition: atlasFramePosition(2, 2) }} />
+        <div className="rio-entrance-cel rio-entrance-cel--land" style={{ backgroundImage: 'url("' + chargeAtlas + '")' }} />
+      </div>
+      <span className="rio-entrance-dust rio-entrance-dust--left" />
+      <span className="rio-entrance-dust rio-entrance-dust--right" />
+    </div>
+  </div>;
 }
