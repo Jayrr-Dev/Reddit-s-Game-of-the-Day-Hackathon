@@ -654,7 +654,7 @@ const BASE_HEROES = {
   grandGriffon: hero('Grand Griffon Rio', 'boss', 320, 275, 8, BOSS_COLUMN, [
     move('Triple Slice', strike(6, 3)),
     signature(move('Heavenly Drive', soar())),
-    signature(move('Heavenly Dive', strike(34))),
+    signature(move('Heavenly Dive', { ...strike(34), damagePerHorizonPercent: 50 })),
     // LIGHTNING: it lays Shock, and its own triple hits set it off
     move('Thunder Talons', {
       ...strike(5, 3),

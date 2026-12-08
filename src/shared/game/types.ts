@@ -670,6 +670,8 @@ export type HeroEffect =
       weapon?: HeroWeapon;
       /** Uses current Guard instead of base damage. */
       guardMultiplier?: number;
+      /** Add this percentage of base damage per Horizon point before landing. */
+      damagePerHorizonPercent?: number;
       currentHpDamageFraction?: number;
       /** Farthest lane this attack reaches, including the front lane. */
       maxRange?: 1 | 2 | 3;
@@ -905,6 +907,7 @@ export type HeroUnit = Combatant & {
   siegeCloseKnockback?: true;
   /** Replay only: older signed Ballistas still pull on Winch Back. */
   legacySiegePull?: true;
+  rioHorizonDive?: true;
   approvedSignatureCombos?: true;
   /** Conquest v126+: Snare Hones the Ranger itself. */
   rangerRework?: true;

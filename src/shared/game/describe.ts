@@ -2076,6 +2076,8 @@ const describeHeroEffect = (
       const text = effect.hits > 1 ? `${perHit}×${effect.hits}` : `${perHit}`;
       const hoverText = effect.hits > 1 ? String(perHit * effect.hits) : undefined;
       const hitChance = player ? heroAttackHitChance(unit, effect, player) : 1;
+      const diveRule = unit.rioHorizonDive && effect.damagePerHorizonPercent
+        ? '\n+' + effect.damagePerHorizonPercent + '% base damage per Horizon. Strongest at Horizon 3.' : '';
       return markDisruptedIntent({
         kind: effect.damageKind ?? ATTACK_INTENT[type],
         text,
@@ -2083,7 +2085,7 @@ const describeHeroEffect = (
         ...(hitChance < 1 && { hitChance }),
         ...(outOfRange && { rangePenalty: 'distance' as const }),
         ...(closeQuarters && { rangePenalty: 'close' as const }),
-        label: `${damageName} Damage ${text}${effect.guardMultiplier === undefined ? '' : '\n' + effect.guardMultiplier + '× his current Guard' + (effect.currentHpDamageFraction ? ' + ' + Math.round(effect.currentHpDamageFraction * 100) + '% of his current HP.' : '.')}${effect.longshot ? '\n' + LONGRANGE_LABEL + ': ' + longRangeRule('enemy', false) : ''}${effect.isHoming ? '\nHoming: Cannot be dodged.' : ''}${type === 'melee' && effect.maxRange === 2 ? '\nReaches Frontline and Midline.' : ''}${effect.penetrates ? '\nPenetrate: Ignores Parry, Armor, Guard, Protection and Invincible.' : ''}${spendsBolt(unit, effect) ? '\nReloads next turn.' : ''}`,
+        label: `${damageName} Damage ${text}${effect.guardMultiplier === undefined ? '' : '\n' + effect.guardMultiplier + '× his current Guard' + (effect.currentHpDamageFraction ? ' + ' + Math.round(effect.currentHpDamageFraction * 100) + '% of his current HP.' : '.')}${effect.longshot ? '\n' + LONGRANGE_LABEL + ': ' + longRangeRule('enemy', false) : ''}${effect.isHoming ? '\nHoming: Cannot be dodged.' : ''}${type === 'melee' && effect.maxRange === 2 ? '\nReaches Frontline and Midline.' : ''}${effect.penetrates ? '\nPenetrate: Ignores Parry, Armor, Guard, Protection and Invincible.' : ''}${spendsBolt(unit, effect) ? '\nReloads next turn.' : ''}${diveRule}`,
       }, { original, amount: perHit });
     }
     case 'hex': {
@@ -2450,7 +2452,7 @@ const SECOND_PHASE_PREFIX = 'Phase 2 · ';
 export const describeHeroMoveList = (heroId: HeroId, might?: number, region?: number): MoveIntent[] => {
   const hero = getHero(heroId);
   const ready = { ...createHeroUnit(heroId, 0, might ?? 1, false, false, false, false, tunedRegionFor(region)), trainingSniper: true as const, mountedTactics: true as const, boltReloads: true as const, paladinKit: true as const, ...(heroId === YULAEL_BOSS_ID && { yulaelBleedKit: true as const, yulaelConcentrateKit: true as const, yulaelStrikeTuning: true as const }),
-    ...(region !== undefined && { regionalMoveRegion: region }) };
+    ...(region !== undefined && { regionalMoveRegion: region }), ...(heroId === 'grandGriffon' && { rioHorizonDive: true as const }) };
   const home = hero.archetype === 'sniper' ? assignRangedHome(ready, 0) : ready;
   const unit: HeroUnit = { ...home, row: home.rangedHomeRow ?? hero.row, col: 0 };
   const firstPhase = movesForHeroPhase(unit, hero).flatMap((heroMove) => {

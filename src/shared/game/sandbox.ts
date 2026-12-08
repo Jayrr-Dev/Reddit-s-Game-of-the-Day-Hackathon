@@ -616,6 +616,7 @@ const sandboxSetup = (
     seed,
     trainingSniper: true,
     defensiveManeuvers: true,
+    rioHorizonDive: true,
     boltReloads: true,
     siegeCloseKnockback: true,
     approvedSignatureCombos: true,

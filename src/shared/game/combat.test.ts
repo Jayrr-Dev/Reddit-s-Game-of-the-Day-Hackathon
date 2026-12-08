@@ -2015,6 +2015,23 @@ void test('Heavenly Drive flies the griffon up and ends its turn', () => {
   assert.equal(describeHeroIntent(griffon, after.heroes).name, 'Heavenly Dive');
 });
 
+void test('Rio’s Heavenly Dive uses Horizon before landing and the intent shows the actual hit', () => {
+  const old = griffonAloft();
+  const ready = { ...old, heroes: [{ ...griffonOf(old), rioHorizonDive: true as const }] };
+  for (const [approach, expected] of [[0, 85], [1, 68], [2, 51]] as const) {
+    const start = { ...ready, heroes: [{ ...griffonOf(ready), approachedAloft: approach }] };
+    const intent = describeHeroIntent(griffonOf(start), start.heroes, 0, start.player);
+    assert.equal(intent.name, 'Heavenly Dive');
+    assert.equal(intent.intents[0]?.text, String(expected));
+    assert.match(intent.intents[0]?.label ?? '', /Horizon 3/);
+    const after = endTurn(start);
+    assert.equal(start.player.hp - after.player.hp, expected);
+    assert.equal(griffonOf(after).statuses.aloft, 0);
+  }
+  assert.equal(old.player.hp - endTurn(old).player.hp, 34, 'older fights keep the original hit');
+});
+
+
 void test('a hero Aloft is out of Melee reach', () => {
   const aloft = griffonAloft();
   for (const cardId of ['backhand', 'cleave'] as const) {

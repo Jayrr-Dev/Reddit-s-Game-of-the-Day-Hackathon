@@ -42,6 +42,7 @@ import { CURIO_COOLDOWN_CONQUEST_VERSION, MATCH_GIRL_CONQUEST_VERSION, HOLLOW_WA
 import { legendaryGiftDrawPenalty, legendaryGiftTollOf, legendaryTollStats, isRegionLegendaryToll, type LegendaryTollOf, LEGENDARY_TOLL_DAMAGE, LEGENDARY_TOLL_MAX_HP_PERCENT, LEGENDARY_TOLL_MODIFIER, LEGENDARY_TOLL_WEAK_FIGHTS, LEGENDARY_TOLL_WEAK_PERCENT, type LegendaryGiftToll } from './hellArtifacts.ts';
 import { ENERGY_ACCURACY_CONQUEST_VERSION, GILDED_BANDS_CONQUEST_VERSION, REGIONAL_MOVES_CONQUEST_VERSION } from './conquestAreas.ts';
 import { tunedRegionFor } from './regionalEncounterBalance.ts';
+import { hasRioHorizonDive } from './rioDive.ts';
 import { GUARD_EXPANSION_CARD_IDS, hasRunGuardExpansion, isGuardExpansionCard, type GuardExpansionRun } from './guardExpansionAvailability.ts';
 import { ALL_CARD_IDS, CAMPAIGN_CARD_REGIONS, NEW_STORY_UTILITY_CARD_IDS, isCardId, isCardInPlay } from './cards.ts';
 import { CAMPAIGN_REGION_NAMES } from './regionBalance.ts';
@@ -262,6 +263,7 @@ export type RunState = {
   currentEndlessVeilbreaker?: true;
   currentEndlessFortify?: true;
   currentEndlessGuardExpansion?: true;
+  currentEndlessRioDive?: true;
   /** Daily runs from DOUBLE_DAMAGE_ENDLESS_VERSION use the Double Damage Momentum rule. */
   currentEndlessDoubleDamage?: true;
   /** Daily runs from KEEPSAKE_ALL_ENDLESS_VERSION give Keepsake's +1 Consume to every eligible card. */
@@ -785,6 +787,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     legacyDodgeRoll: !state.currentEndlessParryRoll && (state.conquestVersion ?? 0) < PARRY_ROLL_CONQUEST_VERSION,
     // Defensive Maneuvers ships with the Guard expansion; old signed combat keeps its own rules.
     defensiveManeuvers: hasRunGuardExpansion(state),
+    rioHorizonDive: hasRioHorizonDive(state),
     legacyCardTuning: !state.currentEndlessCardTuning && (state.conquestVersion ?? 0) < CARD_TUNING_CONQUEST_VERSION,
     legacyScytheEbb: !state.currentEndlessScytheEbb && (state.conquestVersion ?? 0) < SCYTHE_EBB_CONQUEST_VERSION,
     legacyAngelHeart: !state.currentEndlessAngelHeart && (state.conquestVersion ?? 0) < ANGEL_HEART_TUNING_CONQUEST_VERSION,
@@ -923,6 +926,7 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
     legacyDodgeRoll: !state.currentEndlessParryRoll && (state.conquestVersion ?? 0) < PARRY_ROLL_CONQUEST_VERSION,
     // Defensive Maneuvers ships with the Guard expansion; old signed combat keeps its own rules.
     defensiveManeuvers: hasRunGuardExpansion(state),
+    rioHorizonDive: hasRioHorizonDive(state),
     legacyCardTuning: !state.currentEndlessCardTuning && (state.conquestVersion ?? 0) < CARD_TUNING_CONQUEST_VERSION,
     legacyScytheEbb: !state.currentEndlessScytheEbb && (state.conquestVersion ?? 0) < SCYTHE_EBB_CONQUEST_VERSION,
     legacyAngelHeart: !state.currentEndlessAngelHeart && (state.conquestVersion ?? 0) < ANGEL_HEART_TUNING_CONQUEST_VERSION,
