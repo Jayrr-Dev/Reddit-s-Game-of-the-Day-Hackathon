@@ -4,7 +4,7 @@ import { getCard } from './cards.ts';
 import { equipmentItem, STATUS_AMULET_IDS } from './equipmentCatalog.ts';
 import { conquestStops, LOCAL_CURIO_CONQUEST_VERSION } from './conquestAreas.ts';
 import { createRun, isRunAction, runReducer, sinCurioGold, type RunState } from './run.ts';
-import { currentStoryStockPrices, type SinCurioOffer, rollSinCurio, rollSinCurioStock, SIN_CURIO_SCENES } from './sinCurios.ts';
+import { currentStoryStockPrices, type SinCurioOffer, rollRoamingSlothStock, rollSinCurio, rollSinCurioStock, SIN_CURIO_SCENES } from './sinCurios.ts';
 import { hashSeed } from './rng.ts';
 import { SIN_QUEST_DRAFTS } from './sinQuests.ts';
 import { usesOf } from './uses.ts';
@@ -337,4 +337,17 @@ void test('only Utility Sin quest rewards limit plays per fight', () => {
     }
   }
   assert.equal(limited.length, 2);
+});
+
+void test('fewer wares cuts 5 offers from Envy, Pride, Lust and roadside Sloth', () => {
+  const seed = hashSeed('fewer-wares');
+  const count = (fewerWares: boolean) => ({
+    envy: rollSinCurioStock('envy', 0, seed, true, true, [], { statusAmulets: true, fewerWares }).length,
+    pride: rollSinCurioStock('pride', 0, seed, true, true, [], { fewerWares }).length,
+    lust: rollSinCurioStock('lust', 0, seed, true, true, [], { statusAmulets: true, fewerWares }).length,
+    roadsideSloth: rollRoamingSlothStock(0, seed, [], { fewerWares }).length,
+  });
+  const before = count(false);
+  const after = count(true);
+  for (const shop of Object.keys(before) as (keyof typeof before)[]) assert.equal(after[shop], before[shop] - 5, shop);
 });

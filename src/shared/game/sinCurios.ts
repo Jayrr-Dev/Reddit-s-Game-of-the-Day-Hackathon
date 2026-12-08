@@ -17,6 +17,8 @@ export const ENVY_SHOP_SLOTS = 10;
 export const SLOTH_ROADSIDE_SLOTS = 5;
 export const PRIDE_MOVEMENT_SLOTS = 5;
 export const LUST_AMULET_SLOTS = 5;
+/** Wares Sam cut from each Sin shop from Conquest v163 (5 = Envy's second half, Pride's movement row, Lust's amulet row, roadside Sloth's road row). */
+export const FEWER_WARES_CUT = 5;
 const SLOTH_TRAP_STOCK = ['spikeTrap', 'snareTrap', 'emberTrap', 'lanternMine'] as const satisfies readonly CardId[];
 
 /** A seeded Curio chance, separate from guaranteed map merchants. */
@@ -150,7 +152,7 @@ function stockFor(merchant: Merchant, revisedAmulets: boolean): Candidate[] {
   ];
 }
 
-export function rollSinCurioStock(merchant: SinCurioScene, gold: number, seed: RngState, envyShop = true, revisedAmulets = true, deck: readonly CardId[] = [], worldStock?: { hexBoxFound?: boolean | undefined; tomes?: boolean; statusAmulets?: boolean; vitalGear?: boolean }, excludedCards: readonly CardId[] = []): SinCurioOffer[] {
+export function rollSinCurioStock(merchant: SinCurioScene, gold: number, seed: RngState, envyShop = true, revisedAmulets = true, deck: readonly CardId[] = [], worldStock?: { hexBoxFound?: boolean | undefined; tomes?: boolean; statusAmulets?: boolean; vitalGear?: boolean; fewerWares?: boolean }, excludedCards: readonly CardId[] = []): SinCurioOffer[] {
   const stockSeed = seed;
   const special = worldStock && !(worldStock.tomes && merchant === 'envy') && isWorldStockMerchant(merchant) &&
     nextInt(seed + 7331, 100)[0] < WORLD_STOCK_CHANCE ? WORLD_STOCK[merchant] : undefined;
@@ -164,7 +166,7 @@ export function rollSinCurioStock(merchant: SinCurioScene, gold: number, seed: R
   const ranged = merchant === 'pride' ? deck.filter(id => getCard(id).type === 'range').length : 0;
   // Of Pride's three card slots, round the active deck mix to the nearest offer.
   const prideMeleeSlots = melee === ranged ? 1 + nextInt(seed, 2)[0] : Math.round(3 * melee / (melee + ranged));
-  for (let index = 0; index < (merchant === 'envy' ? ENVY_SHOP_SLOTS : 5) && available.length; index++) {
+  for (let index = 0; index < (merchant === 'envy' ? ENVY_SHOP_SLOTS - (worldStock?.fewerWares ? FEWER_WARES_CUT : 0) : 5) && available.length; index++) {
     // Stock includes at least one piece of gear and one card whenever pools allow.
     const match = (offer: Candidate) => merchant === 'envy'
       ? index === 0 ? offer.kind === 'item' && offer.slot === 'ring' : index === 1 ? offer.kind === 'item' && offer.slot === 'amulet' : (index === 2 || (index === 3 && revisedAmulets)) ? offer.kind === 'card' : true
@@ -191,8 +193,8 @@ export function rollSinCurioStock(merchant: SinCurioScene, gold: number, seed: R
   if (special && result.length > 2 && !(special.id === HEX_BOX && worldStock?.hexBoxFound))
     result[result.length - 1] = { ...special, kind: 'world', name: getItem(special.id).name, rarity: 'Rare' };
   if (worldStock?.tomes) stockTome(result, stockSeed, merchant === 'envy');
-  if (merchant === 'pride') result.push(...rollPrideMovementStock(seed, excludedCards));
-  if (merchant === 'lust' && worldStock?.statusAmulets) result.push(...rollLustAmuletStock(stockSeed));
+  if (merchant === 'pride' && !worldStock?.fewerWares) result.push(...rollPrideMovementStock(seed, excludedCards));
+  if (merchant === 'lust' && worldStock?.statusAmulets && !worldStock.fewerWares) result.push(...rollLustAmuletStock(stockSeed));
   if (merchant === 'sloth' && worldStock?.vitalGear) result.push(...rollSlothSanctumStock(stockSeed));
   return result;
 }
@@ -234,8 +236,10 @@ function rollPrideMovementStock(seed: RngState, excludedCards: readonly CardId[]
 }
 
 /** Sloth puts his road supplies on the top row and keeps the defensive stock below. */
-export function rollRoamingSlothStock(gold: number, seed: RngState, deck: readonly CardId[] = [], worldStock?: { hexBoxFound?: boolean | undefined; tomes?: boolean }, excludedCards: readonly CardId[] = []): SinCurioOffer[] {
+export function rollRoamingSlothStock(gold: number, seed: RngState, deck: readonly CardId[] = [], worldStock?: { hexBoxFound?: boolean | undefined; tomes?: boolean; fewerWares?: boolean }, excludedCards: readonly CardId[] = []): SinCurioOffer[] {
   const base = rollSinCurioStock('sloth', gold, seed, true, true, deck, worldStock, excludedCards);
+  // FEWER WARES (v163): the 5-card road row is dropped, the base stock stays as it was.
+  if (worldStock?.fewerWares) return base;
   const stocked = new Set(base.map(offer => offer.id));
   const traps = SLOTH_TRAP_STOCK.filter(id => !stocked.has(id));
   const supply = playable.filter(id => !stocked.has(id) && !excludedCards.includes(id) && getCard(id).type === 'utility' &&

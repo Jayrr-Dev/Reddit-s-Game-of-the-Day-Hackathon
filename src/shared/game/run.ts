@@ -13,7 +13,7 @@ import { cityBlessingSlots, cityGodlyBlessingOf, godlyFightReward, type CityBles
 import { blessLineup, type GodlyBlessingTier } from './godlyBlessing.ts';
 import { NO_SIEGE_PULL_CONQUEST_VERSION } from './siegePullRules.ts';
 import { APPROVED_ROSTER_CONQUEST_VERSION } from './approvedRosterVersion.ts';
-import { VITAL_BOONS_CONQUEST_VERSION, ARMOR_THREE_QUARTERS_CONQUEST_VERSION, STAG_ARMOR_BREAK_CONQUEST_VERSION, ARMOR_BREAK_CONQUEST_VERSION, FIRST_WAVE_HOME_CONQUEST_VERSION, STATUS_AMULETS_CONQUEST_VERSION, REST_FINDS_CONQUEST_VERSION, RUN_WIDE_USES_CONQUEST_VERSION, STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION, WAVE_TURN_CONQUEST_VERSION } from './conquestAreas.ts';
+import { FEWER_SIN_WARES_CONQUEST_VERSION, VITAL_BOONS_CONQUEST_VERSION, ARMOR_THREE_QUARTERS_CONQUEST_VERSION, STAG_ARMOR_BREAK_CONQUEST_VERSION, ARMOR_BREAK_CONQUEST_VERSION, FIRST_WAVE_HOME_CONQUEST_VERSION, STATUS_AMULETS_CONQUEST_VERSION, REST_FINDS_CONQUEST_VERSION, RUN_WIDE_USES_CONQUEST_VERSION, STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION, WAVE_TURN_CONQUEST_VERSION } from './conquestAreas.ts';
 import { consumeStoryCurioOpeningGuardRevive, storyCurioOpeningGuardReviveSource, finishStoryCurioFight, grantStoryCurioModifier, grantStoryCurioOpeningGuard, grantStoryCurioOpeningRush, snapshotStoryCurioFight, storyCurioModifierInRegion, storyCurioOpeningGuardAmount, type StoryCurioModifierDuration, type StoryCurioModifierStat, type StoryCurioTimedModifiers } from './storyCurioTimedModifiers.ts';
 import { MAX_STASH_CAPACITY } from './capacityUpgrades.ts';
 import { MIRROR_REBIRTH_POOL } from './storyCurioPriceOfGoingBack.ts';
@@ -1982,7 +1982,7 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
     const currentPrices = (offers: ReturnType<typeof rollSinCurioStock>) => currentShopStock ? currentStoryStockPrices(offers, discountLimitedUses === true) : offers;
     const statusAmulets = (state.conquestVersion ?? 0) >= STATUS_AMULETS_CONQUEST_VERSION;
     const vitalGear = (state.conquestVersion ?? 0) >= VITAL_BOONS_CONQUEST_VERSION;
-    const specialStock = worldStock || tomes ? { hexBoxFound: state.foundHexBox, tomes, statusAmulets, vitalGear } : undefined;
+    const specialStock = worldStock || tomes ? { hexBoxFound: state.foundHexBox, tomes, statusAmulets, vitalGear, fewerWares: (state.conquestVersion ?? 0) >= FEWER_SIN_WARES_CONQUEST_VERSION } : undefined;
     if ((sharedService && roomIndex === REGIONAL_SMITH_ROOM) ||
         ((state.conquestVersion ?? 0) >= MAP_VISITS_CONQUEST_VERSION && areaTerrain(area.site) === 'village' && roomIndex === 1)) {
         const seed = stopSeed(rewardSeedKey(state), 'blacksmith:' + state.attempt + ':' + area.site.name, state.stop);
