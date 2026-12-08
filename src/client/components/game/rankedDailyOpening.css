@@ -90,3 +90,17 @@
 .daily-flavor { margin-top: .25rem; color: var(--color-ink-muted); font-size: 11px; font-style: italic; line-height: 1.25; }
 /* Buttons sit on the screen's lower-third line (Sam, 2026-12-08): free space goes above them, a third of the height stays below. */
 .endless-draft .results-actions.daily-actions-row { margin-top: auto; margin-bottom: max(12px, calc(33vh - 4.5rem)); }
+/* RULE OF THIRDS LAYOUT (Sam, 2026-12-08): the whole block is centred on the screen with even gaps,
+   and each button is exactly one tile column wide, so buttons line up with the three-column grid. */
+.endless-draft.results-layout:has(.daily-pick-row, .daily-shelf) { justify-content: safe center; gap: 16px; }
+.endless-draft .results-actions.daily-actions-row {
+  margin: 0;
+  width: min(100%, 640px);
+  grid-auto-columns: calc((100% - 16px) / 3);
+  justify-content: center;
+  column-gap: 8px;
+}
+/* The main button sits on the right (Sam, 2026-12-08). */
+.daily-actions-row > .oak-menu-primary { order: 2; }
+/* Curse/Blessing cards are the same width as one deckset card. */
+.daily-pick-row.training-entries[data-count="2"] { width: min(100%, calc((640px - 16px) / 3 * 2 + 8px)); column-gap: 8px; }
