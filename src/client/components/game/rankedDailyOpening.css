@@ -82,3 +82,5 @@
   background: none; color: var(--color-heal); font-size: 1.35rem; font-weight: 900;
   text-shadow: 1px 0 0 #000, -1px 0 0 #000, 0 1px 0 #000, 0 -1px 0 #000, 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
 }
+/* Breathing room: a clear gap between the two buttons and below the picks. */
+.endless-draft .results-actions.daily-actions-row { column-gap: 1.25rem; margin-top: .75rem; }
