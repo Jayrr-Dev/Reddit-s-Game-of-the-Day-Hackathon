@@ -36,7 +36,8 @@ export function readBossRecovery(value: unknown): BossRecoveryHistory {
 
 /** Recover a surviving card on a real Story defeat, never on retreat or abandonment. */
 export function bossRecoveryDeck(run: RunState): readonly CardId[] | undefined {
-  if (run.phase.kind !== 'fallen' || run.earnedNextStashBoon) return;
+  // Daily Runs never offer Fall Back to Hell (Sam, 2026-12-08).
+  if (run.phase.kind !== 'fallen' || run.earnedNextStashBoon || run.rankedDaily) return;
   const field = run.phase.battlefield;
   if ((field?.combat.player.hp ?? run.hp) > 0) return;
   const cards = run.deck.filter((_, index) =>
