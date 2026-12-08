@@ -282,7 +282,7 @@ export const IntroView = ({
         <nav ref={menuRef} className="flex w-full max-w-60 flex-col items-center gap-2">
           {note && <p className="text-center text-[10px] leading-tight text-ink-muted">{note}</p>}
           {rankedDaily && !resumingRankedDaily && <Button variant="menuPrimary" disabled={isStarting} onClick={rankedDaily.onOpen}>
-            {rankedDaily.played ? rankedDailyModeName() + ' · Practice' : rankedDailyModeName()}
+            {rankedDailyModeName()}
           </Button>}
           <Button variant="menuPrimary" onClick={event => { if (!expandForPlay(event, 'story')) onStart(); }} disabled={isStarting || !conquestEnabled} data-own-sound={!canResume ? true : undefined}>
             {!conquestEnabled ? 'Story Mode · Locked' : resumingRankedDaily ? 'Resume ' + rankedDailyModeName() : canResume ? 'Resume Story Mode' : 'Story Mode'}
