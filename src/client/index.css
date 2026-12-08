@@ -4041,7 +4041,7 @@ textarea,
 .carry-bag-icon { width: 1.45rem; height: 1.45rem; }
 .carry-bag-dialog .carry-bag-cards {
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem .15rem;
-  align-content: start; min-height: 7.45rem; max-height: min(8.85rem, 42dvh); overflow: auto;
+  align-content: start; min-height: 7.45rem; max-height: min(18rem, 55dvh); overflow: auto;
   list-style: none; margin: 0; padding: .88rem .27rem .25rem;
 }
 .carry-bag-card { display: grid; grid-template-rows: auto 1fr; justify-items: center; align-items: start; gap: .18rem; }
