@@ -10,7 +10,7 @@ import { isRunAction } from './run.ts';
 const charged = () => {
   const fight = createSandboxWith(7, ['grandGriffon'], true);
   const start = { ...fight, player: { ...fight.player, hp: 600, maxHp: 600 },
-    heroes: fight.heroes.map(unit => ({ ...unit, hp: Math.floor(unit.maxHp / 2) })) };
+    heroes: fight.heroes.map(unit => ({ ...unit, hp: Math.floor(unit.maxHp / 2), rioMidlinePhase: undefined })) };
   return { ...endTurn(endTurn(endTurn(start))), energy: 8 };
 };
 

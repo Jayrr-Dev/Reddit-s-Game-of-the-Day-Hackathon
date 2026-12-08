@@ -42,9 +42,13 @@
   width: min(17.6%, 19.2cqh, 88px);
   aspect-ratio: 1;
   opacity: .9;
-  animation: rio-seal-open 320ms ease-out both, rio-lightning-float 5.6s ease-in-out infinite;
+  animation: rio-lightning-spread 320ms ease-out both, rio-lightning-float 5.6s ease-in-out infinite;
 }
-.rio-lightning-seals > [data-side='right'] { animation-delay: 0ms, -2.5s; }
+.rio-lightning-seals > [data-side='right'] { --rio-seal-spawn-x: -54%; animation-delay: 0ms, -2.5s; }
+@keyframes rio-lightning-spread {
+  from { translate: var(--rio-seal-spawn-x, -46%) -50%; scale: .6; opacity: 0; }
+  to { translate: -50% -50%; scale: 1; }
+}
 .rio-lightning-seal__intent {
   position: absolute;
   inset-block-end: calc(100% + 5px);

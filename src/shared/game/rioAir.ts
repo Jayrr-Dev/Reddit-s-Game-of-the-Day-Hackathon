@@ -3,6 +3,9 @@ import { RIO_FRONTLINE_OPENING_CONQUEST_VERSION } from './rioOpening.ts';
 import type { HeroMove, HeroUnit } from './types.ts';
 
 export const RIO_WATCHTOWER_CONQUEST_VERSION = 191;
+export const RIO_MIDLINE_PHASE_CONQUEST_VERSION = 193;
+export const RIO_MIDLINE_PHASE_ENDLESS_VERSION = 55;
+export const RIO_MIDLINE_GUARD = 40;
 export const RIO_WATCHTOWER_ENDLESS_VERSION = 53;
 export const RIO_AIR_CONQUEST_VERSION = 181;
 export const RIO_AIR_ENDLESS_VERSION = 47;
@@ -11,13 +14,14 @@ export const RIO_LINGERING_LIGHTNING_ENDLESS_VERSION = 51;
 export const RIO_ALOFT_LIGHTNING_ENDLESS_VERSION = 48;
 const RIO_AIR_DAILY_START = '2026-12-09';
 
+export type RioHalfRotation = 'skies' | 'dive' | 'ground' | 'takeoff' | 'cast';
 export const RIO_TWIN_SKIES = 'Twin Skies';
 export const RIO_TWIN_LIGHTNING = 'Twin Lightning';
 export const RIO_LIGHTNING_TURNS = 2;
 export const RIO_LIGHTNING_LINGER_TURNS = 3;
 export const RIO_LIGHTNING_SHOCK = 4;
 export type RioAirSide = 'left' | 'right';
-export type RioAirCue = { kind: 'skies-open' | 'lightning-open' } | { kind: 'charge' | 'bolt'; side: RioAirSide };
+export type RioAirCue = { kind: 'skies-open' | 'lightning-reposition' | 'lightning-open' } | { kind: 'charge' | 'bolt'; side: RioAirSide };
 
 export const rioTwinSkies: HeroMove = {
   name: RIO_TWIN_SKIES,
@@ -25,6 +29,19 @@ export const rioTwinSkies: HeroMove = {
   effects: [{ kind: 'attack', type: 'melee', amount: 22, hits: 2 }],
 };
 export const rioTwinLightning: HeroMove = { name: RIO_TWIN_LIGHTNING, isSignature: true, effects: [{ kind: 'rioTwinLightning' }] };
+
+/** One action at half health: fly to Midline, raise Guard, then open the pair. */
+export const rioMidlineLightning: HeroMove = {
+  ...rioTwinLightning,
+  effects: [{ kind: 'soar', airRow: 'back' }, { kind: 'guard', amount: RIO_MIDLINE_GUARD, who: 'self' }, ...rioTwinLightning.effects],
+};
+
+/** Later casts wait for the old seals to expire and never renew the phase-opening Guard. */
+export const rioMidlineRecast: HeroMove = { ...rioTwinLightning, effects: [{ kind: 'soar', airRow: 'back' }, ...rioTwinLightning.effects] };
+
+export const hasRioMidlinePhase = (run: { dailyKey: string; rankedDaily?: unknown; conquestVersion?: number | undefined; currentEndlessRioMidlinePhase?: true | undefined }): boolean =>
+  (run.currentEndlessRioMidlinePhase === true || (run.conquestVersion ?? 0) >= RIO_MIDLINE_PHASE_CONQUEST_VERSION) &&
+  (!run.rankedDaily || (isDailyKey(run.dailyKey) && run.dailyKey >= '2026-12-09'));
 
 export const hasRioAirKit = (run: { dailyKey: string; rankedDaily?: unknown; conquestVersion?: number | undefined; currentEndlessRioAir?: true | undefined }): boolean =>
   run.rankedDaily

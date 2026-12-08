@@ -5,13 +5,13 @@ import { gainCircleOf, physicalGainOf, VILLAIN_GAINS } from './gainCircle.ts';
 const pop = (kind: string, extra: object = {}) => ({ kind, amount: 5, blocked: 0, ...extra }) as never;
 
 void test('a heal draws the simple circle on your screen', () => {
-  assert.equal(gainCircleOf(pop('heal'))?.complexity, 'small');
+  assert.deepEqual(gainCircleOf(pop('heal')), { complexity: 'small', seed: 7, healTier: 0, maxLayers: 2 });
 });
 
 void test('bigger heals open bigger seals, and a 0 heal opens none', () => {
   assert.equal(gainCircleOf(pop('heal', { amount: 10, typical: 10 }))?.healTier, 0);
-  assert.equal(gainCircleOf(pop('heal', { amount: 15, typical: 10 }))?.complexity, 'large');
-  assert.deepEqual(gainCircleOf(pop('heal', { amount: 30, typical: 10 })), { complexity: 'complex', seed: 7, healTier: 2 });
+  assert.deepEqual(gainCircleOf(pop('heal', { amount: 15, typical: 10 })), { complexity: 'small', seed: 7, healTier: 1 });
+  assert.deepEqual(gainCircleOf(pop('heal', { amount: 30, typical: 10 })), { complexity: 'large', seed: 7, healTier: 2 });
   assert.equal(gainCircleOf(pop('heal', { amount: 0 })), undefined);
 });
 

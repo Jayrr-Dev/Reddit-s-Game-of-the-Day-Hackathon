@@ -33,7 +33,7 @@ void test('Thundercry does not replace the airborne kit, soundless blocked attac
   const [boss] = fight.heroes;
   assert.notEqual(plannedHeroMove(boss!, fight.heroes, [], { ...fight, travelRows: -2 })?.move.name, RIO_THUNDERCRY);
   const fly = { ...boss!, moveIndex: 2, statuses: { ...boss!.statuses, aloft: 3 } };
-  assert.equal(plannedHeroMove(fly, [fly], [], { ...fight, travelRows: -1 })?.move.name, 'Twin Lightning');
+  assert.equal(plannedHeroMove(fly, [fly], [], { ...fight, travelRows: -1 })?.move.name, 'Heavenly Dive');
   const shielded = { ...fight, travelRows: -1, player: { ...fight.player, statuses: { ...fight.player.statuses, invincible: 1 } } };
   const stopped = endTurnSteps(shielded).find(step => step.move?.name === RIO_THUNDERCRY)!.state;
   assert.equal(stopped.player.hp, fight.player.hp);

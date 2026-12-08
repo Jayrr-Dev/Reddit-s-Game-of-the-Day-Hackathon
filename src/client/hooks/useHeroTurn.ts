@@ -104,6 +104,7 @@ const beatMs = (steps: readonly Beat[], index: number): number => {
   if (step?.rioAirCue?.kind === 'bolt') return step.rioBoltLaunch ? RIO_BOLT_TRAVEL_MS : RIO_BOLT_IMPACT_MS;
   if (step?.rioAirCue?.kind === 'charge') return RIO_CHARGE_APPROACH_MS;
   if (step?.rioChargeImpact) return RIO_CHARGE_RECOVERY_MS;
+  if (step?.rioAirCue?.kind === 'lightning-reposition') return 1120;
   if (step?.rioAirCue?.kind === 'skies-open' || step?.rioAirCue?.kind === 'lightning-open') return RIO_CIRCLES_OPEN_MS;
   if (step?.waitCast) {
     const { spell, state } = step.waitCast;

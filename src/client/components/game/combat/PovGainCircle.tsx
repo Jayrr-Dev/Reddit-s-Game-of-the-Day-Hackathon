@@ -20,9 +20,7 @@ import { GainLine, popLabelStyle } from './HitNumbers';
 
 const HEAL_NUMBER_SCALE = 1.3;
 /** Sparks rising from a top-tier heal seal. */
-const HEAL_PARTICLE_COUNT = 18;
-/** Green light lines racing up the screen on a top-tier heal. */
-const HEAL_LINE_COUNT = 26;
+const HEAL_PARTICLE_COUNT = 8;
 
 /** Nearby heals vary their offsets without shifting when the view re-renders. */
 const healLabelStyle = (pop: PlayerHitPop, delayMs: number): CSSProperties => {
@@ -37,11 +35,11 @@ export const PovGainCircle = ({ pop, delayMs = 0 }: { pop: PlayerHitPop; delayMs
   const circle = gainCircleOf(pop);
   if (!circle || pop.kind === 'hit') return null;
   const look = POP_LOOK[pop.kind];
-  const style: CSSProperties = { color: toneVarOf(look), animationDelay: `${delayMs}ms` };
+  const style: CSSProperties = { color: pop.kind === 'heal' ? undefined : toneVarOf(look), animationDelay: `${delayMs}ms` };
   return (
     <>
       <span className="pov-gain-circle" data-gain={pop.kind === 'heal' ? 'heal' : 'buff'} data-heal-tier={circle.healTier} style={style}>
-        <MagicCircle complexity={circle.complexity} seed={circle.seed} color="currentColor" />
+        <MagicCircle complexity={circle.complexity} seed={circle.seed} maxLayers={circle.maxLayers} color="currentColor" />
         {pop.kind !== 'heal' && <Glyph name={look.glyph} className="pov-gain-circle-glyph" />}
       </span>
       {circle.healTier === 2 && <HealParticles popId={pop.id} delayMs={delayMs} />}
@@ -63,13 +61,6 @@ const HealParticles = ({ popId, delayMs }: { popId: number; delayMs: number }) =
         left: `${50 + spread(popId * 31 + index, 7) * 40}%`,
         animationDelay: `${delayMs + 120 + Math.abs(spread(popId + index, 11)) * 700}ms`,
         ['--drift' as string]: `${spread(index, popId + 3) * 30}px`,
-      }} />
-    ))}
-    {Array.from({ length: HEAL_LINE_COUNT }, (_, index) => (
-      <span key={'line' + index} className="pov-heal-line" style={{
-        left: `${50 + spread(popId * 17 + index, 5) * 48}%`,
-        animationDelay: `${delayMs + Math.abs(spread(popId + index, 23)) * 1100}ms`,
-        ['--line-length' as string]: `${70 + Math.abs(spread(index, popId + 9)) * 110}px`,
       }} />
     ))}
   </span>

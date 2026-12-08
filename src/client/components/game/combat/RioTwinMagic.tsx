@@ -6,7 +6,7 @@ import { Glyph } from '../../ui/Glyph';
 import { Tooltip } from '../../ui/Tooltip';
 import { INTENT_LOOK } from '../../../content/visuals';
 import { playSound } from '../../../lib/gameAudio';
-import { RIO_BOLT_TRAVEL_MS, rioBoltPath, type RioBolt, type RioSide } from '../../../lib/rioTwinMotion';
+import { RIO_BOLT_TRAVEL_MS, rioBoltPath, rioLightningAnchorPair, type RioBolt, type RioSide } from '../../../lib/rioTwinMotion';
 import { MagicCircle } from '../fx/MagicCircle';
 import { POV_ANCHOR_ATTR } from './PovImpact';
 import './rio-twin-magic.css';
@@ -21,7 +21,7 @@ const sealIntent = {
 };
 const sealSeed = (side: RioSide): number => side === 'left' ? 421 : 422;
 
-type SealAnchors = { field: Element; uid: string; x: number; y: number; spread: number };
+type SealAnchors = { field: Element; uid: string; y: number; x: Record<RioSide, number> };
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 
 function SealShards() {
@@ -63,7 +63,7 @@ function RioLightningSeals({ aloft, targeting }: { aloft: boolean; targeting?: S
     const x = placed ? (actor.left + actor.width * .5 - f.left) / f.width : .5;
     const y = placed ? (actor.top + actor.height * .34 - f.top) / f.height : .30;
     const spread = placed ? clamp(actor.width * .56 / f.width, .135, .24) : .18;
-    setTarget({ field, uid, x: clamp(x, spread + .105, .895 - spread), y: clamp(y, .17, .42), spread });
+    setTarget({ field, uid, x: rioLightningAnchorPair(x, spread), y: clamp(y, .17, .42) });
   }, []);
   return <>
     <span hidden ref={marker} />
@@ -74,7 +74,7 @@ function RioLightningSeals({ aloft, targeting }: { aloft: boolean; targeting?: S
           const uid = targeting && rioSealUid(targeting.ownerUid, side);
           return <div key={side} className="rio-lightning-seal" data-side={side} data-rio-lightning-origin={broken ? undefined : side} data-rio-seal-broken={broken || undefined}
             role={targeting ? undefined : 'img'} aria-label={targeting ? undefined : side + ' seal: Shock ' + RIO_LIGHTNING_SHOCK + ' when Rio lands a hit'}
-            style={{ left: 100 * (target.x + target.spread * (side === 'left' ? -1 : 1)) + '%', top: 100 * target.y + '%' }}>
+            style={{ left: 100 * target.x[side] + '%', top: 100 * target.y + '%' }}>
             <div className="rio-lightning-seal__spin" aria-hidden="true">
               <MagicCircle complexity="large" seed={sealSeed(side)} color="#ffd44d" isSpinning={false} />
             </div>

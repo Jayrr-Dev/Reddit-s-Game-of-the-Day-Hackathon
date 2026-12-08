@@ -20,3 +20,13 @@ export function rioBoltPath(from: { x: number; y: number }, to: { x: number; y: 
     `${index ? 'L' : 'M'} ${Math.round(from.x + dx * along - dy * across * sign)} ${Math.round(from.y + dy * along + dx * across * sign)}`
   ).join(' ');
 }
+
+const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
+
+/** Fixed, normalized arena anchors. Give each seal a touch more room for its
+ * glow, target ring, and Shock chip while keeping the pair inside the field. */
+export function rioLightningAnchorPair(centerX: number, naturalSpread: number) {
+  const spread = clamp(naturalSpread + .035, .17, .25);
+  const center = clamp(centerX, spread + .12, .88 - spread);
+  return { left: center - spread, right: center + spread };
+}

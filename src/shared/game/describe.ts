@@ -1,5 +1,5 @@
 import { RIO_THUNDERCRY, RIO_THUNDERCRY_MOVE } from './rioThundercry.ts';
-import { RIO_LIGHTNING_LINGER_TURNS, RIO_LIGHTNING_SHOCK, RIO_LIGHTNING_TURNS, RIO_TWIN_SKIES, rioTwinLightning, rioTwinSkies } from './rioAir.ts';
+import { RIO_LIGHTNING_LINGER_TURNS, RIO_LIGHTNING_SHOCK, RIO_LIGHTNING_TURNS, RIO_TWIN_SKIES, rioMidlineLightning, rioTwinSkies } from './rioAir.ts';
 import { newRosterTraitNote } from './newRosterComboEffects.ts';
 import { approvedRosterWindup, isApprovedRosterReload } from './approvedRoster.ts';
 import { documentedSignatureMoves } from './existingSignatureCombos.ts';
@@ -2205,6 +2205,7 @@ const describeHeroEffect = (
     case 'angelParry':
       return { kind: 'buff', text: String(YULAEL_PARRY_TURNS), showValue: true, label: `For ${YULAEL_PARRY_TURNS} turns: +${Math.round(100 * YULAEL_PARRY_DODGE)}% chance to dodge. If she dodges your attack, you take its damage instead. Once per fight.` };
     case 'rioTwinLightning':
+      if (unit.rioMidlinePhase) return { kind: 'buff', text: String(RIO_LIGHTNING_LINGER_TURNS), showValue: true, label: 'At half HP, casts from Midline. Seals last 3 turns, even after landing.' };
       if (unit.rioLingeringLightning) return { kind: 'buff', text: String(RIO_LIGHTNING_LINGER_TURNS), showValue: true, label: 'Casts only while airborne. The circles last for the next 3 turns, even after landing. Each landed hit applies Shock ' + RIO_LIGHTNING_SHOCK + ', alternating left then right.' };
       if (unit.rioAloftLightning) return { kind: 'buff', text: '', label: 'Creates two circles while airborne. Each landed hit applies Shock ' + RIO_LIGHTNING_SHOCK + ', starting on the left. The circles vanish on landing.' };
       return { kind: 'buff', text: String(RIO_LIGHTNING_TURNS), showValue: true, label: 'For the next two turns Rio attacks: each landed hit fires one bolt that applies Shock ' + RIO_LIGHTNING_SHOCK + '. Each attack starts on the left, then alternates.' };
@@ -2472,11 +2473,11 @@ const SECOND_PHASE_PREFIX = 'Phase 2 · ';
 export const describeHeroMoveList = (heroId: HeroId, might?: number, region?: number): MoveIntent[] => {
   const hero = getHero(heroId);
   const ready = { unifiedAloft: true as const, ...createHeroUnit(heroId, 0, might ?? 1, false, false, false, false, tunedRegionFor(region)), trainingSniper: true as const, mountedTactics: true as const, boltReloads: true as const, paladinKit: true as const, ...(heroId === YULAEL_BOSS_ID && { yulaelBleedKit: true as const, yulaelConcentrateKit: true as const, yulaelStrikeTuning: true as const }),
-    ...(region !== undefined && { regionalMoveRegion: region }), ...(heroId === 'grandGriffon' && { rioHorizonDive: true as const, rioAirKit: true as const, rioAloftLightning: true as const, rioMidlineFlight: true as const, rioThundercry: true as const, rioLingeringLightning: true as const, rioWatchtowerKit: true as const, rioReducedDive: true as const }) };
+    ...(region !== undefined && { regionalMoveRegion: region }), ...(heroId === 'grandGriffon' && { rioHorizonDive: true as const, rioAirKit: true as const, rioAloftLightning: true as const, rioMidlineFlight: true as const, rioThundercry: true as const, rioLingeringLightning: true as const, rioWatchtowerKit: true as const, rioReducedDive: true as const, rioMidlinePhase: true as const }) };
   const home = hero.archetype === 'sniper' ? assignRangedHome(ready, 0) : ready;
   const unit: HeroUnit = { ...home, row: home.rangedHomeRow ?? hero.row, col: 0 };
   const moveList = movesForHeroPhase(unit, hero);
-  const firstPhase = (unit.rioAirKit ? [...moveList, rioTwinSkies, rioTwinLightning, RIO_THUNDERCRY_MOVE] : moveList).flatMap((heroMove) => {
+  const firstPhase = (unit.rioAirKit ? [...moveList, rioTwinSkies, rioMidlineLightning, RIO_THUNDERCRY_MOVE] : moveList).flatMap((heroMove) => {
     const move = describeMove(unit, heroId === WINTERFALL_BOSS_ID && heroMove.name === STAG_LOCK ? stagLockMove(heroMove, armorOf(unit)) : heroMove);
     if (heroMove.name === RIO_THUNDERCRY) return [{ ...move, intents: move.intents.map(intent => ({ ...intent,
       label: 'When you are in Midline and Rio is grounded. ' + intent.label,

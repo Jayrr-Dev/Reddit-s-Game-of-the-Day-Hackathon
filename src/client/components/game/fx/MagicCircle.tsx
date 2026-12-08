@@ -24,6 +24,8 @@ export type MagicCircleProps = {
   placement?: MagicCirclePlacement;
   /** False holds every ring still (stills, reduced motion previews). */
   isSpinning?: boolean;
+  /** Keep only the first layers (outermost first); omitted for the full design. */
+  maxLayers?: number | undefined;
   /** Multiplier for the generated ring speeds. */
   spinSpeed?: number;
   className?: string;
@@ -63,10 +65,11 @@ export const MagicCircle = memo(function MagicCircle({
   color = 'var(--color-accent)',
   placement = 'flat',
   isSpinning = true,
+  maxLayers,
   spinSpeed = 1,
   className = '',
 }: MagicCircleProps) {
-  const layers = useMemo(() => buildMagicCircle({ complexity, seed }), [complexity, seed]);
+  const layers = useMemo(() => buildMagicCircle({ complexity, seed }).slice(0, maxLayers), [complexity, seed, maxLayers]);
   return (
     <div className={`magic-circle ${className}`} data-placement={placement} style={{ color }}>
       <svg viewBox="-50 -50 100 100" className="magic-circle-svg" aria-hidden="true">

@@ -39,13 +39,13 @@ const HEAL_SEED = 7;
 
 /** HEAL TIERS: heal size as a multiple of the typical hit. At 1.5x the seal grows; at 3x it is the top tier. */
 const HEAL_TIER_RATIOS = [1.5, 3] as const;
-/** Circle detail per heal tier: plain, layered, then the full complex seal. */
-const HEAL_TIER_COMPLEXITY = ['small', 'large', 'complex'] as const satisfies readonly MagicCircleComplexity[];
+/** Heal tiers grow in detail without using the dense, screen-filling sigil. */
+const HEAL_TIER_COMPLEXITY = ['small', 'small', 'large'] as const satisfies readonly MagicCircleComplexity[];
 
 // --- TYPES ---
 /** 0 = everyday heal, 1 = big heal, 2 = top tier (biggest circle, particles). */
 export type HealTier = 0 | 1 | 2;
-export type GainCircle = { complexity: MagicCircleComplexity; seed: number; healTier?: HealTier };
+export type GainCircle = { complexity: MagicCircleComplexity; seed: number; healTier?: HealTier; maxLayers?: number };
 
 // --- HELPERS ---
 /** A stable whole number from a name (FNV-1a), so each buff keeps its own runes. */
@@ -79,7 +79,7 @@ export const gainCircleOf = (pop: Pick<Hit, 'kind' | 'isQuiet' | 'amount'> & { t
     // A 0 heal (already at full HP) opens no seal.
     if (pop.amount <= 0) return undefined;
     const healTier = healTierOf(pop.amount, pop.typical ?? pop.amount);
-    return { complexity: HEAL_TIER_COMPLEXITY[healTier], seed: HEAL_SEED, healTier };
+    return { complexity: HEAL_TIER_COMPLEXITY[healTier], seed: HEAL_SEED, healTier, ...(healTier === 0 && { maxLayers: 2 }) };
   }
   return gainStyleOf(pop.kind) === 'magic' ? { complexity: 'large', seed: seedOf(pop.kind) } : undefined;
 };

@@ -11,7 +11,7 @@ import type { TurnStep } from './combat.ts';
 
 const training = () => {
   const fight = createSandboxWith(5, ['grandGriffon'], true);
-  return { ...fight, player: { ...fight.player, hp: 500, maxHp: 500 } };
+  return { ...fight, heroes: fight.heroes.map(unit => ({ ...unit, rioMidlinePhase: undefined })), player: { ...fight.player, hp: 500, maxHp: 500 } };
 };
 const boltsOf = (steps: TurnStep[]) => steps.flatMap(step => step.rioAirCue?.kind === 'bolt' ? [step.rioAirCue.side] : []);
 
