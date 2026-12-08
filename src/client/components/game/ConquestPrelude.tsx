@@ -24,7 +24,7 @@ import { Button } from '../ui/Button';
 import { WorldMapExitDialog } from './WorldMapExitDialog';
 import { AtlasArtifacts } from './AtlasArtifacts';
 import { HellGiftScene } from './HellGiftScene';
-import { runHellGiftOffers } from '../../../shared/game/hellGiftRoll';
+import { runHellGiftHost, runHellGiftOffers } from '../../../shared/game/hellGiftRoll';
 import { HELL_ARTIFACTS, hellGiftSeed, isHellArtifact, pickHellHost, type HellArtifactId } from '../../../shared/game/hellArtifacts';
 import { HELL_HOSTS as HOSTS } from '../../content/sinScenes';
 import { AtlasInk, AtlasLandmark, landmarkOf, ATLAS_HEIGHT, ATLAS_WIDTH, type AtlasLink, type AtlasPoint } from './KingdomAtlas';
@@ -535,7 +535,7 @@ export function ConquestPrelude({ seed, options, worldSeed, atlasOptions, runCon
   const run = runControls?.run;
   const themed = run && (run.conquestVersion ?? 0) >= HELL_GIFTS_CONQUEST_VERSION;
   const sceneSeed = themed ? hellGiftSeed(run) : seed;
-  const host = HOSTS.find(entry => entry.id === pickHellHost(sceneSeed))!;
+  const host = HOSTS.find(entry => entry.id === (themed ? runHellGiftHost(run, rerolled) : pickHellHost(sceneSeed)))!;
   useSinOpeningAmbience(host.id, !accepted);
   const standalone = (run?.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION;
   const offers = themed

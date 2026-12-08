@@ -110,7 +110,7 @@ export function HellGiftScene({ host, sceneSeed, offers, standalone = false, the
 // REROLL BUTTON
 /** Small circular-arrow button beside the title; one press swaps the offers, then it stays disabled. */
 function HellGiftRerollButton({ used, onReroll }: { used: boolean; onReroll: () => void }) {
-  const label = used ? 'Gifts already rerolled' : 'Reroll the gifts (once)';
+  const label = used ? 'A new Sin already came' : 'Reroll for a new Sin (once)';
   return <button type="button" className="sin-artifacts-reroll" disabled={used} aria-label={label} title={label}
     onClick={() => { playSound('shuffle'); onReroll(); }}>
     <Glyph name="reroll" className="sin-artifacts-reroll-glyph" />

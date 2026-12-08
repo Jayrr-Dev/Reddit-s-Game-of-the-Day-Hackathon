@@ -301,7 +301,7 @@ const SIN_DECKSET_LEGENDARY_GIFTS = HELL_HOST_IDS.flatMap(host =>
 const LATE_SIN_LEGENDARIES: ReadonlySet<CardId> = new Set<CardId>(['ultimateInstincts']);
 
 /** The host's titled Legendaries, in catalogue order; late additions only when the run's version has them. */
-const sinDecksetLegendaries = (host: HellHostId, lateLegendaries: boolean) => SIN_DECKSET_LEGENDARY_GIFTS.filter(gift =>
+export const sinDecksetLegendaries = (host: HellHostId, lateLegendaries: boolean) => SIN_DECKSET_LEGENDARY_GIFTS.filter(gift =>
   gift.id.startsWith(host + '-legend-') && (lateLegendaries || !LATE_SIN_LEGENDARIES.has(gift.cards[0])));
 
 const crimsonBleedGift = expandedCurse('lust-crimson-fixation-bleed', blood);
@@ -368,10 +368,17 @@ export const hellRelicRule = (id: HellArtifactId) => Object.hasOwn(HELL_RELIC_RU
 /** One reroll per Hell visit: appended to the gift seed for the rerolled offers; the original seed stays untouched for replays. */
 const HELL_GIFT_REROLL_SUFFIX = ':reroll';
 
-/** Roll three distinct gifts without changing legacy order or eligibility. */
-export function hellGiftOffers(seed: string, ownedItems: readonly string[] = [], deck: readonly CardId[] = [], expandedGreed = true, standalone = false, doubledPool = false, crimsonBleed = false, prideJump = false, gluttonyHeart = false, prideRush = false, sinCardPool = false, sinLegendaryPool = false, decksetLegendary = false, rerolled = false, lateLegendaries = false): readonly ThemedGift[] {
-  // The Sin host always comes from the base seed, so a reroll swaps the gifts but keeps the same host.
+/** The Sin hosting this Hell visit. From v154 a reroll calls a different Sin; before it the host never changed. */
+export function hellGiftHost(seed: string, rerolled = false, newSin = false): HellHostId {
   const host = pickHellHost(seed);
+  if (!rerolled || !newSin) return host;
+  return pickOne(hashSeed('conquest-sin:' + seed + HELL_GIFT_REROLL_SUFFIX), HELL_HOST_IDS.filter(id => id !== host))[0];
+}
+
+/** Roll three distinct gifts without changing legacy order or eligibility. */
+export function hellGiftOffers(seed: string, ownedItems: readonly string[] = [], deck: readonly CardId[] = [], expandedGreed = true, standalone = false, doubledPool = false, crimsonBleed = false, prideJump = false, gluttonyHeart = false, prideRush = false, sinCardPool = false, sinLegendaryPool = false, decksetLegendary = false, rerolled = false, lateLegendaries = false, newSinReroll = false): readonly ThemedGift[] {
+  // Before v154 the host comes from the base seed, so a reroll swaps the gifts but keeps the same host.
+  const host = hellGiftHost(seed, rerolled, newSinReroll);
   const roll = rerolled ? seed + HELL_GIFT_REROLL_SUFFIX : seed;
   const doubled = [...HELL_GIFT_POOLS[host], ...EXPANDED_HELL_GIFT_POOLS[host]];
   // v47 appends its card gifts after the v17 pool, so older seeds keep their exact offers.

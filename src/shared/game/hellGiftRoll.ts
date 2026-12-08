@@ -7,7 +7,8 @@ import {
   SIN_DECKSET_LEGENDARIES_CONQUEST_VERSION, DUELIST_FOOTWORK_CONQUEST_VERSION,
 } from './conquestAreas.ts';
 import type { CardId } from './cards.ts';
-import { hellGiftOffers, hellGiftSeed } from './hellArtifacts.ts';
+import { NEW_SIN_REROLL_CONQUEST_VERSION } from '../constants/hellReroll.ts';
+import { hellGiftHost, hellGiftOffers, hellGiftSeed, type HellHostId } from './hellArtifacts.ts';
 
 /** The run fields the gift roll reads. */
 export type HellGiftRun = {
@@ -25,5 +26,9 @@ export function runHellGiftOffers(run: HellGiftRun, rerolled = false): ReturnTyp
     reached(GREED_REWARDS_CONQUEST_VERSION), reached(HELL_RELICS_CONQUEST_VERSION), reached(HELL_DOUBLE_POOL_CONQUEST_VERSION),
     reached(CRIMSON_BLEED_CONQUEST_VERSION), reached(PRIDE_JUMP_CONQUEST_VERSION), reached(EMBER_HEART_CONQUEST_VERSION),
     reached(PRIDE_RUSH_CONQUEST_VERSION), reached(SIN_CARD_POOL_CONQUEST_VERSION), reached(LEGENDARY_TOLL_CONQUEST_VERSION),
-    reached(SIN_DECKSET_LEGENDARIES_CONQUEST_VERSION), rerolled, reached(DUELIST_FOOTWORK_CONQUEST_VERSION));
+    reached(SIN_DECKSET_LEGENDARIES_CONQUEST_VERSION), rerolled, reached(DUELIST_FOOTWORK_CONQUEST_VERSION), reached(NEW_SIN_REROLL_CONQUEST_VERSION));
 }
+
+/** The Sin the run meets in Hell; from v154 the reroll brings a different Sin. */
+export const runHellGiftHost = (run: HellGiftRun, rerolled = false): HellHostId =>
+  hellGiftHost(hellGiftSeed(run), rerolled, (run.conquestVersion ?? 0) >= NEW_SIN_REROLL_CONQUEST_VERSION);
