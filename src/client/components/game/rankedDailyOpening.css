@@ -13,8 +13,8 @@
 .daily-pick-tile > .training-entry { flex: 1; }
 /* A kept tile gets the gold frame and a check over its art. */
 .daily-pick-tile > .training-entry[aria-pressed="true"] {
-  border-color: var(--color-accent);
-  box-shadow: 0 0 0 2px var(--color-accent), 0 0 14px color-mix(in srgb, var(--color-accent) 45%, transparent);
+  border-color: var(--color-frost);
+  box-shadow: 0 0 0 2px var(--color-frost), 0 0 14px color-mix(in srgb, var(--color-frost) 45%, transparent);
 }
 .daily-pick-tile > .training-entry[aria-pressed="true"]::after {
   content: '✓';
