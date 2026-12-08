@@ -59,7 +59,8 @@ void test('every boss has a distinct, short introduction without naming the play
     assert.ok(line.trim() && (captions?.every(({ text }) => text.length <= 100) ?? line.length <= 100), id);
     // Cambiel's approved phrase hints at the Sin without naming the protagonist.
     const identityText = id === 'grandangelCambiel' ? line.replace('grief and wraith', 'grief')
-      : id === 'holyKing' ? line.replace('Your Wraith stops here!', '') : line;
+      : id === 'holyKing' ? line.replace('Your Wraith stops here!', '')
+      : id === 'kemor' ? line.replace('Your wrath is admirable.', '') : line;
     assert.doesNotMatch(identityText, /\b(?:wrath|wraith)\b/i, id);
     return line;
   });

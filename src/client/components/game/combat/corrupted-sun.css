@@ -1,0 +1,22 @@
+.corrupted-sun-backdrop,
+.corrupted-sun-backdrop__old,
+.corrupted-sun-backdrop__rim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.corrupted-sun-backdrop__old {
+  mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+}
+
+.corrupted-sun-backdrop__rim {
+  width: 100%;
+  height: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .corrupted-sun-backdrop__old,
+  .corrupted-sun-backdrop__rim { display: none; }
+}

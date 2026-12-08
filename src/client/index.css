@@ -2535,6 +2535,10 @@ textarea,
 .text-hex .status-aura[data-state='primed'] .status-aura-rest {
   opacity: 0.3;
 }
+/* Keep the Hex brand readable without covering oversized sprites. */
+[data-compact-hex-brand] { max-width: 72px; }
+.text-hex[data-compact-hex-brand] .status-aura[data-state="primed"] .status-aura-rest { opacity: .16; }
+.hex-seal-burst[data-compact-hex-brand] { filter: drop-shadow(0 0 4px var(--hex-burst-ink)) opacity(.56); }
 /* HEX DETONATION: the seal flares a dark purple in fine lines, then swells
    outward and fades. */
 .hex-seal-burst, .hex-application-flash { --hex-burst-ink: #5b1a8f; }
@@ -4109,3 +4113,17 @@ textarea,
 .comment-score-button:enabled:hover { border-color: var(--color-accent-hover); color: var(--color-accent-hover); }
 .comment-score-button:disabled { opacity: .65; }
 .comment-score-button:focus-visible { outline: 2px solid var(--color-accent-hover); outline-offset: 2px; }
+
+/* Recoil defocuses the edge of the battlefield without zooming or blurring the hand. */
+.player-knockback-lens {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  opacity: 0;
+  backdrop-filter: blur(5px);
+  mask-image: radial-gradient(ellipse at 50% 44%, transparent 25%, #000 88%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .player-knockback-lens { display: none; }
+}

@@ -41,7 +41,7 @@ export type BossArena = {
 };
 
 export const BOSS_ARENAS: Readonly<Partial<Record<string, BossArena>>> = {
-  kemor: { name: 'Eclipse Basin', image: kemorArena, ambience: 'stone', vanishingX: 50, horizon: 59, motion: 'kemor', groundPlane: 'half' },
+  kemor: { name: 'Eclipse Basin', image: kemorArena, ambience: 'stone', vanishingX: 50, horizon: 50, motion: 'kemor', groundPlane: 'half' },
   sloth: { name: 'Basalt Hollows', image: slothArena, ambience: 'stone', vanishingX: 50, horizon: 38 },
   pride: { name: 'Hall of Mirrors', image: prideArena, ambience: 'stone', vanishingX: 50, horizon: 38 },
   lust: { name: 'The Veiled Sanctuary', image: lustArena, ambience: 'stone', vanishingX: 50, horizon: 38 },

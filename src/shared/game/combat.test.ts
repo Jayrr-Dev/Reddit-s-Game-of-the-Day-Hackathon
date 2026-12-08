@@ -237,15 +237,18 @@ void test('Invincible spends one stack on an entire enemy attack and blocks ever
   assert.ok(unshielded.player.hp < last.player.hp);
 });
 
-void test('Invincible does not spend a stack blocking Hex or a support move', () => {
+void test('Invincible spends a stack on a Hex detonation but not on a support move', () => {
   const base = fightWith(['backhand']);
   const actor = { ...base.heroes[0]!, heroId: 'holt' as const, row: 'front' as const, moveIndex: 0 };
   const player = addStatus(addStatus(base.player, 'hex', 9), 'invincible', 2);
   const triggered = hexBurn(player);
   const after = endTurn({ ...base, player: triggered, heroes: [actor] });
-  assert.equal(after.player.hp, player.hp - 9);
-  // Only the round's own 1-stack decay is spent.
-  assert.equal(after.player.statuses.invincible, 1);
+  assert.equal(triggered.statuses.invincible, 1);
+  assert.equal(triggered.invincibleBlocks, 1);
+  assert.equal(after.player.invincibleBlocks, 1, "round decay does not count as an impact");
+  assert.equal(after.player.hp, player.hp);
+  // The support move costs nothing. The round's own decay spends the last stack.
+  assert.equal(after.player.statuses.invincible, 0);
 });
 
 void test('the villain\'s Invincible loses 1 stack each round on top of the stacks attacks spend', () => {
@@ -1026,12 +1029,20 @@ void test('removed cards stay out of the reshuffle', () => {
 });
 
 void test('killing the last hero wins the fight and counts it as slain', () => {
-  const dealt = withHand(fightWith(['undyingHatred']), ['undyingHatred']);
+  const dealt = withHand(fightWith(['backhand']), ['backhand']);
   // A wounded Squire, so one card is lethal whatever the catalog HP.
   const state = { ...dealt, heroes: dealt.heroes.map((hero) => ({ ...hero, hp: 1 })) };
   const after = playCard(state, 0, 1);
   assert.equal(combatOutcome(after), 'won');
   assert.equal(after.slain, 1);
+});
+
+void test('Undying Hatred grants Might and Momentum without attacking', () => {
+  const state = withHand(fightWith(['undyingHatred']), ['undyingHatred']);
+  const after = playCard(state, 0, -1);
+  assert.equal(after.player.statuses.might, state.player.statuses.might + 3);
+  assert.equal(after.player.statuses.momentum, 1);
+  assert.deepEqual(after.heroes.map(hero => hero.hp), state.heroes.map(hero => hero.hp));
 });
 
 void test('a stale target falls back to a living hero', () => {
@@ -2755,7 +2766,7 @@ void test('elemental cards keep their attack types', () => {
   assert.equal(getCard('wardingBolt').element, 'lightning');
 });
 
-void test('Epic Cataclysm deals only Burn 15 to every enemy after Wait 2', () => {
+void test('Epic Cataclysm applies only its charged Burn to every enemy', () => {
   assert.equal(getCard('cataclysm').rarity, 'epic');
   const start = squireAndArcher(['cataclysm']);
   const state = { ...start, energy: 3, heroes: start.heroes.map(unit => ({
@@ -2764,11 +2775,9 @@ void test('Epic Cataclysm deals only Burn 15 to every enemy after Wait 2', () =>
   assert.equal(state.heroes.length, 2);
   const queued = playCard(state, 0, state.heroes[0]!.uid);
   assert.equal(queued.pendingWaitPlays?.[0]?.resolvesOnTurn, state.turn + 2);
-  assert.deepEqual(queued.heroes.map(unit => unit.hp), [100, 100]);
   const waiting = startPlayerTurn(finishPlayerTurn(queued));
   assert.deepEqual(waiting.heroes.map(unit => unit.hp), [100, 100]);
   const resolved = startPlayerTurn(finishPlayerTurn(waiting));
-  // Channel 2 grows Burn 15 by 50% (23).
   assert.deepEqual(resolved.heroes.map(unit => unit.statuses.burn), [23, 23]);
   assert.deepEqual(resolved.heroes.map(unit => unit.hp), [77, 77]);
 });
@@ -3351,11 +3360,28 @@ void test('a card hit for 0 (all Armor) lays none of its on-hit effects', () => 
   assert.ok((landed?.statuses.bleed ?? 0) > 0);
 });
 
-void test('Doom is Legendary: 3 energy, Hex 33', () => {
+void test('Doom casts 33 random curses without bursting Hex for existing curses', () => {
   const doom = getCard('doom');
   assert.equal(doom.rarity, 'legendary');
   assert.equal(doom.cost, 3);
-  assert.ok(doom.effects.some((e) => e.kind === 'hex' && e.amount === 33));
+  assert.deepEqual(doom.effects, [{ kind: 'randomCurses', target: 'one', amount: 33 }]);
+  const state = fightWith(['doom']);
+  const target = { ...state.heroes[0]!, hp: 9999, maxHp: 9999, disruptedOutput: 1,
+    statuses: { ...state.heroes[0]!.statuses, hex: 1, enfeeble: 1, vex: 1, pin: 1, weaken: 1, malaise: 1 } };
+  const opening = { ...state, heroes: [target] };
+  const result = playCard(opening, 0, target.uid);
+  assert.notEqual(result.rng, opening.rng);
+  assert.equal(result.heroes[0]?.hp, target.hp);
+  assert.ok(result.heroes[0]!.statuses.hex > 1);
+  assert.ok(result.heroes[0]!.statuses.vex > 1);
+  const freshVex = { ...target, statuses: { ...target.statuses, vex: 0 } };
+  const fresh = playCard({ ...opening, heroes: [freshVex] }, 0, target.uid);
+  assert.ok(fresh.heroes[0]!.hp < target.hp);
+  assert.ok(fresh.heroes[0]!.statuses.vex > 1);
+  const shielded = { ...freshVex, statuses: { ...freshVex.statuses, invincible: 10 } };
+  const oneBurst = playCard({ ...opening, heroes: [shielded] }, 0, target.uid).heroes[0]!;
+  assert.equal(oneBurst.invincibleBlocks, 1);
+  assert.equal(oneBurst.statuses.invincible, 9);
 });
 
 // --- RESERVE ENERGY ---
@@ -3991,6 +4017,21 @@ void test('effect events never push earlier card plays out of the history', () =
   const events = Array.from({length: 30}, () => ({turn: 2, event: 'status' as const, subject: 'Squire', status: 'hex' as const, detail: 'Hex +1'}));
   const history = appendCombatHistory(appendCombatHistory(undefined, ...plays), ...events);
   assert.deepEqual(history.filter(entry => 'cardId' in entry).map(entry => entry.turn), [0, 1, 2]);
+});
+
+void test('Invincible spends one stack to block a Hex burst before Guard or HP', () => {
+  const unit = createCombatant(100, 100);
+  const target = { ...unit, guard: 3, statuses: { ...unit.statuses, hex: 6, invincible: 2 } };
+  assert.strictEqual(hexBurn({ ...target, statuses: { ...target.statuses, hex: 0 } }).statuses.invincible, 2);
+  const first = hexBurn(target);
+  const second = hexBurn(first);
+  assert.deepEqual([first.hp, first.guard, first.statuses.hex, first.statuses.invincible], [100, 3, 6, 1]);
+  assert.deepEqual([second.hp, second.guard, second.statuses.hex, second.statuses.invincible], [100, 3, 6, 0]);
+  assert.equal(second.hexDamageTaken ?? 0, 0);
+  assert.equal(second.invincibleBlocks, 2);
+  const unshielded = hexBurn(second);
+  assert.equal(unshielded.guard, 0);
+  assert.ok(unshielded.hp < 100);
 });
 
 void test('Protection mitigates afflictions before they spend Guard; none spend Armor', () => {

@@ -710,7 +710,7 @@ void test('Furnace Gust doubles all existing enemy Burn and Cinder Ward gains 7 
   const back = { ...front, uid: front.uid + 1, row: 'back' as const, statuses: { ...front.statuses, burn: 7 } };
   const zero = { ...front, uid: front.uid + 2, col: 2, statuses: { ...front.statuses, burn: 0 } };
   const result = playCard({ ...ready, heroes: [front, back, zero] }, 0, -1);
-  assert.equal(result.energy, ready.energy - 4);
+  assert.equal(result.energy, ready.energy - 3);
   assert.deepEqual(result.heroes.map(unit => unit.statuses.burn), [8, 14, 0]);
   assert.deepEqual(result.heroes.map(unit => unit.hp), [100, 100, 100]);
   assert.equal(getCard('cinderWard').rarity, 'common');

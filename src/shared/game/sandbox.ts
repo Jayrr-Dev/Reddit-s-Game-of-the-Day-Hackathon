@@ -391,7 +391,7 @@ export const scenarioTier = (scenario: SandboxScenario): HeroTier => {
 
 /**
  * Scenarios split into unit type sections (Angels, Dragons, Beasts,
- * Humans, Demi-humans, Seven Sins), keeping list order inside each and dropping empty sections.
+ * Humans, Demi-humans, Demons, Seven Sins), keeping list order inside each and dropping empty sections.
  */
 export const groupScenariosByUnitType = (
   scenarios: readonly SandboxScenario[] = SANDBOX_SCENARIOS

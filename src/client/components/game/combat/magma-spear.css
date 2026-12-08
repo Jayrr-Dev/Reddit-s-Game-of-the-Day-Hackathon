@@ -24,7 +24,7 @@
   filter: drop-shadow(0 0 3px #ff4a00) drop-shadow(0 0 8px #ff2a00);
   /* The draw is driven from the component so it keeps pace with the eased spear. */
   stroke-dashoffset: 1;
-  animation: magma-streak-cool 700ms ease-in forwards var(--first-hit-ms);
+  animation: magma-streak-cool 700ms ease-in forwards var(--spear-exit-ms);
 }
 @keyframes magma-streak-cool { to { opacity: 0; stroke-width: 1; } }
 
@@ -112,18 +112,45 @@
   to { opacity: 0; transform: translateX(70px) rotate(160deg); }
 }
 
-/* FLASH: a white-gold flash over the whole screen on the first hit. */
-.magma-flash {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  pointer-events: none;
-  background: radial-gradient(circle at 50% 50%, #ffffff, #fff1c8 40%, #ff8a2acc);
-  mix-blend-mode: screen;
-  animation: magma-flash 420ms ease-out both var(--first-hit-ms);
+/* The blast blooms around the struck sprite, never across the battlefield. */
+.magma-impact-burst,
+.magma-impact-ring {
+  position: absolute;
+  translate: -50% -50%;
+  aspect-ratio: 1;
 }
-@keyframes magma-flash { from { opacity: 0; } 10% { opacity: .85; } to { opacity: 0; } }
+.magma-impact-burst {
+  width: clamp(90px, 13vw, 190px);
+  background: radial-gradient(circle, #fff8d5 5%, #ffcf69 22%, #ff661e 48%, #e52a09 70%, #61201e 100%);
+  clip-path: polygon(50% 1%, 58% 30%, 75% 11%, 73% 35%, 98% 28%, 81% 49%, 100% 62%, 72% 66%, 79% 91%, 60% 77%, 49% 99%, 40% 73%, 18% 91%, 24% 66%, 0 58%, 20% 47%, 4% 29%, 32% 33%, 29% 9%, 44% 28%);
+  animation: magma-impact-burst 460ms cubic-bezier(.17,.84,.33,1) both var(--hit-ms);
+}
+.magma-impact-ring {
+  width: clamp(106px, 15vw, 220px);
+  border: 2px solid #ff9349;
+  border-radius: 50%;
+  box-shadow: 0 0 11px #ff4600, inset 0 0 8px #ff5200;
+  animation: magma-impact-ring 570ms cubic-bezier(.16,.7,.35,1) both var(--hit-ms);
+}
+@keyframes magma-impact-burst {
+  from { opacity: 0; scale: .23; }
+  14% { opacity: .96; }
+  to { opacity: 0; scale: 1.12; }
+}
+@keyframes magma-impact-ring {
+  from { opacity: 0; scale: .14; }
+  16% { opacity: .84; }
+  to { opacity: 0; scale: 1.25; }
+}
+.magma-impact[data-reduced] > span {
+  animation-name: magma-impact-fade;
+  scale: .85;
+}
+@keyframes magma-impact-fade {
+  from, to { opacity: 0; }
+  22% { opacity: .72; }
+}
 
-/* REDUCED MOTION: no tail flicker, splash only. */
+/* REDUCED MOTION: no tail flicker or expanding impact. */
 .magma-spear[data-reduced] .magma-spear-tail,
 .magma-spear[data-reduced] .magma-spear-crack { animation: none; }

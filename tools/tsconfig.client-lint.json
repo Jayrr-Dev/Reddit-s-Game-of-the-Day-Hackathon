@@ -1,6 +1,0 @@
-{
-  "extends": "./tsconfig.client.json",
-  "compilerOptions": { "types": ["node"] },
-  "exclude": [],
-  "references": [{ "path": "./tsconfig.shared.json" }]
-}

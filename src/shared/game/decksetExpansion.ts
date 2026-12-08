@@ -262,7 +262,7 @@ export function createDecksetExpansion(define: Define) {
   const fireSet = {
     looseSpark: define('Fire Spear', 'magic', 2, 'common', [{ kind: 'burn', amount: 7, target: 'one' }], { element: 'fire', keywords: ['piercing'], pierceCount: 1 }),
     tinderScrawl: define('Tinder Scrawl', 'magic', 1, 'common', [{ kind: 'burn', amount: 3, target: 'all' }], { element: 'fire' }),
-    furnaceGust: define('Furnace Gust', 'magic', 4, 'rare', [{ kind: 'amplify', status: 'burn', factor: 2, target: 'all' }], { element: 'fire' }),
+    furnaceGust: define('Furnace Gust', 'magic', 3, 'rare', [{ kind: 'amplify', status: 'burn', factor: 2, target: 'all' }], { element: 'fire' }),
     twinCoals: define('Twin Coals', 'magic', 2, 'common', [{ kind: 'burn', amount: 4, target: 'one' }, { kind: 'guard', amount: 7 }], { element: 'fire', retired: true }),
     coalShower: define('Coal Shower', 'magic', 1, 'uncommon', [{ kind: 'burn', amount: 3, target: 'all' }], { element: 'fire', waitTurns: 1 }),
     cinderwake: define('Cinderwake', 'magic', 3, 'uncommon', [{ kind: 'burn', amount: 3, target: 'all' }, { kind: 'push', rows: 1, target: 'all', noImpactDamage: true }], { element: 'fire' }),

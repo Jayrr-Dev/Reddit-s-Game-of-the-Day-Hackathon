@@ -78,9 +78,10 @@ export function CrimsonBurst() {
   const style = { '--smoke-strip': `url(${smokeStrip})` } as CSSProperties;
   return (
     <div className="crimson-burst" style={style} aria-hidden="true">
-      <span className="crimson-burst-scorch" />
+
       <span className="crimson-burst-ring" />
       <span className="crimson-burst-ring crimson-burst-ring-late" />
+      <span className="crimson-burst-ring crimson-burst-ring-aftershock" />
       <SpeedLines />
       <Debris />
       <span className="crimson-burst-dome" />

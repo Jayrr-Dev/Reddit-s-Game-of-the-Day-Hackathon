@@ -1,3 +1,4 @@
+import { ruthlessSunBurn, ruthlessSunDamage, ruthlessSunMove, RUTHLESS_SUN_WARD_START, RUTHLESS_SUN_HOLD_TURNS, RUTHLESS_SUN_HOVER_EVASION } from './kemor.ts';
 import { tunedMoves, tunedRegionFor } from './regionalEncounterBalance.ts';
 import { assignRangedHome, canHoldBackline } from './battlefield.ts';
 import { movesForHeroPhase, spendsBolt } from './heroPhases.ts';
@@ -672,6 +673,8 @@ export const describeCardEffect = (
       return `Place ${effect.count}`;
     case 'repair':
       return `Repair ${effect.amount}`;
+    case 'randomCurses':
+      return 'Cast ' + effect.amount + ' Random Curses';
     case 'random':
       return `Random ${effect.amount}`;
     case 'draw':
@@ -1607,7 +1610,8 @@ export const describeCard = (
   liveX?: number,
 ): string[] => {
   const lines = describeCardFace(cardId, attacker, target, usesSpent, imbues, repeatRemaining, liveX);
-  const fatigue = getCard(cardId).castFatigue;
+  const { castFatigue: fatigue, releaseFatigue } = getCard(cardId);
+  if (releaseFatigue) return [...lines, `Fatigue ${releaseFatigue} on release`];
   return fatigue ? [...lines, `Fatigue ${fatigue}`] : lines;
 };
 
@@ -1989,6 +1993,12 @@ const describeHeroEffect = (
         text: `${effect.lines}`,
         label: `Knocks you back ${effect.lines} line${effect.lines > 1 ? 's' : ''}`,
       };
+    case 'demonBarrier':
+      return { kind: 'protect', text: String(effect.amount), label: 'Takes flight and gains Invincible ' + effect.amount + '. Blocks the next ' + effect.amount + ' hits.' };
+    case 'ruthlessSun':
+      return { kind: 'soar', text: effect.stage === 3 ? effect.power + '/3' : effect.power + '/3 · ' + ruthlessSunDamage(effect.power), label: effect.stage === 3
+        ? 'Starts at 50% HP and holds for ' + RUTHLESS_SUN_HOLD_TURNS + ' turns. Invincible starts at 4. Breaking all stacks lowers the next ward by 1. At 20% HP or less, releases at current power.'
+        : 'If released now: ' + ruthlessSunDamage(effect.power) + ' Fire damage and Burn ' + ruthlessSunBurn(effect.power) + '. Hover: Charge to reach him in melee. ' + Math.round(RUTHLESS_SUN_HOVER_EVASION * 100) + '% ranged and magic evasion. Invincible ' + (effect.ward ?? RUTHLESS_SUN_WARD_START) + '.' };
     case 'raptureWindup':
       return { kind: 'summon', text: '1', label: 'The seal fires next enemy turn.' };
     case 'apostlesGate':
@@ -2158,7 +2168,9 @@ export const describeHeroMoveList = (heroId: HeroId, might?: number, region?: nu
     const move = describeMove({ ...unit, phase: 2, row: hero.secondPhase?.row ?? unit.row }, heroMove);
     return { ...move, name: SECOND_PHASE_PREFIX + move.name };
   });
-  return [...firstPhase, ...secondPhase];
+  const signature = heroId === 'kemor' ? [describeMove(unit, ruthlessSunMove(3))] : [];
+  const opening = hero.openingMove ? [describeMove(unit, hero.openingMove)] : [];
+  return [...opening, ...firstPhase, ...secondPhase, ...signature];
 };
 
 // --- COUNTED RULE TOOLTIPS ---

@@ -1,3 +1,4 @@
+import { KEMOR_INTRO_POSE } from '../../shared/game/kemor.ts';
 import { getHero, heroWeaponOf, unitTypeOf, type HeroId } from '../../shared/game/heroes';
 import { selectBossEntranceAction } from './bossEntranceAction';
 
@@ -41,4 +42,6 @@ export function bossIntroIdOf(heroId: HeroId): BossIntroId {
 
 export const bossIntroOf = (heroId: HeroId): BossIntro => BOSS_INTROS[bossIntroIdOf(heroId)];
 
-export const bossEntranceActionOf = (id: HeroId) => selectBossEntranceAction(id, getHero(id).moves, heroWeaponOf(id));
+export const bossEntranceActionOf = (id: HeroId) => id === 'kemor'
+  ? { style: 'support' as const, swing: 'slash' as const, isSignature: false, isTwoHanded: false, moveName: KEMOR_INTRO_POSE }
+  : selectBossEntranceAction(id, getHero(id).moves, heroWeaponOf(id));

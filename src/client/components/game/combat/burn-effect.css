@@ -17,11 +17,13 @@
   --smoke-core: #121012d9;
   --smoke-edge: #2a262633;
 }
-.unit-burn[data-burn-light] {
-  --burn-tick-rise: 1.55;
-  --burn-tick-spread: 1.1;
-  --smoke-size: min(12%, 22px);
+.unit-burn[data-burn-layer="0"] {
+  --burn-tick-rise: 1.22;
+  --burn-tick-spread: 1.04;
+  --smoke-size: min(8%, 12px); --smoke-rise: -24px;
 }
+.unit-burn[data-burn-layer="1"] { --burn-tick-rise: 1.4; --burn-tick-spread: 1.09; --smoke-size: min(14%, 20px); --smoke-rise: -39px; }
+.unit-burn[data-burn-layer="2"] { --burn-tick-rise: 1.6; --smoke-size: min(19%, 32px); --smoke-rise: -52px; }
 .burn-swell { position: absolute; inset: 0; transform-origin: center bottom; }
 .burn-swell[data-burn-ticked] { animation: burn-tick-swell var(--burn-tick-ms) ease-out both; }
 @keyframes burn-tick-swell {
@@ -90,7 +92,9 @@
   --burn-width: 34%; --burn-height: 15%;
   --burn-width-cap: 80px; --burn-height-cap: 21px;
 }
-.burn-effect[data-burn-stage='0']:not([data-burn-impact]) { opacity: .58; }
+.burn-effect[data-burn-stage='0']:not([data-burn-impact]) { opacity: .37; }
+.burn-effect[data-burn-stage='1']:not([data-burn-impact]) { opacity: .53; }
+.burn-effect[data-burn-stage='2']:not([data-burn-impact]) { opacity: .66; }
 .burn-effect[data-burn-stage='1'] {
   --burn-width: 45%; --burn-height: 21%;
   --burn-width-cap: 114px; --burn-height-cap: 34px;
@@ -184,3 +188,21 @@
   .burn-effect, .burn-effect[data-burn-impact], .unit-burn > .burn-effect[data-burn-impact] { animation-name: burn-soft-fade; }
 }
 @keyframes burn-soft-fade { from { opacity: .6; } to { opacity: 0; } }
+
+
+/* Paint the effect from the sprite alpha, with a cheaper rim on busy waves. */
+[data-sprite-burn="full"] { filter: var(--sprite-burn-filter); }
+[data-sprite-burn="compact"] { animation: compact-burn-rim .82s ease-in-out infinite alternate; }
+.unit-burn[data-burn-surround] .burn-smoke-puff { bottom: 63%; }
+[data-sprite-burn] { --burn-dim-rim: #ff7c3ab0; --burn-bright-rim: #ff5720cc; --burn-rim-size: 4px; }
+[data-sprite-burn][data-burn-layer='0'] { --burn-dim-rim: #ff7c3a28; --burn-bright-rim: #ff6d393f; --burn-rim-size: 1.5px; }
+[data-sprite-burn][data-burn-layer='1'] { --burn-dim-rim: #ff7c3a56; --burn-bright-rim: #ff572071; --burn-rim-size: 2.5px; }
+[data-sprite-burn][data-burn-layer='2'] { --burn-dim-rim: #ff7c3a82; --burn-bright-rim: #ff5720a2; --burn-rim-size: 3.25px; }
+@keyframes compact-burn-rim {
+  from { filter: drop-shadow(0 0 1px var(--burn-dim-rim)); }
+  to { filter: drop-shadow(0 -1px var(--burn-rim-size) var(--burn-bright-rim)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-sprite-burn] { animation: none; filter: drop-shadow(0 0 var(--burn-rim-size) var(--burn-bright-rim)); }
+}
+

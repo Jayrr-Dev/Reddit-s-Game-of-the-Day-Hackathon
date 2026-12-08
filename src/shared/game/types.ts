@@ -218,6 +218,8 @@ export type Combatant = {
   missedShots?: number;
   /** Damage Armor has soaked in the fight, for the hit number's armor icon. */
   armorSoaked?: number;
+  /** Real Invincible blocks (not stack expiry), for the impact effect. */
+  invincibleBlocks?: number;
   /** Armor points worn down by hits this round. */
   armorWear?: number;
   /** Hits and afflictions dodged (Instinct), for the "Dodge" pop. */
@@ -320,6 +322,8 @@ export type BaseCardEffect =
   | { kind: 'vex'; amount: number; target: CardTarget }
   /** Strip every Hex stack from the target and heal the caster for that many HP. */
   | { kind: 'consumeHex'; target: CardTarget }
+  /** Small rolls from the existing enemy curse pool, against the selected target. */
+  | { kind: 'randomCurses'; amount: number; target: 'one' }
   /** The next `amount` movements this turn cost 0 (see Rush). */
   | { kind: 'move'; amount: number }
   | { kind: 'rush'; amount: number }
@@ -439,7 +443,7 @@ export type CardKeyword =
  */
 export type ImbuableEffect = Exclude<
   BaseCardEffect,
-  { kind: 'pull' | 'push' | 'displacement' | 'shuffle' | 'amplify' | 'charge' | 'backStep' | 'momentum' | 'place' | 'repair' | 'killLowerHp' | 'removePoison' | 'turnAccuracy' | 'accelerate' | 'consumeHex' }
+  { kind: 'pull' | 'push' | 'displacement' | 'shuffle' | 'amplify' | 'charge' | 'backStep' | 'momentum' | 'place' | 'repair' | 'killLowerHp' | 'removePoison' | 'turnAccuracy' | 'accelerate' | 'consumeHex' | 'randomCurses' }
 >;
 /** What an imbue grants a card: a keyword, an effect, or a paired cost and damage tradeoff. */
 export type ImbueGift =
@@ -515,8 +519,10 @@ export type CardDef = {
   targetsAloft?: true;
   /** HP paid up front, bypassing Guard. A payment cannot be lethal. */
   hpCost?: number;
-  /** Fatigue the caster takes the moment the card is played, even when it is a Channel (Crimson Explosion). */
+  /** Fatigue the caster takes the moment the card is played, even when it starts a Channel. */
   castFatigue?: number;
+  /** Fatigue gained only when a delayed spell resolves, naturally or early. */
+  releaseFatigue?: number;
   /** Percentage of max HP paid from current HP when played, rounded up. */
   hpCostPercent?: number;
   /** Extra effect if Momentum is active when the card starts resolving. */
@@ -671,6 +677,8 @@ export type HeroEffect =
   | { kind: 'heavenGates' }
   | { kind: 'apostlesGate' }
   | { kind: 'raptureWindup' }
+  | { kind: 'demonBarrier'; amount: number }
+  | { kind: 'ruthlessSun'; stage: 1 | 2 | 3; power: 1 | 2 | 3; holdTurn?: number; ward?: number }
   /**
    * Flies up out of reach (Aloft) and ends the hero's turn. Its next
    * move, a turn later, is made from the sky and brings it back down.
@@ -713,7 +721,7 @@ export type HeroWeapon = 'blunt' | 'sharp' | 'thrown' | 'crossbow' | 'bow' | 'lo
 
 export type HeroTier = 'grunt' | 'elite' | 'officer' | 'boss' | 'summon';
 /** What kind of being a hero is (Illusion Training groups scenarios by it). */
-export type UnitType = 'angel' | 'dragon' | 'beast' | 'human' | 'demiHuman' | 'sin';
+export type UnitType = 'angel' | 'dragon' | 'beast' | 'human' | 'demiHuman' | 'demon' | 'sin';
 
 // --- BATTLEFIELD ---
 /**
@@ -740,6 +748,7 @@ export type HeroDef = {
   maxHp: number;
   /** Moves repeat in order, so players can read and plan around them. */
   moves: readonly HeroMove[];
+  openingMove?: HeroMove;
   secondPhase?: {
     restoreHpFraction: number;
     triggerHpFraction?: number;
@@ -772,6 +781,11 @@ export type HeroDef = {
 // --- COMBAT STATE ---
 /** A hero on the field. `uid` tells two Archers apart for targeting. */
 export type HeroUnit = Combatant & {
+  ruthlessSun?: import('./kemor.ts').RuthlessSunPhase;
+  ruthlessSunPower?: import('./kemor.ts').RuthlessSunPower;
+  ruthlessSunTurns?: number;
+  demonBarrierCast?: true;
+  ruthlessSunWardSize?: number;
   stoneSleep?: { remaining: number } & (
     { currentHpFraction: number; maxHpFraction?: never } |
     { currentHpFraction?: never; maxHpFraction: number }); // Legacy active effects in saved battles.

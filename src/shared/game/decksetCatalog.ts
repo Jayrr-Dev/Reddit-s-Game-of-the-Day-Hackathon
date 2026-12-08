@@ -56,7 +56,7 @@ const OWNERS: Readonly<Partial<Record<CardId, FeaturedDecksetId>>> = {
   venomDart: 'rangerSet', rainOfThorns: 'rangerSet', blackArrow: 'rangerSet',
   threadTheNeedle: 'rangerSet', retreatingShot: 'rangerSet', improvisedShot: 'rangerSet',
   berserker: 'meleeSet', battleFury: 'meleeSet', bloodlust: 'meleeSet',
-  cycloneCleave: 'bluntSet', decimate: 'bluntSet', hammerWindup: 'bluntSet', braceTheHammer: 'bluntSet',
+  cycloneCleave: 'bluntSet', decimate: 'bluntSet', undyingHatred: 'bluntSet', hammerWindup: 'bluntSet', braceTheHammer: 'bluntSet',
   ironAdvance: 'movementSet', rimePassage: 'movementSet', instinct: 'movementSet',
   flurry: 'rogueSet', twinDaggers: 'rogueSet', cutpursesBreath: 'rogueSet', stormOfBlades: 'assassinSet', crimsonSever: 'assassinSet', redRefrain: 'assassinSet',
   spiritBomb: 'magicSet', fieldRation: 'otherSet', arcaneCascade: 'magicSet', darkSurge: 'magicSet', hexagonalMatrix: 'magicSet', protectionBarrier: 'magicSet', fallenDown: 'magicSet',
