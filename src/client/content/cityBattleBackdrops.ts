@@ -19,7 +19,7 @@ export function cityBattleBackdropOf(run: Pick<RunState, 'area' | 'stop'>): Batt
     case 'street': return battlefieldTerrainOf(area.site.map === 'Fallen City' ? 'Fallen City' : 'City Square');
     case 'interior': {
       const image = INTERIORS['../assets/terrain/city-interiors/' + cityInteriorStem(area.site.name) + '.webp'];
-      return image ? { image, vanishingX: 50, horizon: 45 }
+      return image ? { image, vanishingX: 50, horizon: 57 }
         : battlefieldTerrainOf(area.site.kind === 'capital' ? 'Throne Hall' : 'Royal Court');
     }
     default: return undefined;
