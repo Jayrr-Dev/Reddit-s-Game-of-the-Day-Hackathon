@@ -621,10 +621,13 @@ const nearestDepth = (heroes: readonly HeroUnit[]): number =>
  * be out of Melee reach for good). Walls, Gates and Blockages never
  * move: they stay put when the villain Back Steps or is knocked back.
  */
-const fieldMovers = (heroes: readonly HeroUnit[]): HeroUnit[] => {
+const fieldMovers = (heroes: readonly HeroUnit[], obstaclesMove = false): HeroUnit[] => {
   const grounded = heroes.filter(unit => !unit.isFieldObject && !isAloft(unit) && !isObstacle(unit));
   const unanchored = grounded.filter(unit => !isAnchored(unit) && !isPinned(unit));
-  return unanchored.length > 0 ? unanchored : grounded;
+  const movers = unanchored.length > 0 ? unanchored : grounded;
+  // KNOCKBACK (Sam, 2026-12-08): the villain is thrown back but the Wall stays where it was built,
+  // so on this relative field it falls back too instead of following the villain.
+  return obstaclesMove ? [...movers, ...heroes.filter(unit => !unit.isFieldObject && isObstacle(unit))] : movers;
 };
 
 /**
@@ -1147,6 +1150,8 @@ export const fallBack = (
   rows: number,
   knockbackTargets?: ReadonlySet<number>,
   voluntary = false,
+  /** The villain was knocked back: Walls, Gates and Blockages stay put in the world, so they fall back too. */
+  obstaclesMove = false,
 ): HeroUnit[] => {
   let field = [...heroes];
   if (knockbackTargets) {
@@ -1158,12 +1163,12 @@ export const fallBack = (
   }
   for (let step = 0; step < rows; step += 1) {
     // Anchored heroes hold their line; the rest slide around them.
-    const movers = new Set(fieldMovers(field).map((unit) => unit.uid));
+    const movers = new Set(fieldMovers(field, obstaclesMove).map((unit) => unit.uid));
     const farthestFirst = field
       .filter((unit) => movers.has(unit.uid))
       .sort((a, b) => rowDepth(b.row) - rowDepth(a.row));
     for (const unit of farthestFirst) {
-      field = isImmovable(unit) || isDeep(unit)
+      field = isImmovable(unit) || isDeep(unit) || isObstacle(unit)
         ? shiftWhole(field, unit.uid, 1)
         // Backstep changes the player's distance; it isn't a Knockback on the enemy.
         : pushHero(field, unit.uid, 1, false, voluntary);

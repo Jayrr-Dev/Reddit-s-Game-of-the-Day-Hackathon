@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { endTurn, plannedHeroMove, removeFallen, startCombat } from './combat.ts';
 import { moveFree } from './movement.ts';
-import { cellsOf, interceptorFor, isSheltered, legalTargets, strikesThroughGate } from './battlefield.ts';
+import { cellsOf, fallBack, interceptorFor, isSheltered, legalTargets, strikesThroughGate } from './battlefield.ts';
 import { buildAreaBattles, CITY_OBSTACLES_CONQUEST_VERSION, CITY_TRIALS_CONQUEST_VERSION, type AreaSite } from './conquestAreas.ts';
 import { CITY_OBSTACLE_IDS } from '../constants/cityObstacles.ts';
 import { getHero, type HeroId } from './heroes.ts';
@@ -133,4 +133,16 @@ void test('boss fights never get obstacles, and only the first wave does', () =>
   assert.ok(!guarded.waves[1]!.heroIds.some(isCityObstacleId));
   const boss = withCityObstacles({ finish: 'location-boss', rooms: 0, secrets: 0, waves }, seed, 0);
   assert.ok(!boss.waves.some(wave => wave.heroIds.some(isCityObstacleId)));
+});
+
+// --- KNOCKBACK ---
+void test('a Wall stays in place in the world when the villain is knocked back (it ends up farther away, not following)', () => {
+  const state = startCombat({ hp: 500, maxHp: 500, deck: ['backhand'], heroIds: ['wall', 'archer'], seed: 4, might: 1, formation: 'home' });
+  const wall = state.heroes.find(unit => unit.heroId === 'wall')!;
+  assert.equal(wall.row, 'front');
+  const knocked = fallBack(state.heroes, 1, undefined, false, true);
+  assert.equal(knocked.find(unit => unit.heroId === 'wall')!.row, 'back');
+  // Back Step keeps the older rule: obstacles hold their line.
+  const stepped = fallBack(state.heroes, 1, undefined, true);
+  assert.equal(stepped.find(unit => unit.heroId === 'wall')!.row, 'front');
 });

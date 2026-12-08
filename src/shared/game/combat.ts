@@ -4496,7 +4496,7 @@ const forcePlayerMovement = (state: CombatState, pulling: boolean, lines: number
   // PIN only stops the villain moving itself: enemies can still knock it around.
   const player = shatters ? shatterFrost(state.player, undefined, 0, lines) : state.player;
   // The displacement targets the player, not the allies they placed on the board.
-  const shifted = moveAroundFieldObjects(state, field => pulling ? stepForward(field, lines) : fallBack(field, lines, undefined, ignoreEnemyHeavy));
+  const shifted = moveAroundFieldObjects(state, field => pulling ? stepForward(field, lines) : fallBack(field, lines, undefined, ignoreEnemyHeavy, true));
   const distance = Math.max(0, ...shifted.map((unit, i) => Math.abs(rowDepth(unit.row) - rowDepth(state.heroes[i]!.row))));
   // Keep the victim's full displacement, but let a charging attacker follow
   // through rather than being carried backward by its own hit.
