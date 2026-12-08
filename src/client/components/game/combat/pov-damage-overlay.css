@@ -33,20 +33,3 @@
   12% { opacity: var(--hurt-peak); }
   100% { opacity: 0; }
 }
-
-/* A seal bolt applying only Shock still feels like contact without inventing HP damage. */
-.pov-lightning-contact {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(ellipse at center, transparent 54%, #ffe14b36 80%, #ffca2780);
-  opacity: 0;
-  animation: pov-lightning-contact 220ms ease-out both;
-}
-@keyframes pov-lightning-contact {
-  0% { opacity: .54; }
-  100% { opacity: 0; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .pov-lightning-contact { animation-duration: 120ms; }
-}

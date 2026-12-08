@@ -36,6 +36,7 @@ import { StatusFx } from './StatusFx';
 import { HitLine, popLabelStyle } from './HitNumbers';
 import { afflictionDamageKind, specialToneOf } from '../../../lib/popTone';
 import { PovDamageOverlay } from './PovDamageOverlay';
+import { PovLightningEdges } from './PovLightningEdges';
 import { MagicBurst } from './MagicBurst';
 import { FireImpact } from './FireImpact';
 import { PovGainCircle } from './PovGainCircle';
@@ -291,7 +292,7 @@ export const PovImpact = ({
       {gateVolley && <div key={`${gateVolley.seed}:${gateVolley.sealOffset ?? 0}`} className="heaven-volley-pressure" data-heaven-volley-pressure
         style={{ animationDuration: gateLaunchMs((apostles ? APOSTLES_SPEARS_PER_VOLLEY : HEAVEN_GATES_PROJECTILE_COUNT) - 1, apostles) + 810 + 'ms' }} />}
       {damage.map(pop => <PovDamageOverlay key={pop.id} pop={pop} />)}
-      {rioBoltImpact && <div key={rioBoltImpact} className="pov-lightning-contact" data-rio-lightning-contact="" />}
+      <PovLightningEdges hits={hits} rioBoltImpact={rioBoltImpact} />
       <PovBurning stage={burnStacks > 0 ? effectTierOf(burnStacks) : undefined} />
       {burnFlare && <PovBurn key={burnFlare.id} id={burnFlare.id} strength={Math.min(2.2, Math.max(burnStacks > 0 ? .3 + effectTierOf(burnStacks) * .32 : .3, (burnFlare.hpLossFraction ?? 0) * 7))} />}
       {poisonFlare && <PoisonEffect key={poisonFlare.id} screen />}

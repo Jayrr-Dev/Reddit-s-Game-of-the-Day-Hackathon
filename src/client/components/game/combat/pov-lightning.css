@@ -1,0 +1,39 @@
+/* The glow hugs the perimeter; numbers and the center of the field stay clear. */
+.pov-lightning-edge {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  --edge-gold: rgb(249 214 80 / var(--edge-haze, .09));
+  --edge-amber: rgb(237 181 44 / var(--edge-haze, .09));
+  background: linear-gradient(var(--edge-gold), transparent 12% 88%, var(--edge-gold)),
+    linear-gradient(90deg, var(--edge-amber), transparent 9% 91%, var(--edge-amber));
+  animation: pov-edge-envelope 490ms ease-out both;
+}
+.pov-lightning-edge > svg { display: block; width: 100%; height: 100%; }
+.pov-lightning-edge path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  vector-effect: non-scaling-stroke;
+  animation: pov-edge-draw 106ms cubic-bezier(.16,.7,.37,1) var(--edge-arc-delay) both;
+}
+.pov-lightning-aura { stroke: #f5b637; stroke-width: calc(var(--edge-width) * 3.7); opacity: .50; filter: blur(2.5px); }
+.pov-lightning-core { stroke: color-mix(in srgb, #ffe27e, #fffef5 var(--edge-white-core, 0%)); stroke-width: var(--edge-width); }
+.pov-lightning-edge path.pov-lightning-fork {
+  stroke: #ffdd68; stroke-width: calc(var(--edge-width) * .63); opacity: .75;
+  animation-delay: calc(var(--edge-arc-delay) + 35ms);
+}
+@keyframes pov-edge-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes pov-edge-envelope {
+  0% { opacity: 0; }
+  18% { opacity: var(--edge-peak, .92); }
+  43% { opacity: calc(var(--edge-peak, .92) * .71); }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pov-lightning-edge, .pov-lightning-edge path { animation: none; }
+  .pov-lightning-edge { opacity: var(--edge-static); }
+  .pov-lightning-aura { filter: none; stroke-width: calc(var(--edge-width) * 1.7); opacity: .29; }
+}

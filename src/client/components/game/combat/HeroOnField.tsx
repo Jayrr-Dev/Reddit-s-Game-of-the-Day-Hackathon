@@ -813,6 +813,7 @@ export const HeroOnField = memo(function HeroOnField({
               {...{ [HERO_ANCHOR_ATTR]: true }}
             >
               {isRio && <RioSkySeals skies={rioSkyCharge && isAloft(unit)} aloft={isAloft(unit)}
+                summoning={isAloft(unit) && action?.moveName === RIO_TWIN_LIGHTNING}
                 lightning={(unit.rioTwinLightning?.turns ?? 0) > 0 && (!unit.rioAloftLightning || isAloft(unit))}
                 strike={action?.rioCharge?.side} />}
               {slothInertiaCharging && (
