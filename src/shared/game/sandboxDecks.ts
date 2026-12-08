@@ -243,6 +243,8 @@ const SPECIAL_POOLS: ReadonlySet<SandboxDeckId> = new Set(['imbueSet', 'otherSet
 const NAMED_SETS = [...SANDBOX_DECKSETS, ...SANDBOX_ELEMENTAL_DECKSETS];
 
 /** Short display name of a deck pack, e.g. 'Fire' for fireSet ('Fire Deckset'). */
+/** The named deckset entry (name, blurb) for a deckset id. */
+export const namedDeckset = (id: SandboxDeckId): SandboxDeck | undefined => NAMED_SETS.find(deck => deck.id === id);
 export const decksetShortName = (id: SandboxDeckId): string =>
   ([...NAMED_SETS, ...REWARD_DECKSETS].find(deck => deck.id === id)?.name ?? id).replace(/ Deckset$/, '');
 export const SANDBOX_DECKSET_GROUPS = [

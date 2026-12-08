@@ -15,7 +15,7 @@ export type RankedDailyBoonKind = 'curse' | 'blessing';
 /** One Daily Blessing: a single stat with no drawback. */
 export type RankedDailyBlessing = { name: string; stat: BorrowedStat; amount: number; detail: string };
 /** A boon as the picker shows it. */
-export type RankedDailyBoon = { id: string; kind: RankedDailyBoonKind; name: string; detail: string };
+export type RankedDailyBoon = { id: string; kind: RankedDailyBoonKind; name: string; detail: string; stat: BorrowedStat };
 
 // --- CONSTANTS ---
 /** Curses or Blessings shown after the player picks a side. */
@@ -28,8 +28,9 @@ export const RANKED_DAILY_BOON_AFTER_PICK = 5;
  * are left out: Gilded Debt pays in Gold (a short Daily barely spends it) and
  * the Bleed Crimson Fixation repeats a name already in the pool.
  */
+type DailyCurseId = Exclude<HellCurseId, 'greed-credit' | 'lust-crimson-fixation-bleed'>;
 const DAILY_CURSE_IDS = (Object.keys(HELL_CURSE_RULES) as HellCurseId[])
-  .filter(id => id !== 'greed-credit' && id !== 'lust-crimson-fixation-bleed');
+  .filter((id): id is DailyCurseId => id !== 'greed-credit' && id !== 'lust-crimson-fixation-bleed');
 
 /**
  * Daily Blessings (Sam, 2026-12-08: "it never beats the curses' upsides").
@@ -53,14 +54,20 @@ const BLESSING_IDS = Object.keys(RANKED_DAILY_BLESSINGS) as BlessingId[];
 
 // --- LOOKUP ---
 /** True for a Daily Curse id. */
-const isDailyCurse = (id: string): id is HellCurseId => (DAILY_CURSE_IDS as readonly string[]).includes(id);
+const isDailyCurse = (id: string): id is DailyCurseId => (DAILY_CURSE_IDS as readonly string[]).includes(id);
 /** True for a Daily Blessing id. */
 const isDailyBlessing = (id: string): id is BlessingId => Object.hasOwn(RANKED_DAILY_BLESSINGS, id);
 
 /** A boon's display entry, or undefined for an unknown id. */
 export function rankedDailyBoon(id: string): RankedDailyBoon | undefined {
-  if (isDailyCurse(id)) return { id, kind: 'curse', name: HELL_CURSE_RULES[id].name, detail: HELL_CURSE_RULES[id].detail };
-  if (isDailyBlessing(id)) return { id, kind: 'blessing', name: RANKED_DAILY_BLESSINGS[id].name, detail: RANKED_DAILY_BLESSINGS[id].detail };
+  if (isDailyCurse(id)) {
+    const rule = HELL_CURSE_RULES[id];
+    return { id, kind: 'curse', name: rule.name, detail: rule.detail, stat: rule.benefit.stat };
+  }
+  if (isDailyBlessing(id)) {
+    const blessing = RANKED_DAILY_BLESSINGS[id];
+    return { id, kind: 'blessing', name: blessing.name, detail: blessing.detail, stat: blessing.stat };
+  }
   return undefined;
 }
 
@@ -77,7 +84,7 @@ export function rankedDailyBoonStats(id: string | undefined): BorrowedStats | un
   if (!id) return undefined;
   if (isDailyCurse(id)) {
     const { benefit, drawback } = HELL_CURSE_RULES[id];
-    return { [drawback.stat]: drawback.amount, ...(benefit.stat !== 'battleGoldPercent' && { [benefit.stat]: benefit.amount }) };
+    return { [drawback.stat]: drawback.amount, [benefit.stat]: benefit.amount };
   }
   return isDailyBlessing(id) ? { [RANKED_DAILY_BLESSINGS[id].stat]: RANKED_DAILY_BLESSINGS[id].amount } : undefined;
 }

@@ -85,7 +85,7 @@ import './trainingPreviewLoading.css';
 type PickerTab = 'units' | 'scenarios' | 'decks' | 'map';
 
 /** One entry in either tab; nameClass colours the name (scenario tier). */
-type PickerEntry = { id: string; name: string; blurb?: string; nameClass?: string; icon?: string | undefined };
+export type PickerEntry = { id: string; name: string; blurb?: string; nameClass?: string; icon?: string | undefined };
 
 /** One region or general practice section. */
 type PickerSection = { id: string; label: string; scenarios: readonly SandboxScenario[] };
@@ -187,7 +187,7 @@ const DECK_EXAMPLES: Partial<Record<SandboxDeckId, readonly CardId[]>> = {
   defense: ['boneWard', 'spikedGuard', 'plateArmor'],
 };
 
-const DECK_PREVIEW_PLAYER = createCombatant(PLAYER_MAX_HP, PLAYER_MAX_HP);
+export const DECK_PREVIEW_PLAYER = createCombatant(PLAYER_MAX_HP, PLAYER_MAX_HP);
 
 const FEATURED_HEROES: Record<string, readonly HeroId[]> = {
   holyDragon: ['holyDragon'],
@@ -311,7 +311,7 @@ const ScenarioPreview = ({ scenario, terrain, action, overlay }: {
 
 // --- DECKSET SPLASHES ---
 /** A deckset's splash art, with its mark overlaid in the bottom-left corner. */
-function DecksetSplash({ src, icon }: { src: string; icon?: string | undefined }) {
+export function DecksetSplash({ src, icon }: { src: string; icon?: string | undefined }) {
   const root = useRef<HTMLSpanElement>(null);
   const [visible, setVisible] = useState(typeof IntersectionObserver === 'undefined');
   useEffect(() => {
@@ -356,7 +356,7 @@ const DeckPreview = ({ cards }: { cards: readonly CardId[] }) => (
 );
 
 /** One entry: its name and a line on what it tests; lit when active. */
-const EntryButton = ({
+export const EntryButton = ({
   entry,
   preview,
   isActive,
@@ -470,7 +470,7 @@ const regionView = (name: string, index: number): MapView => ({
 });
 
 /** The round "i" that opens a unit's attacks, over the corner of its card. */
-const InfoButton = ({ name, onInfo, label = 'Attacks' }: { name: string; onInfo: MouseEventHandler<HTMLButtonElement>; label?: string }) => (
+export const InfoButton = ({ name, onInfo, label = 'Attacks' }: { name: string; onInfo: MouseEventHandler<HTMLButtonElement>; label?: string }) => (
   <button type="button" className="training-info" aria-label={label + ' of ' + name} title={label} aria-haspopup="dialog" onClick={onInfo}>
     i
   </button>
@@ -710,7 +710,7 @@ const DECKSET_TONE_ORDER = new Map([
   'range', 'ink-muted', 'ink',
 ].map((tone, index) => ['text-' + tone, index] as const));
 
-function DecksetKeywordBadges({ cards }: { cards: readonly CardId[] }) {
+export function DecksetKeywordBadges({ cards }: { cards: readonly CardId[] }) {
   const keywords = decksetKeywordsOf(cards).map(keyword => ({
     keyword,
     look: lookOfTerm(keyword) ?? DECKSET_RULE_LOOKS.get(keyword),
