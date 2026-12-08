@@ -69,3 +69,9 @@ For all 22 exploration themes, see [Map music credits](MAP_MUSIC_CREDITS.md).
 
 - Gar Fireforge furnace ambience (`gar-fireforge-fire.ogg`): ElevenLabs Sound Effects v3, generated with Loop enabled at 13.3 seconds. Used variation 1, exported as 48 kHz stereo WAV, level-matched and seam-crossfaded as Ogg Vorbis. The separate score is the existing Dwarf Forge Hall exploration cue.
 - Results screen tick, stat landing and final-score gong: three creator-supplied ElevenLabs clips. Trimmed silence and encoded as Ogg Vorbis.
+
+- Dedicated boss battle music: 37 original Villain Run cues generated using Eleven Music v2.5, edited for continuous looping, level-matched, and encoded as Ogg Vorbis. Mikhael retains the original Army of Minotaur track. The Seven Sins retain their separate scene themes.
+
+  These tracks are included in the playable game, not distributed as standalone files in the public repository. For an authorized release, provision the Ogg loops under `src/client/assets/audio/boss/` using the stems in the boss music catalog, then run the soundtrack test with `REQUIRE_BOSS_AUDIO=1`. Source-only builds retain the existing score as a fallback.
+
+  The Devvit release build validates the pack. It can stage it from the private `Villain-Run-Boss-Music-Sources/ogg` folder under the operator’s home directory or from `VILLAIN_RUN_BOSS_MUSIC_DIR`.

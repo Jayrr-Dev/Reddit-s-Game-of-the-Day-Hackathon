@@ -48,6 +48,6 @@
   },
   "scripts": {
     "dev": "vite build --watch",
-    "build": "vite build"
+    "build": "node --experimental-strip-types scripts/stage-boss-music.mjs && node --experimental-strip-types --test src/client/lib/bossBattleMusic.test.ts && vite build"
   }
 }

@@ -8,3 +8,6 @@ dist
 
 # Provision this separately from source for authorized builds.
 /src/client/assets/audio/eleven-ambience/map-fiery-corruption.ogg
+
+# Provision licensed boss music separately; do not distribute the audio in the public source repo.
+/src/client/assets/audio/boss/*.ogg

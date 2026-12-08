@@ -30,9 +30,10 @@ import { armorOf, combatantBonuses, didTakeCriticalHit, invincibleImpactOf, isCl
 import { createKemorSunAmbience, getVolume, impactGain, playAfflictionBurst, playArmorCling, playCardSound, playCombatImpact, playCurseEchoes, playFireCue, playLastingPulseSound, playSoulDrain, holdPanicAmbience, playKnockbackImpact, playSlothChargeRumble, playSwordSwing, playUnitDeath, playSound, subscribeVolume, usesShockCue } from '../../lib/gameAudio';
 import { useSpellAtmosphere } from '../../hooks/useSpellAtmosphere';
 import { useMapAudio, type createBattleMusicContinuity } from '../../lib/mapAudio';
+import { bossMusicLeadOf } from '../../lib/bossBattleMusic';
 import { enemyGainCues } from '../../lib/enemyGainCues';
 import { bossArenaOf, type BossArena } from '../../content/bossArenas';
-import { isBoss, type HeroAction } from "../../content/heroLooks";
+import { type HeroAction } from "../../content/heroLooks";
 import { fallenWithDeathVoice } from '../../../shared/game/deathVoices';
 import { DENSE_FIRE_TARGETS, fireballPowerOf } from '../../lib/effectScale';
 import { isAreaFireSpell, isBarrelFireball } from '../../lib/combatFx';
@@ -583,7 +584,7 @@ export const CombatView = ({
     immortal: { ...trainingSettings.immortal, disabled: trainingTogglesDisabled },
     infiniteEnergy: { ...trainingSettings.infiniteEnergy, disabled: trainingTogglesDisabled },
   });
-  const hasBoss = combat.heroes.some(unit => unit.hp > 0 && isBoss(unit));
+  const bossMusicId = bossMusicLeadOf(combat.heroes, combat.fallen);
   const previousCombat = useRef(combat);
   // Last Hedge Wizard action that sounded, so one cast plays once across its beats.
   const soundedWizardCast = useRef<HeroAction | undefined>(undefined);
@@ -615,7 +616,8 @@ export const CombatView = ({
     respiteActive,
     raptureSealActive: raptureBeat === -1 || raptureBeat === MIKHAEL_RAPTURE_STAR_FLARE,
     active: realCombat.player.hp > 0 && !musicMuted,
-    bossActive: hasBoss || trainingArenaOverride != null,
+    bossActive: bossMusicId !== undefined || trainingArenaOverride != null,
+    bossMusicId,
     bossAmbience: bossArena?.ambience,
     alternateBattle: battleMusic === 'orchestral',
     musicVolume: musicVolume / 100,

@@ -4,6 +4,8 @@ import { readAudioAsset } from './apiClient';
 import type { MAP_NAMES } from '../components/game/combat/Backdrop';
 import type { BossArenaAmbience } from '../content/bossArenas';
 import type { StarterName } from '../../shared/game/starters';
+import { getHero, type HeroId } from '../../shared/game/heroes';
+import { BOSS_BATTLE_MUSIC, bossBattleMusicOf } from './bossBattleMusic';
 
 import wild from '../assets/audio/ambience-wild.ogg';
 import civic from '../assets/audio/ambience-civic.ogg';
@@ -57,6 +59,8 @@ export type MapAudioOptions = {
   mapId: string;
   active: boolean;
   bossActive: boolean;
+  /** Actual boss identity, never inferred from the selected arena. */
+  bossMusicId?: HeroId | undefined;
   bossAmbience?: BossArenaAmbience | undefined;
   alternateBattle?: boolean;
   respiteActive?: boolean;
@@ -133,6 +137,16 @@ function namedExplorationTrack(mapId: string, name: string) {
   return url ? [{ name, url }] : [];
 }
 
+// Resolve URLs without fetching audio until the encounter (or an explicit preview).
+const bossTrackAssets = import.meta.glob<string>('../assets/audio/boss/*.ogg', {
+  eager: true, query: '?url', import: 'default',
+});
+const bossTrackUrl = (stem: string) => bossTrackAssets['../assets/audio/boss/' + stem + '.ogg'];
+function bossTrackOf(id: HeroId | undefined): string {
+  const music = bossBattleMusicOf(id);
+  return (music && bossTrackUrl(music.stem)) ?? boss;
+}
+
 // --- SOUND LIBRARY: MUSIC AND AMBIENCE ---
 /** One named loop the Sounds tab can preview. */
 export type AudioTrack = { name: string; url: string };
@@ -148,6 +162,10 @@ export const MUSIC_TRACKS: readonly AudioTrack[] = [
   { name: 'Wandering', url: wander },
   { name: 'Battle (orchestral)', url: battleOrchestral },
   { name: 'Boss: Army of Minotaur', url: boss },
+  ...(Object.entries(BOSS_BATTLE_MUSIC) as [HeroId, NonNullable<ReturnType<typeof bossBattleMusicOf>>][]).flatMap(([id, cue]) => {
+    const url = bossTrackUrl(cue.stem);
+    return url ? [{ name: getHero(id).name + ': ' + cue.title, url }] : [];
+  }),
 ];
 
 /** Every ambience bed, one row per sound file. */
@@ -378,7 +396,7 @@ export function useBlacksmithForgeAudio(active: boolean) {
 
 export function useMapAudio(options: MapAudioOptions) {
   const { musicContinuity, fadeOnExit } = options;
-  const { mapId, active, bossActive, bossAmbience, alternateBattle = false, respiteActive = false, musicOverride, ambienceOverride, musicVolume, sfxVolume, raptureSealActive = false, whiteoutActive = false, sceneGain = 1 } = options;
+  const { mapId, active, bossActive, bossMusicId, bossAmbience, alternateBattle = false, respiteActive = false, musicOverride, ambienceOverride, musicVolume, sfxVolume, raptureSealActive = false, whiteoutActive = false, sceneGain = 1 } = options;
   const latest = useRef(options);
   const layers = useRef<{ ambience: Layer; music: Layer; seal: Layer; blizzard: Layer }>({
     ambience: { fading: new Set() }, music: { fading: new Set() }, seal: { fading: new Set() }, blizzard: { fading: new Set() },
@@ -408,8 +426,8 @@ export function useMapAudio(options: MapAudioOptions) {
       const [mapAmbience, mapScore] = scenes[opts.mapId] ?? [wild, wander];
       const ambienceUrl = opts.bossAmbience ? bossAmbiences[opts.bossAmbience] : opts.ambienceOverride ?? mapAmbience;
       syncLayer(ambience, ambienceUrl, level('ambience'), () => level('ambience'));
-      // Every boss shares the original boss theme (Army of Minotaur).
-      const battleScore = opts.bossActive ? boss : opts.musicOverride ?? (opts.alternateBattle ? battleOrchestral : mapScore);
+      // Mikhael and unmapped encounters keep the original boss theme.
+      const battleScore = opts.bossActive ? bossTrackOf(opts.bossMusicId) : opts.musicOverride ?? (opts.alternateBattle ? battleOrchestral : mapScore);
       const score = opts.respiteActive
         ? musicContinuity ? music.playing?.url ?? battleScore : wander
         : battleScore;
@@ -449,7 +467,7 @@ export function useMapAudio(options: MapAudioOptions) {
   }, [musicContinuity, fadeOnExit]);
 
   useEffect(() => {
-    latest.current = { mapId, active, bossActive, bossAmbience, alternateBattle, respiteActive, musicOverride, ambienceOverride, musicVolume, sfxVolume, raptureSealActive, whiteoutActive, sceneGain };
+    latest.current = { mapId, active, bossActive, bossMusicId, bossAmbience, alternateBattle, respiteActive, musicOverride, ambienceOverride, musicVolume, sfxVolume, raptureSealActive, whiteoutActive, sceneGain };
     syncRef.current();
-  }, [mapId, active, bossActive, bossAmbience, alternateBattle, respiteActive, musicOverride, ambienceOverride, musicVolume, sfxVolume, raptureSealActive, whiteoutActive, sceneGain]);
+  }, [mapId, active, bossActive, bossMusicId, bossAmbience, alternateBattle, respiteActive, musicOverride, ambienceOverride, musicVolume, sfxVolume, raptureSealActive, whiteoutActive, sceneGain]);
 }
