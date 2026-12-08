@@ -26,6 +26,8 @@ import { PileDialog } from './combat/PileDialog';
 import { FantasyOrnament } from '../ui/FantasyOrnament';
 import { JewelryInfo } from './JewelryInfo';
 import { EquipmentArt } from './EquipmentArt';
+import { SinCurseSeal } from './SinCurseSeal';
+import { isHellArtifact } from '../../../shared/game/hellArtifacts';
 import '../ui/fantasyFrame.css';
 import './menu/ring-counter.css';
 import { DECK_PREVIEW_PLAYER, DecksetKeywordBadges, DecksetSplash, EntryButton, InfoButton } from './ScenarioPicker';
@@ -83,29 +85,28 @@ export function DecksetStage({ day, refreshes, chosen, onToggle, onRefresh }: De
 }
 
 // --- SHOP SHELF ---
-/** One item on the shelf: name plate, round art disc (tap for details), and a Take button. */
+/** One item on the shelf: name plate and round art disc. Tapping the disc picks it; hover or focus shows details. */
 type ShelfItem = { key: string; name: string; rarity?: string; art: ReactNode; info: ReactNode };
 
 /**
  * Items laid out like the shops (Sam, 2026-12-08: "keep it like how my shops
- * does it"): name over a round disc, details on tap, one button underneath.
+ * does it"), with no buttons under them: the disc itself is the pick.
  */
-function ShopShelf({ items, chosen, label, onToggle, takeLabel = 'Take' }: {
-  items: readonly ShelfItem[]; chosen: readonly number[]; label: string; onToggle: (index: number) => void; takeLabel?: string;
+function ShopShelf({ items, chosen, label, onToggle }: {
+  items: readonly ShelfItem[]; chosen: readonly number[]; label: string; onToggle: (index: number) => void;
 }) {
   const [inspecting, setInspecting] = useState<number | null>(null);
   return <ul className="ring-counter-stock daily-shelf" data-count={items.length} aria-label={label}>
     {items.map((item, index) => {
       const isTaken = chosen.includes(index);
-      const isOpen = inspecting === index;
-      return <li key={item.key} className="ring-counter-item" data-rarity={item.rarity} data-taken={isTaken || undefined}>
+      return <li key={item.key} className="ring-counter-item" data-rarity={item.rarity} data-taken={isTaken || undefined}
+        onMouseEnter={() => setInspecting(index)} onMouseLeave={() => setInspecting(null)}>
         <span className="ring-counter-name" title={item.name}>{item.name}</span>
-        <button type="button" className="ring-counter-disc" aria-label={'Inspect ' + item.name} aria-expanded={isOpen}
-          onClick={() => setInspecting(isOpen ? null : index)}>{item.art}</button>
-        {isOpen && <div className="ring-counter-popover fantasy-float" data-jewelry>{item.info}</div>}
-        <button type="button" className="ring-counter-price" aria-pressed={isTaken} onClick={() => { setInspecting(null); onToggle(index); }}>
-          {isTaken ? '✓ Taken' : takeLabel}
+        <button type="button" className="ring-counter-disc" aria-label={'Take ' + item.name} aria-pressed={isTaken}
+          onFocus={() => setInspecting(index)} onBlur={() => setInspecting(null)} onClick={() => onToggle(index)}>
+          {item.art}{isTaken && <span className="daily-taken-mark" aria-hidden="true">✓</span>}
         </button>
+        {inspecting === index && <div className="ring-counter-popover fantasy-float" data-jewelry>{item.info}</div>}
       </li>;
     })}
   </ul>;
@@ -126,6 +127,13 @@ const boonLook = (stat: BorrowedStat): Look => lookOfTerm(STAT_TERMS[stat] ?? ''
 /** A glyph sized to fill a shelf disc. */
 const DiscGlyph = ({ look }: { look: Look }) => <Glyph name={look.glyph} className={'daily-disc-glyph ' + look.toneClass} />;
 
+/** A boon's disc art: the Sin curse seal for Curses, the stat icon for Blessings. */
+const BoonArt = ({ boon }: { boon: RankedDailyBoon }) =>
+  boon.kind === 'curse' && isHellArtifact(boon.id) ? <span className="daily-curse-seal"><SinCurseSeal gift={boon.id} /></span> : <DiscGlyph look={boonLook(boon.stat)} />;
+
+/** A sample seal for the Curse side, the same art the Sin screen uses. */
+const CURSE_SIDE_SEAL = 'envy-jealousy';
+
 /** A boon's rules: upside in green and, for Curses, the drawback in red. */
 const BoonLines = ({ detail }: { detail: string }) => <>
   {detail.split(/(?<=\.) /).map(line => line.startsWith('-')
@@ -141,15 +149,15 @@ const SIDES: Record<RankedDailyBoonKind, { name: string; blurb: string }> = {
 /** The first choice: Curse or Blessing. */
 export function BoonSideStage({ onSide }: { onSide: (kind: RankedDailyBoonKind) => void }) {
   const kinds = ['curse', 'blessing'] as const;
-  return <ShopShelf label="Choose a Curse or a Blessing" chosen={[]} takeLabel="Choose" onToggle={index => onSide(kinds[index]!)}
-    items={kinds.map(kind => ({ key: kind, name: SIDES[kind].name, art: <DiscGlyph look={SIDE_LOOKS[kind]} />,
+  return <ShopShelf label="Choose a Curse or a Blessing" chosen={[]} onToggle={index => onSide(kinds[index]!)}
+    items={kinds.map(kind => ({ key: kind, name: SIDES[kind].name, art: kind === 'curse' ? <span className="daily-curse-seal"><SinCurseSeal gift={CURSE_SIDE_SEAL} /></span> : <DiscGlyph look={SIDE_LOOKS[kind]} />,
       info: <><FantasyOrnament /><strong>{SIDES[kind].name}</strong><span>{SIDES[kind].blurb}</span></> }))} />;
 }
 
 /** The three Curses or Blessings on offer. */
 export function BoonStage({ offers, selected, onSelect }: { offers: readonly RankedDailyBoon[]; selected: number | null; onSelect: (index: number) => void }) {
   return <ShopShelf label="Choose one" chosen={selected === null ? [] : [selected]} onToggle={onSelect}
-    items={offers.map(boon => ({ key: boon.id, name: boon.name, rarity: boon.kind === 'curse' ? 'Epic' : 'Uncommon', art: <DiscGlyph look={boonLook(boon.stat)} />,
+    items={offers.map(boon => ({ key: boon.id, name: boon.name, rarity: boon.kind === 'curse' ? 'Epic' : 'Uncommon', art: <BoonArt boon={boon} />,
       info: <><FantasyOrnament /><strong>{boon.name}</strong><small>{SIDES[boon.kind].name}</small><BoonLines detail={boon.detail} /></> }))} />;
 }
 

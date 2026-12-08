@@ -62,3 +62,18 @@
 .daily-shelf .ring-counter-item[data-taken] .ring-counter-disc { box-shadow: inset 0 0 0 2px var(--item-rim), 0 0 14px var(--item-rim); }
 .daily-shelf .ring-counter-item[data-taken] .ring-counter-price { background: #614127; border-color: #ffdf9a; }
 .daily-disc-glyph { width: 55%; height: 55%; filter: drop-shadow(0 2px 2px #000); }
+.daily-curse-seal { display: grid; place-items: center; width: 78%; height: 78%; }
+.daily-curse-seal > * { width: 100%; height: 100%; }
+.daily-shelf .ring-counter-item[data-taken] .ring-counter-disc { border-width: 2px; border-color: var(--color-accent); }
+.daily-taken-mark {
+  position: absolute; right: 2%; top: 2%; display: grid; place-items: center; width: 1.4rem; height: 1.4rem;
+  border-radius: 50%; background: var(--color-accent); color: var(--color-surface-sunken); font: 900 .8rem/1 var(--font-body);
+}
+/* Drafted cards live behind one deck button beside the progress line. */
+.daily-drafted-button {
+  display: inline-flex; align-items: center; gap: .3rem; margin-inline-start: .5rem; padding: .15rem .55rem;
+  border: 1px solid var(--color-accent); border-radius: 999px; background: var(--color-surface-sunken);
+  color: var(--color-accent); font-size: .85rem; vertical-align: middle;
+}
+.daily-drafted-button:disabled { opacity: .5; }
+.daily-drafted-button:focus-visible { outline: 2px solid var(--color-accent-hover); outline-offset: 2px; }

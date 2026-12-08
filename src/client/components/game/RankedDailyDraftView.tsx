@@ -19,7 +19,9 @@ import { ModalDialog } from '../ui/ModalDialog';
 import { TabBar } from '../ui/TabBar';
 import { CardView } from './CardView';
 import { CarryBagDialog } from './CarryBagDialog';
-import { DraftedCardRow } from './DraftedCardRow';
+import { PileDialog } from './combat/PileDialog';
+import { DECK_PREVIEW_PLAYER } from './ScenarioPicker';
+import { Glyph } from '../ui/Glyph';
 import { BoonSideStage, BoonStage, DecksetStage, GearStage } from './RankedDailyOpening';
 import './endlessDraft.css';
 import './rankedDailyOpening.css';
@@ -99,6 +101,7 @@ export function RankedDailyDraftView({ day, accountId, starting, onBack, onBegin
   const flow = useRankedDailyFlow(day);
   const bag = useCarryBag(accountId, [...starterDeck(starter), ...flow.drafted]);
   const [showBag, setShowBag] = useState(false);
+  const [showDrafted, setShowDrafted] = useState(false);
   // The rules open once on entry; the Rules button brings them back.
   const [showRules, setShowRules] = useState(true);
   const { step } = flow;
@@ -118,6 +121,10 @@ export function RankedDailyDraftView({ day, accountId, starting, onBack, onBegin
       <h1 id="ranked-daily-title">{title}</h1>
       {isDrafting && <p className="draft-progress font-display text-base font-bold text-accent" aria-live="polite">
         {starter} · {flow.picks.length} / {RANKED_DAILY_DRAFT_ROUNDS} picks + 10 basic cards
+        <button type="button" className="daily-drafted-button" aria-haspopup="dialog" disabled={flow.drafted.length === 0}
+          aria-label={'View drafted cards (' + flow.drafted.length + ')'} title="Drafted cards" onClick={() => setShowDrafted(true)}>
+          <Glyph name="cards" className="size-4" />{flow.drafted.length}
+        </button>
       </p>}
     </header>
     {step === 'class' && <ClassStage starter={starter} onStarter={setStarter} onRules={() => setShowRules(true)} />}
@@ -131,6 +138,7 @@ export function RankedDailyDraftView({ day, accountId, starting, onBack, onBegin
     </div>
     {showBag && <CarryBagDialog cards={bag.cards} starter={[...starterDeck(starter), ...flow.drafted]} capacity={bag.capacity} selected={bag.selected}
       onPack={bag.pack} onRemove={bag.remove} onClose={() => setShowBag(false)} />}
-    {isDrafting && <DraftedCardRow cards={flow.drafted} />}
+    {showDrafted && <PileDialog pile="deck" cards={flow.drafted} showCardPower={false} preserveOrder titleOverride="Drafted cards"
+      attacker={DECK_PREVIEW_PLAYER} usesSpent={{}} killsThisTurn={0} focusCloseOnOpen onClose={() => setShowDrafted(false)} />}
   </main>;
 }
