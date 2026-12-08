@@ -1,4 +1,3 @@
-import { ARTURUS_ROYAL_GUARD } from './reveredSovereign.ts';
 import { TYRELL_ID } from './tyrell.ts';
 import { blessLineup, type GodlyBlessingTier } from './godlyBlessing.ts';
 import { tunedRegionFor } from './regionalEncounterBalance.ts';
@@ -287,8 +286,8 @@ export const SANDBOX_SCENARIOS: readonly SandboxScenario[] = [
   {
     id: 'holyKing',
     name: 'Holy King Arturus',
-    blurb: 'The King’s royal escort acts twice every third turn while he lives.',
-    heroIds: [...ARTURUS_ROYAL_GUARD],
+    blurb: "Arturus calls and rallies the King's Hand from the Backline.",
+    heroIds: ['holyKing'],
     startsInPlace: true,
   },
   {
@@ -643,6 +642,7 @@ const sandboxSetup = (
     rioSkiesSeals: true,
     rioMidlineFlight: true,
     reveredSovereign: true,
+    artusSupport: true,
     boltReloads: true,
     siegeCloseKnockback: true,
     approvedSignatureCombos: true,

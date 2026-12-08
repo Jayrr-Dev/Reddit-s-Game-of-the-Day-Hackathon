@@ -147,6 +147,18 @@ const supportValue = (config: CostCurveConfig, def: HeroDef, effect: HeroEffect)
       return config.battle.heroHitDamage; // Variable and fully counterable; use one benchmark hit.
     case 'guard':
       return Math.min(effect.amount ?? def.maxHp * effect.maxHpFraction, villainTurn) * helpedCount(config, effect.who);
+    case 'artusOrder':
+      return effect.buff === 'invincible' ? Math.min(effect.amount * config.battle.heroHitDamage, villainTurn)
+        : effect.buff === 'guard' ? Math.min(effect.amount, villainTurn)
+        : effect.buff === 'move' ? effect.amount * prices.movePerRow
+        : effect.buff === 'cleanse' ? effect.amount * prices.cleanse : effect.amount * unit.allyHitsPerMove * unit.turnsLeft;
+    case 'artusRecovery':
+      return def.maxHp * .05 * Math.min(5, unit.turnsLeft) * unit.healUsed;
+    case 'artusPriestAid':
+      return effect.aid === 'heal' ? def.maxHp * effect.amount / 100 * unit.healUsed
+        : effect.aid === 'cleanse' ? effect.amount * prices.cleanse : Math.min(effect.amount * config.battle.heroHitDamage, villainTurn);
+    case 'artusTakeover':
+      return prices.movePerRow * 2 + 3 * unit.allyHitsPerMove * unit.turnsLeft;
     case 'heal':
       return effect.amount * unit.healUsed * helpedCount(config, effect.who);
     case 'wrath':

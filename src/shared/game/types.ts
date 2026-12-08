@@ -736,11 +736,15 @@ export type HeroEffect =
    * the summoner's own row, nearest first. Bound to the summoner: they
    * fall when it falls.
    */
-  | { kind: 'summon'; heroId: HeroId; count: number; onceAt?: { row: 'back'; col: number } }
+  | { kind: 'summon'; heroId: HeroId; count: number; onceAt?: { row: 'back' | 'front' | 'horizon'; col: number }; artusPriest?: true }
   /**
    * Brings every fallen ally back at full HP, into the spot it fell in
    * when that spot is free.
    */
+  | { kind: 'artusOrder'; buff: 'might' | 'invincible' | 'move' | 'cleanse' | 'guard'; amount: number }
+  | { kind: 'artusPriestAid'; aid: 'heal' | 'cleanse' | 'invincible' | 'guard' | 'selfInvincible'; amount: number }
+  | { kind: 'artusRecovery' }
+  | { kind: 'artusTakeover' }
   | { kind: 'revive' }
   | { kind: 'heavenGates' }
   | { kind: 'apostlesGate' }
@@ -927,6 +931,10 @@ export type HeroUnit = Combatant & {
   rioAloftLightning?: true;
   rioLingeringLightning?: true;
   reveredSovereign?: true;
+  artusSupport?: true;
+  artusPriest?: true;
+  artusTookOver?: true;
+  artusRecovery?: number | undefined;
   rioLightningReady?: true;
   rioTwinSkiesUsed?: true;
   rioWatchtowerKit?: true;

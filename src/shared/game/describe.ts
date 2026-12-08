@@ -1,3 +1,4 @@
+import { ARTUS_CALL, ARTUS_CALL_PRIEST, ARTUS_CLOSE, ARTUS_PRIEST_NAME, ARTUS_ORDERS, ARTUS_SOLO_DEFEND, ARTUS_TAKEOVER, artusRecoveryHeal } from './artusSupport.ts';
 import { RIO_THUNDERCRY, RIO_THUNDERCRY_MOVE } from './rioThundercry.ts';
 import { RIO_LIGHTNING_LINGER_TURNS, RIO_LIGHTNING_SHOCK, RIO_LIGHTNING_TURNS, RIO_TWIN_SKIES, rioMidlineLightning, rioTwinSkies } from './rioAir.ts';
 import { newRosterTraitNote } from './newRosterComboEffects.ts';
@@ -102,6 +103,7 @@ import {
   plannedHeroMoves,
   SIEGE_REPEL,
   heroSupportOutput,
+  heroOutput,
   heroProcOutput,
 } from './combat.ts';
 import type {
@@ -2255,11 +2257,27 @@ const describeHeroEffect = (
       return { kind: 'summon', text: String(APOSTLES_GATE_COUNT), label: `${APOSTLES_SPEARS_PER_VOLLEY} holy spears after each of his next ${APOSTLES_GATE_VOLLEYS} attacks. ${APOSTLES_SPEAR_DAMAGE} Magic damage each.` };
     case 'heavenGates':
       return { kind: 'summon', text: String(HEAVEN_GATES_SIGIL_COUNT), label: `Aloft only. Opens ${HEAVEN_GATES_SIGIL_COUNT} gold sigils. After ${HEAVEN_GATES_DELAY} turns, ${HEAVEN_GATES_PROJECTILE_COUNT} firebolts each deal ${HEAVEN_GATES_MIN_DAMAGE}–${HEAVEN_GATES_MAX_DAMAGE} Fire damage and apply Burn ${HEAVEN_GATES_BURN_PER_HIT} on hit.` };
+    case 'artusOrder': {
+      const amount = heroOutput(unit, effect.amount).amount;
+      const buff = { might: 'Might', invincible: 'Invincibility', move: 'Move', cleanse: 'Cleanse', guard: 'Guard' }[effect.buff];
+      return { kind: effect.buff === 'guard' ? 'guard' : 'buff', text: String(amount), showValue: true,
+        label: `${buff} ${amount} for Tyrell, the King's Hand${effect.buff === 'might' ? ' for the rest of the fight.' : '.'}` };
+    }
+    case 'artusPriestAid': {
+      const amount = heroOutput(unit, effect.amount).amount;
+      const verb = { heal: '% max HP healed', cleanse: ' Cleanse', invincible: ' Invincibility', guard: ' Guard', selfInvincible: ' Invincibility' }[effect.aid];
+      return { kind: effect.aid === 'heal' ? 'heal' : effect.aid === 'guard' ? 'guard' : 'buff', text: String(amount), showValue: true,
+        label: `${amount}${verb} for ${effect.aid === 'selfInvincible' ? ARTUS_PRIEST_NAME : 'Arturus'}.` };
+    }
+    case 'artusRecovery':
+      return { kind: 'heal', text: String(artusRecoveryHeal(unit)), label: 'Heal 5% max HP per turn. Lasting 5. Does not stack.' };
+    case 'artusTakeover':
+      return { kind: 'advance', text: '3', showValue: true, label: 'Charge 2 toward the player and gain Might 3. Triggers once when Tyrell falls.' };
     case 'summon':
       return {
         kind: 'summon',
         text: `${effect.count}`,
-        label: `Summons ${effect.count} ${getHero(effect.heroId).name}${effect.count > 1 ? 's' : ''}${effect.onceAt ? ' (once per fight)' : ''}`,
+        label: `Summons ${effect.count} ${(effect.artusPriest ? ARTUS_PRIEST_NAME : getHero(effect.heroId).name)}${effect.count > 1 ? 's' : ''}${effect.onceAt ? ' (once per fight)' : ''}`,
       };
     case 'detonate':
       return {
@@ -2477,7 +2495,8 @@ export const describeHeroMoveList = (heroId: HeroId, might?: number, region?: nu
     ...(region !== undefined && { regionalMoveRegion: region }), ...(heroId === 'grandGriffon' && { rioHorizonDive: true as const, rioAirKit: true as const, rioAloftLightning: true as const, rioMidlineFlight: true as const, rioThundercry: true as const, rioLingeringLightning: true as const, rioWatchtowerKit: true as const, rioReducedDive: true as const, rioMidlinePhase: true as const }) };
   const home = hero.archetype === 'sniper' ? assignRangedHome(ready, 0) : ready;
   const unit: HeroUnit = { ...home, row: home.rangedHomeRow ?? hero.row, col: 0 };
-  const moveList = movesForHeroPhase(unit, hero);
+  const moveList = heroId === 'holyKing' ? [ARTUS_CALL, ...ARTUS_ORDERS, ARTUS_TAKEOVER, ARTUS_CALL_PRIEST, ARTUS_CLOSE, ARTUS_SOLO_DEFEND,
+    ...movesForHeroPhase(unit, hero).filter(move => move.effects.some(effect => effect.kind === 'attack'))] : movesForHeroPhase(unit, hero);
   const firstPhase = (unit.rioAirKit ? [...moveList, rioTwinSkies, rioMidlineLightning, RIO_THUNDERCRY_MOVE] : moveList).flatMap((heroMove) => {
     const move = describeMove(unit, heroId === WINTERFALL_BOSS_ID && heroMove.name === STAG_LOCK ? stagLockMove(heroMove, armorOf(unit)) : heroMove);
     if (heroMove.name === RIO_THUNDERCRY) return [{ ...move, intents: move.intents.map(intent => ({ ...intent,

@@ -130,12 +130,12 @@ export const drawColumnOf = (
 };
 
 /** The back-row columns (offsets from its own) a front hero also fills. */
-const backColsOf = (unit: Pick<HeroUnit, 'heroId' | 'ruthlessSun'>): readonly number[] =>
+const backColsOf = (unit: Pick<HeroUnit, 'heroId' | 'ruthlessSun' | 'artusSupport'>): readonly number[] =>
   // Hovering Kemor occupies his own row, not the ground strip behind him.
-  isKemorHovering(unit) || unit.ruthlessSun === 3 ? [] : getHero(unit.heroId).backCols ?? [];
+  unit.artusSupport || isKemorHovering(unit) || unit.ruthlessSun === 3 ? [] : getHero(unit.heroId).backCols ?? [];
 
 /** True for a hero that also fills cells in the row behind its own. */
-export const isDeep = (unit: Pick<HeroUnit, 'heroId' | 'ruthlessSun'>): boolean =>
+export const isDeep = (unit: Pick<HeroUnit, 'heroId' | 'ruthlessSun' | 'artusSupport'>): boolean =>
   backColsOf(unit).length > 0;
 
 /**
@@ -282,7 +282,7 @@ const rioAtOuterEdge = (unit: Pick<HeroUnit, 'row' | 'rioDistantStart' | 'rioMid
 
 /** Every cell a hero fills where it stands: its row, plus any back reach. */
 export const cellsOf = (
-  unit: Pick<HeroUnit, 'heroId' | 'row' | 'col' | 'isFieldObject' | 'ruthlessSun' | 'rioDistantStart' | 'rioMidlineAirStart'>
+  unit: Pick<HeroUnit, 'heroId' | 'row' | 'col' | 'isFieldObject' | 'ruthlessSun' | 'rioDistantStart' | 'rioMidlineAirStart' | 'artusSupport'>
 ): Cell[] => unit.isFieldObject
   ? spanOf(unit.col, 1).filter(col => col >= 0 && col < BATTLEFIELD_COLUMNS).map(col => ({ row: unit.row, col }))
   : [
@@ -331,11 +331,11 @@ export const heroesPiercedPast = (
 };
 
 /** The rows a hero stands in: its own, plus the one behind for a deep one. */
-export const rowsOf = (unit: Pick<HeroUnit, 'heroId' | 'row' | 'rioDistantStart' | 'rioMidlineAirStart'>): HeroRow[] =>
+export const rowsOf = (unit: Pick<HeroUnit, 'heroId' | 'row' | 'rioDistantStart' | 'rioMidlineAirStart' | 'artusSupport'>): HeroRow[] =>
   isDeep(unit) && !rioAtOuterEdge(unit) ? [unit.row, reachRowOf(unit)] : [unit.row];
 
 /** How many battlefield cells a hero fills. */
-export const cellCountOf = (unit: Pick<HeroUnit, 'heroId' | 'isFieldObject'> & { col?: number }): number =>
+export const cellCountOf = (unit: Pick<HeroUnit, 'heroId' | 'isFieldObject' | 'artusSupport'> & { col?: number }): number =>
   unit.isFieldObject && unit.col !== undefined
     ? spanOf(unit.col, 1).filter(col => col >= 0 && col < BATTLEFIELD_COLUMNS).length / 2
     : sizeOf(unit) + backColsOf(unit).length;
@@ -431,7 +431,8 @@ const placeHero = (
   unit: UnplacedHero,
   entryRows?: readonly HeroRow[]
 ): HeroUnit => {
-  const { row, backCols, tier } = getHero(unit.heroId);
+  const { row, tier } = getHero(unit.heroId);
+  const backCols = backColsOf(unit);
   const size = sizeOf(unit);
   // An obstacle is built where it stands: the Frontline, whatever the formation.
   if (isObstacle(unit)) entryRows = activeRows();
@@ -509,9 +510,9 @@ export function withPinnedHome(unit: UnplacedHero, row: 'back' | 'horizon' | und
 }
 
 /** Preferred fighting row, clamped to the rows available in this battle. */
-export const preferredRow = (unit: Pick<HeroUnit, 'heroId' | 'phase' | 'legacyFormation' | 'rangedHomeRow'> & Partial<Pick<HeroUnit, 'row'>>): HeroRow => {
+export const preferredRow = (unit: Pick<HeroUnit, 'heroId' | 'phase' | 'legacyFormation' | 'rangedHomeRow' | 'artusSupport' | 'artusTookOver'> & Partial<Pick<HeroUnit, 'row'>>): HeroRow => {
   const hero = getHero(unit.heroId);
-  const home = usesHybridFormation(unit) ? (unit.row === 'front' ? 'front' : 'back')
+  const home = unit.artusSupport ? (unit.artusTookOver ? 'front' : 'horizon') : usesHybridFormation(unit) ? (unit.row === 'front' ? 'front' : 'back')
     : unit.phase === 2 ? hero.secondPhase?.row ?? hero.row : unit.rangedHomeRow ?? hero.row;
   return activeRows()[Math.min(rowDepth(home), lastRowDepth())]!;
 };

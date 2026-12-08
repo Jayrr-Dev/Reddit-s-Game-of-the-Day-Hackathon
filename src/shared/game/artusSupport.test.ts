@@ -1,0 +1,129 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { activeRows, heavyOf } from './battlefield.ts';
+import { combatOutcome, endTurn, endTurnSteps, plannedHeroMove, removeFallen, startCombat } from './combat.ts';
+import { ARTUS_CALL_PRIEST, ARTUS_SUPPORT_CONQUEST_VERSION, artusRecoveryHeal, tyrellOf } from './artusSupport.ts';
+import { describeHeroIntent } from './describe.ts';
+import { buildAreaBattles, conquestStops, isConquestVersion } from './conquestAreas.ts';
+import { isEndlessBattleVersion } from './endless.ts';
+import { createSandboxWith } from './sandbox.ts';
+import type { CombatState, HeroUnit } from './types.ts';
+import { TYRELL_ID } from './tyrell.ts';
+
+const fight = () => startCombat({ heroIds: ['holyKing'], hp: 4000, maxHp: 4000, deck: ['backhand'], seed: 71, might: 1, formation: 'home', artusSupport: true });
+const artus = (s: CombatState) => s.heroes.find(h => h.heroId === 'holyKing')!;
+const leo = (s: CombatState) => s.heroes.find(h => h.artusPriest)!;
+const change = (s: CombatState, uid: number, fn: (h: HeroUnit) => HeroUnit): CombatState => ({ ...s, heroes: s.heroes.map(h => h.uid === uid ? fn(h) : h) });
+const moveName = (s: CombatState, actor = artus(s)) => plannedHeroMove(actor, s.heroes, s.fieldObjects, s)?.move.name;
+const startSolo = () => {
+  const opened = endTurn(fight());
+  const tyrell = tyrellOf(artus(opened), opened.heroes)!;
+  return removeFallen(change(opened, tyrell.uid, h => ({ ...h, hp: 0 })));
+};
+test('Artus begins at 80% of old HP in Backline and summons Heavy 1 Tyrell once on the Frontline', () => {
+  const current = fight();
+  const old = startCombat({ heroIds: ['holyKing'], hp: 4000, maxHp: 4000, deck: ['backhand'], seed: 71, might: 1, formation: 'home' });
+  assert.equal(artus(current).maxHp, Math.round(artus(old).maxHp * .8));
+  assert.equal(artus(current).row, activeRows().at(-1));
+  assert.equal(heavyOf(artus(current)), 2);
+  assert.match(moveName(current)!, /Call the King's Hand/);
+  const steps = endTurnSteps(current);
+  const cast = steps.find(beat => beat.actorUid === artus(current).uid)!;
+  assert.equal(cast.attackType, null);
+  assert.equal(cast.state.player.hp, current.player.hp);
+  const open = steps.at(-1)!.state;
+  const hand = tyrellOf(artus(open), open.heroes)!;
+  assert.equal(hand.heroId, TYRELL_ID);
+  assert.equal(hand.row, 'front');
+  assert.equal(heavyOf(hand), 1);
+  assert.deepEqual(artus(open).summonedOnceIds, [TYRELL_ID]);
+});
+test('support actions only defend and issue named orders; Rally stacks permanent Might on Tyrell alone', () => {
+  let state = endTurn(fight());
+  const kingUid = artus(state).uid;
+  const tyrell = tyrellOf(artus(state), state.heroes)!;
+  assert.match(describeHeroIntent(artus(state), state.heroes).intents.at(-1)!.label, /Might 1 for Tyrell/);
+  const rally: number[] = [];
+  for (let turn = 0; turn < 7; turn++) {
+    const beats = endTurnSteps(state);
+    for (const beat of beats.filter(x => x.actorUid === kingUid)) assert.equal(beat.attackType, null);
+    state = beats.at(-1)!.state;
+    assert.equal(artus(state).row, activeRows().at(-1));
+    assert.ok(artus(state).guard > 0 && artus(state).statuses.brace > 0);
+    assert.equal(artus(state).statuses.might, 0);
+    const next = state.heroes.find(h => h.uid === tyrell.uid)!;
+    rally.push(next.statuses.might);
+  }
+  assert.deepEqual(rally, [1, 1, 3, 3, 3, 3, 6]);
+});
+test('Royal Recovery heals 5% on cast and four times after, without another action', () => {
+  let state = endTurn(fight());
+  state = change(state, artus(state).uid, hero => ({ ...hero, hp: 1, moveIndex: 3 }));
+  const heal = artusRecoveryHeal(artus(state));
+  assert.equal(moveName(state), 'Royal Recovery');
+  for (let turn = 1; turn <= 5; turn++) {
+    state = endTurn(state);
+    assert.equal(artus(state).hp, 1 + heal * turn);
+    assert.equal(artus(state).artusRecovery, turn < 5 ? 5 - turn : undefined);
+  }
+});
+test('after Tyrell falls Artus uses Rage Charge once, then attacks, and takes his lane back after displacement', () => {
+  const state = startSolo();
+  assert.equal(moveName(state), 'Rage Charge');
+  const fury = endTurn(state);
+  assert.equal(artus(fury).row, 'front');
+  assert.equal(artus(fury).statuses.armor, 5);
+  assert.equal(artus(fury).statuses.might, 3);
+  assert.ok(artus(fury).statuses.brace > 0 && artus(fury).guard > 0);
+  assert.equal(moveName(fury), 'Crownfall');
+  assert.ok(endTurnSteps(fury).some(beat => beat.attackType === 'melee'));
+  const back = change(fury, artus(fury).uid, hero => ({ ...hero, row: 'back' }));
+  assert.equal(moveName(back), 'Royal Advance');
+  const moved = endTurn(back);
+  assert.equal(artus(moved).row, 'front');
+  assert.equal(artus(moved).statuses.might, 3);
+});
+test('quarter-HP Artus calls Leo once: fragile Backline healer, never attacks, retreats without kill credit', () => {
+  let state = endTurn(startSolo());
+  state = change(state, artus(state).uid, hero => ({ ...hero, hp: Math.floor(hero.maxHp / 4) }));
+  assert.equal(moveName(state), ARTUS_CALL_PRIEST.name);
+  assert.match(describeHeroIntent(artus(state), state.heroes).intents[0]!.label, /High Priest Leo/);
+  state = endTurn(state);
+  assert.equal(leo(state).heroId, 'priest');
+  assert.equal(leo(state).nickname, 'High Priest Leo');
+  assert.equal(leo(state).row, activeRows().at(-1));
+  assert.ok(leo(state).maxHp < artus(state).maxHp / 2);
+  const before = artus(state).hp;
+  assert.equal(moveName(state, leo(state)), 'Royal Benediction');
+  const steps = endTurnSteps(state);
+  assert.ok(steps.every(beat => beat.actorUid !== leo(state).uid || beat.attackType === null));
+  state = steps.at(-1)!.state;
+  assert.ok(artus(state).hp > before);
+  state = endTurn(state);
+  assert.equal(leo(state).statuses.invincible, 2);
+  const dead = removeFallen(change(state, artus(state).uid, h => ({ ...h, hp: 0 })));
+  assert.equal(combatOutcome(dead), 'won');
+  assert.equal(dead.slain, state.slain + 1);
+  assert.ok(!dead.fallen.some(h => h.artusPriest));
+});
+test('new Story layout and Training see the solo King opening, old runs keep the royal escort', () => {
+  const day = '2026-12-09', stop = 4;
+  assert.ok(isConquestVersion(ARTUS_SUPPORT_CONQUEST_VERSION));
+  assert.ok(isEndlessBattleVersion(56) && isEndlessBattleVersion(57));
+  for (const version of [194, ARTUS_SUPPORT_CONQUEST_VERSION] as const) {
+    const location = conquestStops(day, stop, 0, version).find(x => x.site?.cityBoss === 'holyKing')!;
+    const battle = buildAreaBattles(location.site!, day, stop, location.optionIndex ?? 1, version).find(x => x.finish === 'location-boss')!;
+    assert.deepEqual(battle.waves.at(-1)?.heroIds, version === 194 ? ['holyKing','archer','priest'] : ['holyKing']);
+  }
+  assert.equal(artus(createSandboxWith(5, ['holyKing'], true)).artusSupport, true);
+});
+
+test('Artus telegraphs and executes a one-row back step and a separate return charge', () => {
+  let state = endTurn(startSolo());
+  for (let step = 0; step < 12 && moveName(state) !== 'Royal Back Step'; step++) state = endTurn(state);
+  assert.equal(moveName(state), 'Royal Back Step');
+  state = endTurn(state);
+  assert.equal(artus(state).row, 'back');
+  assert.equal(moveName(state), 'Royal Charge');
+  assert.equal(artus(endTurn(state)).row, 'front');
+});

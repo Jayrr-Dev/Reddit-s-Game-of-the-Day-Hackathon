@@ -1,3 +1,4 @@
+import { ARTUS_CALL, ARTUS_CALL_PRIEST, ARTUS_CLOSE, ARTUS_BACK_STEP, ARTUS_RETURN_CHARGE, ARTUS_PRIEST_MOVES, ARTUS_PRIEST_NAME, leoKingOf, ARTUS_DEFEND, ARTUS_HP_FACTOR, ARTUS_ORDERS, ARTUS_RECOVERY, ARTUS_RECOVERY_TURNS, ARTUS_SOLO_DEFEND, ARTUS_TAKEOVER, artusRecoveryHeal, tyrellOf } from './artusSupport.ts';
 import { TYRELL_ID, TYRELL_MOVES, isTyrellClosingAttack } from './tyrell.ts';
 import { RIO_THUNDERCRY_MOVE } from './rioThundercry.ts';
 import { lightningAspectGuard } from './lightningAspect.ts';
@@ -291,6 +292,7 @@ export type CombatSetup = {
   rioMidlinePhase?: boolean;
   rioSkiesSeals?: boolean;
   reveredSovereign?: boolean;
+  artusSupport?: boolean;
   approvedSignatureCombos?: boolean;
   rangerRework?: boolean;
   paladinKit?: boolean;
@@ -504,7 +506,7 @@ export const startCombat = (setup: CombatSetup): CombatState => {
     heroes: formUp(
       setup.heroIds.map((id, index) =>
         withPinnedHome(assignRangedHome({ ...(setup.legacyStagArmorBreak && id === WINTERFALL_BOSS_ID && { legacyStagArmorBreak: true as const }), ...(setup.legacyArmorBreak && { legacyArmorBreak: true as const }), ...(setup.legacyHalfArmorRecovery && { legacyHalfArmorRecovery: true as const }), ...(setup.legacyFrostPenalty && { legacyFrostPenalty: true as const }), ...(setup.legacyWideUnits && { legacyWideUnits: true as const }), ...withRegionObstacleHp(createHeroUnit(id, index + 1, setup.might, false, setup.legacyInquisitor, setup.legacyFormation, setup.legacyUnitStats, setup.tunedRegion, setup.legacyOfficerScale, setup.legacyTierGrowth, setup.legacyOfficerGrowth, setup.legacySteadyGrowth), setup.regionalMoveRegion), ...(setup.regionalMoveRegion !== undefined && { regionalMoveRegion: setup.regionalMoveRegion }),
-          ...(setup.mountedTactics && { mountedTactics: true as const }), ...(setup.boltReloads && { boltReloads: true as const }), ...(setup.siegeCloseKnockback && { siegeCloseKnockback: true as const }), ...(setup.legacySiegePull && { legacySiegePull: true as const }), ...(setup.rioChargeApproach && id === 'grandGriffon' && { rioChargeApproach: true as const }), ...(setup.rioHorizonDive && id === 'grandGriffon' && { rioHorizonDive: true as const }), ...(setup.rioDistantStart && id === 'grandGriffon' && { rioDistantStart: true as const }), ...(setup.rioMidlineAirStart && id === 'grandGriffon' && { rioMidlineAirStart: true as const }), ...(setup.rioMidlineFlight && id === 'grandGriffon' && { rioMidlineFlight: true as const }), ...(setup.rioAirKit && id === 'grandGriffon' && { rioAirKit: true as const }), ...(unifiedAloftHeight !== undefined && { unifiedAloft: true as const, aloftHeight: unifiedAloftHeight }), ...(setup.lightningAspect && id === 'grandGriffon' && { lightningAspect: true as const }), ...(setup.rioThundercry && id === 'grandGriffon' && { rioThundercry: true as const }), ...(setup.rioAloftLightning && id === 'grandGriffon' && { rioAloftLightning: true as const }), ...(setup.rioLingeringLightning && id === 'grandGriffon' && { rioLingeringLightning: true as const }), ...(setup.rioWatchtowerKit && id === 'grandGriffon' && { rioWatchtowerKit: true as const }), ...(setup.rioReducedDive && id === 'grandGriffon' && { rioReducedDive: true as const }), ...(setup.rioMidlinePhase && id === 'grandGriffon' && { rioMidlinePhase: true as const }), ...(setup.rioSkiesSeals && id === 'grandGriffon' && { rioSkiesSeals: true as const }), ...(setup.reveredSovereign && id === 'holyKing' && { reveredSovereign: true as const }), ...(setup.approvedSignatureCombos && { approvedSignatureCombos: true as const }), ...(setup.rangerRework && id === 'lysa' && { rangerRework: true as const }), ...(setup.paladinKit && id === 'valen' && { paladinKit: true as const }), ...(setup.yulaelBleedKit && id === YULAEL_BOSS_ID && { yulaelBleedKit: true as const }), ...(setup.yulaelConcentrateKit && id === YULAEL_BOSS_ID && { yulaelConcentrateKit: true as const }), ...(setup.yulaelStrikeTuning && id === YULAEL_BOSS_ID && { yulaelStrikeTuning: true as const }), ...(setup.yulaelLastStand && id === YULAEL_BOSS_ID && { yulaelLastStand: true as const }), ...(setup.legacyRangerSwift && id === 'lysa' && { legacyRangerSwift: true as const }), ...(setup.trainingSniper && getHero(id).archetype === 'sniper' && { trainingSniper: true as const }) }, setup.seed), setup.homeRows?.[index])
+          ...(setup.mountedTactics && { mountedTactics: true as const }), ...(setup.boltReloads && { boltReloads: true as const }), ...(setup.siegeCloseKnockback && { siegeCloseKnockback: true as const }), ...(setup.legacySiegePull && { legacySiegePull: true as const }), ...(setup.rioChargeApproach && id === 'grandGriffon' && { rioChargeApproach: true as const }), ...(setup.rioHorizonDive && id === 'grandGriffon' && { rioHorizonDive: true as const }), ...(setup.rioDistantStart && id === 'grandGriffon' && { rioDistantStart: true as const }), ...(setup.rioMidlineAirStart && id === 'grandGriffon' && { rioMidlineAirStart: true as const }), ...(setup.rioMidlineFlight && id === 'grandGriffon' && { rioMidlineFlight: true as const }), ...(setup.rioAirKit && id === 'grandGriffon' && { rioAirKit: true as const }), ...(unifiedAloftHeight !== undefined && { unifiedAloft: true as const, aloftHeight: unifiedAloftHeight }), ...(setup.lightningAspect && id === 'grandGriffon' && { lightningAspect: true as const }), ...(setup.rioThundercry && id === 'grandGriffon' && { rioThundercry: true as const }), ...(setup.rioAloftLightning && id === 'grandGriffon' && { rioAloftLightning: true as const }), ...(setup.rioLingeringLightning && id === 'grandGriffon' && { rioLingeringLightning: true as const }), ...(setup.rioWatchtowerKit && id === 'grandGriffon' && { rioWatchtowerKit: true as const }), ...(setup.rioReducedDive && id === 'grandGriffon' && { rioReducedDive: true as const }), ...(setup.rioMidlinePhase && id === 'grandGriffon' && { rioMidlinePhase: true as const }), ...(setup.rioSkiesSeals && id === 'grandGriffon' && { rioSkiesSeals: true as const }), ...(setup.reveredSovereign && id === 'holyKing' && { reveredSovereign: true as const }), ...(setup.artusSupport && id === 'holyKing' && { artusSupport: true as const, reveredSovereign: true as const }), ...(setup.approvedSignatureCombos && { approvedSignatureCombos: true as const }), ...(setup.rangerRework && id === 'lysa' && { rangerRework: true as const }), ...(setup.paladinKit && id === 'valen' && { paladinKit: true as const }), ...(setup.yulaelBleedKit && id === YULAEL_BOSS_ID && { yulaelBleedKit: true as const }), ...(setup.yulaelConcentrateKit && id === YULAEL_BOSS_ID && { yulaelConcentrateKit: true as const }), ...(setup.yulaelStrikeTuning && id === YULAEL_BOSS_ID && { yulaelStrikeTuning: true as const }), ...(setup.yulaelLastStand && id === YULAEL_BOSS_ID && { yulaelLastStand: true as const }), ...(setup.legacyRangerSwift && id === 'lysa' && { legacyRangerSwift: true as const }), ...(setup.trainingSniper && getHero(id).archetype === 'sniper' && { trainingSniper: true as const }) }, setup.seed), setup.artusSupport && id === 'holyKing' ? 'horizon' : setup.homeRows?.[index])
       ),
       setup.formation,
       [],
@@ -515,7 +517,7 @@ export const startCombat = (setup: CombatSetup): CombatState => {
       moveIndex: Math.max(0, getHero(unit.heroId).moves.findIndex(move => move.name === 'Heavenly Dive')),
       approachedAloft: activeRows().length - 1 - rowDepth(unit.row),
       statuses: { ...unit.statuses, aloft: ALOFT_HORIZON_LEVEL },
-    } : unit),
+    } : unit.artusSupport ? { ...unit, hp: Math.max(1, Math.round(unit.hp * ARTUS_HP_FACTOR)), maxHp: Math.max(1, Math.round(unit.maxHp * ARTUS_HP_FACTOR)) } : unit),
     energy: 0,
     // Opening reserve is available before the first refill; it is not a refill bonus.
     reserve: setup.worldCursePreviousWave ? 0 : equipmentValue(setup.equipment, 'fightOpeningReserve'),
@@ -578,6 +580,16 @@ const summonSpots = (
   const { heroId, onceAt } = effect;
   if (!onceAt) return summonSeats(heroes, unit, sizeOf({ heroId, ...(unit.legacyWideUnits && { legacyWideUnits: true as const }) }), effect.count);
   if (unit.summonedOnceIds?.includes(heroId)) return [];
+  if (unit.artusSupport && (heroId === TYRELL_ID || effect.artusPriest)) {
+    const rows = activeRows();
+    const priority = effect.artusPriest ? [...rows].reverse().filter(row => row !== 'front') : rows;
+    for (const row of priority) {
+      for (const col of [onceAt.col, 0, 2]) {
+        if (cellsOf({ heroId, row, col }).every(cell => isCellOpen(heroes, cell)) && freeHeroCells(heroes) >= cellCountOf({ heroId, col })) return [{ row, col }];
+      }
+    }
+    return [];
+  }
   const cells = cellsOf({ ...onceAt, heroId });
   return cells.length <= freeHeroCells(heroes) &&
     cells.every(cell => cell.col >= 0 && cell.col < BATTLEFIELD_COLUMNS && isCellOpen(heroes, cell)) ? [onceAt] : [];
@@ -835,6 +847,24 @@ function planRioHalfRotation(unit: HeroUnit, heroes: readonly HeroUnit[], player
 /** Ranged and magic moves still go past a barrel. Only a blocked melee march can swing at it. */
 export function plannedHeroMove(unit: HeroUnit, heroes: readonly HeroUnit[], objects: readonly FieldObject[] = [], context?: Pick<CombatState, 'travelRows' | 'turn'>): PlannedMove | null {
   if ((unit.frozenTurns ?? 0) > 0 || (unit.stunTurns ?? 0) > 0) return null;
+  if (unit.artusPriest) return leoKingOf(unit, heroes) ? { move: ARTUS_PRIEST_MOVES[unit.moveIndex % ARTUS_PRIEST_MOVES.length]!, index: unit.moveIndex } : null;
+  if (unit.artusSupport) {
+    const summonField = () => [...heroes, ...fieldUnitAnchors({ fieldObjects: objects })];
+    const index = unit.moveIndex;
+    if (!unit.summonedOnceIds?.includes(TYRELL_ID))
+      return { move: canMakeMove(ARTUS_CALL, unit, summonField()) ? ARTUS_CALL : ARTUS_DEFEND, index: -1 };
+    if (tyrellOf(unit, heroes)) {
+      const move = ARTUS_ORDERS[index % ARTUS_ORDERS.length]!;
+      return { move: move === ARTUS_RECOVERY && (unit.artusRecovery || unit.hp >= unit.maxHp) ? ARTUS_DEFEND : move, index };
+    }
+    if (!unit.artusTookOver) return { move: ARTUS_TAKEOVER, index: -1 };
+    if (unit.hp * 4 <= unit.maxHp && canMakeMove(ARTUS_CALL_PRIEST, unit, summonField())) return { move: ARTUS_CALL_PRIEST, index: index - 1 };
+    const strikes = movesForHeroPhase(unit, getHero(unit.heroId)).filter(move => move.effects.some(effect => effect.kind === 'attack'));
+    const rotation = [...strikes, ARTUS_SOLO_DEFEND, ARTUS_BACK_STEP, ARTUS_RETURN_CHARGE];
+    const planned = rotation[index % rotation.length]!;
+    if (planned === ARTUS_RETURN_CHARGE) return { move: planned, index };
+    return { move: unit.row === 'front' ? planned : ARTUS_CLOSE, index: unit.row === 'front' ? index : index - 1 };
+  }
   if (unit.heroId === 'kemor' && unit.hp > 0 && (isKemorHovering(unit) ||
     (unit.ruthlessSun === undefined && unit.hp <= unit.maxHp * RUTHLESS_SUN_HP))) {
     const held = unit.ruthlessSunTurns ?? unit.ruthlessSun ?? 0;
@@ -936,7 +966,7 @@ export const isSoaring = (heroMove: HeroMove): boolean =>
 
 /** A one-turn windup or flight leaves the rest of the enemy's actions for later. */
 const endsHeroActions = (move: HeroMove, actor: HeroUnit): boolean =>
-  actor.heroId === 'judgmentEngine' || actor.rioHalfRotation !== undefined || move.name === RIO_TWIN_SKIES || move.name === RIO_TWIN_LIGHTNING || !!move.signatureCombo || !!move.bowlingCombo || !!move.colossusCombo || (isSoaring(move) && !actor.yulaelLastStand) || (actor.boltReloadPending && move.name === 'Reload') ||
+  actor.artusSupport || actor.heroId === 'judgmentEngine' || actor.rioHalfRotation !== undefined || move.name === RIO_TWIN_SKIES || move.name === RIO_TWIN_LIGHTNING || !!move.signatureCombo || !!move.bowlingCombo || !!move.colossusCombo || (isSoaring(move) && !actor.yulaelLastStand) || (actor.boltReloadPending && move.name === 'Reload') ||
   move.effects.some(effect => effect.kind === 'concentratePower' || effect.kind === 'angelBarrier' || effect.kind === 'raptureWindup' || effect.kind === 'demonBarrier' || effect.kind === 'ruthlessSun' || effect.kind === 'inertiaGather' || effect.kind === 'inertiaShatter' || effect.kind === 'absorbPain' || spendsBolt(actor, effect));
 
 /** Moves a hero with Vigor makes each heroes' turn. */
@@ -1548,7 +1578,7 @@ export const removeFallen = (state: CombatState): CombatState => {
   const abandoned = defenderFellNow && survivors.length > 0 && survivors.every(isObstacle);
   let standing = abandoned ? [] : survivors;
   const departed = phases.filter(unit => !standing.includes(unit)).map(unit => abandoned && isObstacle(unit) ? { ...unit, hp: 0 } : unit);
-  const fallen = departed.filter(unit => !unit.taxiarchStar && !getHero(unit.heroId).survivesDefeat);
+  const fallen = departed.filter(unit => !unit.taxiarchStar && !getHero(unit.heroId).survivesDefeat && !(unit.artusPriest && unit.hp > 0));
   // A broken obstacle drops rubble, not a body: it never counts as a kill.
   const slainNow = fallen.filter(unit => !isObstacle(unit)).length;
   // Final Toll: use only surviving units as targets and do not fire a damaging bell.
@@ -4335,6 +4365,7 @@ const summonHeroes = (
     ...createHeroUnit(effect.heroId, state.nextUid + index, summonMight, false, summoner.legacyInquisitor, summoner.legacyFormation, summoner.legacyUnitStats, groveSapling ? VEILED_WILDS_REGION : undefined, false, summoner.legacyTierGrowth, summoner.legacyOfficerGrowth, summoner.legacySteadyGrowth),
     ...(state.unifiedAloftHeight !== undefined && { unifiedAloft: true as const, aloftHeight: state.unifiedAloftHeight }),
     ...(groveSapling && { regionalMoveRegion: VEILED_WILDS_REGION }),
+    ...(effect.artusPriest && { nickname: ARTUS_PRIEST_NAME, artusPriest: true as const, hp: Math.max(1, Math.round(summoner.maxHp * .47)), maxHp: Math.max(1, Math.round(summoner.maxHp * .47)), rangedHomeRow: 'horizon' as const }),
     row,
     col,
     summonerUid: summoner.uid,
@@ -4570,6 +4601,42 @@ const applyHeroEffect = (
       const timedBuffs = changed === undefined ? state.timedBuffs :
         state.timedBuffs.filter(buff => buff.buff !== changed || player.statuses[changed] > 0);
       return { ...state, player: markDisrupt(player), rng, timedBuffs };
+    }
+    case 'artusOrder': {
+      const subject = tyrellOf(actor, state.heroes);
+      if (!subject) return state;
+      const amount = heroOutput(actor, effect.amount).amount;
+      if (amount <= 0) return state;
+      if (effect.buff === 'cleanse') return cleanseHeroes(state, [subject.uid], amount);
+      if (effect.buff === 'move') return triggerEnteredTraps(state, { ...state,
+        heroes: moveAroundFieldObjects(state, field => advanceHeroBy(field, subject, amount)),
+      });
+      const buff = effect.buff;
+      return updateHeroes(state, [subject.uid], unit => buff === 'guard' ? addGuard(unit, amount)
+        : addStatus(unit, buff, buff === 'invincible' ? Math.max(0, amount - unit.statuses.invincible) : amount));
+    }
+    case 'artusPriestAid': {
+      const subject = effect.aid === 'selfInvincible' ? actor : leoKingOf(actor, state.heroes);
+      if (!subject) return state;
+      const power = heroOutput(actor, effect.amount).amount;
+      if (power <= 0) return state;
+      if (effect.aid === 'cleanse') return cleanseHeroes(state, [subject.uid], power);
+      return updateHeroes(state, [subject.uid], unit => effect.aid === 'heal' ? heal(unit, Math.max(1, Math.round(unit.maxHp * power / 100)))
+        : effect.aid === 'guard' ? addGuard(unit, power)
+        : addStatus(unit, 'invincible', Math.max(0, power - unit.statuses.invincible)));
+    }
+    case 'artusRecovery':
+      return updateHeroes(state, [actor.uid], unit => unit.artusRecovery ? unit : {
+        ...heal(unit, artusRecoveryHeal(unit)), artusRecovery: ARTUS_RECOVERY_TURNS - 1,
+      });
+    case 'artusTakeover': {
+      const advanced = isPinned(actor) ? state : triggerEnteredTraps(state, { ...state,
+        heroes: moveAroundFieldObjects(state, field => advanceHeroBy(field, actor, 2)),
+      });
+      return updateHeroes(advanced, [actor.uid], unit => {
+        const { rangedHomeRow: _backline, ...king } = addStatus(unit, 'might', 3);
+        return { ...king, artusTookOver: true };
+      });
     }
     case 'summon':
       return summonHeroes(state, actor, effect);
@@ -5753,6 +5820,13 @@ const resolveTurnSteps = (raw: CombatState, forecast = false): TurnStep[] => {
     if (heroId === YULAEL_BOSS_ID && current.heroes.some(unit => unit.uid === uid && unit.yulaelFocusTurns === 1)) {
       current = cleanseHeroes(current, [uid], YULAEL_CONCENTRATE_CLEANSE);
       steps.push({ actorUid: null, attackType: null, move: { name: 'Concentrate Power: Cleanse 3', effects: [] }, state: current });
+    }
+    const recovering = current.heroes.find(unit => unit.uid === uid && unit.hp > 0 && unit.artusRecovery);
+    if (recovering) {
+      current = updateHeroes(current, [uid], unit => ({ ...heal(unit, artusRecoveryHeal(unit)),
+        artusRecovery: (unit.artusRecovery ?? 1) > 1 ? unit.artusRecovery! - 1 : undefined,
+      }));
+      steps.push({ actorUid: null, attackType: null, move: null, state: current });
     }
     const halted = current.heroes.find(unit => unit.uid === uid);
     const stunned = (halted?.stunTurns ?? 0) > 0;

@@ -1,3 +1,4 @@
+import { hasArtusSupport } from './artusSupport.ts';
 import { hasMovementShockShed } from './movementShock.ts';
 import { hasRioSkiesSeals, hasRioMidlinePhase, hasRioWatchtowerKit } from './rioAir.ts';
 import { hasUnifiedAloft } from './unifiedAloft.ts';
@@ -280,6 +281,7 @@ export type RunState = {
   currentEndlessReducedRioDive?: true;
   currentEndlessRioMidlinePhase?: true;
   currentEndlessMovementShockShed?: true;
+  currentEndlessArtusSupport?: true;
   currentEndlessRioSkiesSeals?: true;
   currentEndlessLightningAspect?: true;
   currentEndlessRioThundercry?: true;
@@ -820,6 +822,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     rioAloftLightning: hasRioAloftLightning(state),
     rioLingeringLightning: hasLingeringRioLightning(state),
     reveredSovereign: hasReveredSovereign(state),
+    artusSupport: hasArtusSupport(state),
     rioHorizonDive: hasRioHorizonDive(state),
     rioMidlineFlight: hasRioMidlineFlight(state),
     rioMidlineAirStart: battle.finish === 'location-boss' && first.heroIds.length === 1 && first.heroIds[0] === 'grandGriffon' && hasRioMidlineAirOpening(state),
@@ -975,6 +978,7 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
     rioAloftLightning: hasRioAloftLightning(state),
     rioLingeringLightning: hasLingeringRioLightning(state),
     reveredSovereign: hasReveredSovereign(state),
+    artusSupport: hasArtusSupport(state),
     rioHorizonDive: hasRioHorizonDive(state),
     legacyCardTuning: !state.currentEndlessCardTuning && (state.conquestVersion ?? 0) < CARD_TUNING_CONQUEST_VERSION,
     legacyScytheEbb: !state.currentEndlessScytheEbb && (state.conquestVersion ?? 0) < SCYTHE_EBB_CONQUEST_VERSION,
