@@ -6,7 +6,7 @@ const art = import.meta.glob('../../../assets/enemy-projectiles/*.svg', {
 }) as Record<string, string>;
 
 const WIDTH: Partial<Record<EnemyProjectileLook, number>> = {
-  harpoon: 91, javelin: 86, siegeBolt: 82, fireSiegeBolt: 86,
+  harpoon: 91, javelin: 86, siegeBolt: 82,
   iceBoulder: 94, thornpod: 80, powderKeg: 88, dragonFlame: 140,
   hymnRing: 114, starBeam: 145, solarLance: 148, judgmentSpear: 121,
 };

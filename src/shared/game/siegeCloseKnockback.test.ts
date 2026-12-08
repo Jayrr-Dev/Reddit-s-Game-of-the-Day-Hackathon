@@ -82,7 +82,7 @@ void test('Repel preserves targeting, Frozen, Anchored and the old Cannon rotati
   assert.deepEqual(shoves(fight('dwarfCannon', 0, 'front')).map(part => part.text), ['2']);
 });
 
-void test('Ballista keeps Siege Bolt Knockback 2 and Heavy Bolt Knockback 1 without a Fire Bolt shove', () => {
+void test('Ballista keeps Siege Bolt Knockback 2 and Heavy Bolt Knockback 1 and Piercing Bolt Penetrate with Knockback 2', () => {
   for (const enabled of [true, false]) {
     const siege = fight('ballista', indexOf('ballista', 'Siege Bolt'), 'front', enabled);
     assert.equal(intentOf(siege).name, 'Siege Bolt');
@@ -94,18 +94,16 @@ void test('Ballista keeps Siege Bolt Knockback 2 and Heavy Bolt Knockback 1 with
     assert.deepEqual(shoves(heavy).map(part => part.text), ['1']);
     assert.equal(endTurn(heavy).forcedMovement?.distance, 1);
 
-    const fire = fight('ballista', indexOf('ballista', 'Fire Bolt'), 'front', enabled);
-    assert.equal(intentOf(fire).name, 'Fire Bolt');
-    assert.deepEqual(shoves(fire), []);
-    const hit = endTurn(fire);
-    assert.ok(hit.player.hp < fire.player.hp);
-    assert.ok(hit.player.statuses.burn > 0);
-    assert.equal(hit.forcedMovement, undefined);
+    const piercing = fight('ballista', indexOf('ballista', 'Piercing Bolt'), 'front', enabled);
+    assert.equal(intentOf(piercing).name, 'Piercing Bolt');
+    assert.deepEqual(shoves(piercing).map(part => part.text), ['2']);
+    const armored = { ...piercing, player: { ...piercing.player, statuses: { ...piercing.player.statuses, armor: 20 } } };
+    const hit = endTurn(armored);
+    assert.ok(hit.player.hp < armored.player.hp, 'Penetrate ignores Armor');
+    assert.equal(hit.forcedMovement?.distance, 2);
   }
   const list = describeHeroMoveList('ballista');
-  const fire = list.find(move => move.name === 'Fire Bolt');
-  assert.ok(fire);
-  assert.ok(!fire.intents.some(part => part.kind === 'knockBack'));
+  assert.ok(!list.some(move => move.name === 'Fire Bolt'));
   assert.ok(!list.some(move => move.name === 'Repel'));
   assert.equal(intentOf(fight('ballista', 3)).name, 'Winch Back');
   assert.deepEqual(shoves(fight('archer', 0)), []);

@@ -268,7 +268,9 @@ const BASE_HEROES = {
     [
       move('Heavy Bolt', shoot(9), knockBack(1)),
       move('Pinning Bolt', shoot(5), pin(2)),
-      move('Fire Bolt', shoot(7), burn(4)),
+      // PIERCING BOLT (Sam, 2026-12-08): replaces Fire Bolt. Penetrate ignores
+      // Armor/Guard/Protection/Invincible; Longrange comes from the unit trait.
+      move('Piercing Bolt', { ...shoot(10), penetrates: true }, knockBack(2)),
       move(BALLISTA_WINCH_BACK, guard(6)),
       move('Barbed Bolt', shoot(7), bleed(4)),
       signature(move('Siege Bolt', shoot(16), knockBack(2))),

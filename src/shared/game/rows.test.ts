@@ -884,7 +884,7 @@ void test('legacy Winch Back pulls the player closer only when there is room', (
   assert.equal(pulled.lastMovement, state.lastMovement);
 });
 
-void test('the Ballista also looses plain arrows, fire and barbed bolts', () => {
+void test('the Ballista also looses plain arrows, piercing and barbed bolts', () => {
   const { moves } = getHero('ballista');
   const isKnockBack = (move: (typeof moves)[number]) =>
     move.effects.some((effect) => effect.kind === 'knockBack');
@@ -897,9 +897,9 @@ void test('the Ballista also looses plain arrows, fire and barbed bolts', () => 
   assert.ok(
     moves.some(
       (move) =>
-        shoots(move) && move.effects.some((effect) => effect.kind === 'burn')
+        shoots(move) && move.effects.some((effect) => effect.kind === 'attack' && effect.penetrates === true)
     ),
-    'a fire bolt'
+    'a piercing bolt'
   );
   assert.ok(
     moves.some(
@@ -1036,7 +1036,7 @@ void test('Homing hits can not be dodged (Arcane Bolts)', () => {
 void test('a hero attack fully stopped by Armor lays none of its on-hit effects', () => {
   const base = fightAt([['ballista', 'back', 0]]);
   const fireBolt = getHero('ballista').moves.findIndex(
-    (heroMove) => heroMove.name === 'Fire Bolt'
+    (heroMove) => heroMove.name === 'Barbed Bolt'
   );
   const state: CombatState = {
     ...base,
@@ -1048,7 +1048,7 @@ void test('a hero attack fully stopped by Armor lays none of its on-hit effects'
   };
   const after = endTurn(state);
   assert.equal(after.player.hp, state.player.hp, 'the bolt does 0');
-  assert.equal(after.player.statuses.burn, 0, 'so it sets no Burn');
+  assert.equal(after.player.statuses.bleed, 0, 'so it sets no Bleed');
 });
 
 void test('terrain travel follows successful row movement and reverses on retreat', () => {

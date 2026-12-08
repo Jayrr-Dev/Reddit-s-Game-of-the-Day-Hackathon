@@ -3,7 +3,7 @@ import { DWARF_CANNON_GRAPESHOT } from '../../shared/game/regionUnits.ts';
 
 export type EnemyProjectileLook =
   | 'rimeArrow' | 'emberArrow' | 'leafArrow' | 'holyArrow' | 'starArrow' | 'sunArrow'
-  | 'gildedBolt' | 'drakeBolt' | 'siegeBolt' | 'fireSiegeBolt' | 'harpoon'
+  | 'gildedBolt' | 'drakeBolt' | 'siegeBolt' | 'harpoon'
   | 'dart' | 'rimeDart' | 'knife' | 'rimeKnife' | 'holyKnife' | 'javelin'
   | 'iceBoulder' | 'thornpod' | 'dragonFlame' | 'powderKeg'
   | 'hymnRing' | 'starBeam' | 'solarLance' | 'judgmentSpear';
@@ -51,7 +51,7 @@ export function enemyShotArt(hero: HeroId | undefined, style: string, move?: str
   if (style !== 'range') return undefined;
   if (taxiarchSpear) return { kind: 'spear' };
   if (hero === 'dwarfCannon') return { kind: move === DWARF_CANNON_GRAPESHOT ? 'grapeshot' : 'cannonball' };
-  if (hero === 'ballista') return { kind: 'quarrel', look: move === 'Fire Bolt' ? 'fireSiegeBolt' : 'siegeBolt' };
+  if (hero === 'ballista') return { kind: 'quarrel', look: 'siegeBolt' };
   if (hero === 'rogue') return { kind: 'throw', look: move === 'Poisoned Dart' ? 'dart' : 'knife' };
   if (hero === 'frostTrapper') return { kind: 'throw', look: move === 'Rime Dart' ? 'rimeDart' : 'rimeKnife' };
   if (hero && PHYSICAL_LOOKS[hero]) return PHYSICAL_LOOKS[hero];

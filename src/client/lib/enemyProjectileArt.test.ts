@@ -28,14 +28,14 @@ void test('every catalog Range attack resolves to art and each custom sprite exi
     assert.match(readFileSync(href, 'utf8'), /^<svg [^>]*viewBox="0 0 112 40"/);
   }
   assert.ok(rangedUnits.size >= 31);
-  assert.equal(custom.size, 25);
+  assert.equal(custom.size, 24);
 });
 
 void test('special moves use distinctive silhouettes without affecting player combat', () => {
   assert.deepEqual(enemyShotArt('frostTrebuchet', 'range', 'Glacier Stone'), { kind: 'throw', look: 'iceBoulder' });
   assert.deepEqual(enemyShotArt('thornpodBombard', 'range', 'Thornpod Volley'), { kind: 'throw', look: 'thornpod' });
   assert.deepEqual(enemyShotArt('harpoonWhaler', 'range', 'Volley'), { kind: 'spear', look: 'harpoon' });
-  assert.deepEqual(enemyShotArt('ballista', 'range', 'Fire Bolt'), { kind: 'quarrel', look: 'fireSiegeBolt' });
+  assert.deepEqual(enemyShotArt('ballista', 'range', 'Piercing Bolt'), { kind: 'quarrel', look: 'siegeBolt' });
   assert.deepEqual(enemyShotArt('dwarfCannon', 'range', 'Grapeshot'), { kind: 'grapeshot' });
   assert.deepEqual(enemyShotArt('dwarfMusketeer', 'range', 'Musket Fire'), { kind: 'musket' });
   assert.deepEqual(enemyShotArt('archangelMikhael', 'range', 'Taxiarch', true), { kind: 'spear' });
