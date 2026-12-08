@@ -141,7 +141,8 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, resp
       const guardian = battle?.finish === 'region-boss' || battle?.finish === 'location-boss' || battle?.finish === 'secret-boss';
       const guardianArena = isNewCampaign && battle?.finish === 'secret-boss' && area?.site.secretBoss
         ? secretBossArenaOf(area.site.secretBoss) : isNewCampaign && guardian ? bossArenaOf(battle?.waves.at(-1)?.heroIds ?? []) : undefined;
-      const arena = area?.restAmbush ? undefined : endless && battle ? bossArenaOf(battle.waves.at(-1)?.heroIds ?? [])
+      const kemorDuel = area?.curioAmbush?.duel === 'kemor';
+      const arena = kemorDuel ? bossArenaOf(['kemor']) : area?.restAmbush ? undefined : endless && battle ? bossArenaOf(battle.waves.at(-1)?.heroIds ?? [])
         : area?.site.dragon ? bossArenaOf([area.site.dragon]) : guardianArena ?? finalArena;
       return (
         <CombatView
@@ -162,8 +163,8 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, resp
           {...(area?.restAmbush && { ambushRegion: regionIndexOf(run.stop) })}
           {...(respiteActive && { respiteActive: true })}
           {...(area && { trainingArenaOverride: arena ?? null })}
-          {...(area && { campaignLocation: area.site.kind === 'capital' && isLastRegion(run.stop) ? PURGATORY_ARENA_TITLE : area.site.name })}
-          where={phase.combat.surviveUntilTurn !== undefined ? 'Sun Trial · Survive ' + Math.max(0, phase.combat.surviveUntilTurn - phase.combat.turn) + ' more turns' : endless ? 'Daily Run · Wave ' + endlessWaveNumber(run) : wave && area?.wave !== 0 ? battleTitle + ' · ' + wave.name : battleTitle}
+          {...(area && { campaignLocation: kemorDuel ? 'Eclipse Basin' : area.site.kind === 'capital' && isLastRegion(run.stop) ? PURGATORY_ARENA_TITLE : area.site.name })}
+          where={kemorDuel ? 'The Gate Beneath Noon' : phase.combat.surviveUntilTurn !== undefined ? 'Sun Trial · Survive ' + Math.max(0, phase.combat.surviveUntilTurn - phase.combat.turn) + ' more turns' : endless ? 'Daily Run · Wave ' + endlessWaveNumber(run) : wave && area?.wave !== 0 ? battleTitle + ' · ' + wave.name : battleTitle}
           score={endless ? endlessClearedWaves(run) : computeScore(run.stats)}
           runGold={endless ? undefined : sinCurioGold(run)}
           {...(endless && { scoreUnit: 'cleared' })}

@@ -25,6 +25,7 @@ import { playSound } from '../../../lib/gameAudio';
 import './wavePresentation.css';
 import { cssVars, depthStyle } from '../../../lib/cssVars';
 import { Backdrop } from './Backdrop';
+import { CorruptedSunBackdrop } from './CorruptedSunBackdrop';
 import { KemorBackdrop } from './KemorBackdrop';
 import { KEMOR_SUN_REVEAL_INDEX } from '../../../../shared/game/kemor';
 import type { BossArena } from '../../../content/bossArenas';
@@ -87,6 +88,7 @@ export type BattlefieldViewProps = {
   cryobombsPriming?: readonly FieldExplosion[] | undefined;
   fieldExplosions?: readonly FieldExplosion[] | undefined;
   whiteoutCast?: number | undefined;
+  corruptedSunActive?: boolean;
   stormBeat?: number | undefined;
   fieldHits?: readonly FieldHit[] | undefined;
   placementKind?: FieldObject['kind'] | undefined;
@@ -178,7 +180,7 @@ export const BattlefieldView = memo(function BattlefieldView({
   hexHitIds,
   onTapHero,
   pillarDrop,
-  fieldObjects, fieldWindupUids, fieldCastUid, interceptIntentUid, tauntIntentUid, fieldTauntUid, cryobombsPriming, fieldExplosions, fieldHits, whiteoutCast, stormBeat, placementKind, placementSlots, pickedPlacementSlots, activePlacementSlot, onPlace, onDisarmTrap,
+  fieldObjects, fieldWindupUids, fieldCastUid, interceptIntentUid, tauntIntentUid, fieldTauntUid, cryobombsPriming, fieldExplosions, fieldHits, whiteoutCast, corruptedSunActive, stormBeat, placementKind, placementSlots, pickedPlacementSlots, activePlacementSlot, onPlace, onDisarmTrap,
 }: BattlefieldViewProps) {
   const fieldRef = useRef<HTMLDivElement>(null);
   const waveCamera = useRef<HTMLDivElement>(null);
@@ -238,6 +240,9 @@ export const BattlefieldView = memo(function BattlefieldView({
   const focused = heroes.find((unit) => unit.uid === focusUid);
   const taxiarch = heroes.find(unit => unit.taxiarch);
 
+  const backdrop = bossArena?.motion === 'kemor' ? <KemorBackdrop revealed={heroes.some(unit => unit.heroId === 'kemor' && unit.moveIndex >= KEMOR_SUN_REVEAL_INDEX)} /> : <Backdrop terrainIndex={terrainIndex} ambushRegion={ambushRegion} bossArena={bossArena} depths={ROW_DEPTH} hasHorizon={activeRows().includes('horizon')} skyChargeBeat={skyChargeBeat} skyTorn={skyTorn}
+            judgmentBeat={judgmentBeat} judgmentClosing={judgmentClosing} />;
+
   return (
     <div
       ref={fieldRef}
@@ -248,8 +253,7 @@ export const BattlefieldView = memo(function BattlefieldView({
     >
       <div ref={waveCamera} className={`absolute isolate inset-0 ${shakeClass}`}>
         <div className="field-camera pointer-events-none absolute inset-0" style={{ transformOrigin: '50% var(--horizon)' }}>
-          {bossArena?.motion === 'kemor' ? <KemorBackdrop revealed={heroes.some(unit => unit.heroId === 'kemor' && unit.moveIndex >= KEMOR_SUN_REVEAL_INDEX)} /> : <Backdrop terrainIndex={terrainIndex} ambushRegion={ambushRegion} bossArena={bossArena} depths={ROW_DEPTH} hasHorizon={activeRows().includes('horizon')} skyChargeBeat={skyChargeBeat} skyTorn={skyTorn}
-            judgmentBeat={judgmentBeat} judgmentClosing={judgmentClosing} />}
+          {corruptedSunActive ? <CorruptedSunBackdrop>{backdrop}</CorruptedSunBackdrop> : backdrop}
           {taxiarch?.taxiarch && <TaxiarchTactics unit={taxiarch} playerLine={taxiarchLine ?? Math.max(0, Math.min(2, -travelRows))} />}
           <div aria-hidden="true" data-cerviel-dark={cervielDark ? '' : undefined}
             className="pointer-events-none absolute inset-0 bg-[#090611] transition-opacity duration-[1300ms] motion-reduce:transition-none"

@@ -8,6 +8,8 @@ import { CombatView } from './CombatView';
 import { BALANCED_TRAITS_CONQUEST_VERSION, COLOSSUS_CURIO_CONQUEST_VERSION, type AreaSite } from '../../../shared/game/conquestAreas';
 import { STOPS_PER_REGION } from '../../../shared/game/rules';
 import { CAMPAIGN_REGION_NAMES } from '../../../shared/game/regionBalance';
+import { KEMOR_QUEST_GATE, KEMOR_QUEST_ID } from '../../../shared/game/storyCurioKemor';
+import { bossArenaOf } from '../../content/bossArenas';
 import { storyCurioChainEntry, storyCurioChainPreviewStages } from '../../../shared/game/storyCurioChains';
 import { createRun, canChooseStoryCurio, isStoryCurioChoiceVisible, storyCurioAlbumCandidates, storyCurioDeckWagerTargets, storyCurioDeckWagerLimits, storyCurioRevealedOffers, storyCurioDrawOrderTargets, storyCurioRewardClasses, storyCurioSkillReshapeCount, runReducer, type RunAction, type RunState, type StoryCurioScene } from '../../../shared/game/run';
 import type { StarterName } from '../../../shared/game/starters';
@@ -110,11 +112,11 @@ export function StoryCurioPreview({ id, onClose }: { id: string; onClose: () => 
       ...(albumSample && { facedRegionBoss: true as const }),
       startingCapacity: capacityTiersForBag(bag, 0, [], curioBagSnapshot(bag)),
       hp: Math.ceil(base.hp * .55), storyCurioGold: chain || event?.firstRegionIndex !== undefined ? 600 : 100,
-      ...(colossusEvent && { area: { site: previewSite, stop: { kind: 'horde' as const, heroIds: [], site: previewSite }, battles: [], battle: 0, wave: 0 } }),
+      ...((colossusEvent || id === KEMOR_QUEST_ID) && { area: { site: previewSite, stop: { kind: 'horde' as const, heroIds: [], site: previewSite }, battles: [], battle: 0, wave: 0 } }),
       phase: { kind: 'area-camp', explored: 1, storyCurio: { id, ...(chain && { chain }) } } };
   });
   if (run.phase.kind === 'combat') return <CombatView combat={run.phase.combat} character={run.character}
-    deck={run.deck} terrainIndex={0} campaignLocation="Ancient Ruins" where="The Grace That Forgot You" score={0}
+    deck={run.deck} terrainIndex={0} campaignLocation={id === KEMOR_QUEST_ID ? 'Eclipse Basin' : 'Ancient Ruins'} where={id === KEMOR_QUEST_ID ? 'The Gate Beneath Noon' : 'The Grace That Forgot You'} score={0}
     onAction={action => setRun(state => runReducer(state, action))} onExitBattle={onClose}/>;
   if (run.phase.kind === 'fallen') return <button type="button" onClick={onClose}>Back to events</button>;
   if (run.phase.kind !== 'area-camp' || !run.phase.storyCurio) return null;
@@ -166,7 +168,8 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
     previousItem.current = result.worldItem;
     if (result.equipment) playAcquisitionSound(equipmentItem(result.equipment)?.rarity); if (result.relic) playAcquisitionSound(STORY_CURIO_RELICS[result.relic].rarity);
     const rewardKind = event && storyCurioChoices(event, run.conquestVersion ?? 0)[result.choice]?.effect.kind;
-    if (result.card && result.riskNarration) playCardStash();
+    if (result.card === 'cinderDecree' || result.card === 'corruptedSun') playAcquisitionSound(getCard(result.card).rarity);
+    else if (result.card && result.riskNarration) playCardStash();
     if (itemGained) playAcquisitionSound();
     else if ((result.card && (rewardKind === 'offeringCard' || rewardKind === 'tieredCard' || rewardKind === 'utilityCard' || rewardKind === 'filteredCard' || rewardKind === 'revealedCard'))) {
       playCardStash();
@@ -228,7 +231,7 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
     {rewardCard === 'colossus' ? <div className="kuromori-card-reveal"><CardView cardId={rewardCard} size="offer" isPreview/></div> : rewardCard && <CardView cardId={rewardCard} size="offer" isPreview/>}
   </> : undefined;
   return <EncounterScene title={event.title} kicker={event.rarity} reward={reward} fullBleed plainHeading choiceLayout="stack" uiPosition={event.uiPosition}
-    art={<EncounterImage src={eventIllustration(event.id) ?? terrainArt[event.art]} lighting={event.artLighting}
+    art={<EncounterImage src={eventIllustration(event.id) ?? (event.id === KEMOR_QUEST_GATE ? bossArenaOf(['kemor'])?.image : undefined) ?? terrainArt[event.art]} lighting={event.artLighting}
       objectPosition={event.id === 'curio-bread-for-tomorrow' ? '38% center' : undefined}/>}
     description={<p className="story-curio-narration" aria-live="polite" aria-atomic="true">
       <span>{reshapeSelection ? 'Replace ' + reshapeCount + (reshapeCount === 1 ? ' Attack card?' : ' Attack cards?') + ' ' + CURIO_SKILL_RULE : retreatSelection ? 'Turn back and end this run without a victory reward?' : classSelection ? 'The clay still holds the marks of other roads.' : holyRelicReveal ? 'One thing may leave this stair. Leave the other to keep its post.' : equipmentReveal ? 'The two pieces come into the light. Only one leaves with you.' : imbueSelection ? 'Dorr steadies both pieces against the anvil.' : drawSelection ? 'The marks follow the order you lay them down.' : ringSelection ? (pellaRingSelection ? 'Pella opens her hand. Only one ring leaves it.' : 'Two rings lie where the silver clasp was. Only one comes loose.') : offer ? (revealed.length === 1 ? 'Inspect the card before you make the trade.' : 'Choose one card before you make the trade.') : selectingMirrorKeep ? 'Keep five cards. Every other card in this deck will be destroyed.' : selectingMirrorReset ? 'Sacrifice three cards. The mirror replaces every other unprotected card.' : selection && selecting?.destroyCopies?.eligibility === 'skillNonBound' ? CURIO_SKILL_RULE : selection ? (selectingAlbum ? (minCount === 1 ? 'Choose one card to send to the Album. It will leave this run.' : 'Choose three cards to send to the Album. They will leave this run.') : selectingWeaponTrade ? 'Choose one Rare or better weapon Attack card to surrender.' : minCount === maxCount ? 'Choose ' + (minCount === 1 ? 'one card' : minCount + ' cards') + ' to destroy. This cannot be undone.' : 'Choose ' + minCount + ' to ' + maxCount + ' cards to destroy. This cannot be undone.') : result ? wagerNarration : event.speaker?.opening

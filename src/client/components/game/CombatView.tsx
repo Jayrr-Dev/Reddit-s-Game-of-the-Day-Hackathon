@@ -508,6 +508,7 @@ export const CombatView = ({
     realCombat.fallen.map(unit => unit.heroId)
   );
   const raptureBeat = heroTurn.judgmentBeat ?? (combat.heroes.some(unit => unit.raptureReady) ? -1 : undefined);
+  const corruptedSunActive = !!combat.lastingPlays?.some(active => active.cardId === 'corruptedSun');
   const whiteout = combat.lastingPlays?.find(active => active.cardId === 'whiteout');
   useMapAudio({
     mapId: mapName,
@@ -1244,7 +1245,7 @@ export const CombatView = ({
             onTapHero={onTapHero}
             onDisarmTrap={onDisarmTrap}
             fieldObjects={combat.fieldObjects} fieldWindupUids={heroTurn.fieldWindupUids} fieldCastUid={heroTurn.fieldCastUid} interceptIntentUid={summonSkills?.interceptUid} tauntIntentUid={summonSkills?.tauntUid} fieldTauntUid={heroTurn.fieldTauntUid} cryobombsPriming={cardHits.cryobombsPriming ?? heroTurn.cryobombsPriming} fieldExplosions={combat.fieldExplosions} fieldHits={combat.fieldHits}
-            whiteoutCast={whiteout?.expiresOnTurn} stormBeat={landOfStorms && combat.turn}
+            corruptedSunActive={corruptedSunActive} whiteoutCast={whiteout?.expiresOnTurn} stormBeat={landOfStorms && combat.turn}
             placementKind={controls.placementKind} placementSlots={controls.placementSlots} pickedPlacementSlots={controls.pickedPlacementSlots} activePlacementSlot={controls.activePlacementSlot} onPlace={onPlace}
           />
           <BasaltCage active={combat.player.hp > 0 && combat.player.statuses.pin > 0 && (combat.player.basaltCageTurns ?? 0) > 0} />

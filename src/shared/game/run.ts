@@ -106,6 +106,9 @@ import { buildBranchSkirmish } from './conquestAreas.ts';
 import { HEAVEN_SERVICE_RELICS, STORY_CURIO_RELICS, type StoryCurioRelicId } from './storyCurioRelics.ts';
 import { draftCurioEvents, drawCurioEvent, recordCurioEvent } from './eventLibrary.ts';
 import { MILE_MARKER_DRAFT_CONQUEST_VERSION } from './mapVisits.ts';
+import { KEMOR_QUEST_CONQUEST_VERSION } from './conquestAreas.ts';
+import { STOPS_PER_REGION } from './rules.ts';
+import { KEMOR_FOLLOWUP_ID, KEMOR_FOLLOWUP_LENS, KEMOR_FOLLOWUP_REGION, KEMOR_QUEST_GATE, KEMOR_QUEST_ID, KEMOR_QUEST_LEDGER, KEMOR_QUEST_MIGHT, KEMOR_QUEST_REGION, KEMOR_QUEST_ROOM, KEMOR_QUEST_START_REGION } from './storyCurioKemor.ts';
 import { FOURTH_SHADOW_ID, FOURTH_SHADOW_LIFT_ID, FORGE_LIFT_ROOM, FORGE_LIFT_NAME } from './storyCurioFourthShadow.ts';
 import { advanceStoryCurioChain, closeStoryCurioChainsOutsideRegion, pendingStoryCurioChain, storyCurioChainEntry, type StoryCurioChainRef, type StoryCurioChains } from './storyCurioChains.ts';
 import { buildCurioAmbush } from './curioAmbush.ts';
@@ -154,7 +157,7 @@ type AreaProgress = {
   separateBossWave?: true;
   restAmbush?: { area: AreaProgress; phase: RestPhase };
   /** A Curio that became a fight: where to return once it is won. */
-  curioAmbush?: { area: AreaProgress; phase: CampPhase; prize?: NonNullable<ReturnType<typeof rollColossusAmulet>> };
+  curioAmbush?: { area: AreaProgress; phase: CampPhase; prize?: NonNullable<ReturnType<typeof rollColossusAmulet>>; duel?: 'kemor' };
   restRoom?: number;
   travelledRooms?: Readonly<Record<number, readonly number[]>>;
   branchCombat?: { battle: number; wave: number; room: number; chooseReward?: true; eventLibrary?: true; shopMap?: true; worldStock?: true; curatedEvents?: true; manualCurio?: true; currentShopStock?: true; discountLimitedUses?: true; camp: Extract<RunPhase, { kind: 'area-camp' }> };
@@ -228,6 +231,7 @@ export type RunState = {
   /** Iven's unopened bottle is a one-use story token, not general shop loot. */
   ivenBottle?: 'held' | 'spent';
   curioDrawOrder?: readonly CurioDeckCopy[];
+  kemorDefeated?: true;
   storyCurioChains?: StoryCurioChains;
   facedRegionBoss?: true;
   area?: AreaProgress | undefined;
@@ -515,7 +519,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
   }
   const first = battle.waves[area.wave]!;
   // AMBUSH: the heroes wait in their ideal lines and strike before your first turn.
-  const ambush = !!(area.restAmbush || area.curioAmbush) && area.wave === 0;
+  const ambush = !!(area.restAmbush || area.curioAmbush && !area.curioAmbush.duel) && area.wave === 0;
   const previous = state.phase.kind === 'combat' && area.wave > 0 && state.area?.battle === area.battle && !area.separateBossWave ? state.phase.combat : undefined;
   const orderForFight = area.wave === 0 && battle.finish !== 'endless-boss' && state.curioDrawOrder?.length ? state.curioDrawOrder : undefined;
   const storyCurioFight = (state.conquestVersion ?? 0) >= STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION &&
@@ -580,7 +584,9 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     ...(state.albumUtilitySlots && { albumUtilitySlots: state.albumUtilitySlots }),
   });
   const secretTrial = area.site.kind === 'secret' && area.battle === 0 && !area.restAmbush;
-  const heroes = area.site.kind === 'secret' && !area.restAmbush ? combat.heroes.map(markSecretRetreat) : combat.heroes;
+  const heroes = area.curioAmbush?.duel === 'kemor'
+    ? combat.heroes.map(unit => unit.heroId === 'kemor' ? { ...unit, hp: unit.hp * KEMOR_QUEST_MIGHT, maxHp: unit.maxHp * KEMOR_QUEST_MIGHT, might: KEMOR_QUEST_MIGHT } : unit)
+    : area.site.kind === 'secret' && !area.restAmbush ? combat.heroes.map(markSecretRetreat) : combat.heroes;
   const sunTrial = secretTrial && area.site.secretBoss === 'holyDragon';
   const unblessed = secretTrial && area.site.secretBoss === 'sloth' ? shrineFrost(combat.player) : combat.player;
   const openingGuard = area.wave === 0 ? storyCurioOpeningGuardAmount(combat.player.storyCurioFight) : 0;
@@ -795,8 +801,15 @@ const settleCombat = (
   if (ambush) {
     const prize = area?.curioAmbush?.prize;
     const rewarded = prize ? { ...character, inventory: [...character.inventory, prize] } : character;
-    return { ...state, area: ambush.area, phase: ambush.phase, hp: combat.player.hp,
-      stats, character: rewarded, deck, ...remapGiftedCopies(state, survivors), ...(deckImbues && { deckImbues }), usesSpent: combat.player.legacyCombatSkills ? combat.usesSpent : runUsesSpent(combat.usesSpent, combat.player.legacyStoryPolish) };
+    const kemorWon = area?.curioAmbush?.duel === 'kemor';
+    const epic = kemorWon && !runOwnsUnique(state, deck, 'cinderDecree');
+    const scene = ambush.phase.kind === 'area-camp' ? ambush.phase.storyCurio : undefined;
+    const phase = epic && scene?.result ? {
+      ...ambush.phase, storyCurio: { ...scene, result: { ...scene.result, card: 'cinderDecree' as const } },
+    } : ambush.phase;
+    return { ...state, area: ambush.area, phase, hp: combat.player.hp,
+      ...(kemorWon && { kemorDefeated: true as const }),
+      stats, character: rewarded, deck: epic ? [...deck, 'cinderDecree'] : deck, ...remapGiftedCopies(state, survivors), ...(deckImbues && { deckImbues }), usesSpent: combat.player.legacyCombatSkills ? combat.usesSpent : runUsesSpent(combat.usesSpent, combat.player.legacyStoryPolish) };
   }
   if (area?.branchCombat) {
     const { branchCombat, ...progress } = area;
@@ -1310,6 +1323,34 @@ export function fourthShadowLiftRef(state: RunState): StoryCurioChainRef | undef
   return ref?.stageId === FOURTH_SHADOW_LIFT_ID ? ref : undefined;
 }
 
+// --- KEMOR'S MAP TRAIL ---
+/** The trail is optional, advances across distinct stops, and never displaces Pride's trial. */
+export function kemorQuestMapRef(state: RunState): (StoryCurioChainRef & { label: string }) | undefined {
+  const { area, phase } = state;
+  const version = state.conquestVersion ?? 0;
+  const region = regionIndexOf(state.stop);
+  const regionName = CAMPAIGN_REGION_NAMES[region];
+  const pursuingSun = regionName === KEMOR_FOLLOWUP_REGION && !!state.kemorDefeated;
+  if (!area || phase.kind !== 'area-camp' || version < KEMOR_QUEST_CONQUEST_VERSION ||
+      (!pursuingSun && regionName !== KEMOR_QUEST_REGION && regionName !== KEMOR_QUEST_START_REGION) ||
+      area.site.kind === 'secret' || area.site.kind === 'dragon' || area.site.kind === 'capital' ||
+      phase.visited?.includes(KEMOR_QUEST_ROOM)) return undefined;
+  const chainId = pursuingSun ? KEMOR_FOLLOWUP_ID : KEMOR_QUEST_ID;
+  const ledger = state.storyCurioChains;
+  if (ledger?.closed.includes(chainId)) return undefined;
+  const pending = ledger?.pending.find(ref => ref.chainId === chainId);
+  if (pending) {
+    if (pending.earliestStop > state.stop || (pending.lockedRegion !== undefined && pending.lockedRegion !== region)) return undefined;
+    if (pending.stageId === KEMOR_QUEST_LEDGER) return { ...pending, label: 'Half-Buried Ledger' };
+    if (pending.stageId === KEMOR_QUEST_GATE && regionName === KEMOR_QUEST_REGION) return { ...pending, label: 'The Gate Beneath Noon' };
+    if (pending.stageId === KEMOR_FOLLOWUP_LENS) return { ...pending, label: 'The Unbroken Lens' };
+    return undefined;
+  }
+  if (pursuingSun ? (state.stop - 1) % STOPS_PER_REGION > 2 : regionName !== KEMOR_QUEST_START_REGION) return undefined;
+  const entry = storyCurioChainEntry(chainId, ledger, version);
+  return entry && { ...entry, label: pursuingSun ? 'The Wounded Keeper' : 'The Second Shadow' };
+}
+
 /** A chosen room resolves once. Rest skips unexplored rooms. */
 // --- QUIET FIND ---
 /** A small heal stands in for "nothing found" once every event here has been seen. */
@@ -1323,6 +1364,14 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
     // An open Mile Marker draft only accepts a pick for that same stop.
     if (phase.curioDraft ? draftPick === undefined || pickedRoom !== phase.curioDraft.room : draftPick !== undefined)
         return state;
+    if (choice === 'explore' && pickedRoom === KEMOR_QUEST_ROOM) {
+        const route = curatedEvents && kemorQuestMapRef(state);
+        if (!route) return state;
+        const { label: _label, ...ref } = route;
+        const visited = areaVisitedRooms(phase.explored, phase.visited);
+        return { ...state, phase: { kind: 'area-camp', explored: phase.explored + 1,
+          visited: [...visited, KEMOR_QUEST_ROOM], storyCurio: { id: ref.stageId, chain: ref } } };
+    }
     if (choice === 'explore' && pickedRoom === FORGE_LIFT_ROOM) {
         const lift = curatedEvents && draftPick === undefined && fourthShadowLiftRef(state);
         if (!lift) return state;
@@ -1740,7 +1789,9 @@ export function canChooseStoryCurio(state: RunState, option: StoryCurioChoice) {
   if (option.curseFamily && !storyCurioCursePool(state, option.curseFamily, option.effect.kind === 'lethalRevive').length) return false;
   if (option.effect.kind === 'colossusDuel' && (!state.area || state.phase.kind !== 'area-camp' || !state.phase.storyCurio ||
       !rollColossusAmulet(state, state.phase.storyCurio.id))) return false;
-  if (option.effect.kind === 'card' && option.effect.card === 'colossus' && runOwnsUnique(state, state.deck, 'colossus')) return false;
+  if (option.effect.kind === 'card' &&
+      (option.effect.card === 'colossus' || option.effect.card === 'corruptedSun') &&
+      runOwnsUnique(state, state.deck, option.effect.card)) return false;
   if (option.effect.kind === 'randomLegendaryEquipment' && (state.phase.kind !== 'area-camp' || !state.phase.storyCurio ||
       !randomStoryCurioLegendaryEquipment(state, state.phase.storyCurio.id))) return false;
   if (option.effect.kind === 'fixedEquipment' && !fixedCurioEquipment(state, option.effect.id)) return false;
@@ -1981,6 +2032,20 @@ export function resolveStoryCurio(
   if (event?.siteMap && state.area?.site.map !== event.siteMap && state.area?.site.name !== event.siteMap) return state;
   const option = event && storyCurioChoices(event, state.conquestVersion ?? 0)[choice];
   if (!option || option.effect.kind === 'albumTransfer' || !canChooseStoryCurio(state, option)) return state;
+  if (option.effect.kind === 'kemorDuel') {
+    const area = state.area;
+    if (!area || chain?.chainId !== KEMOR_QUEST_ID || storyCurio.id !== KEMOR_QUEST_GATE || !chainState ||
+        deckCopies || offeredCard !== undefined || curioEquipmentOfferIndex !== undefined ||
+        curioRewardClass !== undefined || curioImbueIndex !== undefined || curioEquipmentCopy !== undefined ||
+        confirmRetreat || confirmSkillReshape !== undefined) return state;
+    const fight: AreaBattle = { finish: 'elite', rooms: 0, secrets: 0,
+      waves: [{ name: 'The Gate Beneath Noon', heroIds: ['kemor'], might: 1 }] };
+    return beginAreaBattle({ ...state, storyCurioChains: chainState },
+      { ...area, battle: area.battles.length, wave: 0, wavePending: false, battles: [...area.battles, fight],
+        curioAmbush: { area, duel: 'kemor', phase: { ...back, storyCurio: {
+          id: storyCurio.id, result: { choice, hp: 0, gold: 0 },
+        } } } });
+  }
   if (option.effect.kind === 'colossusDuel') {
     const area = state.area;
     if (!area || chain || deckCopies || offeredCard !== undefined || curioEquipmentOfferIndex !== undefined ||

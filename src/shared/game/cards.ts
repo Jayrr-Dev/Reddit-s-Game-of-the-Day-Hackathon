@@ -235,6 +235,13 @@ export const CARDS = {
   sedgeSaint: card('Sedge Saint', 'utility', 2, 'epic', [{ kind: 'place', count: 1, object: 'sedgeSaint' }], { ...ONE_USE, questOnly: true }),
   brambleFamiliar: card('Bramble Familiar', 'utility', 3, 'legendary', [{ kind: 'place', count: 1, object: 'brambleFamiliar' }], { ...ONE_USE, uses: 3, questOnly: true }),
   lanternWhelp: card('Lantern Whelp', 'utility', 3, 'legendary', [{ kind: 'place', count: 1, object: 'lanternWhelp' }], { ...ONE_USE, questOnly: true }),
+  cinderDecree: card('Cinder Decree', 'magic', 4, 'epic', [
+    { kind: 'damage', amount: 32, hits: 1, target: 'all' },
+    { kind: 'burn', amount: 10, target: 'all' },
+  ], { element: 'fire', elementOnHitAmount: 0, questOnly: true, keywords: ['unique'] }),
+  corruptedSun: card('Corrupted Sun', 'magic', 4, 'legendary', [
+    { kind: 'burn', amount: 5, target: 'all' },
+  ], { element: 'fire', lastingTurns: 20, questOnly: true, keywords: ['unique'] }),
   colossus: card('Kuromori Colossus', 'utility', 3, 'legendary', [{ kind: 'place', count: 1, object: 'colossus' }], { ...ONE_USE, questOnly: true, keywords: ['exhaust', 'unique'] }),
   chapelSentinel: card('Chapel Sentinel', 'utility', 2, 'epic', [{ kind: 'place', count: 1, object: 'chapelSentinel' }], { ...ONE_USE, questOnly: true }),
   cinderHound: card('Cinder Hound', 'utility', 2, 'epic', [{ kind: 'place', count: 1, object: 'cinderHound' }], { ...ONE_USE, questOnly: true }),
