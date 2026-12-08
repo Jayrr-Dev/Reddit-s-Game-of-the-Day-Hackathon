@@ -323,6 +323,7 @@ export type CombatSetup = {
   legacyAngelHeart?: boolean;
   legacyWhisperblade?: boolean;
   legacyFollowUp?: boolean;
+  legacyBash?: boolean;
   /** Runs issued before v140: potion and food cards do not Hold (see heldConsumables.ts). */
   legacyUnheldConsumables?: boolean;
   /** Runs issued before v139: Keepsake boosts only the first eligible card in deck order. */
@@ -468,7 +469,7 @@ export const startCombat = (setup: CombatSetup): CombatState => {
     ...(setup.legendaryGiftToll && { legendaryGiftToll: setup.legendaryGiftToll }),
     ...(setup.campaignRules && { campaignRules: true }),
     ...(setup.pandoraEffect && { pandoraEffect: setup.pandoraEffect }),
-    player: { ...createCombatant(setup.hp, setup.maxHp), ...(equipmentValue(setup.equipment, 'combatHealingReductionPercent') && { combatHealingScope: true as const }), ...(setup.worldCursePreviousWave?.player.eclipseShellSpent && { eclipseShellSpent: true as const }), ...(setup.worldCursePreviousWave?.player.crucibleMittSpent && { crucibleMittSpent: true as const }), ...((setup.storyCurioRevive || setup.storyCurioGuardReviveSource) && { storyCurioRevive: 'armed' as const }), ...(setup.storyCurioGuardReviveSource && { storyCurioGuardReviveSource: setup.storyCurioGuardReviveSource }), ...(setup.storyCurioScornRanks && { storyCurioScornRanks: setup.storyCurioScornRanks }), ...(setup.storyCurioFight && { storyCurioFight: setup.storyCurioFight }), ...(equipmentUsesCard && { equipmentUsesCard, equipmentUsesCopy }), ...(equipmentBonusUses && { equipmentBonusUses }), ...(stats && { borrowedStats: stats }), ...(rules && { worldCurse: rules }), ...(setup.storyCurioRelics?.length && { storyCurioRelics: setup.storyCurioRelics }), ...(setup.worldCursePreviousWave?.player.unnamedRingSpent && { unnamedRingSpent: true as const }), ...(penumbraSpent && { penumbraSpent: true as const }), ...(setup.worldCursePreviousWave?.player.censerOfPassageSpent && { censerOfPassageSpent: true as const }), ...(setup.worldCursePreviousWave?.player.coalOathSpent && { coalOathSpent: true as const }), ...(setup.worldCursePreviousWave?.player.faultlineCrownSpent && { faultlineCrownSpent: true as const }), ...(setup.worldCursePreviousWave?.player.sunclayGuardSpent && { sunclayGuardSpent: true as const }), ...(previous?.player.worldCurseSavedLife && { worldCurseSavedLife: true as const }), highestEquipmentHpBonus: equipmentValue(setup.equipment, 'maxHp'), ...(setup.legacyCombatSkills && { legacyCombatSkills: true }), ...(setup.legacyArcaneFocus && { legacyArcaneFocus: true }), ...(setup.legacyElementalScaling && { legacyElementalScaling: true }), ...(setup.legacyTraitLayout && { legacyTraitLayout: true }), ...(setup.legacyChargeMomentum && { legacyChargeMomentum: true }), ...(setup.legacyFreeMoves && { legacyFreeMoves: true }), ...(setup.legacyDoubleDamage && { legacyDoubleDamage: true }), ...(setup.legacyDodgeRoll && { legacyDodgeRoll: true }), ...(setup.legacyCardTuning && { legacyCardTuning: true }), ...(setup.legacyScytheEbb && { legacyScytheEbb: true }), ...(setup.legacyAngelHeart && { legacyAngelHeart: true }), ...(setup.legacyWhisperblade && { legacyWhisperblade: true }), ...(setup.legacyFollowUp && { legacyFollowUp: true }), ...(setup.legacyUnheldConsumables && { legacyUnheldConsumables: true }), ...(setup.legacyEnergyAccuracy && { legacyEnergyAccuracy: true }), ...(setup.legacyStoryPolish && { legacyStoryPolish: true }), ...(setup.runWideUses && { runWideUses: true }), ...(setup.legacyRangeRules && { legacyRangeRules: true }), ...(setup.legacyBaseDraw && { legacyBaseDraw: true }), ...(setup.legacyRetainNodes && { legacyRetainNodes: true }), ...(setup.legacyEnduranceDraw && { legacyEnduranceDraw: true }), ...(setup.balancedTraitBoard && { balancedTraitBoard: true }), ...(setup.arcaneCharge && { arcaneCharge: true }), ...(setup.edgeArms && { edgeArms: true }), ...(setup.specificArms && { specificArms: true }), ...(setup.legacyPerHitBleed && { legacyPerHitBleed: true }), ...(setup.legacyArmorBreak && { legacyArmorBreak: true }), ...(setup.legacyHalfArmorRecovery && { legacyHalfArmorRecovery: true }), ...(setup.legacyFrostPenalty && { legacyFrostPenalty: true }), ...(setup.legacyWideUnits && { legacyWideUnits: true }), ...(setup.legacyFrostSummons && { legacyFrostSummons: true }), ...(setup.legacyIceSummonScaling && { legacyIceSummonScaling: true }), ...(setup.legacyIceSummonDurability && { legacyIceSummonDurability: true }), equipment: setup.equipment ?? starterEquipment(), ...(setup.traits && { traits: setup.traits }), ...(setup.traitNodes && { traitNodes: setup.traitNodes }), ...(setup.skillPicks && { skillPicks: setup.skillPicks }) },
+    player: { ...createCombatant(setup.hp, setup.maxHp), ...(equipmentValue(setup.equipment, 'combatHealingReductionPercent') && { combatHealingScope: true as const }), ...(setup.worldCursePreviousWave?.player.eclipseShellSpent && { eclipseShellSpent: true as const }), ...(setup.worldCursePreviousWave?.player.crucibleMittSpent && { crucibleMittSpent: true as const }), ...((setup.storyCurioRevive || setup.storyCurioGuardReviveSource) && { storyCurioRevive: 'armed' as const }), ...(setup.storyCurioGuardReviveSource && { storyCurioGuardReviveSource: setup.storyCurioGuardReviveSource }), ...(setup.storyCurioScornRanks && { storyCurioScornRanks: setup.storyCurioScornRanks }), ...(setup.storyCurioFight && { storyCurioFight: setup.storyCurioFight }), ...(equipmentUsesCard && { equipmentUsesCard, equipmentUsesCopy }), ...(equipmentBonusUses && { equipmentBonusUses }), ...(stats && { borrowedStats: stats }), ...(rules && { worldCurse: rules }), ...(setup.storyCurioRelics?.length && { storyCurioRelics: setup.storyCurioRelics }), ...(setup.worldCursePreviousWave?.player.unnamedRingSpent && { unnamedRingSpent: true as const }), ...(penumbraSpent && { penumbraSpent: true as const }), ...(setup.worldCursePreviousWave?.player.censerOfPassageSpent && { censerOfPassageSpent: true as const }), ...(setup.worldCursePreviousWave?.player.coalOathSpent && { coalOathSpent: true as const }), ...(setup.worldCursePreviousWave?.player.faultlineCrownSpent && { faultlineCrownSpent: true as const }), ...(setup.worldCursePreviousWave?.player.sunclayGuardSpent && { sunclayGuardSpent: true as const }), ...(previous?.player.worldCurseSavedLife && { worldCurseSavedLife: true as const }), highestEquipmentHpBonus: equipmentValue(setup.equipment, 'maxHp'), ...(setup.legacyCombatSkills && { legacyCombatSkills: true }), ...(setup.legacyArcaneFocus && { legacyArcaneFocus: true }), ...(setup.legacyElementalScaling && { legacyElementalScaling: true }), ...(setup.legacyTraitLayout && { legacyTraitLayout: true }), ...(setup.legacyChargeMomentum && { legacyChargeMomentum: true }), ...(setup.legacyFreeMoves && { legacyFreeMoves: true }), ...(setup.legacyDoubleDamage && { legacyDoubleDamage: true }), ...(setup.legacyDodgeRoll && { legacyDodgeRoll: true }), ...(setup.legacyCardTuning && { legacyCardTuning: true }), ...(setup.legacyScytheEbb && { legacyScytheEbb: true }), ...(setup.legacyAngelHeart && { legacyAngelHeart: true }), ...(setup.legacyWhisperblade && { legacyWhisperblade: true }), ...(setup.legacyFollowUp && { legacyFollowUp: true }), ...(setup.legacyBash && { legacyBash: true }), ...(setup.legacyUnheldConsumables && { legacyUnheldConsumables: true }), ...(setup.legacyEnergyAccuracy && { legacyEnergyAccuracy: true }), ...(setup.legacyStoryPolish && { legacyStoryPolish: true }), ...(setup.runWideUses && { runWideUses: true }), ...(setup.legacyRangeRules && { legacyRangeRules: true }), ...(setup.legacyBaseDraw && { legacyBaseDraw: true }), ...(setup.legacyRetainNodes && { legacyRetainNodes: true }), ...(setup.legacyEnduranceDraw && { legacyEnduranceDraw: true }), ...(setup.balancedTraitBoard && { balancedTraitBoard: true }), ...(setup.arcaneCharge && { arcaneCharge: true }), ...(setup.edgeArms && { edgeArms: true }), ...(setup.specificArms && { specificArms: true }), ...(setup.legacyPerHitBleed && { legacyPerHitBleed: true }), ...(setup.legacyArmorBreak && { legacyArmorBreak: true }), ...(setup.legacyHalfArmorRecovery && { legacyHalfArmorRecovery: true }), ...(setup.legacyFrostPenalty && { legacyFrostPenalty: true }), ...(setup.legacyWideUnits && { legacyWideUnits: true }), ...(setup.legacyFrostSummons && { legacyFrostSummons: true }), ...(setup.legacyIceSummonScaling && { legacyIceSummonScaling: true }), ...(setup.legacyIceSummonDurability && { legacyIceSummonDurability: true }), equipment: setup.equipment ?? starterEquipment(), ...(setup.traits && { traits: setup.traits }), ...(setup.traitNodes && { traitNodes: setup.traitNodes }), ...(setup.skillPicks && { skillPicks: setup.skillPicks }) },
     heroes: formUp(
       setup.heroIds.map((id, index) =>
         withPinnedHome(assignRangedHome({ ...(setup.legacyStagArmorBreak && id === WINTERFALL_BOSS_ID && { legacyStagArmorBreak: true as const }), ...(setup.legacyArmorBreak && { legacyArmorBreak: true as const }), ...(setup.legacyHalfArmorRecovery && { legacyHalfArmorRecovery: true as const }), ...(setup.legacyFrostPenalty && { legacyFrostPenalty: true as const }), ...(setup.legacyWideUnits && { legacyWideUnits: true as const }), ...withRegionObstacleHp(createHeroUnit(id, index + 1, setup.might, false, setup.legacyInquisitor, setup.legacyFormation, setup.legacyUnitStats, setup.tunedRegion, setup.legacyOfficerScale, setup.legacyTierGrowth, setup.legacyOfficerGrowth, setup.legacySteadyGrowth), setup.regionalMoveRegion), ...(setup.regionalMoveRegion !== undefined && { regionalMoveRegion: setup.regionalMoveRegion }),
@@ -1074,7 +1075,7 @@ const canNameExecutionTarget = (unit: HeroUnit): boolean =>
 
 /** The card definition used by this run, including saved balance revisions. */
 function issuedCard(state: CombatState, id: CardId): CardDef {
-  return cardForCombat(id, undefined, state.player.legacyCardTuning, state.player.legacyScytheEbb, state.player.legacyAngelHeart, state.player.legacyWhisperblade, state.player.legacyFollowUp);
+  return cardForCombat(id, undefined, state.player.legacyCardTuning, state.player.legacyScytheEbb, state.player.legacyAngelHeart, state.player.legacyWhisperblade, state.player.legacyFollowUp, state.player.legacyBash);
 }
 
 /** Heroes this card may be aimed at now (every hero for untargeted cards). */
@@ -1814,7 +1815,7 @@ const villainAttack = (
   const isMelee = !cardDef.reach;
   const flatDamage = equipmentDamageBonus(state, cardDef);
   const damageFor = (unit?: Combatant, extra = 0) => Math.floor(imbuedDirectDamage(attackDamage(
-    cardDamageWithGuard(effect.amount + flatDamage + extra + (effect.fromAfflictions && unit ? totalAfflictionStacks(unit) : 0), state.player.guard, effect.guardBonus),
+    cardDamageWithGuard(effect.amount + flatDamage + extra + (effect.fromAfflictions && unit ? totalAfflictionStacks(unit) : 0), play.bashGuard ?? state.player.guard, effect.guardBonus, effect.bash),
     state.player,
     cardDef.type,
     play.isRampage,
@@ -2023,6 +2024,7 @@ const reapStacks = (
 type PlayContext = {
   reflected?: Map<number, number>;
   worldAttackPercent?: number;
+  bashGuard?: number | undefined;
   slot: number;
   taxiarchEvasions?: ReadonlySet<number>;
   pierceCount: number;
@@ -2043,7 +2045,7 @@ const applyOnPortrait = (
     case 'reap': {
       const amount = effect.kind === 'reap'
         ? reapDamage(player.statuses.hex, effect.multiplier, player)
-        : attackDamage(cardDamageWithGuard(effect.amount, player.guard, effect.guardBonus), player, cardDef.type, play.isRampage, hitsPerPlay(cardDef), cardDef.edge, cardDef.element, 0, cardDef.projectile);
+        : attackDamage(cardDamageWithGuard(effect.amount, play.bashGuard ?? player.guard, effect.guardBonus, effect.bash), player, cardDef.type, play.isRampage, hitsPerPlay(cardDef), cardDef.edge, cardDef.element, 0, cardDef.projectile);
       const criticalChance = legacyCritChance(player, cardDef.type, (1 + accuracyBonusOf(player, cardDef.type) + (play.hasAccuracyBonus ? CARD_ACCURACY_BONUS : 0)));
       const [critical, current] = criticalChance > 0 && criticalChance < 1 ? rollShot(state, criticalChance)
         : [criticalChance >= 1, state];
@@ -2891,7 +2893,7 @@ const cardBeats = (
   onDisplacementStep?: (beatIndex: number) => void
 ): { states: CombatState[]; lastChargeSlain: number | undefined } => {
   paid = { ...paid, ...(plan.equipmentShockTarget !== undefined ? { equipmentShockTarget: plan.equipmentShockTarget } : {}) };
-  const printed = channelBoostedCard(cardForCombat(cardId, paid.player.legacyEnergyAccuracy, paid.player.legacyCardTuning, paid.player.legacyScytheEbb, paid.player.legacyAngelHeart, paid.player.legacyWhisperblade, paid.player.legacyFollowUp), plan.channelPercent);
+  const printed = channelBoostedCard(cardForCombat(cardId, paid.player.legacyEnergyAccuracy, paid.player.legacyCardTuning, paid.player.legacyScytheEbb, paid.player.legacyAngelHeart, paid.player.legacyWhisperblade, paid.player.legacyFollowUp, paid.player.legacyBash), plan.channelPercent);
   const cardDef = equipmentSignatureKinds(paid, printed).includes('sightline') ? { ...printed, equipmentAccuracyBonus: .1 } : printed;
   const bonusTargets = paid.equipmentResolvingManual && cardDef.targets >= 2 && equipmentReady(paid, 'target');
   if (bonusTargets) paid = spendEquipmentRule(paid, 'target');
@@ -2959,6 +2961,7 @@ const cardBeats = (
   let lastChargeSlain: number | undefined;
   const afflictionConsumersHit = new Set<number>();
   let current = opening;
+  let bashGuard: number | undefined;
   if (current !== resolving) states.push(current);
   // Imperative on purpose: each pick aims at the field the last one left
   // (a hero felled by pick 1 can't be hit by pick 2; the aim moves on),
@@ -3001,6 +3004,7 @@ const cardBeats = (
     const apply = (effect: CardEffect, target = aimed, source = cardDef) => {
       if (isDefeated(current.player) || (allied && effect.kind !== 'damage' && effect.kind !== 'push' && effect.kind !== 'repair' && !isSelfEffect(effect))) return;
       const before = current;
+      if (effect.kind === 'damage' && effect.bash) bashGuard ??= current.player.guard;
       if (effect.kind === 'damage' && target !== SELF_TARGET_UID && current.heroes.some(unit => unit.taxiarch)) {
         const restriction = cardTargetRestriction(source);
         const candidates = effect.cryobombGrid ? spiritBombTargets(current, target)
@@ -3021,7 +3025,7 @@ const cardBeats = (
         ? strikeAlliedUnit(current, target, cardId, effect, plan.hasAccuracyBonus)
         : allied && effect.kind === 'push' && effect.target !== 'all'
         ? shoveFieldObject(current, target, effect.rows)
-        : applyCardEffect(current, effect, target, source, { ...plan, taxiarchEvasions, reflected, worldAttackPercent }, guardRepeats, observeBleedHit, step => {
+        : applyCardEffect(current, effect, target, source, { ...plan, taxiarchEvasions, reflected, worldAttackPercent, bashGuard }, guardRepeats, observeBleedHit, step => {
           onDisplacementStep?.(states.length);
           states.push(step);
         });
@@ -3206,6 +3210,12 @@ const cardBeats = (
   for (const gift of oneShots) {
     if (isDefeated(current.player)) break;
     current = applyCardEffect(current, gift, SELF_TARGET_UID, cardDef, plan, guardRepeats, observeBleedHit);
+    states.push(current);
+  }
+  // A Bash snapshots Guard once, even when it hits several targets. Spend half after all hits.
+  const spentGuard = Math.floor((bashGuard ?? 0) / 2);
+  if (spentGuard > 0) {
+    current = { ...current, player: { ...current.player, guard: Math.max(0, current.player.guard - spentGuard) } };
     states.push(current);
   }
   // BLEED: combine each target's landed hits into one final damage beat.

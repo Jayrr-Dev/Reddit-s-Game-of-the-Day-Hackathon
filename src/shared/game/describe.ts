@@ -655,7 +655,7 @@ export const describeCardEffect = (
       const damageOf: typeof buffedAttackDamage = target ? (base, source, type, rampage, hits, edge, element, projectile) => attackDamage(base, source, type, rampage, hits, edge, element, 0, projectile) : buffedAttackDamage;
       const base = effect.amount + (effect.fromAfflictions && target ? totalAfflictionStacks(target) : 0);
       const perHit = imbuedDirectDamage(attacker
-        ? damageOf(cardDamageWithGuard(base, attacker.guard, effect.guardBonus), attacker, cardDef.type, isRampage, hitsPerPlay(cardDef), cardDef.edge, cardDef.element, cardDef.projectile)
+        ? damageOf(cardDamageWithGuard(base, attacker.guard, effect.guardBonus, effect.bash), attacker, cardDef.type, isRampage, hitsPerPlay(cardDef), cardDef.edge, cardDef.element, cardDef.projectile)
         : base, directDamagePercent);
       const isAimed = target !== undefined && effect.target === 'one';
       const raw = isAimed ? Math.round(cardHitOn(target, perHit, cardDef, attacker?.skillPicks, attacker?.legacyCombatSkills, attacker?.legacyRangeRules) * taxiarchMagicFactor(target, cardDef.type)) : perHit;
@@ -1032,11 +1032,16 @@ export const RANDOMLY_INFO: StatusInfo = {
   label: 'Randomly',
   description: 'No aim: each hit lands on a random hero it can reach',
 };
-/** BASH: keyword for damage that grows with the attacker's Guard (percent and cap live on each card's guardBonus). */
+/** Bash adds damage based on current Guard. */
 export const BASH_INFO: StatusInfo = {
   label: 'Bash',
-  description: 'Deals damage equal to Bash: the listed % of your **Guard**, up to the max shown.',
+  description: 'Adds **50%**, **100%**, or **150%** of current **Guard** as damage at levels I, II, or III. Then spends half your Guard once, rounded down.',
 };
+const BASH_NUMERALS = ['I', 'II', 'III'] as const;
+export function describeBashRule(line: string): StatusInfo | undefined {
+  const level = BASH_NUMERALS.findIndex(rank => line === 'Bash ' + rank);
+  return level < 0 ? undefined : { label: line, description: 'Adds **' + (level + 1) * 50 + '%** of current **Guard** as damage. Then spends half your Guard once, rounded down.' };
+}
 export const ALL_RANDOMLY_INFO: StatusInfo = {
   label: 'All Randomly',
   description: 'Each strike picks any eligible enemy at random. An enemy can be hit repeatedly or skipped altogether. On-hit effects apply only when a strike lands.',
@@ -1606,7 +1611,7 @@ export const describeCardRules = (
   imbues: readonly Imbue[] = [],
   liveX?: number,
 ): string[] => {
-  const cardDef = cardForCombat(cardId, attacker?.legacyEnergyAccuracy, attacker?.legacyCardTuning, attacker?.legacyScytheEbb, attacker?.legacyAngelHeart, attacker?.legacyWhisperblade, attacker?.legacyFollowUp);
+  const cardDef = cardForCombat(cardId, attacker?.legacyEnergyAccuracy, attacker?.legacyCardTuning, attacker?.legacyScytheEbb, attacker?.legacyAngelHeart, attacker?.legacyWhisperblade, attacker?.legacyFollowUp, attacker?.legacyBash);
   // Imbued damage reads inside the card's own Damage number (8 -> 13).
   const gifts = imbuedEffects(imbues);
   const { own } = foldImbuedDamage(equipmentPrintedEffects(cardDef, attacker), gifts, cardHasKeyword(cardId, imbues, 'extraHit'));
@@ -1672,6 +1677,13 @@ export const describeCardRules = (
     if (effect.kind === 'damage') {
       if (effect.healTargetMaxHpOnKill) return [line, 'On Kill: Heal target’s max HP'];
       const hits = hitsOf(effect.hits);
+      if (effect.bash) {
+        const bash = 'Bash ' + BASH_NUMERALS[effect.bash - 1];
+        const rows = effect.amount === 0 ? [bash] : [line, bash];
+        if (effect.amount === 0 && effect.target === 'all' && !cardDef.reach) rows.push('↳ Frontline Units');
+        if (hits > 1) rows.push('Hit ' + hits);
+        return rows;
+      }
       if (effect.allRandomly) return [line, `Target ${hits}`, ALL_RANDOMLY_INFO.label];
       if (hits === 1 && effect.hits === 1) return effect.guardBonus
         ? [line, `${BASH_INFO.label} ${effect.guardBonus.percent}% Guard (max +${effect.guardBonus.max})`]
@@ -1816,7 +1828,7 @@ const describeCardFace = (
   repeatRemaining?: number,
   liveX?: number,
 ): string[] => {
-  const cardDef = cardForCombat(cardId, attacker?.legacyEnergyAccuracy, attacker?.legacyCardTuning, attacker?.legacyScytheEbb, attacker?.legacyAngelHeart, attacker?.legacyWhisperblade, attacker?.legacyFollowUp);
+  const cardDef = cardForCombat(cardId, attacker?.legacyEnergyAccuracy, attacker?.legacyCardTuning, attacker?.legacyScytheEbb, attacker?.legacyAngelHeart, attacker?.legacyWhisperblade, attacker?.legacyFollowUp, attacker?.legacyBash);
   const placement = placeEffectOf(cardDef);
   if (placement) {
     const item = FIELD_OBJECTS[placement.object];
@@ -1899,7 +1911,7 @@ export type CardDamagePenalty = {
 
 /** Explain the modifiers already used by an aimed card preview; no combat changes. */
 export function describeCardDamagePenalties(cardId: CardId, attacker?: Combatant, target?: HeroUnit, imbues: readonly Imbue[] = []): CardDamagePenalty[] {
-  const card = cardForCombat(cardId, attacker?.legacyEnergyAccuracy, attacker?.legacyCardTuning, attacker?.legacyScytheEbb, attacker?.legacyAngelHeart, attacker?.legacyWhisperblade, attacker?.legacyFollowUp);
+  const card = cardForCombat(cardId, attacker?.legacyEnergyAccuracy, attacker?.legacyCardTuning, attacker?.legacyScytheEbb, attacker?.legacyAngelHeart, attacker?.legacyWhisperblade, attacker?.legacyFollowUp, attacker?.legacyBash);
   const penalties: CardDamagePenalty[] = [];
   const add = (kind: CardDamagePenalty['kind'], label: string, multiplier: number) => {
     const percent = Math.round((1 - multiplier) * 100);
@@ -2465,6 +2477,7 @@ export const COUNTED_RULE_DESCRIBERS: Readonly<Record<string, (line: string) => 
   Charge: describeChargeRule,
   Hit: describeHitRule,
   Guard: describeGuardRule,
+  Bash: describeBashRule,
   Heal: describeHealRule,
   Burn: describeBurnRule,
   Pin: describePinRule,

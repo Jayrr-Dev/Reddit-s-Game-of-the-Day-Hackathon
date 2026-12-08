@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DECKSET_EXPANSION_CARD_IDS, getCard, type CardId } from './cards.ts';
 import { decksetOwnerOf } from './decksetCatalog.ts';
-import { canPlayCard, playCard, startCombat, startPlayerTurn, targetsFor } from './combat.ts';
-import { describeCard } from './describe.ts';
+import { canPlayCard, playCard, playCardSteps, startCombat, startPlayerTurn, targetsFor } from './combat.ts';
+import { describeBashRule, describeCard } from './describe.ts';
+import { cardDamageWithGuard } from './combatant.ts';
 import { imbueSlotsFor } from './imbue.ts';
 import type { CombatState } from './types.ts';
 import { isCardDisabled } from './cardAvailability.ts';
@@ -79,22 +80,41 @@ void test('special shop cards do not enter the current campaign reward pool', ()
     assert.equal(card.type, set === 'imbueSet' ? 'imbue' : 'utility', id);
   }
 });
-void test('Shieldlash uses current Guard without spending it and caps bonus damage', () => {
+void test('Bash ranks add 50%, 100%, or 150% of Guard without a damage cap', () => {
+  assert.deepEqual(([1, 2, 3] as const).map(level => cardDamageWithGuard(0, 99, undefined, level)), [49, 99, 148]);
+  assert.match(describeBashRule('Bash III')!.description, /150%/);
+});
+
+void test('Shieldlash Bash II reads current Guard and spends half once', () => {
   const id = 'shieldlash';
-  const board = demoBoard(id, 'front');
-  // Frost raises damage taken, so clear it to read Shieldlash's own numbers.
-  const base = { ...board, heroes: board.heroes.map(unit => ({ ...unit, statuses: { ...unit.statuses, frost: 0 } })) };
+  const state = demoBoard(id, 'front');
+  const base = { ...state, heroes: state.heroes.map(unit => ({ ...unit, statuses: { ...unit.statuses, frost: 0, shock: 0, bleed: 0 } })) };
   const target = base.heroes[0]!;
   const unguarded = { ...base, player: { ...base.player, guard: 0, statuses: { ...base.player.statuses, momentum: 0 } } };
   const guarded = { ...unguarded, player: { ...unguarded.player, guard: 99 } };
   const first = playCard(unguarded, 0, target.uid);
   const second = playCard(guarded, 0, target.uid);
-  const effect = getCard(id).effects[0];
-  assert.equal(effect?.kind, 'damage');
-  if (effect?.kind !== 'damage' || !effect.guardBonus) throw new Error('Missing Guard payoff');
-  assert.equal(first.heroes[0]!.hp - second.heroes[0]!.hp, effect.guardBonus.max);
-  assert.equal(second.player.guard, 99);
-  assert.ok(describeCard(id, guarded.player, target)[0]!.includes(String(effect.amount + effect.guardBonus.max)));
+  assert.equal(first.heroes[0]!.hp - second.heroes[0]!.hp, 99);
+  assert.equal(second.player.guard, 50);
+  assert.deepEqual(describeCard(id), ['Damage 10', 'Bash II']);
+  assert.equal(describeCard(id, guarded.player, target)[0], 'Damage 109');
+  const old = { ...guarded, player: { ...guarded.player, legacyBash: true as const } };
+  const beforeRework = playCard(old, 0, target.uid);
+  assert.equal(first.heroes[0]!.hp - beforeRework.heroes[0]!.hp, 10);
+  assert.equal(beforeRework.player.guard, 99);
+});
+
+void test('Wardplate Retort gains Guard 10 then Bashes Frontline using the same Guard for every hit', () => {
+  const id = 'wardplateRetort';
+  const initial = demoBoard(id, 'front');
+  const state = { ...initial, player: { ...initial.player, guard: 20, statuses: { ...initial.player.statuses, momentum: 0 } },
+    heroes: initial.heroes.map((unit, index) => ({ ...unit, row: index === 2 ? 'back' as const : 'front' as const,
+      statuses: { ...unit.statuses, frost: 0, shock: 0, bleed: 0 } })) };
+  assert.deepEqual(describeCard(id), ['Guard 10', 'Bash II', '↳ Frontline Units', 'Knockback 2']);
+  const steps = playCardSteps(state, 0, state.heroes[0]!.uid);
+  assert.equal(steps[0]?.player.guard, 30, 'Guard lands before Bash');
+  assert.deepEqual(steps[1]?.heroes.map(unit => unit.hp), [270, 270, 300]);
+  assert.equal(steps.at(-1)?.player.guard, 15, 'multiple targets spend Guard just once');
 });
 
 void test('Leap Slam hits the frontline, knocks it back 2, charges, then hits the frontline again, in order', () => {

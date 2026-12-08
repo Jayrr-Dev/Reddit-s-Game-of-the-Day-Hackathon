@@ -179,13 +179,13 @@ export function createDecksetExpansion(define: Define) {
     stonewardVow: define('Stoneward Vow', 'defend', 2, 'uncommon', [{ kind: 'guard', amount: 18 }, { kind: 'brace', amount: 1 }]),
     fenceOfSpears: define('Fence of Spears', 'defend', 1, 'uncommon', [{ kind: 'guard', amount: 11 }, { kind: 'buff', buff: 'thorns', amount: 2, duration: 'turn' }]),
     ringOfRivets: define('Ring of Rivets', 'defend', 1, 'uncommon', [{ kind: 'guard', amount: 7 }, { kind: 'armor', amount: 1 }], { keywords: ['remove'] }),
-    shieldlash: define('Shieldlash', 'melee', 1, 'uncommon', [{ kind: 'damage', amount: 10, hits: 1, target: 'one', guardBonus: { percent: 100, max: 10 } }], { edge: 'blunt' }),
-    steelReprisal: define('Steel Reprisal', 'melee', 3, 'rare', [{ kind: 'damage', amount: 11, hits: 1, target: 'one', guardBonus: { percent: 60, max: 15 } }, { kind: 'guard', amount: 6 }], { edge: 'blunt' }),
+    shieldlash: define('Shieldlash', 'melee', 1, 'uncommon', [{ kind: 'damage', amount: 10, hits: 1, target: 'one', bash: 2 }], { edge: 'blunt' }),
+    steelReprisal: define('Steel Reprisal', 'melee', 3, 'rare', [{ kind: 'damage', amount: 11, hits: 1, target: 'one', bash: 1 }, { kind: 'guard', amount: 6 }], { edge: 'blunt' }),
     keepTheGate: define('Keep the Gate', 'defend', 3, 'rare', [{ kind: 'guard', amount: 13 }, { kind: 'brace', amount: 3 }], { keywords: ['remove'] }),
     guardbreakerStance: define('Guardbreaker Stance', 'defend', 3, 'rare', [{ kind: 'guard', amount: 14 }, { kind: 'protect' }], { keywords: ['remove'] }),
     pillarHold: define('Pillar Hold', 'defend', 3, 'rare', [{ kind: 'guard', amount: 20 }, { kind: 'buff', buff: 'reflect', amount: 3 }], { keywords: ['remove'] }),
     ruinShelter: define('Ruin Shelter', 'defend', 2, 'epic', [{ kind: 'guard', amount: 16 }, { kind: 'buff', buff: 'reflect', amount: 1 }]),
-    wardplateRetort: define('Wardplate Retort', 'melee', 3, 'epic', [{ kind: 'damage', amount: 7, hits: 1, target: 'all', guardBonus: { percent: 100, max: 7 } }, { kind: 'push', rows: 2, target: 'all' }], { edge: 'blunt' }),
+    wardplateRetort: define('Wardplate Retort', 'melee', 3, 'epic', [{ kind: 'guard', amount: 10 }, { kind: 'damage', amount: 0, hits: 1, target: 'all', bash: 2 }, { kind: 'push', rows: 2, target: 'all' }], { edge: 'blunt' }),
   };
   const movementSet = {
     duststep: define('Duststep', 'movement', 0, 'common', [{ kind: 'backStep' }, { kind: 'guard', amount: 4 }]),

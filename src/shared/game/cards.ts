@@ -1004,8 +1004,13 @@ export const hitsPerPlay = (cardDef: CardDef): number =>
 export const getCard = (id: CardId): CardDef => CARDS[id];
 
 /** Preserve card definitions already issued in older action logs. */
-export function cardForCombat(id: CardId, previousRules?: boolean, legacyCardTuning?: boolean, legacyScytheEbb?: boolean, legacyAngelHeart?: boolean, legacyWhisperblade?: boolean, legacyFollowUp?: boolean): CardDef {
+export function cardForCombat(id: CardId, previousRules?: boolean, legacyCardTuning?: boolean, legacyScytheEbb?: boolean, legacyAngelHeart?: boolean, legacyWhisperblade?: boolean, legacyFollowUp?: boolean, legacyBash?: boolean): CardDef {
   const definition = getCard(id);
+  if (legacyBash) {
+    if (id === 'shieldlash') return { ...definition, effects: [{ kind: 'damage', amount: 10, hits: 1, target: 'one', guardBonus: { percent: 100, max: 10 } }] };
+    if (id === 'steelReprisal') return { ...definition, effects: [{ kind: 'damage', amount: 11, hits: 1, target: 'one', guardBonus: { percent: 60, max: 15 } }, guard(6)] };
+    if (id === 'wardplateRetort') return { ...definition, effects: [{ kind: 'damage', amount: 7, hits: 1, target: 'all', guardBonus: { percent: 100, max: 7 } }, { kind: 'push', rows: 2, target: 'all' }] };
+  }
   if (id === 'followUp' && legacyFollowUp) return { ...definition, effects: [{ kind: 'move', amount: 1 }] };
   if (id === 'whisperblade' && legacyWhisperblade) return { ...definition, repeatAfterPlay: { name: 'Return', count: 1 } };
   if (id === 'pilgrimStep' && legacyAngelHeart) return { ...definition, uses: 3, effects: [{ kind: 'heal', amount: 10, percentMaxHp: true }] };

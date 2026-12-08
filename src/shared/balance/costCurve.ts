@@ -9,7 +9,7 @@ import { DOUBLE_DAMAGE_FACTOR } from '../constants/doubleDamageMomentum.ts';
 import { placedBombOf } from '../game/bombCards.ts';
 import { FIELD_OBJECTS, fieldFrostOnHit, fieldObjectDamage, iceWardGuard } from '../game/fieldObjects.ts';
 import { healEffectBase, healingAmount } from '../game/character.ts';
-import { afflictionAmount, buffedAttackDamage, guardAmount } from '../game/combatant.ts';
+import { afflictionAmount, buffedAttackDamage, cardDamageWithGuard, guardAmount } from '../game/combatant.ts';
 import { randomOutcomeCard, randomOutcomes } from '../game/randomEffects.ts';
 import { channelBoostedCard } from '../game/combat.ts';
 import {
@@ -250,9 +250,7 @@ const priceHostile = (
   switch (effect.kind) {
     case 'damage': {
       const aim = effect.target === 'random' ? battle.randomAim : 1;
-      const guardBonus = effect.guardBonus
-        ? Math.min(effect.guardBonus.max, Math.floor(battle.incomingPerTurn * 0.5 * effect.guardBonus.percent / 100))
-        : 0;
+      const guardBonus = cardDamageWithGuard(0, battle.incomingPerTurn * 0.5, effect.guardBonus, effect.bash);
       const stacks = effect.fromAfflictions ? battle.bleedOnTarget + battle.hexOnTarget + battle.shockOnTarget : 0;
       return (effect.amount + guardBonus + stacks) * effect.hits * context.damageScale * aim * area;
     }

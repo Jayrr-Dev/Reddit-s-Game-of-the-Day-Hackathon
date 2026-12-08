@@ -51,6 +51,7 @@ import {
 } from './skills.ts';
 import { pickOne, type RngState } from './rng.ts';
 import type {
+  BashLevel,
   BuffId,
   CardType,
   MeleeEdge,
@@ -63,9 +64,9 @@ import type {
   Statuses,
 } from './types.ts';
 
-/** Guard payoffs read current Guard without spending it. */
-export function cardDamageWithGuard(amount: number, guard: number, bonus?: { percent: number; max: number }): number {
-  return amount + (bonus ? Math.min(bonus.max, Math.floor(guard * bonus.percent / 100)) : 0);
+/** Bash uses the Guard from before payment; legacy cards keep their original capped bonus. */
+export function cardDamageWithGuard(amount: number, guard: number, bonus?: { percent: number; max: number }, bash?: BashLevel): number {
+  return amount + (bash ? Math.floor(guard * bash / 2) : bonus ? Math.min(bonus.max, Math.floor(guard * bonus.percent / 100)) : 0);
 }
 
 // --- CONSTRUCTION ---

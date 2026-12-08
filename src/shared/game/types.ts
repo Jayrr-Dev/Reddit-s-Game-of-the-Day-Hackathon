@@ -182,6 +182,7 @@ export type Combatant = {
   legacyAngelHeart?: true;
   legacyWhisperblade?: true;
   legacyFollowUp?: true;
+  legacyBash?: true;
   /** Runs issued before v140: potion and food cards discard at end of turn. */
   legacyUnheldConsumables?: true;
   /** Local Illusion Training only; never set by a run or replay. */
@@ -327,6 +328,7 @@ export type Combatant = {
 // --- CARDS ---
 /** Who a hostile card effect hits: the tapped hero or every hero. */
 export type CardTarget = 'one' | 'all';
+export type BashLevel = 1 | 2 | 3;
 
 /** One step of a card (everything but Imbue, which grants these). */
 export type BaseCardEffect =
@@ -350,7 +352,9 @@ export type BaseCardEffect =
       consumeAfflictions?: true;
       /** Heal the player for the chosen enemy’s max HP if this hit kills it. */
       healTargetMaxHpOnKill?: true;
-      /** Optional bonus based on the attacker's Guard, before damage modifiers. */
+      /** Adds 50% of current Guard per level and spends half once per play. */
+      bash?: BashLevel;
+      /** Pre-rework capped Guard bonus for replaying old runs. */
       guardBonus?: { percent: number; max: number };
     }
   | { kind: 'repair'; amount: number }
