@@ -113,6 +113,7 @@ export type CardViewProps = {
   /** Extra energy Fatigue puts on this card in hand this turn. */
   fatigue?: number;
   killsThisTurn?: number;
+  killsThisFight?: number | undefined;
   followUpReady?: boolean | undefined;
   cardId: CardId;
   /** When given, damage numbers include this attacker's wrath and weaken. */
@@ -820,6 +821,7 @@ const printedRulesFor = (printed: readonly string[], live: readonly string[]): s
 export const CardView = ({
   cardId,
   killsThisTurn = 0,
+  killsThisFight,
   paidCost,
   hideEnergy = false,
   fatigue = 0,
@@ -843,7 +845,7 @@ export const CardView = ({
   selected,
   label,
 }: CardViewProps) => {
-  const cardDef = cardForCombat(cardId, attacker?.legacyEnergyAccuracy, attacker?.legacyCardTuning, attacker?.legacyScytheEbb, attacker?.legacyAngelHeart, attacker?.legacyWhisperblade, attacker?.legacyFollowUp, attacker?.legacyBash, attacker?.legacyThinCut);
+  const cardDef = cardForCombat(cardId, attacker?.legacyEnergyAccuracy, attacker?.legacyCardTuning, attacker?.legacyScytheEbb, attacker?.legacyAngelHeart, attacker?.legacyWhisperblade, attacker?.legacyFollowUp, attacker?.legacyBash, attacker?.legacyThinCut, attacker?.legacyRushNightshade);
   const catalogDisabled = isCardDisabled(cardId, attacker?.legacyStoryPolish);
   const typeLook = CARD_LOOK[cardDef.type];
   const deckset = cardDecksetBadgeOf(cardId);
@@ -895,7 +897,8 @@ export const CardView = ({
       className={`${FACE_CLASS} ${look.box} ${typeLook.frameClass} disabled:opacity-40 disabled:saturate-50 ${placeEffectOf(cardDef) ? 'disabled:grayscale' : ''} animate-rise ${isFaded ? 'opacity-40 saturate-50' : ''}`}
       style={{ '--card-base-shadow': `${glow}, 0 6px 10px rgb(0 0 0 / 0.5)` } as CSSProperties}
     >
-      {!hideEnergy && <EnergyCost cost={paidCost ?? imbuedEnergyCost(cardCost(cardId, killsThisTurn, followUpReady), imbues) + fatigue}
+      {!hideEnergy && <EnergyCost cost={paidCost ?? imbuedEnergyCost(cardCost(cardId, killsThisTurn, followUpReady, attacker?.legacyCombatSkills,
+        cardId === 'reaversGrip' && !attacker?.legacyRushNightshade ? killsThisFight : undefined), imbues) + fatigue}
         base={cardDef.cost} orbClass={look.orb} />}
       <CardArtwork cardId={cardId} size={size} deckset={deckset} />
       {catalogDisabled && <CardDisabledIcon className="card-disabled-icon" aria-hidden="true" /> }

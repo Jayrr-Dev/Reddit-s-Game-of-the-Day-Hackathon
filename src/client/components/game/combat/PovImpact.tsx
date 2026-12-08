@@ -43,6 +43,7 @@ import { gainCircleOf, physicalGainOf } from '../../../lib/gainCircle';
 import { PovBuffStreaks } from './PovBuffStreaks';
 import { Puncture } from './Puncture';
 import { Slice } from './Slice';
+import { ParryFlash } from './ParryFlash';
 import { CombatFx } from './CombatFx';
 import { PHYSICAL_DAMAGE_MARK_SCALE, physicalImpactOf } from '../../../lib/combatFx';
 import { shakeElement } from '../../../lib/screenShake';
@@ -296,6 +297,11 @@ export const PovImpact = ({
       ))}
       {gains.map((pop, index) => gainCircleOf(pop) && (
         <PovGainCircle key={pop.id} pop={pop} delayMs={index * GAIN_STAGGER_MS} />
+      ))}
+      {hits.filter(pop => pop.isParry).map(pop => (
+        <span key={pop.id} className="absolute left-1/2 top-1/2 size-[clamp(150px,36%,360px)] -translate-1/2">
+          <ParryFlash id={pop.id} />
+        </span>
       ))}
       {landed.map((pop) => (
         <PovHit key={pop.id} pop={pop} />

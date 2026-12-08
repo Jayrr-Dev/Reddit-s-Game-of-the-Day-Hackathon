@@ -51,7 +51,6 @@ import type { QuestProgressRow } from '../../../shared/game/activeRunQuestlines'
 import { BattleCharacterSheet } from './BattleCharacterSheet';
 import type {
   CardType,
-  Combatant,
   CombatHistoryRecord,
   MagicElement,
   MeleeEdge,
@@ -827,10 +826,6 @@ export const CombatView = ({
     const before = previousInvincibleFrame.current;
     previousInvincibleFrame.current = combat;
     if (viewRef.current?.closest("[inert]")) return;
-    // PARRY: steel rings out once per beat in which any unit parried a blow.
-    const parried = (unit: Combatant, prior: Combatant | undefined) => (unit.parryBlocks ?? 0) > (prior?.parryBlocks ?? 0);
-    if (parried(combat.player, before.player) || combat.heroes.some(unit => parried(unit, before.heroes.find(prior => prior.uid === unit.uid))))
-      playSound('parryBlock', 1, .9);
     const selfBlocked = invincibleImpactOf(before.player, combat.player);
     const enemyImpacts = combat.heroes.map(unit =>
       invincibleImpactOf(before.heroes.find(prior => prior.uid === unit.uid), unit));
@@ -1350,6 +1345,7 @@ export const CombatView = ({
     for (const pop of pops) {
       if (pop.id <= seen.heroes) continue;
       seen.heroes = pop.id;
+      if (pop.isParry) { playSound('parryBlock', 1, .9); continue; }
       if (hasBlock(pop)) playBlock(pop.amount > 0, pop.isCritical, isMagicalHit(pop), true);
       if (isArmorBlock(pop)) playArmorCling();
       if (pop.fireStyle === 'meteor') continue;
@@ -1360,6 +1356,7 @@ export const CombatView = ({
     for (const pop of playerHits) {
       if (pop.id <= seen.player) continue;
       seen.player = pop.id;
+      if (pop.isParry) { playSound('parryBlock'); continue; }
       if (pop.heavenGate) continue; // Gates land with their own short, synchronized contact cue.
       if (pop.raptureBeat !== undefined && pop.tick === 'burn') {
         playCombatImpact('magic', undefined, undefined, .58, pop.amount >= 12, pop.amount <= 4);
@@ -1653,6 +1650,7 @@ export const CombatView = ({
           pile={openPile}
           cards={openPile === 'deck' ? visibleDeck : pileCards(combat, openPile)}
           usesSpent={combat.usesSpent}
+          killsThisFight={combat.slain + (combat.priorFightKills ?? 0)}
           killsThisTurn={combat.killsThisTurn ?? 0} followUpReady={combat.followUpReady}
           attacker={combat.player}
           onClose={closePile}

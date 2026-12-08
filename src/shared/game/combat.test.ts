@@ -136,6 +136,19 @@ const withHand = (state: CombatState, hand: CardId[]): CombatState => ({
   hand,
 });
 
+void test('Reaver’s Grip tracks every kill in this fight, including previous waves', () => {
+  const battle = withHand(fightWith(['reaversGrip']), ['reaversGrip']);
+  const canAfford = (state: CombatState, energy: number) => canPlayCard({ ...state, energy }, 0);
+  assert.equal(canAfford(battle, 2), false);
+  const afterTurn = { ...battle, killsThisTurn: 0, slain: 1 };
+  assert.equal(canAfford(afterTurn, 2), true);
+  assert.equal(canAfford(afterTurn, 1), false);
+  assert.equal(canAfford({ ...afterTurn, slain: 0, priorFightKills: 2 }, 1), true);
+  const legacy = { ...afterTurn, player: { ...afterTurn.player, legacyRushNightshade: true as const } };
+  assert.equal(canAfford(legacy, 2), false);
+  assert.ok(describeCard('reaversGrip').includes('-1 cost per kill this fight'));
+});
+
 void test('Decimate spends one less energy per kill this turn, down to zero', () => {
   const battle = fightWith(['decimate']);
   const card = getCard('decimate');
@@ -3369,12 +3382,19 @@ void test('paid Movement cards cost zero and use one Rush stack', () => {
   assert.equal(freeMovement.player.statuses.rush, 4, 'a naturally free card does not spend a stack');
 });
 
-void test('unused Rush expires at the end of the turn', () => {
+void test('unused Rush decays by one stack per turn and old saves still clear it', () => {
   const rushed = {
     ...createCombatant(20, 20),
     statuses: { ...NO_STATUSES, rush: 2 },
   };
-  assert.equal(endOfTurnUpkeep(rushed).statuses.rush, 0);
+  const after = endOfTurnUpkeep(rushed);
+  assert.equal(after.statuses.rush, 1);
+  assert.equal(endOfTurnUpkeep(after).statuses.rush, 0);
+  assert.equal(endOfTurnUpkeep({ ...rushed, legacyRushNightshade: true }).statuses.rush, 0);
+  const fight = fightWith([]);
+  const before = { ...fight, player: { ...fight.player, statuses: { ...fight.player.statuses, rush: 3 } } };
+  const next = startPlayerTurn(finishPlayerTurn(before));
+  assert.equal(next.player.statuses.rush, 2, 'opening the next turn does not remove a second stack');
 });
 
 // --- ARMOR ---
@@ -4527,7 +4547,7 @@ void test('Mass Disrupt reduces attack damage and hits, triggers Hex, and leaves
   assert.equal(round.heroes[0]?.disruptedOutput ?? 0, 0);
 });
 
-void test('Mass Disrupt shows the Rogue Poisoned Dart at zero and prevents the listed poison', () => {
+void test('Mass Disrupt hides a zero Poisoned Dart rider without changing damage resolution', () => {
   const base = startCombat({ hp: 60, maxHp: 60, deck: ['massDisrupt'], heroIds: ['rogue'], might: 1, seed: 7 });
   const rogue = { ...base.heroes[0]!, row: 'back' as const, moveIndex: 0 };
   const fight = { ...base, waveArrival: false, heroes: [rogue] };
@@ -4537,9 +4557,7 @@ void test('Mass Disrupt shows the Rogue Poisoned Dart at zero and prevents the l
   const played = playCard(fight, 0, -1);
   const after = describeHeroIntent(played.heroes[0]!, played.heroes).intents;
   assert.equal(after.find(intent => intent.kind === 'range')?.disrupted, true);
-  assert.deepEqual(after.find(intent => intent.kind === 'poison'), {
-    kind: 'poison', text: '0', label: 'Poison 0 on every hit\nDisrupt: 2 to 0.', disrupted: true,
-  });
+  assert.equal(after.some(intent => intent.kind === 'poison'), false);
   const round = endTurn(played);
   assert.equal(round.player.hp, played.player.hp);
   assert.equal(round.player.statuses.poison, 0);

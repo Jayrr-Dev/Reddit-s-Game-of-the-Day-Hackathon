@@ -173,7 +173,7 @@ export function RankedDailyDraftView({ day, starting, isRanked, onBack, onBegin 
       {/* Back only on the first (deckset) step (Sam, 2026-12-08); after that the steps only go forward. */}
       {step === 'decksets' && <Button variant="menu" disabled={starting} onClick={onBack}>Back</Button>}
     </>;
-  return <main className="run-results results-layout endless-draft daily-draft" aria-labelledby="ranked-daily-title">
+  return <main className="run-results results-layout endless-draft daily-draft" data-stage={step} aria-labelledby="ranked-daily-title">
     {!isComplete && <header>
       <h1 id="ranked-daily-title" className="text-center !text-ink">{title}</h1>
       {isDrafting && <p className="draft-progress font-display text-base font-bold text-accent" aria-live="polite">

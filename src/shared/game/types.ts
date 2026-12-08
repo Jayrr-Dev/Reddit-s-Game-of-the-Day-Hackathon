@@ -184,6 +184,7 @@ export type Combatant = {
   legacyFollowUp?: true;
   legacyBash?: true;
   legacyThinCut?: true;
+  legacyRushNightshade?: true;
   /** Runs issued before v140: potion and food cards discard at end of turn. */
   legacyUnheldConsumables?: true;
   /** Local Illusion Training only; never set by a run or replay. */
@@ -1146,6 +1147,8 @@ export type CombatState = {
   /** Broken Walls and Gates leave ruins where they stood until the villain Charges past them (knockback never clears them). */
   ruins?: readonly ObstacleRuin[];
   killsThisTurn?: number;
+  /** Foes defeated in completed waves of this same fight. */
+  priorFightKills?: number;
   rng: RngState;
   /** Net rows the villain has travelled toward the enemy since combat began. */
   travelRows?: number;

@@ -17,7 +17,7 @@ void test('a melee Pull to all reads All Units while its swing stays on the Fron
 
 void test('cards with different targeting rules attach each detail to its own effect', () => {
   assert.deepEqual(rows('thunderAssembly'), ['Damage 6', 'Target 3', '↳ All Randomly', 'Shock 10']);
-  assert.deepEqual(rows('nightshadeDance'), ['Damage 1', 'Target 9', '↳ All Randomly', 'Poison 4', 'Penetrate']);
+  assert.deepEqual(rows('nightshadeDance'), ['Damage 1', 'Target 9', '↳ All Randomly', 'Poison 3', 'Penetrate']);
   assert.ok(rows('processionOfKnives').includes('↳ Backline or Aloft Units'));
 });
 

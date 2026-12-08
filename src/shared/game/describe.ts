@@ -24,7 +24,7 @@ import { taxiarchMagicFactor } from './mikhaelCampaign.ts';
 import { healingAmount } from './character.ts';
 import { combatRowOf, preferredRow, targetRuleOf, usesHybridFormation } from './battlefield.ts';
 import { bonusUsesOf, volleyHitsOf } from './skills.ts';
-import { cardForCombat, getCard, hitsPerPlay, isKeywordOn, type CardId } from './cards.ts';
+import { cardForCombat, usesFightKillDiscount, getCard, hitsPerPlay, isKeywordOn, type CardId } from './cards.ts';
 import {
   afflictionAmount,
   elementalStacks,
@@ -539,7 +539,7 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   rush: {
     label: 'Rush',
     description:
-      '**Movement** cards cost 0 per stack.',
+      'Spend a stack to make a paid **Movement** card, **Charge**, or **Backstep** free. Lose 1 stack at the end of your turn.',
   },
 };
 
@@ -1074,8 +1074,13 @@ export const COST_PER_KILL_INFO: StatusInfo = {
   description: 'This card costs less for each enemy you defeated this turn, to a minimum of 0 energy.',
 };
 
+const FIGHT_COST_PER_KILL_INFO: StatusInfo = {
+  label: 'Cost per Kill',
+  description: 'This card costs 1 less for each enemy you defeat in this fight, to a minimum of 0 energy.',
+};
+
 export const cardConditionOf = (line: string): StatusInfo | undefined =>
-  /^-\d+ cost per kill$/.test(line) ? COST_PER_KILL_INFO : undefined;
+  /^-\d+ cost per kill$/.test(line) ? COST_PER_KILL_INFO : /^-\d+ cost per kill this fight$/.test(line) ? FIGHT_COST_PER_KILL_INFO : undefined;
 
 export const ALOFT_TARGET_LABEL = 'Aloft';
 export const BACKLINE_ALOFT_LABEL = `${ROW_LABEL.horizon}, ${ALOFT_TARGET_LABEL}`;
@@ -1611,7 +1616,7 @@ export const describeCardRules = (
   imbues: readonly Imbue[] = [],
   liveX?: number,
 ): string[] => {
-  const cardDef = cardForCombat(cardId, attacker?.legacyEnergyAccuracy, attacker?.legacyCardTuning, attacker?.legacyScytheEbb, attacker?.legacyAngelHeart, attacker?.legacyWhisperblade, attacker?.legacyFollowUp, attacker?.legacyBash, attacker?.legacyThinCut);
+  const cardDef = cardForCombat(cardId, attacker?.legacyEnergyAccuracy, attacker?.legacyCardTuning, attacker?.legacyScytheEbb, attacker?.legacyAngelHeart, attacker?.legacyWhisperblade, attacker?.legacyFollowUp, attacker?.legacyBash, attacker?.legacyThinCut, attacker?.legacyRushNightshade);
   // Imbued damage reads inside the card's own Damage number (8 -> 13).
   const gifts = imbuedEffects(imbues);
   const { own } = foldImbuedDamage(equipmentPrintedEffects(cardDef, attacker), gifts, cardHasKeyword(cardId, imbues, 'extraHit'));
@@ -1730,7 +1735,9 @@ export const describeCardRules = (
   const targetedEffects = cardDef.lastingTurns ? [...lines, ...targetLine] : [...targetLine, ...lines];
   const rules = [...costs, ...targetedEffects, ...elementLines(cardDef, attacker), ...trailingHitLines, ...momentum];
   if (cardDef.costReductionPerKill) {
-    rules.push(`-${cardDef.costReductionPerKill} cost per kill`, THIS_TURN_INFO.label);
+    const inFight = usesFightKillDiscount(cardId, attacker?.legacyRushNightshade);
+    rules.push(`-${cardDef.costReductionPerKill} cost per kill` + (inFight ? ' this fight' : ''));
+    if (!inFight) rules.push(THIS_TURN_INFO.label);
   }
   const hasDamage = damageEffects.length > 0;
   const scopes = new Set(own.flatMap(effect => {
@@ -1828,7 +1835,7 @@ const describeCardFace = (
   repeatRemaining?: number,
   liveX?: number,
 ): string[] => {
-  const cardDef = cardForCombat(cardId, attacker?.legacyEnergyAccuracy, attacker?.legacyCardTuning, attacker?.legacyScytheEbb, attacker?.legacyAngelHeart, attacker?.legacyWhisperblade, attacker?.legacyFollowUp, attacker?.legacyBash, attacker?.legacyThinCut);
+  const cardDef = cardForCombat(cardId, attacker?.legacyEnergyAccuracy, attacker?.legacyCardTuning, attacker?.legacyScytheEbb, attacker?.legacyAngelHeart, attacker?.legacyWhisperblade, attacker?.legacyFollowUp, attacker?.legacyBash, attacker?.legacyThinCut, attacker?.legacyRushNightshade);
   const placement = placeEffectOf(cardDef);
   if (placement) {
     const item = FIELD_OBJECTS[placement.object];
@@ -1911,7 +1918,7 @@ export type CardDamagePenalty = {
 
 /** Explain the modifiers already used by an aimed card preview; no combat changes. */
 export function describeCardDamagePenalties(cardId: CardId, attacker?: Combatant, target?: HeroUnit, imbues: readonly Imbue[] = []): CardDamagePenalty[] {
-  const card = cardForCombat(cardId, attacker?.legacyEnergyAccuracy, attacker?.legacyCardTuning, attacker?.legacyScytheEbb, attacker?.legacyAngelHeart, attacker?.legacyWhisperblade, attacker?.legacyFollowUp, attacker?.legacyBash, attacker?.legacyThinCut);
+  const card = cardForCombat(cardId, attacker?.legacyEnergyAccuracy, attacker?.legacyCardTuning, attacker?.legacyScytheEbb, attacker?.legacyAngelHeart, attacker?.legacyWhisperblade, attacker?.legacyFollowUp, attacker?.legacyBash, attacker?.legacyThinCut, attacker?.legacyRushNightshade);
   const penalties: CardDamagePenalty[] = [];
   const add = (kind: CardDamagePenalty['kind'], label: string, multiplier: number) => {
     const percent = Math.round((1 - multiplier) * 100);
@@ -2239,17 +2246,18 @@ function markDisruptedIntent(intent: Intent, output: { original: number; amount:
  */
 const perHitIntents = (unit: HeroUnit, effect: HeroEffect): Intent[] => {
   if (effect.kind !== 'attack') return [];
-  return (effect.perHit ?? []).map(proc => {
+  return (effect.perHit ?? []).flatMap(proc => {
     const { status } = proc;
     const output = heroProcOutput(unit, proc);
     const scaled = output.amount;
+    if (scaled <= 0) return [];
     const hits = effect.hits;
     const intentKind: IntentKind = status === 'hex' ? 'curse' : status;
-    return markDisruptedIntent({
+    return [markDisruptedIntent({
       kind: intentKind,
-      text: hits > 1 && scaled > 0 ? `${scaled}×${hits}` : `${scaled}`,
+      text: hits > 1 ? `${scaled}×${hits}` : `${scaled}`,
       label: `${STATUS_INFO[status].label} ${scaled} on every hit`,
-    }, output);
+    }, output)];
   });
 };
 

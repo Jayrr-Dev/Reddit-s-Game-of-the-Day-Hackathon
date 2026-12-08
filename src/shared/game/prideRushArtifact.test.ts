@@ -33,6 +33,10 @@ void test('the Gilded Spur gives one Rush every turn, with +1 cost after the fre
   assert.equal(after.player.statuses.rush, 0);
   assert.equal(after.energy, start.energy);
   assert.equal(handCardCost(after, 0), 2);
-  const closed = finishPlayerTurn({ ...after, player: { ...after.player, statuses: { ...after.player.statuses, rush: 5 } } });
-  assert.equal(startPlayerTurn(closed).player.statuses.rush, 1);
+  const stocked = { ...after, player: { ...after.player, statuses: { ...after.player.statuses, rush: 5 } } };
+  const closed = finishPlayerTurn(stocked);
+  assert.equal(closed.player.statuses.rush, 4);
+  assert.equal(startPlayerTurn(closed).player.statuses.rush, 5, 'the Spur adds one to the retained stacks');
+  const previous = finishPlayerTurn({ ...stocked, player: { ...stocked.player, legacyRushNightshade: true } });
+  assert.equal(startPlayerTurn(previous).player.statuses.rush, 1, 'old saves clear Rush before the Spur adds one');
 });

@@ -1360,7 +1360,7 @@ export const poisonTick = <T extends Combatant>(
  * and unused Momentum is lost. Wrath and buffs are
  * permanent for the fight. Hex is unaffected by turn upkeep.
  */
-export const endOfTurnUpkeep = <T extends Combatant>(target: T): T => {
+export const endOfTurnUpkeep = <T extends Combatant>(target: T, legacyRushNightshade = target.legacyRushNightshade ?? false): T => {
   const { weaken, vex } = target.statuses;
   return {
     ...target,
@@ -1380,7 +1380,7 @@ export const endOfTurnUpkeep = <T extends Combatant>(target: T): T => {
       // SCRAMBLE N lasts N of its bearer's turns.
       scramble: Math.max(0, (target.statuses.scramble ?? 0) - 1),
       momentum: 0,
-      rush: 0,
+      rush: legacyRushNightshade ? 0 : Math.max(0, target.statuses.rush - 1),
       // Card Protection has a separate countdown through the enemy turns.
       protection: renewedTier(
         target.statuses.protection,

@@ -131,6 +131,9 @@
 
 /* RULES "?": a round gold icon pinned to the screen's top-right corner. */
 .daily-draft { position: relative; }
+/* Hide the browser chrome on the ring shelf without disabling scroll or changing the layout. */
+.daily-draft[data-stage="rings"] { scrollbar-width: none; }
+.daily-draft[data-stage="rings"]::-webkit-scrollbar { display: none; }
 .daily-rules-button { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--color-accent); border-radius: 50%; background: var(--color-surface); color: var(--color-accent); font-family: var(--font-display); font-size: 18px; font-weight: 900; cursor: pointer; }
 .daily-rules-button:is(:hover, :focus-visible) { color: var(--color-ink); border-color: var(--color-accent-hover); outline: none; }
 

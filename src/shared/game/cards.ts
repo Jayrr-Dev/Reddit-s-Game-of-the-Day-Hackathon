@@ -870,7 +870,7 @@ export const CARDS = {
   rimePrism: card('Rime Prism', 'magic', 2, 'legendary', [hit(3, 4)], { ...PIERCES, pierceCount: 2, retired: true }),
   whiteout: card('Whiteout', 'magic', 2, 'legendary', [{ kind: 'frost', amount: 10, target: 'all', fieldWide: true }], { element: 'ice', lastingTurns: 3 }),
   redRefrain: card('Assassinate', 'melee', 3, 'legendary', [{ kind: 'damage', amount: 0, hits: 2, target: 'one', fromAfflictions: true, consumeAfflictions: true }], SHARP),
-  nightshadeDance: card('Nightshade Dance', 'melee', 3, 'legendary', [{ kind: 'damage', amount: 1, hits: 9, target: 'all', allRandomly: true }, poison(4, 'all')], { ...SHARP, keywords: ['penetrate'] }),
+  nightshadeDance: card('Nightshade Dance', 'melee', 3, 'legendary', [{ kind: 'damage', amount: 1, hits: 9, target: 'all', allRandomly: true }, poison(3, 'all')], { ...SHARP, keywords: ['penetrate'] }),
   adderJabs: card('Adder Jabs', 'melee', 0, 'common', [hit(2), poison(3)], { ...SHARP, targets: 2 }),
   shallowCuts: card('Shallow Cuts', 'melee', 0, 'common', [hit(2, 3), bleed(1)], { ...SHARP, keywords: ['penetrate'] }),
   venomFeint: card('Venom Feint', 'melee', 1, 'uncommon', [hitAll(1), poison(3, 'all'), guard(3)], SHARP),
@@ -1004,8 +1004,11 @@ export const hitsPerPlay = (cardDef: CardDef): number =>
 export const getCard = (id: CardId): CardDef => CARDS[id];
 
 /** Preserve card definitions already issued in older action logs. */
-export function cardForCombat(id: CardId, previousRules?: boolean, legacyCardTuning?: boolean, legacyScytheEbb?: boolean, legacyAngelHeart?: boolean, legacyWhisperblade?: boolean, legacyFollowUp?: boolean, legacyBash?: boolean, legacyThinCut?: boolean): CardDef {
+export function cardForCombat(id: CardId, previousRules?: boolean, legacyCardTuning?: boolean, legacyScytheEbb?: boolean, legacyAngelHeart?: boolean, legacyWhisperblade?: boolean, legacyFollowUp?: boolean, legacyBash?: boolean, legacyThinCut?: boolean, legacyRushNightshade?: boolean): CardDef {
   const definition = getCard(id);
+  if (id === 'nightshadeDance' && !previousRules && legacyRushNightshade) {
+    return { ...definition, effects: [{ kind: 'damage', amount: 1, hits: 9, target: 'all', allRandomly: true }, poison(4, 'all')] };
+  }
   if (id === 'thinCut' && legacyThinCut) return { ...definition, effects: [bleed(3), guard(10)] };
   if (legacyBash) {
     if (id === 'shieldlash') return { ...definition, effects: [{ kind: 'damage', amount: 10, hits: 1, target: 'one', guardBonus: { percent: 100, max: 10 } }] };
@@ -1063,12 +1066,14 @@ const LEGACY_REPLAY_CARD_COSTS: Partial<Record<CardId, number>> = {
   serratedSlash: 1,
 };
 
-/** Energy required before resolving the card, using kills this turn. */
-export const cardCost = (id: CardId, killsThisTurn: number, followUpReady = false, legacy = false): number => {
+export const usesFightKillDiscount = (id: CardId, legacy?: boolean): boolean => id === 'reaversGrip' && !legacy;
+
+/** Energy required before resolving the card. Most kill discounts last only this turn. */
+export const cardCost = (id: CardId, killsThisTurn: number, followUpReady = false, legacy = false, fightKills?: number): number => {
   if (legacy && LEGACY_REPLAY_CARD_COSTS[id] !== undefined) return LEGACY_REPLAY_CARD_COSTS[id]!;
   if (id === 'followUp' && followUpReady) return 0;
   const card = getCard(id);
-  return Math.max(card.type === 'imbue' ? 1 : 0, card.cost - killsThisTurn * (card.costReductionPerKill ?? 0));
+  return Math.max(card.type === 'imbue' ? 1 : 0, card.cost - (fightKills ?? killsThisTurn) * (card.costReductionPerKill ?? 0));
 };
 
 /**

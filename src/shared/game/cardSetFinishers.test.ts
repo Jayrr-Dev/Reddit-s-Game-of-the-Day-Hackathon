@@ -1120,7 +1120,7 @@ void test('Thunder Assembly rolls three strikes independently and applies Shock 
 });
 
 void test('Nightshade Dance rolls each of nine strikes independently across all eligible enemies', () => {
-  assert.deepEqual(describeCard('nightshadeDance'), ['Damage 1', 'Target 9', 'All Randomly', 'Poison 4', 'Penetrate']);
+  assert.deepEqual(describeCard('nightshadeDance'), ['Damage 1', 'Target 9', 'All Randomly', 'Poison 3', 'Penetrate']);
   assert.equal(targetRuleOf('nightshadeDance'), 'none');
   assert.equal(GLOSSARY['All Randomly']?.category, 'modifier');
   const ready = loadHand(['nightshadeDance']);
@@ -1135,7 +1135,10 @@ void test('Nightshade Dance rolls each of nine strikes independently across all 
   const distribute = (state: CombatState) => [front, mid, back].map(unit => unit.hp - state.heroes.find(h => h.uid === unit.uid)!.hp);
   const hits = distribute(after);
   assert.equal(hits.reduce((total, count) => total + count, 0), 9);
-  assert.deepEqual(after.heroes.slice(0, 3).map(h => h.statuses.poison), hits.map(n => n * 4));
+  assert.deepEqual(after.heroes.slice(0, 3).map(h => h.statuses.poison), hits.map(n => n * 3));
+  const past = { ...battle, player: { ...battle.player, legacyRushNightshade: true as const } };
+  assert.ok(describeCard('nightshadeDance', past.player).includes('Poison 4'));
+  assert.deepEqual(playCard(past, 0, -1).heroes.slice(0, 3).map(h => h.statuses.poison), hits.map(n => n * 4));
   const patterns = Array.from({ length: 40 }, (_, i) => distribute(playCard({ ...battle, rng: i * 7919 + 1 }, 0, -1)));
   assert.ok(patterns.some(counts => counts.includes(0) && counts.some(n => n >= 3)), 'may skip enemies and concentrate strikes');
   for (const index of [0, 1, 2]) assert.ok(patterns.some(counts => counts[index]! > 0), 'every eligible lane is in the pool');
@@ -1160,7 +1163,7 @@ void test('Nightshade Dance rolls each of nine strikes independently across all 
 
   const solo = playCard({ ...ready, heroes: [front] }, 0, -1).heroes[0]!;
   assert.equal(solo.hp, front.hp - 9);
-  assert.equal(solo.statuses.poison, 36);
+  assert.equal(solo.statuses.poison, 27);
   const fragile = { ...mid, hp: 1 };
   const afterKill = playCard({ ...ready, heroes: [front, fragile] }, 0, -1);
   assert.equal(afterKill.heroes[0]?.hp, front.hp - 8);
@@ -1168,14 +1171,14 @@ void test('Nightshade Dance rolls each of nine strikes independently across all 
   const capped = playCard({ ...ready, heroes: crowd }, 0, -1);
   assert.equal(capped.heroes.reduce((sum, h) => sum + front.hp - h.hp, 0), 9);
   assert.ok(capped.heroes.filter(h => h.hp === front.hp && h.statuses.poison === 0).length >= 2);
-  assert.ok(capped.heroes.every(h => h.statuses.poison === (front.hp - h.hp) * 4));
+  assert.ok(capped.heroes.every(h => h.statuses.poison === (front.hp - h.hp) * 3));
   // Reflex dodges only with Light Feet ranks (5 ranks = 25%).
   const dodger = { ...back, skillPicks: Array.from({ length: 5 }, () => ({ branch: 0, tier: 1, slot: 1 })), statuses: { ...back.statuses, reflex: 1 } };
   const againstDodge = Array.from({ length: 80 }, (_, i) => playCard({ ...ready, rng: i * 7919 + 1, heroes: [front, dodger] }, 0, -1));
   assert.ok(againstDodge.some(state => state.heroes.reduce((sum, h) => sum + 100 - h.hp, 0) < 9), 'the fixture includes a confirmed evade');
   for (const state of againstDodge) {
     const struck = state.heroes.find(h => h.uid === dodger.uid)!;
-    assert.equal(struck.statuses.poison, (dodger.hp - struck.hp) * 4, 'missed strikes do not apply Poison');
+    assert.equal(struck.statuses.poison, (dodger.hp - struck.hp) * 3, 'missed strikes do not apply Poison');
   }
 });
 

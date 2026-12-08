@@ -50,6 +50,7 @@ export type PileDialogProps = {
   /** You, so card numbers show your current buffs. */
   attacker: Combatant;
   killsThisTurn: number;
+  killsThisFight?: number;
   usesSpent: UsesSpent;
   followUpReady?: boolean | undefined;
   onClose: () => void;
@@ -119,6 +120,7 @@ export const PileDialog = ({
   focusCloseOnOpen = false,
   compact = false,
   killsThisTurn,
+  killsThisFight,
   usesSpent,
   followUpReady,
   onClose,
@@ -151,7 +153,7 @@ export const PileDialog = ({
         const key = cardId + '-' + index;
         const card = <CardView key={key} cardId={cardId} usesSpent={spentFor(cardId)}
           onClick={() => { opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; setInspected(cardId); }}
-          {...{ attacker, killsThisTurn, followUpReady }} size="offer" />;
+          {...{ attacker, killsThisTurn, killsThisFight, followUpReady }} size="offer" />;
         if (isCardLocked?.(cardId)) return <LockedPreview key={key} isLocked hint={UNLOCK_HINTS.card}>{card}</LockedPreview>;
         return showPower ? (
           <div key={key} className="pile-card-with-power">{card}<CardPowerLabel cardId={cardId} /></div>
@@ -247,7 +249,7 @@ export const PileDialog = ({
           onClick={event => { event.stopPropagation(); setInspected(null); }}>
           <div className="pile-inspector-card" onClick={event => event.stopPropagation()}>
             <CardView cardId={inspected} isPreview size="offer" usesSpent={spentFor(inspected)}
-              attacker={attacker} killsThisTurn={killsThisTurn} followUpReady={followUpReady} />
+              attacker={attacker} killsThisTurn={killsThisTurn} killsThisFight={killsThisFight} followUpReady={followUpReady} />
           </div>
           <button ref={backButton} type="button" className="rounded-full bg-surface-raised px-5 py-2 text-sm font-bold text-ink ring-1 ring-edge">
             Back to {title.toLowerCase()}
