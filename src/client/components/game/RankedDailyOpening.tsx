@@ -143,17 +143,26 @@ const BoonLines = ({ detail }: { detail: string }) => <>
   {detail.split(/(?<=\.) /).map(line => <span key={line}><RichText text={line} /></span>)}
 </>;
 
-const SIDES: Record<RankedDailyBoonKind, { name: string; blurb: string }> = {
-  curse: { name: 'Curse', blurb: 'A big upside that comes with a drawback.' },
-  blessing: { name: 'Blessing', blurb: 'A smaller upside with no drawback.' },
+const SIDES: Record<RankedDailyBoonKind, { name: string; blurb: string; flavor: string }> = {
+  curse: { name: 'Curse', blurb: 'A big upside that comes with a drawback.', flavor: 'Hell gives freely. It collects every fight.' },
+  blessing: { name: 'Blessing', blurb: 'A smaller upside with no drawback.', flavor: 'A quiet grace. Less power, nothing owed.' },
 };
 
-/** The first choice: Curse or Blessing. */
+/** The side's art: a Sin curse seal or the Blessing heart, centred on the tile's art strip. */
+const SideArt = ({ kind }: { kind: RankedDailyBoonKind }) =>
+  <span className="training-art daily-icon-art" data-boon={kind} aria-hidden="true">
+    {kind === 'curse' ? <span className="daily-side-seal"><SinCurseSeal gift={CURSE_SIDE_SEAL} /></span> : <DiscGlyph look={SIDE_LOOKS.blessing} />}
+  </span>;
+
+/** The first choice: Curse or Blessing, as two framed cards with a rule line and flavour text. */
 export function BoonSideStage({ onSide }: { onSide: (kind: RankedDailyBoonKind) => void }) {
-  const kinds = ['curse', 'blessing'] as const;
-  return <ShopShelf label="Choose a Curse or a Blessing" chosen={[]} onToggle={index => onSide(kinds[index]!)}
-    items={kinds.map(kind => ({ key: kind, name: SIDES[kind].name, art: kind === 'curse' ? <span className="daily-curse-seal"><SinCurseSeal gift={CURSE_SIDE_SEAL} /></span> : <DiscGlyph look={SIDE_LOOKS[kind]} />,
-      info: <><FantasyOrnament /><strong>{SIDES[kind].name}</strong><span>{SIDES[kind].blurb}</span></> }))} />;
+  return <section className="training-entries daily-pick-row" data-training-tab="decks" data-count={2} aria-label="Choose a Curse or a Blessing">
+    {(['curse', 'blessing'] as const).map(kind => <div key={kind} className="training-custom-tile daily-pick-tile">
+      <EntryButton entry={{ id: kind, name: SIDES[kind].name, blurb: SIDES[kind].blurb, nameClass: kind === 'curse' ? 'text-hex' : 'text-heal' }}
+        preview={<SideArt kind={kind} />} details={<span className="daily-flavor">{SIDES[kind].flavor}</span>}
+        isActive={false} onPick={() => onSide(kind)} />
+    </div>)}
+  </section>;
 }
 
 /** The three Curses or Blessings on offer. */

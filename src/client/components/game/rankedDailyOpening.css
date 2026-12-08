@@ -84,3 +84,9 @@
 }
 /* Breathing room: a clear gap between the two buttons and below the picks. */
 .endless-draft .results-actions.daily-actions-row { column-gap: 2rem; }
+.daily-side-seal { display: grid; place-items: center; width: 72px; height: 72px; }
+.daily-side-seal > * { width: 100%; height: 100%; }
+.daily-icon-art .daily-disc-glyph { width: 56px; height: 56px; }
+.daily-flavor { margin-top: .25rem; color: var(--color-ink-muted); font-size: 11px; font-style: italic; line-height: 1.25; }
+/* Buttons sit on the screen's lower-third line (Sam, 2026-12-08): free space goes above them, a third of the height stays below. */
+.endless-draft .results-actions.daily-actions-row { margin-top: auto; margin-bottom: max(12px, calc(33vh - 4.5rem)); }
