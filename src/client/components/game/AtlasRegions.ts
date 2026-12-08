@@ -15,7 +15,7 @@ type AtlasRegion = {
 
 const REGIONS: Record<RegionBoss, AtlasRegion> = {
   grandangelCambiel: { angel: 'Grandangel Cambiel', landmark: 'Gilded Eclipse', terrain: 'eclipse', land: ['#f6e0a7', '#ba8d53'], sea: '#879a7d', ink: '#765338', accent: '#e7b760' },
-  grandangelGeonosis: { angel: 'Grandangel Gelothiel', landmark: 'Glacier Chapel', terrain: 'glacier', land: ['#e5f0e9', '#9cbac2'], sea: '#567785', ink: '#456373', accent: '#f5fffd' },
+  grandangelGeonosis: { angel: 'Grandangel Geonosis', landmark: 'Glacier Chapel', terrain: 'glacier', land: ['#e5f0e9', '#9cbac2'], sea: '#567785', ink: '#456373', accent: '#f5fffd' },
   grandangelRaziel: { angel: 'Grandangel Raziel', landmark: 'Veiled Scriptorium', terrain: 'woods', land: ['#e1e6af', '#8fa984'], sea: '#537871', ink: '#3c5c4e', accent: '#bfd3a5' },
   cervielSword: { angel: 'Grandangel Cerviel', landmark: 'Threefold Sanctum', terrain: 'sanctum', land: ['#f8e3c7', '#bca194'], sea: '#846f72', ink: '#704b55', accent: '#f9d9bb' },
   zadkielOfDominations: { angel: 'Grandangel Zadkiel', landmark: 'Dominion Hall', terrain: 'badlands', land: ['#ebc49f', '#b48173'], sea: '#735a65', ink: '#693b43', accent: '#efaa80' },
