@@ -1466,6 +1466,7 @@ export const CombatView = ({
             isDragging={drag !== null}
             denseFirePlayback={!!(lastCard?.areaFire && lastCard.compactFire && (isShooting || cardHits.isPlaying))}
             heroes={combat.heroes}
+            actualFallen={combat.fallen}
             player={combat.player}
             travelRows={combat.travelRows ?? 0}
             combatTurn={combat.turn}

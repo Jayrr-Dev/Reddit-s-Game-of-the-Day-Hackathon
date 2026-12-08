@@ -53,11 +53,18 @@ export type PillarDrop = { mode: LightPillarMode; heat?: number | undefined };
 /** Heroes in `before` that are gone from `after`, at 0 HP. */
 const newlyFallen = (
   before: readonly HeroUnit[],
-  after: readonly HeroUnit[]
+  after: readonly HeroUnit[],
+  actualFallen: readonly HeroUnit[] | undefined
 ): HeroUnit[] =>
   before
     .filter((unit) => !after.some((alive) => alive.uid === unit.uid))
-    .map((unit) => ({ ...unit, hp: 0, guard: 0 }));
+    .map((unit) => {
+      // A living Leo leaving with his fallen king is a retreat, not a death.
+      const flees = 'artusPriest' in unit && unit.artusPriest === true && unit.hp > 0 &&
+        before.some(king => king.heroId === 'holyKing' && king.uid === unit.summonerUid && !after.some(active => active.uid === king.uid)) &&
+        !actualFallen?.some(slain => slain.uid === unit.uid);
+      return { ...unit, hp: 0, guard: 0, ...(flees && { secretRetreat: true as const }) };
+    });
 
 /** How long one hero's death plays. */
 const deathMsOf = (unit: HeroUnit): number =>
@@ -92,7 +99,7 @@ const pillarPausesOf = (before: readonly HeroUnit[], after: readonly HeroUnit[],
 
 // --- HOOK ---
 /** Returns the heroes whose death animation is playing right now. */
-export const useFallenHeroes = (heroes: readonly HeroUnit[], explosions?: readonly FieldExplosion[], pillar?: PillarDrop) => {
+export const useFallenHeroes = (heroes: readonly HeroUnit[], explosions?: readonly FieldExplosion[], pillar?: PillarDrop, actualFallen?: readonly HeroUnit[]) => {
   const [fallen, setFallen] = useState<Fallen>({
     lastHeroes: heroes,
     lastExplosions: explosions,
@@ -105,21 +112,23 @@ export const useFallenHeroes = (heroes: readonly HeroUnit[], explosions?: readon
   // so the hero never blinks out for a frame before its ghost appears.
   let current = fallen;
   if (fallen.lastHeroes !== heroes || fallen.lastExplosions !== explosions) {
-    const dead = newlyFallen(fallen.lastHeroes, heroes);
+    const dead = newlyFallen(fallen.lastHeroes, heroes, actualFallen);
     const blastTargets = new Set([
       ...newBlastTargets(fallen.lastExplosions, explosions),
       ...newBlastTargets(fallen.lastExplosions, explosions, 'iceGolem'),
       ...newBlastTargets(fallen.lastExplosions, explosions, 'cryobomb'),
       ...newBlastTargets(fallen.lastExplosions, explosions, 'trap'),
     ]);
-    const pausedByBlast = dead.filter(unit => blastTargets.has(unit.uid));
-    const unblasted = dead.filter(unit => !blastTargets.has(unit.uid));
+    const leoRetreat = (unit: HeroUnit) => unit.secretRetreat && 'artusPriest' in unit && unit.artusPriest === true;
+    const retreats = dead.filter(leoRetreat);
+    const pausedByBlast = dead.filter(unit => !leoRetreat(unit) && blastTargets.has(unit.uid));
+    const unblasted = dead.filter(unit => !leoRetreat(unit) && !blastTargets.has(unit.uid));
     // A light pillar kill waits for its laser before the death plays.
     const pausedByPillar = pillar && !prefersReducedMotion() ? pillarPausesOf(fallen.lastHeroes, heroes, unblasted, pillar) : [];
     current = { lastHeroes: heroes, lastExplosions: explosions,
       hitPause: pausedByBlast.length ? [...fallen.hitPause, ...pausedByBlast] : fallen.hitPause,
       pillarPause: pausedByPillar.length ? [...fallen.pillarPause, ...pausedByPillar] : fallen.pillarPause,
-      ghosts: [...fallen.ghosts, ...(pausedByPillar.length ? [] : unblasted)],
+      ghosts: [...fallen.ghosts, ...retreats, ...(pausedByPillar.length ? [] : unblasted)],
     };
     setFallen(current);
   }

@@ -62,6 +62,7 @@ export type BattlefieldViewProps = {
   isArriving?: boolean;
   isDragging: boolean;
   heroes: readonly HeroUnit[];
+  actualFallen?: readonly HeroUnit[] | undefined;
   player: Combatant;
   terrainIndex: number;
   ambushRegion?: number | undefined;
@@ -173,6 +174,7 @@ export const BattlefieldView = memo(function BattlefieldView({
   denseFirePlayback,
   isDragging,
   heroes,
+  actualFallen,
   player,
   terrainIndex,
   ambushRegion,
@@ -238,7 +240,7 @@ export const BattlefieldView = memo(function BattlefieldView({
   const nameUid = activeHover === null ? selectedName : hoveredName;
   usePlateSpacing(fieldRef, heroes, !!bossEntrance.entering, denseFirePlayback || isDragging);
   useBarrelRelief(fieldRef, heroes, fieldObjects);
-  const fallen = useFallenHeroes(heroes, fieldExplosions, pillarDrop);
+  const fallen = useFallenHeroes(heroes, fieldExplosions, pillarDrop, actualFallen);
   const activeUids = new Set(heroes.map(unit => unit.uid));
   const ghosts = fallen.ghosts.filter(ghost => !ghost.taxiarchStar && !activeUids.has(ghost.uid));
   const hitPause = fallen.hitPause.filter(ghost => !activeUids.has(ghost.uid));

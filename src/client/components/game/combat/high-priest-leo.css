@@ -1,0 +1,18 @@
+.leo-figure { position: relative; width: 100%; height: 100%; pointer-events: none; }
+.leo-figure > img { position: absolute; width: auto; max-width: none; user-select: none; }
+.leo-figure__idle { bottom: 0; left: 50%; transform: translateX(-50%); height: 100%; }
+.leo-figure__chant { bottom: -5%; left: 50%; transform: translateX(-49%); height: 136%; visibility: hidden; }
+.leo-figure[data-leo-pose="chant"] > .leo-figure__idle { visibility: hidden; }
+.leo-figure[data-leo-pose="chant"] > .leo-figure__chant { visibility: visible; }
+.leo-retreat { animation: leo-retreat 500ms ease-in forwards; transform-origin: 50% 100%; }
+@keyframes leo-retreat {
+  0% { opacity: 1; transform: translate(0, 0) scale(1); }
+  60% { opacity: 1; transform: translate(22%, -13%) scale(.81); }
+  100% { opacity: 0; transform: translate(52%, -27%) scale(.59); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .leo-figure[data-leo-pose="chant"] > .leo-figure__idle { visibility: visible; }
+  .leo-figure[data-leo-pose="chant"] > .leo-figure__chant { visibility: hidden; }
+  .leo-retreat { animation: leo-retreat-fade 350ms ease-out forwards; }
+}
+@keyframes leo-retreat-fade { to { opacity: 0; } }

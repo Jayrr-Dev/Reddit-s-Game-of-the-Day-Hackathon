@@ -71,6 +71,7 @@ import { FrostTintFilter } from './FrostTintFilter';
 import { GodlyBlessingBody } from './GodlyBlessingBody';
 import { useReplayOnHit } from '../../../hooks/useReplayOnHit';
 import { HeroFigure } from './HeroFigure';
+import { HighPriestLeoFigure } from './HighPriestLeoFigure';
 import { RuinFigure } from './CreatureFigure';
 import { createHeroUnit } from '../../../../shared/game/combat';
 import { hasGlacierClip } from './glacierClips';
@@ -415,7 +416,7 @@ const DyingHero = ({ unit, field, burnHitId, compactBurn }: DeathProps) => {
           style={bodyStyleOf(unit, size)}
         >
           <SpriteBurn stacks={unit.statuses.burn} hitId={burnHitId} compact={compactBurn}>
-            <HeroFigure heroId={unit.heroId} size={size} mood="wince" />
+            {'artusPriest' in unit && unit.artusPriest === true ? <HighPriestLeoFigure /> : <HeroFigure heroId={unit.heroId} size={size} mood="wince" />}
           </SpriteBurn>
           <HeroAfflictions unit={unit} size={size} burnHitId={burnHitId} compactBurn={compactBurn} dying />
         </div>
@@ -721,6 +722,14 @@ export const HeroOnField = memo(function HeroOnField({
         </div>
       </div>;
     }
+    if (unit.secretRetreat && 'artusPriest' in unit && unit.artusPriest === true)
+      return <div className="pointer-events-none absolute" style={boxStyle(unit, formation)} data-leo-retreat="" aria-hidden="true">
+        <div className="relative h-full w-full [container-type:size]">
+          <div className="absolute bottom-0 left-1/2 -translate-x-1/2 origin-bottom" style={bodyStyleOf(unit, drawSizeOf(unit))}>
+            <div className="leo-retreat size-full"><HighPriestLeoFigure /></div>
+          </div>
+        </div>
+      </div>;
     if (unit.secretRetreat) return <ReturningSin unit={unit} field={formation} />;
     return isBoss(unit) ? <BossDeath unit={unit} field={formation} burnHitId={burnHitId} compactBurn={compactBurn} /> : <DyingHero unit={unit} field={formation} burnHitId={burnHitId} compactBurn={compactBurn} />;
   }
@@ -767,7 +776,7 @@ export const HeroOnField = memo(function HeroOnField({
   });
   const figure = (
   <SpriteBurn stacks={unit.statuses.burn} hitId={burnHitId} compact={compactBurn}>
-  {secondPhase ? <CervielSecondPhase action={action} uid={unit.uid} /> : <HeroFigure
+  {'artusPriest' in unit && unit.artusPriest === true ? <HighPriestLeoFigure move={action?.moveName} /> : secondPhase ? <CervielSecondPhase action={action} uid={unit.uid} /> : <HeroFigure
     heroId={unit.heroId}
     size={size}
     phase={unit.phase}
