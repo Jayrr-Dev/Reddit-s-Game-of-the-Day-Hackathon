@@ -44,7 +44,7 @@ import { CURIO_COOLDOWN_CONQUEST_VERSION, MATCH_GIRL_CONQUEST_VERSION, HOLLOW_WA
 import { legendaryGiftDrawPenalty, legendaryGiftTollOf, legendaryTollStats, isRegionLegendaryToll, type LegendaryTollOf, LEGENDARY_TOLL_DAMAGE, LEGENDARY_TOLL_MAX_HP_PERCENT, LEGENDARY_TOLL_MODIFIER, LEGENDARY_TOLL_WEAK_FIGHTS, LEGENDARY_TOLL_WEAK_PERCENT, type LegendaryGiftToll } from './hellArtifacts.ts';
 import { ENERGY_ACCURACY_CONQUEST_VERSION, GILDED_BANDS_CONQUEST_VERSION, REGIONAL_MOVES_CONQUEST_VERSION } from './conquestAreas.ts';
 import { tunedRegionFor } from './regionalEncounterBalance.ts';
-import { hasRioHorizonDive } from './rioDive.ts';
+import { hasReducedRioDive, hasRioHorizonDive } from './rioDive.ts';
 import { hasRioChargeApproach } from './rioOpening.ts';
 import { hasRioThundercry } from './rioThundercry.ts';
 import { hasLightningAspect } from './lightningAspect.ts';
@@ -276,6 +276,7 @@ export type RunState = {
   currentEndlessRioLingeringLightning?: true;
   currentEndlessUnifiedAloft?: true;
   currentEndlessRioWatchtowerKit?: true;
+  currentEndlessReducedRioDive?: true;
   currentEndlessLightningAspect?: true;
   currentEndlessRioThundercry?: true;
   currentEndlessRioAloftLightning?: true;
@@ -804,6 +805,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     defensiveManeuvers: hasRunGuardExpansion(state),
     unifiedAloft: hasUnifiedAloft(state),
     rioWatchtowerKit: hasRioWatchtowerKit(state),
+    rioReducedDive: hasReducedRioDive(state),
     rioAirKit: hasRioAirKit(state),
     lightningAspect: hasLightningAspect(state),
     rioThundercry: hasRioThundercry(state),
@@ -955,6 +957,7 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
     defensiveManeuvers: hasRunGuardExpansion(state),
     unifiedAloft: hasUnifiedAloft(state),
     rioWatchtowerKit: hasRioWatchtowerKit(state),
+    rioReducedDive: hasReducedRioDive(state),
     rioAirKit: hasRioAirKit(state),
     lightningAspect: hasLightningAspect(state),
     rioThundercry: hasRioThundercry(state),

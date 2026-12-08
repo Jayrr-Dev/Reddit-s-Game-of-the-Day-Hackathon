@@ -62,7 +62,7 @@ void test('Pull closes one step before landing and configurable height changes l
   assert.equal(battleDistanceOf(rio!), 7);
   const dive = plannedHeroMove(rio!, takeoff.heroes)!.move.effects[0]!;
   assert.equal(dive.kind, 'attack');
-  assert.equal(heroAttackOf(rio!, dive).perHit, 153);
+  assert.equal(heroAttackOf(rio!, dive).perHit, 107);
   const pulled = pullHero(takeoff.heroes, rio!.uid, 1, true)[0]!;
   assert.equal(battleDistanceOf(pulled), 6);
   assert.equal(isAloft(pulled), true);

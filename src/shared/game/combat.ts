@@ -1,6 +1,7 @@
 import { TYRELL_ID, TYRELL_MOVES, isTyrellClosingAttack } from './tyrell.ts';
 import { RIO_THUNDERCRY_MOVE } from './rioThundercry.ts';
 import { lightningAspectGuard } from './lightningAspect.ts';
+import { RIO_DIVE_DAMAGE_PERCENT } from './rioDive.ts';
 import { RIO_LIGHTNING_LINGER_TURNS, RIO_LIGHTNING_SHOCK, RIO_LIGHTNING_TURNS, rioLightningAfterTurn, rioLightningCanFire, rioIntactSeals, isRioSealUid, rioSealTargets, rioSealUid, RIO_TWIN_LIGHTNING, RIO_TWIN_SKIES, rioTwinLightning, rioTwinSkies, type RioAirCue } from './rioAir.ts';
 import { LEGACY_STEADY_GROWTH, STEADY_GROWTH } from '../constants/tierGrowth.ts';
 import { godlyBossPassiveOf } from './godlyBlessing.ts';
@@ -286,6 +287,7 @@ export type CombatSetup = {
   rioAloftLightning?: boolean;
   rioLingeringLightning?: boolean;
   rioWatchtowerKit?: boolean;
+  rioReducedDive?: boolean;
   reveredSovereign?: boolean;
   approvedSignatureCombos?: boolean;
   rangerRework?: boolean;
@@ -499,7 +501,7 @@ export const startCombat = (setup: CombatSetup): CombatState => {
     heroes: formUp(
       setup.heroIds.map((id, index) =>
         withPinnedHome(assignRangedHome({ ...(setup.legacyStagArmorBreak && id === WINTERFALL_BOSS_ID && { legacyStagArmorBreak: true as const }), ...(setup.legacyArmorBreak && { legacyArmorBreak: true as const }), ...(setup.legacyHalfArmorRecovery && { legacyHalfArmorRecovery: true as const }), ...(setup.legacyFrostPenalty && { legacyFrostPenalty: true as const }), ...(setup.legacyWideUnits && { legacyWideUnits: true as const }), ...withRegionObstacleHp(createHeroUnit(id, index + 1, setup.might, false, setup.legacyInquisitor, setup.legacyFormation, setup.legacyUnitStats, setup.tunedRegion, setup.legacyOfficerScale, setup.legacyTierGrowth, setup.legacyOfficerGrowth, setup.legacySteadyGrowth), setup.regionalMoveRegion), ...(setup.regionalMoveRegion !== undefined && { regionalMoveRegion: setup.regionalMoveRegion }),
-          ...(setup.mountedTactics && { mountedTactics: true as const }), ...(setup.boltReloads && { boltReloads: true as const }), ...(setup.siegeCloseKnockback && { siegeCloseKnockback: true as const }), ...(setup.legacySiegePull && { legacySiegePull: true as const }), ...(setup.rioChargeApproach && id === 'grandGriffon' && { rioChargeApproach: true as const }), ...(setup.rioHorizonDive && id === 'grandGriffon' && { rioHorizonDive: true as const }), ...(setup.rioDistantStart && id === 'grandGriffon' && { rioDistantStart: true as const }), ...(setup.rioMidlineAirStart && id === 'grandGriffon' && { rioMidlineAirStart: true as const }), ...(setup.rioMidlineFlight && id === 'grandGriffon' && { rioMidlineFlight: true as const }), ...(setup.rioAirKit && id === 'grandGriffon' && { rioAirKit: true as const }), ...(unifiedAloftHeight !== undefined && { unifiedAloft: true as const, aloftHeight: unifiedAloftHeight }), ...(setup.lightningAspect && id === 'grandGriffon' && { lightningAspect: true as const }), ...(setup.rioThundercry && id === 'grandGriffon' && { rioThundercry: true as const }), ...(setup.rioAloftLightning && id === 'grandGriffon' && { rioAloftLightning: true as const }), ...(setup.rioLingeringLightning && id === 'grandGriffon' && { rioLingeringLightning: true as const }), ...(setup.rioWatchtowerKit && id === 'grandGriffon' && { rioWatchtowerKit: true as const }), ...(setup.reveredSovereign && id === 'holyKing' && { reveredSovereign: true as const }), ...(setup.approvedSignatureCombos && { approvedSignatureCombos: true as const }), ...(setup.rangerRework && id === 'lysa' && { rangerRework: true as const }), ...(setup.paladinKit && id === 'valen' && { paladinKit: true as const }), ...(setup.yulaelBleedKit && id === YULAEL_BOSS_ID && { yulaelBleedKit: true as const }), ...(setup.yulaelConcentrateKit && id === YULAEL_BOSS_ID && { yulaelConcentrateKit: true as const }), ...(setup.yulaelStrikeTuning && id === YULAEL_BOSS_ID && { yulaelStrikeTuning: true as const }), ...(setup.yulaelLastStand && id === YULAEL_BOSS_ID && { yulaelLastStand: true as const }), ...(setup.legacyRangerSwift && id === 'lysa' && { legacyRangerSwift: true as const }), ...(setup.trainingSniper && getHero(id).archetype === 'sniper' && { trainingSniper: true as const }) }, setup.seed), setup.homeRows?.[index])
+          ...(setup.mountedTactics && { mountedTactics: true as const }), ...(setup.boltReloads && { boltReloads: true as const }), ...(setup.siegeCloseKnockback && { siegeCloseKnockback: true as const }), ...(setup.legacySiegePull && { legacySiegePull: true as const }), ...(setup.rioChargeApproach && id === 'grandGriffon' && { rioChargeApproach: true as const }), ...(setup.rioHorizonDive && id === 'grandGriffon' && { rioHorizonDive: true as const }), ...(setup.rioDistantStart && id === 'grandGriffon' && { rioDistantStart: true as const }), ...(setup.rioMidlineAirStart && id === 'grandGriffon' && { rioMidlineAirStart: true as const }), ...(setup.rioMidlineFlight && id === 'grandGriffon' && { rioMidlineFlight: true as const }), ...(setup.rioAirKit && id === 'grandGriffon' && { rioAirKit: true as const }), ...(unifiedAloftHeight !== undefined && { unifiedAloft: true as const, aloftHeight: unifiedAloftHeight }), ...(setup.lightningAspect && id === 'grandGriffon' && { lightningAspect: true as const }), ...(setup.rioThundercry && id === 'grandGriffon' && { rioThundercry: true as const }), ...(setup.rioAloftLightning && id === 'grandGriffon' && { rioAloftLightning: true as const }), ...(setup.rioLingeringLightning && id === 'grandGriffon' && { rioLingeringLightning: true as const }), ...(setup.rioWatchtowerKit && id === 'grandGriffon' && { rioWatchtowerKit: true as const }), ...(setup.rioReducedDive && id === 'grandGriffon' && { rioReducedDive: true as const }), ...(setup.reveredSovereign && id === 'holyKing' && { reveredSovereign: true as const }), ...(setup.approvedSignatureCombos && { approvedSignatureCombos: true as const }), ...(setup.rangerRework && id === 'lysa' && { rangerRework: true as const }), ...(setup.paladinKit && id === 'valen' && { paladinKit: true as const }), ...(setup.yulaelBleedKit && id === YULAEL_BOSS_ID && { yulaelBleedKit: true as const }), ...(setup.yulaelConcentrateKit && id === YULAEL_BOSS_ID && { yulaelConcentrateKit: true as const }), ...(setup.yulaelStrikeTuning && id === YULAEL_BOSS_ID && { yulaelStrikeTuning: true as const }), ...(setup.yulaelLastStand && id === YULAEL_BOSS_ID && { yulaelLastStand: true as const }), ...(setup.legacyRangerSwift && id === 'lysa' && { legacyRangerSwift: true as const }), ...(setup.trainingSniper && getHero(id).archetype === 'sniper' && { trainingSniper: true as const }) }, setup.seed), setup.homeRows?.[index])
       ),
       setup.formation,
       [],
@@ -1100,6 +1102,9 @@ export const heroAttackOf = (
   const ranged = factor === 1 ? perHit : longRangeHit(perHit, factor);
   const ironMight = unit.heroId === WINTERFALL_BOSS_ID || unit.godlyPassive === 'ironMight' ? ironMightPercent(armorOf(unit)) : 0;
   const { original, amount } = heroOutput(unit, ironMight ? Math.round(ranged * (100 + ironMight) / 100) : ranged);
+  if (unit.rioReducedDive && effect.damagePerHorizonPercent !== undefined) {
+    return { type: effect.type, perHit: Math.round(amount * RIO_DIVE_DAMAGE_PERCENT / 100), original: Math.round(original * RIO_DIVE_DAMAGE_PERCENT / 100) };
+  }
   return { type: effect.type, perHit: amount, original };
 };
 
@@ -1218,8 +1223,8 @@ const aimedTargetsInPosition = (state: CombatState, cardId: CardId) =>
 
 const canAimAtRioSeal = (state: CombatState, cardId: CardId): boolean => {
   const card = issuedCard(state, cardId);
-  return card.type === 'range' && !card.waitTurns && !card.lastingTurns && targetRuleOf(cardId, card) !== 'none' &&
-    cardPicksRequired(state, cardId) === 1 &&
+  const aimedProjectile = card.type === 'range' || (card.type === 'magic' && card.targets > 1);
+  return aimedProjectile && !card.waitTurns && !card.lastingTurns && targetRuleOf(cardId, card) !== 'none' &&
     card.effects.some(effect => effect.kind === 'damage' && effect.target === 'one' && effect.amount > 0 && !effect.allRandomly) &&
     card.effects.every(effect => !('target' in effect) || effect.target === 'one' || isSelfEffect(effect));
 };
@@ -1228,7 +1233,8 @@ export const targetsFor = (state: CombatState, cardId: CardId, handIndex?: numbe
   const position = positionForCard(state, cardId, handIndex);
   if (equipmentStormChoice(state, cardId) && picks.length >= equipmentBasePicks(state, cardId)) {
     const primary = position.heroes.find(unit => unit.uid === picks[0]);
-    return primary ? position.heroes.filter(unit => unit.hp > 0 && !unit.inReserve && (unit.uid === primary.uid || equipmentAdjacent(primary, unit))) : [];
+    if (primary) return position.heroes.filter(unit => unit.hp > 0 && !unit.inReserve && (unit.uid === primary.uid || equipmentAdjacent(primary, unit)));
+    return rioSealTargets(position.heroes).filter(unit => unit.uid === picks[0]);
   }
   if (imbueAimOf(state, handIndex)) return targetsInPosition(position, cardId);
   if (hasShuffle(getCard(cardId))) return shuffleTargets(position, picks[0]);
@@ -3445,7 +3451,7 @@ export const aimHitChance = (
   const cardId = state.hand[handIndex];
   if (cardId === undefined) return 1;
   const card = issuedCard(state, cardId);
-  if ((unit.taxiarchStar || isRioSealUid(unit.uid)) && card.type === 'range') return 1;
+  if (isRioSealUid(unit.uid) || (unit.taxiarchStar && card.type === 'range')) return 1;
   if ((unit.taxiarch?.wings ?? 0) > 0 && unit.taxiarch?.evadedTurn !== state.turn && !unit.statuses.pin && card.effects.some(effect => effect.kind === 'damage')) return 0;
   if (card.effects.every(effect => effect.kind === 'dispel' || effect.kind === 'disrupt')) return 1;
   if (card.laneSplitPull && unit.row === 'back') return 1;
@@ -3473,10 +3479,15 @@ const planPlay = (
   if (cardId === undefined || (self ? !canPlayCardOnSelf(state, handIndex) : !canPlayCard(state, handIndex))) return null;
   if (targetUids?.some(uid => (uid === SELF_TARGET_UID) !== self)) return null;
   const card = issuedCard(state, cardId);
-  if ((isRioSealUid(targetUid) || targetUids?.some(isRioSealUid)) &&
-      (!isRioSealUid(targetUid) || !canAimAtRioSeal(state, cardId) || !!imbueAimOf(state, handIndex) ||
-        (targetUids && (targetUids.length !== 1 || targetUids[0] !== targetUid)) ||
-        !rioSealTargets(state.heroes).some(seal => seal.uid === targetUid))) return null;
+  const chosenTargets = targetUids ?? [targetUid];
+  const includesSeal = isRioSealUid(targetUid) || chosenTargets.some(isRioSealUid);
+  if (includesSeal) {
+    const legal = targetsFor(state, cardId, handIndex).map(unit => unit.uid);
+    const mainPicks = equipmentBasePicks(state, cardId);
+    if (!canAimAtRioSeal(state, cardId) || !!imbueAimOf(state, handIndex) ||
+        chosenTargets[0] !== targetUid || chosenTargets.length !== cardPicksRequired(state, cardId) ||
+        !chosenTargets.slice(0, mainPicks).every(uid => legal.includes(uid))) return null;
+  }
   const placement = placeEffectOf(card);
   const wallSlots = placement?.object === 'iceWall' && !targetUids ? openPlacementSlots(state) : [];
   const placementPicks = wallSlots.includes(targetUid)
@@ -3489,13 +3500,14 @@ const planPlay = (
   const extraTarget = card.targets >= 2 && (equipmentReady(state, 'target') || (card.type === 'range' && equipmentReady(state, 'scatterbell')));
   if (extraTarget) {
     const legal = targetsInPosition(positionForCard(state, cardId, handIndex), cardId).map(unit => unit.uid);
-    picks = [...new Set([...picks, ...legal])].filter(uid => legal.includes(uid)).slice(0, equipmentBasePicks(state, cardId));
+    const valid = includesSeal ? [...legal, ...chosenTargets.filter(isRioSealUid)] : legal;
+    picks = [...new Set([...picks, ...legal])].filter(uid => valid.includes(uid)).slice(0, equipmentBasePicks(state, cardId));
   }
   const positioned = positionForCard(state, cardId, handIndex);
   const chainChoice = equipmentStormChoice(state, cardId) ? targetUids?.[equipmentBasePicks(state, cardId)] : undefined;
   const primary = positioned.heroes.find(unit => unit.uid === picks[0]);
   const chain = chainChoice === primary?.uid ? undefined : positioned.heroes.find(unit => unit.uid === chainChoice && unit.hp > 0 && !unit.inReserve);
-  if (chainChoice !== undefined && chainChoice !== primary?.uid && (!primary || !chain || !equipmentAdjacent(primary, chain))) return null;
+  if (chainChoice !== undefined && chainChoice !== picks[0] && (!primary || !chain || !equipmentAdjacent(primary, chain))) return null;
   if (imbueAim && !targetsInPosition(positioned, cardId).length) return null;
   if (shuffles && (picks.length !== cardPicksRequired(positioned, cardId) || picks[0] !== targetUid ||
       !shuffleTargets(positioned, picks.length === 2 ? picks[0] : undefined).some(unit => unit.uid === picks.at(-1)))) return null;
@@ -3665,7 +3677,7 @@ export const playCard = (
   const eligible = !card.waitTurns && !card.lastingTurns && !card.uses && !card.fixedUses && !card.keywords.includes('exhaust') && !card.keywords.includes('fightUse') && !card.effects.some(effect => effect.kind === 'place');
   let result = resolved;
   if (echo && eligible) {
-    const legal = new Set(targetsInPosition(result, cardId).map(unit => unit.uid));
+    const legal = new Set((plan.picks.some(isRioSealUid) ? targetsFor(result, cardId) : targetsInPosition(result, cardId)).map(unit => unit.uid));
     const picks = targetRuleOf(cardId) === 'none' ? plan.picks : plan.picks.filter(uid => legal.has(uid));
     if (targetRuleOf(cardId) === 'none' || picks.length) {
       const automatic = { ...result, equipmentAutomatic: true, equipmentResolvingManual: false };

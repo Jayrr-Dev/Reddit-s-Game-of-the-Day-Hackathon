@@ -928,6 +928,7 @@ export type HeroUnit = Combatant & {
   rioLightningReady?: true;
   rioTwinSkiesUsed?: true;
   rioWatchtowerKit?: true;
+  rioReducedDive?: true;
   rioTwinLightningUsed?: true;
   rioTwinLightning?: { turns: number; castTurn: number; broken?: readonly ('left' | 'right')[] } | undefined;
   approvedSignatureCombos?: true;

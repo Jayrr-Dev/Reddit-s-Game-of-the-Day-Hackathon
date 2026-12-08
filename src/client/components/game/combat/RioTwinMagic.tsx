@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 import { FIELD_ATTR, HERO_ANCHOR_ATTR, HERO_UID_ATTR, HERO_ROW_ATTR, type Point } from '../../../hooks/useCardDrag';
 import { RIO_LIGHTNING_SHOCK, rioSealUid } from '../../../../shared/game/rioAir';
 import { Glyph } from '../../ui/Glyph';
+import { Tooltip } from '../../ui/Tooltip';
+import { INTENT_LOOK } from '../../../content/visuals';
 import { playSound } from '../../../lib/gameAudio';
 import { RIO_BOLT_TRAVEL_MS, rioBoltPath, type RioBolt, type RioSide } from '../../../lib/rioTwinMotion';
 import { MagicCircle } from '../fx/MagicCircle';
@@ -12,6 +14,11 @@ import './rio-twin-magic.css';
 const SIDES = ['left', 'right'] as const;
 const RIO_RING_CHARGE_MS = 105;
 const RIO_RING_FADE_MS = 640;
+const sealIntent = {
+  title: 'Shock ' + RIO_LIGHTNING_SHOCK,
+  description: 'Applies Shock ' + RIO_LIGHTNING_SHOCK + ' when Rio lands a hit.\nTargetable by ranged attacks and aimed multi-target bolts.',
+  look: INTENT_LOOK.shock,
+};
 const sealSeed = (side: RioSide): number => side === 'left' ? 421 : 422;
 
 type SealAnchors = { field: Element; uid: string; x: number; y: number; spread: number };
@@ -72,11 +79,16 @@ function RioLightningSeals({ aloft, targeting }: { aloft: boolean; targeting?: S
               <MagicCircle complexity="large" seed={sealSeed(side)} color="#ffd44d" isSpinning={false} />
             </div>
             {broken && <SealShards />}
-            {!broken && <span className="rio-lightning-seal__intent" aria-hidden="true"><Glyph name="bolt" className="size-4" />{RIO_LIGHTNING_SHOCK}</span>}
+            {!broken && <Tooltip opensOn="click" fitToViewport triggerClassName="rio-lightning-seal__intent" content={targeting ? sealIntent : {
+              ...sealIntent, description: 'Applies Shock ' + RIO_LIGHTNING_SHOCK + ' when Rio lands a hit.',
+            }}>
+              <button type="button" className="rio-lightning-seal__info" aria-label="Inspect seal intent">
+                <Glyph name="bolt" className="size-4" />{RIO_LIGHTNING_SHOCK}
+              </button>
+            </Tooltip>}
             {targeting && uid !== undefined && !broken && <button type="button" className="rio-lightning-seal__target"
               {...{ [HERO_UID_ATTR]: uid, [HERO_ROW_ATTR]: 'horizon' }} data-rio-seal-aim={targeting.aimOf?.(uid)}
-              aria-label={side + ' seal. Shock ' + RIO_LIGHTNING_SHOCK + ' when Rio lands a hit. Break with a ranged attack.'}
-              title={'Shock ' + RIO_LIGHTNING_SHOCK + ' when Rio lands a hit. Break with a ranged attack.'}
+              aria-label={side + ' seal. Shock ' + RIO_LIGHTNING_SHOCK + ' when Rio lands a hit. Break with a direct shot.'}
               onClick={event => { event.stopPropagation(); targeting.onTap(uid); }} />}
           </div>;
         })}

@@ -575,7 +575,7 @@ export const useCombatControls = (
   /** Plays the card at the heroes the game picks (see autoTargets). */
   const autoPlay = (handIndex: number, cardId: CardId) => {
     const selectedSeal = chosenUid !== null && isRioSealUid(chosenUid) && targetsFor(combat, cardId, handIndex).some(unit => unit.uid === chosenUid);
-    const uids = selectedSeal && !pickedUids.length ? [chosenUid] : autoTargets(combat, handIndex, pickedUids);
+    const uids = autoTargets(combat, handIndex, selectedSeal && !pickedUids.length ? [chosenUid] : pickedUids);
     if (uids.length === 0) return release();
     if (uids.length > 1) return fireAfterHold(handIndex, cardId, uids);
     release();

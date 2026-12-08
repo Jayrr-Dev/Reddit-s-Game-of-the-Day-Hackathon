@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { endTurn, endTurnSteps, plannedHeroMove, playCard, playCardSteps, targetsFor } from './combat.ts';
+import { endTurn, endTurnSteps, heroAttackOf, plannedHeroMove, playCard, playCardSteps, targetsFor } from './combat.ts';
 import { rioIntactSeals, rioSealUid, hasRioWatchtowerKit } from './rioAir.ts';
 import { describeHeroIntent } from './describe.ts';
 import { createSandboxWith } from './sandbox.ts';
+import { move } from './movement.ts';
 import { isRunAction } from './run.ts';
 
 const charged = () => {
@@ -80,4 +81,40 @@ test('area and random arrows damage Rio without touching either summoned seal', 
     assert.ok(after.heroes[0]!.hp < owner.hp);
     assert.deepEqual(rioIntactSeals(after.heroes[0]!), ['left', 'right']);
   }
+});
+test('current Heavenly Dive cuts the damage but still scales with distance', () => {
+  let active = charged();
+  for (const [afterCharge, expected, legacy] of [[0, 71, 102], [1, 60, 85], [2, 48, 68], [3, 36, 51]]) {
+    if (afterCharge) active = move(active, 'charge');
+    const rio = active.heroes[0]!;
+    const dive = plannedHeroMove(rio, active.heroes)?.move;
+    assert.equal(dive?.name, 'Heavenly Dive');
+    const strike = dive?.effects.find(effect => effect.kind === 'attack');
+    assert.ok(strike);
+    assert.equal(heroAttackOf(rio, strike).perHit, expected);
+    const { rioReducedDive: _current, ...old } = rio;
+    assert.equal(heroAttackOf(old, strike).perHit, legacy);
+  }
+});
+test('Target 2 makes deliberate picks including seals, unlike random and area targeting', () => {
+  const start = charged();
+  const rio = start.heroes[0]!;
+  const left = rioSealUid(rio.uid, 'left');
+  const right = rioSealUid(rio.uid, 'right');
+  const fork = { ...start, hand: ['forkedBolt' as const] };
+  assert.ok(targetsFor(fork, 'forkedBolt', 0).some(unit => unit.uid === left));
+  assert.equal(playCard(fork, 0, left), fork, 'must choose both targets');
+  const both = playCard(fork, 0, left, [left, right]);
+  assert.deepEqual(rioIntactSeals(both.heroes[0]!), []);
+  assert.equal(both.heroes[0]!.hp, rio.hp);
+  assert.equal(both.player.hp, fork.player.hp);
+  assert.equal(both.hand.length, 0);
+  for (const order of [[left, rio.uid], [rio.uid, left]]) {
+    const mixed = playCard(fork, 0, order[0]!, order);
+    assert.deepEqual(rioIntactSeals(mixed.heroes[0]!), ['right']);
+    assert.equal(mixed.hand.length, 0);
+  }
+  const scatter = { ...start, hand: ['scatterShot' as const] };
+  const mixed = playCard(scatter, 0, right, [right, rio.uid, left]);
+  assert.deepEqual(rioIntactSeals(mixed.heroes[0]!), []);
 });
