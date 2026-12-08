@@ -215,13 +215,18 @@ const portraitStyle = (bounds: FigureBounds): CSSProperties =>
     '--fit-height': bounds.height,
   });
 
+// Chief's square sprite has transparent padding. Fit its measured silhouette on the solo tile only.
+const CHIEF_TILE_BOUNDS: FigureBounds = { size: 1.5, x: 15.18, y: 33.21, width: 48.57, height: 62.74 };
+
 /**
  * One hero in a lineup preview; a measured boss is fitted to the card.
  * Given an action (the unit info showcase), the lead sways like it does
  * in the arena and plays that move.
  */
-const PreviewFigure = ({ heroId, isLead, action, deferred, tile }: { heroId: HeroId; isLead: boolean; action?: HeroAction | null | undefined; deferred: boolean; tile: boolean }) => {
-  const bounds = isLead ? FIGURE_BOUNDS[heroId] : undefined;
+const PreviewFigure = ({ heroId, isLead, action, deferred, tile, solo }: { heroId: HeroId; isLead: boolean; action?: HeroAction | null | undefined; deferred: boolean; tile: boolean; solo: boolean }) => {
+  const bounds = tile && solo && heroId === 'ragnaFrostmantle'
+    ? CHIEF_TILE_BOUNDS
+    : isLead ? FIGURE_BOUNDS[heroId] : undefined;
   const size = bounds?.size ?? drawSizeOf({ heroId });
   const placeholder = <span className="training-art-silhouette" />;
   const figure = deferred ? placeholder
@@ -305,7 +310,7 @@ const ScenarioPreview = ({ scenario, terrain, action, overlay }: {
     {visible && (tile ? terrain && <TrainingBackdrop src={terrain} key={terrain} /> : <ProgressiveImg alt="" src={terrain} />)}
     {(FEATURED_HEROES[scenario.id] ?? scenario.heroIds.slice(0, 3)).map((heroId, i) => (
       <PreviewFigure heroId={heroId} isLead={i === 0} action={i === 0 ? action : undefined}
-        deferred={!visible} tile={tile} key={i} />
+        deferred={!visible} tile={tile} solo={scenario.heroIds.length === 1} key={i} />
     ))}
     {overlay}
   </span>;
