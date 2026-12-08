@@ -185,7 +185,7 @@ export function createDecksetExpansion(define: Define) {
     guardbreakerStance: define('Guardbreaker Stance', 'defend', 3, 'rare', [{ kind: 'guard', amount: 14 }, { kind: 'protect' }], { keywords: ['remove'] }),
     pillarHold: define('Pillar Hold', 'defend', 3, 'rare', [{ kind: 'guard', amount: 20 }, { kind: 'buff', buff: 'reflect', amount: 3 }], { keywords: ['remove'] }),
     ruinShelter: define('Ruin Shelter', 'defend', 2, 'epic', [{ kind: 'guard', amount: 16 }, { kind: 'buff', buff: 'reflect', amount: 1 }]),
-    wardplateRetort: define('Wardplate Retort', 'melee', 3, 'epic', [{ kind: 'damage', amount: 7, hits: 1, target: 'all', guardBonus: { percent: 80, max: 17 } }, { kind: 'brace', amount: 1 }], { edge: 'blunt' }),
+    wardplateRetort: define('Wardplate Retort', 'melee', 3, 'epic', [{ kind: 'damage', amount: 7, hits: 1, target: 'all', guardBonus: { percent: 100, max: 7 } }, { kind: 'push', rows: 2, target: 'all' }], { edge: 'blunt' }),
   };
   const movementSet = {
     duststep: define('Duststep', 'movement', 0, 'common', [{ kind: 'backStep' }, { kind: 'guard', amount: 4 }]),
