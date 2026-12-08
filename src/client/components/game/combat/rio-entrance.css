@@ -1,27 +1,32 @@
-.rio-entrance-cels { display: none; }
-
-/* The authored descent and foothold are only on Rio's entrance stage. */
-.unit-stage[data-boss-intro='crashLanding']:has(.rio-ground-figure) {
+/* Rio opens mechanically Aloft, but the intro owns its presentation until the
+   ordinary airborne combat pose returns. Other flying bosses keep their rig. */
+.unit-stage[data-boss-intro='crashLanding']:has(.rio-entrance-cels) {
+  --aloft-progress: 0;
+  transition: none;
   animation-name: rio-entrance-drop;
   animation-timing-function: linear;
 }
 @keyframes rio-entrance-drop {
   0% { --entrance-lift: 1.25; animation-timing-function: cubic-bezier(.15,.64,.29,1); }
-  12%, 91% { --entrance-lift: .51; animation-timing-function: cubic-bezier(.64,0,.93,.51); }
+  12%, 89% { --entrance-lift: .51; animation-timing-function: cubic-bezier(.28,0,.23,1); }
   100% { --entrance-lift: 0; }
 }
-.unit-stage[data-boss-intro='crashLanding']:has(.rio-ground-figure) > .boss-arrive {
+.unit-stage[data-boss-intro='crashLanding']:has(.rio-entrance-cels) > .boss-arrive {
   animation-name: rio-entrance-arrive;
 }
 @keyframes rio-entrance-arrive {
   0% { opacity: 0; }
   7%, 100% { opacity: 1; }
 }
-.unit-stage[data-boss-intro='crashLanding'] .rio-ground-figure > [data-rio-ground-idle] {
-  animation: rio-entrance-idle calc(var(--landing-ms, 760) * 1ms + 250ms) steps(1, end) both;
+.rio-ground-figure:has(.rio-entrance-cels) {
+  --rio-touchdown: calc(var(--landing-ms, 760) * 1ms);
+  --rio-wing-fold: 200ms;
 }
-.unit-stage[data-boss-intro='crashLanding'] .rio-entrance-cels {
-  display: block;
+.rio-ground-figure:has(.rio-entrance-cels) > [data-rio-ground-idle] {
+  visibility: hidden;
+  animation: rio-enter-neutral calc(var(--rio-touchdown) + var(--rio-wing-fold)) steps(1, end) forwards;
+}
+.rio-entrance-cels {
   position: absolute;
   inset: 0;
   container-type: size;
@@ -35,73 +40,39 @@
 }
 .rio-entrance-cel {
   grid-area: 1 / 1;
-  width: min(100cqw, 100cqh);
-  aspect-ratio: 1;
-  background-size: 300% 200%;
   background-repeat: no-repeat;
 }
 .rio-entrance-cel--open {
-  width: 100%;
-  height: 100%;
-  animation: rio-entrance-open calc(var(--landing-ms, 760) * 1ms) steps(1, end) both;
-}
-.rio-entrance-cel--dive {
-  animation: rio-entrance-dive calc(var(--landing-ms, 760) * 1ms) steps(1, end) both;
+  animation: rio-enter-hide var(--rio-touchdown) steps(1, end) forwards;
 }
 .rio-entrance-cel--land {
-  /* Both planted cels are registered to the standing sprite's foot baseline. */
-  animation: rio-entrance-land 250ms steps(1, end) calc(var(--landing-ms, 760) * 1ms) both;
+  /* Show this layer on the exact frame the flying pose hides; no overlap or
+     gap. 512px cels: standing toe 501, authored contacts 446 and 467. */
+  visibility: hidden;
+  width: min(100cqw, 100cqh);
+  aspect-ratio: 1;
+  background-size: 300% 200%;
+  animation: rio-enter-fold var(--rio-wing-fold) steps(1, end) var(--rio-touchdown) forwards;
 }
-@keyframes rio-entrance-open {
-  0% { visibility: visible; }
-  93%, 100% { visibility: hidden; }
+@keyframes rio-enter-hide {
+  from { visibility: visible; }
+  to { visibility: hidden; }
 }
-@keyframes rio-entrance-dive {
-  0% { visibility: hidden; }
-  93% { visibility: visible; }
+@keyframes rio-enter-fold {
+  0% { visibility: visible; background-position: 0 100%; translate: 0 10.7421875%; }
+  53% { visibility: visible; background-position: 50% 100%; translate: 0 6.640625%; }
   100% { visibility: hidden; }
 }
-@keyframes rio-entrance-land {
-  /* 512px cels: standing toe Y=501, crouch Y=446, recovery Y=467.
-     Shift by 55/512 then 34/512 of the square, not by a shared amount. */
-  0% { visibility: hidden; background-position: 0 100%; translate: 0 10.7421875%; }
-  .1% { visibility: visible; }
-  54% { background-position: 50% 100%; translate: 0 6.640625%; }
-  100% { visibility: hidden; }
-}
-@keyframes rio-entrance-idle {
+@keyframes rio-enter-neutral {
   from { visibility: hidden; }
   to { visibility: visible; }
 }
 
-.unit-stage[data-boss-intro='crashLanding']:has(.rio-ground-figure) .boss-dust { display: none; }
-/* The leading edge of the dust starts at the same 501/512 line as the toes. */
-.rio-entrance-dust {
-  position: absolute;
-  bottom: min(2.1484375cqw, 2.1484375cqh);
-  width: min(39%, 160px);
-  aspect-ratio: 2 / 1;
-  opacity: 0;
-  border-radius: 50%;
-  transform-origin: 50% 100%;
-  background: radial-gradient(ellipse, #dfc9a1dd 0%, #ad876876 35%, transparent 72%);
-  animation: rio-entrance-dust 1050ms cubic-bezier(.2,.7,.4,1) calc(var(--landing-ms, 760) * 1ms) forwards;
-}
-.rio-entrance-dust--left { left: 40%; --dx: -38%; }
-.rio-entrance-dust--right { left: 60%; --dx: 38%; }
-@keyframes rio-entrance-dust {
-  0% { opacity: 0; transform: translate(-50%, 0) scale(.45); }
-  13% { opacity: .94; }
-  52% { opacity: .64; }
-  100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), -23%) scale(1.85); }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .unit-stage[data-boss-intro='crashLanding']:has(.rio-ground-figure),
-  .unit-stage[data-boss-intro='crashLanding']:has(.rio-ground-figure) > .boss-arrive,
-  .unit-stage[data-boss-intro='crashLanding'] .rio-ground-figure > [data-rio-ground-idle],
-  .unit-stage[data-boss-intro='crashLanding']:has(.rio-ground-figure) .boss-dust { animation: none; }
-  .unit-stage[data-boss-intro='crashLanding'] .rio-entrance-cels { display: none; }
+  .unit-stage[data-boss-intro='crashLanding']:has(.rio-entrance-cels),
+  .unit-stage[data-boss-intro='crashLanding']:has(.rio-entrance-cels) > .boss-arrive { animation: none !important; }
+  .rio-ground-figure:has(.rio-entrance-cels) > [data-rio-ground-idle] { animation: none; visibility: visible; }
+  .rio-entrance-cels { display: none; }
 }
 
 /* Above the completed landing cels, exactly in the standing square. */

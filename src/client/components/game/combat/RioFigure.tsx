@@ -100,8 +100,8 @@ function RioPosePlayback({ pose, aloft, moveName }: { pose: RioPose; aloft: bool
   </div>;
 }
 
-export function RioFigure({ action, aloft, hovering }: {
-  action?: HeroAction | null | undefined; aloft?: boolean | undefined; hovering?: boolean | undefined;
+export function RioFigure({ action, aloft, hovering, introducing }: {
+  action?: HeroAction | null | undefined; aloft?: boolean | undefined; hovering?: boolean | undefined; introducing?: boolean | undefined;
 }) {
   const [ready, setReady] = useState<ReadonlySet<RioPose>>(() => new Set());
   const [expandedReady, setExpandedReady] = useState(false);
@@ -130,19 +130,15 @@ export function RioFigure({ action, aloft, hovering }: {
   if (pose && ready.has(pose)) {
     return <RioPosePlayback key={action?.playbackBeat ?? pose} pose={pose} aloft={!!aloft} moveName={action?.moveName} />;
   }
-  if ((aloft || hovering) && action?.moveName !== RIO_INTRO_SCREECH) return <RioFlightFigure expanded={expandedReady} />;
+  if (!introducing && (aloft || hovering) && action?.moveName !== RIO_INTRO_SCREECH) return <RioFlightFigure expanded={expandedReady} />;
   return <div className="rio-ground-figure relative size-full" aria-hidden="true">
     <img data-rio-ground-idle="" className={imgClass} src={rioIdle} draggable={false} alt="" />
     {action?.moveName === RIO_INTRO_SCREECH && <RioScreechMotion />}
-    <div className="rio-entrance-cels" aria-hidden="true">
+    {introducing && <div className="rio-entrance-cels" aria-hidden="true">
       <div className="rio-entrance-art" style={{ filter: rioFeatherFilter }}>
         <img className={imgClass + ' rio-entrance-cel rio-entrance-cel--open'} src={rioAirborneIdle} alt="" draggable={false} />
-        <div className="rio-entrance-cel rio-entrance-cel--dive"
-          style={{ backgroundImage: 'url("' + chargeAtlas + '")', backgroundPosition: atlasFramePosition(2, 2) }} />
         <div className="rio-entrance-cel rio-entrance-cel--land" style={{ backgroundImage: 'url("' + chargeAtlas + '")' }} />
       </div>
-      <span className="rio-entrance-dust rio-entrance-dust--left" />
-      <span className="rio-entrance-dust rio-entrance-dust--right" />
-    </div>
+    </div>}
   </div>;
 }

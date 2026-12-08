@@ -253,7 +253,7 @@ export const BattlefieldView = memo(function BattlefieldView({
     ? 'animate-field-shake'
     : isHeavyBlow
       ? 'animate-dive-shake'
-      : bossEntrance.entering && ['sky', 'impact'].includes(bossIntroOf(bossEntrance.entering.heroId).effect)
+      : bossEntrance.entering && bossEntrance.entering.heroId !== 'grandGriffon' && ['sky', 'impact'].includes(bossIntroOf(bossEntrance.entering.heroId).effect)
         ? 'boss-entrance-shake'
         : '';
   const entrance = bossEntrance.entering && bossEntranceOf(bossEntrance.entering.heroId);

@@ -739,6 +739,7 @@ export const HeroOnField = memo(function HeroOnField({
     phase={unit.phase}
     aloft={isAloft(unit)}
     rioHovering={rioHovering}
+    rioIntroducing={isRio && !!entrance}
     yulaelAwakened={!!unit.yulaelAwakened}
     angelParryActive={(unit.yulaelParryTurns ?? 0) > 0 || !!(unit.yulaelConcentrateKit && unit.statuses.parry)}
     action={action ?? entranceAction}
@@ -801,7 +802,7 @@ export const HeroOnField = memo(function HeroOnField({
             arrivesStill ? undefined : { animationDelay: `${formationDelay ?? arrivalDelay}ms` }
           }
         >
-          {entrance && !(isRio && isAloft(unit)) && <BossLanding effect={entrance.effect} />}
+          {entrance && !isRio && <BossLanding effect={entrance.effect} />}
           <div
             className={`absolute bottom-0 left-1/2 -translate-x-1/2 ${action && !authoredAttack && unit.heroId !== 'kemor' && unit.heroId !== 'mammothRider' && unit.heroId !== 'bard' && unit.heroId !== 'holyKing' && !hasGlacierClip(unit.heroId, action.style) && !hasPaintedRegionalPose(unit.heroId, action) && action.skyChargeBeat === undefined && !bowlingRoll && !(unit.heroId === 'shieldmaiden' && action.style === 'melee') && !(unit.heroId === 'archangelMikhael' && unit.phase !== 2) ? bodyActionClass(action) : ''}`}
             style={bodyStyle}
