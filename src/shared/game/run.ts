@@ -2253,6 +2253,20 @@ export function storyCurioRevealedOffers(state: RunState, eventId: string, choic
   )[0];
 }
 
+/** Copy the printed card, not its Imbues, use counter, or Hell Coffin ownership. */
+export function storyCurioCopyTargets(state: RunState): CurioDeckCopy[] {
+  const counts = new Map<CardId, number>();
+  for (const card of runOwnedCards(state)) counts.set(card, (counts.get(card) ?? 0) + 1);
+  const disabled = new Set(disabledCardExclusions(state));
+  return state.deck.flatMap((card, index) => {
+    const def = getCard(card);
+    return counts.get(card) === 1 && isCardInPlay(card) && !disabled.has(card) && !isUniqueCard(card) &&
+      !def.questOnly && !def.trainingOnly && !def.judgement && def.type !== 'imbue' && !(def.uses && def.uses > 0) &&
+      !isRunOnlyGiftCopy(state, index) && state.albumUtilitySlots?.[index] === undefined && !state.carriedCards?.includes(card)
+      ? [{ card, index }] : [];
+  });
+}
+
 export function storyCurioDrawOrderTargets(state: RunState, eventId: string, effect: Extract<StoryCurioChoice['effect'], { kind: 'drawOrder' }>): CurioDeckCopy[] {
   if (state.curioDrawOrder?.length) return [];
   const candidates = state.deck.flatMap((card, index) => !getCard(card).questOnly &&
@@ -2315,6 +2329,7 @@ export function storyCurioChoiceBlockReason(state: RunState, option: StoryCurioC
   const limits = storyCurioDeckWagerLimits(state, option);
   if (option.effect.kind === 'imbueTransfer' && !storyCurioImbueDonors(state).length) return 'No Imbues to move.';
   if (limits && limits.max < limits.min) return 'Not enough cards to wager.';
+  if (option.effect.kind === 'copyDeckCard' && !storyCurioCopyTargets(state).length) return 'No cards can be copied.';
   if (option.effect.kind === 'drawOrder' && (state.phase.kind !== 'area-camp' || !state.phase.storyCurio ||
       !storyCurioDrawOrderTargets(state, state.phase.storyCurio.id, option.effect).length)) return 'No cards to set in order.';
   if (option.effect.kind === 'worldItem' && (state.phase.kind !== 'area-camp' || !state.phase.storyCurio ||
@@ -2653,7 +2668,7 @@ export function resolveStoryCurio(
   if (effect.kind === 'classPreference'
     ? !curioRewardClass || !storyCurioRewardClasses(state).includes(curioRewardClass)
     : curioRewardClass !== undefined) return state;
-  if (wager || transfer || mirror ? !destruction : deckCopies !== undefined && effect.kind !== 'drawOrder') return state;
+  if (wager || transfer || mirror ? !destruction : deckCopies !== undefined && effect.kind !== 'drawOrder' && effect.kind !== 'copyDeckCard') return state;
   if (effect.kind === 'legendaryEquipmentOffer') {
     if (storyCurio.chain || !destruction || offeredCard !== undefined || curioEquipmentOfferIndex !== undefined) return state;
     const offers = storyCurioLegendaryEquipmentOffers(state, storyCurio.id);
@@ -2663,6 +2678,9 @@ export function resolveStoryCurio(
   if (effect.kind === 'revealedCard'
     ? offeredCard === undefined || !storyCurioRevealedOffers(state, storyCurio.id, choice, option, deckCopies).includes(offeredCard)
     : offeredCard !== undefined) return state;
+  const copy = effect.kind === 'copyDeckCard' && deckCopies?.length === 1 ? deckCopies[0] : undefined;
+  if (effect.kind === 'copyDeckCard' && (!copy || !storyCurioCopyTargets(state)
+    .some(candidate => candidate.index === copy.index && candidate.card === copy.card))) return state;
   let ordered: readonly CurioDeckCopy[] | undefined;
   if (effect.kind === 'drawOrder') {
     if (!deckCopies?.length || deckCopies.length > effect.max || new Set(deckCopies.map(copy => copy.index)).size !== deckCopies.length) return state;
@@ -2708,7 +2726,7 @@ export function resolveStoryCurio(
   if (effect.kind === 'offeringCard' && (!offeringCards || !offeringCards.every(isCardInPlay))) return state;
   const tieredCard = effect.kind === 'tieredCard' ? chooseTieredCurioCard(state, storyCurio.id, choice, effect) : undefined;
   if (effect.kind === 'tieredCard' && !tieredCard) return state;
-  const rewardCard = tieredCard ?? (rolled?.kind === 'card' ? riskCard : undefined) ?? (effect.kind === 'revealedCard' ? offeredCard : effect.kind === 'card' ? effect.card : effect.kind === 'utilityCard'
+  const rewardCard = copy?.card ?? tieredCard ?? (rolled?.kind === 'card' ? riskCard : undefined) ?? (effect.kind === 'revealedCard' ? offeredCard : effect.kind === 'card' ? effect.card : effect.kind === 'utilityCard'
     ? pickStoryCurioCardRewards(
       stopSeed(rewardSeedKey(state), 'story-curio-utility-v52:' + state.attempt + ':' + storyCurio.id + ':' + choice, state.stop),
       storyCurioUtilityFilter(state, effect.rarity),

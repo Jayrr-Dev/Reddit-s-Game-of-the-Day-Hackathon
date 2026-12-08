@@ -15,7 +15,7 @@ import { CORRUPTED_KEY_CURIO_ID, CORRUPTION_DISCOVERY_GOAL, FIERY_CORRUPTION_CUR
 import { KEMOR_QUEST_GATE, KEMOR_QUEST_ID } from '../../../shared/game/storyCurioKemor';
 import { bossArenaOf } from '../../content/bossArenas';
 import { storyCurioChainEntry, storyCurioChainPreviewStages } from '../../../shared/game/storyCurioChains';
-import { createRun, canChooseStoryCurio, isStoryCurioChoiceVisible, storyCurioChoiceBlockReason, storyCurioAlbumCandidates, storyCurioDeckWagerTargets, storyCurioDeckWagerLimits, storyCurioRevealedOffers, storyCurioDrawOrderTargets, storyCurioRewardClasses, storyCurioSkillReshapeCount, runReducer, type RunAction, type RunState, type StoryCurioScene } from '../../../shared/game/run';
+import { createRun, canChooseStoryCurio, isStoryCurioChoiceVisible, storyCurioChoiceBlockReason, storyCurioAlbumCandidates, storyCurioDeckWagerTargets, storyCurioDeckWagerLimits, storyCurioRevealedOffers, storyCurioDrawOrderTargets, storyCurioCopyTargets, storyCurioRewardClasses, storyCurioSkillReshapeCount, runReducer, type RunAction, type RunState, type StoryCurioScene } from '../../../shared/game/run';
 import type { StarterName } from '../../../shared/game/starters';
 import { getCard, type CardId } from '../../../shared/game/cards';
 import { storyCurioEquipmentStakeChoices } from '../../../shared/game/storyCurioEquipment';
@@ -86,7 +86,7 @@ export function StoryCurioPreview({ id, onClose }: { id: string; onClose: () => 
     const albumSample = previewChoices.some(choice => choice.effect.kind === 'albumTransfer');
     const wagers = previewChoices.flatMap(choice => choice.destroyCopies ? [choice.destroyCopies] : []);
     const isTransfer = previewChoices.some(choice => choice.effect.kind === 'imbueTransfer');
-    const samples = isTransfer ? (['clearMind', 'quickJab'] as const) : previewChoices.some(choice => choice.effect.kind === 'mirrorRebirth') ? (['rimePassage', 'thunderheadArrow', 'gallowsReversal'] as const)
+    const samples = previewChoices.some(choice => choice.effect.kind === 'copyDeckCard') ? (['quickJab', 'ruin'] as const) : isTransfer ? (['clearMind', 'quickJab'] as const) : previewChoices.some(choice => choice.effect.kind === 'mirrorRebirth') ? (['rimePassage', 'thunderheadArrow', 'gallowsReversal'] as const)
       : wagers.some(wager => wager.eligibility === 'epicPlus') ? (['rimePassage', 'thunderheadArrow'] as const)
       : wagers.some(wager => wager.eligibility === 'nonstarterAttack') ? (['ruin', 'scramble'] as const)
       : wagers.length ? (['purge', 'clearMind'] as const) : [];
@@ -140,6 +140,7 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
   const [retreatPicker, setRetreatPicker] = useState<{ id: string; choice: 0 | 1 | 2 }>();
   const [imbuePicker, setImbuePicker] = useState<{ id: string; choice: 0 | 1 | 2 }>();
   const [drawPicker, setDrawPicker] = useState<{ id: string; choice: 0 | 1 | 2; picked: readonly CurioDeckCopy[] }>();
+  const [copyPicker, setCopyPicker] = useState<{ id: string; choice: 0 | 1 | 2; picked?: CurioDeckCopy }>();
   const result = scene.result;
   const reshapeSelection = !result && reshapePicker?.id === scene.id ? reshapePicker : undefined;
   const reshapeCount = reshapeSelection ? storyCurioSkillReshapeCount(run) : 0;
@@ -194,6 +195,10 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
   const pellaRingSelection = ringSelection && choices[ringSelection.choice]?.effect.kind === 'pellaRingOffer';
   const ringOptions = !ringSelection ? [] : pellaRingSelection ? storyCurioPellaRingOffers(run, scene.id) : storyCurioRareRingOffers(run, scene.id);
   const awardedRing = equipmentItem(result?.equipment);
+  const copySelection = !result && copyPicker?.id === scene.id ? copyPicker : undefined;
+  const copyOption = copySelection ? choices[copySelection.choice] : undefined;
+  const copyCandidates = copySelection ? storyCurioCopyTargets(run) : [];
+  const pickedCopy = copyCandidates.find(copy => copy.index === copySelection?.picked?.index && copy.card === copySelection?.picked?.card);
   const drawSelection = !result && drawPicker?.id === scene.id ? drawPicker : undefined;
   const drawEffect = drawSelection ? choices[drawSelection.choice]?.effect : undefined;
   const drawCandidates = drawEffect?.kind === 'drawOrder' ? storyCurioDrawOrderTargets(run, scene.id, drawEffect) : [];
@@ -236,7 +241,7 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
     art={event.sin ? <SinRoomArt sin={event.sin} roaming/> : <EncounterImage src={eventIllustration(event.id) ?? (event.id === KEMOR_QUEST_GATE ? bossArenaOf(['kemor'])?.image : undefined) ?? terrainArt[event.art]} lighting={event.artLighting}
       objectPosition={event.id === 'curio-bread-for-tomorrow' ? '38% center' : undefined}/>}
     description={<p className="story-curio-narration" aria-live="polite" aria-atomic="true">
-      <span>{reshapeSelection ? 'Replace ' + reshapeCount + (reshapeCount === 1 ? ' Attack card?' : ' Attack cards?') + ' ' + CURIO_SKILL_RULE : retreatSelection ? 'Turn back and end this run without a victory reward?' : classSelection ? 'The clay still holds the marks of other roads.' : holyRelicReveal ? 'One thing may leave this stair. Leave the other to keep its post.' : equipmentReveal ? 'The two pieces come into the light. Only one leaves with you.' : imbueSelection ? 'Dorr steadies both pieces against the anvil.' : drawSelection ? 'The marks follow the order you lay them down.' : ringSelection ? (pellaRingSelection ? 'Pella opens her hand. Only one ring leaves it.' : 'Two rings lie where the silver clasp was. Only one comes loose.') : offer ? (revealed.length === 1 ? 'Inspect the card before you make the trade.' : 'Choose one card before you make the trade.') : selectingMirrorKeep ? 'Keep five cards. Every other card in this deck will be destroyed.' : selectingMirrorReset ? 'Sacrifice three cards. The mirror replaces every other unprotected card.' : selection && selecting?.destroyCopies?.eligibility === 'skillNonBound' ? CURIO_SKILL_RULE : selection ? (selectingAlbum ? (minCount === 1 ? 'Choose one card to send to the Hell Coffin. It will leave this run.' : 'Choose three cards to send to the Hell Coffin. They will leave this run.') : sinTradeCopy ? sinTradeCopy: selectingWeaponTrade ? 'Choose one Rare or better weapon Attack card to surrender.' : minCount === maxCount ? 'Choose ' + (minCount === 1 ? 'one card' : minCount + ' cards') + ' to destroy. This cannot be undone.' : 'Choose ' + minCount + ' to ' + maxCount + ' cards to destroy. This cannot be undone.') : result ? wagerNarration : event.speaker?.opening
+      <span>{reshapeSelection ? 'Replace ' + reshapeCount + (reshapeCount === 1 ? ' Attack card?' : ' Attack cards?') + ' ' + CURIO_SKILL_RULE : retreatSelection ? 'Turn back and end this run without a victory reward?' : classSelection ? 'The clay still holds the marks of other roads.' : holyRelicReveal ? 'One thing may leave this stair. Leave the other to keep its post.' : equipmentReveal ? 'The two pieces come into the light. Only one leaves with you.' : imbueSelection ? 'Dorr steadies both pieces against the anvil.' : copySelection ? 'Choose one card to copy. Its Imbues stay on the original.' : drawSelection ? 'The marks follow the order you lay them down.' : ringSelection ? (pellaRingSelection ? 'Pella opens her hand. Only one ring leaves it.' : 'Two rings lie where the silver clasp was. Only one comes loose.') : offer ? (revealed.length === 1 ? 'Inspect the card before you make the trade.' : 'Choose one card before you make the trade.') : selectingMirrorKeep ? 'Keep five cards. Every other card in this deck will be destroyed.' : selectingMirrorReset ? 'Sacrifice three cards. The mirror replaces every other unprotected card.' : selection && selecting?.destroyCopies?.eligibility === 'skillNonBound' ? CURIO_SKILL_RULE : selection ? (selectingAlbum ? (minCount === 1 ? 'Choose one card to send to the Hell Coffin. It will leave this run.' : 'Choose three cards to send to the Hell Coffin. They will leave this run.') : sinTradeCopy ? sinTradeCopy: selectingWeaponTrade ? 'Choose one Rare or better weapon Attack card to surrender.' : minCount === maxCount ? 'Choose ' + (minCount === 1 ? 'one card' : minCount + ' cards') + ' to destroy. This cannot be undone.' : 'Choose ' + minCount + ' to ' + maxCount + ' cards to destroy. This cannot be undone.') : result ? wagerNarration : event.speaker?.opening
         ? <><strong>{event.speaker.name}:</strong>{' '}<TypedSpeechText key={event.id} text={event.speaker.opening}/></>
         : kuromori ? kuromoriOpening : event.description}
         {holyRelicReveal && HEAVEN_SERVICE_RELICS.map(id => <span key={id}><br/><strong>{STORY_CURIO_RELICS[id].name}:</strong>{' '}{STORY_CURIO_RELICS[id].summary}</span>)}
@@ -319,6 +324,18 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
           })}
         </div>
         <EncounterChoice label="Leave" detail="Leave the pieces. The offering stays." onClick={() => act('leave')}/>
+      </> : copySelection && copyOption ? <>
+        <div className="encounter-reward-card curio-wager-cards" role="group" aria-label="Cards you can copy">
+          {copyCandidates.map(copy => <CardView key={copy.index} cardId={copy.card} size="offer"
+            selected={pickedCopy?.index === copy.index} label={'Select ' + getCard(copy.card).name + ' to copy'}
+            onClick={() => setCopyPicker({ ...copySelection, picked: copy })}/>)}
+        </div>
+        <EncounterChoice label="Copy Card" {...(copyOption.cost?.kind === 'gold' ? { goldCost: copyOption.cost.amount } :
+          copyOption.cost?.kind === 'hp' ? { detail: 'Spend ' + copyOption.cost.amount + '% of max HP.' } : {})}
+          disabled={!pickedCopy || !canChooseStoryCurio(run, copyOption)}
+          onClick={() => pickedCopy && act(copySelection.choice, [pickedCopy])}/>
+        <EncounterChoice label="Back" onClick={() => setCopyPicker(undefined)}/>
+        <EncounterChoice label="Leave" detail={STORY_CURIO_LEAVE_DETAIL} onClick={() => act('leave')}/>
       </> : drawSelection && drawEffect?.kind === 'drawOrder' ? <>
         <div className="encounter-reward-card curio-wager-cards" role="group" aria-label="Cards for the next opening draw">
           {drawCandidates.map(copy => {
@@ -390,7 +407,7 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
         const blockedReason = storyCurioChoiceBlockReason(run, option);
         const flavour = storyCurioChoiceDetail(option, event.id, false);
         const detail = [flavour, blockedReason].filter(Boolean).join(' ');
-        return [<EncounterChoice key={option.label} label={option.label} {...(option.cost?.kind === 'gold' && { goldCost:option.cost.amount })} detail={detail} disabled={blockedReason !== undefined} onClick={() => option.effect.kind === 'skillReshape' ? setReshapePicker({ id: scene.id, choice: index }) : option.effect.kind === 'retreatForStash' ? setRetreatPicker({ id: scene.id, choice: index }) : option.effect.kind === 'imbueTransfer' ? setImbuePicker({ id: scene.id, choice: index }) : option.equipmentStake ? setStakePicker({ id: scene.id, choice: index }) : option.effect.kind === 'classPreference' ? setClassPicker({ id: scene.id, choice: index }) : option.effect.kind === 'drawOrder' ? setDrawPicker({ id: scene.id, choice: index, picked: [] }) : (option.effect.kind === 'rareRingOffer' || option.effect.kind === 'pellaRingOffer') ? setRingPicker({ id: scene.id, choice: index }) : (option.destroyCopies || option.effect.kind === 'albumTransfer' || option.effect.kind === 'keepFive') ? setPicker({ id: scene.id, choice: index }) : option.effect.kind === 'revealedCard' ? setOfferPicker({ id: scene.id, choice: index }) : act(index)}/>];
+        return [<EncounterChoice key={option.label} label={option.label} {...(option.cost?.kind === 'gold' && { goldCost:option.cost.amount })} detail={detail} disabled={blockedReason !== undefined} onClick={() => option.effect.kind === 'skillReshape' ? setReshapePicker({ id: scene.id, choice: index }) : option.effect.kind === 'retreatForStash' ? setRetreatPicker({ id: scene.id, choice: index }) : option.effect.kind === 'imbueTransfer' ? setImbuePicker({ id: scene.id, choice: index }) : option.equipmentStake ? setStakePicker({ id: scene.id, choice: index }) : option.effect.kind === 'classPreference' ? setClassPicker({ id: scene.id, choice: index }) : option.effect.kind === 'copyDeckCard' ? setCopyPicker({ id: scene.id, choice: index }) : option.effect.kind === 'drawOrder' ? setDrawPicker({ id: scene.id, choice: index, picked: [] }) : (option.effect.kind === 'rareRingOffer' || option.effect.kind === 'pellaRingOffer') ? setRingPicker({ id: scene.id, choice: index }) : (option.destroyCopies || option.effect.kind === 'albumTransfer' || option.effect.kind === 'keepFive') ? setPicker({ id: scene.id, choice: index }) : option.effect.kind === 'revealedCard' ? setOfferPicker({ id: scene.id, choice: index }) : act(index)}/>];
       })}
       <EncounterChoice label="Leave" detail={STORY_CURIO_LEAVE_DETAIL} onClick={() => act('leave')}/>
     </>}
