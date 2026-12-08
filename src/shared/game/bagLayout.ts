@@ -12,7 +12,7 @@ export type BagArea = 'backpack' | 'belt';
 /** One cell: which area, and its index in that area. */
 export type BagCell = { area: BagArea; index: number };
 /** Slot keys (e.g. "card:backhand") by cell; null is an empty cell. */
-export type BagLayout = { backpack: (string | null)[]; belt: (string | null)[] };
+export type BagLayout = { backpack: (string | null)[]; belt: (string | null)[]; known?: string[] };
 
 // --- LIMITS ---
 /** Longest slot key a saved layout may hold. */
@@ -35,7 +35,9 @@ export function isBagLayout(data: unknown): data is BagLayout {
   const cellsOk = (cells: unknown, max: number) =>
     Array.isArray(cells) && cells.length <= max &&
     cells.every((key) => key === null || (typeof key === 'string' && key.length <= MAX_KEY_LENGTH));
-  return cellsOk(data.backpack, MAX_BACKPACK_CELLS) && cellsOk(data.belt, BELT_SLOTS);
+  return cellsOk(data.backpack, MAX_BACKPACK_CELLS) && cellsOk(data.belt, BELT_SLOTS) &&
+    (!('known' in data) || (Array.isArray(data.known) && data.known.length <= 512 &&
+      data.known.every(key => typeof key === 'string' && key.length > 0 && key.length <= MAX_KEY_LENGTH)));
 }
 
 // --- ARRANGE ---
@@ -44,7 +46,7 @@ export function isBagLayout(data: unknown): data is BagLayout {
  * were, gone ones leave their cell empty, and new ones fill the first free
  * backpack cells (adding rows when the backpack is full).
  */
-export function arrangeBag(saved: BagLayout | undefined, ownedKeys: readonly string[], minimum = BACKPACK_SLOTS): BagLayout {
+export function arrangeBag(saved: BagLayout | undefined, ownedKeys: readonly string[], minimum = BACKPACK_SLOTS, beltFirst?: ReadonlySet<string>): BagLayout {
   const owned = new Set(ownedKeys);
   const placed = new Set<string>();
   /** Keeps a key only if it is owned and not already placed. */
@@ -55,7 +57,14 @@ export function arrangeBag(saved: BagLayout | undefined, ownedKeys: readonly str
   };
   const belt = emptyCells(BELT_SLOTS).map((_, i) => keep(saved?.belt[i] ?? null));
   const backpack = (saved?.backpack ?? []).map(keep);
-  const unplaced = ownedKeys.filter((key) => !placed.has(key));
+  const unplaced = ownedKeys.filter((key) => {
+    if (placed.has(key)) return false;
+    const open = beltFirst?.has(key) ? belt.indexOf(null) : -1;
+    if (open < 0) return true;
+    belt[open] = key;
+    placed.add(key);
+    return false;
+  });
   const size = Math.max(minimum, wholeRows(backpack.filter((k) => k !== null).length + unplaced.length));
   const cells = [...backpack, ...emptyCells(size)].slice(0, Math.max(size, backpack.length));
   for (const key of unplaced) cells[cells.indexOf(null)] = key;

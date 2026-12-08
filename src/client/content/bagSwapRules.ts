@@ -7,11 +7,10 @@
 /** Dialog title for the belt info button. */
 export const BAG_SWAP_RULES_TITLE = 'Swapping items';
 
-/** One rule line: which part of the bag it covers, and what it allows. */
-export type BagSwapRule = { area: string; rule: string };
-
-/** The belt can be swapped on the road; the backpack only where you can rest. */
-export const BAG_SWAP_RULES: readonly BagSwapRule[] = [
-  { area: 'Belt', rule: 'Rearrange these slots or equip jewelry from here without unpacking the backpack.' },
-  { area: 'Backpack', rule: 'Move items into or out of the backpack at a rest spot, inn, shop, or shrine.' },
-];
+/** Place the loot rule first, followed by what the player can do in each location. */
+export const BAG_SWAP_RULES = [
+  '**New loot:** Fills open **Belt** slots first, then goes into the **Backpack**.',
+  '**Backpack full:** Extra items go into overflow rows.',
+  '**On the road:** Rearrange only **Belt** slots. Equip jewelry from the **Belt**.',
+  '**At a safe stop:** Repack the **Backpack** at a rest site, inn, shop, or shrine.',
+] as const;

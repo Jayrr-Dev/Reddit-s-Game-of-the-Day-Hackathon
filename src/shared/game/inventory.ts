@@ -4,12 +4,12 @@
 // draws what this module returns, so new things to carry are added here.
 // ===================================================================
 import { BELT_SLOTS } from '../constants/game.ts';
-import type { BagLayout } from './bagLayout.ts';
-import { isCapacityUpgrade } from './capacityUpgrades.ts';
+import { arrangeBag, type BagLayout } from './bagLayout.ts';
+import { backpackSlotsForBag, isCapacityUpgrade } from './capacityUpgrades.ts';
 import { getCard, type CardId } from './cards.ts';
 import type { CarryCard } from './carryCards.ts';
-import type { CharacterState, EquipmentSlot } from './character.ts';
-import { ITEMS, itemQuantity, type ItemBag, type ItemDef, type ItemId } from './items.ts';
+import { createCharacter, type CharacterState, type EquipmentSlot } from './character.ts';
+import { ITEMS, itemQuantity, startingBag, type ItemBag, type ItemDef, type ItemId } from './items.ts';
 
 // --- TYPES ---
 /** What the inventory reads from the player's saved profile. */
@@ -110,3 +110,27 @@ export function equipmentBeltOf(character: CharacterState, belt?: BagLayout['bel
 
 /** A stack's key is unique across kinds, since two kinds may share an id. */
 export const stackKey = (slot: Pick<InventorySlot, 'kind' | 'id'>) => `${slot.kind}:${slot.id}`;
+
+/** New stacks get the first free belt cell. Neither an old stack nor a quantity change is new loot. */
+export function reconcileInventoryLayout(owner: InventoryOwner, saved?: BagLayout): BagLayout {
+  const all = inventoryStacks(owner);
+  const known = all.map(stackKey).sort();
+  const previous = new Set(saved?.known ?? inventoryStacks({ character: createCharacter(), bag: startingBag() }).map(stackKey));
+  const visible = all.filter(slot => slot.kind !== 'jewelry' || !slot.equipped);
+  const beltFirst = new Set(visible.filter(slot => !previous.has(stackKey(slot)) &&
+    (slot.kind !== 'item' || slot.isTrashable)).map(stackKey));
+  const result = arrangeBag(saved, visible.map(stackKey), backpackSlotsForBag(owner.bag), beltFirst);
+  // Remember where equipped jewelry sat, without counting it as a visible belt item.
+  const worn = new Set(all.filter(slot => slot.kind === 'jewelry' && slot.equipped).map(stackKey));
+  const seen = new Set<string>();
+  for (const area of ['belt', 'backpack'] as const) {
+    for (let i = 0; i < result[area].length; i++) {
+      const key = saved?.[area][i];
+      if (result[area][i] === null && key && worn.has(key) && !seen.has(key)) {
+        result[area][i] = key;
+        seen.add(key);
+      }
+    }
+  }
+  return { ...result, known };
+}

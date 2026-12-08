@@ -1,5 +1,6 @@
 // --- CHARACTER SHEET ---
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { BELT_SLOTS } from '../../../shared/constants/game';
 import type { BagLayout } from '../../../shared/game/bagLayout';
 import { equipmentBeltOf } from '../../../shared/game/inventory';
 import { playSound } from '../../lib/gameAudio';
@@ -339,7 +340,7 @@ const Equipment = ({
         </div>
       </section>
       <section className="cs-paper cs-inventory cs-loadout-case" aria-label="Equipment Belt">
-        <h3>Equipment Belt <span className="cs-inventory-count">{unworn.length} {unworn.length === 1 ? 'item' : 'items'}</span></h3>
+        <h3>Equipment Belt <span className="cs-inventory-count">{unworn.length}/{BELT_SLOTS}</span></h3>
         <div className="cs-compartment">
           {!unworn.length && (
             <p className="cs-bag-empty">Move a ring or amulet to the belt in Inventory to equip it here.</p>

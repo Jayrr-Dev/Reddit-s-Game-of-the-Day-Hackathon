@@ -10,6 +10,7 @@ import type { CurioArtifactView } from '../../../shared/game/storyCurioArtifacts
 import type { CardId } from '../../../shared/game/cards';
 import type { InventorySlot } from '../../../shared/game/inventory';
 import { useSavedBag } from '../../hooks/useSavedBag';
+import { useInventoryLayout } from '../../hooks/useInventoryLayout';
 import { PlayerName } from '../../lib/playerName';
 import { InventoryPanel } from './inventory/InventoryPanel';
 import { AlbumPanel } from './inventory/AlbumPanel';
@@ -58,8 +59,9 @@ const runRespecProps = (owned: number, onAction: (action: RunAction) => void) =>
 /** Run character sheet plus the Profile and Inventory tabs. */
 export const BattleCharacterSheet = ({ deck, usesSpent, artifacts, curioArtifacts, pandoraArtifact, standaloneArtifacts = false, training = false, allowRepack = training, runStats, runQuests, runTomes, curses, ...sheet }: Props) => {
   const username = useContext(PlayerName);
-  const { items, discard, layout, setLayout, carryCards, wins, gold, lifetimeStats, activeQuestlines } = useSavedBag(training);
+  const { ready, items, discard, layout: savedLayout, setLayout, carryCards, wins, gold, lifetimeStats, activeQuestlines } = useSavedBag(training);
   const { character, onAction } = sheet;
+  const { layout, onLayout } = useInventoryLayout({ character, bag: items }, savedLayout, ready, setLayout);
 
   /** Jewelry is dropped from the character; consumables from the saved bag. */
   const trash = (stack: InventorySlot) => {
@@ -91,7 +93,7 @@ export const BattleCharacterSheet = ({ deck, usesSpent, artifacts, curioArtifact
           owner={{ character, bag: items }}
           layout={layout}
           allowRepack={allowRepack}
-          onLayout={setLayout}
+          onLayout={onLayout}
           onTrash={trash}
         />
       }

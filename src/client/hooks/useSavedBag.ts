@@ -31,6 +31,7 @@ export function useSavedBag(training = false) {
   const scope = training ? 'training:' + (accountId ?? 'guest') : runScope;
   const { items, setItems, discard } = usePlayerItems(accountId);
   const [layout, setLayout] = useState(() => readDraft(scope));
+  const [ready, setReady] = useState(!accountId);
   const updateLayout = (next: BagLayout) => {
     setLayout(next);
     if (scope) {
@@ -50,6 +51,7 @@ export function useSavedBag(training = false) {
         if (!live) return;
         setItems(result.items);
         setLayout(current => current ?? readDraft(scope) ?? result.build.bag);
+        setReady(true);
         setCarryCards(result.carryCards ?? []);
         setActiveQuestlines(result.activeQuestlines ?? []);
         setWallet({ wins: result.wins, gold: result.gold, lifetimeStats: result.lifetimeStats });
@@ -59,5 +61,5 @@ export function useSavedBag(training = false) {
       live = false;
     };
   }, [accountId, scope, setItems]);
-  return { items, discard, layout, setLayout: updateLayout, carryCards, setCarryCards, activeQuestlines, ...wallet } as const;
+  return { ready, items, discard, layout, setLayout: updateLayout, carryCards, setCarryCards, activeQuestlines, ...wallet } as const;
 }

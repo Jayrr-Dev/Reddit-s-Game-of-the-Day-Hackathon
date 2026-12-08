@@ -22,6 +22,7 @@ import type { InitResponse, ShopReward } from '../../../shared/types/api';
 import { MysteryReveal } from './menu/MysteryReveal';
 import { respecBuildSkills } from '../../../shared/game/skillRespec';
 import { getItem, itemQuantity, RESPEC_ITEM } from '../../../shared/game/items';
+import { useInventoryLayout } from '../../hooks/useInventoryLayout';
 import { usePlayerItems } from '../../hooks/usePlayerItems';
 import { apiClient } from '../../lib/apiClient';
 import { localBuild, storeBuild } from '../../lib/playerBuild';
@@ -108,6 +109,12 @@ export function ProfileView({
   const character = temporary.length ? testActions.reduce(runReducer, { ...run, character: {
     ...run.character, inventory: [...run.character.inventory, ...temporary],
   } }).character : run.character;
+  const { layout: bagLayout, onLayout: updateBagLayout } = useInventoryLayout(
+    { character, bag: items },
+    usesTestBag ? testBag ?? build.bag : build.bag,
+    !loading && !loadError,
+    (bag) => usesTestBag ? setTestBag(bag) : setBuild(previous => ({ ...previous, bag })),
+  );
   const name = build.selected;
   const cards = build.decks[name] ?? starterDeck(name);
   const valid = validStarter(name, cards);
@@ -238,7 +245,6 @@ export function ProfileView({
       </main>
     );
 
-  const bagLayout = usesTestBag ? testBag ?? build.bag : build.bag;
   // --- CHARACTER SHEET, OPENING ON THE PROFILE TAB ---
   return (<>
     <RunCharacterSheet
@@ -253,7 +259,7 @@ export function ProfileView({
         <InventoryPanel
           owner={{ character, bag: items }}
           layout={bagLayout}
-          onLayout={(bag) => usesTestBag ? setTestBag(bag) : setBuild((previous) => ({ ...previous, bag }))}
+          onLayout={updateBagLayout}
           onTrash={(stack) => void trash(stack)}
           onOpenBox={data.accountId && !usesTestBag ? () => void openBox() : undefined}
         />

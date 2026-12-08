@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createCharacter } from './character.ts';
-import { backpackStacks, equipmentBeltOf, inventoryOf, inventoryStacks, stackKey } from './inventory.ts';
+import { backpackStacks, equipmentBeltOf, inventoryOf, inventoryStacks, reconcileInventoryLayout, stackKey } from './inventory.ts';
 import { startingBag } from './items.ts';
 
 void test('the inventory lists consumables and owned jewelry, and no unowned cards', () => {
@@ -56,4 +56,48 @@ void test('Equipment Belt lists only owned unequipped jewelry, in belt order', (
   assert.deepEqual(ids(['jewelry:spare-ring', 'item:tome-of-regret', 'jewelry:travelers-amulet']), ['spare-ring', 'travelers-amulet']);
   assert.deepEqual(ids(['jewelry:iron-ring', 'jewelry:unowned', 'jewelry:spare-ring']), ['spare-ring']);
   assert.deepEqual(ids(['jewelry:spare-ring', 'jewelry:spare-ring', null]), ['spare-ring']);
+});
+
+void test('new stacks fill open belt cells without moving old inventory or growing a duplicate stack', () => {
+  const character = createCharacter();
+  const starting = startingBag();
+  const first = reconcileInventoryLayout({ character, bag: starting });
+  assert.deepEqual(first.belt, [null, null, null, null], 'starter items stay in the backpack');
+  const loot = { ...starting, 'tome-of-regret': 5, 'metatrons-apple': 2 };
+  const after = reconcileInventoryLayout({ character, bag: loot }, first);
+  assert.equal(after.belt[0], 'item:metatrons-apple');
+  assert.equal(after.backpack[0], 'item:tome-of-regret');
+  assert.deepEqual(reconcileInventoryLayout({ character, bag: loot }, after), after);
+});
+
+void test('a newly found ring goes on the belt and keeps its reservation when equipped and unequipped', () => {
+  const character = createCharacter();
+  const newRing = { ...character.inventory[0]!, id: 'vr-r006' };
+  const found = { ...character, inventory: [...character.inventory, newRing] };
+  const bag = startingBag();
+  const before = reconcileInventoryLayout({ character, bag });
+  const after = reconcileInventoryLayout({ character: found, bag }, before);
+  assert.deepEqual(equipmentBeltOf(found, after.belt).map(item => item.id), [newRing.id]);
+  const equipped = { ...found, equipment: { ...found.equipment, rings: [newRing.id, ...found.equipment.rings.slice(1)] } };
+  const worn = reconcileInventoryLayout({ character: equipped, bag }, after);
+  assert.deepEqual(equipmentBeltOf(equipped, worn.belt), []);
+  assert.equal(worn.belt[0], 'jewelry:' + newRing.id);
+  assert.equal(reconcileInventoryLayout({ character: found, bag }, worn).belt[0], worn.belt[0]);
+});
+
+void test('loot over a full belt and backpack goes into overflow, and stays there if a belt slot frees', () => {
+  const base = createCharacter();
+  const rings = Array.from({ length: 21 }, (_, i) => ({ ...base.inventory[0]!, id: 'test-ring-' + i }));
+  const initial = { ...base, inventory: rings.slice(0, 20) };
+  const keys = rings.map(item => 'jewelry:' + item.id);
+  const layout = { belt: keys.slice(0, 4), backpack: keys.slice(4, 20), known: keys.slice(0, 20) };
+  const character = { ...initial, inventory: rings };
+  const after = reconcileInventoryLayout({ character, bag: {} }, layout);
+  assert.deepEqual(after.belt, layout.belt);
+  assert.equal(after.backpack[16], keys[20]);
+  assert.equal(after.backpack.length, 20);
+  const removed = { ...initial, inventory: rings.slice(1) };
+  const later = reconcileInventoryLayout({ character: removed, bag: {} }, after);
+  assert.equal(later.belt[0], null, 'old overflow stack does not jump into newly freed belt slot');
+  assert.equal(later.backpack[16], keys[20]);
 });

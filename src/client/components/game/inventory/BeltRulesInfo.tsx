@@ -5,6 +5,7 @@
 // ===================================================================
 import { useState } from 'react';
 import { ItemInfoPopover } from '../../ui/ItemInfoPopover';
+import { RichText } from '../../ui/RichText';
 import { BAG_SWAP_RULES, BAG_SWAP_RULES_TITLE } from '../../../content/bagSwapRules';
 
 /** Info button plus its popover; the copy lives in content/bagSwapRules.ts. */
@@ -16,9 +17,9 @@ export const BeltRulesInfo = () => {
       onPointerDown={event => event.stopPropagation()}
       onClick={event => { const target = event.currentTarget; setAnchor(current => current ? undefined : target); }}>i</button>
     {anchor && <ItemInfoPopover anchor={anchor} title={BAG_SWAP_RULES_TITLE} onDismiss={() => setAnchor(undefined)}>
-      <div className="item-info-popover-copy">
+      <div className="item-info-popover-copy inv-belt-rules">
         <strong>{BAG_SWAP_RULES_TITLE}</strong>
-        {BAG_SWAP_RULES.map(({ area, rule }) => <p key={area}><b>{area}:</b> {rule}</p>)}
+        {BAG_SWAP_RULES.map(rule => <p key={rule}><RichText text={rule} /></p>)}
       </div>
     </ItemInfoPopover>}
   </>;
