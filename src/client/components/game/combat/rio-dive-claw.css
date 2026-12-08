@@ -1,0 +1,25 @@
+.rio-dive-claw {
+  position: absolute;
+  inset: 0;
+  z-index: calc(var(--combat-layer-hud, 30) + 2);
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  animation: rio-dive-claw-cut 240ms cubic-bezier(.23,.67,.32,1) var(--rio-claw-delay, 260ms) forwards;
+}
+
+.rio-dive-claw__canvas { display: block; width: 100%; height: 100%; }
+.rio-dive-claw__smear { opacity: .88; }
+
+@keyframes rio-dive-claw-cut {
+  0% { opacity: .97; transform: translate(-3%, -2%) scale(.96); }
+  19% { opacity: 1; }
+  62% { opacity: .44; }
+  100% { opacity: 0; transform: translate(5%, 4%) scale(1.04); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rio-dive-claw { animation-name: rio-dive-claw-static; animation-duration: 180ms; }
+  .rio-dive-claw__smear { display: none; }
+}
+@keyframes rio-dive-claw-static { from { opacity: .85; } to { opacity: 0; } }

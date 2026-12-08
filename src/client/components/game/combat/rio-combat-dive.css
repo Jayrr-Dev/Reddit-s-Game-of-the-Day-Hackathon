@@ -1,0 +1,47 @@
+.rio-combat-dive {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: end center;
+  container-type: size;
+  pointer-events: none;
+}
+.rio-dive-travel {
+  position: relative;
+  width: min(100cqw, 100cqh);
+  aspect-ratio: 1;
+  /* The actual standing toes, rather than the bottom of the transparent padding. */
+  transform-origin: 50% 97.8515625%;
+}
+.rio-dive-rest, .rio-dive-flight, .rio-dive-cel {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: bottom;
+  user-select: none;
+}
+.rio-dive-flight, .rio-dive-cel { visibility: hidden; }
+.rio-dive-cel { background-size: 300% 200%; background-repeat: no-repeat; }
+.rio-dive-trail {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: 50% 55%;
+}
+.rio-dive-trail i {
+  position: absolute;
+  top: 43%;
+  left: 7%;
+  width: 38%;
+  height: .9%;
+  border-radius: 50%;
+  background: linear-gradient(90deg, transparent, #fff3c3af 82%, transparent);
+  filter: blur(1.35px);
+  rotate: 39deg;
+}
+.rio-dive-trail i:nth-child(2) { top: 49%; left: 62%; width: 30%; rotate: -39deg; }
+.rio-dive-trail i:nth-child(3) { top: 54%; left: 13%; width: 25%; opacity: .7; }

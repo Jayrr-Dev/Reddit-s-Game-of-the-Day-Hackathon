@@ -1,6 +1,12 @@
 import { TYRELL_MOVES } from '../../shared/game/tyrell.ts';
 
 export const TYRELL_ATLAS_COLUMNS = 3;
+/** Visual-only scale; used by the art and its unscaled HUD together. */
+export const TYRELL_LEGACY_DISPLAY_SCALE = 1.25;
+const IDLE_TILE_PIXELS = 768;
+// Measured from the approved, bottom-aligned idle WebP.
+export const TYRELL_IDLE_HEAD_Y = 77 / IDLE_TILE_PIXELS;
+export const TYRELL_IDLE_SOLE_Y = 725 / IDLE_TILE_PIXELS;
 type TyrellMove = (typeof TYRELL_MOVES)[keyof typeof TYRELL_MOVES];
 type TyrellClip = Readonly<{
   file: string;

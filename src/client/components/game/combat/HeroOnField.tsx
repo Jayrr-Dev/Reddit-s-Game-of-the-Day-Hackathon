@@ -82,7 +82,7 @@ import { PickMark } from './PickMark';
 import { MagicCircle } from '../fx/MagicCircle';
 import { RioSkySeals } from './RioTwinMagic';
 import { TYRELL_ID } from '../../../../shared/game/tyrell';
-import { tyrellClipOf } from '../../../content/tyrellMotion';
+import { TYRELL_IDLE_HEAD_Y, TYRELL_IDLE_SOLE_Y, TYRELL_LEGACY_DISPLAY_SCALE, tyrellClipOf } from '../../../content/tyrellMotion';
 import { rioPoseOf } from '../../../content/rioMotion';
 import { RIO_TWIN_LIGHTNING, RIO_TWIN_SKIES } from '../../../../shared/game/rioAir';
 
@@ -278,6 +278,12 @@ const visualBoxStyle = (unit: HeroUnit, size: HeroSize, cervielSecondPhase: bool
   if (calibrated && heightInchesOf(calibrated.height) && bodyHeightShare(calibrated.art)) {
     const { crownY, canvasHeight } = calibrated.art;
     return { left: '8%', top: `${100 * crownY / canvasHeight}%`, width: '84%', height: `${100 * bodyHeightShare(calibrated.art)}%` };
+  }
+  if (unit.heroId === TYRELL_ID) {
+    const scale = TYRELL_LEGACY_DISPLAY_SCALE;
+    const top = 100 * (1 + (TYRELL_IDLE_HEAD_Y - 1) * scale);
+    const foot = 100 * (1 + (TYRELL_IDLE_SOLE_Y - 1) * scale);
+    return { left: '8%', width: '84%', top: `calc(${top}% - 8px)`, height: `calc(${foot - top}% + 8px)` };
   }
   const box = FIGURE_BOUNDS[heroVisualTemplateOf(unit.heroId)];
   if (!box) {

@@ -79,6 +79,7 @@ import yulaelFlightAtlas from '../../../assets/heroes/regions/angelknight-yulael
 import wyvernFlightAtlas from '../../../assets/heroes/regions/wyvern-flight-atlas.webp';
 import { RioFigure } from './RioFigure';
 import { unitHeightOf } from '../../../content/unitHeight';
+import { TYRELL_LEGACY_DISPLAY_SCALE } from '../../../content/tyrellMotion';
 import rioSkyBank from '../../../assets/heroes/rio-twin-skies-bank.webp';
 import { rioFeatherFilter } from '../../../content/rioPalette';
 import rioSkyLunge from '../../../assets/heroes/rio-twin-skies-lunge.webp';
@@ -1751,7 +1752,7 @@ const BaseHeroFigure = (props: HeroFigureProps) => {
   if (props.heroId === 'townCrossbowman') return <TownCrossbowmanSprite action={props.action} />;
   const src = regionalSpriteOf(props.heroId);
   if (src && props.heroId === TYRELL_ID) {
-    const localScale = unitHeightOf(TYRELL_ID) ? 1 : 1.25;
+    const localScale = unitHeightOf(TYRELL_ID) ? 1 : TYRELL_LEGACY_DISPLAY_SCALE;
     return <div className="size-full origin-bottom" style={{ scale: localScale }} data-tyrell-size={localScale}><TyrellFigure idle={src} action={props.action} /></div>;
   }
   if (src && props.heroId === 'winterfallStag') return <WinterfallStagFigure src={src} action={props.action} />;

@@ -151,6 +151,10 @@ const beatMs = (steps: readonly Beat[], index: number): number => {
     return yulaelAttackMs(step.move?.name);
   }
   if (step.isCharge) return SIGNATURE_CHARGE_MS;
+  // Keep the landing/contact visible before a follow-up Lightning launch starts.
+  // This changes playback only; the existing hit, sound and impact remain at 260 ms.
+  if (actor?.heroId === 'grandGriffon' && (step.move?.name === 'Heavenly Dive' ||
+      (step.move?.name === 'Thunder Talons' && !step.rioAttackHit))) return HERO_ATTACK_MS;
   if (actor?.heroId === 'archangelMikhael' && actor.phase !== 2 && step.attackType === 'melee') return MIKHAEL_SWORD_DURATION_MS;
   return next && next.actorUid !== null ? HERO_STAGGER_MS : HERO_ATTACK_MS;
 };
@@ -470,6 +474,7 @@ export const useHeroTurn = (
     acting: playback ? actingAt(playback.steps, playback.index) : NOBODY_ACTING,
     /** How the attack on screen right now lands (it colours your hits). */
     attackType: step?.attackType ?? null,
+    thunderTalons: step?.move?.name === 'Thunder Talons' && step.attackType === 'melee' && !step.rioAttackHit,
     knockbackElement: step?.move?.element ?? (step?.move?.effects.some(effect => effect.kind === 'attack' && effect.element === 'ice') ? 'ice' : undefined),
     bossImpact: step?.skyChargeBeat === 2 ? { sound: 'tempestSkyBreaker', gain: .91 } as Cue : bossImpactOf(step),
     /** The beat on screen, when its move has a sound of its own to start. */

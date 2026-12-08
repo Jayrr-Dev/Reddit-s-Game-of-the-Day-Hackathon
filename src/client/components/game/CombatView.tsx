@@ -100,6 +100,8 @@ import { BattlefieldView } from './combat/BattlefieldView';
 import { BasaltCage } from './combat/BasaltCage';
 import { HeroShots } from './combat/HeroShots';
 import { RioTwinLightningLayer } from './combat/RioTwinMagic';
+import { RioDiveClaw } from './combat/RioDiveClaw';
+import { RIO_THUNDER_TALONS_FIRST_CONTACT_MS } from '../../content/rioThunderTalons';
 import { MOVEMENT_LOOK } from '../../content/visuals';
 import { EnemyDustTrail } from './combat/EnemyDustTrail';
 import { MoveFailPops } from './combat/MoveFailPops';
@@ -482,6 +484,7 @@ export const CombatView = ({
   const cardHits = useCardHits(realCombat, onAction, hasFollowingWave);
   const incomingImpactDelay = heroTurn.arrowStep || heroTurn.lightningStep || heroTurn.regionalMagicStep ? HERO_SHOT_RELEASE_MS + HERO_SHOT_FLIGHT_MS
     : heroTurn.angelMageCasting ? HERO_SHOT_RELEASE_MS
+    : heroTurn.thunderTalons ? RIO_THUNDER_TALONS_FIRST_CONTACT_MS
     : Number(heroTurn.bossImpact?.impactDelayMs ?? (heroTurn.bossImpact?.sound === 'griffonDive' ? GRIFFON_DIVE_LAND_MS : 0));
   const { endTurn: playHeroTurn } = heroTurn;
   const { playCard: playCardHits } = cardHits;
@@ -1635,6 +1638,8 @@ export const CombatView = ({
       {/* INVINCIBLE: a hex lattice over the screen that flashes on each block and shatters when spent */}
       <InvincibleMatrix stacks={combat.player.statuses.invincible} turn={combat.turn} />
       {/* HITS ON YOU LAND ON THE WHOLE SCREEN */}
+      {heroTurn.bossImpact?.sound === 'griffonDive' && heroTurn.attackType === 'melee' &&
+        <RioDiveClaw key={combat.turn + ':' + (heroTurn.cueBeat?.actorUid ?? 'rio')} impactMs={incomingImpactDelay} />}
       <PovImpact hits={playerHits} burnStacks={combat.player.statuses.burn} shakeRef={viewRef}
         raptureBeat={heroTurn.judgmentBeat} raptureClosing={heroTurn.judgmentClosing} />
       {(isAnimating || isShooting) && <div className="absolute inset-0 z-50" />}
