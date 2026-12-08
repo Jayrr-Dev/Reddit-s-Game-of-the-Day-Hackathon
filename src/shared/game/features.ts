@@ -20,7 +20,13 @@ export const FEATURES = {
   decksetKeywordBadges: false,
   /** Admin only: estimated power of the current build beside the Lv plate in combat (Sam, 2026-12-07). */
   adminBuildPower: true,
+  /** Player-facing name of the seeded daily mode: "Endless Run" when on, "Daily Run" when off (Sam, 2026-12-08). Internal keys stay "daily". */
+  endlessRunName: true,
 };
+
+// --- MODE NAMES ---
+/** The daily mode's player-facing name; every UI string reads it here so the flag flips them all. */
+export const dailyModeName = (): string => (FEATURES.endlessRunName ? 'Endless Run' : 'Daily Run');
 
 // --- RUNTIME FLAGS ---
 // Defaults for flags shared across players. Admins can override these in Developer Tools.

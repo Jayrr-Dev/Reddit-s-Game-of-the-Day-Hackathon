@@ -6,6 +6,7 @@
 // showing.
 // ===================================================================
 
+import { dailyModeName } from '../../shared/game/features';
 import { lazy, Suspense, useCallback, useEffect, useState, useRef, type ReactNode } from 'react';
 import { showToast } from '@devvit/web/client';
 import { HELL_RETURN_CONQUEST_VERSION } from '../../shared/game/conquestAreas';
@@ -211,7 +212,7 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (endlessOpen) return <Suspense fallback={<Screen>Loading Daily Run…</Screen>}><EndlessView key={data.dailyKey} data={data} onStreak={setStreak}
+  if (endlessOpen) return <Suspense fallback={<Screen>Loading {dailyModeName()}…</Screen>}><EndlessView key={data.dailyKey} data={data} onStreak={setStreak}
     rings={run.character.ringProgress} onBack={() => { setEndlessOpen(false); void refresh(); }} /></Suspense>;
   if (conquestEnabled && choosing) return <StarterPicker accountId={data.accountId} starting={isStarting} onBack={()=>setChoosing(false)} onConfirm={(build, bringCard) => void handleStart(build, bringCard)} />;
   if (isPracticing)

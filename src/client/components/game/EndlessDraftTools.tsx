@@ -1,3 +1,4 @@
+import { dailyModeName } from '../../../shared/game/features';
 import { useState } from 'react';
 import type { CardId } from '../../../shared/game/cards';
 import { createCombatant } from '../../../shared/game/combatant';
@@ -16,7 +17,7 @@ export function EndlessDraftTools({ cards, level, savedBoxes, busy, onExit, onDi
   const [deckOpen, setDeckOpen] = useState(false);
   return <>
     <div className="endless-draft-chrome absolute z-10 pointer-events-none">
-      <MenuBackButton className="pointer-events-auto" label="Back to Daily Run menu" disabled={busy} onClick={onExit} />
+      <MenuBackButton className="pointer-events-auto" label={'Back to ' + dailyModeName() + ' menu'} disabled={busy} onClick={onExit} />
       <nav className="absolute right-3 top-3 flex items-center gap-1.5" aria-label="Draft controls">
         <IconButton icon="cards" className="draft-tool disabled:opacity-45" label="View drafted deck" aria-haspopup="dialog"
           disabled={!cards.length || busy} onClick={() => setDeckOpen(true)} />

@@ -11,6 +11,7 @@
 // The rules and the leaderboard open as sheets over the menu.
 // ===================================================================
 
+import { dailyModeName } from '../../../shared/game/features';
 import { FullScreenButton } from './FullScreenButton';
 import { expandForPlay } from '../../lib/expandOnPlay';
 import { lazy, Suspense, useEffect, useState, useSyncExternalStore, type CSSProperties } from 'react';
@@ -86,7 +87,7 @@ type Sheet = 'profile' | 'none' | 'tutorial' | 'rules' | 'board' | 'shop' | 'dev
 const STAT_BADGE_INFO = {
   streak: {
     title: 'Streak',
-    description: 'Days in a row you have cleared a Daily Run wave or finished a Story run. Play tomorrow to keep it going.',
+    description: 'Days in a row you have cleared an ' + dailyModeName() + ' wave or finished a Story run. Play tomorrow to keep it going.',
   },
   todaysBest: {
     title: "Today's best",
@@ -272,7 +273,7 @@ export const IntroView = ({
           <Button variant="menuPrimary" onClick={event => { if (!expandForPlay(event, 'story')) onStart(); }} disabled={isStarting || !conquestEnabled} data-own-sound={!canResume ? true : undefined}>
             {!conquestEnabled ? 'Story Mode · Locked' : canResume ? 'Resume Story Mode' : 'Story Mode'}
           </Button>
-          {onEndless && <Button variant="menuPrimary" onClick={event => { if (!expandForPlay(event, 'daily')) onEndless(); }}>Daily Run</Button>}
+          {onEndless && <Button variant="menuPrimary" onClick={event => { if (!expandForPlay(event, 'daily')) onEndless(); }}>{dailyModeName()}</Button>}
           <div className="grid w-full grid-cols-2 gap-2">
             <Button variant="menu" onClick={() => setSheet('profile')}>Profile</Button>
             <Button variant="menu" className="home-shop-button" data-own-sound aria-label={freePandora ? "Shop, free Pandora's Box" : undefined}

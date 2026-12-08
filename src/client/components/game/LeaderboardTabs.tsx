@@ -5,6 +5,7 @@
 // the Story tab only shows when Story Mode is open to this viewer.
 // ===================================================================
 
+import { dailyModeName } from '../../../shared/game/features';
 import { useState } from 'react';
 import { LEADERBOARD_SIZE } from '../../../shared/constants/game';
 import type { LeaderboardBoard, LeaderboardEntry } from '../../../shared/types/api';
@@ -21,7 +22,8 @@ export type LeaderboardTabsProps = {
 
 // --- CONSTANTS ---
 const BOARD_IDS: readonly LeaderboardBoard[] = ['dailyRun', 'story'];
-const BOARD_LABELS: Readonly<Record<LeaderboardBoard, string>> = { dailyRun: 'Daily Run', story: 'Story Mode' };
+/** Tab labels, built on render so the mode-name flag is read at run time. */
+const boardLabels = (): Readonly<Record<LeaderboardBoard, string>> => ({ dailyRun: dailyModeName(), story: 'Story Mode' });
 const SCORE_LABELS: Readonly<Record<LeaderboardBoard, string>> = { dailyRun: 'Waves', story: 'Points' };
 
 // --- COMPONENT ---
@@ -31,7 +33,7 @@ export const LeaderboardTabs = ({ storyEntries, dailyRunEntries, currentUsername
   const shown = showStory ? board : 'dailyRun';
   return (
     <>
-      {showStory && <TabBar ids={BOARD_IDS} labels={BOARD_LABELS} tab={shown} onTab={setBoard} className="leaderboard-tabs" />}
+      {showStory && <TabBar ids={BOARD_IDS} labels={boardLabels()} tab={shown} onTab={setBoard} className="leaderboard-tabs" />}
       <LeaderboardList
         entries={shown === 'story' ? storyEntries : dailyRunEntries}
         limit={LEADERBOARD_SIZE}

@@ -1,3 +1,4 @@
+import { dailyModeName } from '../../../shared/game/features';
 import { campaignLocationOf } from '../../lib/locationDisplayName';
 // ===================================================================
 // VILLAIN RUN GAME
@@ -175,14 +176,14 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, resp
           {...(respiteActive && { respiteActive: true })}
           {...(area && { trainingArenaOverride: arena ?? null })}
           {...(campaignLocation && { campaignLocation })}
-          where={kemorDuel ? 'The Gate Beneath Noon' : phase.combat.surviveUntilTurn !== undefined ? 'Sun Trial · Survive ' + Math.max(0, phase.combat.surviveUntilTurn - phase.combat.turn) + ' more turns' : endless ? 'Daily Run · Wave ' + endlessWaveNumber(run) : battleTitle}
+          where={kemorDuel ? 'The Gate Beneath Noon' : phase.combat.surviveUntilTurn !== undefined ? 'Sun Trial · Survive ' + Math.max(0, phase.combat.surviveUntilTurn - phase.combat.turn) + ' more turns' : endless ? dailyModeName() + ' · Wave ' + endlessWaveNumber(run) : battleTitle}
           score={endless ? endlessClearedWaves(run) : computeScore(run.stats)}
           runGold={endless ? undefined : sinCurioGold(run)}
           {...(endless && { scoreUnit: 'cleared' })}
           onAction={onAction}
           pauseActions={
             <>
-              {endless && onMainMenu && <Button variant="menu" onClick={onMainMenu}>Daily Run menu</Button>}
+              {endless && onMainMenu && <Button variant="menu" onClick={onMainMenu}>{dailyModeName()} menu</Button>}
               <AbandonRun onConfirm={() => onAction({ type: 'abandon' })} />
             </>
           }

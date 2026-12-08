@@ -1,3 +1,4 @@
+import { dailyModeName } from '../../../shared/game/features';
 import { KEEP_FIGHTING_GOLD_RATE } from '../../../shared/game/battleTiers';
 import { REST_FRACTION } from '../../../shared/game/conquestAreas';
 import { healingAmount } from '../../../shared/game/character';
@@ -41,7 +42,7 @@ export function BattleRespite({ run, endless, onAction, onExit }: {
   const offers = area.respite?.offers;
   if (offers) return <main className="run-results results-layout">
     <OfferView title="Marching spoils" subtitle="Pick a card to add to your discard pile, or skip." offers={offers} onAction={onAction} />
-    {onExit && <Button variant="menu" className="min-w-44" onClick={onExit}>Daily Run menu</Button>}
+    {onExit && <Button variant="menu" className="min-w-44" onClick={onExit}>{dailyModeName()} menu</Button>}
   </main>;
   const backdrop = MAP_IMAGES[mapIndexOf(area.site.map)] ?? MAP_IMAGES[0];
   return <main className="run-results results-layout battle-respite" aria-labelledby="respite-title">
@@ -69,7 +70,7 @@ export function BattleRespite({ run, endless, onAction, onExit }: {
     </Button>}
     {endless && area.respite?.pandora && <MysteryReveal reward={{ kind: 'dailyPower', power: area.respite.pandora }}
       onClose={() => onAction({ type: 'acceptDailyPandora' })} />}
-    {onExit && <Button variant="menu" className="min-w-44" onClick={onExit}>{endless ? 'Daily Run menu' : 'Main menu'}</Button>}
+    {onExit && <Button variant="menu" className="min-w-44" onClick={onExit}>{endless ? dailyModeName() + ' menu' : 'Main menu'}</Button>}
   </main>;
 }
 

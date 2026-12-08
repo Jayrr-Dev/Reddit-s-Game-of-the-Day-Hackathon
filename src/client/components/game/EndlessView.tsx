@@ -1,3 +1,4 @@
+import { dailyModeName } from '../../../shared/game/features';
 import { useAcquisitionCue } from '../../hooks/useAcquisitionCue';
 import { acquisitionCueOf, type AcquisitionCue } from '../../lib/acquisition';
 import { isLegendaryGain } from '../../lib/acquisitionRarity';
@@ -263,7 +264,7 @@ export function EndlessView({ data, rings, onBack, onStreak }: { data: InitRespo
         setPreviewClass(undefined);
         openMenu();
       }} onCancel={() => setConfirmDiscard(false)}>
-      Your current picks will be lost. Your Daily Run best score stays.
+      Your current picks will be lost. Your {dailyModeName()} best score stays.
     </ConfirmDialog>}
   </div>;
   if (page !== 'battle') return <main className="daily-landing" aria-labelledby="endless-title">
@@ -278,7 +279,7 @@ export function EndlessView({ data, rings, onBack, onStreak }: { data: InitRespo
         <section className="daily-landing-plaque">
           <header>
             <span className="daily-landing-kicker">The Endless Trial</span>
-            <h1 id="endless-title">Daily Run</h1>
+            <h1 id="endless-title">{dailyModeName()}</h1>
             <p>Draft a deck. Survive as many waves as you can.</p>
           </header>
           <div className="results-stats" style={{ gridTemplateColumns: resumable || hasDraft ? 'repeat(2, minmax(0, 1fr))' : '1fr' }}>
@@ -298,7 +299,7 @@ export function EndlessView({ data, rings, onBack, onStreak }: { data: InitRespo
   </main>;
   if (!finished) return <VillainRunGame run={run} onAction={act} onMainMenu={openMenu} endless />;
   return <main className="run-results results-layout">
-    <header><h1>Daily Run results</h1><p className="results-score">{run.stats.wavesCleared.toLocaleString()} <span>waves cleared</span></p></header>
+    <header><h1>{dailyModeName()} results</h1><p className="results-score">{run.stats.wavesCleared.toLocaleString()} <span>waves cleared</span></p></header>
     <div className="results-stats">
       <StatTile label="Best today" value={best} />
       <StatTile label="Heroes slain" value={run.stats.heroesSlain} />
@@ -308,7 +309,7 @@ export function EndlessView({ data, rings, onBack, onStreak }: { data: InitRespo
       (syncError ? <Button variant="menu" onClick={() => { setSyncError(false); setSyncRetry(count => count + 1); }}>Retry saving rewards</Button> : <p role="status">Saving your rewards…</p>)}
     <div className="results-actions">
       <Button variant="menuPrimary" disabled={!!rewardRunId && cleared > 0 && (banked?.id !== rewardRunId || banked.waves < cleared)} onClick={startDraft}>Draft again</Button>
-      <Button variant="menu" onClick={openMenu}>Daily Run menu</Button>
+      <Button variant="menu" onClick={openMenu}>{dailyModeName()} menu</Button>
     </div>
     {data.username && bankedReward && <CommentScoreButton board="dailyRun" />}
   </main>;

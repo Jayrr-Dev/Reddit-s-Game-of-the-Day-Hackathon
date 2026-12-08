@@ -1,3 +1,4 @@
+import { dailyModeName } from '../../../shared/game/features';
 import { useEffect, useRef, useState } from 'react';
 import { getCard, type CardId } from '../../../shared/game/cards';
 import { playSound } from '../../lib/gameAudio';
@@ -113,7 +114,7 @@ export function EndlessDraftView({ day, draft, onPick, onBegin, loading, loadErr
     {count > 0 && <p className="draft-progress font-display text-base font-bold text-accent" aria-live="polite">
       {draft.starter ? draft.starter + ' · ' : ''}{progress.picks} / {progress.target} picks{draft.startersApart ? ' + 3 starters' : ''}
     </p>}
-    {count === 0 ? <div className="endless-packs" aria-label="Daily Run classes">
+    {count === 0 ? <div className="endless-packs" aria-label={dailyModeName() + ' classes'}>
       {offers.map((offer, index) => <OpeningPack key={offer.name} offer={offer}
         chosen={index === selected} onInspect={() => setInspect(offer)} onSelect={() => { setSelected(index); if (offer.name) onPreviewClass(offer.name); }} />)}
     </div> : !complete && <div className="endless-draft-offers" data-expanded={offers.length > 3 || undefined} data-tooltip-size="large" aria-label="Card choices">
@@ -126,7 +127,7 @@ export function EndlessDraftView({ day, draft, onPick, onBegin, loading, loadErr
     {loadError && <p role="alert">Could not load your character. Try again.</p>}
     <div className="results-actions draft-primary">
       <Button variant="menuPrimary" disabled={loading || (!complete && selected === null)}
-        onClick={complete ? onBegin : () => pick(selected)}>{complete ? loading ? 'Loading character…' : 'Begin Daily Run' : count === 0 ? (selected === null ? 'Choose class' : 'Choose ' + (offers[selected]?.name ?? 'class')) : 'Add card'}</Button>
+        onClick={complete ? onBegin : () => pick(selected)}>{complete ? loading ? 'Loading character…' : 'Begin ' + dailyModeName() : count === 0 ? (selected === null ? 'Choose class' : 'Choose ' + (offers[selected]?.name ?? 'class')) : 'Add card'}</Button>
       {count > 0 && !complete && <Button variant="menu" disabled={refreshEndlessDraft(day, draft) === draft}
         onClick={() => { playSound('shuffle'); setSelected(null); onRefresh(); }}>Refresh ({refreshes})</Button>}
     </div>

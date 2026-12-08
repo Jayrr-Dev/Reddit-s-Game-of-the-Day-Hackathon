@@ -5,6 +5,7 @@
 // client only supplies the optional message.
 // ===================================================================
 
+import { dailyModeName } from '../game/features.ts';
 import { GAME_TITLE } from '../constants/game.ts';
 import type { LeaderboardBoard, LeaderboardEntry } from '../types/api.ts';
 import { formatDailyKey } from './dailyKey.ts';
@@ -23,10 +24,11 @@ export type ScoreCommentSummary = {
 // --- CONSTANTS ---
 /** Longest optional message a player can add, so comments stay short. */
 export const MAX_SHARE_MESSAGE_LENGTH = 280;
-const BOARD_NAMES: Readonly<Record<LeaderboardBoard, string>> = {
-  dailyRun: 'Daily Run',
+/** Board names, built per call so the mode-name flag is read at run time. */
+const boardNames = (): Readonly<Record<LeaderboardBoard, string>> => ({
+  dailyRun: dailyModeName(),
   story: 'Story Mode',
-};
+});
 const SCORE_UNITS: Readonly<Record<LeaderboardBoard, string>> = {
   dailyRun: 'waves cleared',
   story: 'points',
@@ -52,7 +54,7 @@ export const buildScoreComment = (
   summary: ScoreCommentSummary,
   message: string
 ): string => {
-  const title = `**${GAME_TITLE} · ${BOARD_NAMES[summary.board]} · ${formatDailyKey(summary.dailyKey)}**`;
+  const title = `**${GAME_TITLE} · ${boardNames()[summary.board]} · ${formatDailyKey(summary.dailyKey)}**`;
   const facts = [
     `${summary.best.toLocaleString('en')} ${SCORE_UNITS[summary.board]}`,
     summary.rank ? `Rank #${summary.rank} today` : null,
@@ -71,7 +73,7 @@ const podiumLine = (
     (entry, index) =>
       `${MEDALS[index] ?? ''} ${entry.username} (${entry.score.toLocaleString('en')} ${PODIUM_UNITS[board]})`
   );
-  return places.length ? `${BOARD_NAMES[board]}: ${places.join(' · ')}` : null;
+  return places.length ? `${boardNames()[board]}: ${places.join(' · ')}` : null;
 };
 
 /** Yesterday's winners for the new daily post's pinned comment; '' when nobody played. */

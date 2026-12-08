@@ -1,3 +1,4 @@
+import { dailyModeName } from '../../../shared/game/features';
 import { areaPhaseLocationOf, locationDisplayName } from '../../lib/locationDisplayName';
 // ===================================================================
 // RUN HUD
@@ -25,7 +26,7 @@ export const RunHud = ({ run, vitals, onOpenCharacter, onOpenProfile, onReturnFr
 }) => {
   const stepInRegion = ((run.stop - 1) % STOPS_PER_REGION) + 1;
   const { hp, maxHp } = vitals ?? runVitals(run);
-  const locationName = locationDisplayName(location ?? (onReturnFromEndless ? 'Daily Run' : areaPhaseLocationOf(run.phase.kind, run.area) ?? regionOfRun(run)));
+  const locationName = locationDisplayName(location ?? (onReturnFromEndless ? dailyModeName() : areaPhaseLocationOf(run.phase.kind, run.area) ?? regionOfRun(run)));
   return (
     <header inert={inert} className="run-hud flex w-full items-center justify-between gap-2 border-b border-edge px-3 py-1 text-xs">
       <div className="run-hud-location flex min-w-0 items-center gap-2">
@@ -45,7 +46,7 @@ export const RunHud = ({ run, vitals, onOpenCharacter, onOpenProfile, onReturnFr
         </span>
       </div>
       <div className="run-hud-vitals flex shrink-0 items-center gap-2">
-        {onReturnFromEndless && <button type="button" aria-label="Daily Run menu" title="Daily Run menu" className="text-accent" onClick={onReturnFromEndless}><Glyph name="back" className="size-5" /></button>}
+        {onReturnFromEndless && <button type="button" aria-label={dailyModeName() + ' menu'} title={dailyModeName() + ' menu'} className="text-accent" onClick={onReturnFromEndless}><Glyph name="back" className="size-5" /></button>}
         {!mapSettings && <button type="button" aria-label={'Character sheet, ' + run.deck.length + ' cards'} title="Character sheet" className="run-hud-deck" onClick={onOpenCharacter}>
           <Glyph name="cards" className="run-hud-glyph" />
           <span aria-hidden="true">{run.deck.length}</span>
