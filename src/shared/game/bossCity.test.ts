@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BOSS_CITY_CONQUEST_VERSION, CITY_GATE_BUILDINGS_CONQUEST_VERSION, STREET_ROOMS } from '../constants/bossCity.ts';
+import { BOSS_CITY_CONQUEST_VERSION, CITY_GATE_BUILDINGS_CONQUEST_VERSION, STREET_ROOMS, WALL_BREACH_GARRISON_CONQUEST_VERSION, WALL_BREACH_SIEGE_ENGINES } from '../constants/bossCity.ts';
 import { CITY_OBSTACLE_IDS } from '../constants/cityObstacles.ts';
 import { areaMapNodes } from './areaMap.ts';
 import { cityStreetGuard, isStreetCity } from './bossCity.ts';
 import { buildAreaBattles, FIRST_AREA_TRIALS_CONQUEST_VERSION, isConquestVersion, LATEST_CONQUEST_VERSION, type AreaSite } from './conquestAreas.ts';
 import { createRun, runReducer, type RunState } from './run.ts';
-import type { HeroId } from './heroes.ts';
+import { getHero, type HeroId } from './heroes.ts';
+import { startCombat } from './combat.ts';
 
 // --- FIXTURES ---
 const CITY: AreaSite = { name: 'Giltgate', map: 'Castle Gates', kind: 'city', cityBoss: 'twinAxeKnight', flavour: '' };
@@ -128,4 +129,24 @@ void test('entering an open City Gate building opens that service', () => {
     assert.notEqual(next, camp, key);
     assert.match(next.phase.kind, /rest-site|sin-curio/, key);
   }
+});
+
+// --- WALL BREACH GARRISON (v158) ---
+void test('a v158 Wall Breach: Wall in the Frontline, Officer and Tank in the Midline, two siege engines in the Backline', () => {
+  for (const key of KEYS) {
+    const wall = buildAreaBattles(CITY, key, STOP, 0, WALL_BREACH_GARRISON_CONQUEST_VERSION, 0).find(battle => battle.street === 'wall')!;
+    const wave = wall.waves[0]!;
+    assert.equal(wave.heroIds.filter(id => SIEGE_ENGINES.includes(id)).length, WALL_BREACH_SIEGE_ENGINES, key);
+    assert.ok(wave.heroIds.some(id => getHero(id).tier === 'officer'), key + ' has an Officer');
+    const state = startCombat({ hp: 500, maxHp: 500, deck: ['backhand'], heroIds: wave.heroIds, homeRows: wave.homeRows, seed: 3, might: 1, formation: 'home', regionalMoveRegion: 0 });
+    const rowOf = (id: HeroId) => state.heroes.filter(hero => hero.heroId === id && !hero.inReserve).map(hero => hero.row);
+    assert.deepEqual(rowOf('wall'), ['front']);
+    for (const id of wave.heroIds.filter(id => SIEGE_ENGINES.includes(id))) assert.ok(rowOf(id).every(row => row === 'horizon'), key + ' siege in Backline');
+    for (const id of wave.heroIds.filter(id => getHero(id).tier === 'officer')) assert.deepEqual(rowOf(id), ['back'], key + ' Officer waits in the Midline');
+  }
+});
+
+void test('older runs keep the one-engine Wall Breach', () => {
+  const wall = buildAreaBattles(CITY, KEYS[0]!, STOP, 0, BOSS_CITY_CONQUEST_VERSION, 0).find(battle => battle.street === 'wall')!;
+  assert.equal(wall.waves[0]!.homeRows, undefined);
 });

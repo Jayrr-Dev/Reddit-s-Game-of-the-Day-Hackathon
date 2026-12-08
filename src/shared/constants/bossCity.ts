@@ -8,6 +8,14 @@
 /** Runs issued at this Conquest version or later get the expanded boss city map. */
 export const BOSS_CITY_CONQUEST_VERSION = 121;
 
+/**
+ * Sam (2026-12-08): the Wall Breach holds the Wall in the Frontline, a waiting Officer
+ * and a Tank in the Midline, and two siege engines (Ballista etc.) in the Backline.
+ */
+export const WALL_BREACH_GARRISON_CONQUEST_VERSION = 158;
+/** Siege engines standing behind the Wall in a v158 Wall Breach. */
+export const WALL_BREACH_SIEGE_ENGINES = 2;
+
 // --- STREET FIGHTS ---
 /** The main-path fights between the grassy approach and the boss, in map order. */
 export const CITY_STREET_KINDS = ['gate', 'wall', 'blockage'] as const;

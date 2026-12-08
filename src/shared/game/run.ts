@@ -750,7 +750,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     traits: state.character.traits, equipment: state.character.equipment,
     ...(state.character.traitNodes && { traitNodes: state.character.traitNodes }),
     ...(state.character.skillPicks && { skillPicks: state.character.skillPicks }),
-    heroIds: first.heroIds, formation: ambush || startsHome ? 'home' : 'furthest', ...campaignMoveRegion(state, battle), might: storyWaveMight(battle, area.wave, state.stop, state.conquestVersion),
+    heroIds: first.heroIds, ...(first.homeRows && { homeRows: first.homeRows }), formation: ambush || startsHome ? 'home' : 'furthest', ...campaignMoveRegion(state, battle), might: storyWaveMight(battle, area.wave, state.stop, state.conquestVersion),
     ...((state.conquestVersion ?? 0) >= 4 && { campaignRules: true }),
     ...((state.conquestVersion ?? 0) < 4 && area.battles[area.battle]?.finish !== 'endless-boss' && { legacyCombatSkills: true }),
     ...(!state.spoilsFive && area.battles[area.battle]?.finish !== 'endless-boss' && { legacyArcaneFocus: true }),

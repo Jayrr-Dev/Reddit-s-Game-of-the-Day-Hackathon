@@ -7,9 +7,9 @@
 // so the Wall and Barricade fights sit among the regular city side fights.
 // The battle list itself marks a street city (AreaBattle.street), so the map and the
 // run reducer read the same source of truth.
-import { BOSS_CITY_CONQUEST_VERSION, BOSS_CITY_ROWS, CITY_GATE_BUILDINGS_CONQUEST_VERSION, CITY_STREET_LABELS, STREET_ROOMS, type CityStreetKind } from '../constants/bossCity.ts';
+import { BOSS_CITY_CONQUEST_VERSION, BOSS_CITY_ROWS, CITY_GATE_BUILDINGS_CONQUEST_VERSION, CITY_STREET_LABELS, STREET_ROOMS, WALL_BREACH_GARRISON_CONQUEST_VERSION, WALL_BREACH_SIEGE_ENGINES, type CityStreetKind } from '../constants/bossCity.ts';
 import { APPROVED_ROSTER_CONQUEST_VERSION, buildBranchSkirmish, hasAreaApproaches, isLastRegion, type AreaBattle, type AreaSite, type Wave } from './conquestAreas.ts';
-import { siegeEngineOf, sideFight } from './battleTrials.ts';
+import { siegeEngineOf, sideFight, wallBreachGarrison } from './battleTrials.ts';
 import { GATE_SIEGE_CONQUEST_VERSION } from '../constants/cityObstacles.ts';
 import { stopSeed } from './kingdom.ts';
 import { GUARANTEED_SHOP_ROOM, REGIONAL_INN_ROOM, REGIONAL_SMITH_ROOM } from './mapShops.ts';
@@ -46,12 +46,26 @@ function withSiegeEngine(heroIds: readonly HeroId[], engine: HeroId): HeroId[] {
  * Sam: the Gate fight always has the Gate unit, and every Wall fight brings one siege engine
  * (Gate fights too from GATE_SIEGE_CONQUEST_VERSION, since the Gate works like the Wall).
  */
-export function cityStreetBattle(kind: CityStreetKind, wave: Wave, region: number, version: number): AreaBattle {
+export function cityStreetBattle(kind: CityStreetKind, wave: Wave, region: number, version: number, seed = 0): AreaBattle {
+  if (kind === 'wall' && version >= WALL_BREACH_GARRISON_CONQUEST_VERSION) return wallBreachBattle(wave, region, version, seed);
   const engine = siegeEngineOf(region, version >= APPROVED_ROSTER_CONQUEST_VERSION);
   const besieged = kind === 'wall' || (kind === 'gate' && version >= GATE_SIEGE_CONQUEST_VERSION);
   const defenders = besieged ? withSiegeEngine(wave.heroIds, engine) : wave.heroIds;
   return { finish: 'elite', rooms: STREET_ROOMS, secrets: 0, street: kind,
     waves: [{ ...wave, name: CITY_STREET_LABELS[kind], heroIds: [kind, ...defenders] }] };
+}
+
+/**
+ * The v158 Wall Breach (Sam, 2026-12-08): Wall in the Frontline, the Officer waiting
+ * in the Midline with a Tank, and two siege engines in the Backline.
+ */
+function wallBreachBattle(wave: Wave, region: number, version: number, seed: number): AreaBattle {
+  const { officer, tank, engine } = wallBreachGarrison(region, seed, version >= APPROVED_ROSTER_CONQUEST_VERSION);
+  const engines = Array.from({ length: WALL_BREACH_SIEGE_ENGINES }, () => engine);
+  const midline = [...officer, tank];
+  return { finish: 'elite', rooms: STREET_ROOMS, secrets: 0, street: 'wall',
+    waves: [{ ...wave, name: CITY_STREET_LABELS.wall, heroIds: ['wall', ...midline, ...engines],
+      homeRows: [undefined, ...midline.map(() => 'back' as const), ...engines.map(() => 'horizon' as const)] }] };
 }
 
 // --- CITY GATE BUILDINGS ---

@@ -463,6 +463,11 @@ export function assignRangedHome(unit: UnplacedHero, seed: RngState): UnplacedHe
   return { ...unit, rangedHomeRow: roll === 0 ? 'back' : 'horizon' };
 }
 
+/** A wave can pin a defender's home line (v158 Wall Breach: Officer and Tank in the Midline, siege in the Backline). */
+export function withPinnedHome(unit: UnplacedHero, row: 'back' | 'horizon' | undefined): UnplacedHero {
+  return row ? { ...unit, rangedHomeRow: row } : unit;
+}
+
 /** Preferred fighting row, clamped to the rows available in this battle. */
 export const preferredRow = (unit: Pick<HeroUnit, 'heroId' | 'phase' | 'legacyFormation' | 'rangedHomeRow'> & Partial<Pick<HeroUnit, 'row'>>): HeroRow => {
   const hero = getHero(unit.heroId);

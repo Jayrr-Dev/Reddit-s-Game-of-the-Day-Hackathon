@@ -72,6 +72,19 @@ function leaderRank(region: number, rng: RngState, siegeLeads = false, approvedR
   return hasOfficer ? 'officer' : 'elite';
 }
 
+// --- WALL BREACH GARRISON ---
+/**
+ * The defenders behind a v158 Wall Breach (Sam, 2026-12-08): the region's Officer
+ * (two Elites where it has none, as in every commander slot), one Tank from the
+ * region's roster, and its siege engine.
+ */
+export function wallBreachGarrison(region: number, rng: RngState, approvedRoster: boolean): { officer: HeroId[]; tank: HeroId; engine: HeroId } {
+  const rosters = approvedRoster ? REGIONAL_UNIT_IDS : LEGACY_REGIONAL_UNIT_IDS;
+  const tanks = (rosters[region] ?? rosters[0]!).tank;
+  return { officer: commanderOf(region, 'officer', rng, false, approvedRoster),
+    tank: pickOne(rng + 4099, tanks)[0], engine: siegeEngineOf(region, approvedRoster) };
+}
+
 /** Grunts from the region's roster that stand beside a commander. */
 function supportOf(region: number, count: number, rng: RngState): HeroId[] {
   const grunts = rosterOfTier(region, 'grunt');
