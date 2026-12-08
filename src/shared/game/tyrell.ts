@@ -16,11 +16,11 @@ const parry = (amount: number): HeroEffect => ({ kind: 'parry', amount });
 const blade = (amount: number, hits = 1): HeroEffect => ({ kind: 'attack', type: 'melee', amount, hits });
 
 export const TYRELL: HeroDef = {
-  name: "Tyrell, the King's Hand", tier: 'elite', unitType: 'human', archetype: 'fighter', weapon: 'sharp',
+  name: "Tyrell, the King's Hand", tier: 'officer', unitType: 'human', archetype: 'fighter', weapon: 'sharp',
   maxHp: 96, hue: 25, speed: 5, row: 'front', size: 1, passives: ['heavy'],
   moves: [
     { name: TYRELL_MOVES.leftSwing, effects: [blade(9)] },
-    { name: TYRELL_MOVES.rightSwing, effects: [blade(9), parry(1)] },
+    { name: TYRELL_MOVES.rightSwing, effects: [blade(11)] },
     { name: TYRELL_MOVES.jumpAttack, effects: [{ kind: 'advanceSelf', lines: 1 }, blade(15)] },
     { name: TYRELL_MOVES.block, effects: [{ kind: 'guard', who: 'self', amount: 17 }] },
     { name: TYRELL_MOVES.doubleSwing, effects: [blade(7, 2)] },

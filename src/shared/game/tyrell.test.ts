@@ -11,8 +11,8 @@ const start = () => {
   return { ...state, player: { ...state.player, hp: 200, maxHp: 200 } };
 };
 
-void test('Tyrell is an inspectable human Elite in Training, with no Campaign spawn or Holy King replacement', () => {
-  assert.equal(getHero(TYRELL_ID).tier, 'elite');
+void test('Tyrell is an inspectable human Officer in Training, with no Campaign spawn or Holy King replacement', () => {
+  assert.equal(getHero(TYRELL_ID).tier, 'officer');
   assert.equal(getHero('holyKing').name, 'Holy King Arturus');
   const scenario = SANDBOX_SCENARIOS.find(entry => entry.id === TYRELL_ID);
   assert.deepEqual(scenario?.heroIds, [TYRELL_ID]);
@@ -23,13 +23,12 @@ void test('Tyrell is an inspectable human Elite in Training, with no Campaign sp
   assert.ok([...LEGACY_REGIONAL_UNIT_IDS, ...REGIONAL_UNIT_IDS].every(region => Object.values(region).every(ids => !ids.includes(TYRELL_ID))));
 });
 
-void test('solo Tyrell rotates through eight moves, with Parry on Right Swing and Measured Retreat only', () => {
+void test('solo Tyrell rotates through eight moves, with Parry only on Measured Retreat', () => {
   let fight = start();
   for (const name of Object.values(TYRELL_MOVES)) {
     assert.equal(plannedHeroMove(fight.heroes[0]!, fight.heroes)?.move.name, name);
     const next = endTurn(fight);
-    const parryGain = name === TYRELL_MOVES.measuredRetreat ? 2
-      : name === TYRELL_MOVES.rightSwing ? 1 : 0;
+    const parryGain = name === TYRELL_MOVES.measuredRetreat ? 2 : 0;
     assert.equal(next.heroes[0]!.statuses.parry - fight.heroes[0]!.statuses.parry, parryGain, name);
     if (name === TYRELL_MOVES.measuredRetreat) {
       assert.equal(next.heroes[0]!.row, 'back');
@@ -43,7 +42,7 @@ void test('solo Tyrell rotates through eight moves, with Parry on Right Swing an
       assert.deepEqual(strikes.map(step => step.state.player.hp), [fight.player.hp - 7, fight.player.hp - 14]);
       assert.equal(fight.player.hp - next.player.hp, 14);
     } else if (name === TYRELL_MOVES.rightSwing) {
-      assert.equal(fight.player.hp - next.player.hp, 9);
+      assert.equal(fight.player.hp - next.player.hp, 11);
     } else {
       assert.ok(next.player.hp < fight.player.hp);
     }
