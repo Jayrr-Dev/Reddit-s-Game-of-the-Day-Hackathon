@@ -962,8 +962,11 @@
    One stacking order for the combat table, lowest first. Unit plates (enemy
    HP, intent and status chips) sit under every piece of player UI: the top
    bar, the hand console (HP bar, Guard, stat chips, Forward/Back hint) and
-   the energy pops. Aim arrows and dragged cards sit higher still (z-40+). */
+   the energy pops. Aim arrows and dragged cards sit higher still (z-40+).
+   The top bar (battle/wave banner) is the one exception: it sits under the
+   unit plates so a unit's attack intent stays visible beneath it. */
 :root {
+  --combat-layer-top-bar: 28;
   --combat-layer-unit-plates: 29;
   --combat-layer-hud: 30;
   --combat-layer-energy-pops: 33;
