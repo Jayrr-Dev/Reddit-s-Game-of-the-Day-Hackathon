@@ -19,6 +19,8 @@ import { MagicCircle } from '../fx/MagicCircle';
 import { GainLine, popLabelStyle } from './HitNumbers';
 
 const HEAL_NUMBER_SCALE = 1.3;
+/** Sparks rising from a top-tier heal seal. */
+const HEAL_PARTICLE_COUNT = 18;
 
 /** Nearby heals vary their offsets without shifting when the view re-renders. */
 const healLabelStyle = (pop: PlayerHitPop, delayMs: number): CSSProperties => {
@@ -36,10 +38,11 @@ export const PovGainCircle = ({ pop, delayMs = 0 }: { pop: PlayerHitPop; delayMs
   const style: CSSProperties = { color: toneVarOf(look), animationDelay: `${delayMs}ms` };
   return (
     <>
-      <span className="pov-gain-circle" data-gain={pop.kind === 'heal' ? 'heal' : 'buff'} style={style}>
+      <span className="pov-gain-circle" data-gain={pop.kind === 'heal' ? 'heal' : 'buff'} data-heal-tier={circle.healTier} style={style}>
         <MagicCircle complexity={circle.complexity} seed={circle.seed} color="currentColor" />
         {pop.kind !== 'heal' && <Glyph name={look.glyph} className="pov-gain-circle-glyph" />}
       </span>
+      {circle.healTier === 2 && <HealParticles popId={pop.id} delayMs={delayMs} />}
       {pop.kind === 'heal' && (
         <span className="pov-heal-value combat-pop-label" style={healLabelStyle(pop, delayMs)}>
           <GainLine kind="heal" amount={pop.amount} typical={pop.typical} sizeMultiplier={HEAL_NUMBER_SCALE} />
@@ -48,3 +51,17 @@ export const PovGainCircle = ({ pop, delayMs = 0 }: { pop: PlayerHitPop; delayMs
     </>
   );
 };
+
+// --- PARTICLES ---
+/** Top-tier heal: green sparks drift up from the seal; seeded per pop so they don't jump on re-render. */
+const HealParticles = ({ popId, delayMs }: { popId: number; delayMs: number }) => (
+  <span className="pov-heal-particles" aria-hidden="true">
+    {Array.from({ length: HEAL_PARTICLE_COUNT }, (_, index) => (
+      <span key={index} className="pov-heal-particle" style={{
+        left: `${50 + spread(popId * 31 + index, 7) * 40}%`,
+        animationDelay: `${delayMs + 120 + Math.abs(spread(popId + index, 11)) * 700}ms`,
+        ['--drift' as string]: `${spread(index, popId + 3) * 30}px`,
+      }} />
+    ))}
+  </span>
+);

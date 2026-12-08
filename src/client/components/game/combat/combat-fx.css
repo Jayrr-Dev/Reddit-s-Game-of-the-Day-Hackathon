@@ -184,6 +184,28 @@
   stroke: var(--heal-ring-color);
   opacity: 1;
 }
+/* HEAL TIERS: bigger heals open a bigger, brighter seal. */
+.pov-gain-circle[data-heal-tier="1"] { width: min(84%, 72vh, 400px); filter: drop-shadow(0 0 6px #74ff86e6) drop-shadow(0 0 18px #2bd33d99); }
+.pov-gain-circle[data-heal-tier="2"] { width: min(96%, 82vh, 460px); animation-duration: 1700ms; filter: drop-shadow(0 0 8px #a0ffacff) drop-shadow(0 0 26px #2bd33dcc) drop-shadow(0 0 48px #2bd33d66); }
+.pov-gain-circle[data-heal-tier="2"]::before { opacity: .5; }
+.pov-heal-particles { position: absolute; inset: 0; pointer-events: none; }
+.pov-heal-particle {
+  position: absolute;
+  top: 62%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #c8ffd0;
+  box-shadow: 0 0 6px #74ff86, 0 0 12px #2bd33d;
+  opacity: 0;
+  animation: pov-heal-particle-rise 1200ms ease-out both;
+}
+@keyframes pov-heal-particle-rise {
+  0% { opacity: 0; transform: translate(0, 0) scale(.6); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--drift), -180px) scale(.2); }
+}
+@media (prefers-reduced-motion: reduce) { .pov-heal-particles { display: none; } }
 @keyframes pov-heal-circle-open {
   0% { opacity: 0; scale: .42; rotate: -35deg; }
   15%, 78% { opacity: 1; }

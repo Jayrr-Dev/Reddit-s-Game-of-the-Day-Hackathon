@@ -257,8 +257,8 @@ export const PovImpact = ({
     (pop.kind === 'hit' || pop.kind === 'shockBurst' || pop.kind === 'bleedBite'));
   const burnFlare = landed.findLast(pop => pop.tick === 'burn' && pop.raptureBeat === undefined && pop.amount > 0);
   const poisonFlare = hits.findLast(pop => pop.tick === 'poison' && (pop.hpLossFraction ?? 0) > 0);
-  // Heal feedback belongs to the player portrait and HP bar, not the enemy line.
-  const gains = hits.filter(pop => pop.kind !== 'heal' && (gainCircleOf(pop) || physicalGainOf(pop)));
+  // Heals open the green seal too (Sam, 2026-12-08), sized by how big the heal is.
+  const gains = hits.filter(pop => gainCircleOf(pop) || physicalGainOf(pop));
 
   // A bolt can land in the same update as Burn; track its recoil separately.
   useEffect(() => {

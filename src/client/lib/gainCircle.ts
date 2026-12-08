@@ -36,8 +36,15 @@ export type PhysicalGainTone = 'red' | 'green' | 'white';
 /** A fixed seed keeps the simpler heal seal consistent between casts. */
 const HEAL_SEED = 7;
 
+/** HEAL TIERS: heal size as a multiple of the typical hit. At 1.5x the seal grows; at 3x it is the top tier. */
+const HEAL_TIER_RATIOS = [1.5, 3] as const;
+/** Circle detail per heal tier: plain, layered, then the full complex seal. */
+const HEAL_TIER_COMPLEXITY = ['small', 'large', 'complex'] as const satisfies readonly MagicCircleComplexity[];
+
 // --- TYPES ---
-export type GainCircle = { complexity: MagicCircleComplexity; seed: number };
+/** 0 = everyday heal, 1 = big heal, 2 = top tier (biggest circle, particles). */
+export type HealTier = 0 | 1 | 2;
+export type GainCircle = { complexity: MagicCircleComplexity; seed: number; healTier?: HealTier };
 
 // --- HELPERS ---
 /** A stable whole number from a name (FNV-1a), so each buff keeps its own runes. */
@@ -57,10 +64,21 @@ export const physicalGainOf = (pop: Pick<Hit, 'kind' | 'isQuiet'>): PhysicalGain
   return style === 'red' || style === 'green' ? style : undefined;
 };
 
+/** How big a heal is, read from its amount against the typical hit (so it scales with the game's numbers). */
+export const healTierOf = (amount: number, typical: number): HealTier => {
+  const ratio = amount / Math.max(1, typical);
+  return ratio >= HEAL_TIER_RATIOS[1] ? 2 : ratio >= HEAL_TIER_RATIOS[0] ? 1 : 0;
+};
+
 // --- ENTRY POINT ---
 /** The circle a pop opens on your screen, or undefined for hits, Guard, debuffs and quiet pops. */
-export const gainCircleOf = (pop: Pick<Hit, 'kind' | 'isQuiet'>): GainCircle | undefined => {
+export const gainCircleOf = (pop: Pick<Hit, 'kind' | 'isQuiet' | 'amount'> & { typical?: number }): GainCircle | undefined => {
   if (pop.isQuiet) return undefined;
-  if (pop.kind === 'heal') return { complexity: 'small', seed: HEAL_SEED };
+  if (pop.kind === 'heal') {
+    // A 0 heal (already at full HP) opens no seal.
+    if (pop.amount <= 0) return undefined;
+    const healTier = healTierOf(pop.amount, pop.typical ?? pop.amount);
+    return { complexity: HEAL_TIER_COMPLEXITY[healTier], seed: HEAL_SEED, healTier };
+  }
   return gainStyleOf(pop.kind) === 'magic' ? { complexity: 'large', seed: seedOf(pop.kind) } : undefined;
 };

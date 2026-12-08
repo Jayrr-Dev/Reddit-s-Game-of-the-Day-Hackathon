@@ -3,7 +3,7 @@ import { Glyph } from '../../ui/Glyph';
 import { Tooltip, type TooltipContent } from '../../ui/Tooltip';
 import { channelColorOf, channelComplexityOf, channelHeatOf, spiritBombChargeOf } from '../../../lib/channelHeat';
 import { MagicCircle } from '../fx/MagicCircle';
-import { CARD_LOOK, STATUS_LOOK } from '../../../content/visuals';
+import { CARD_LOOK, POP_LOOK, STATUS_LOOK } from '../../../content/visuals';
 import type { ChannelStat } from '../../../lib/channelDamage';
 import { WaitHourglass } from './WaitHourglass';
 import { ShockAura } from './ShockAura';
@@ -55,9 +55,11 @@ export const WaitSeal = ({ element, turns, cost, canRelease, blockedByPlacement,
   const isUnstable = spiritCharge?.ready ?? (isChanneling && heat >= UNSTABLE_MIN_HEAT);
   const circleSpin = lasting ? LASTING_SEAL_SPEED : 1 + heat * CHANNEL_SPIN_PER_TURN;
   // STAT LOOK: a shield spell climbs in Guard blue with a shield, attacks in magic Damage.
-  const statWord = channelStat === 'guard' ? 'Guard' : channelStat === 'burn' ? 'Burn' : 'Damage';
-  const statVerb = channelStat === 'guard' ? 'Gain' : channelStat === 'burn' ? 'Apply' : 'Deal';
-  const statIcon = channelStat === 'guard' || channelStat === 'burn'
+  const statWord = { guard: 'Guard', burn: 'Burn', heal: 'HP', damage: 'Damage' }[channelStat];
+  const statVerb = { guard: 'Gain', burn: 'Apply', heal: 'Heal', damage: 'Deal' }[channelStat];
+  const statIcon = channelStat === 'heal'
+    ? <Glyph name={POP_LOOK.heal.glyph} className={`channel-damage-icon size-[.8em] ${POP_LOOK.heal.toneClass}`} />
+    : channelStat === 'guard' || channelStat === 'burn'
     ? <Glyph name={STATUS_LOOK[channelStat].glyph} className={`channel-damage-icon size-[.8em] ${STATUS_LOOK[channelStat].toneClass}`} />
     : <Glyph name={CARD_LOOK.magic.glyph} className="channel-damage-icon size-[.8em] text-magic" />;
   // HOVER TOOLTIP: the choice a channeling spell offers, Haste now or keep channeling.

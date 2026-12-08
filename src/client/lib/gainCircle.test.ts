@@ -8,6 +8,13 @@ void test('a heal draws the simple circle on your screen', () => {
   assert.equal(gainCircleOf(pop('heal'))?.complexity, 'small');
 });
 
+void test('bigger heals open bigger seals, and a 0 heal opens none', () => {
+  assert.equal(gainCircleOf(pop('heal', { amount: 10, typical: 10 }))?.healTier, 0);
+  assert.equal(gainCircleOf(pop('heal', { amount: 15, typical: 10 }))?.complexity, 'large');
+  assert.deepEqual(gainCircleOf(pop('heal', { amount: 30, typical: 10 })), { complexity: 'complex', seed: 7, healTier: 2 });
+  assert.equal(gainCircleOf(pop('heal', { amount: 0 })), undefined);
+});
+
 void test('Cleanse gets white streaks without a magic circle or floating value', () => {
   const cleanse = pop('cleanse', { isQuiet: true });
   assert.equal(physicalGainOf(cleanse), 'white');
