@@ -143,8 +143,8 @@ const BoonLines = ({ detail }: { detail: string }) => <>
 </>;
 
 const SIDES: Record<RankedDailyBoonKind, { name: string; blurb: string; flavor: string }> = {
-  curse: { name: 'Curse', blurb: 'A big upside that comes with a drawback.', flavor: 'Hell gives freely. It collects every fight.' },
-  blessing: { name: 'Blessing', blurb: 'A smaller upside with no drawback.', flavor: 'A quiet grace. Less power, nothing owed.' },
+  curse: { name: 'Curse', blurb: 'Great power from Hell, paid for in pain.', flavor: 'Hell gives freely. It collects every fight.' },
+  blessing: { name: 'Blessing', blurb: 'A gentler gift from Heaven, with no price.', flavor: 'A quiet grace. Less power, nothing owed.' },
 };
 
 /** Splash art per side: the Cursed deckset's hex painting and the Healing deckset's holy one. */
