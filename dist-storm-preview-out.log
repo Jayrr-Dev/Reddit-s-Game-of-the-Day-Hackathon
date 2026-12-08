@@ -1,0 +1,26 @@
+
+  VITE v8.4.1  ready in 2346 ms
+
+  ➜  Local:   http://127.0.0.1:5307/
+  ➜  press h + enter to show help
+12:08:38 PM [vite] (client) [optimizer] scanning dependencies...
+12:12:19 PM [vite] src/shared/game/bombCards.ts changed, restarting server...
+12:12:19 PM [vite] src/shared/game/fieldObjects.ts changed, restarting server...
+12:12:19 PM [vite] (client) hmr update /components/game/CardView.tsx, /components/ui/Tooltip.tsx, /components/ui/DamageIcon.tsx, /components/game/CardBadges.tsx, /components/ui/CardRuleIcon.tsx, /components/ui/RichText.tsx
+12:12:19 PM [vite] (client) hmr update /index.css
+12:12:20 PM [vite] (client) hmr invalidate /components/ui/Tooltip.tsx Could not Fast Refresh ("TooltipKeyboardAccess" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+12:12:20 PM [vite] (client) hmr update /components/game/CardView.tsx, /components/game/CardBadges.tsx
+12:12:20 PM [vite] (client) hmr invalidate /components/ui/DamageIcon.tsx Could not Fast Refresh ("damageRuleOf" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+12:12:20 PM [vite] (client) hmr update /components/game/CardView.tsx, /components/ui/RichText.tsx
+12:12:21 PM [vite] server restarted.
+12:12:25 PM [vite] server restarted.
+12:16:45 PM [vite] src/shared/game/decksetExpansion.ts changed, restarting server...
+12:16:45 PM [vite] src/shared/game/cards.ts changed, restarting server...
+12:16:46 PM [vite] (client) hmr update /index.css
+12:16:46 PM [vite] src/shared/game/combatant.ts changed, restarting server...
+12:16:46 PM [vite] src/shared/game/battlefield.ts changed, restarting server...
+12:16:46 PM [vite] src/shared/game/combat.ts changed, restarting server...
+12:16:46 PM [vite] (client) hmr update /components/game/CardView.tsx, /components/game/CardBadges.tsx, /components/ui/Tooltip.tsx, /components/ui/CardRuleIcon.tsx, /components/ui/DamageIcon.tsx, /components/ui/RichText.tsx
+12:16:48 PM [vite] server restarted.
+12:16:51 PM [vite] server restarted.
+12:17:00 PM [vite] (client) page reload sigil-shard-review.html
