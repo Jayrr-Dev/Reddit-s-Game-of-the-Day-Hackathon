@@ -547,9 +547,9 @@ export const CARDS = {
     { kind: 'rush', amount: 1 },
     guard(8),
   ]),
-  quickFootwork: card('Quick Footwork', 'movement', 1, 'uncommon', [
+  quickFootwork: card('Quick Footwork', 'movement', 2, 'uncommon', [
     { kind: 'rush', amount: 2 },
-    draw(2), guard(2),
+    draw(2), { kind: 'buff', buff: 'parry', amount: 2 },
   ]),
   instinct: card('Quick Instincts', 'buff', 1, 'uncommon', [buff('instinct', 1), draw(1)]),
   bane: card('Cursed Bane', 'buff', 1, 'uncommon', [buff('bane', 1)], REMOVES),
