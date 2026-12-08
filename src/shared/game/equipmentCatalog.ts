@@ -559,18 +559,16 @@ export const EQUIPMENT_CATALOG = [
     "id": "vr-r027",
     "name": "Momentum Annulus",
     "slot": "ring",
-    "rarity": "Uncommon",
+    "rarity": "Epic",
     "family": "Momentum",
-    "description": "Existing Momentum +1 stack per card resolution.",
+    "description": "Existing Momentum +1 stack per card resolution. Healing received reduced by 25%.",
     "bullets": [
-      "Existing Momentum +1 stack per card resolution."
+      "Existing Momentum +1 stack per card resolution.",
+      "Healing Received -25%"
     ],
     "art": "vr-r027-procession.svg",
     "implemented": true,
-    "modifier": {
-      "kind": "momentum",
-      "value": 1
-    }
+    "modifiers": [{ "kind": "momentum", "value": 1 }, { "kind": "healingReductionPercent", "value": 25 }]
   },
   {
     "id": "vr-r028",
