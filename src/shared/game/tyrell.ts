@@ -14,7 +14,7 @@ const blade = (amount: number, hits = 1): HeroEffect => ({ kind: 'attack', type:
 
 export const TYRELL: HeroDef = {
   name: "Tyrell, the King's Hand", tier: 'elite', unitType: 'human', archetype: 'fighter', weapon: 'sharp',
-  maxHp: 96, hue: 25, speed: 5, row: 'front', size: 1,
+  maxHp: 96, hue: 25, speed: 5, row: 'front', size: 1, passives: ['heavy'],
   moves: [
     { name: TYRELL_MOVES.leftSwing, effects: [blade(9)] },
     { name: TYRELL_MOVES.rightSwing, effects: [blade(11)] },

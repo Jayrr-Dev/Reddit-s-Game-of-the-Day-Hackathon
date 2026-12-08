@@ -10,7 +10,7 @@ import { canMove, move, movementBlockReason } from './movement.ts';
 
 const slothSignatureIndex = () => getHero('sloth').moves.findIndex(move => move.name === 'Adamantium Inertia');
 
-const battle = (id: 'paladin' | 'sloth' | 'archmage' | 'squire') => startCombat({
+const battle = (id: 'paladin' | 'sloth' | 'archmage' | 'squire' | 'holyKing' | 'kingsHandTyrell') => startCombat({
   hp: 250, maxHp: 250, deck: ['backhand'], heroIds: [id], might: 1, seed: 19, formation: 'furthest',
 });
 
@@ -377,5 +377,15 @@ void test('Adamantium Inertia halves Shatter damage per row after the windup', (
     assert.equal(state.player.hp - shatter.state.player.hp, expected + 10);
     assert.equal(shatter.state.player.statuses.burn, 10);
     assert.equal(shatter.state.heroes[0]?.guard, 0);
+  }
+});
+
+void test('Artus has Heavy 2 and Tyrell has Heavy 1 as innate passives', () => {
+  for (const [id, weight, passive] of [['holyKing', 2, 'heavy2'], ['kingsHandTyrell', 1, 'heavy']] as const) {
+    const unit = { ...battle(id).heroes[0]!, row: 'front' as const, col: 0 };
+    assert.ok(getHero(id).passives?.includes(passive));
+    assert.equal(heavyOf(unit), weight);
+    assert.equal(pushHero([unit], unit.uid, weight)[0]?.row, 'front');
+    assert.equal(pushHero([unit], unit.uid, weight + 1)[0]?.row, 'back');
   }
 });

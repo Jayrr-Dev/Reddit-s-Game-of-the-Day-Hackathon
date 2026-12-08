@@ -365,7 +365,7 @@ const BASE_HEROES = {
     move('King\'s Decree', { kind: 'malaise', amount: 1 }, guard(6)),
     move('Draw Near', { kind: 'pullPlayer', lines: 1 }, wrath(1)),
     move('Oath of Judgment', strike(16), dispel()),
-  ]),
+  ], ['heavy2']),
 
   ivoryWerewolf: hero('Ivory Werewolf', 'officer', 34, 268, 8, WIDE_FRONT, [
     move('Rend', strike(4, 2), bleed(2)),
