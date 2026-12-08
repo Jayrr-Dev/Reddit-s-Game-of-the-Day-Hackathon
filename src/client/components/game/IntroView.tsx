@@ -11,7 +11,7 @@
 // The rules and the leaderboard open as sheets over the menu.
 // ===================================================================
 
-import { dailyModeName } from '../../../shared/game/features';
+import { dailyModeName, rankedDailyModeName, rankedDailyOn } from '../../../shared/game/features';
 import { FullScreenButton } from './FullScreenButton';
 import { expandForPlay } from '../../lib/expandOnPlay';
 import { lazy, Suspense, useEffect, useState, useSyncExternalStore, type CSSProperties } from 'react';
@@ -71,6 +71,10 @@ export type IntroViewProps = {
   onEndlessRunChange: (enabled: boolean) => void;
   onStart: () => void;
   onEndless?: () => void;
+  /** Ranked Daily Run button (above Story Mode); absent when the mode is off or the player is signed out. */
+  rankedDaily?: { played: boolean; onOpen: () => void };
+  /** The run in the Story slot is today's ranked Daily Run. */
+  resumingRankedDaily?: boolean;
   /** Opens the target-dummy practice fight (testing aid). */
   onPractice: () => void;
 };
@@ -104,6 +108,7 @@ const rankedNote = (data: InitResponse, canResume: boolean): string | null => {
   if (canResume)
     return 'Pick up where you left off.';
   if (data.localPreview) return 'Local preview. Runs are unranked.';
+  if (rankedDailyOn()) return data.hasStartedRankedRun ? null : 'Only the ' + rankedDailyModeName() + ' is ranked. One attempt a day.';
   return data.hasStartedRankedRun
     ? null
     : 'Your first run today is ranked. Make it count.';
@@ -212,6 +217,8 @@ export const IntroView = ({
   onEndlessRunChange,
   onStart,
   onEndless,
+  rankedDaily,
+  resumingRankedDaily = false,
   onPractice,
   onEnterPlayerView,
   onExitPlayerView,
@@ -274,8 +281,11 @@ export const IntroView = ({
         {/* MENU */}
         <nav ref={menuRef} className="flex w-full max-w-60 flex-col items-center gap-2">
           {note && <p className="text-center text-[10px] leading-tight text-ink-muted">{note}</p>}
+          {rankedDaily && !resumingRankedDaily && <Button variant="menuPrimary" disabled={rankedDaily.played || isStarting} onClick={rankedDaily.onOpen}>
+            {rankedDaily.played ? rankedDailyModeName() + ' · Played today' : rankedDailyModeName()}
+          </Button>}
           <Button variant="menuPrimary" onClick={event => { if (!expandForPlay(event, 'story')) onStart(); }} disabled={isStarting || !conquestEnabled} data-own-sound={!canResume ? true : undefined}>
-            {!conquestEnabled ? 'Story Mode · Locked' : canResume ? 'Resume Story Mode' : 'Story Mode'}
+            {!conquestEnabled ? 'Story Mode · Locked' : resumingRankedDaily ? 'Resume ' + rankedDailyModeName() : canResume ? 'Resume Story Mode' : 'Story Mode'}
           </Button>
           {onEndless && <Button variant="menuPrimary" onClick={event => { if (!expandForPlay(event, 'daily')) onEndless(); }}>{dailyModeName()}</Button>}
           <div className="grid w-full grid-cols-2 gap-2">

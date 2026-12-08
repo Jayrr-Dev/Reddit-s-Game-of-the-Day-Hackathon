@@ -1,3 +1,4 @@
+import { isRankedDailyDeck, isRankedDailyDeckShape, rankedDailyXp, type RankedDaily } from './rankedDailyRules.ts';
 import { SINGLE_CELL_UNITS_CONQUEST_VERSION } from '../constants/singleCellUnits.ts';
 import { PALADIN_OFFICER_CONQUEST_VERSION } from '../constants/paladinOfficer.ts';
 import { OFFICER_CURVE_CONQUEST_VERSION } from '../constants/officerCurve.ts';
@@ -212,6 +213,8 @@ export type AreaTrail = {
 };
 
 export type RunState = {
+  /** Ranked Daily run: XP doubled and only the drafted deck may start (rankedDaily.ts). */
+  rankedDaily?: RankedDaily;
   localMaps?: true;
   spoilsFive?: true;
   /** Running Rare-or-better Spoils offset (see RARE_OFFSET); v48+ runs only. */
@@ -1008,7 +1011,7 @@ const settleCombat = (
   const waves = battle?.waves.length;
   const campaignXp = (state.conquestVersion ?? 0) >= 4 && battle && battle.finish !== 'endless-boss'
     ? regionBattleXp(regionIndexOf(state.stop), state.character.level, waves, state.conquestVersion) : undefined;
-  const character = awardCharacterVictory(state.character, campaignXp ?? XP_PER_VICTORY * battleRewardMultiplier(waves));
+  const character = awardCharacterVictory(state.character, rankedDailyXp(state, campaignXp ?? XP_PER_VICTORY * battleRewardMultiplier(waves)));
   const levelsGained = character.level - state.character.level;
   const isChampion = source === 'champion';
   const bossWins = character.ringProgress.bossWins + (isRegionBoss ? 1 : 0);
@@ -3307,11 +3310,12 @@ const reduceRunAction = (state: RunState, action: RunAction): RunState => {
     case 'finishSealing':
       return state;
     case 'starterDeck':
-      return state.stop === 1 && phase.kind === 'route' && !state.sealedHexCards?.length && !state.giftedRunCopies && validStarter(action.name, action.cards, (state.conquestVersion ?? 0) >= STORY_POLISH_CONQUEST_VERSION, (state.conquestVersion ?? 0) >= TEN_CARD_STARTERS_CONQUEST_VERSION, state.conquestVersion ?? 0)
+      return state.stop === 1 && phase.kind === 'route' && !state.sealedHexCards?.length && !state.giftedRunCopies && (state.rankedDaily ? isRankedDailyDeck(state.rankedDaily, action.cards) : validStarter(action.name, action.cards, (state.conquestVersion ?? 0) >= STORY_POLISH_CONQUEST_VERSION, (state.conquestVersion ?? 0) >= TEN_CARD_STARTERS_CONQUEST_VERSION, state.conquestVersion ?? 0))
         ? { ...state, ...((action.favorStarter || (state.conquestVersion ?? 0) >= CLASS_SPOILS_CONQUEST_VERSION) && { rewardStarter: action.name }), deck: appendCarriedCards(action.cards, state.carriedCards ?? []), ...(state.carriedCards?.length && { albumUtilitySlots: albumUtilitySlotsFor(action.cards, state.carriedCards, (state.conquestVersion ?? 0) >= HELL_RETURN_CONQUEST_VERSION) }) } : state;
     case 'syncLevel': {
       // Level changes only between fights, the same as a normal level-up.
-      if (phase.kind === 'fallen' || phase.kind === 'combat') return state;
+      // A ranked Daily run starts from scratch, so the profile level never applies.
+      if (phase.kind === 'fallen' || phase.kind === 'combat' || state.rankedDaily) return state;
       const character = syncProfileLevel(state.character, action);
       return character === state.character ? state : { ...state, character };
     }
@@ -3597,7 +3601,7 @@ export const isRunAction = (value: unknown): value is RunAction => {
     case 'capacityQuest':
     case 'envyQuestVisit':
     case 'redTrailVisit': return 'accept' in value && typeof value.accept === 'boolean';
-    case 'starterDeck': return (!('favorStarter' in value) || value.favorStarter === true) && 'name' in value && isStarterName(value.name) && 'cards' in value && knownStarter(value.name,value.cards);
+    case 'starterDeck': return (!('favorStarter' in value) || value.favorStarter === true) && 'name' in value && isStarterName(value.name) && 'cards' in value && (knownStarter(value.name,value.cards) || isRankedDailyDeckShape(value.cards));
     case 'setTraitNode':
       return 'trait' in value && isTrait(value.trait) && 'node' in value &&
         isTraitNode(value.node) && 'owned' in value && typeof value.owned === 'boolean';

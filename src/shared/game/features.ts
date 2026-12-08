@@ -22,11 +22,22 @@ export const FEATURES = {
   adminBuildPower: true,
   /** ENDLESS RUN: show and allow the Endless Run mode (Sam, 2026-12-08). Off hides its menu button and leaderboard tab. Admins can override it live in Developer Tools. */
   endlessRun: true,
+  /**
+   * RANKED DAILY RUN: the "Daily Run" button above Story Mode (Sam, 2026-12-08). One ranked
+   * Story run per day from a shared thematic draft. On: only this run places on the leaderboard
+   * and Story Mode becomes practice. Off: hides the button and Story ranks as before.
+   */
+  rankedDaily: true,
 };
 
 // --- MODE NAMES ---
 /** The seeded daily mode's player-facing name (renamed from Daily Run, Sam 2026-12-08). Internal keys stay "daily". */
 export const dailyModeName = (): string => 'Endless Run';
+
+/** The ranked daily mode's player-facing name (Sam, 2026-12-08). */
+export const rankedDailyModeName = (): string => 'Daily Run';
+/** True while the ranked Daily Run is the leaderboard mode. */
+export const rankedDailyOn = (): boolean => FEATURES.rankedDaily;
 
 // --- RUNTIME FLAGS ---
 // Defaults for flags shared across players. Admins can override these in Developer Tools.

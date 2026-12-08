@@ -4,7 +4,7 @@
 // input, delegates to core/ modules, and returns a typed response.
 // ===================================================================
 
-import { canAccessStoryMode, DEFAULT_CONQUEST_ENABLED, isConquestFlag, isEndlessRunFlag, isPlayerViewRequest, PLAYER_VIEW_HEADER } from '../../shared/game/features';
+import { canAccessStoryMode, rankedDailyOn, DEFAULT_CONQUEST_ENABLED, isConquestFlag, isEndlessRunFlag, isPlayerViewRequest, PLAYER_VIEW_HEADER } from '../../shared/game/features';
 import { applyEndlessRun, saveEndlessRun } from '../core/endlessRunFlag';
 import { isPlayerBuild } from '../../shared/game/playerBuild';
 import { getBuild, writePlayerBuild } from '../core/playerBuild';
@@ -35,7 +35,9 @@ import { runRespecReceipts } from '../../shared/game/runTomes';
 import { getItem, HEX_BOX, isItemId, PANDORA_BOX_ITEM, isShopApple, isWorldKey, itemQuantity, RESPEC_ITEM, SHOP_APPLE } from '../../shared/game/items';
 import { Hono, type Context } from 'hono';
 import { context, reddit, redis } from '@devvit/web/server';
-import { replayForScore, replayForScoreAndUnlocks } from '../../shared/game/replayForScore';
+import { replayForScore, replayForScoreAndUnlocks, replayRankedDailyAndUnlocks } from '../../shared/game/replayForScore';
+import { readRankedDaily, readRankedDailyStart } from '../../shared/game/rankedDaily';
+import { startRankedDaily } from '../core/rankedDailyRun';
 import { getUnlocks, recordUnlocks } from '../core/playerUnlocks';
 import { isCardId } from '../../shared/game/cards';
 import { isStarterName, starterDeck } from '../../shared/game/starters';
@@ -345,12 +347,14 @@ api.post('/run/start', async (c) => {
     const deck = build.decks[starter] ?? starterDeck(starter);
     const profile: RunProfile = { id: randomUUID(), startingTomes: itemQuantity(bag, RESPEC_ITEM), startingCapacity: capacityTiersForBag(bag, activeQuestlines.length, unlocks.killedUnits, curioBagSnapshot(bag, carryCards, build.bag)), ...(unlocks.defeatedSins && { defeatedSins: unlocks.defeatedSins }), wins, xpStartWins, bonusXp, shopRings, storyStarter: starter, cardRules: 1, progressionVersion: 2, conquestVersion: LATEST_CONQUEST_VERSION, vigorVersion: 1, spoilsFive: true };
     const withItems = await bindRunItems(userId, day, profile, undefined, requested, deck);
+    // With the ranked Daily Run on, Story Mode is practice: only the Daily run claims the day's ranked attempt.
+    const storyRanks = !rankedDailyOn();
     if (withItems) {
-      const isRanked = !withItems.pandoraEffect && !withItems.carriedCards?.length && await beginRun(day, userId);
+      const isRanked = storyRanks && !withItems.pandoraEffect && !withItems.carriedCards?.length && await beginRun(day, userId);
       return c.json<StartRunResponse>({ type: 'runStart', isRanked, profile: withItems, build });
     }
     if (requested.length) return jsonError(c, 400, 'One or more packed cards are unavailable or do not fit this deck. Pick again.');
-    const isRanked = await beginRun(day, userId);
+    const isRanked = storyRanks && await beginRun(day, userId);
     await redis.set(redisKeys.runBaseline(userId, day, profile.id), JSON.stringify(profile));
     return c.json<StartRunResponse>({ type: 'runStart', isRanked, profile, build });
   } catch (error) {
@@ -407,7 +411,10 @@ async function verifyProgress(day: string, body: FinishRunRequest, userId: strin
   const startingTomes = saved && typeof saved === 'object' && 'startingTomes' in saved &&
     typeof saved.startingTomes === 'number' && Number.isSafeInteger(saved.startingTomes) && saved.startingTomes >= 0 ? saved.startingTomes : undefined;
   const startingCapacity = saved && typeof saved === 'object' && 'startingCapacity' in saved ? readCapacityTiers(saved.startingCapacity) : undefined;
-  const { state: run, unlocks, rejected } = replayForScoreAndUnlocks(day, body.actions, wins, shopRings, effect, cardRules, carried, legacyProgression, conquestVersion, xpStartWins, legacyVigor, bonusXp, defeatedSins, !!spoilsFive, body.runId, startingTomes, startingCapacity,
+  const rankedDaily = saved && typeof saved === 'object' && 'rankedDaily' in saved ? readRankedDaily(saved.rankedDaily) : undefined;
+  const { state: run, unlocks, rejected } = rankedDaily
+    ? replayRankedDailyAndUnlocks(day, body.actions, { id: body.runId, wins: 0, ...(conquestVersion && { conquestVersion }), ...(carried && { carriedCards: typeof carried === 'string' ? [carried] : carried }), rankedDaily })
+    : replayForScoreAndUnlocks(day, body.actions, wins, shopRings, effect, cardRules, carried, legacyProgression, conquestVersion, xpStartWins, legacyVigor, bonusXp, defeatedSins, !!spoilsFive, body.runId, startingTomes, startingCapacity,
     !testVisit && saved && typeof saved === 'object' && 'startingStashBoon' in saved && saved.startingStashBoon === true ? true : undefined);
   const sealAction = pendingHexSeal(body.actions, hexBoxApprovals, hexBoxActionDigest);
   if (checkedBaseline || dryRun || albumLog.pending) return { run, testVisit, sealAction, albumAction: albumLog.pending, rejected };
@@ -516,7 +523,8 @@ api.post('/run/finish', async (c) => {
     if (!verified.testVisit && isBossRecoveryRunId(body.runId) && countsForLifetimeStats(finalState))
       await recordLifetimeStoryRun(userId, body.runId, finalState.stats, getDailyKey());
 
-    const completedRanked = !finalState.pandoraEffect && !finalState.carriedCards?.length && await completeRun(dailyKey, userId);
+    // Ranked Daily on: only its run ranks (packed cards allowed). Off: the Story rules as before.
+    const completedRanked = (rankedDailyOn() ? !!finalState.rankedDaily : !finalState.pandoraEffect && !finalState.carriedCards?.length) && await completeRun(dailyKey, userId);
     const isRanked = !finalState.earnedNextStashBoon && completedRanked;
     const [board, streak] = await Promise.all([
       isRanked
@@ -545,6 +553,24 @@ api.post('/run/finish', async (c) => {
     });
   } catch (error) {
     console.error('api/run/finish failed', error);
+    return jsonError(c, 500, toErrorMessage(error));
+  }
+});
+
+// --- POST /api/daily-ranked/start ---
+// Claims today's one ranked Daily Run with the drafted deck.
+api.post('/daily-ranked/start', async c => {
+  const { userId } = context;
+  if (!rankedDailyOn()) return jsonError(c, 403, 'The Daily Run is off.');
+  if (!userId) return jsonError(c, 401, 'Sign in to play the ranked Daily Run.');
+  const input = readRankedDailyStart(await c.req.json().catch(() => null));
+  if (!input) return jsonError(c, 400, 'Invalid Daily Run draft.');
+  try {
+    const result = await startRankedDaily(userId, getCurrentPostDailyKey(), input);
+    if ('error' in result) return jsonError(c, result.status, result.error);
+    return c.json<StartRunResponse>({ type: 'runStart', isRanked: true, profile: result.profile });
+  } catch (error) {
+    console.error('api/daily-ranked/start failed', error);
     return jsonError(c, 500, toErrorMessage(error));
   }
 });

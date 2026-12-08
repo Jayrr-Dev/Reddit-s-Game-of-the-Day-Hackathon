@@ -1,3 +1,4 @@
+import { rankedDailyDeck, readRankedDailyStart } from '../src/shared/game/rankedDaily';
 import { isLaterBalanceVersion } from '../src/shared/game/laterRegionBalance';
 import { ENDLESS_BATTLE_VERSION } from '../src/shared/game/endless';
 import { shinigamiAppleReceipt } from '../src/shared/game/shinigami';
@@ -232,6 +233,17 @@ export function localPreview(): Plugin {
     };
     localBaselines.set(id, { ...baseline, ...(!selection.every(isCardId) && carriedCards.length === selection.length && { albumReceipts: selection }) });
     return c.json<StartRunResponse>({ type: 'runStart', isRanked: false, build: profile.build, profile: baseline });
+  });
+  // Ranked Daily Run: same draft check as the server; local play never spends a real attempt.
+  api.post('/daily-ranked/start', async c => {
+    const input = readRankedDailyStart(await c.req.json().catch(() => null));
+    const deck = input && rankedDailyDeck(day, input.starter, input.picks, LATEST_CONQUEST_VERSION);
+    if (!input || !deck) return c.json({ status: 'error', message: 'Invalid Daily Run draft.' }, 400);
+    const id = localRunId(LATEST_CONQUEST_VERSION, crypto.randomUUID());
+    const baseline: RunProfile = { id, wins: 0, xpStartWins: 0, bonusXp: 0, storyStarter: input.starter, cardRules: 1, progressionVersion: 2,
+      conquestVersion: LATEST_CONQUEST_VERSION, vigorVersion: 1, spoilsFive: true, rankedDaily: { deck } };
+    localBaselines.set(id, baseline);
+    return c.json<StartRunResponse>({ type: 'runStart', isRanked: false, profile: baseline });
   });
   const localRun = (runId: string, actions: readonly RunAction[]) => {
     const laterVersion = Number(/^local-tactics-v(\d+):/.exec(runId)?.[1]);

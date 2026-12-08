@@ -136,7 +136,7 @@ export type RingShopResponse = {
 export type BuyRingRequest = { ringId: ShopOfferId; offerDay: string; testVisit?: string; expectedFree?: true };
 export type { ShopReward } from '../game/ringShop.ts';
 export type BuyRingResponse = { status: 'bought' | 'owned' | 'short' | 'stale' | 'retry'; shop: RingShopResponse; reward?: ShopReward; paidGold?: number; items?: import('../game/items.ts').ItemBag };
-export type RunProfile = { id: string; startingStashBoon?: true; startingTomes?: number; startingCapacity?: import('../game/capacityUpgrades.ts').CapacityTiers; storyStarter?: StarterName; spoilsFive?: true; defeatedSins?: SinId[]; wins: number; shopRings?: ShopRingId[]; pandoraEffect?: PandoraRunEffect; cardRules?: 1; progressionVersion?: 2; conquestVersion?: ConquestVersion; vigorVersion?: 1; xpStartWins?: number; bonusXp?: number; carriedCard?: CardId; carriedCards?: CardId[] };
+export type RunProfile = { id: string; /** Set only on a ranked Daily run: the deck drafted for it. */ rankedDaily?: import('../game/rankedDailyRules.ts').RankedDaily; startingStashBoon?: true; startingTomes?: number; startingCapacity?: import('../game/capacityUpgrades.ts').CapacityTiers; storyStarter?: StarterName; spoilsFive?: true; defeatedSins?: SinId[]; wins: number; shopRings?: ShopRingId[]; pandoraEffect?: PandoraRunEffect; cardRules?: 1; progressionVersion?: 2; conquestVersion?: ConquestVersion; vigorVersion?: 1; xpStartWins?: number; bonusXp?: number; carriedCard?: CardId; carriedCards?: CardId[] };
 export type StartRunResponse = {
   build?: import('../game/playerBuild.ts').PlayerBuild;
   profile?: RunProfile;

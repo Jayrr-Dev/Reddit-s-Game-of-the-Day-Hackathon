@@ -13,6 +13,7 @@ import {
   saveLoggedRun,
   type LoggedRun,
 } from '../../shared/game/runSave';
+import { rankedDailyRun } from '../../shared/game/rankedDaily';
 
 const browserStore = (accountId?: string) => {
   try {
@@ -79,10 +80,17 @@ export const useRun = (dailyKey: string, accountId?: string, localMaps = false) 
     const next = restartLoggedRun(state, browserStore(accountId), localMaps);
     if (!next.actions.length && profile) {
       next.profile = profile;
-      next.run = createRun(dailyKey, next.initialRings, next.attempt, profile.wins, profile.shopRings, profile.pandoraEffect, profile.cardRules, profile.carriedCards ?? profile.carriedCard, profile.progressionVersion !== 2, profile.conquestVersion, profile.xpStartWins, profile.vigorVersion !== 1, profile.bonusXp, profile.defeatedSins, localMaps, profile.spoilsFive, profile.id, profile.startingTomes, profile.startingCapacity, profile.startingStashBoon);
+      next.run = profile.rankedDaily ? rankedDailyRun(dailyKey, { ...profile, rankedDaily: profile.rankedDaily }, next.initialRings, next.attempt, localMaps) : createRun(dailyKey, next.initialRings, next.attempt, profile.wins, profile.shopRings, profile.pandoraEffect, profile.cardRules, profile.carriedCards ?? profile.carriedCard, profile.progressionVersion !== 2, profile.conquestVersion, profile.xpStartWins, profile.vigorVersion !== 1, profile.bonusXp, profile.defeatedSins, localMaps, profile.spoilsFive, profile.id, profile.startingTomes, profile.startingCapacity, profile.startingStashBoon);
     }
     if (!next.actions.length && !profile) {
       next.run = createRun(dailyKey, next.initialRings, next.attempt, 0, [], undefined, 1, undefined, false, localMaps ? LATEST_CONQUEST_VERSION : CLASS_SPOILS_CONQUEST_VERSION, 0, false, 0, [], localMaps);
+    }
+    // A ranked Daily run starts from scratch: only its drafted deck, no profile skills or traits.
+    const ranked = next.run.rankedDaily;
+    if (!next.actions.length && ranked && profile?.storyStarter) {
+      const action: RunAction = { type: 'starterDeck', favorStarter: true, name: profile.storyStarter, cards: [...ranked.deck] };
+      next.run = runReducer(next.run, action);
+      next.actions = [action];
     }
     if (!next.actions.length) {
       const chosen = build ?? localBuild(accountId);

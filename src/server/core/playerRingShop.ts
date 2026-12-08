@@ -218,13 +218,17 @@ export async function turnInMetatronApples(id: string, stage: AppleQuestStage) {
 }
 
 /** Bind reusable cards and any queued effect to the server-owned replay baseline. */
-export async function bindRunItems(id: string, day: string, profile: RunProfile, testVisit: string | undefined, receipts: readonly string[], starter: readonly CardId[]) {
+/**
+ * Binds packed cards (and, for Story, a Pandora effect and the stash boon) to a new run's baseline.
+ * cardsOnly binds just the packed cards: a ranked Daily run starts from scratch.
+ */
+export async function bindRunItems(id: string, day: string, profile: RunProfile, testVisit: string | undefined, receipts: readonly string[], starter: readonly CardId[], cardsOnly = false) {
   const testIds = receipts.filter(isTestCarryCardId);
   const realIds = receipts.filter(receipt => !isTestCarryCardId(receipt));
   if (testIds.length && !testVisit) return undefined;
   const testKey = testVisit && (testIds.length || !receipts.length) ? redisKeys.adminShopVisit(id, testVisit) : undefined;
   const realKey = redisKeys.ringPurchases(id);
-  const stashKey = !testVisit && (profile.conquestVersion ?? 0) >= 52 ? redisKeys.nextStoryStashBoon(id) : undefined;
+  const stashKey = !cardsOnly && !testVisit && (profile.conquestVersion ?? 0) >= 52 ? redisKeys.nextStoryStashBoon(id) : undefined;
   const keys = testKey ? realIds.length ? [testKey, realKey] : [testKey] : [realKey];
   if (stashKey) keys.push(stashKey);
   for (let i = 0; i < 6; i++) {
@@ -248,7 +252,7 @@ export async function bindRunItems(id: string, day: string, profile: RunProfile,
         ...realIds.map((receipt, index) => [receipt, real[index]!] as const)]);
       const carriedCards = receipts.map(receipt => cardsByReceipt.get(receipt)!);
       if (appendCarriedCards(starter, carriedCards).length !== starter.length + carriedCards.length) return undefined;
-      const assigned = assignPandoraEffect(testKey ? testWallet : realWallet, profile.id);
+      const assigned = cardsOnly ? undefined : assignPandoraEffect(testKey ? testWallet : realWallet, profile.id);
       if (!assigned && !carriedCards.length && !stashKey) return undefined;
       const next: RunProfile = { ...profile, ...(stashBoon === 'pending' && { startingStashBoon: true as const }), ...(assigned && { pandoraEffect: assigned.effect }), ...(carriedCards.length && { carriedCards }), ...(carriedCards.length === 1 && { carriedCard: carriedCards[0]! }) };
       await transaction.multi();

@@ -22,6 +22,7 @@ import { isConquestVersion, type ConquestVersion } from './conquestAreas.ts';
 import type { RunProfile } from '../types/api.ts';
 import { isCarriedDeck } from './carryCards.ts';
 import { isCardId } from './cards.ts';
+import { rankedDailyRun, readRankedDaily } from './rankedDaily.ts';
 import { isPandoraRunEffect } from './pandora.ts';
 import { shopRingIds } from './ringShop.ts';
 
@@ -244,7 +245,9 @@ export const restoreLoggedRun = (
             ...('carriedCards' in saved.profile && isCarriedDeck(saved.profile.carriedCards) && { carriedCards: saved.profile.carriedCards }),
             ...('carriedCard' in saved.profile && isCardId(saved.profile.carriedCard) && { carriedCard: saved.profile.carriedCard }) };
           const actions = saved.actions.filter(isRunAction);
-          const initialRun = createRun(day, initialRings, saved.attempt, profile.wins, profile.shopRings, profile.pandoraEffect, profile.cardRules, profile.carriedCards ?? profile.carriedCard, profile.progressionVersion !== 2, profile.conquestVersion, profile.xpStartWins, profile.vigorVersion !== 1, profile.bonusXp, profile.defeatedSins, localMaps, profile.spoilsFive, profile.id, profile.startingTomes, profile.startingCapacity, profile.startingStashBoon);
+          const rankedDaily = 'rankedDaily' in saved.profile ? readRankedDaily(saved.profile.rankedDaily) : undefined;
+          if (rankedDaily) Object.assign(profile, { rankedDaily });
+          const initialRun = rankedDaily ? rankedDailyRun(day, { ...profile, rankedDaily }, initialRings, saved.attempt, localMaps) : createRun(day, initialRings, saved.attempt, profile.wins, profile.shopRings, profile.pandoraEffect, profile.cardRules, profile.carriedCards ?? profile.carriedCard, profile.progressionVersion !== 2, profile.conquestVersion, profile.xpStartWins, profile.vigorVersion !== 1, profile.bonusXp, profile.defeatedSins, localMaps, profile.spoilsFive, profile.id, profile.startingTomes, profile.startingCapacity, profile.startingStashBoon);
           const traitVersion = 'traitRuleVersion' in saved && typeof saved.traitRuleVersion === 'number' ? saved.traitRuleVersion : 0;
           return { ...restoreActions(day, actions, initialRings, saved.attempt, true, false, undefined, undefined, false, localMaps, traitVersion, initialRun), profile };
         }

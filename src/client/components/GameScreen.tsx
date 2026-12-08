@@ -12,7 +12,8 @@ import { showToast } from '@devvit/web/client';
 import { HELL_RETURN_CONQUEST_VERSION } from '../../shared/game/conquestAreas';
 import { bossRecoveryDeck } from '../../shared/game/bossRecovery';
 import type { LocalRecoveryBaseline } from '../../shared/game/runSave';
-import { canAccessStoryMode, DEFAULT_CONQUEST_ENABLED, FEATURES } from '../../shared/game/features';
+import { canAccessStoryMode, DEFAULT_CONQUEST_ENABLED, FEATURES, rankedDailyModeName, rankedDailyOn } from '../../shared/game/features';
+import type { StarterName } from '../../shared/game/starters';
 import { canChooseRegion, regionOfRun } from '../../shared/game/regionRoutes';
 import { canOpenHexBox, isRunOver, type RunAction } from '../../shared/game/run';
 import type { FinishRunResponse, InitResponse, StartRunResponse } from '../../shared/types/api';
@@ -39,6 +40,7 @@ import { localRunGoldSeed, optionsFor, sinCurioGold } from '../../shared/game/ru
 import { regionConqueredSummary } from '../lib/regionSummary';
 import type { PlayerBuild } from '../../shared/game/playerBuild';
 import { IntroView } from './game/IntroView';
+import { RankedDailyDraftView } from './game/RankedDailyDraftView';
 import { HexBoxControl } from './game/HexBoxControl';
 import { Button } from './ui/Button';
 import { ConfirmDialog } from './ui/ConfirmDialog';
@@ -115,6 +117,11 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
   const [isPracticing, setIsPracticing] = useState(false);
   const [playIntent] = useState(takePlayIntent);
   const [endlessOpen, setEndlessOpen] = useState(playIntent === 'daily');
+  const [rankedDraftOpen, setRankedDraftOpen] = useState(false);
+  // The Daily Run plays in the Story run slot, so an unfinished Story run is replaced only after a confirm.
+  const [confirmReplace, setConfirmReplace] = useState(false);
+  // The day's ranked attempt is spent once the server has started it (here or on another device).
+  const [hasRanked, setHasRanked] = useState(data.hasStartedRankedRun);
   const [openDevOnReturn, setOpenDevOnReturn] = useState(false);
   const [viewedDefeat, setViewedDefeat] = useState(false);
   const [mindStoneEntry, setMindStoneEntry] = useState<string>();
@@ -205,6 +212,27 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
     }
   };
 
+  /** Claims today's ranked Daily Run with the drafted deck, then plays it in the Story run slot. */
+  const handleRankedDaily = async (starter: StarterName, picks: number[], bringCards: string[]) => {
+    if (isStarting) return;
+    setIsStarting(true);
+    try {
+      const started = await apiClient.startRankedDaily(starter, picks, bringCards);
+      if (!started.profile) throw new Error('Could not start the Daily Run. Try again.');
+      restart(started.profile);
+      playSound('conquestStart', 1, .7);
+      reset();
+      setRankedDraftOpen(false);
+      setHasRanked(true);
+      journeys.start();
+      setIsPlaying(true);
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Could not start the Daily Run');
+    } finally {
+      setIsStarting(false);
+    }
+  };
+
   // --- RESUME A PHONE PLAY TAP ---
   // The feed's Play tap reopened this page in full screen; Story Mode continues here
   // (Daily Run already opened through endlessOpen's initial state).
@@ -216,11 +244,17 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
 
   if (endlessOpen && endlessRun) return <Suspense fallback={<Screen>Loading {dailyModeName()}…</Screen>}><EndlessView key={data.dailyKey} data={data} onStreak={setStreak}
     rings={run.character.ringProgress} onBack={() => { setEndlessOpen(false); void refresh(); }} /></Suspense>;
+  if (rankedDraftOpen) return <RankedDailyDraftView day={data.dailyKey} accountId={data.accountId} starting={isStarting}
+    onBack={() => setRankedDraftOpen(false)} onBegin={(starter, picks, bringCards) => void handleRankedDaily(starter, picks, bringCards)} />;
   if (conquestEnabled && choosing) return <StarterPicker accountId={data.accountId} starting={isStarting} onBack={()=>setChoosing(false)} onConfirm={(build, bringCard) => void handleStart(build, bringCard)} />;
   if (isPracticing)
     return <Suspense fallback={<Screen>Loading Illusion Training…</Screen>}><SandboxView onExit={() => setIsPracticing(false)} /></Suspense>;
   if (!conquestEnabled || !isPlaying) {
-    return (
+    return (<>
+      {confirmReplace && <ConfirmDialog title={'Start the ' + rankedDailyModeName() + '?'} confirmLabel="Replace Story run" cancelLabel="Keep Story run"
+        onCancel={() => setConfirmReplace(false)} onConfirm={() => { setConfirmReplace(false); setRankedDraftOpen(true); }}>
+        <p>Your unfinished Story run will be replaced. Your profile and earned rewards are kept.</p>
+      </ConfirmDialog>}
       <IntroView
         key={data.isAdmin ? "admin" : "player"}
         {...(onEnterPlayerView && { onEnterPlayerView: () => { setOpenDevOnReturn(true); onEnterPlayerView(); } })}
@@ -243,9 +277,11 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
         onEndlessRunChange={setEndlessRun}
         onStart={() => void handleStart()}
         {...(endlessRun && { onEndless: () => setEndlessOpen(true) })}
+        {...(rankedDailyOn() && !!data.accountId && { rankedDaily: { played: hasRanked, onOpen: () => { if (canResume) setConfirmReplace(true); else setRankedDraftOpen(true); } } })}
+        resumingRankedDaily={canResume && !!run.rankedDaily}
         onPractice={() => setIsPracticing(true)}
       />
-    );
+    </>);
   }
   if (run.phase.kind === 'route' && run.stop === 1) {
     const seed = id ?? [data.accountId ?? 'guest', run.dailyKey, run.attempt].join(':');
