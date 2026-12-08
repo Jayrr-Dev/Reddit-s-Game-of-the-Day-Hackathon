@@ -1,0 +1,12 @@
+
+  VITE v8.4.1  ready in 3292 ms
+
+  ➜  Local:   http://127.0.0.1:5294/
+  ➜  press h + enter to show help
+11:59:29 AM [vite] (client) [optimizer] scanning dependencies...
+12:00:28 PM [vite] src/shared/game/sinCurios.ts changed, restarting server...
+12:00:28 PM [vite] (client) hmr update /components/game/SinShop.tsx, /index.css
+12:00:28 PM [vite] (client) hmr update /greed-shelf-review.tsx, /index.css
+12:00:30 PM [vite] server restarted.
+12:01:10 PM [vite] (client) hmr update /components/game/sinShops.css, /index.css
+12:01:30 PM [vite] (client) hmr update /components/game/SinShop.tsx, /index.css
