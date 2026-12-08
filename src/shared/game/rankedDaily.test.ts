@@ -22,13 +22,16 @@ const firstPicks = (): number[] => Array.from({ length: RANKED_DAILY_DRAFT_ROUND
 const DECKS = rankedDailyChosenDecksets(DAY, { refreshes: [0, 0, 0], chosen: [0, 1] })!;
 
 // --- THEMATIC DRAFT ---
-void test('every round shows 3 cards from the kept decksets plus 1 general card', () => {
+void test('every round: 2 class cards first, then 2 from the class and the kept decksets (Sam, 2026-12-08)', async () => {
+  const { CLASS_DECKSETS } = await import('./decksetCatalog.ts');
+  const { rankedDailyClass, rankedDailyChoices } = await import('./rankedDaily.ts');
+  const classSets: readonly string[] = CLASS_DECKSETS[rankedDailyClass(DAY)];
   for (let round = 0; round < RANKED_DAILY_DRAFT_ROUNDS; round++) {
     const offer = rankedDailyOffers(DAY, DECKS, round);
-    assert.equal(offer.theme.length, RANKED_DAILY_THEME_CARDS);
-    assert.deepEqual(offer.decksets, DECKS);
-    for (const id of offer.theme) assert.ok(offer.decksets.includes(decksetOwnerOf(id)!), id + ' is off theme');
-    assert.ok(!offer.theme.includes(offer.general));
+    const cards = rankedDailyChoices(offer);
+    assert.equal(new Set(cards).size, 4);
+    for (const id of cards.slice(0, 2)) assert.ok(classSets.includes(decksetOwnerOf(id)!), id + ' is not a class card');
+    for (const id of cards.slice(2)) assert.ok([...classSets, ...DECKS].includes(decksetOwnerOf(id)!), id + ' is off class and deckset');
   }
 });
 

@@ -8,7 +8,7 @@
 // ===================================================================
 
 import { ALL_CARD_IDS, STORY_PREVIEW_DECKSET_CARD_IDS, getCard, isCardInPlay, type CardId } from './cards.ts';
-import { CORE_DECKSET_IDS, ELEMENTAL_DECKSET_IDS, GENERALIZED_DECKSET_IDS, decksetOwnerOf, type FeaturedDecksetId } from './decksetCatalog.ts';
+import { CLASS_DECKSETS, CORE_DECKSET_IDS, ELEMENTAL_DECKSET_IDS, GENERALIZED_DECKSET_IDS, decksetOwnerOf, type FeaturedDecksetId } from './decksetCatalog.ts';
 import { isActiveCard } from './cardAvailability.ts';
 import { hashSeed, pickDistinct, shuffle } from './rng.ts';
 import { createRun, equipStartingGear, optionsFor, type RunState } from './run.ts';
@@ -30,8 +30,6 @@ export * from './rankedDailyBoons.ts';
 export const RANKED_DAILY_THEME_CARDS = 3;
 /** Every fifth pick offers Rare or better, like the Endless draft. */
 const RARE_ROUND_INTERVAL = 5;
-/** Percent chance a round re-offers an earlier card. 0 = off (Sam removed the duplicate boost, 2026-12-08). */
-const REPEAT_OFFER_PERCENT = 0;
 /** Decksets that are not a theme: the shared packs feed the general card instead. */
 const GENERAL_DECKSETS: readonly FeaturedDecksetId[] = [...GENERALIZED_DECKSET_IDS, 'imbueSet', 'otherSet'];
 const THEME_DECKSETS: readonly FeaturedDecksetId[] = [...CORE_DECKSET_IDS, ...ELEMENTAL_DECKSET_IDS]
@@ -125,28 +123,29 @@ function roundPool(pool: readonly CardId[], rare: boolean, need: number): readon
 }
 
 // --- DRAFT ---
-/**
- * Duplicates: on a seeded coin flip, the last theme slot shows a card an
- * earlier round already offered (never a Unique), so a player can stack copies.
- */
-function withRepeat(seed: number, theme: CardId[], earlier: readonly CardId[]): CardId[] {
-  const repeats = earlier.filter(id => !theme.includes(id));
-  if (!repeats.length || hashSeed(seed + ':repeat') % 100 >= REPEAT_OFFER_PERCENT) return theme;
-  const copy = repeats[hashSeed(seed + ':repeat-card') % repeats.length]!;
-  return [...theme.slice(0, -1), copy];
-}
 
-/** One round's offer from the chosen decksets, given the Unique cards earlier rounds showed. */
-function roundOffer(dailyKey: string, decksets: readonly FeaturedDecksetId[], round: number, offeredUnique: readonly CardId[], offeredBefore: readonly CardId[] = []): RankedDailyOffer {
+/** Cards from the day's class (its class decksets); the same for every player on the post. */
+const classCards = (dailyKey: string) => decksetCards(CLASS_DECKSETS[rankedDailyClass(dailyKey)]);
+
+/**
+ * One round's 4 cards (Sam, 2026-12-08): the first 2 from the day's class, the
+ * next 2 from the class and the kept decksets together. Stored as theme = the 3
+ * first cards and general = the 4th, so saved picks keep their slot numbers.
+ * Unique cards already offered never come back.
+ */
+function roundOffer(dailyKey: string, decksets: readonly FeaturedDecksetId[], round: number, offeredUnique: readonly CardId[]): RankedDailyOffer {
   const open = (id: CardId) => !offeredUnique.includes(id);
-  const seed = hashSeed(dailyKey + ':ranked-daily:v2:' + decksets.join('+') + ':' + round);
+  const seed = hashSeed(dailyKey + ':ranked-daily:v3:' + decksets.join('+') + ':' + round);
   const rare = (round + 1) % RARE_ROUND_INTERVAL === 0;
-  const themePool = roundPool(decksetCards(decksets).filter(open), rare, RANKED_DAILY_THEME_CARDS);
-  const [picked, next] = pickDistinct(hashSeed(seed + ':theme'), themePool, RANKED_DAILY_THEME_CARDS);
-  const theme = withRepeat(seed, picked, offeredBefore.filter(id => open(id) && fitsRound(id, rare)));
-  const generalPool = roundPool(GENERAL_POOL.filter(id => open(id) && !theme.includes(id)), rare, 1);
-  const [[general]] = pickDistinct(next, generalPool, 1);
-  return { decksets, theme, general: general! };
+  const classPool = roundPool(classCards(dailyKey).filter(open), rare, 2);
+  const [fromClass, next] = pickDistinct(hashSeed(seed + ':class'), classPool, 2);
+  const mixed = [...new Set([...classCards(dailyKey), ...decksetCards(decksets)])].filter(id => open(id) && !fromClass.includes(id));
+  const [fromMix] = pickDistinct(next, roundPool(mixed, rare, 2), 2);
+  // A tiny pool tops up from the shared packs so a round always shows 4.
+  const cards = [...fromClass, ...fromMix];
+  const [extra] = pickDistinct(hashSeed(seed + ':fill'), GENERAL_POOL.filter(id => open(id) && !cards.includes(id)), 4 - cards.length);
+  const all = [...cards, ...extra];
+  return { decksets, theme: all.slice(0, 3), general: all[3]! };
 }
 
 const draftCache = new Map<string, readonly RankedDailyOffer[]>();
@@ -163,8 +162,7 @@ export function rankedDailyDraft(dailyKey: string, decksets: readonly FeaturedDe
   const offers: RankedDailyOffer[] = [];
   for (let round = 0; round < RANKED_DAILY_DRAFT_ROUNDS; round++) {
     const offeredUnique = offers.flatMap(offer => rankedDailyChoices(offer)).filter(isUniqueCard);
-    const offeredBefore = [...new Set(offers.flatMap(offer => offer.theme))];
-    offers.push(roundOffer(dailyKey, decksets, round, offeredUnique, offeredBefore));
+    offers.push(roundOffer(dailyKey, decksets, round, offeredUnique));
   }
   draftCache.set(key, offers);
   return offers;
