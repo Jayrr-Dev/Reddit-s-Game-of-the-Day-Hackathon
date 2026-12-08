@@ -36,6 +36,8 @@ const corruptedPlates = import.meta.glob<string>('../../../assets/terrain/event-
 export function eventIllustration(stem: string): string | undefined {
   const corrupted = corruptedPlates['../../../assets/terrain/event-plates/corruption/' + stem + '.webp'];
   if (corrupted) return corrupted;
+  // Keep the older painted wheel intact as a fallback.
+  if (stem === 'rare-global-pale-dealers-wheel') return byStem.get(stem + '-live') ?? byStem.get(stem);
   const replacement = lowlandStems[stem];
   return (replacement ? lowlandPlates['../../../assets/terrain/' + replacement + '.webp'] : undefined) ?? byStem.get(stem);
 }
