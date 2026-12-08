@@ -194,7 +194,7 @@ const anyOf =
 const DECKSET_LABELS = {
   archerSet: ['Hunter Deckset', 'Use Knockback and Accuracy buffs to set up big Piercing shots.'],
   rangerSet: ['Ranger Deckset', 'Split volleys across targets or hit groups. Reload brings select attacks back for another shot.'],
-  meleeSet: ['Sharp Deckset', 'Charge or Pull to get into blade range. Momentum powers extra draw and Guard on select cuts.'],
+  meleeSet: ['Sharp Deckset', 'Charge or Pull into blade range. Momentum fuels draw and Guard.'],
   bluntSet: ['Blunt Deckset', 'Set up Momentum cheaply, then use heavy impacts, area Knockback, and Rampage.'],
   rogueSet: ['Rogue Deckset', 'Cheap melee strikes spread Poison to multiple targets. Refill Energy to keep attacking.'],
   assassinSet: ['Assassin Deckset', 'Use Return and draw to chain cheap Bleed setups, then cash in on one target.'],
