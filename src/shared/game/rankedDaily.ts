@@ -55,7 +55,7 @@ export const RANKED_DAILY_RULES: readonly string[] = [
 /** Daily Run archetype names for some decksets (Sam's list, 2026-12-08); the rest keep their deckset name. */
 export const RANKED_DAILY_DECKSET_TITLES: Readonly<Partial<Record<FeaturedDecksetId, string>>> = {
   meleeSet: 'Blademaster', lightningSet: 'Stormcaller', fireSet: 'Pyromancer', healingSet: 'Priest',
-  bluntSet: 'Warlord', magicSet: 'Archmage', cursedSet: 'Hexweaver', guardSet: 'Bulwark',
+  bluntSet: 'Warlord', magicSet: 'Archmage', cursedSet: 'Hexweaver',
 };
 
 // --- DAILY CLASS ---
