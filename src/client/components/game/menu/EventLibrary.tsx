@@ -371,7 +371,7 @@ function EventPreview({ event, onClose, review }: { event: DevEvent; onClose: ()
     </EncounterScene>}
     {explorationFade.curtain}
     {pandoraReward && <MysteryReveal reward={pandoraReward} onClose={onClose} preview/>}
-    {stashOpen && <RestStashDialog deck={starterDeck('Warrior')} capacity={BASE_STASH_CAPACITY} endsVisit leaveSite={event.id === 'campfire' ? 'campfire' : 'inn'}
+    {stashOpen && <RestStashDialog deck={starterDeck('Warrior')} capacity={BASE_STASH_CAPACITY} endsVisit
       onCancel={() => setStashOpen(false)} onConfirm={() => {
         setStashOpen(false);
         onClose();

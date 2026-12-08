@@ -16,7 +16,6 @@ type RestStashDialogProps = {
   imbues?: Readonly<Partial<Record<number, readonly Imbue[]>>>;
   capacity: number;
   endsVisit?: boolean;
-  leaveSite?: 'inn' | 'campfire';
   onCancel: () => void;
   onConfirm: (indices: number[]) => void;
 };
@@ -25,7 +24,7 @@ const DRAG_KIND = 'application/x-villain-stash-card';
 const selectedCards = (slots: readonly (number | null)[]) => slots.filter(index => index !== null);
 
 /** Organize exact deck copies before committing the rest-site action. */
-export function RestStashDialog({ deck, imbues, capacity, endsVisit = false, leaveSite = 'campfire', onCancel, onConfirm }: RestStashDialogProps) {
+export function RestStashDialog({ deck, imbues, capacity, endsVisit = false, onCancel, onConfirm }: RestStashDialogProps) {
   const title = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const dragging = useRef<number | null>(null);
@@ -105,8 +104,7 @@ export function RestStashDialog({ deck, imbues, capacity, endsVisit = false, lea
       <section className="stash-side stash-side--stone" aria-label="Ancient stone stash" onDragOver={allowDrop} onDrop={event => drop(event, 'stash')}>
         <header className="stash-side-heading">
           <ProgressiveImg src={stoneArt} alt=""/><h3>Stash</h3>
-          <Tooltip opensOn="click" content={{ title: 'Stash', description: 'Cards stay out of your deck until the next rest site.\nUpgradeable through questlines.' +
-            (endsVisit ? '\nFinishing ends this ' + leaveSite + ' visit.' : '') }}>
+          <Tooltip opensOn="click" content={{ title: 'Stash', description: 'Cards stay out of your deck until the next rest site.\nUpgradeable through questlines.' }}>
             <button className="stash-info" type="button" aria-label="How stashing works">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
                 <circle cx="12" cy="12" r="9"/><path d="M12 10.5v5.75" strokeLinecap="round"/><circle cx="12" cy="7.6" r=".7" fill="currentColor" stroke="none"/>

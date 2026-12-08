@@ -67,7 +67,7 @@ export function RestSite({ run, onAction }: RestSiteProps) {
       </>}
   </EncounterScene>
   {healed > 0 && <EventGainOverlay kind="heal" amount={healed}/>}
-  {editing && !outcome && <RestStashDialog deck={run.deck} capacity={capacity} endsVisit={inn || campfireStashEndsVisit(run)} leaveSite={inn ? "inn" : "campfire"} {...(run.deckImbues && { imbues: run.deckImbues })}
+  {editing && !outcome && <RestStashDialog deck={run.deck} capacity={capacity} endsVisit={inn || campfireStashEndsVisit(run)} {...(run.deckImbues && { imbues: run.deckImbues })}
     onCancel={() => setEditing(false)} onConfirm={indices => {
       setEditing(false);
       onAction({ type: 'restSite', choice: 'stash', indices, ...(inn ? { finishVisit: true as const } : {}) });
