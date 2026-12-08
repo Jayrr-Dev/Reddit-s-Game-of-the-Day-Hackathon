@@ -41,12 +41,12 @@ export const RANKED_DAILY_LEAD = 'A new challenge every day.';
 
 /** Player-facing rules, shown in the rules dialog on the draft screen. */
 export const RANKED_DAILY_RULES: readonly string[] = [
-  'Only your **first run** of the day ranks. Replays are practice.',
-  'Same draft and seed for everyone.',
-  'Start at level 1. XP is doubled.',
-  'Pick 1 to 3 decksets, then draft 10 cards.',
-  'After pick 5: a Curse or Blessing, 1 amulet and 2 rings.',
-  'One area: fight through a single city, from its gates to the Region Boss.',
+  'Only your **first run** ranks.',
+  'Same seed for everyone.',
+  'Level 1. Double XP.',
+  'Pick decksets, draft 10 cards.',
+  'Pick 5: Curse or Blessing, plus gear.',
+  'One city, gates to Region Boss.',
 ];
 
 // --- TYPES ---

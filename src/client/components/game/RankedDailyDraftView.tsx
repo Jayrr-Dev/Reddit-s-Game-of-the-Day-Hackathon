@@ -69,7 +69,7 @@ function RulesDialog({ onClose }: { onClose: () => void }) {
     actions={<Button variant="menuPrimary" className="col-span-2" autoFocus onClick={onClose}>OK</Button>}>
     <p className="mb-2 font-display text-ink">{RANKED_DAILY_LEAD}</p>
     <ul className="daily-rule-cards">
-      {RANKED_DAILY_RULES.map((rule, index) => <li key={rule} className="daily-rule-card">
+      {RANKED_DAILY_RULES.map((rule, index) => <li key={rule} className="daily-rule-card" data-rule={index}>
         {RULE_ART[index] && <img src={RULE_ART[index]} alt="" aria-hidden />}
         <p className="daily-rule-text"><RichText text={rule} /></p>
       </li>)}
