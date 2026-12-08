@@ -77,3 +77,8 @@
 }
 .daily-drafted-button:disabled { opacity: .5; }
 .daily-drafted-button:focus-visible { outline: 2px solid var(--color-accent-hover); outline-offset: 2px; }
+/* Check marks: green tick, no disc, black outline (Sam, 2026-12-08). */
+.daily-taken-mark, .daily-pick-tile > .training-entry[aria-pressed="true"]::after {
+  background: none; color: var(--color-heal); font-size: 1.35rem; font-weight: 900;
+  text-shadow: 1px 0 0 #000, -1px 0 0 #000, 0 1px 0 #000, 0 -1px 0 #000, 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+}
