@@ -104,3 +104,13 @@
 .daily-actions-row > .oak-menu-primary { order: 2; }
 /* Curse/Blessing cards are the same width as one deckset card. */
 .daily-pick-row.training-entries[data-count="2"] { width: min(100%, calc((640px - 16px) / 3 * 2 + 8px)); column-gap: 8px; }
+/* Curse/Blessing are card-shaped (5:7) with the painting filling the top. */
+.daily-pick-row.training-entries[data-count="2"] { width: min(100%, 392px); }
+.daily-pick-row[data-count="2"] .training-entry { aspect-ratio: 5 / 7; }
+.daily-pick-row[data-count="2"] .training-deckset-splash { height: auto; flex: 1 1 55%; min-height: 0; }
+
+/* CURSE / BLESSING BACKDROP: one of Sam's paintings, blurred and dimmed behind the card */
+.daily-side-tile { position: relative; overflow: hidden; isolation: isolate; }
+.daily-side-bg { position: absolute; inset: -12px; width: calc(100% + 24px); height: calc(100% + 24px); object-fit: cover; filter: blur(4px) brightness(1) saturate(1.2); z-index: -1; pointer-events: none; }
+.daily-side-tile .training-entry { background: transparent; }
+.daily-side-tile .training-entry-copy { background: linear-gradient(transparent, color-mix(in srgb, var(--color-surface) 35%, transparent) 50%); text-shadow: 0 1px 2px #000; }

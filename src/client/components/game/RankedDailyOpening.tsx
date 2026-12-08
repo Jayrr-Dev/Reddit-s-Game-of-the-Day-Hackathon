@@ -34,6 +34,8 @@ import './menu/ring-counter.css';
 import { DECK_PREVIEW_PLAYER, DecksetKeywordBadges, DecksetSplash, EntryButton, InfoButton } from './ScenarioPicker';
 // WHY: the Training tile styles live with the combat table sheet; this screen can open before any fight loads it.
 import './combat/dueling-table.css';
+import sinRegionPride from '../../assets/npcs/sin-region-pride.webp';
+import cathedralNave from '../../assets/terrain/cathedral-nave.webp';
 import './rankedDailyOpening.css';
 
 // --- SHARED ---
@@ -123,7 +125,6 @@ const STAT_TERMS: Partial<Record<BorrowedStat, string>> = {
   bleedDamagePercent: 'Bleed', shieldPercent: 'Guard', shieldFlat: 'Guard', healingPercent: 'Healing', accuracyPercent: 'Accuracy',
 };
 const ENERGY_LOOK: Look = { glyph: 'bolt', toneClass: 'text-energy' };
-const SIDE_LOOKS: Record<RankedDailyBoonKind, Look> = { curse: { glyph: 'skull', toneClass: 'text-hex' }, blessing: { glyph: 'heart', toneClass: 'text-heal' } };
 
 /** The icon for a boon's main stat. */
 const boonLook = (stat: BorrowedStat): Look => lookOfTerm(STAT_TERMS[stat] ?? '') ?? ENERGY_LOOK;
@@ -135,8 +136,6 @@ const DiscGlyph = ({ look }: { look: Look }) => <Glyph name={look.glyph} classNa
 const BoonArt = ({ boon }: { boon: RankedDailyBoon }) =>
   boon.kind === 'curse' && isHellArtifact(boon.id) ? <span className="daily-curse-seal"><SinCurseSeal gift={boon.id} /></span> : <DiscGlyph look={boonLook(boon.stat)} />;
 
-/** A sample seal for the Curse side, the same art the Sin screen uses. */
-const CURSE_SIDE_SEAL = 'envy-jealousy';
 
 /** A boon's rules, one line each, through the shared rules-text renderer (+% green, -% red). */
 const BoonLines = ({ detail }: { detail: string }) => <>
@@ -148,16 +147,22 @@ const SIDES: Record<RankedDailyBoonKind, { name: string; blurb: string; flavor: 
   blessing: { name: 'Blessing', blurb: 'A smaller upside with no drawback.', flavor: 'A quiet grace. Less power, nothing owed.' },
 };
 
-/** The side's art: a Sin curse seal or the Blessing heart, centred on the tile's art strip. */
-const SideArt = ({ kind }: { kind: RankedDailyBoonKind }) =>
-  <span className="training-art daily-icon-art" data-boon={kind} aria-hidden="true">
-    {kind === 'curse' ? <span className="daily-side-seal"><SinCurseSeal gift={CURSE_SIDE_SEAL} /></span> : <DiscGlyph look={SIDE_LOOKS.blessing} />}
-  </span>;
+/** Splash art per side: the Cursed deckset's hex painting and the Healing deckset's holy one. */
+// BLURRED CARD BACKDROPS: hellfire for the Curse, a cathedral for the Blessing.
+const SIDE_BACKDROP: Record<RankedDailyBoonKind, string> = { curse: sinRegionPride, blessing: cathedralNave };
+const SIDE_SPLASH: Record<RankedDailyBoonKind, string> = { curse: 'cursedSet', blessing: 'healingSet' };
+
+/** The side's art: a deckset painting with the curse seal or the blessing heart as its mark. */
+const SideArt = ({ kind }: { kind: RankedDailyBoonKind }) => {
+  const splash = decksetSplashOf(SIDE_SPLASH[kind]);
+  return splash ? <DecksetSplash src={splash} icon={decksetIconOf(SIDE_SPLASH[kind])} /> : null;
+};
 
 /** The first choice: Curse or Blessing, as two framed cards with a rule line and flavour text. */
 export function BoonSideStage({ onSide }: { onSide: (kind: RankedDailyBoonKind) => void }) {
   return <section className="training-entries daily-pick-row" data-training-tab="decks" data-count={2} aria-label="Choose a Curse or a Blessing">
-    {(['curse', 'blessing'] as const).map(kind => <div key={kind} className="training-custom-tile daily-pick-tile">
+    {(['curse', 'blessing'] as const).map(kind => <div key={kind} className="training-custom-tile daily-pick-tile daily-side-tile">
+      <img className="daily-side-bg" src={SIDE_BACKDROP[kind]} alt="" aria-hidden />
       <EntryButton entry={{ id: kind, name: SIDES[kind].name, blurb: SIDES[kind].blurb, nameClass: kind === 'curse' ? 'text-hex' : 'text-heal' }}
         preview={<SideArt kind={kind} />} details={<span className="daily-flavor">{SIDES[kind].flavor}</span>}
         isActive={false} onPick={() => onSide(kind)} />
