@@ -13,8 +13,9 @@ import { BATTLE_TRIAL_NAMES } from '../../../shared/constants/battleTrials';
 import { isAmbushFight, rewardRerollsLeft, runReducer, sinCurioGold } from '../../../shared/game/run';
 import { HELL_RELICS_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
 import { fightArenaOf } from '../../content/bossArenas';
-import { playBattleStart, playSound } from '../../lib/gameAudio';
+import { playBattleStart, playBossSpoilsMusic, playSound } from '../../lib/gameAudio';
 import { createBattleMusicContinuity } from '../../lib/mapAudio';
+import { isBossSpoils } from '../../lib/bossSpoils';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { XpPoint } from '../../lib/xpFill';
 import { Button } from '../ui/Button';
@@ -288,6 +289,7 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
   }, [run]);
   const vaultKeyOverlay = vaultKeyNotice > 0 && <EventNoticeOverlay key={vaultKeyNotice} label="Vault Key acquired"/>;
   const leveledAtReward = run.phase.kind === 'reward' && run.phase.leveledUp;
+  const bossSpoils = isBossSpoils(run.phase, run.area);
   // XP BEFORE THE FIGHT: held while not on the spoils screen, so the level-up bar fills from here.
   // (Adjusting state during render is React's pattern for tracking a previous value.)
   // A reload on the spoils screen has no earlier XP, so the bar starts empty at the old level.
@@ -321,18 +323,25 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
     lastPhase.current = run.phase.kind;
     if (previousPhase === run.phase.kind) return;
     if (previousPhase === 'combat' && run.phase.kind === 'reward') {
-      playSound('victory', 1, .94);
-      if (leveledAtReward) {
-        const timer = window.setTimeout(() => playSound('heroLevelUp'), LEVEL_UP_AFTER_VICTORY_MS);
-        return () => window.clearTimeout(timer);
-      }
+      let leftSpoils = false;
+      let stopMusic: (() => void) | undefined;
+      playSound('victory', 1, .94, bossSpoils ? () => {
+        if (!leftSpoils) stopMusic = playBossSpoilsMusic();
+      } : undefined);
+      const levelUpTimer = leveledAtReward
+        ? window.setTimeout(() => playSound('heroLevelUp'), LEVEL_UP_AFTER_VICTORY_MS) : undefined;
+      return () => {
+        leftSpoils = true;
+        window.clearTimeout(levelUpTimer);
+        stopMusic?.();
+      };
     }
     // A fight starting from the map draws a sword, a boss fight sounds its own fanfare
     // (later waves stay in combat, so they don't replay it).
     if (run.phase.kind === 'combat') playBattleStart(run.phase.combat.heroes.some(isBoss));
     if (run.phase.kind === 'altar') playSound('curse', .7, .6);
     if (run.phase.kind === 'grave') playSound('grave', .62, .6);
-  }, [run.phase.kind, leveledAtReward]);
+  }, [run.phase.kind, leveledAtReward, bossSpoils]);
 
   const index = regionIndexOf(run.stop);
   const map = regionChoices(index, run.conquestVersion)[chosenRegion(run) ?? 0].map;

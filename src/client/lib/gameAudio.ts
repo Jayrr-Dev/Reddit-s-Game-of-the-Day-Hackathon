@@ -59,6 +59,7 @@ import discardUrl from '../assets/audio/paper-discard-slide.ogg';
 import menuUrl from '../assets/audio/paper-menu-tap.ogg';
 import levelUpUrl from '../assets/audio/level-up-user.ogg';
 import victoryUrl from '../assets/audio/victory-user.ogg';
+import bossSpoilsScoreUrl from '../assets/audio/score-boss-spoils.ogg';
 import runeClickUrl from '../assets/audio/paper-page-tick.ogg';
 import shopCoinDropUrl from '../assets/audio/shop-coin-drop.ogg';
 import resultsTickUrl from '../assets/audio/results-tick-elevenlabs.ogg';
@@ -352,14 +353,14 @@ const isDefensiveSpell = (card: ReturnType<typeof getCard>): boolean =>
   card.effects.some(effect => effect.kind === 'guard' || effect.kind === 'protect' || (effect.kind === 'buff' && DEFENSIVE_BUFFS.has(effect.buff)));
 const DEFENSIVE_BUFFS: ReadonlySet<string> = new Set(['invincible', 'reflect', 'thorns', 'brace', 'reinforce', 'armor']);
 
-export function playSound(name: Sound, rate = 1, gain = 1) {
-  if (!volumes.sfx || document.hidden) return;
+export function playSound(name: Sound, rate = 1, gain = 1, onFinished?: () => void) {
+  if (!volumes.sfx || document.hidden) { onFinished?.(); return; }
   const now = performance.now();
   const gate = name === 'gateLaunch' || name === 'gateImpact' || name === 'mikhaelSpearImpact';
   const group = name === 'barrelExplosion' ? 'tail' : gate ? 'gate' : FIRE_VOICES.has(name) ? 'fire'
     : STACKABLE_COMBAT_CUES.has(name) ? 'combat' : 'other';
   if (group === 'other') {
-    if (now - (lastCue.get(name) ?? -Infinity) < REPEAT_CUE_GAP_MS) return;
+    if (now - (lastCue.get(name) ?? -Infinity) < REPEAT_CUE_GAP_MS) { onFinished?.(); return; }
     lastCue.set(name, now);
   }
   reserveVoice(group);
@@ -382,13 +383,40 @@ export function playSound(name: Sound, rate = 1, gain = 1) {
     voices.delete(voice);
     updateVoiceVolumes();
   };
-  voice.onended = release;
-  void voice.play().catch(release);
+  const finish = () => {
+    if (voices.get(voice) !== entry) return;
+    release();
+    onFinished?.();
+  };
+  voice.onended = finish;
+  voice.onerror = onFinished ? finish : null;
+  void voice.play().catch(finish);
   return () => {
     if (voices.get(voice) !== entry) return;
     voice.pause();
     release();
   };
+}
+
+/** One non-looping score, owned by the boss Spoils screen and mixed by Music volume. */
+export function playBossSpoilsMusic() {
+  const clip = new Audio(bossSpoilsScoreUrl);
+  const sync = () => {
+    clip.volume = .82 * (getVolume('music') / 100) ** 2;
+    if (document.hidden || clip.volume === 0) clip.pause();
+    else if (clip.paused && !clip.ended) void clip.play().catch(() => {});
+  };
+  const unsubscribe = subscribeVolume(sync);
+  const stop = () => {
+    unsubscribe();
+    document.removeEventListener('visibilitychange', sync);
+    clip.pause();
+    clip.onended = null;
+  };
+  clip.onended = stop;
+  document.addEventListener('visibilitychange', sync);
+  sync();
+  return stop;
 }
 
 /** Separate the snappy launch from the deeper contact; accent the start of each burst. */

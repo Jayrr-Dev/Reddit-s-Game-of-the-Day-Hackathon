@@ -75,3 +75,5 @@ For all 22 exploration themes, see [Map music credits](MAP_MUSIC_CREDITS.md).
   These tracks are included in the playable game, not distributed as standalone files in the public repository. For an authorized release, provision the Ogg loops under `src/client/assets/audio/boss/` using the stems in the boss music catalog, then run the soundtrack test with `REQUIRE_BOSS_AUDIO=1`. Source-only builds retain the existing score as a fallback.
 
   The Devvit release build validates the pack. It can stage it from the private `Villain-Run-Boss-Music-Sources/ogg` folder under the operator’s home directory or from `VILLAIN_RUN_BOSS_MUSIC_DIR`.
+
+- Boss Spoils: original short synthesized brass-and-strings fanfare for Villain Run. Plays after the existing Conquest victory cue on boss reward screens.
