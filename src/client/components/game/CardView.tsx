@@ -1,3 +1,5 @@
+import { placeEffectOf } from '../../../shared/game/fieldObjects';
+import { utilityItemArtOf } from '../../content/utilityItemArt';
 // ===================================================================
 // CARD VIEW
 // One card face, laid out top to bottom like a classic battler card:
@@ -39,10 +41,14 @@ import starLanceArt from '../../assets/table/regional/star-lance.webp';
 import crownOfCindersArt from '../../assets/table/regional/crown-of-cinders.webp';
 import sunderingBlowArt from '../../assets/table/regional/sundering-blow.webp';
 import { cardCost, getCard, type CardId } from '../../../shared/game/cards';
+import { stackedBuffTurnsOf } from '../../../shared/game/skills';
+import { STACKING_BUFF_TURNS } from '../../../shared/game/rules';
 import { MOVEMENTS } from '../../../shared/game/movement';
 import {
   describeCard,
   describeCardUse,
+  describeCardWait,
+  describeStackedCardRule,
   cardConditionOf,
   isCardModifier,
   type StatusInfo,
@@ -51,6 +57,7 @@ import {
   GLOSSARY,
 } from '../../../shared/game/describe';
 import type {
+  CardRarity,
   Combatant,
   MovementId,
   HeroUnit,
@@ -65,6 +72,7 @@ import {
   EDGE_LOOK,
   ELEMENT_LOOK,
   RARITY_GEM,
+  rarityNameColor,
 } from '../../content/visuals';
 import { Glyph, type GlyphName } from '../ui/Glyph';
 import { cardBadgesOf } from '../../content/cardBadges';
@@ -72,11 +80,14 @@ import { Tooltip } from '../ui/Tooltip';
 import { CardBadges } from './CardBadges';
 import { DamageIcon, damageRuleOf } from '../ui/DamageIcon';
 import { CardRuleIcon } from '../ui/CardRuleIcon';
+import { RarityGem } from '../ui/RarityGem';
 import './cardFace.css';
 
 // --- TYPES ---
 export type CardViewProps = {
   paidCost?: number | undefined;
+  /** A paid Wait spell shows its seal countdown instead of its original cost. */
+  hideEnergy?: boolean;
   /** Extra energy Fatigue puts on this card in hand this turn. */
   fatigue?: number;
   killsThisTurn?: number;
@@ -97,6 +108,7 @@ export type CardViewProps = {
   imbues?: readonly Imbue[];
   /** Uses already spent on an Exhaust card ("Uses 2/3" after one). */
   usesSpent?: number;
+  repeatRemaining?: number | undefined;
   /** Glows teal while an Imbue card could imbue it. */
   isImbueTarget?: boolean;
   /** Pulses while the imbue arrow points at it. */
@@ -209,6 +221,7 @@ const glowOf = (
 // --- SUBCOMPONENTS ---
 /** Short rules can stay on one line; prose should still wrap normally. */
 const isCompactRule = (text: string): boolean => {
+  if (text === 'Momentum:') return true;
   const keyword = text.replace(/ (?:[+\-−]?\d+(?:\.\d+)?(?:%|\/\d+)?|\?|I{1,3}|IV)$/, '');
   return Object.hasOwn(GLOSSARY, keyword) || ['Accuracy', 'Draw', 'Double Shock'].includes(keyword);
 };
@@ -249,11 +262,12 @@ const FittedRuleText = ({ children, text, italic = false }: { children: ReactNod
  * same line without the villain's statuses; both come from the same
  * template, so the Nth number of each lines up for the comparison.
  */
-const RulesLine = ({ text, printed, useInfo = null, card }: {
+const RulesLine = ({ text, printed, useInfo = null, card, stackedTurns }: {
   text: string;
   printed: string;
   useInfo?: StatusInfo | null;
   card?: ReturnType<typeof getCard>;
+  stackedTurns?: number;
 }) => {
   const condition = cardConditionOf(text);
   if (condition) {
@@ -271,12 +285,17 @@ const RulesLine = ({ text, printed, useInfo = null, card }: {
       </FittedRuleText>
     </span>;
   }
-  const damage = damageRuleOf(text, card);
-  const ruleText = damage?.text ?? text;
+  const isJoinedEffect = text.startsWith('& ');
+  const effectText = isJoinedEffect ? text.slice(2) : text;
+  const damage = damageRuleOf(effectText, card);
+  const ruleText = damage?.text ?? effectText;
   const isDamageBuff = ruleText.startsWith('Damage +');
-  const printedParts = (damageRuleOf(printed, card)?.text ?? printed).split(KEYWORD_PATTERN);
+  const printedEffect = printed.startsWith('& ') ? printed.slice(2) : printed;
+  const printedParts = (damageRuleOf(printedEffect, card)?.text ?? printedEffect).split(KEYWORD_PATTERN);
+  const stackedInfo = describeStackedCardRule(ruleText, stackedTurns);
   const parts = ruleText.split(KEYWORD_PATTERN).map((part, index) => index % 2 === 1 ? (
-    <MarkedPart key={index} part={part} useInfo={useInfo} damageTitle={damage?.title}
+    <MarkedPart key={index} part={part} useInfo={useInfo} damageTitle={damage?.title} waitTurns={card?.waitTurns}
+      stackedInfo={stackedInfo}
       changeClassName={changeClass(part, printedParts[index])} />
   ) : <Fragment key={index}>{part}</Fragment>);
   return (
@@ -285,7 +304,8 @@ const RulesLine = ({ text, printed, useInfo = null, card }: {
       data-card-hex={/^Hex\b/.test(ruleText) || undefined}
       data-damage-type={isDamageBuff ? undefined : damage?.kind}>
       <span className="card-rule-icon">
-        {damage ? <DamageIcon kind={damage.kind} isBuff={isDamageBuff} onParchment /> : <CardRuleIcon line={text} onParchment />}
+        {isJoinedEffect ? <><span className="sr-only">then </span><Glyph name="ruleThen" className="mr-0.5 inline size-[1em] align-[-0.1em] text-on-parchment" /></>
+          : damage ? <DamageIcon kind={damage.kind} isBuff={isDamageBuff} onParchment /> : <CardRuleIcon line={text} onParchment />}
       </span>
       {isCompactRule(ruleText)
         ? <FittedRuleText text={ruleText}>{parts}</FittedRuleText>
@@ -304,15 +324,20 @@ const MarkedPart = ({
   changeClassName,
   useInfo,
   damageTitle,
+  waitTurns,
+  stackedInfo,
 }: {
   part: string;
   changeClassName: string;
   useInfo: StatusInfo | null;
   damageTitle?: string | undefined;
+  waitTurns?: number | undefined;
+  stackedInfo?: StatusInfo | undefined;
 }) => {
   if (DURATION_WORDS.includes(part)) return <i className="block whitespace-nowrap">{part}</i>;
   const bold = <b data-rule-number={/^\d+$/.test(part) || undefined} className={`font-black ${part === 'Burn' ? 'card-burn-label' : ''} ${changeClassName}`}>{part}</b>;
-  const info = useInfo?.label === part ? useInfo : GLOSSARY[part];
+  const info = part === 'Wait' && waitTurns ? describeCardWait(waitTurns)
+    : stackedInfo?.label.startsWith(part + ' ') ? stackedInfo : useInfo?.label === part ? useInfo : GLOSSARY[part];
   if (!info) return bold;
   return (
     <Tooltip
@@ -330,6 +355,7 @@ const ArtWindow = ({
   glowVar,
   look,
   picture,
+  blueArt = false,
   showGlyph = true,
   icon,
 }: {
@@ -337,12 +363,14 @@ const ArtWindow = ({
   glowVar: string;
   look: SizeLook;
   picture?: string | undefined;
+  blueArt?: boolean;
   showGlyph?: boolean;
   icon?: ReactNode;
 }) => (
   <span
     className={`card-window grid ${look.art} w-full shrink-0 place-items-center rounded-t-full bg-surface-sunken`}
     data-card-illustrated={picture ? '' : undefined}
+    data-art-tone={blueArt ? 'blue' : undefined}
     style={{
       backgroundImage: `radial-gradient(circle at 50% 70%, color-mix(in srgb, ${glowVar} 55%, transparent), transparent 70%)`,
       ...(picture && { '--card-picture': `url("${picture}")` }),
@@ -376,6 +404,20 @@ const decksetPictureOf = (id: CardId) => {
   return DECKSET_PICTURES['../../assets/table/decksets/' + stem + '.webp'];
 };
 
+// --- INDIVIDUAL ILLUSTRATIONS ---
+const ILLUSTRATIONS = import.meta.glob<string>('../../assets/table/illustrations/*.webp', {
+  eager: true, query: '?url', import: 'default',
+});
+
+/** Keep Basic starter art; unfinished cards fall back to their current art. */
+const illustrationOf = (id: CardId): string | undefined => {
+  if (getCard(id).rarity === 'basic') return undefined;
+  const stem = id.replace(/[A-Z]/g, (char) => '-' + char.toLowerCase());
+  return ILLUSTRATIONS['../../assets/table/illustrations/card-illustration-' + stem + '.webp'];
+};
+
+const APPROVED_UTILITY_ILLUSTRATIONS = new Set<CardId>(['purge', 'seethe', 'bloodPact', 'tyrantsStance']);
+
 const TYPE_PICTURES: Readonly<Partial<Record<keyof typeof CARD_LOOK, string>>> = {
   imbue: imbueArt, defend: defendArt, movement: strideArt, curse: curseArt,
   buff: buffArt, magic: pushArt, melee: meleeArt, range: rangeArt,
@@ -387,11 +429,15 @@ export const CardArtwork = ({ cardId, size = 'offer', showGlyph = true }: {
 }) => {
   const card = getCard(cardId);
   const look = CARD_LOOK[card.type];
+  const illustration = illustrationOf(cardId);
+  const itemArt = utilityItemArtOf(cardId);
+  const customArt = APPROVED_UTILITY_ILLUSTRATIONS.has(cardId) ? illustration ?? itemArt : itemArt ?? illustration;
   return <ArtWindow
     glyph={(card.edge && EDGE_ART[card.edge]) ?? look.glyph}
     glowVar={look.glowVar}
     look={SIZE_LOOK[size]}
-    picture={decksetPictureOf(cardId) ?? CARD_PICTURES[cardId] ?? TYPE_PICTURES[card.type]}
+    picture={customArt ?? decksetPictureOf(cardId) ?? CARD_PICTURES[cardId] ?? TYPE_PICTURES[card.type]}
+    blueArt={cardId === 'foldingGuard'}
     showGlyph={showGlyph}
   />;
 };
@@ -424,7 +470,7 @@ const TypeRibbon = ({
       {iconLook && (
         <Glyph
           name={iconLook.glyph}
-          className={`${look.ribbonIcon} ${iconLook.toneClass}${element ? ' card-magic-icon' : ''}`}
+          className={`${look.ribbonIcon} ${iconLook.toneClass}${element ? ' card-magic-icon' : edge === 'sharp' ? ' card-sharp-icon' : ''}`}
         />
       )}
       {typeName === IMBUE_INFO.label ? (
@@ -434,48 +480,26 @@ const TypeRibbon = ({
   );
 };
 
-/**
- * The rarity gem points upward from the name banner into the artwork,
- * leaving the rules clear. Two clipped triangles draw its black border
- * and inset colour, then rotate together as one gem.
- */
-const RarityGem = ({
-  gemClass,
-  sizeClass,
-}: {
-  gemClass: string;
-  sizeClass: string;
-}) => (
-  <span
-    aria-hidden
-    data-card-rarity-gem
-    className={`pointer-events-none absolute bottom-[calc(100%_+_2px)] left-1/2 z-10 ${sizeClass} -translate-x-1/2 rotate-180 bg-black [clip-path:polygon(0_0,100%_0,50%_100%)]`}
-  >
-    <span
-      className={`absolute inset-0 ${gemClass} [clip-path:polygon(17%_14%,83%_14%,50%_80%)]`}
-    >
-      <span className="absolute inset-0 bg-[linear-gradient(rgb(255_255_255/0.55),transparent_60%)]" />
-    </span>
-  </span>
-);
-
 /** The name banner anchors the rarity gem on the art side. */
 const NameBanner = ({
   name,
   frameClass,
   gemClass,
+  rarity,
   look,
 }: {
   name: ReactNode;
   frameClass: string;
   gemClass: string | null;
+  rarity?: CardRarity;
   look: SizeLook;
 }) => (
   <span
     className={`card-banner relative -mx-[3px] shrink-0 ${frameClass} font-display font-black uppercase leading-none tracking-tight text-ink [text-shadow:0_1px_1px_rgb(0_0_0/0.8)] ${look.name}`}
   >
-    <span className="card-banner-label">{name}</span>
-    {gemClass && <RarityGem gemClass={gemClass} sizeClass={look.gem} />}
+    <span className="card-banner-label" data-name-gradient={rarity !== undefined && rarity !== 'basic' && rarity !== 'common' || undefined}
+      style={rarity ? { color: rarityNameColor(rarity) } : undefined}>{name}</span>
+    {gemClass && <RarityGem gemClass={gemClass} className={`absolute bottom-[calc(100%_+_2px)] left-1/2 z-10 -translate-x-1/2 ${look.gem}`} />}
   </span>
 );
 
@@ -535,6 +559,8 @@ const EnergyCost = ({ cost, base, orbClass, usesRush = false }: { cost: number; 
 
 /** Give paired keywords their own rows so both glyphs stay in the left column. */
 const cardRuleRows = (lines: readonly string[]): string[] => lines.flatMap(line => {
+  const momentumLead = 'Momentum: ';
+  if (line.startsWith(momentumLead)) return ['Momentum:', '& ' + line.slice(momentumLead.length)];
   const parts = line.split(/, | \u00b7 /);
   return parts.length > 1 && parts.slice(1).every(part => isCompactRule(part))
     ? parts : [line];
@@ -558,6 +584,7 @@ export const CardView = ({
   cardId,
   killsThisTurn = 0,
   paidCost,
+  hideEnergy = false,
   fatigue = 0,
   followUpReady,
   attacker,
@@ -567,6 +594,7 @@ export const CardView = ({
   isSelected = false,
   imbues = [],
   usesSpent = 0,
+  repeatRemaining,
   isImbueTarget = false,
   isImbueAimed = false,
   isFaded = false,
@@ -579,7 +607,7 @@ export const CardView = ({
   const cardDef = getCard(cardId);
   const typeLook = CARD_LOOK[cardDef.type];
   // The card as printed (no statuses), to colour numbers that changed.
-  const rules = cardRuleRows(describeCard(cardId, attacker, target, usesSpent, imbues));
+  const rules = cardRuleRows(describeCard(cardId, attacker, target, usesSpent, imbues, repeatRemaining));
   const printedLines = printedRulesFor(cardRuleRows(describeCard(cardId)), rules);
   const useInfo = describeCardUse(cardId, usesSpent, attacker);
   const look = SIZE_LOOK[size];
@@ -598,11 +626,11 @@ export const CardView = ({
       data-card-size={size}
       disabled={isDisabled}
       title={disabledReason}
-      className={`${FACE_CLASS} ${look.box} ${typeLook.frameClass} disabled:opacity-40 disabled:saturate-50 animate-rise ${isFaded ? 'opacity-40 saturate-50' : ''}`}
+      className={`${FACE_CLASS} ${look.box} ${typeLook.frameClass} disabled:opacity-40 disabled:saturate-50 ${placeEffectOf(cardDef) ? 'disabled:grayscale' : ''} animate-rise ${isFaded ? 'opacity-40 saturate-50' : ''}`}
       style={{ boxShadow: `${glow}, 0 6px 10px rgb(0 0 0 / 0.5)` }}
     >
-      <EnergyCost cost={paidCost ?? cardCost(cardId, killsThisTurn, followUpReady) + fatigue}
-        base={cardDef.cost} orbClass={look.orb} />
+      {!hideEnergy && <EnergyCost cost={paidCost ?? cardCost(cardId, killsThisTurn, followUpReady) + fatigue}
+        base={cardDef.cost} orbClass={look.orb} />}
       <CardArtwork cardId={cardId} size={size} />
       {isImbueAimed && (
         <span
@@ -615,6 +643,7 @@ export const CardView = ({
         name={cardDef.name}
         frameClass={typeLook.frameClass}
         gemClass={RARITY_GEM[cardDef.rarity]}
+        rarity={cardDef.rarity}
         look={look}
       />
       <span
@@ -628,6 +657,7 @@ export const CardView = ({
               printed={printedLines[index] ?? line}
               useInfo={useInfo}
               card={cardDef}
+              stackedTurns={STACKING_BUFF_TURNS + stackedBuffTurnsOf(attacker?.skillPicks)}
             />
           )
         )}

@@ -82,9 +82,12 @@ export const cardImbuesAt = (state: CombatState, index: number): Imbue[] => {
 
 /** The card's Imbue effect, or undefined for any other card. */
 export const imbueEffectOf = (cardId: CardId): ImbueEffect | undefined =>
-  getCard(cardId).effects.find(
-    (effect): effect is ImbueEffect => effect.kind === 'imbue'
-  );
+  imbueEffectsOf(cardId)[0];
+
+/** Upgrades granted together by one Imbue card, in printed order. */
+function imbueEffectsOf(cardId: CardId): ImbueEffect[] {
+  return getCard(cardId).effects.filter((effect): effect is ImbueEffect => effect.kind === 'imbue');
+}
 
 /** The effects these imbues add to a card when it is played. */
 export const imbuedEffects = (imbues: readonly Imbue[]): ImbuableEffect[] =>
@@ -227,6 +230,8 @@ const firesShots = (cardId: CardId): boolean =>
  */
 const KEYWORD_FITS: Record<CardKeyword, (cardId: CardId) => boolean> = {
   hold: () => true,
+  wait: () => false, // Delays and battle-wide grants are printed only.
+  enchant: () => false,
   piercing: hitsOneHero,
   remove: () => true,
   // Exhaust is only printed (on consumables): no imbue grants it.
@@ -272,14 +277,14 @@ export const imbueSlotsFor = (
   handIndex: number
 ): number[] => {
   const cardId = state.hand[handIndex];
-  const imbue = cardId === undefined ? undefined : imbueEffectOf(cardId);
-  if (!imbue) return [];
-  return state.hand.flatMap((other, index) =>
-    index !== handIndex &&
-    canImbueOnto(imbue.gift, other, imbuesAt(state, index))
-      ? [index]
-      : []
-  );
+  const bundle = cardId === undefined ? [] : imbueEffectsOf(cardId).map(({ gift }) => ({ gift }));
+  if (!bundle.length) return [];
+  return state.hand.flatMap((other, index) => {
+    if (index === handIndex) return [];
+    const installed = imbuesAt(state, index);
+    // Check all slots and conflicts before paying for any part of the bundle.
+    return bundle.every(({ gift }, offset) => canImbueOnto(gift, other, [...installed, ...bundle.slice(0, offset)])) ? [index] : [];
+  });
 };
 
 // --- CHANGING ---
@@ -365,12 +370,12 @@ const stowImbues = (
  * End of turn: cards with Hold stay in hand with their imbues; the rest
  * go to the discard pile, stowing theirs.
  */
-export const discardHand = (state: CombatState): CombatState => {
+export const discardHand = (state: CombatState, keep?: (cardId: CardId) => boolean): CombatState => {
   // Stored imbues travel with the card; buff and skill keywords only count.
   const slots = state.hand.map((cardId, index) => ({
     cardId,
     imbues: imbuesAt(state, index),
-    isHeld: holdsCard(cardId, cardImbuesAt(state, index)),
+    isHeld: !!keep?.(cardId) || holdsCard(cardId, cardImbuesAt(state, index)),
     copy: state.copies?.hand[index],
   }));
   const kept = slots.filter((slot) => slot.isHeld);

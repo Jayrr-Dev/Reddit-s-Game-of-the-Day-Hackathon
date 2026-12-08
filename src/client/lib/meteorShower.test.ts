@@ -17,3 +17,12 @@ void test('shower previews change targets in order and end at the unchanged engi
   assert.deepEqual(staged.map(beat => beat.heroes.map(unit => unit.hp)), [[20, 20, 5], [5, 20, 5], [5, 5, 5]]);
   assert.equal(staged[2], after);
 });
+
+void test('a lethal meteor keeps its target on screen until that target lands', () => {
+  const before = { heroes: [{ uid: 1, hp: 20 }, { uid: 2, hp: 4 }, { uid: 3, hp: 12 }] as HeroUnit[] } as CombatState;
+  const after = { ...before, heroes: [{ ...before.heroes[0]!, hp: 5 }] };
+  const staged = meteorImpactBeats(before, after, [1, 3, 2]);
+  assert.deepEqual(staged.map(beat => beat.heroes.map(unit => [unit.uid, unit.hp])),
+    [[[1, 5], [2, 4], [3, 12]], [[1, 5], [2, 4]], [[1, 5]]]);
+  assert.equal(staged[2], after);
+});

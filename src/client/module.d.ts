@@ -31,3 +31,6 @@ interface ImportMeta {
     options: { eager: true; query?: string; import?: string },
   ): Record<string, T>;
 }
+
+// Raw vector source for composed card portraits.
+declare module '*.svg?raw' { const source: string; export default source; }

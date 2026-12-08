@@ -26,10 +26,14 @@
 // ===================================================================
 
 import { canMove, offeredMovement } from '../../shared/game/movement';
+import { openPlacementSlots, placeEffectOf } from '../../shared/game/fieldObjects';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  FIELD_ATTR,
   MOVEMENT_SLOT,
   useCardDrag,
+  waitDragSlot,
+  type CardBox,
   type CardDrag,
   type CardDrop,
   type HeroAnchor,
@@ -56,6 +60,9 @@ import {
   positionForCard,
   targetsFor,
   wouldFell,
+  canReleaseWaitPlay,
+  waitSkipCost,
+  waitTargetsFor,
 } from '../../shared/game/combat';
 import {
   cardHasKeyword,
@@ -136,11 +143,29 @@ const snapTarget = (
     ? (drag.nearHeroes.find((hero) => legalUids.includes(hero.uid)) ?? null)
     : null;
 
+/** Find the nearest visible empty tile, but never snap from the hand or outside the field. */
+function fieldSpotAt(pointer: Point) {
+  const underPointer = document.elementFromPoint(pointer.x, pointer.y);
+  if (!underPointer || underPointer.closest('.table-console')) return undefined;
+  const field = underPointer.closest('.dueling-table')?.querySelector('[' + FIELD_ATTR + ']');
+  if (!field) return undefined;
+  const bounds = field.getBoundingClientRect();
+  if (pointer.x < bounds.left || pointer.x > bounds.right || pointer.y < bounds.top || pointer.y > bounds.bottom) return undefined;
+  let nearest: { slot: number; center: Point; distance: number } | undefined;
+  for (const spot of field.querySelectorAll<HTMLButtonElement>('button[data-field-slot]')) {
+    const box = spot.getBoundingClientRect();
+    const center = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    const distance = (center.x - pointer.x) ** 2 + (center.y - pointer.y) ** 2;
+    if (!nearest || distance < nearest.distance) nearest = { slot: Number(spot.dataset.fieldSlot), center, distance };
+  }
+  return nearest;
+}
+
 // --- HOOK ---
 /** Selection, focus and tap handlers for one fight. */
 export const useCombatControls = (
   combat: CombatState,
-  onAction: (action: RunAction) => void
+  onAction: (action: RunAction, origin?: CardBox) => void
 ) => {
   const [chosenUid, setChosenUid] = useState<number | null>(null);
   const [heldIndex, setHeldIndex] = useState<number | null>(null);
@@ -162,9 +187,10 @@ export const useCombatControls = (
   const canPlayHeld = useMemo(() => heldIndex !== null && canPlayCard(combat, heldIndex), [combat, heldIndex]);
   const canSelfTargetHeld = useMemo(() => heldIndex !== null && canPlayCardOnSelf(combat, heldIndex), [combat, heldIndex]);
   const isHolding = heldCard !== undefined && (canPlayHeld || canSelfTargetHeld);
-  const legalUids = useMemo(() => isHolding
+  const placement = isHolding && canPlayHeld ? placeEffectOf(getCard(heldCard)) : undefined;
+  const legalUids = useMemo(() => isHolding && !placement
     ? targetsFor(combat, heldCard, heldIndex ?? undefined).map((unit) => unit.uid)
-    : [], [combat, heldCard, heldIndex, isHolding]);
+    : [], [combat, heldCard, heldIndex, isHolding, placement]);
   // Picks only count while their card is still the one held.
   const pickedUids =
     picks &&
@@ -173,6 +199,10 @@ export const useCombatControls = (
     picks.cardId === heldCard
       ? picks.uids
       : EMPTY_PICKS;
+
+  const openTilesForHeldCard = placement ? openPlacementSlots(combat, placement) : [];
+  const pickedPlacementSlots = placement ? pickedUids.filter(slot => openTilesForHeldCard.includes(slot)) : EMPTY_PICKS;
+  const placementSlots = openTilesForHeldCard.filter(slot => !pickedPlacementSlots.includes(slot));
 
   /** Plays an untargeted card (aimed at the focus) or a targeted one. */
   const playAt = (handIndex: number, targetUid: number | null) =>
@@ -183,6 +213,31 @@ export const useCombatControls = (
     setHeldIndex(null);
     setPicks(null);
   };
+
+  /** Reserve one tile; only commit the card when every required tile is selected. */
+  function addPlacement(handIndex: number, slot: number, origin?: CardBox) {
+    const cardId = combat.hand[handIndex];
+    if (!cardId || !canPlayCard(combat, handIndex)) return;
+    const effect = placeEffectOf(getCard(cardId));
+    if (!effect) return;
+    const open = openPlacementSlots(combat, effect);
+    if (effect.object === 'iceWall' && open.includes(slot)) {
+      release();
+      onAction({ type: 'playCard', handIndex, targetUid: slot }, origin);
+      return;
+    }
+    const previous = picks?.handIndex === handIndex && picks.cardId === cardId
+      ? picks.uids.filter(uid => open.includes(uid)) : [];
+    if (!open.includes(slot) || previous.includes(slot)) return;
+    const uids = [...previous, slot];
+    if (uids.length < effect.count) {
+      setHeldIndex(handIndex);
+      setPicks({ handIndex, cardId, uids });
+      return;
+    }
+    release();
+    onAction({ type: 'playCard', handIndex, targetUid: uids[0]!, targetUids: uids }, origin);
+  }
 
   /**
    * Fires a Target N card at every picked hero in order, after holding
@@ -238,6 +293,7 @@ export const useCombatControls = (
     drop: Omit<CardDrop, 'handIndex'>,
     legal: number[]
   ): { isLive: boolean; isAimed: boolean; target: HeroAnchor | null } => {
+    if (placeEffectOf(getCard(cardId))) return { isLive: false, isAimed: false, target: null };
     const style = aimStyleOf(cardId);
     if (!style.hasArrow) {
       const isLive = drop.lift >= PULL_TO_PLAY_PX;
@@ -256,6 +312,18 @@ export const useCombatControls = (
     }
   };
 
+  /** Map reserved negative drag slots to paid cards, not real hand indexes. */
+  const waitAt = (slot: number) => combat.pendingWaitPlays?.[waitDragSlot(slot)];
+  const canSkip = (slot: number) => {
+    const spell = waitAt(slot);
+    return !!spell && canReleaseWaitPlay(combat, spell) && waitSkipCost(combat, spell) <= combat.energy;
+  };
+  const waitDropState = (slot: number, drop: Omit<CardDrop, 'handIndex'>) => {
+    const spell = waitAt(slot);
+    if (!spell || !canSkip(slot)) return { isLive: false, isAimed: false, target: null };
+    return resolveDrop(spell.cardId, drop, waitTargetsFor(combat, spell).map(unit => unit.uid));
+  };
+
   /** Drop: play the card if the drop is live, else put it back. */
   const dropCard = ({ handIndex, ...drop }: CardDrop) => {
     if (isFiring) return;
@@ -263,12 +331,29 @@ export const useCombatControls = (
       if (drop.lift >= PULL_TO_PLAY_PX) playMovement();
       return;
     }
+    const spell = waitAt(handIndex);
+    if (spell) {
+      const { isLive, target } = waitDropState(handIndex, drop);
+      release();
+      if (!isLive) return;
+      if (target) setChosenUid(target.uid);
+      return onAction({ type: 'skipWait', waitId: spell.id, ...(target && { targetUid: target.uid }) }, drop.card);
+    }
     const cardId = combat.hand[handIndex];
     if (cardId === undefined) return release();
     // A dragged Imbue card imbues the glowing card it is let go over.
     if (imbueEffectOf(cardId)) {
       release();
       return imbue.drop();
+    }
+    const place = placeEffectOf(getCard(cardId));
+    if (place) {
+      const slot = place.object === 'iceWall'
+        ? drop.isOverField && drop.pullBack === 0 ? openPlacementSlots(combat, place)[0] : undefined
+        : fieldSpotAt(drop.pointer)?.slot;
+      if (slot !== undefined) addPlacement(handIndex, slot, drop.card);
+      else if (!pickedPlacementSlots.length) release();
+      return;
     }
     if (drop.selfPoint) {
       release();
@@ -290,7 +375,7 @@ export const useCombatControls = (
   /** Drag start: hold the card so legal heroes light up. */
   const startDrag = (handIndex: number) => {
     if (isFiring) return;
-    if (handIndex === MOVEMENT_SLOT) return release();
+    if (handIndex === MOVEMENT_SLOT || waitAt(handIndex)) return release();
     if (picks && picks.handIndex !== handIndex) setPicks(null);
     setHeldIndex(canPlayCard(combat, handIndex) || canPlayCardOnSelf(combat, handIndex) ? handIndex : null);
   };
@@ -307,7 +392,8 @@ export const useCombatControls = (
     drags.pressCard(handIndex, event);
   };
   // SNAPPING AND GLOW: worked out fresh from the live drag each render.
-  const dragCard = drag ? combat.hand[drag.handIndex] : undefined;
+  const draggedWait = drag ? waitAt(drag.handIndex) : undefined;
+  const dragCard = draggedWait?.cardId ?? (drag ? combat.hand[drag.handIndex] : undefined);
   const dragStyle = dragCard === undefined ? null : aimStyleOf(dragCard);
   // IMBUE DRAG: an Imbue card being dragged aims at cards in hand.
   const imbueDragIndex =
@@ -320,7 +406,14 @@ export const useCombatControls = (
     !isFiring && !imbue.isImbuing && heldIndex !== null && isHolding &&
     canSelfTargetHeld;
   const selfTargetLocked = !!drag?.selfPoint && drag.handIndex === heldIndex && selfTargetAvailable;
-  const dropState = selfTargetLocked
+  const isDraggingPlacement = !!drag && dragCard !== undefined && !!placeEffectOf(getCard(dragCard));
+  const chosenSpot = drag && isDraggingPlacement ? fieldSpotAt(drag.pointer) : undefined;
+  const activePlacementSlot = chosenSpot && placementSlots.includes(chosenSpot.slot) ? chosenSpot.slot : undefined;
+  const dropState = isDraggingPlacement
+    ? { isLive: placement?.object === 'iceWall'
+      ? Boolean(drag?.isOverField && !drag.pullBack && placementSlots.length)
+      : activePlacementSlot !== undefined, isAimed: true, target: null }
+    : draggedWait && drag ? waitDropState(drag.handIndex, drag) : selfTargetLocked
     ? { isLive: true, isAimed: true, target: null }
     : drag && !drag.selfPoint && dragCard !== undefined && drag.handIndex === heldIndex && canPlayHeld
       ? resolveDrop(dragCard, drag, legalUids)
@@ -387,7 +480,9 @@ export const useCombatControls = (
    * cards). Null while nothing is aimed at, or for self-only cards, so
    * the arrow stays hidden until it has somewhere to fly to.
    */
-  const aimPoint: Point | null = dropState.isAimed
+  const aimPoint: Point | null = isDraggingPlacement && drag
+    ? activePlacementSlot !== undefined ? chosenSpot?.center ?? drag.pointer : drag.pointer
+    : dropState.isAimed
     ? (selfTargetLocked ? drag?.selfPoint ?? null : dropState.target?.point ?? drag?.tip ?? null)
     : null;
 
@@ -422,6 +517,11 @@ export const useCombatControls = (
 
   /** How a hero should look given the held card and the drag. */
   const aimOf = (uid: number): AimState => {
+    if (draggedWait && affectsHeroes(draggedWait.cardId)) {
+      if (targetRuleOf(draggedWait.cardId) === 'none') return isDropLive ? 'struck' : 'marked';
+      if (uid === hoverUid) return 'locked';
+      return waitTargetsFor(combat, draggedWait).some(unit => unit.uid === uid) ? 'legal' : 'illegal';
+    }
     // Self-only cards (guard, draw ...) leave every hero alone.
     const isAimingHeroes = isHolding && affectsHeroes(heldCard);
     if (!isAimingHeroes || selfTargetLocked) return 'idle';
@@ -463,6 +563,23 @@ export const useCombatControls = (
     if (imbueEffectOf(cardId)) {
       release();
       return imbue.begin(handIndex);
+    }
+    const placementEffect = placeEffectOf(getCard(cardId));
+    if (placementEffect) {
+      const open = openPlacementSlots(combat, placementEffect);
+      release();
+      const first = open[0];
+      if (canPlayNormally && placementEffect.object === 'iceWall' && first !== undefined) {
+        return onAction({ type: 'playCard', handIndex, targetUid: first });
+      }
+      if (canPlayNormally && heldIndex === handIndex && first !== undefined) {
+        const ready = pickedPlacementSlots.filter(slot => open.includes(slot));
+        const slots = [...ready, ...open.filter(slot => !ready.includes(slot))].slice(0, placementEffect.count);
+        const targetUid = slots[0];
+        if (targetUid !== undefined) return onAction({ type: 'playCard', handIndex, targetUid, targetUids: slots });
+      }
+      if (canPlayNormally) setHeldIndex(handIndex);
+      return;
     }
     if (targetRuleOf(cardId) === 'none' && (!affectsHeroes(cardId) || heldIndex === handIndex) && canPlayNormally) {
       release();
@@ -525,6 +642,13 @@ export const useCombatControls = (
     /** The slot the live imbue arrow points at (it pulses), or null. */
     imbueAimedSlot: imbue.arrow?.isLive ? imbue.arrow.slot : null,
     drag,
+    draggedWait,
+    disarmTrap: (uid: number) => {
+      if (isFiring) return;
+      release();
+      onAction({ type: 'disarmTrap', uid });
+    },
+    tapWait: (waitId: string) => { if (!wasDrag() && !isFiring && !imbue.isImbuing) onAction({ type: 'skipWait', waitId }); },
     aimPoint,
     /** Arrows to the heroes a locked Piercing card also hits. */
     pierceAimPoints,
@@ -543,6 +667,14 @@ export const useCombatControls = (
     getLastDraggedBox: drags.getLastDraggedBox,
     tapCard,
     tapHero,
+    placementKind: placement?.object,
+    placementSlots,
+    pickedPlacementSlots,
+    activePlacementSlot,
+    placeAt: (slot: number) => {
+      if (heldIndex === null || !placementSlots.includes(slot) || isFiring) return;
+      addPlacement(heldIndex, slot);
+    },
     tapSelf,
     selfTargetAvailable,
     selfTargetLocked,

@@ -5,6 +5,8 @@
 // in scripts/card-balance.ts prints what these return.
 // ===================================================================
 
+import { FIELD_OBJECTS, fieldObjectDamage, iceWardGuard } from '../game/fieldObjects.ts';
+import { afflictionAmount } from '../game/combatant.ts';
 import {
   ALL_CARD_IDS,
   getCard,
@@ -13,8 +15,10 @@ import {
   type CardId,
 } from '../game/cards.ts';
 import {
+  BATTLEFIELD_COLUMNS,
   ELEMENT_ON_HIT,
   KNOCKBACK_DAMAGE_PER_ROW,
+  REFLECT_DAMAGE_FACTOR,
   MOMENTUM_DAMAGE_FACTOR,
   STACKING_BUFF_TURNS,
   TIERED_CUT_BY_TIER,
@@ -26,12 +30,13 @@ import type {
   CardKeyword,
   CardRarity,
   CardType,
+  Combatant,
 } from '../game/types.ts';
 import type { CostCurveConfig } from './costCurveConfig.ts';
 import {
   bleedValue,
   burnValue,
-  frostValue,
+  frostPreventionValue,
   enfeebleValue,
   hexOnPrimedValue,
   hexTriggerValue,
@@ -164,6 +169,15 @@ const priceBuff = (
       return config.prices.reflex;
     case 'invincible':
       return amount * config.prices.invincible;
+    case 'reflect':
+      // First-pass estimate: one average incoming attack per charge.
+      return amount * (config.battle.incomingPerTurn / config.battle.heroesInReach) * REFLECT_DAMAGE_FACTOR;
+    case 'sear':
+      // One round of retaliation. Use the same Burn model as the Fire cards.
+      return burnValue(amount) * config.battle.heroesInReach;
+    case 'thorns':
+      // Estimate attacks that connect over two enemy turns.
+      return amount * config.battle.heroesInReach * 2;
   }
 };
 
@@ -179,7 +193,10 @@ const priceHostile = (
   switch (effect.kind) {
     case 'damage': {
       const aim = effect.target === 'random' ? battle.randomAim : 1;
-      return effect.amount * effect.hits * context.damageScale * aim * area;
+      const guardBonus = effect.guardBonus
+        ? Math.min(effect.guardBonus.max, Math.floor(battle.incomingPerTurn * 0.5 * effect.guardBonus.percent / 100))
+        : 0;
+      return (effect.amount + guardBonus) * effect.hits * context.damageScale * aim * area;
     }
     case 'hex':
       return priceHex(config, effect.amount * context.afflictionHits) * area;
@@ -193,7 +210,7 @@ const priceHostile = (
     case 'shock':
       return shockValue(config, effect.amount * context.afflictionHits) * area;
     case 'frost':
-      return frostValue(effect.amount * context.afflictionHits) * area;
+      return frostPreventionValue(config, effect.amount * context.afflictionHits) * area;
     case 'weaken':
       return weakenValue(config, effect.amount) * area;
     case 'enfeeble':
@@ -211,7 +228,7 @@ const priceHostile = (
     case 'disrupt':
       return (effect.amount * config.prices.disruptPerStack + hexTriggerBonus(config)) * area;
     case 'reap':
-      return effect.multiplier * battle.hexOnTarget;
+      return effect.multiplier * (effect.consumeBleed ? battle.bleedOnTarget : battle.hexOnTarget);
     case 'amplify':
       // Overcharge doubles Shock on every shocked hero in reach.
       return shockValue(config, battle.shockOnTarget * (effect.factor - 1)) * targetScale(config, 'all', true);
@@ -226,9 +243,33 @@ const priceHostile = (
 };
 
 /** Prices an effect on the villain (defence, draw, energy, movement). */
-const priceSelf = (config: CostCurveConfig, effect: BaseCardEffect): number => {
+const PLACE_EXPLOSION_REALIZATION = .6;
+const PLACE_RANGE_PRESSURE_SHARE = .5;
+const ESTIMATED_GOLEM_ATTACKS = 2;
+const ESTIMATED_GOLEM_TARGETS = 2;
+
+const priceSelf = (config: CostCurveConfig, effect: BaseCardEffect, owner?: Combatant): number => {
   const { prices, movement, curve } = config;
   switch (effect.kind) {
+    case 'place': {
+      const object = FIELD_OBJECTS[effect.object];
+      if ('onEntry' in object) {
+        const burn = 'burn' in object.onEntry ? burnValue(object.onEntry.burn) : 0;
+        const pin = 'pin' in object.onEntry ? object.onEntry.pin * prices.pinPerTurn : 0;
+        return effect.count * (object.onEntry.damage + burn + pin) * object.triggerHits * PLACE_EXPLOSION_REALIZATION;
+      }
+      if ('turnAttack' in object) return effect.count * fieldObjectDamage(effect.object, owner) * ESTIMATED_GOLEM_ATTACKS * ESTIMATED_GOLEM_TARGETS * PLACE_EXPLOSION_REALIZATION;
+      if ('wrathAura' in object) return effect.count * object.wrathAura * config.buffHitsLeft.wrath;
+      if ('triggeredGuard' in object) return effect.count * iceWardGuard(owner) * object.triggerHits * prices.guard;
+      if (!object.onDeath) {
+        const coverage = Math.min(1, effect.count / BATTLEFIELD_COLUMNS);
+        return coverage * object.triggerHits * config.battle.incomingPerTurn * PLACE_RANGE_PRESSURE_SHARE * prices.guard;
+      }
+      // The blast is delayed, needs landed hits, and does not provide general cover.
+      const reach = object.onDeath.target === 'adjacent' ? Math.min(2, targetScale(config, 'all', false)) : targetScale(config, 'all', false);
+      const frost = 'frost' in object ? frostPreventionValue(config, object.frost) : 0;
+      return effect.count * (fieldObjectDamage(effect.object, owner) + frost) * reach * PLACE_EXPLOSION_REALIZATION;
+    }
     case 'guard':
       return effect.amount * prices.guard;
     case 'heal':
@@ -273,15 +314,16 @@ const priceSelf = (config: CostCurveConfig, effect: BaseCardEffect): number => {
 const priceBaseEffect = (
   config: CostCurveConfig,
   effect: BaseCardEffect,
-  context: EffectContext
-): number => priceHostile(config, effect, context) ?? priceSelf(config, effect);
+  context: EffectContext,
+  owner?: Combatant,
+): number => priceHostile(config, effect, context) ?? priceSelf(config, effect, owner);
 
 // --- KEYWORDS ---
 /** Prices a keyword on a card that deals `damage` points a play. */
 export const keywordValue = (
   config: CostCurveConfig,
   keyword: CardKeyword,
-  damage: number
+  damage: number,
 ): number => {
   const { keywords } = config;
   const freeMove = freeMoveValue(config);
@@ -298,10 +340,14 @@ export const keywordValue = (
       return keywords.longRangeShare * damage + keywords.longRangeFlat;
     case 'hold':
       return keywords.hold;
+    case 'enchant':
+      return 0; // Its battle-long grant is already valued by the buff effect.
+    case 'wait':
+      return 0; // Prepaid Wait discounts the eventual payoff rather than adding Energy.
     case 'remove':
       return keywords.remove;
     case 'exhaust':
-      return keywords.exhaust;
+      return keywords.remove;
     case 'unique':
       return keywords.unique;
   }
@@ -340,7 +386,7 @@ const cardDamageOf = (card: CardDef): number =>
   card.effects.reduce((sum, effect) => sum + (effect.kind === 'damage' ? effect.amount * effect.hits : 0), 0);
 
 /** Prices every effect, element and keyword on a card. */
-export const cardValueParts = (config: CostCurveConfig, card: CardDef): ValuePart[] => {
+export const cardValueParts = (config: CostCurveConfig, card: CardDef, owner?: Combatant): ValuePart[] => {
   const context: EffectContext = {
     reach: card.reach,
     afflictionHits: Math.max(1, hitsPerPlay(card)),
@@ -350,27 +396,35 @@ export const cardValueParts = (config: CostCurveConfig, card: CardDef): ValuePar
   const effectParts = card.effects.map((effect) =>
     effect.kind === 'imbue'
       ? priceImbue(config, effect)
-      : { label: effectLabel(effect), points: priceBaseEffect(config, effect, context) }
+      : { label: effectLabel(effect), points: priceBaseEffect(config, effect, context, owner) }
   );
   const damage = effectParts
     .filter((part) => part.label === 'damage')
     .reduce((sum, part) => sum + part.points, 0);
-  const elementPart = elementValuePart(card);
-  const keywordParts = card.keywords.map((keyword) => ({
-    label: keyword,
+  const elementPart = elementValuePart(config, card, owner);
+  const keywordParts = card.keywords.filter(keyword => keyword !== 'wait' && keyword !== 'enchant').map((keyword) => ({
+    label: keyword === 'exhaust' ? 'remove' : keyword,
     points: keywordValue(config, keyword, damage),
   }));
   const killPart = card.costReductionPerKill
     ? [{ label: 'cheaper per kill', points: config.keywords.cheaperPerKill }]
     : [];
-  return [...effectParts, ...elementPart, ...keywordParts, ...killPart];
+  const momentum = card.momentumBonus;
+  const momentumPart = momentum ? [{ label: 'Momentum ' + momentum.kind,
+    points: priceBaseEffect(config, momentum, context, owner) * config.movement.meleeFollowsChance }] : [];
+  // The next play still costs Energy: price the repeat as flexible access, not free damage.
+  const repeat = card.repeatAfterPlay;
+  const repeatPart = repeat ? [{ label: repeat.name, points: repeat.count * config.prices.draw / 2 }] : [];
+  return [...effectParts, ...elementPart, ...keywordParts, ...killPart, ...momentumPart, ...repeatPart];
 };
 
 /** An element's on-hit status (Ice: Frost 1 per hit), priced as Frost. */
-const elementValuePart = (card: CardDef): ValuePart[] => {
+const elementValuePart = (config: CostCurveConfig, card: CardDef, owner?: Combatant): ValuePart[] => {
   const onHit = card.element ? ELEMENT_ON_HIT[card.element] : null;
-  if (!onHit || onHit.status !== 'frost') return [];
-  return [{ label: 'ice frost', points: frostValue(onHit.amount * hitsPerPlay(card)) }];
+  const hits = hitsPerPlay(card);
+  if (!onHit || onHit.status !== 'frost' || hits === 0) return [];
+  const stacks = owner ? afflictionAmount(onHit.amount, owner, 'frost') : onHit.amount;
+  return [{ label: 'ice frost', points: frostPreventionValue(config, stacks * hits) }];
 };
 
 /** What a card of this cost and rarity should be worth. */
@@ -390,10 +444,18 @@ export const verdictFor = (config: CostCurveConfig, ratio: number): Verdict => {
 /** Rounds to one decimal for display and stable tests. */
 const round1 = (value: number): number => Math.round(value * 10) / 10;
 
+/** Reduce future benefits, not the full upfront Energy and card costs. */
+export function waitPayoffFactor(config: CostCurveConfig, card: CardDef): number {
+  return config.battle.prepaidWaitKeptPerTurn ** (card.waitTurns ?? 0);
+}
+
 /** Scores one card against the curve. */
 export const scoreCard = (config: CostCurveConfig, id: CardId): CardScore => {
   const card = getCard(id);
-  const parts = cardValueParts(config, card).map((part) => ({ ...part, points: round1(part.points) }));
+  const payoff = waitPayoffFactor(config, card);
+  const parts = cardValueParts(config, card).map(part => ({
+    ...part, points: round1(part.points > 0 ? part.points * payoff : part.points),
+  }));
   const value = round1(parts.reduce((sum, part) => sum + part.points, 0));
   const target = round1(targetValue(config, card.cost, card.rarity));
   const ratio = Math.round((value / target) * 100) / 100;

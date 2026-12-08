@@ -1,0 +1,33 @@
+/* Reveal from the center without dimming an affordable card's art. */
+[data-wait-bloom] { animation: wait-seal-bloom .36s cubic-bezier(.2,.8,.25,1) both; }
+@keyframes wait-seal-bloom {
+  from { transform: scale(.04); opacity: 0; }
+  70% { transform: scale(1.12); opacity: 1; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+[data-wait-spinning-up] .magic-circle-svg {
+  animation: wait-seal-surge var(--wait-spin-ms) cubic-bezier(.52,.01,.89,.53) forwards;
+  transform-origin: center;
+}
+@keyframes wait-seal-surge {
+  0% { transform: rotate(0) scale(1); }
+  72% { transform: rotate(210deg) scale(1.12); opacity: 1; }
+  100% { transform: rotate(500deg) scale(1.35); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-wait-bloom], [data-wait-spinning-up] .magic-circle-svg { animation: none; }
+}
+
+[data-wait-seal] { --wait-seal-color: #4578e8; }
+
+[data-wait-element="fire"] { --wait-seal-color: #ff793b; }
+[data-wait-element="ice"] { --wait-seal-color: #b3ecff; }
+[data-wait-element="lightning"] { --wait-seal-color: #ffe071; }
+[data-wait-element="healing"] { --wait-seal-color: #72dc99; }
+
+/* The lifted and releasing copies replace the hand card in the same frame. */
+.dueling-table [data-wait-slot] > [data-card-size],
+.dueling-table [data-wait-release] > [data-card-size],
+.dueling-table [data-dragged-card]:has([data-wait-seal]) > [data-card-size] { animation: none; }

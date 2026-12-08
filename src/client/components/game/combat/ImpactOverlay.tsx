@@ -35,6 +35,7 @@ import { ShockStrike, StatusFx } from './StatusFx';
 import { Thud } from './Thud';
 import type { PlayerHitPop } from '../../../hooks/useHitPops';
 import { CombatFx } from './CombatFx';
+import { BluntImpact } from './BluntImpact';
 import { isDirectFireHit, physicalImpactOf } from '../../../lib/combatFx';
 import { FireImpact } from './FireImpact';
 
@@ -144,14 +145,19 @@ const HitMark = ({ pop }: { pop: PlayerHitPop }) => {
   if (pop.source === 'magic') return <Burst pop={pop} />;
   if (pop.source === 'curse') return <Glow tone={CURSE_GLOW} />;
   const physical = physicalImpactOf(pop);
-  if (physical === 'ground-slam') return (
-    <>
-      <span className="absolute left-1/2 top-[63%] w-[142%] -translate-x-1/2 -translate-y-1/2">
-        <CombatFx kind={physical} />
-      </span>
-      <span className="combat-fx-fallback"><Crush id={pop.id} /></span>
-    </>
-  );
+  if (physical === 'ground-slam') {
+    const variant = pop.id % 3;
+    return (
+      <>
+        <span className="absolute left-1/2 top-[63%] w-[142%] -translate-x-1/2 -translate-y-1/2">
+          {variant === 0 ? <CombatFx kind={physical} /> : (
+            <BluntImpact variant={variant === 1 ? 'shock-ring' : 'stone-burst'} reverse={pop.id % 2 === 0} />
+          )}
+        </span>
+        <span className="combat-fx-fallback"><Crush id={pop.id} /></span>
+      </>
+    );
+  }
   if (physical === 'weapon-impact') return (
     <>
       <span className="absolute w-[116%]" style={placeAt(pop.id, 0, 22)}>
@@ -167,7 +173,7 @@ const HitMark = ({ pop }: { pop: PlayerHitPop }) => {
 /** The effect for one pop: a hit's mark, or the status's own effect. */
 const Impact = ({ pop }: { pop: PlayerHitPop }) => {
   if (pop.tick === 'burn' && pop.amount > 0) return <BurnEffect />;
-  if (pop.kind === 'burn' || pop.kind === 'cleanse') return null;
+  if (pop.kind === 'burn' || pop.kind === 'cleanse' || pop.kind === 'frostShatter') return null;
   if (pop.kind === 'shockBurst') return <ShockStrike id={pop.id} stacks={pop.shockStacks ?? pop.amount} />;
   if (pop.kind === 'shock' && pop.amount > 0) {
     return <span className="absolute inset-0" data-shock-application={pop.amount} data-shock-amplification={pop.amplifiedShock}>

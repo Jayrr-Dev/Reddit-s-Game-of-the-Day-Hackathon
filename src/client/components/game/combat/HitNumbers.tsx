@@ -97,7 +97,7 @@ const BlockedPart = ({
       className={`size-[0.9em] ${POP_LOOK[by].toneClass}`}
     />
     <span
-      className="font-display font-black text-ink [-webkit-text-stroke:1px_var(--color-surface-sunken)]"
+      className={`font-display font-black ${by === 'guard' ? POP_LOOK.guard.toneClass : 'text-ink'} [-webkit-text-stroke:1px_var(--color-surface-sunken)]`}
       style={{ fontSize: popFontPx(blocked, typical, scale) * (isCritical ? CRITICAL_NUMBER_SCALE : 1) }}
     >
       {blocked}{isCritical && '!'}
@@ -232,14 +232,14 @@ export const GainLine = ({
 const PopLine = ({ hit }: { hit: PlayerHitPop }) =>
   hit.isQuiet ? null : hit.kind === 'hit' ||
     hit.kind === 'shockBurst' ||
-    hit.kind === 'bleedBite' ? (
+    hit.kind === 'bleedBite' || hit.kind === 'frostShatter' ? (
     <HitLine
       amount={hit.amount}
       blocked={hit.blocked}
       typical={hit.typical}
       source={hit.source}
       element={hit.element}
-      tone={specialToneOf(hit)}
+      tone={'isBarrelBlast' in hit && hit.isBarrelBlast ? 'var(--color-hp)' : specialToneOf(hit)}
       armored={hit.armored}
       isKill={hit.isKill}
       isHexDamage={hit.tick === 'hex'}
@@ -362,7 +362,7 @@ export const HitNumbers = ({ pops }: { pops: HitPop[] }) => (
             {isBurnKill(pop) ? <GroundFire /> : <ImpactOverlay pops={[pop]} />}
           </div>
         )}
-        {!pop.isQuiet && <div data-meteor-damage={pop.fireStyle === 'meteor' && pop.kind === 'hit' ? pop.uid : undefined}
+        {!pop.isQuiet && <div data-frost-shatter-damage={pop.kind === 'frostShatter' ? pop.amount : undefined} data-meteor-damage={pop.fireStyle === 'meteor' && pop.kind === 'hit' ? pop.uid : undefined}
           className="combat-pop-label absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap"
           style={pop.fireStyle === 'meteor' && pop.firePoint
             ? { ...popLabelStyle(0, METEOR_DAMAGE_REVEAL_MS), left: pop.firePoint.x - pop.point.x, top: pop.firePoint.y - pop.point.y - 26 }

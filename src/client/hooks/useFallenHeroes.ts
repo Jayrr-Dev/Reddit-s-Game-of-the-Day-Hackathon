@@ -7,6 +7,7 @@
 // ===================================================================
 
 import { useEffect, useState } from 'react';
+import { newBlastTargets, type FieldExplosion } from '../../shared/game/fieldObjects';
 import type { HeroUnit } from '../../shared/game/types';
 import { isBoss } from '../content/heroLooks';
 import { prefersReducedMotion } from '../lib/motion';
@@ -25,9 +26,16 @@ const REINFORCEMENT_BREATH_MS = 140;
 export const CLEARED_FIELD_HOLD_MS = 1400;
 /** Stand-in death length when the player asked for less motion. */
 const REDUCED_MOTION_DEATH_MS = 200;
+/** Let the blast's damage number read before the model starts to fall. */
+const BLAST_DEATH_PAUSE_MS = 280;
 
 // --- TYPES ---
-type Fallen = { lastHeroes: readonly HeroUnit[]; ghosts: HeroUnit[] };
+type Fallen = {
+  lastHeroes: readonly HeroUnit[];
+  lastExplosions: readonly FieldExplosion[] | undefined;
+  hitPause: HeroUnit[];
+  ghosts: HeroUnit[];
+};
 
 // --- HELPERS ---
 /** Heroes in `before` that are gone from `after`, at 0 HP. */
@@ -56,20 +64,41 @@ export const deathHandoffMs = (bossFell: boolean): number => {
 
 // --- HOOK ---
 /** Returns the heroes whose death animation is playing right now. */
-export const useFallenHeroes = (heroes: readonly HeroUnit[]): HeroUnit[] => {
+export const useFallenHeroes = (heroes: readonly HeroUnit[], explosions?: readonly FieldExplosion[]) => {
   const [fallen, setFallen] = useState<Fallen>({
     lastHeroes: heroes,
+    lastExplosions: explosions,
+    hitPause: [],
     ghosts: [],
   });
 
   // The horde changed: add ghosts now ("adjust state while rendering"),
   // so the hero never blinks out for a frame before its ghost appears.
   let current = fallen;
-  if (fallen.lastHeroes !== heroes) {
+  if (fallen.lastHeroes !== heroes || fallen.lastExplosions !== explosions) {
     const dead = newlyFallen(fallen.lastHeroes, heroes);
-    current = { lastHeroes: heroes, ghosts: [...fallen.ghosts, ...dead] };
+    const blastTargets = new Set([
+      ...newBlastTargets(fallen.lastExplosions, explosions),
+      ...newBlastTargets(fallen.lastExplosions, explosions, 'iceGolem'),
+      ...newBlastTargets(fallen.lastExplosions, explosions, 'cryobomb'),
+      ...newBlastTargets(fallen.lastExplosions, explosions, 'trap'),
+    ]);
+    const pausedByBlast = dead.filter(unit => blastTargets.has(unit.uid));
+    current = { lastHeroes: heroes, lastExplosions: explosions,
+      hitPause: pausedByBlast.length ? [...fallen.hitPause, ...pausedByBlast] : fallen.hitPause,
+      ghosts: [...fallen.ghosts, ...dead.filter(unit => !blastTargets.has(unit.uid))],
+    };
     setFallen(current);
   }
+
+  const paused = current.hitPause;
+  useEffect(() => {
+    if (!paused.length) return;
+    const timer = window.setTimeout(() => setFallen(state => ({
+      ...state, hitPause: [], ghosts: [...state.ghosts, ...state.hitPause],
+    })), BLAST_DEATH_PAUSE_MS);
+    return () => window.clearTimeout(timer);
+  }, [paused]);
 
   // EACH GHOST LEAVES WHEN ITS ANIMATION ENDS
   // (all at once, after the longest death among them)
@@ -84,5 +113,5 @@ export const useFallenHeroes = (heroes: readonly HeroUnit[]): HeroUnit[] => {
     return () => window.clearTimeout(timer);
   }, [ghostUids, longestDeathMs]);
 
-  return current.ghosts;
+  return { ghosts: current.ghosts, hitPause: current.hitPause };
 };

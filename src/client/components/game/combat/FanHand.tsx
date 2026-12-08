@@ -17,12 +17,16 @@ import {
 } from '../../../hooks/useCardFlights';
 import { useDrawOrder } from '../../../hooks/useDrawOrder';
 import { prefersReducedMotion } from '../../../lib/motion';
-import { buffLockedByMalaise, canPlayCard, fatigueAt, canPlayCardOnSelf, positionForCard, soleTargetFor } from '../../../../shared/game/combat';
+import { hasPlacementRoom, minimumPlacementCount, placeEffectOf } from '../../../../shared/game/fieldObjects';
+import { buffLockedByMalaise, canPlayCard, canReleaseWaitPlay, fatigueAt, canPlayCardOnSelf, positionForCard, soleTargetFor, waitSkipCost } from '../../../../shared/game/combat';
 import { cardImbuesAt } from '../../../../shared/game/imbue';
 import { canMove, movementBlockReason, movementCost, movementUsesRush, offeredMovement } from '../../../../shared/game/movement';
+import { getCard } from '../../../../shared/game/cards';
 import type { CombatState } from '../../../../shared/game/types';
+import { repeatsRemaining } from '../../../../shared/game/combat';
 import {
   MOVEMENT_SLOT,
+  waitDragSlot,
   HAND_SLOT_ATTR,
   HELD_CARD_ATTR,
   type CardBox,
@@ -31,6 +35,7 @@ import { useHandIds } from '../../../hooks/useHandIds';
 import { usesSpentOn } from '../../../../shared/game/uses';
 import { CardView, MovementCard } from '../CardView';
 import { LIFT_SCALE } from './DraggedCard';
+import { WaitSeal } from './WaitSeal';
 
 // --- TYPES ---
 export type FanHandProps = {
@@ -41,6 +46,9 @@ export type FanHandProps = {
   /** The slot the imbue arrow points at: its glow pulses. */
   imbueAimedSlot: number | null;
   onTapCard: (handIndex: number) => void;
+  onSkipWait: (waitId: string) => void;
+  waitSkipDisabled: boolean;
+  releasingWaitId?: string | undefined;
   /** Pointer down on a card: may become a drag (see useCardDrag). */
   onPressCard: (handIndex: number, event: PointerEvent<HTMLElement>) => void;
   /** The card being dragged; its slot is left empty while it is lifted. */
@@ -137,6 +145,8 @@ type HandSlotProps = {
   /** For a card just drawn: how long after the draw it flies in (ms). */
   drawDelayMs: number | null;
   onPress: (event: PointerEvent<HTMLElement>) => void;
+  waitId?: string | undefined;
+  isReleasing?: boolean | undefined;
   children: ReactNode;
 };
 
@@ -154,6 +164,8 @@ const HandSlot = ({
   getLastDraggedBox,
   drawDelayMs,
   onPress,
+  waitId,
+  isReleasing,
   children,
 }: HandSlotProps) => {
   const slotRef = useRef<HTMLDivElement>(null);
@@ -201,7 +213,8 @@ const HandSlot = ({
     <div
       ref={slotRef}
       // touch-none: a press on a card drags it instead of scrolling.
-      className={`absolute bottom-3 flex origin-bottom touch-none select-none justify-center transition-[left,transform] duration-200 ${isHeld ? 'z-10' : ''} ${isLifted ? 'opacity-0' : ''}`}
+      className={`absolute bottom-3 flex origin-bottom touch-none select-none justify-center transition-[left,transform] duration-200 ${isHeld ? 'z-10' : ''} ${isLifted || isReleasing ? 'opacity-0' : ''}`}
+      data-wait-slot={waitId}
       onPointerDown={onPress}
       style={{ left: slotLeft(offset), transform }}
       {...(handIndex >= 0 ? { [HAND_SLOT_ATTR]: handIndex } : {})}
@@ -224,6 +237,9 @@ export const FanHand = ({
   imbueSlots,
   imbueAimedSlot,
   onTapCard,
+  onSkipWait,
+  waitSkipDisabled,
+  releasingWaitId,
   onPressCard,
   draggedIndex,
   getLastDraggedBox,
@@ -233,7 +249,8 @@ export const FanHand = ({
   const keys = useHandIds(combat.hand, combat.turn);
   const drawOrder = useDrawOrder(keys);
   const move = offeredMovement(combat);
-  const count = combat.hand.length + (move ? 1 : 0);
+  const waitingCount = combat.pendingWaitPlays?.length ?? 0;
+  const count = waitingCount + combat.hand.length + (move ? 1 : 0);
   const middle = (count - 1) / 2;
   // --slot: the gap between card centres, tighter when the hand is big.
   const slotWidth = `clamp(0px, calc((100% - var(--table-card-width, 68px) * 1.4 - 8px) / ${Math.max(count - 1, 1)}), ${SLOT_WIDTH})`;
@@ -244,14 +261,35 @@ export const FanHand = ({
       data-tight-hand={count >= TIGHT_HAND_COUNT || undefined}
       {...{ [HAND_ATTR]: true }}
     >
+      {combat.pendingWaitPlays?.map((spell, index) => {
+        const turns = Math.max(0, spell.resolvesOnTurn - combat.turn);
+        const cost = waitSkipCost(combat, spell);
+        const slot = waitDragSlot(index);
+        const blockedByPlacement = !canReleaseWaitPlay(combat, spell);
+        const canRelease = cost <= combat.energy && !blockedByPlacement;
+        const disabled = waitSkipDisabled || !canRelease || imbueSlots.length > 0;
+        return (
+          <HandSlot key={'wait:' + spell.id} handIndex={slot} waitId={spell.id} offset={index - middle}
+            isHeld={false} isLifted={draggedIndex === slot} isReleasing={releasingWaitId === spell.id}
+            getLastDraggedBox={getLastDraggedBox} drawDelayMs={null}
+            onPress={event => { if (!disabled) handlers.current.onPressCard(slot, event); }}>
+            <CardView cardId={spell.cardId} size="fan" imbues={spell.imbues} isDisabled={!canRelease} hideEnergy />
+            <WaitSeal element={getCard(spell.cardId).element} turns={turns} cost={cost} blockedByPlacement={blockedByPlacement} canRelease={canRelease} interactionDisabled={disabled} bloom
+              onSkip={() => onSkipWait(spell.id)} />
+          </HandSlot>
+        );
+      })}
       {combat.hand.map((cardId, index) => {
         const isLifted = index === draggedIndex;
+        const place = placeEffectOf(getCard(cardId));
+        const lackOfSpace = place && !hasPlacementRoom(combat, place);
+        const neededTiles = place ? minimumPlacementCount(place) : 0;
         const malaiseLocked = imbueSlots.length === 0 && buffLockedByMalaise(combat, cardId);
         return (
           <HandSlot
             key={keys[index]}
             handIndex={index}
-            offset={index - middle}
+            offset={waitingCount + index - middle}
             isHeld={index === heldIndex}
             isLifted={isLifted}
             getLastDraggedBox={getLastDraggedBox}
@@ -268,6 +306,7 @@ export const FanHand = ({
               isSelected={index === heldIndex}
               imbues={cardImbuesAt(combat, index)}
               usesSpent={usesSpentOn(combat.usesSpent, cardId)}
+              repeatRemaining={repeatsRemaining(combat, cardId, combat.copies?.hand[index])}
               isImbueTarget={imbueSlots.includes(index)}
               isImbueAimed={index === imbueAimedSlot}
               // While an Imbue aims, the cards it can't go on fade back.
@@ -280,7 +319,7 @@ export const FanHand = ({
               isDisabled={
                 imbueSlots.length === 0 && !canPlayCard(combat, index) && !canPlayCardOnSelf(combat, index)
               }
-              disabledReason={malaiseLocked ? 'Malaise: Buff cards are locked' : undefined}
+              disabledReason={malaiseLocked ? 'Malaise: Buff cards are locked' : lackOfSpace ? `Needs ${neededTiles} open ${neededTiles === 1 ? 'tile' : 'tiles'}` : undefined}
               onClick={() => handlers.current.onTapCard(index)}
             />
           </HandSlot>
@@ -296,5 +335,5 @@ export const FanHand = ({
         </HandSlot>
       )}
     </div>
-  ), [combat, count, draggedIndex, drawOrder, getLastDraggedBox, heldIndex, imbueAimedSlot, imbueSlots, keys, middle, move, slotWidth]);
+  ), [combat, count, draggedIndex, drawOrder, getLastDraggedBox, heldIndex, imbueAimedSlot, imbueSlots, keys, middle, move, onSkipWait, releasingWaitId, slotWidth, waitingCount, waitSkipDisabled]);
 };

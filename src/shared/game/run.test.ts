@@ -104,18 +104,20 @@ void test('abandoning ends the run and keeps the score so far', () => {
 
 // --- EXHAUST ---
 /** A first fight against one hero on 1 HP, with `hand` in hand. */
-const lastHeroFight = (hand: CombatState['hand']): RunState => {
+const lastHeroFight = (hand: CombatState['hand'], modernUses = false): RunState => {
   const run = runReducer(createRun(DAY), { type: 'chooseStop', option: 0 });
   if (run.phase.kind !== 'combat') throw new Error('no fight');
   const { combat } = run.phase;
   const [hero] = combat.heroes;
   if (!hero) throw new Error('no hero');
   const lastHero = { ...hero, hp: 1, row: 'front' as const };
+  const player = { ...combat.player };
+  if (modernUses) delete player.legacyCombatSkills;
   return {
     ...run,
     phase: {
       ...run.phase,
-      combat: { ...combat, heroes: [lastHero], hand, energy: 5 },
+      combat: { ...combat, player, heroes: [lastHero], hand, energy: 5 },
     },
   };
 };
@@ -145,24 +147,24 @@ void test('a Conquest win records its encounter once, independent of card reward
 });
 
 
-void test('an Exhaust card counts its uses across fights', () => {
-  const fight = lastHeroFight(['rushPotion', 'backhand']);
+void test('a limited-use card resets its uses for a fresh fight', () => {
+  const fight = lastHeroFight(['rushPotion', 'backhand'], true);
   const run: RunState = { ...fight, deck: [...fight.deck, 'rushPotion'] };
   const won = winWith(run, true);
   assert.equal(won.phase.kind, 'reward');
   assert.deepEqual(won.deck, run.deck, 'one use spent: still in the deck');
-  assert.equal(won.usesSpent.rushPotion, 1);
+  assert.equal(won.usesSpent.rushPotion, undefined);
   const route = runReducer(won, { type: 'pickCard', offerIndex: null });
   if (route.phase.kind !== 'route') throw new Error('no route');
   const next = route.phase.options.map((_, option) =>
     runReducer(route, { type: 'chooseStop', option })
   ).find(state => state.phase.kind === 'combat');
   assert.ok(next?.phase.kind === 'combat');
-  assert.equal(next.phase.combat.usesSpent.rushPotion, 1);
+  assert.equal(next.phase.combat.usesSpent.rushPotion, undefined);
 });
 
-void test('its last use takes it out of the deck for the run', () => {
-  const fresh = lastHeroFight(['healingPotion', 'backhand']);
+void test('a card on its last use is removed for the fight but restored to the run deck', () => {
+  const fresh = lastHeroFight(['healingPotion', 'backhand'], true);
   if (fresh.phase.kind !== 'combat') throw new Error('no fight');
   const usesSpent = { healingPotion: 1 }; // A copy used before Healing Potion became single-use.
   const run: RunState = {
@@ -172,8 +174,8 @@ void test('its last use takes it out of the deck for the run', () => {
   };
   const won = winWith(run, true);
   assert.equal(won.phase.kind, 'reward');
-  assert.ok(!won.deck.includes('healingPotion'));
-  assert.equal(won.deck.length, run.deck.length - 1);
+  assert.ok(won.deck.includes('healingPotion'));
+  assert.deepEqual(won.deck, run.deck);
   assert.equal(won.usesSpent.healingPotion, undefined);
 });
 

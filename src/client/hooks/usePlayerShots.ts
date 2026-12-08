@@ -1,3 +1,4 @@
+import { shuffle } from '../../shared/game/rng';
 // ===================================================================
 // USE PLAYER SHOTS
 // Your Range and Magic cards fire before they land: an arrow or a
@@ -14,7 +15,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { cardAreaTargets } from '../../shared/game/battlefield';
 import { getCard, type CardId } from '../../shared/game/cards';
-import { shuffle } from '../../shared/game/rng';
 import { meteorDelayOf } from '../lib/meteorShower';
 import { cleaveTargetsOf, playCardSteps } from '../../shared/game/combat';
 import type { PlayCardAction } from '../../shared/game/run';
@@ -50,7 +50,8 @@ export type SweepPlan = {
 export type ShotPlan = {
   kind: ProjectileKind;
   /** The played card's place in the hand (where its shots launch). */
-  handIndex: number;
+  handIndex?: number;
+  origin?: Point;
   targetUids: number[];
   hits: number;
   firePower?: ReadonlyMap<number, number> | undefined;
@@ -77,6 +78,10 @@ const SWEEP_LIFETIME_MS = 460;
  * What a card fires when played this way, or null for a card that
  * fires nothing (Melee, curses, buffs, or no damage at all).
  */
+/** Reuse the pre-Wait seeded target order for both flight and impact. */
+export const meteorTargetOrder = (combat: CombatState, targets: readonly number[]): number[] =>
+  shuffle(combat.rng ^ combat.turn ^ (combat.discardPile.length * 7919), [...targets])[0];
+
 /** Resolve the same seeded aim as the engine before the meteor falls. */
 const randomFireTarget = (combat: CombatState, first?: CombatState): number[] => {
   const target = first?.heroes.find(unit => {
@@ -98,7 +103,7 @@ export const shotPlanOf = (
   const damage = effects.find((effect) => effect.kind === 'damage');
   const fire = type === 'magic' && element === 'fire';
   const fireball = isAreaFireSpell(card);
-  const payload = damage ?? (fire ? effects.find(effect => effect.kind === 'burn') : undefined);
+  const payload = damage ?? (element === 'fire' ? effects.find(effect => effect.kind === 'burn') : undefined);
   if (!payload || (type !== 'range' && type !== 'magic')) return null;
   // A seeded preview includes the Burn rider, even if it lands after the hit.
   const fireSteps = fireball || (fire && payload.target === 'random') ? playCardSteps(
@@ -124,7 +129,7 @@ export const shotPlanOf = (
   return {
     kind: fireball ? 'fireball' : type === 'range' ? 'arrow' : 'bolt',
     handIndex: action.handIndex,
-    targetUids: meteorShower ? shuffle(combat.rng ^ combat.turn ^ (combat.discardPile.length * 7919), targetUids)[0] : targetUids,
+    targetUids: meteorShower ? meteorTargetOrder(combat, targetUids) : targetUids,
     hits: damage?.hits ?? 1,
     meteorShower,
     firePower,
@@ -144,15 +149,17 @@ export const sweepPlanOf = (
   if (cardId === undefined) return null;
   const { type, effects, edge } = getCard(cardId);
   const damage = effects.find((effect) => effect.kind === 'damage');
-  if (!damage || type !== 'melee') return null;
+  const bleedBurst = effects.some(effect => effect.kind === 'reap' && effect.consumeBleed);
+  const payload = damage ?? effects.find(effect => effect.kind === 'burn') ?? (bleedBurst ? { target: 'one' as const } : undefined);
+  if (!payload || type !== 'melee') return null;
   const cleave = cleaveTargetsOf(combat, cardId);
   const targetUids =
-    damage.target === 'all'
+    payload.target === 'all'
       ? cardAreaTargets(combat.heroes, cardId).map((unit) => unit.uid)
       : cleave
         ? cleave.map((unit) => unit.uid)
         : (action.targetUids ?? [action.targetUid ?? -1]);
-  return { cardId, targetUids, hits: damage.hits, blunt: edge === 'blunt' };
+  return { cardId, targetUids, hits: damage?.hits ?? 1, blunt: edge === 'blunt' };
 };
 
 /**
@@ -233,7 +240,7 @@ export const usePlayerShots = () => {
    */
   const fire = useCallback((plan: ShotPlan): ReadonlyMap<number, Point> | null => {
     const isFireball = plan.kind === 'fireball';
-    const from = isFireball ? null : launchPoint(plan.handIndex);
+    const from = isFireball ? null : plan.origin ?? launchPoint(plan.handIndex ?? -1);
     if (!isFireball && !from) return null;
     const destinations = new Map<number, Point>();
     const aims = Array.from(

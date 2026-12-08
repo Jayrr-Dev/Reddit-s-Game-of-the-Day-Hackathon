@@ -15,6 +15,7 @@ import type { Cue } from '../content/bossMoveCues';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { didTakeCriticalHit } from '../../shared/game/combatant';
+import { newBlastTargets, type FieldExplosion } from '../../shared/game/fieldObjects';
 import type { HeavenVolley } from '../../shared/game/heavenGates';
 import type {
   BuffId,
@@ -26,7 +27,7 @@ import type {
 } from '../../shared/game/types';
 import type { HitHistory } from '../lib/popSize';
 import { fireContactPop, isBurnKill } from '../lib/combatFx';
-import { damageFractions, healthImpacts, shockHealthSpan, type Health, type HealthImpact, type ShockHealthSpan } from '../lib/healthImpacts';
+import { damageFractions, healthImpacts, healthLossSpan, type Health, type HealthImpact, type HealthLossSpan } from '../lib/healthImpacts';
 import { VILLAIN_GAINS } from '../lib/gainCircle';
 import { HERO_AFFLICTION_BOX_ATTR, HERO_ANCHOR_ATTR, HERO_UID_ATTR, type Point } from './useCardDrag';
 
@@ -65,6 +66,7 @@ export type PopKind =
   | 'shockBurst'
   /** Bleed opened on a hit taken: its damage as its own number. */
   | 'bleedBite'
+  | 'frostShatter'
   /** A shot Out of Range missed: "Miss" floats up, nothing is drawn. */
   | 'miss'
   | 'dodge';
@@ -96,7 +98,9 @@ export type Hit = {
   /** Stacks on the recipient when Shock applied or just before a burst. */
   shockStacks?: number;
   /** The part of the player HP bar lost to this timed Shock burst. */
-  shockSpan?: ShockHealthSpan;
+  shockSpan?: HealthLossSpan;
+  /** The exact segment of player HP lost to a Hex burst. */
+  hexSpan?: HealthLossSpan;
   /** True when only the effect over the character shows (no number). */
   isQuiet?: boolean;
   /** True when this hit took the target from alive to 0 HP. */
@@ -117,6 +121,7 @@ export type Hit = {
 export type PlayerHitPop = Hit & { id: number; typical: number; labelSlot?: number };
 
 export type HitPop = PlayerHitPop & {
+  isBarrelBlast?: boolean;
   uid: number;
   /** Position of the HP shield when a textual outcome appeared. */
   healthPoint?: Point;
@@ -161,6 +166,7 @@ type HeroLook = {
   hexDamageTaken: number;
   burnDamageTaken: number;
   poisonDamageTaken: number;
+  frostShatterDamageTaken: number;
   point: Point | null;
 };
 
@@ -310,6 +316,7 @@ type DebuffLook = Record<DebuffKind, number> & {
   hexDamageTaken: number;
   burnDamageTaken: number;
   poisonDamageTaken: number;
+  frostShatterDamageTaken: number;
 };
 
 /** A unit's debuffs and burst/bite counts, for debuffsBetween. */
@@ -324,13 +331,14 @@ const debuffLookOf = (unit: Combatant): DebuffLook => ({
   hexDamageTaken: unit.hexDamageTaken ?? 0,
   burnDamageTaken: unit.burnDamageTaken ?? 0,
   poisonDamageTaken: unit.poisonDamageTaken ?? 0,
+  frostShatterDamageTaken: unit.frostShatterDamageTaken ?? 0,
 });
 
 /**
  * Pops whose damage the engine lands inside a hit but which show as
  * their own number (in their status colour): taken out of the hit.
  */
-const SPLIT_POPS: ReadonlySet<PopKind> = new Set(['shockBurst', 'bleedBite']);
+const SPLIT_POPS: ReadonlySet<PopKind> = new Set(['shockBurst', 'bleedBite', 'frostShatter']);
 
 /** True for a pop that shows damage split out of a hit (see SPLIT_POPS). */
 const isSplitPop = (pop: Hit): boolean => SPLIT_POPS.has(pop.kind) || (pop.kind === 'hit' && pop.tick !== undefined);
@@ -358,7 +366,9 @@ const debuffsBetween = (before: DebuffLook, after: DebuffLook): Hit[] => {
   const burnDamage = after.burnDamageTaken - before.burnDamageTaken;
   const burn: Hit[] = burnDamage > 0 ? [{ kind: 'hit', amount: burnDamage, blocked: 0, tick: 'burn' }] : [];
   const poison: Hit[] = poisonDamage > 0 ? [{ kind: 'hit', amount: poisonDamage, blocked: 0, tick: 'poison' }] : [];
-  return [...laid, ...(burst ? [burst] : []), ...(bite ? [bite] : []), ...hex, ...burn, ...poison];
+  const shatterDamage = after.frostShatterDamageTaken - before.frostShatterDamageTaken;
+  const shatter: Hit[] = shatterDamage > 0 ? [{ kind: 'frostShatter', amount: shatterDamage, blocked: 0 }] : [];
+  return [...laid, ...(burst ? [burst] : []), ...(bite ? [bite] : []), ...hex, ...burn, ...poison, ...shatter];
 };
 
 /** HP Bleed cost between two looks, as its own number (null for none). */
@@ -484,6 +494,7 @@ const lookAt = (
         hexDamageTaken: unit.hexDamageTaken ?? 0,
         burnDamageTaken: unit.burnDamageTaken ?? 0,
         poisonDamageTaken: unit.poisonDamageTaken ?? 0,
+        frostShatterDamageTaken: unit.frostShatterDamageTaken ?? 0,
         point: bodyPointOf(unit.uid) ?? before.get(unit.uid)?.point ?? null,
       },
     ])
@@ -536,6 +547,7 @@ const heroPopsSince = (
           hexDamageTaken: unit.hexDamageTaken ?? 0,
           burnDamageTaken: unit.burnDamageTaken ?? 0,
           poisonDamageTaken: unit.poisonDamageTaken ?? 0,
+        frostShatterDamageTaken: unit.frostShatterDamageTaken ?? 0,
         };
     const debuffs = debuffsBetween(old, now);
     if (!isHeroTurn && cardFx?.amplifiesShock && old.shock > 0) {
@@ -651,15 +663,24 @@ export const useHitPops = (
   strikeIndex: number,
   fallen: readonly HeroUnit[],
   knockbackImpact?: readonly number[],
-  cardFx?: CardPopFx
+  cardFx?: CardPopFx,
+  fieldExplosions?: readonly FieldExplosion[]
 ): HitPop[] => {
   const [pops, add] = usePopQueue<Omit<HitPop, 'id' | 'typical'>>(history);
   const lastLookRef = useRef(new Map<number, HeroLook>());
   const lastTurnRef = useRef(turn);
+  const lastExplosions = useRef(fieldExplosions);
 
   // HERO CHANGES -> NEW POPS
   useEffect(() => {
     const countsBlocked = lastTurnRef.current === turn && !isHeroTurn;
+    const blastTargets = new Set(newBlastTargets(lastExplosions.current, fieldExplosions));
+    const iceTargets = new Set([
+      ...newBlastTargets(lastExplosions.current, fieldExplosions, 'iceGolem'),
+      ...newBlastTargets(lastExplosions.current, fieldExplosions, 'cryobomb'),
+    ]);
+    const trapTargets = new Set(newBlastTargets(lastExplosions.current, fieldExplosions, 'trap'));
+    lastExplosions.current = fieldExplosions;
     const hits = heroPopsSince(
       lastLookRef.current,
       [...heroes, ...fallen],
@@ -671,11 +692,16 @@ export const useHitPops = (
       strikeIndex,
       knockbackImpact,
       cardFx
-    );
+    ).map<Omit<HitPop, 'id' | 'typical'>>(pop => pop.kind === 'hit' && !pop.tick && blastTargets.has(pop.uid)
+      ? { ...pop, source: undefined, edge: undefined, element: undefined, isBarrelBlast: true }
+      : pop.kind === 'hit' && !pop.tick && iceTargets.has(pop.uid)
+        ? { ...pop, source: 'magic', edge: undefined, element: 'ice' }
+        : pop.kind === 'hit' && !pop.tick && trapTargets.has(pop.uid)
+          ? { ...pop, source: 'utility', edge: undefined, element: undefined } : pop);
     lastLookRef.current = lookAt(heroes, lastLookRef.current);
     lastTurnRef.current = turn;
     if (hits.length > 0) add(hits);
-  }, [heroes, turn, isHeroTurn, cardType, element, edge, strikeIndex, fallen, knockbackImpact, cardFx, add]);
+  }, [heroes, turn, isHeroTurn, cardType, element, edge, strikeIndex, fallen, knockbackImpact, cardFx, fieldExplosions, add]);
 
   return pops;
 };
@@ -773,11 +799,17 @@ export const usePlayerHits = (
     };
     collect(fresh, impactDelay);
     laterBlows.forEach((blow, index) => collect([blow], impactDelay + (index + 1) * BLOW_STAGGER_MS));
-    const damageBeforeShock = found?.amount ?? 0;
-    collect(splits.map(pop => pop.kind === 'shockBurst'
-      ? { ...pop, shockSpan: shockHealthSpan(last.player, player, pop.amount, damageBeforeShock) }
-      : pop.tick === 'burn' && raptureBeat !== undefined && raptureBeat >= 0 ? { ...pop, raptureBeat } : pop),
-    impactDelay + laterBlows.length * BLOW_STAGGER_MS);
+    let precedingDamage = found?.amount ?? 0;
+    const splitPops = splits.map(pop => {
+      const prior = precedingDamage;
+      precedingDamage += pop.amount;
+      if (pop.kind === 'shockBurst' || pop.tick === 'hex') {
+        const span = healthLossSpan(last.player, player, pop.amount, prior);
+        return pop.kind === 'shockBurst' ? { ...pop, shockSpan: span } : { ...pop, hexSpan: span };
+      }
+      return pop.tick === 'burn' && raptureBeat !== undefined && raptureBeat >= 0 ? { ...pop, raptureBeat } : pop;
+    });
+    collect(splitPops, impactDelay + laterBlows.length * BLOW_STAGGER_MS);
     const hpDamageOf = (hit: Hit) => hit.kind === 'hit' || isSplitPop(hit) ? hit.amount : 0;
     const beats = [...batches].map(([delay, hits]) => ({ delay, damage: hits.reduce((total, hit) =>
       total + hpDamageOf(hit), 0) }));

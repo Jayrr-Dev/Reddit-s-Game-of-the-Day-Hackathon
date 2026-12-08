@@ -8,7 +8,7 @@
 // a test fails until every card is listed exactly once.
 // ===================================================================
 
-import { ALL_CARD_IDS, isCardInPlay, type CardId } from './cards.ts';
+import { ALL_CARD_IDS, DECKSET_EXPANSION_CARD_IDS, isCardInPlay, type CardId } from './cards.ts';
 
 // --- DATA ---
 /** Card ids in release order: oldest first, newest last. */
@@ -114,7 +114,6 @@ export const CARD_RELEASE_ORDER = [
   'retreat',
   'evasiveStep',
   'quickFootwork',
-  'killingSpree',
   'siegeBlast',
   'decimate',
   'arcaneBolt',
@@ -172,6 +171,42 @@ export const CARD_RELEASE_ORDER = [
   'thunderheadArrow',
   'sunderSigil',
   'rampartRend',
+  'arcaneCascade',
+  'rimePrism',
+  'redRefrain',
+  'nightshadeDance',
+  'adderJabs',
+  'shallowCuts',
+  'venomFeint',
+  'stormPiercer',
+  'shiverVolley',
+  'improvisedShot',
+  'mirrorWard',
+  'thornMail',
+  'explodingBarrel',
+  'iceWall',
+  'iceGolem',
+  'iceBeacon',
+  'iceWard',
+  'cryobomb',
+  'iceBenny',
+  'lesserHex',
+  'bloodTithe',
+  'funeralStar',
+  'lastBastion',
+  'whisperblade',
+  'cutpursesBreath',
+  'crimsonSever',
+  'hammerWindup',
+  'braceTheHammer',
+  'faultlineTap',
+  'windwardCut',
+  'razorsReturn',
+  'hammerPursuit',
+  'spikeTrap',
+  'emberTrap',
+  'snareTrap',
+  ...DECKSET_EXPANSION_CARD_IDS,
 ] as const satisfies readonly CardId[];
 
 // --- PUBLIC API ---

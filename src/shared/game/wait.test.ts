@@ -1,0 +1,159 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { canPlayCard, drawCards, endTurn, endTurnSteps, finishPlayerTurn, playCard, playCardSteps, skipWait, startCombat, startPlayerTurn, waitSkipCost, wouldFell } from './combat.ts';
+import { describeCard, describeCardWait, GLOSSARY } from './describe.ts';
+import { isRunAction } from './run.ts';
+import { sandboxReducer } from './sandbox.ts';
+import type { CombatState } from './types.ts';
+
+/** Advances the player clock without enemy damage in the fixture. */
+const nextTurn = (state: CombatState) => startPlayerTurn(finishPlayerTurn(state));
+const fight = () => {
+  const state = startCombat({ hp: 100, maxHp: 100, deck: [], heroIds: ['squire'], might: 1, seed: 6 });
+  return { ...state, heroes: state.heroes.map(unit => ({ ...unit, row: 'front' as const, hp: 300, maxHp: 300 })) };
+};
+
+void test('Wait 1 is playable when drawn, charges Energy immediately, and lands next turn', () => {
+  const base = fight();
+  const drawn = drawCards({ ...base, energy: 10, drawPile: ['starLance'] }, 1);
+  const target = drawn.heroes[0]!;
+  assert.equal(canPlayCard(drawn, 0), true);
+  assert.equal(wouldFell({ ...drawn, heroes: [{ ...target, hp: 1 }] }, 0, [target.uid], target.uid), false);
+  const skipped = finishPlayerTurn(drawn);
+  assert.deepEqual(skipped.hand, []);
+  assert.deepEqual(skipped.discardPile, ['starLance']);
+  assert.equal(skipped.pendingWaitPlays, undefined);
+  assert.equal(nextTurn(drawn).pendingWaitPlays, undefined);
+  const cast = playCard(drawn, 0, target.uid);
+  assert.deepEqual(playCardSteps(drawn, 0, target.uid), [cast]);
+  assert.equal(cast.energy, 7);
+  assert.deepEqual(cast.hand, []);
+  assert.deepEqual(cast.discardPile, []);
+  assert.equal(cast.heroes[0]!.hp, target.hp);
+  assert.equal(cast.pendingWaitPlays?.[0]?.resolvesOnTurn, drawn.turn + 1);
+  const opened = nextTurn(cast);
+  assert.equal(opened.energy, nextTurn({ ...drawn, hand: [], energy: 7 }).energy);
+  assert.ok(opened.heroes[0]!.hp < target.hp);
+  assert.deepEqual(opened.pendingWaitPlays, []);
+  assert.deepEqual(opened.discardPile, ['starLance']);
+});
+
+void test('Wait 2 skips the first turn, resolves on the second, then returns its exact copy', () => {
+  const setup = startCombat({ hp: 100, maxHp: 100, deck: ['arcaneCascade'], heroIds: ['squire'], might: 1, seed: 6, copyImbues: {} });
+  const first = { ...setup, energy: 10, heroes: fight().heroes };
+  const originalCopy = first.copies?.hand[0];
+  const cast = playCard(first, 0, -1);
+  const second = nextTurn(cast);
+  assert.equal(second.pendingWaitPlays?.[0]?.resolvesOnTurn, second.turn + 1);
+  assert.equal(second.heroes[0]!.hp, first.heroes[0]!.hp);
+  assert.deepEqual(second.discardPile, []);
+  const third = nextTurn(second);
+  assert.ok(third.heroes[0]!.hp < first.heroes[0]!.hp);
+  assert.equal(third.copies?.discard[0], originalCopy);
+  assert.deepEqual(third.discardPile, ['arcaneCascade']);
+  const drawn = drawCards({ ...third, energy: 10 }, 1);
+  assert.equal(canPlayCard(drawn, 0), true);
+  assert.equal(drawn.pendingWaitPlays?.length, 0);
+  assert.equal(drawn.copies?.hand[0], originalCopy);
+});
+
+void test('a shorter spell resolves before an earlier longer spell in the same queue', () => {
+  const starting = { ...fight(), hand: ['arcaneCascade', 'starLance'] as const, energy: 10 };
+  const first = playCard({ ...starting, hand: [...starting.hand] }, 0, -1);
+  const both = playCard(first, 0, first.heroes[0]!.uid);
+  const opened = endTurn(both);
+  assert.deepEqual(opened.pendingWaitPlays?.map(spell => spell.cardId), ['arcaneCascade']);
+  assert.deepEqual(opened.discardPile, ['starLance']);
+  assert.ok(opened.heroes[0]!.hp < starting.heroes[0]!.hp);
+  assert.match(describeCard('skyAnchor').join(' '), /Wait 1/);
+  assert.match(describeCard('arcaneCascade').join(' '), /Wait 2/);
+  assert.equal(GLOSSARY.Wait?.category, 'keyword');
+  assert.match(GLOSSARY.Wait?.description ?? '', /Haste/);
+  assert.equal(describeCardWait(1).description, 'Activates after **1** turn.\nStays in hand while counting down.\nHaste with Energy');
+  assert.equal(describeCardWait(2).description, 'Activates after **2** turns.\nStays in hand while counting down.\nHaste with Energy');
+});
+
+void test('Crown of Cinders holds its area damage and Burn until Wait 2 ends', () => {
+  const first = { ...fight(), hand: ['crownOfCinders' as const], energy: 5 };
+  const cast = playCard(first, 0, -1);
+  assert.equal(cast.energy, 0);
+  assert.equal(cast.pendingWaitPlays?.[0]?.resolvesOnTurn, first.turn + 2);
+  const waiting = nextTurn(cast);
+  assert.equal(waiting.heroes[0]?.hp, first.heroes[0]?.hp);
+  assert.equal(waiting.heroes[0]?.statuses.burn, 0);
+  const resolved = nextTurn(waiting);
+  assert.ok(resolved.heroes[0]!.hp < first.heroes[0]!.hp);
+  assert.ok(resolved.heroes[0]!.statuses.burn > 0);
+  assert.deepEqual(resolved.discardPile, ['crownOfCinders']);
+});
+
+void test('paying one Energy per remaining turn skips Wait without paying the card again', () => {
+  const first = { ...fight(), hand: ['arcaneCascade' as const], energy: 5 };
+  const cast = playCard(first, 0, -1);
+  const seal = cast.pendingWaitPlays![0]!;
+  assert.equal(waitSkipCost(cast, seal), 2);
+  const broke = { ...cast, energy: 1 };
+  assert.strictEqual(skipWait(broke, seal.id), broke);
+  const action = { type: 'skipWait' as const, waitId: seal.id };
+  assert.ok(isRunAction(action));
+  assert.ok(!isRunAction({ ...action, waitId: '8' }));
+  const done = sandboxReducer(cast, action);
+  assert.equal(done.energy, 0);
+  assert.ok(done.heroes[0]!.hp < first.heroes[0]!.hp);
+  assert.deepEqual(done.discardPile, ['arcaneCascade']);
+  assert.strictEqual(skipWait(done, seal.id), done);
+});
+
+void test('the Skip cost drops when the countdown drops, and seal IDs are never reused', () => {
+  const first = { ...fight(), hand: ['arcaneCascade' as const, 'starLance' as const], energy: 10 };
+  const cast = playCard(first, 0, -1);
+  const id = cast.pendingWaitPlays![0]!.id;
+  const now = skipWait(cast, id);
+  const next = playCard(now, 0, now.heroes[0]!.uid);
+  assert.notEqual(next.pendingWaitPlays![0]!.id, id);
+  assert.strictEqual(skipWait(next, id), next);
+  const aged = nextTurn(cast);
+  assert.equal(waitSkipCost(aged, aged.pendingWaitPlays![0]!), 1);
+});
+
+void test('dragging a paid aimed spell can redirect it, but an illegal drop spends nothing', () => {
+  const base = fight();
+  const first = base.heroes[0]!;
+  const second = { ...first, uid: first.uid + 100, col: (first.col + 1) % 3 };
+  const cast = playCard({ ...base, heroes: [first, second], hand: ['starLance'], energy: 10 }, 0, first.uid);
+  const waitId = cast.pendingWaitPlays![0]!.id;
+  const action = { type: 'skipWait' as const, waitId, targetUid: second.uid };
+  assert.ok(isRunAction(action));
+  assert.ok(!isRunAction({ ...action, targetUid: -2 }));
+  assert.strictEqual(skipWait(cast, waitId, 9999), cast);
+  const released = sandboxReducer(cast, action);
+  assert.equal(released.heroes.find(unit => unit.uid === first.uid)?.hp, first.hp);
+  assert.ok(released.heroes.find(unit => unit.uid === second.uid)!.hp < second.hp);
+  assert.equal(released.energy, cast.energy - 1);
+});
+
+void test('a turn-opening Wait preview keeps HP untouched until the spell lands', () => {
+  const base = { ...fight(), hand: ['starLance' as const], energy: 10 };
+  const cast = playCard(base, 0, base.heroes[0]!.uid);
+  const last = endTurnSteps(cast).at(-1)!;
+  const release = last.waitReleases?.[0];
+  assert.equal(release?.spell.cardId, 'starLance');
+  assert.equal(release?.state.turn, cast.turn + 1);
+  assert.equal(release?.state.heroes[0]?.hp, base.heroes[0]?.hp);
+  assert.ok(release!.resolved.heroes[0]!.hp < base.heroes[0]!.hp);
+  assert.equal(last.state.heroes[0]?.hp, release!.resolved.heroes[0]?.hp);
+  assert.equal(last.state.pendingWaitPlays?.length, 0);
+});
+
+
+void test('an automatic Fire release records its Burn once on the activation turn', () => {
+  const base = { ...fight(), hand: ['cataclysm' as const], energy: 6 };
+  const cast = playCard(base, 0, -1);
+  const waiting = endTurn(cast);
+  assert.equal(waiting.heroes[0]?.statuses.burn, 0);
+  const opened = endTurn(waiting);
+  assert.equal(opened.heroes[0]?.statuses.burn, 15);
+  const entries = opened.playHistory?.filter(entry => 'event' in entry && entry.event === 'status' && entry.status === 'burn');
+  assert.equal(entries?.length, 1);
+  assert.equal(entries?.[0]?.turn, cast.turn + 2);
+});

@@ -258,3 +258,25 @@ export const powerLevelOf = (id: HeroId, encounterMight?: number): number => {
   const might = encounterMight === undefined ? 1 : encounterMight * (getHero(id).innateMight ?? 1);
   return Math.round(unitPower(COST_CURVE_CONFIG, id).power * might ** 2);
 };
+
+/** Estimate pressures from all starting units, including the ones waiting to be defeated. */
+export function scenarioPowerOf(ids: readonly HeroId[], encounterMight?: number) {
+  if (ids.length === 1) return { units: 1, power: powerLevelOf(ids[0]!, encounterMight), overlap: 0 };
+  const lineup = ids.map(id => {
+    const unit = unitPower(COST_CURVE_CONFIG, id);
+    const might = encounterMight === undefined ? 1 : encounterMight * (getHero(id).innateMight ?? 1);
+    return { threat: unit.threat * might, toughness: unit.toughness * might, power: unit.power * might ** 2 };
+  }).sort((a, b) =>
+    b.threat / b.toughness - a.threat / a.toughness);
+  let scheduledTurns = 0;
+  let soloPower = 0;
+  let overlap = 0;
+  for (const unit of lineup) {
+    soloPower += unit.power;
+    // Single-target estimate: prioritize threat removed per damage spent.
+    // Other units can still act while the current target is alive.
+    overlap += unit.threat * scheduledTurns;
+    scheduledTurns += unit.toughness / villainDamagePerTurn(COST_CURVE_CONFIG);
+  }
+  return { units: ids.length, power: Math.round(soloPower + overlap), overlap: Math.round(overlap) };
+}

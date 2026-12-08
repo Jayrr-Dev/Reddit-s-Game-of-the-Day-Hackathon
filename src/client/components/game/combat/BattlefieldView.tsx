@@ -28,8 +28,12 @@ import { useFallenHeroes } from '../../../hooks/useFallenHeroes';
 import { HERO_LAYOUT_ATTR, usePlateSpacing } from '../../../hooks/usePlateSpacing';
 
 import { DENSE_FIRE_TARGETS } from '../../../lib/effectScale';
+import { useBarrelRelief } from '../../../hooks/useBarrelRelief';
 import { HeroOnField } from './HeroOnField';
+import { BattlefieldObjects, CryobombGround, TrapBurstLayer } from './BattlefieldObjects';
+import type { FieldExplosion, FieldHit, FieldObject } from '../../../../shared/game/fieldObjects';
 import { RaptureWhiteout } from './MikhaelJudgment';
+import { FrostShatters } from './FrostShatters';
 
 // --- TYPES ---
 export type BattlefieldViewProps = {
@@ -59,6 +63,17 @@ export type BattlefieldViewProps = {
   burnHitIds: ReadonlyMap<number, number>;
   hexHitIds: ReadonlyMap<number, number>;
   onTapHero: (uid: number) => void;
+  fieldObjects?: readonly FieldObject[] | undefined;
+  fieldWindupUids?: readonly number[] | undefined;
+  cryobombsPriming?: readonly FieldExplosion[] | undefined;
+  fieldExplosions?: readonly FieldExplosion[] | undefined;
+  fieldHits?: readonly FieldHit[] | undefined;
+  placementKind?: FieldObject['kind'] | undefined;
+  placementSlots: readonly number[];
+  pickedPlacementSlots: readonly number[];
+  activePlacementSlot?: number | undefined;
+  onPlace: (slot: number) => void;
+  onDisarmTrap: (uid: number) => void;
 };
 
 // --- CONSTANTS ---
@@ -136,6 +151,7 @@ export const BattlefieldView = ({
   burnHitIds,
   hexHitIds,
   onTapHero,
+  fieldObjects, fieldWindupUids, cryobombsPriming, fieldExplosions, fieldHits, placementKind, placementSlots, pickedPlacementSlots, activePlacementSlot, onPlace, onDisarmTrap,
 }: BattlefieldViewProps) => {
   const fieldRef = useRef<HTMLDivElement>(null);
   const tapHeroRef = useRef(onTapHero);
@@ -148,7 +164,10 @@ export const BattlefieldView = ({
   const hoveredName = useDelayedName(activeHover, HOVER_NAME_REVEAL_MS);
   const nameUid = activeHover === null ? selectedName : hoveredName;
   usePlateSpacing(fieldRef, heroes, !!bossEntrance.entering, denseFirePlayback || isDragging);
-  const ghosts = useFallenHeroes(heroes).filter(ghost => !ghost.taxiarchStar && !heroes.some(unit => unit.uid === ghost.uid));
+  useBarrelRelief(fieldRef, heroes, fieldObjects);
+  const fallen = useFallenHeroes(heroes, fieldExplosions);
+  const ghosts = fallen.ghosts.filter(ghost => !ghost.taxiarchStar && !heroes.some(unit => unit.uid === ghost.uid));
+  const hitPause = fallen.hitPause.filter(ghost => !heroes.some(unit => unit.uid === ghost.uid));
 
   // A boss's death shakes the whole field and flashes it white.
   const isBossFalling = ghosts.some(unit => isBoss(unit) && !unit.secretRetreat);
@@ -172,12 +191,13 @@ export const BattlefieldView = ({
   return (
     <div
       ref={fieldRef}
+      data-arena-ground-plane={bossArena?.groundPlane}
       className={`parallax-stage relative min-h-0 flex-1 overflow-hidden ${skipClass}`}
       {...{ [FIELD_ATTR]: true }}
-      style={cssVars({ '--cam': cameraFor(focused, heroes), '--intro-ms': entrance?.durationMs ?? BOSS_ENTRANCE_MS, '--landing-ms': entrance?.landingMs ?? BOSS_LANDING_MS })}
+      style={cssVars({ '--cam': cameraFor(focused, heroes), '--travel-rows': travelRows, '--arena-half-ground': Number(bossArena?.groundPlane === 'half'), '--intro-ms': entrance?.durationMs ?? BOSS_ENTRANCE_MS, '--landing-ms': entrance?.landingMs ?? BOSS_LANDING_MS })}
     >
       <div className={`absolute isolate inset-0 ${shakeClass}`}>
-        <div className="field-camera pointer-events-none absolute inset-0" style={{ ...cssVars({ '--travel-rows': travelRows }), transformOrigin: '50% var(--horizon)' }}>
+        <div className="field-camera pointer-events-none absolute inset-0" style={{ transformOrigin: '50% var(--horizon)' }}>
           <Backdrop terrainIndex={terrainIndex} bossArena={bossArena} depths={ROW_DEPTH} hasHorizon={activeRows().includes('horizon')} skyChargeBeat={skyChargeBeat} skyTorn={skyTorn}
             judgmentBeat={judgmentBeat} judgmentClosing={judgmentClosing} />
           {taxiarch?.taxiarch && <TaxiarchTactics unit={taxiarch} playerLine={taxiarchLine ?? Math.max(0, Math.min(2, -travelRows))} />}
@@ -194,14 +214,19 @@ export const BattlefieldView = ({
           }}
         />
         <div className="pointer-events-none absolute inset-0 z-0" data-heaven-seal-plane aria-hidden="true" />
+        <div className="field-object-camera field-object-ground-camera"><CryobombGround explosions={fieldExplosions} /></div>
         <FieldWeather weather={weatherOf(heroes)} overArena={bossArena !== undefined} />
-        {[...heroes.map(unit => ({ unit, isDying: false })), ...ghosts.map(unit => ({ unit, isDying: true }))].map(({ unit, isDying }) => (
+        {[
+          ...heroes.map(unit => ({ unit, isDying: false, beforeDeath: false })),
+          ...hitPause.map(unit => ({ unit, isDying: false, beforeDeath: true })),
+          ...ghosts.map(unit => ({ unit, isDying: true, beforeDeath: false })),
+        ].map(({ unit, isDying, beforeDeath }) => (
           <RowLayer key={unit.uid} row={unit.row}>
-            <HeroOnField unit={unit} player={player} isDying={isDying}
+            <HeroOnField unit={unit} player={player} isDying={isDying} beforeDeath={beforeDeath} fieldObjects={fieldObjects}
               compactBurn={heroes.length + ghosts.length >= DENSE_FIRE_TARGETS}
               isFocused={!isDying && unit.uid === focusUid}
               showName={!isDying && unit.uid === nameUid}
-              aim={isDying ? 'idle' : aimOf(unit.uid)}
+              aim={isDying || beforeDeath ? 'idle' : aimOf(unit.uid)}
               pickMarker={isDying ? null : pickMarkerOf(unit.uid)}
               action={isDying ? null : acting.get(unit.uid) ?? null}
               lastHitId={isDying ? null : lastHitIds.get(unit.uid) ?? null}
@@ -211,6 +236,12 @@ export const BattlefieldView = ({
           </RowLayer>
         ))}
       </div>
+      <div className="field-object-camera" data-field-world-camera="">
+        <BattlefieldObjects player={player} objects={fieldObjects} windupUids={fieldWindupUids} cryobombsPriming={cryobombsPriming} explosions={fieldExplosions} hits={fieldHits}
+        placementKind={placementKind} placementSlots={placementSlots} pickedSlots={pickedPlacementSlots} activeSlot={activePlacementSlot} onPlace={onPlace} onDisarmTrap={onDisarmTrap} aimOf={aimOf} onTapUnit={onTapHero} />
+      </div>
+      <TrapBurstLayer explosions={fieldExplosions} />
+      <FrostShatters stage={fieldRef} player={player} heroes={heroes} />
       <RaptureWhiteout beat={judgmentBeat} closing={!!judgmentClosing} />
       {isBossFalling && (
         <div className="pointer-events-none absolute inset-0 bg-[#fffbe8] opacity-0 animate-boss-flash" />

@@ -44,6 +44,7 @@ export type TooltipContent = {
    * coloured effect lines); `description` still names it for screen readers.
    */
   body?: ReactNode;
+  action?: { label: string; onSelect: () => void } | undefined;
 };
 
 type TooltipSize = 'default' | 'medium' | 'large';
@@ -102,13 +103,17 @@ export const TooltipTitle = ({
 const TooltipLabel = ({
   content,
   placement,
+  popoverRef,
 }: {
   content: TooltipContent;
   placement: Placement;
+  popoverRef?: RefObject<HTMLDivElement | null> | undefined;
 }) => (
   <div
-    role="tooltip"
-    className={`pointer-events-none fixed z-[100] flex justify-center animate-tooltip-in ${placement.isAbove ? '-translate-y-full' : ''}`}
+    ref={popoverRef}
+    role={content.action ? 'dialog' : 'tooltip'}
+    aria-label={content.action ? content.title : undefined}
+    className={`${content.action ? 'pointer-events-auto' : 'pointer-events-none'} fixed z-[100] flex justify-center animate-tooltip-in ${placement.isAbove ? '-translate-y-full' : ''}`}
     style={{ left: placement.left, top: placement.top, width: placement.width }}
   >
     <div className="relative rounded-md border border-edge bg-surface-raised px-2.5 py-1.5 text-left shadow-[0_6px_18px_rgb(0_0_0/0.5)]">
@@ -130,6 +135,8 @@ const TooltipLabel = ({
           <RichText text={content.description} />
         </div>
       )}
+      {content.action && <button type="button" className="mt-2 min-h-8 w-full rounded border border-edge bg-surface px-2 text-xs font-bold text-ink hover:text-accent focus-visible:outline focus-visible:outline-accent"
+        onClick={content.action.onSelect}>{content.action.label}</button>}
     </div>
     {/* ARROW: a rotated square sharing the label's border */}
     <span
@@ -154,16 +161,23 @@ const labelHostOf = (trigger: Element | null): Element =>
 const useCloseOnOutsidePress = (
   isOpen: boolean,
   triggerRef: RefObject<HTMLSpanElement | null>,
+  popoverRef: RefObject<HTMLDivElement | null>,
   close: () => void
 ) => {
   useEffect(() => {
     if (!isOpen) return undefined;
     const onPress = (event: globalThis.PointerEvent) => {
-      if (!triggerRef.current?.contains(event.target as Node)) close();
+      const target = event.target as Node;
+      if (!triggerRef.current?.contains(target) && !popoverRef.current?.contains(target)) close();
     };
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') close(); };
     document.addEventListener('pointerdown', onPress, true);
-    return () => document.removeEventListener('pointerdown', onPress, true);
-  }, [isOpen, triggerRef, close]);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onPress, true);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [isOpen, triggerRef, popoverRef, close]);
 };
 
 // --- COMPONENT ---
@@ -193,6 +207,7 @@ export const Tooltip = ({
   const [placement, setPlacement] = useState<Placement | null>(null);
   const [labelHost, setLabelHost] = useState<Element | null>(null);
   const triggerRef = useRef<HTMLSpanElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
   const timerRef = useRef<number | undefined>(undefined);
   // True after a long press showed the label, so the finger lifting
   // doesn't also count as a tap on whatever is behind (a hero).
@@ -201,7 +216,7 @@ export const Tooltip = ({
   // NEVER LEAVE A PENDING TIMER BEHIND
   useEffect(() => () => window.clearTimeout(timerRef.current), []);
   const isPopover = opensOn === 'click';
-  useCloseOnOutsidePress(isPopover && placement !== null, triggerRef, () =>
+  useCloseOnOutsidePress(isPopover && placement !== null, triggerRef, popoverRef, () =>
     setPlacement(null)
   );
 
@@ -294,7 +309,7 @@ export const Tooltip = ({
       </span>
       {placement &&
         createPortal(
-          <TooltipLabel content={content} placement={placement} />,
+          <TooltipLabel content={content} placement={placement} popoverRef={popoverRef} />,
           labelHost ?? document.body
         )}
     </>

@@ -53,6 +53,8 @@ export type CostCurveConfig = {
     heroesInFrontLine: number;
     /** Share of value kept for each turn an effect is delayed. */
     delayKeptPerTurn: number;
+    /** Share of a prepaid Wait card’s benefit retained per delayed turn. */
+    prepaidWaitKeptPerTurn: number;
     /** Extra cut on Hex: it always lands a turn late, so it can't finish a unit now. */
     hexLandsLate: number;
     /** Share of area damage that isn't overkill on small grunts. */
@@ -69,11 +71,13 @@ export type CostCurveConfig = {
     shockOnTarget: number;
     /** Hex already on a target when Reap, a Hex trigger or more Hex lands. */
     hexOnTarget: number;
+    /** Bleed a finisher finds in a typical Assassin setup. */
+    bleedOnTarget: number;
     /** Chance a Hex card, Disrupt or forced move lands on a target already hexed (it bursts). */
     hexPrimedChance: number;
     /** Expected follow-up Hex cards per turn that don't directly Hex this target. */
     hexCardsPerTurn: number;
-    /** Turns a cursed unit lives on: enemy Hex never runs out, so this caps its value. */
+    /** Remaining enemy turns in the Hex and Frost card benchmarks. */
     afflictionTurnsLeft: number;
   };
   /** Prices for moving (see movement.ts: buttons start at zero, then use a shared streak). */
@@ -226,6 +230,7 @@ export const COST_CURVE_CONFIG: CostCurveConfig = {
     // late, since both were guesses. Effects are priced at full damage,
     // so a card that passes the curve is not secretly too strong.
     delayKeptPerTurn: 1,
+    prepaidWaitKeptPerTurn: 0.8,
     hexLandsLate: 1,
     areaOverkill: 0.8,
     randomAim: 0.9,
@@ -236,6 +241,7 @@ export const COST_CURVE_CONFIG: CostCurveConfig = {
     physicalHitsLeft: 8,
     shockOnTarget: 4,
     hexOnTarget: 4,
+    bleedOnTarget: 6,
     hexPrimedChance: 0.5,
     hexCardsPerTurn: 1,
     afflictionTurnsLeft: 3,

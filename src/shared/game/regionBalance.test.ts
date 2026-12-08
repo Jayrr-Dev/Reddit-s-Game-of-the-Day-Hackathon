@@ -4,7 +4,7 @@ import { regionBattleXp, REGION_BALANCE } from './regionBalance.ts';
 import { bonusXpFromVictoryScore, goldFromVictoryScore, scoreForVictory } from './gold.ts';
 import { XP_PER_VICTORY } from './rules.ts';
 import { CAMPAIGN_CARD_REGIONS } from './cards.ts';
-import { rollOffers } from './rewards.ts';
+import { rollOffers, rollStoryPreviewOffers } from './rewards.ts';
 import { hashSeed } from './rng.ts';
 import { restoreEndlessProfile } from './endless.ts';
 
@@ -34,6 +34,11 @@ void test('campaign card counters reach rewards at their region without changing
   assert.ok(drops().every(id => CAMPAIGN_CARD_REGIONS[id] === undefined));
   const early = drops(0);
   assert.ok(early.includes('thawingSalve'));
-  assert.ok(!early.includes('crownOfCinders'));
-  assert.ok(drops(8).includes('crownOfCinders'));
+  assert.ok(!early.includes('sunderingBlow'));
+  assert.ok(drops(8).includes('sunderingBlow'));
+  // The Story preview can offer Epic cards; legacy rolls do not have that tier.
+  const preview = (region: number) => Array.from({ length: 100 }, (_, seed) =>
+    rollStoryPreviewOffers(hashSeed('campaign-card-test:' + seed), 'champion', region)).flat();
+  assert.ok(!preview(5).includes('crownOfCinders'));
+  assert.ok(preview(6).includes('crownOfCinders'));
 });

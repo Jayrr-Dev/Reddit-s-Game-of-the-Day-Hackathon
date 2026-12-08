@@ -17,8 +17,9 @@ import { taxiarchPlayerLine } from './mikhaelCampaign.ts';
 import { appendCombatHistory, recordEffects } from './combatHistory.ts';
 import { chargeGuardOf, iFramesOf, movementDiscountOf } from './skills.ts';
 import { addGuard, frostThaw } from './combatant.ts';
+import { hasFrontlineTrap, isTrap, summonTravel, summonsFitFormation, moveAroundFieldObjects, nearestSummonDepth, shiftSummonsWithFormation } from './fieldObjects.ts';
 import { activeRows, aloftApproachOf, fallBack, isAloft, isDeep, rowDepth, stepForward } from './battlefield.ts';
-import { canPlayCard, canPlayCardOnSelf, combatOutcome } from './combat.ts';
+import { canPlayCard, canPlayCardOnSelf, canReleaseWaitPlay, combatOutcome, waitSkipCost } from './combat.ts';
 import {
   BACK_STEP_COST,
   BACK_STEP_ROWS,
@@ -160,10 +161,15 @@ const spendRush = (player: Combatant): Combatant => ({
 });
 
 /** True while the formation allows `move` (cost aside). */
-const isFormationFor = (state: CombatState, move: MovementId): boolean =>
-  state.heroes.some(unit => unit.taxiarch)
-    ? move === 'backStep' ? taxiarchPlayerLine(state) < 2 : taxiarchPlayerLine(state) > 0 || MOVEMENTS[move].fitsFormation(state.heroes)
-    : state.heroes.length > 0 && MOVEMENTS[move].fitsFormation(state.heroes);
+const isFormationFor = (state: CombatState, move: MovementId): boolean => {
+  const summonDepth = nearestSummonDepth(state);
+  if (move === 'charge' && summonDepth === 0) return false;
+  if (state.heroes.some(unit => unit.taxiarch)) {
+    return move === 'backStep' ? taxiarchPlayerLine(state) < 2 : taxiarchPlayerLine(state) > 0 || MOVEMENTS[move].fitsFormation(state.heroes);
+  }
+  return state.heroes.length > 0 && (MOVEMENTS[move].fitsFormation(state.heroes) ||
+    (move === 'backStep' && summonDepth === 0));
+};
 
 /** The movement the field offers right now, if any (cost aside). */
 export const offeredMovement = (state: CombatState): MovementId | null =>
@@ -183,10 +189,14 @@ export const movementBlockReason = (
 ): string | null => {
   // PIN: a pinned villain can't move at all.
   if (state.player.statuses.pin > 0) return PINNED_REASON;
+  if (move === 'charge' && hasFrontlineTrap(state)) return 'A trap blocks Charge. Disarm it to advance.';
+  if (move === 'charge' && nearestSummonDepth(state) === 0) return 'A summon occupies the Frontline.';
   const hasMultiRowUnit = state.heroes.some(isDeep);
-  const reshaped = MOVEMENTS[move].reshape(state.heroes);
-  const isStuck = !changesRows(state.heroes, reshaped);
-  return hasMultiRowUnit && isStuck ? BLOCKED_BY_FOOTPRINT[move] : null;
+  const reshaped = reshapeForPlayerMove(state, move);
+  const isStuck = !changesRows(state.heroes, reshaped.heroes) && summonTravel(state, reshaped) === 0;
+  const canTacticallyMove = state.heroes.some(unit => unit.taxiarch);
+  const blockedByObjects = state.fieldObjects?.some(object => !isTrap(object.kind)) && !canTacticallyMove;
+  return (hasMultiRowUnit || blockedByObjects) && isStuck ? BLOCKED_BY_FOOTPRINT[move] : null;
 };
 
 /**
@@ -204,16 +214,12 @@ export const canMove = (state: CombatState, move: MovementId): boolean =>
 
 // --- ACTIONS ---
 /** Measure the formation shift using the unit that travelled farthest. */
-const shiftFormation = (state: CombatState, moveId: MovementId) => {
-  const heroes = MOVEMENTS[moveId].reshape(
-    state.heroes,
-    state.player.statuses.move ?? 0
-  );
+function formationTravel(state: CombatState, heroes: readonly HeroUnit[]) {
   const previous = new Map(
     state.heroes.map((unit) => [unit.uid, unit])
   );
   const tactical = state.heroes.some(unit => unit.taxiarch);
-  const distance = Math.max(
+  return Math.max(
     tactical ? 1 : 0,
     ...heroes.map(unit => {
       const prior = previous.get(unit.uid);
@@ -223,10 +229,33 @@ const shiftFormation = (state: CombatState, moveId: MovementId) => {
         : Math.abs(rowDepth(unit.row) - rowDepth(prior.row));
     })
   );
+}
+
+/** Enemy and summoned units share the same voluntary formation shift. */
+function reshapeForPlayerMove(state: CombatState, moveId: MovementId, extra = 0) {
+  const summonDepth = nearestSummonDepth(state);
+  if (moveId === 'charge' && summonDepth === 0) return state;
+  const limit = moveId === 'charge' ? Math.min(extra, summonDepth - CHARGE_ROWS) : extra;
+  const reshape = (field: HeroUnit[]) => MOVEMENTS[moveId].reshape(field, limit);
+  if (!state.fieldObjects?.some(object => !isTrap(object.kind))) return { ...state, heroes: reshape(state.heroes) };
+  const heroes = reshape(state.heroes);
+  const delta = moveId === 'charge'
+    ? -Math.min(summonDepth, Math.max(CHARGE_ROWS, formationTravel(state, heroes))) : BACK_STEP_ROWS + extra;
+  const shifted = shiftSummonsWithFormation({ ...state, heroes }, delta);
+  return summonsFitFormation(shifted) ? shifted : { ...state, heroes: moveAroundFieldObjects(state, reshape) };
+}
+
+/** Move the formations together without changing summon countdowns. */
+const shiftFormation = (state: CombatState, moveId: MovementId) => {
+  const moved = reshapeForPlayerMove(state, moveId, state.player.statuses.move ?? 0);
+  const { heroes, fieldObjects } = moved;
+  const distance = Math.max(formationTravel(state, heroes), summonTravel(state, moved));
+  const tactical = state.heroes.some(unit => unit.taxiarch);
   const travelRows =
     (state.travelRows ?? 0) + (moveId === 'charge' ? distance : -distance);
   return {
     heroes,
+    ...(fieldObjects && { fieldObjects }),
     travelRows,
     ...(tactical && { taxiarchLine: Math.max(0, Math.min(2, taxiarchPlayerLine(state) + (moveId === 'backStep' ? 1 : -1))) }),
     player: {
@@ -343,4 +372,5 @@ export const hasPlayLeft = (state: CombatState): boolean =>
   (state.hand.some(
     (_, index) => canPlayCard(state, index) || canPlayCardOnSelf(state, index)
   ) ||
+    state.pendingWaitPlays?.some(spell => canReleaseWaitPlay(state, spell) && waitSkipCost(state, spell) <= state.energy) ||
     MOVEMENT_IDS.some((moveId) => canMove(state, moveId)));

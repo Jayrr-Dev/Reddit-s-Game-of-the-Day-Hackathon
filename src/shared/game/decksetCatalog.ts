@@ -1,86 +1,93 @@
-import { getCard, type CardId } from './cards.ts';
-import { decksetBattleDeck, type FeaturedDecksetId } from './decksetProfiles.ts';
-import type { CardRarity } from './types.ts';
+import { ALL_CARD_IDS, decksetExpansionOwner, getCard, isCardInPlay, type CardId } from './cards.ts';
+import type { CardDef } from './types.ts';
 
-const BUDGETS = {
-  core: { common: 8, uncommon: 14, rare: 3, epic: 2, legendary: 3 },
-  elemental: { common: 5, uncommon: 9, rare: 2, epic: 1, legendary: 3 },
+// --- ONE OWNER PER CARD ---
+export const CORE_DECKSET_IDS = [
+  'archerSet', 'rangerSet', 'meleeSet', 'bluntSet', 'rogueSet', 'assassinSet', 'magicSet', 'cursedSet',
+  'guardSet', 'movementSet', 'imbueSet', 'otherSet',
+] as const;
+
+export const ELEMENTAL_DECKSET_IDS = ['fireSet', 'frostSet', 'lightningSet', 'healingSet'] as const;
+export type FeaturedDecksetId = typeof CORE_DECKSET_IDS[number] | typeof ELEMENTAL_DECKSET_IDS[number];
+const FEATURED = new Set<string>([...CORE_DECKSET_IDS, ...ELEMENTAL_DECKSET_IDS]);
+const RARITIES = ['common', 'uncommon', 'rare', 'epic', 'legendary'] as const;
+
+/** True for a named collection rather than an overlapping practice filter. */
+export const isFeaturedDeckset = (id: string): id is FeaturedDecksetId => FEATURED.has(id);
+
+/** Minimum inventory per rarity, keyed by the number of planned Legendaries. */
+export const DECKSET_RARITY_TARGETS = {
+  1: [['common', 8], ['uncommon', 6], ['rare', 3], ['epic', 2], ['legendary', 1]],
+  2: [['common', 12], ['uncommon', 10], ['rare', 5], ['epic', 3], ['legendary', 2]],
+  3: [['common', 16], ['uncommon', 14], ['rare', 7], ['epic', 4], ['legendary', 3]],
 } as const;
 
-const ELEMENTAL_IDS: ReadonlySet<FeaturedDecksetId> = new Set(['fireSet', 'frostSet', 'lightningSet', 'healingSet']);
-const RARITIES = ['common', 'uncommon', 'rare', 'epic', 'legendary'] as const;
-const EPICS: Record<FeaturedDecksetId, readonly CardId[]> = {
-  archerSet: ['thunderheadArrow', 'rimePassage'],
-  meleeSet: ['rampartRend', 'emberParry'],
-  magicSet: ['sunderSigil', 'emberParry'],
-  cursedSet: ['sunderSigil', 'mendingWax'],
-  guardSet: ['emberParry', 'rampartRend'],
-  movementSet: ['rimePassage', 'emberParry'],
-  imbueSet: ['mendingWax', 'rimePassage'],
-  otherSet: ['mendingWax', 'sunderSigil'],
-  fireSet: ['emberParry'],
-  frostSet: ['rimePassage'],
-  lightningSet: ['thunderheadArrow'],
-  healingSet: ['mendingWax'],
+const TWO_LEGENDARY_DECKSETS: ReadonlySet<FeaturedDecksetId> = new Set([
+  'archerSet', 'rangerSet', 'meleeSet', 'bluntSet', 'cursedSet', 'guardSet', 'movementSet', 'otherSet', 'healingSet',
+]);
+
+/** Starter and playtest shortcuts do not have rarity targets. */
+export function plannedLegendaries(id: string): 0 | keyof typeof DECKSET_RARITY_TARGETS {
+  if (!isFeaturedDeckset(id)) return 0;
+  if (id === 'imbueSet') return 3;
+  return TWO_LEGENDARY_DECKSETS.has(id) ? 2 : 1;
+}
+
+// Explicitly choose a home for cross-theme signature cards; no aliases or duplicated slots.
+const OWNERS: Readonly<Partial<Record<CardId, FeaturedDecksetId>>> = {
+  sunspike: 'archerSet', stormPiercer: 'archerSet', thunderheadArrow: 'archerSet',
+  winterbindArrow: 'rangerSet', shiverVolley: 'rangerSet', rimeArrow: 'rangerSet',
+  barbedVolley: 'rangerSet', wildVolley: 'rangerSet', scatterShot: 'rangerSet',
+  venomDart: 'rangerSet', rainOfThorns: 'rangerSet', blackArrow: 'rangerSet',
+  threadTheNeedle: 'rangerSet', retreatingShot: 'rangerSet', improvisedShot: 'rangerSet',
+  berserker: 'meleeSet', battleFury: 'meleeSet', bloodlust: 'meleeSet',
+  cycloneCleave: 'bluntSet', decimate: 'bluntSet', hammerWindup: 'bluntSet', braceTheHammer: 'bluntSet',
+  ironAdvance: 'movementSet', rimePassage: 'movementSet', instinct: 'movementSet',
+  flurry: 'rogueSet', twinDaggers: 'rogueSet', cutpursesBreath: 'rogueSet', stormOfBlades: 'assassinSet', crimsonSever: 'assassinSet',
+  fieldRation: 'magicSet', arcaneCascade: 'magicSet', darkSurge: 'magicSet',
+  doom: 'cursedSet', winterTithe: 'cursedSet', bane: 'cursedSet',
+  thunderBulwark: 'guardSet', oathOfStone: 'guardSet',
+  lifeThread: 'imbueSet', wardScript: 'imbueSet',
+  keenEdge: 'imbueSet', wardRune: 'imbueSet', purifyingRune: 'imbueSet',
+  steadyHand: 'otherSet', crosswindStep: 'movementSet', antidote: 'otherSet',
+  wardingBolt: 'guardSet', repulse: 'movementSet',
+  cataclysm: 'fireSet', crownOfCinders: 'fireSet', cinderWard: 'fireSet', emberParry: 'fireSet',
+  glacierSeal: 'frostSet', rimePrism: 'frostSet', rimeSlash: 'frostSet',
+  coldResolve: 'frostSet', thawingSalve: 'frostSet',
+  fulgurHarpoon: 'lightningSet', stormBrand: 'lightningSet',
+  saintWard: 'healingSet', pilgrimStep: 'healingSet', darkRenewal: 'healingSet',
+  deadeye: 'archerSet', steadyAim: 'archerSet', sharpshooter: 'archerSet', eagleEye: 'archerSet',
+  rushPotion: 'movementSet', gravePact: 'healingSet', mendingWax: 'healingSet',
 };
 
-/** Key defining cards stay visible even where a related pick has more flexible utility. */
-const SIGNATURES: Partial<Record<FeaturedDecksetId, readonly CardId[]>> = {
-  archerSet: ['deadeye', 'steadyAim', 'blackArrow', 'retreatingShot', 'emberArrow', 'rimeArrow', 'stormArrow', 'eagleEye'],
-  meleeSet: ['sear', 'rimeSlash', 'serratedSlash', 'battleFury'],
-  magicSet: ['hexfire', 'frostBolt', 'forkedBolt', 'darkSurge'],
-  cursedSet: ['bane'],
-  guardSet: ['boneWard', 'plateArmor', 'instinct'],
-  movementSet: ['rushPotion'],
-  imbueSet: ['eagleEye', 'emberRune', 'lifeThread'],
-  otherSet: ['antidote'],
-  fireSet: ['emberArrow', 'sear', 'hexfire', 'emberRune'],
-  frostSet: ['rimeArrow', 'rimeSlash', 'frostBolt'],
-  lightningSet: ['stormArrow', 'serratedSlash', 'forkedBolt'],
-  healingSet: ['siphonArrow', 'drain', 'siphonBolt'],
-};
+/** Resolve cards with clear primary jobs; deliberate cross-theme picks are handled above. */
+function defaultOwner(card: CardDef): FeaturedDecksetId {
+  const has = (...kinds: string[]) => card.effects.some(effect => kinds.includes(effect.kind));
+  if (card.type === 'melee' && has('poison')) return 'rogueSet';
+  if (card.type === 'melee' && has('bleed')) return 'assassinSet';
+  if (card.type === 'imbue') return 'imbueSet';
+  if (card.element === 'fire' || has('burn')) return 'fireSet';
+  if (card.element === 'ice' || has('frost')) return 'frostSet';
+  if (card.element === 'lightning' || has('shock', 'amplify')) return 'lightningSet';
+  if (card.element === 'healing' || has('heal')) return 'healingSet';
+  if (card.type === 'melee') return card.edge === 'blunt' ? 'bluntSet' : 'meleeSet';
+  if (card.type === 'range') return 'archerSet';
+  if (card.type === 'magic') return 'magicSet';
+  if (card.type === 'curse') return 'cursedSet';
+  if (card.type === 'movement' || has('rush', 'move', 'backStep')) return 'movementSet';
+  if (card.type === 'defend' || has('guard', 'armor', 'protect', 'brace')) return 'guardSet';
+  return 'otherSet';
+}
 
-const PARTNERS: Partial<Record<FeaturedDecksetId, readonly CardId[]>> = {
-  archerSet: ['forcePull', 'forcePush', 'siphonBolt', 'darkRenewal'],
-  meleeSet: ['quickFootwork', 'bloodPact', 'seethe'],
-  cursedSet: ['antidote'],
-  guardSet: ['bloodPact', 'quickFootwork', 'forcePush'],
-  movementSet: ['siphonArrow', 'sharpshooter', 'unweave'],
-  imbueSet: ['ruin', 'impale', 'stormOfBlades', 'siphonArrow'],
-  otherSet: ['siegeHook', 'forcePull', 'siphonArrow'],
-  fireSet: ['wardRune'],
-  healingSet: ['wardRune', 'purifyingRune'],
-};
-export const decksetPartnerOf = (id: FeaturedDecksetId, card: CardId) =>
-  EPICS[id].includes(card) || (PARTNERS[id]?.includes(card) ?? false);
+/** A Basic or unavailable card never belongs to a featured reward collection. */
+export function decksetOwnerOf(id: CardId): FeaturedDecksetId | undefined {
+  const card = getCard(id);
+  if (card.rarity === 'basic' || !isCardInPlay(id)) return undefined;
+  return decksetExpansionOwner(id) ?? OWNERS[id] ?? defaultOwner(card);
+}
 
-export function decksetPoolOf(id: FeaturedDecksetId, candidates: readonly CardId[]): CardId[] {
-  const budget = ELEMENTAL_IDS.has(id) ? BUDGETS.elemental : BUDGETS.core;
-  const target = Object.values(budget).reduce((sum, count) => sum + count, 0);
-  const available = new Set(candidates);
-  const starters = candidates.filter(card => getCard(card).rarity === 'basic');
-  const chosen = new Set<CardId>();
-  const counts: Record<Exclude<CardRarity, 'basic'>, number> = { common: 0, uncommon: 0, rare: 0, epic: 0, legendary: 0 };
-  const add = (card: CardId) => {
-    if (chosen.has(card) || !available.has(card)) return;
-    const rarity = getCard(card).rarity;
-    if (rarity === 'basic') return;
-    chosen.add(card);
-    counts[rarity]++;
-  };
-  const essential = [...new Set([...decksetBattleDeck(id), ...(SIGNATURES[id] ?? []), ...EPICS[id]])];
-  for (const card of essential) add(card);
-  for (const rarity of RARITIES) {
-    for (const card of candidates) {
-      if (chosen.size === target || counts[rarity] >= budget[rarity]) break;
-      if (getCard(card).rarity === rarity) add(card);
-    }
-  }
-  // Never invent a card to fill a missing tier or move a recipe card outside its pool.
-  for (const card of candidates) {
-    if (chosen.size >= target) break;
-    add(card);
-  }
-  return [...starters, ...[...chosen].sort((a, b) => RARITIES.indexOf(getCard(a).rarity as typeof RARITIES[number]) -
-    RARITIES.indexOf(getCard(b).rarity as typeof RARITIES[number]))];
+/** Surface the real owned inventory rather than padding the list with shared cards. */
+export function decksetPoolOf(id: FeaturedDecksetId): CardId[] {
+  return RARITIES.flatMap(rarity =>
+    ALL_CARD_IDS.filter(card => getCard(card).rarity === rarity && decksetOwnerOf(card) === id));
 }

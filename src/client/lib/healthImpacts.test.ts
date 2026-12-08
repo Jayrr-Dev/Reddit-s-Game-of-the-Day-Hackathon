@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { damageFractions, healthImpacts, shockHealthSpan } from './healthImpacts.ts';
+import { damageFractions, healthImpacts, healthLossSpan } from './healthImpacts.ts';
 
 void test('damage overlays scale with real HP loss per hit, not Guard or overkill', () => {
   assert.deepEqual(damageFractions([0, 10, 40, 2], -25, 100), [0, .1, .15, 0]);
@@ -28,13 +28,19 @@ void test('heals and max HP changes stay exact, even without a damage pop', () =
 });
 
 void test('Shock highlights only the HP lost after the triggering damage', () => {
-  assert.deepEqual(shockHealthSpan({ hp: 80, maxHp: 100 }, { hp: 50, maxHp: 100 }, 20, 10),
+  assert.deepEqual(healthLossSpan({ hp: 80, maxHp: 100 }, { hp: 50, maxHp: 100 }, 20, 10),
     { start: 50, end: 70 });
-  assert.deepEqual(shockHealthSpan({ hp: 20, maxHp: 100 }, { hp: 0, maxHp: 100 }, 40, 10),
+  assert.deepEqual(healthLossSpan({ hp: 20, maxHp: 100 }, { hp: 0, maxHp: 100 }, 40, 10),
     { start: 0, end: 10 });
+});
+
+void test('Hex highlights its own part of a mixed hit, never neighboring damage', () => {
+  const before = { hp: 90, maxHp: 100 };
+  const after = { hp: 40, maxHp: 100 };
+  assert.deepEqual(healthLossSpan(before, after, 15, 30), { start: 45, end: 60 });
 });
 
 void test('Immortal practice shows a strike without marking HP lost', () => {
   const hp = { hp: 50, maxHp: 100 };
-  assert.deepEqual(shockHealthSpan(hp, hp, 12, 8), { start: 50, end: 50 });
+  assert.deepEqual(healthLossSpan(hp, hp, 12, 8), { start: 50, end: 50 });
 });

@@ -47,6 +47,11 @@ import type {
   Statuses,
 } from './types.ts';
 
+/** Guard payoffs read current Guard without spending it. */
+export function cardDamageWithGuard(amount: number, guard: number, bonus?: { percent: number; max: number }): number {
+  return amount + (bonus ? Math.min(bonus.max, Math.floor(guard * bonus.percent / 100)) : 0);
+}
+
 // --- CONSTRUCTION ---
 export const NO_STATUSES: Statuses = {
   hex: 0,
@@ -68,6 +73,9 @@ export const NO_STATUSES: Statuses = {
   instinct: 0,
   reflex: 0,
   invincible: 0,
+  reflect: 0,
+  thorns: 0,
+  sear: 0,
   momentum: 0,
   protection: 0,
   enfeeble: 0,
@@ -293,7 +301,7 @@ export const buffedAttackDamage = (
 ): number => {
   const withBuffs =
     traitDamage(base, attacker, type, hits) +
-    buffedAmount(attacker, attacker.statuses.wrath + typeBonus(attacker, type));
+    buffedAmount(attacker, attacker.statuses.wrath + (attacker.fieldWrath ?? 0) + typeBonus(attacker, type));
   const boost = boostFactorOf(attacker, type, isRampage, edge);
   return Math.max(0, Math.floor(withBuffs * boost));
 };
@@ -309,7 +317,7 @@ export const attackDamage = (
 ): number => {
   const withWrath =
     traitDamage(base, attacker, type, hits) +
-    buffedAmount(attacker, attacker.statuses.wrath + typeBonus(attacker, type));
+    buffedAmount(attacker, attacker.statuses.wrath + (attacker.fieldWrath ?? 0) + typeBonus(attacker, type));
   const factor = damageFactorOf(attacker, type, isRampage, edge, debuffBonus);
   const scaled = withWrath * factor;
   const factored =
@@ -848,9 +856,8 @@ export const addStatus = <T extends Combatant>(
 });
 
 /**
- * Guard expiring at the start of its owner's turn: all of it goes,
- * unless the owner has Brace, which keeps it all for this turn and
- * drops by 1.
+ * Guard expires at the start of its owner's turn unless Brace keeps it
+ * and spends one stack.
  */
 export const expireGuard = <T extends Combatant>(target: T): T => {
   const { brace } = target.statuses;
@@ -889,6 +896,15 @@ export const hexBurst = <T extends Combatant>(target: T, source?: Combatant): T 
 
 export const hexBurn = hexBurst;
 
+/** A landed Knockback consumes Frost and deals twice its stacks, even when movement is blocked. */
+export const shatterFrost = <T extends Combatant>(target: T): T => {
+  const frost = target.statuses.frost;
+  if (target.hp <= 0 || frost <= 0) return target;
+  const damage = frost * 2;
+  return { ...loseHp(target, damage), frostShatterDamageTaken: (target.frostShatterDamageTaken ?? 0) + damage,
+    statuses: { ...target.statuses, frost: 0 } };
+}
+
 /** A first cast only primes Hex; applying more bursts at the new total. */
 export const applyHex = <T extends Combatant>(target: T, amount: number, source?: Combatant): T => {
   if (amount <= 0 || target.hp <= 0) return target;
@@ -916,7 +932,7 @@ export const applyBurn = <T extends Combatant>(target: T, amount: number, source
   return addStatus(hurtByBurn(target, amount, source), 'burn', amount);
 };
 
-/** Existing Burn ticks once at the start of its bearer's turn and then halves. */
+/** Resolve one periodic Burn tick, then halve its stacks. */
 export const burnTick = <T extends Combatant>(
   target: T,
   source?: Combatant
@@ -956,7 +972,7 @@ const shockFade = <T extends Combatant>(target: T): T =>
 export const afterAction = <T extends Combatant>(target: T): T =>
   shockFade(frostThaw(target));
 
-/** The player's turn-end ticks don't consume another Frost stack (Burn ticks at turn start). */
+/** The player's turn-end ticks don't consume another Frost stack (periodic Burn is handled separately). */
 export const afterPlayerTurnAfflictions = <T extends Combatant>(target: T): T =>
   shockFade(target);
 

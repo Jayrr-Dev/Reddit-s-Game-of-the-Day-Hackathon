@@ -26,7 +26,9 @@ const TICK_TONES: Record<TickKind, string> = {
 export const specialToneOf = (
   hit: Pick<PlayerHitPop, 'kind' | 'tick'>
 ): string | undefined =>
-  hit.kind === 'shockBurst'
+  hit.kind === 'frostShatter'
+    ? 'var(--color-frost)'
+    : hit.kind === 'shockBurst'
     ? SHOCK_TONE
     : hit.kind === 'bleedBite'
       ? BLEED_TONE

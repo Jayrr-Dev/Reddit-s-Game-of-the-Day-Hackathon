@@ -403,7 +403,7 @@ void test('Divine Shield applies Protection VI for two turns and cleanses two of
     assert.equal(protectedAmount(shielded, 300), 15);
     assert.equal((['hex', 'bleed', 'shock'] as const).filter(id => shielded.statuses[id] > 0).length, 1);
     const intent = describeHeroIntent(ward, [ward]).intents.find(item => item.kind === 'protect');
-    assert.equal(intent?.label, 'Protection VI\n95% less damage · 2 turns.');
+    assert.equal(intent?.label, 'Protection VI\nReduce damage taken by 95%\nLasts 2 turns\nCannot stack or refresh');
     const nextTurn = endTurn(beat.state);
     assert.equal(nextTurn.heroes[0]?.statuses.protection, 6);
     assert.equal(nextTurn.heroes[0]?.cardProtectionTurns, 1);
@@ -425,17 +425,17 @@ void test("Marshal's Ward displays and grants 10% of Mikhael's max HP, not curre
 });
 
 void test('Card damage previews account for Protection IV and VI, except guaranteed Dispel and Piercing', () => {
-  const state = startCombat({ hp: 333, maxHp: 333, deck: ['chaosBolt'],
+  const state = startCombat({ hp: 333, maxHp: 333, deck: ['arcaneBolt'],
     heroIds: ['archangelMikhael'], might: 1, seed: 9 });
   const boss = state.heroes[0]!;
-  const line = (card: 'chaosBolt' | 'blackArrow' | 'dispel', foe: HeroUnit) =>
+  const line = (card: 'arcaneBolt' | 'blackArrow' | 'dispel', foe: HeroUnit) =>
     describeCard(card, state.player, foe).find(rule => rule.startsWith('Damage '));
-  const raw = Number(line('chaosBolt', boss)?.slice(7));
+  const raw = Number(line('arcaneBolt', boss)?.slice(7));
   assert.ok(raw > 1);
   for (const tier of [4, 6]) {
     const protectedBoss = { ...boss, statuses: { ...boss.statuses, protection: tier } };
-    assert.equal(line('chaosBolt', protectedBoss), 'Damage ' + Math.ceil(raw * .05));
-    assert.ok(describeCard('chaosBolt', state.player, protectedBoss).includes('Burn 2'));
+    assert.equal(line('arcaneBolt', protectedBoss), 'Damage ' + Math.ceil(raw * .05));
+    assert.ok(describeCard('chaosBolt', state.player, protectedBoss).includes('Burn 4'));
     assert.equal(line('blackArrow', protectedBoss), line('blackArrow', boss));
     assert.equal(line('dispel', protectedBoss), line('dispel', boss));
     assert.equal(line('dispel', { ...protectedBoss,

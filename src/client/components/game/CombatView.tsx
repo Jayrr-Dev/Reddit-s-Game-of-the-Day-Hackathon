@@ -22,18 +22,19 @@
 import './combat/dueling-table.css';
 import { trainingTurnDamage } from '../../../shared/game/combatHistory';
 import { didTakeCriticalHit, isCloaked } from '../../../shared/game/combatant';
-import { getVolume, impactGain, playAfflictionBurst, playCardSound, playCombatImpact, playUnitDeath, playSound, subscribeVolume, usesShockCue } from '../../lib/gameAudio';
+import { getVolume, impactGain, playAfflictionBurst, playCardSound, playCombatImpact, playKnockbackImpact, playUnitDeath, playSound, subscribeVolume, usesShockCue } from '../../lib/gameAudio';
 import { useMapAudio } from '../../lib/mapAudio';
 import { enemyGainCues } from '../../lib/enemyGainCues';
 import { bossArenaOf, type BossArena } from '../../content/bossArenas';
 import { isBoss } from "../../content/heroLooks";
 import { fallenWithDeathVoice } from '../../../shared/game/deathVoices';
-import { DENSE_FIRE_TARGETS } from '../../lib/effectScale';
+import { DENSE_FIRE_TARGETS, fireballPowerOf } from '../../lib/effectScale';
 import { isAreaFireSpell } from '../../lib/combatFx';
 import { useEffect, useLayoutEffect, useCallback, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { getCard, type CardId } from '../../../shared/game/cards';
 import { isAloft, rowDepth } from '../../../shared/game/battlefield';
-import { endTurn, movementFailsOn, pendingPlayerBurnDamage, forecastEnemyDamage, SELF_TARGET_UID } from '../../../shared/game/combat';
+import { endTurn, movementFailsOn, pendingPlayerBurnDamage, forecastEnemyDamage, SELF_TARGET_UID, skipWait, waitLandingTargets, waitSkipCost } from '../../../shared/game/combat';
+import type { PendingWaitPlay } from '../../../shared/game/combat';
 import type { RunAction } from '../../../shared/game/run';
 import type { CharacterState } from '../../../shared/game/character';
 import { BattleCharacterSheet } from './BattleCharacterSheet';
@@ -59,6 +60,7 @@ import {
   flightTimeOf,
   MELEE_SWEEP_MS,
   shotPlanOf,
+  meteorTargetOrder,
   sweepPlanOf,
   usePlayerShots,
 } from '../../hooks/usePlayerShots';
@@ -83,7 +85,11 @@ import { EnemyDustTrail } from './combat/EnemyDustTrail';
 import { MoveFailPops } from './combat/MoveFailPops';
 import { MOVEMENT_SLOT } from '../../hooks/useCardDrag';
 import { movementCost, movementUsesRush, offeredMovement } from '../../../shared/game/movement';
-import { MovementCard } from './CardView';
+import { CardView, MovementCard } from './CardView';
+import { WaitSeal } from './combat/WaitSeal';
+import { WaitRelease, type WaitFlight } from './combat/WaitRelease';
+import { waitReleaseHoldMs } from '../../lib/waitMotion';
+import { isBurnMeteorShower, meteorDelayOf, meteorImpactBeats } from '../../lib/meteorShower';
 import { DraggedCard } from './combat/DraggedCard';
 import { EnergyTray } from './combat/EnergyTray';
 import { fatigueAt, positionForCard, soleTargetFor } from '../../../shared/game/combat';
@@ -148,6 +154,19 @@ export type CombatViewProps = {
 };
 
 // --- HELPERS ---
+/** Random volleys fly toward the units selected by the seeded resolve, not a guessed target. */
+function presentationTargets(before: CombatState, resolved: CombatState, spell: PendingWaitPlay, override?: number): number[] {
+  const normal = waitLandingTargets(before, spell, override).filter(uid => uid >= 0 || uid === SELF_TARGET_UID);
+  if (normal.length) return normal;
+  const card = getCard(spell.cardId);
+  if (!card.effects.some(effect => effect.kind === 'damage' && effect.target === 'random')) return normal;
+  return before.heroes.filter(unit => {
+    const after = resolved.heroes.find(hero => hero.uid === unit.uid);
+    return !after || unit.damageTaken !== after.damageTaken || unit.guard !== after.guard ||
+      unit.missedShots !== after.missedShots || unit.armorSoaked !== after.armorSoaked;
+  }).map(unit => unit.uid);
+}
+
 /**
  * The newest real hit (HP lost) on each hero whose number still floats,
  * by uid: they wince, and a new id flinches them again.
@@ -301,7 +320,21 @@ export const CombatView = ({
     : heroTurn.bossImpact?.sound === 'griffonDive' ? GRIFFON_DIVE_LAND_MS : 0;
   const { endTurn: playHeroTurn } = heroTurn;
   const { playCard: playCardHits } = cardHits;
-  const combat = cardHits.isPlaying ? cardHits.shown : heroTurn.shown;
+  const [manualWaitFlight, setManualWaitFlight] = useState<WaitFlight>();
+  const waitTimer = useRef<number | undefined>(undefined);
+  const viewRef = useRef<HTMLDivElement>(null);
+  useEffect(() => () => window.clearTimeout(waitTimer.current), []);
+  const autoWaitFlight = useMemo(() => heroTurn.waitCast && {
+    ...heroTurn.waitCast, before: heroTurn.waitCast.state,
+    targets: presentationTargets(heroTurn.waitCast.state, heroTurn.waitCast.resolved, heroTurn.waitCast.spell),
+  }, [heroTurn.waitCast]);
+  const waitFlight = manualWaitFlight ?? autoWaitFlight;
+  const [waitMeteor, setWaitMeteor] = useState<{ cast: WaitFlight; heroes: CombatState['heroes'] }>();
+  const waitMeteorTimers = useRef<number[]>([]);
+  useEffect(() => () => waitMeteorTimers.current.forEach(timer => window.clearTimeout(timer)), []);
+  const baseCombat = cardHits.isPlaying ? cardHits.shown : heroTurn.shown;
+  const combat = waitMeteor && waitMeteor.cast === waitFlight
+    ? { ...baseCombat, heroes: waitMeteor.heroes } : baseCombat;
   const volley = heroTurn.heavenVolley;
   const heavenVolley = volley?.sealOffset === undefined ? volley : undefined;
   const apostlesVolley = volley?.sealOffset !== undefined ? volley : undefined;
@@ -412,15 +445,22 @@ export const CombatView = ({
     const pushedPlayer = combat.forcedMovement;
     const playerKnockedBack = pushedPlayer?.move === 'backStep' && pushedPlayer.distance > 0 &&
       pushedPlayer.count > (before.forcedMovement?.count ?? 0);
-    const targetKnockedBack = !heroTurn.isPlaying && card?.effects.some(effect => effect.kind === 'push') &&
+    const push = card?.effects.find(effect => effect.kind === 'push');
+    const targetPushed = !heroTurn.isPlaying && push &&
       combat.heroes.some(unit => before.heroes.some(old =>
         old.uid === unit.uid && (rowDepth(unit.row) > rowDepth(old.row) || unit.col !== old.col)));
-    if (playerKnockedBack) {
-      const cue = () => playSound('enemyKnockback', 1, .85);
-      if (heroTurn.arrowStep) after(HERO_SHOT_RELEASE_MS + HERO_SHOT_FLIGHT_MS + 45, cue);
+    // A blunt blow already sounds at contact; don't layer the same sample again for its shove.
+    const hasBluntPlayerContact = heroTurn.attackType === 'melee' && !heroTurn.bladeStep &&
+      !heroTurn.arrowStep && !heroTurn.bossImpact && combat.player.hp < before.player.hp;
+    if (playerKnockedBack && !hasBluntPlayerContact) {
+      const cue = () => playKnockbackImpact(.85);
+      if (incomingImpactDelay) after(incomingImpactDelay + 45, cue);
       else cue();
     }
-    if (targetKnockedBack) playSound('knockback', 1, .82);
+    if (cardHits.knockbackImpact?.length) playKnockbackImpact();
+    else if (targetPushed && push.noImpactDamage) playSound('pushSlide', 1, .82);
+    // Pure Knockback and sideways shoves don't get a separate damage beat.
+    else if (targetPushed && !cardHits.knockbackImpactNext) playKnockbackImpact();
     // The row/column changes at the start of the visual slide. Compare
     // against the previous beat to keep attack lunges and the final commit quiet.
     if (heroTurn.isPlaying) {
@@ -441,7 +481,7 @@ export const CombatView = ({
         ((unit.poisonDamageTaken ?? 0) > (old.poisonDamageTaken ?? 0) || unit.statuses.hex !== old.statuses.hex));
     });
     const criticalImpact = damaged.some(unit => before.heroes.some(old => old.uid === unit.uid && didTakeCriticalHit(old, unit)));
-    if (damaged.length && !(card && isAreaFireSpell(card) && !heroTurn.isPlaying) && (criticalImpact || !card || !usesShockCue(card))) {
+    if (damaged.length && !cardHits.knockbackImpact?.length && !(card && isAreaFireSpell(card) && !heroTurn.isPlaying) && (criticalImpact || !card || !usesShockCue(card))) {
       const heavy = id === 'siegeBlast' || id === 'hurlAside' || !!card?.effects.some(effect => effect.kind === 'damage' && effect.amount >= 12);
       const light = !!card?.effects.some(effect => effect.kind === 'damage' && effect.amount <= 4);
 
@@ -449,7 +489,8 @@ export const CombatView = ({
       playCombatImpact(card?.type, card?.element, card?.edge, gain, heavy, light);
     }
     if (combat.heroes.some(unit => !before.heroes.some(old => old.uid === unit.uid))) playSound('move', .85, .65);
-  }, [combat, heroTurn.arrowStep, heroTurn.bladeStep, heroTurn.isPlaying, heroTurn.isMikhaelDescent, incomingImpactDelay, trailDust]);
+  }, [combat, cardHits.knockbackImpact, cardHits.knockbackImpactNext, heroTurn.attackType, heroTurn.arrowStep,
+    heroTurn.bladeStep, heroTurn.bossImpact, heroTurn.isPlaying, heroTurn.isMikhaelDescent, incomingImpactDelay, trailDust]);
   // A BOSS MOVE WITH A SOUND OF ITS OWN (content/bossMoveCues) SOUNDS AS ITS BEAT BEGINS
   useEffect(() => {
     if (viewRef.current?.closest('[inert]')) return;
@@ -505,10 +546,76 @@ export const CombatView = ({
   const { shots, sweeps, fire: fireShots, swing } = usePlayerShots();
   // True while your shots fly, before the card lands.
   const [isShooting, setIsShooting] = useState(false);
+
+
+  useLayoutEffect(() => {
+    if (!waitFlight) return;
+    const card = getCard(waitFlight.spell.cardId);
+    impactCard.current = waitFlight.spell.cardId;
+    setLastCard({
+      ...card,
+      areaFire: isAreaFireSpell(card),
+      compactFire: waitFlight.targets.length >= DENSE_FIRE_TARGETS,
+      burnOnlyFire: card.element === 'fire' && !card.effects.some(effect => effect.kind === 'damage'),
+      amplifiesShock: card.effects.some(effect => effect.kind === 'amplify' && effect.status === 'shock'),
+    });
+  }, [waitFlight]);
+
+  // A newly paid spell sounds as its seal grows over its slot.
+  const seenWaits = useRef(realCombat.pendingWaitPlays);
+  useEffect(() => {
+    const previous = seenWaits.current;
+    seenWaits.current = realCombat.pendingWaitPlays;
+    if (realCombat.pendingWaitPlays?.some(spell => !previous?.some(old => old.id === spell.id))
+      && !viewRef.current?.closest('[inert]')) playSound('mikhaelSealReveal', 1.06, .62);
+  }, [realCombat.pendingWaitPlays]);
+
+  /** Draw the usual elemental projectiles during the release flight. */
+  const fireWaitShots = useCallback((cast: WaitFlight, origin: Point) => {
+    const card = getCard(cast.spell.cardId);
+    const damage = card.effects.find(effect => effect.kind === 'damage');
+    const areaFire = isAreaFireSpell(card);
+    if (card.type !== 'magic' || (!damage && !areaFire) || !cast.targets.length) return;
+    const power = areaFire ? new Map(cast.before.heroes.map(unit => {
+      const final = cast.resolved.heroes.find(hero => hero.uid === unit.uid) ?? cast.resolved.fallen?.find(hero => hero.uid === unit.uid);
+      return [unit.uid, final ? fireballPowerOf(unit.statuses.burn, final.statuses.burn, final.damageTaken - unit.damageTaken, unit.maxHp) : 0];
+    })) : undefined;
+    const shower = isBurnMeteorShower(card);
+    const order = shower ? meteorTargetOrder(cast.before, cast.targets) : [...cast.targets];
+    const destinations = fireShots({
+      origin, kind: areaFire ? 'fireball' : 'bolt', element: card.element,
+      targetUids: order, hits: 1, firePower: power, meteorShower: shower,
+    });
+    if (destinations?.size) setLastCard(current => current && { ...current, meteorPoints: destinations });
+    if (shower && order.length > 1) {
+      waitMeteorTimers.current.forEach(timer => window.clearTimeout(timer));
+      waitMeteorTimers.current = meteorImpactBeats(cast.before, cast.resolved, order).map((beat, i) =>
+        window.setTimeout(() => setWaitMeteor({ cast, heroes: beat.heroes }), flightTimeOf('fireball') + meteorDelayOf(i)));
+    }
+  }, [fireShots]);
+
   const routeAction = useCallback(
-    (action: RunAction) => {
+    (action: RunAction, origin?: CardBox) => {
+      if (waitTimer.current !== undefined) return;
       if (allowCombatAction && !allowCombatAction(action)) return;
-      if (wavePending && (action.type === 'playCard' || action.type === 'move' || action.type === 'endTurn')) return;
+      if (wavePending && (action.type === 'playCard' || action.type === 'skipWait' || action.type === 'disarmTrap' || action.type === 'move' || action.type === 'endTurn')) return;
+      if (action.type === 'skipWait') {
+        if (isAnimating || isShooting) return;
+        const spell = realCombat.pendingWaitPlays?.find(play => play.id === action.waitId);
+        if (!spell) return;
+        const resolved = skipWait(realCombat, spell.id, action.targetUid);
+        if (resolved === realCombat) return;
+        const targets = presentationTargets(realCombat, resolved, spell, action.targetUid);
+        setManualWaitFlight({ spell, targets, origin, before: realCombat, resolved });
+        setIsShooting(true);
+        waitTimer.current = window.setTimeout(() => {
+          waitTimer.current = undefined;
+          setManualWaitFlight(undefined);
+          setIsShooting(false);
+          onAction(action);
+        }, waitReleaseHoldMs(spell.cardId, targets.length));
+        return;
+      }
       if (action.type === 'endTurn') {
         impactCard.current = undefined;
         playSound('turnEnd', 1, .77);
@@ -518,6 +625,12 @@ export const CombatView = ({
       if (action.type === 'playCard') {
         const cardId = realCombat.hand[action.handIndex];
         const card = cardId ? getCard(cardId) : undefined;
+        // A Wait play channels now; do not launch the attack before it resolves.
+        if (card?.waitTurns) {
+          impactCard.current = undefined;
+          setLastCard(undefined);
+          return playCardHits(action);
+        }
         impactCard.current = cardId;
         setLastCard(card && {
           ...card,
@@ -569,7 +682,7 @@ export const CombatView = ({
       onAction(action);
     },
     [
-      allowCombatAction, wavePending, playHeroTurn,
+      allowCombatAction, wavePending, playHeroTurn, isAnimating, isShooting,
       playCardHits,
       onAction,
       realCombat,
@@ -599,7 +712,7 @@ export const CombatView = ({
   const pops = useHitPops(
     combat.heroes,
     combat.turn,
-    heroTurn.isPlaying,
+    heroTurn.isPlaying && !autoWaitFlight && !(combat.turn > realCombat.turn),
     lastCard?.type,
     lastCard?.element,
     lastCard?.edge,
@@ -607,7 +720,8 @@ export const CombatView = ({
     cardHits.strikeIndex,
     combat.fallen,
     cardHits.knockbackImpact,
-    lastCard
+    lastCard,
+    combat.fieldExplosions
   );
   const { pops: playerHits, health: playerHealth } = usePlayerHits(
     combat.player,
@@ -679,9 +793,7 @@ export const CombatView = ({
       }
     }
   }, [pops, playerHits]);
-  // The whole view shakes when a hit lands on you (see PovImpact).
-  const viewRef = useRef<HTMLDivElement>(null);
-  const { drag } = controls;
+  const { drag, draggedWait } = controls;
   const draggedMove = drag?.handIndex === MOVEMENT_SLOT ? offeredMovement(combat) : null;
   const draggedIndex = drag?.handIndex;
   const draggedCardId = draggedIndex === undefined ? undefined : combat.hand[draggedIndex];
@@ -738,8 +850,11 @@ export const CombatView = ({
             burnHitIds={lastHitIdsOf(pops, 'burn')}
             hexHitIds={lastHitIdsOf(pops, 'hex')}
             onTapHero={controls.tapHero}
+            onDisarmTrap={controls.disarmTrap}
+            fieldObjects={combat.fieldObjects} fieldWindupUids={heroTurn.fieldWindupUids} cryobombsPriming={cardHits.cryobombsPriming ?? heroTurn.cryobombsPriming} fieldExplosions={combat.fieldExplosions} fieldHits={combat.fieldHits}
+            placementKind={controls.placementKind} placementSlots={controls.placementSlots} pickedPlacementSlots={controls.pickedPlacementSlots} activePlacementSlot={controls.activePlacementSlot} onPlace={controls.placeAt}
           />
-          <HeroShots acting={heroTurn.acting} />
+          <HeroShots acting={heroTurn.acting} fieldHits={heroTurn.interceptedShots} />
           <PlayerShots shots={shots} sweeps={sweeps} />
           {burst && (
             <SpeedLines
@@ -779,6 +894,9 @@ export const CombatView = ({
           imbueSlots={controls.imbueSlots}
           imbueAimedSlot={controls.imbueAimedSlot}
           onTapCard={controls.tapCard}
+          onSkipWait={controls.tapWait}
+          waitSkipDisabled={isAnimating || isShooting || !!wavePending}
+          releasingWaitId={waitFlight?.spell.id}
           onPressCard={controls.pressCard}
           draggedIndex={drag?.handIndex ?? null}
           getLastDraggedBox={controls.getLastDraggedBox}
@@ -813,7 +931,7 @@ export const CombatView = ({
         isLethalOn={controls.isAutoAimLethal}
         modifiersOn={controls.autoAimModifiersOn}
       />
-      {drag && (draggedCardId !== undefined || draggedMove) && (
+      {drag && (draggedCardId !== undefined || draggedMove || draggedWait) && (
         <>
           <DraggedCard
             cardId={draggedCardId}
@@ -826,7 +944,12 @@ export const CombatView = ({
             box={drag.card}
             glow={controls.selfGlow}
           >
-            {draggedMove ? <MovementCard move={draggedMove} cost={movementCost(combat, draggedMove)} usesRush={movementUsesRush(combat, draggedMove)} disabled={false} blockReason={null} onPlay={() => {}} /> : undefined}
+            {draggedWait ? <>
+              <CardView cardId={draggedWait.cardId} imbues={draggedWait.imbues} size="fan" hideEnergy attacker={combat.player}
+                target={combat.heroes.find(unit => unit.uid === controls.hoverUid)} />
+              <WaitSeal element={getCard(draggedWait.cardId).element} turns={Math.max(1, draggedWait.resolvesOnTurn - combat.turn)}
+                cost={waitSkipCost(combat, draggedWait)} canRelease />
+            </> : draggedMove ? <MovementCard move={draggedMove} cost={movementCost(combat, draggedMove)} usesRush={movementUsesRush(combat, draggedMove)} disabled={false} blockReason={null} onPlay={() => {}} /> : undefined}
           </DraggedCard>
           <DragAim from={cardTop(drag.card)} controls={controls} />
         </>
@@ -841,6 +964,7 @@ export const CombatView = ({
         />
       )}
       <CardFlights flights={cardFlights} />
+      {waitFlight && <WaitRelease key={waitFlight.spell.id} cast={waitFlight} combat={combat} viewRef={viewRef} onLaunch={fireWaitShots} />}
       {/* A TURN OR A CARD'S HITS ARE PLAYING: SWALLOW TAPS UNTIL DONE */}
       {/* HITS ON YOU LAND ON THE WHOLE SCREEN */}
       <PovImpact hits={playerHits} burnStacks={combat.player.statuses.burn} shakeRef={viewRef}

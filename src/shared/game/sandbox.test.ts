@@ -83,7 +83,7 @@ void test('clearing the field brings a new horde with higher uids', () => {
   const start = createSandbox(11);
   const oneLeft = {
     ...start,
-    hand: ['cataclysm' as const],
+    hand: ['dispel' as const],
     heroes: start.heroes
       .slice(0, 1)
       .map((unit) => ({ ...unit, hp: 1, guard: 0 })),
@@ -246,31 +246,34 @@ void test('Grand Griffon Rio holds the centre column, front and back', () => {
 });
 
 // --- TEST DECKS ---
-void test('every test deck holds at least 4 cards, all in play', () => {
+void test('test decks hold at least 4 cards in play, except the focused three-card barrel test', () => {
   for (const deck of SANDBOX_DECKS) {
     const cards = sandboxDeckCards(deck.id);
-    assert.ok(new Set(cards).size >= 4, deck.id);
+    if (deck.id === 'barrelKnockback') assert.deepEqual(new Set(cards), new Set(['bloodPact', 'explodingBarrel', 'ruin']));
+    else assert.ok(new Set(cards).size >= 4, deck.id);
     assert.ok(cards.every(isCardInPlay), deck.id);
   }
 });
 
 void test('deckset pools show only real, playable cards and preserve their signatures', () => {
   const listings = SANDBOX_DECKSETS.flatMap(deck => sandboxDeckCards(deck.id));
-  assert.equal(SANDBOX_DECKSETS.length, 8);
+  assert.equal(SANDBOX_DECKSETS.length, 13);
   assert.ok(listings.every(id => sandboxDeckCards('all').includes(id)));
   for (const set of SANDBOX_DECKSETS) {
     const cards = sandboxDeckCards(set.id);
     assert.equal(new Set(cards).size, cards.length);
   }
-  for (const id of ['blackArrow', 'barbedVolley', 'retreatingShot', 'steadyAim', 'deadeye', 'sharpshooter'] as const)
+  for (const id of ['sunspike', 'stormPiercer', 'steadyAim', 'deadeye', 'sharpshooter'] as const)
     assert.ok(sandboxDeckCards('archerSet').includes(id), id);
+  for (const id of ['blackArrow', 'barbedVolley', 'retreatingShot', 'rimeArrow'] as const)
+    assert.ok(sandboxDeckCards('rangerSet').includes(id), id);
   FEATURES.threeRowField = true;
   try { assert.ok(sandboxDeckCards('archerSet').includes('eagleEye')); }
   finally { FEATURES.threeRowField = false; }
   assert.ok(sandboxDeckCards('meleeSet').includes('battleFury'));
   assert.ok(sandboxDeckCards('magicSet').includes('darkSurge'));
   assert.ok(sandboxDeckCards('cursedSet').includes('bane'));
-  for (const id of ['boneWard', 'bulwark', 'plateArmor', 'standFirm', 'instinct'] as const)
+  for (const id of ['boneWard', 'bulwark', 'plateArmor', 'standFirm'] as const)
     assert.ok(sandboxDeckCards('guardSet').includes(id), id);
   assert.ok(sandboxDeckCards('movementSet').includes('evasiveStep'));
   assert.ok(sandboxDeckCards('movementSet').includes('rushPotion'));
@@ -285,19 +288,22 @@ void test('elemental decksets include real projectile, melee, and magic cards wi
   assert.deepEqual(SANDBOX_ELEMENTAL_DECKSETS.map(deck => deck.id), ['fireSet', 'frostSet', 'lightningSet', 'healingSet']);
   for (const [set, projectile, melee, magic] of [
     ['fireSet', 'emberArrow', 'sear', 'hexfire'],
-    ['frostSet', 'rimeArrow', 'rimeSlash', 'frostBolt'],
+    ['frostSet', null, 'rimeSlash', 'frostBolt'],
     ['lightningSet', 'stormArrow', 'serratedSlash', 'forkedBolt'],
     ['healingSet', 'siphonArrow', 'drain', 'siphonBolt'],
   ] as const) {
     const cards = sandboxDeckCards(set);
     assert.equal(cards.length, new Set(cards).size);
     for (const [id, style] of [[projectile, 'archerSet'], [melee, 'meleeSet'], [magic, 'magicSet']] as const) {
+      if (id === null) continue;
       assert.ok(cards.includes(id), id);
-      assert.ok(sandboxDeckCards(style).includes(id), id);
+      assert.ok(!sandboxDeckCards(style).includes(id), id);
     }
     assert.equal(restoreTrainingDecks({ deckId: set }).deckId, set);
   }
-  assert.ok(sandboxDeckCards('fireSet').includes('emberRune'));
+  assert.ok(sandboxDeckCards('imbueSet').includes('emberRune'));
+  assert.ok(!sandboxDeckCards('fireSet').includes('emberRune'));
+  assert.equal(getCard('emberRune').rarity, 'epic');
   assert.ok(!sandboxDeckCards('lightningSet').includes('twinDaggers'), 'ordinary multi-hit cards are only in the practice build');
   assert.ok(!sandboxDeckCards('frostSet').includes('siphonArrow'));
 });

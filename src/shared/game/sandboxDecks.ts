@@ -7,17 +7,17 @@
 // Add a deck by adding an entry to SANDBOX_DECKS.
 // ===================================================================
 
-import { decksetPartnerOf, decksetPoolOf } from './decksetCatalog.ts';
-import { decksetBattleDeck, decksetIncludes, isFeaturedDeckset } from './decksetProfiles.ts';
-export { decksetBattleDeck, isFeaturedDeckset } from './decksetProfiles.ts';
+import { CORE_DECKSET_IDS, decksetOwnerOf, decksetPoolOf, isFeaturedDeckset } from './decksetCatalog.ts';
+import { decksetBattleDeck } from './decksetProfiles.ts';
+export { decksetBattleDeck } from './decksetProfiles.ts';
+export { isFeaturedDeckset } from './decksetCatalog.ts';
 import { newestCardIds } from './cardReleases.ts';
 import { ALL_CARD_IDS, getCard, isCardId, isCardInPlay, type CardId } from './cards.ts';
 import type { CardDef, CardEffect, MagicElement } from './types.ts';
 import { isUniqueCard, keepsUniqueLimit, withoutExtraUniques } from './unique.ts';
 
 // --- TYPES ---
-const DECKSET_IDS = ['archerSet', 'meleeSet', 'magicSet', 'cursedSet', 'guardSet', 'movementSet', 'imbueSet', 'otherSet'] as const;
-export type DecksetId = typeof DECKSET_IDS[number];
+export type DecksetId = typeof CORE_DECKSET_IDS[number];
 const ELEMENTAL_DECKSETS = {
   fire: 'fireSet', ice: 'frostSet', lightning: 'lightningSet', healing: 'healingSet',
 } as const satisfies Record<MagicElement, string>;
@@ -26,7 +26,13 @@ export type SandboxDeckId =
   | DecksetId
   | ElementalDecksetId
   | 'all'
+  | 'starterSet'
   | 'newCards'
+  | 'barrelKnockback'
+  | 'iceWallTest'
+  | 'iceSupportTest'
+  | 'cryobombTest'
+  | 'trapTest'
   | 'stackedBuffs'
   | 'lightning'
   | 'hex'
@@ -54,10 +60,51 @@ export type SandboxDeck = {
 const DECK_COPIES = 2;
 
 /** How many of the newest cards the "New cards" deck holds. */
-export const NEW_CARDS_COUNT = 10;
+export const NEW_CARDS_COUNT = 20;
 
 /** The newest cards, read once: the catalog is static at runtime. */
-const NEWEST_CARD_IDS: ReadonlySet<CardId> = new Set(newestCardIds(NEW_CARDS_COUNT));
+const NEWEST_CARD_IDS = newestCardIds(NEW_CARDS_COUNT);
+
+export const NEW_PREVIEW_DECK: SandboxDeck = {
+  id: 'newCards',
+  name: 'New',
+  blurb: 'Latest additions, newest first.',
+  copies: 1,
+  fits: (_card, id) => NEWEST_CARD_IDS.includes(id),
+};
+
+export const BARREL_KNOCKBACK_DECK: SandboxDeck = {
+  id: 'barrelKnockback',
+  name: 'Barrel Knockback Test',
+  blurb: 'Exploding Barrel, Ruin (Knockback 2), and Blood Pact for opening Energy.',
+  copies: 1,
+  fits: (_card, id) => id === 'explodingBarrel' || id === 'ruin' || id === 'bloodPact',
+};
+
+export const ICE_WALL_TEST_DECK: SandboxDeck = {
+  id: 'iceWallTest', name: 'Ice Wall Test',
+  blurb: 'Test Ice Wall, Ice Golem, and Ice Benny in Gate Watch.',
+  copies: 1,
+  fits: (_card, id) => id === 'iceWall' || id === 'iceGolem' || id === 'iceBenny' || id === 'bloodPact' || id === 'frostBolt' || id === 'bulwark',
+};
+
+export const ICE_SUPPORT_TEST_DECK: SandboxDeck = {
+  id: 'iceSupportTest', name: 'Ice Support Test', blurb: 'Test Ice Beacon’s Wrath aura and Ice Ward’s Guard trigger.',
+  copies: 1,
+  fits: (_card, id) => id === 'iceBeacon' || id === 'iceWard' || id === 'bloodPact' || id === 'ruin',
+};
+
+export const CRYOBOMB_TEST_DECK: SandboxDeck = {
+  id: 'cryobombTest', name: 'Cryobomb Test', blurb: 'Cryobomb, Ruin (Knockback 2), Frost Bolt and Blood Pact.',
+  copies: 1,
+  fits: (_card, id) => id === 'cryobomb' || id === 'ruin' || id === 'bloodPact' || id === 'frostBolt',
+};
+
+export const TRAP_TEST_DECK: SandboxDeck = {
+  id: 'trapTest', name: 'Trap Test', blurb: 'Try Spike, Ember, and Snare Traps. Lure enemies onto them with Pull or Knockback.',
+  copies: 1,
+  fits: (_card, id) => id === 'spikeTrap' || id === 'emberTrap' || id === 'snareTrap' || id === 'forcePull' || id === 'ruin' || id === 'bloodPact',
+};
 
 // --- HELPERS ---
 /** The effect itself, or the effect an Imbue card grants. */
@@ -105,57 +152,62 @@ const anyOf =
   (card: CardDef): boolean =>
     rules.some((rule) => rule(card));
 
-/** Keep established playstyles, then sort general cards by their primary job. */
-export function decksetOf(card: CardDef): DecksetId {
-  if (card.type === 'range') return 'archerSet';
-  if (card.type === 'melee') return 'meleeSet';
-  if (card.type === 'magic') return 'magicSet';
-  if (card.type === 'curse') return 'cursedSet';
-  const matches: DecksetId[] = [];
-  if (buffsAny('hone', 'sharpshooter')(card) || hasKeyword('longRange')(card)) matches.push('archerSet');
-  if (buffsAny('might', 'berserker')(card) || hasEffect('momentum', 'charge')(card)) matches.push('meleeSet');
-  if (buffsAny('surge')(card)) matches.push('magicSet');
-  if (buffsAny('bane')(card)) matches.push('cursedSet');
-  if (matches.length === 1) return matches[0]!;
-  if (card.type === 'imbue') return 'imbueSet';
-  if (card.type === 'movement' || hasEffect('rush', 'move', 'backStep')(card)) return 'movementSet';
-  if (card.type === 'defend' || hasEffect('guard', 'armor', 'protect', 'brace')(card) ||
-      buffsAny('instinct', 'reinforce')(card)) return 'guardSet';
-  return 'otherSet';
-}
-
 // --- TABLE ---
 const DECKSET_LABELS = {
-  archerSet: ['Archer Deckset', 'Bows, ranged attacks and aim buffs.'],
-  meleeSet: ['Melee Deckset', 'Close-range attacks and melee support.'],
-  magicSet: ['Magic Deckset', 'Spells and magic support.'],
-  cursedSet: ['Cursed Deckset', 'Hex, curses and affliction support.'],
-  guardSet: ['Guard Deckset', 'Guard, Armor, Protection, Brace and dodge.'],
-  movementSet: ['Movement Deckset', 'General repositioning, Rush and mobility.'],
-  imbueSet: ['Imbue Deckset', 'Shared card upgrades and granted keywords.'],
+  archerSet: ['Hunter Deckset', 'Use Knockback and Accuracy buffs to set up big Piercing shots.'],
+  rangerSet: ['Ranger Deckset', 'Split volleys across targets or hit groups. Reload brings select attacks back for another shot.'],
+  meleeSet: ['Sharp Deckset', 'Charge or Pull to get into blade range. Momentum powers extra draw and Guard on select cuts.'],
+  bluntSet: ['Blunt Deckset', 'Set up Momentum cheaply, then use heavy impacts, area Knockback, and Rampage.'],
+  rogueSet: ['Rogue Deckset', 'Cheap melee strikes spread Poison to multiple targets. Refill Energy to keep attacking.'],
+  assassinSet: ['Assassin Deckset', 'Use Return and draw to chain cheap Bleed setups, then cash in on one target.'],
+  magicSet: ['Magic Deckset', 'Play powerful spells now and unleash them when their Wait expires.'],
+  cursedSet: ['Cursed Deckset', 'Use Bane to strengthen afflictions. Apply Hex, then move enemies or use Disrupt to trigger it.'],
+  guardSet: ['Guard Deckset', 'Shared defense for any class. Build stronger Guard and carry it between turns with Brace.'],
+  movementSet: ['Movement Deckset', 'Shared across classes: reposition with Charge, Backstep and Rush, or dodge with Instinct.'],
+  imbueSet: ['Imbue Deckset', 'Upgrade existing cards with effects that work together. Legendary Imbues grant two upgrades at once.'],
   otherSet: ['Utility Deckset', 'Healing, cleanse, draw, energy and shared buffs.'],
 } satisfies Record<DecksetId, readonly [string, string]>;
 
-export const SANDBOX_DECKSETS: readonly SandboxDeck[] = DECKSET_IDS
-  .map(id => ({ id, name: DECKSET_LABELS[id][0], blurb: DECKSET_LABELS[id][1], copies: 1,
-    fits: (card, cardId) => decksetIncludes(id, cardId, decksetOf(card) === id || decksetPartnerOf(id, cardId)) }));
+export const SANDBOX_DECKSETS: readonly SandboxDeck[] = [
+  {
+    id: 'starterSet',
+    name: 'Starter Set',
+    blurb: 'The Basic cards from Warrior, Mage, Hexer and Archer. No Legendaries.',
+    copies: 1,
+    fits: card => card.rarity === 'basic',
+  },
+  ...CORE_DECKSET_IDS.map((id): SandboxDeck => ({
+    id, name: DECKSET_LABELS[id][0], blurb: DECKSET_LABELS[id][1], copies: 1,
+    fits: (_card, cardId) => decksetOwnerOf(cardId) === id,
+  })),
+];
 
-/** Elemental sets cross playstyles. A card can belong to both views. */
+/** Elemental cards are owned by one set, regardless of attack type. */
 const ELEMENTAL_SET_RULES = {
-  fire: { name: 'Fire Deckset', blurb: 'Fire attacks and Burn.', fits: hasEffect('burn') },
-  ice: { name: 'Frost Deckset', blurb: 'Ice attacks and Frost.', fits: hasEffect('frost') },
-  lightning: { name: 'Lightning Deckset', blurb: 'Lightning attacks and Shock.', fits: hasEffect('shock', 'amplify') },
-  healing: { name: 'Healing Deckset', blurb: 'Healing spells and life-draining attacks.', fits: hasEffect('heal') },
-} satisfies Record<MagicElement, Pick<SandboxDeck, 'name' | 'blurb' | 'fits'>>;
+  fire: { name: 'Fire Deckset', blurb: 'Big area spells spread heavy Burn. Wait for the largest casts to land.' },
+  ice: { name: 'Frostguard Deckset', blurb: 'Hold the line with Guard, support, and ice summons. Control lanes with light multi-hits, Piercing, and Knockback.' },
+  lightning: { name: 'Lightning Deckset', blurb: 'Prime several enemies with Shock, amplify it, then hit one to chain lightning.' },
+  healing: { name: 'Healing Deckset', blurb: 'Flexible recovery for any class: healing, lifesteal, and protection.' },
+} satisfies Record<MagicElement, Pick<SandboxDeck, 'name' | 'blurb'>>;
 
 const ELEMENTS = ['fire', 'ice', 'lightning', 'healing'] as const;
 
 export const SANDBOX_ELEMENTAL_DECKSETS: readonly SandboxDeck[] = ELEMENTS.map(element => {
-  const { name, blurb, fits } = ELEMENTAL_SET_RULES[element];
+  const { name, blurb } = ELEMENTAL_SET_RULES[element];
   const id = ELEMENTAL_DECKSETS[element];
   return { id, name, blurb, copies: 1,
-    fits: (card, cardId) => decksetIncludes(id, cardId, card.element === element || fits(card) || decksetPartnerOf(id, cardId)) };
+    fits: (_card, cardId) => decksetOwnerOf(cardId) === id };
 });
+
+/** Group decksets by how players are meant to use them, without changing ownership or rewards. */
+const GENERALIZED_SETS: ReadonlySet<SandboxDeckId> = new Set(['starterSet', 'guardSet', 'movementSet', 'healingSet']);
+const SPECIAL_POOLS: ReadonlySet<SandboxDeckId> = new Set(['imbueSet', 'otherSet']);
+const NAMED_SETS = [...SANDBOX_DECKSETS, ...SANDBOX_ELEMENTAL_DECKSETS];
+export const SANDBOX_DECKSET_GROUPS = [
+  { label: 'Generalized Decksets', decks: NAMED_SETS.filter(deck => GENERALIZED_SETS.has(deck.id)) },
+  { label: 'Specialized Decksets', decks: NAMED_SETS.filter(deck => !GENERALIZED_SETS.has(deck.id) && !SPECIAL_POOLS.has(deck.id)) },
+  { label: 'Special Card Pools', decks: NAMED_SETS.filter(deck => SPECIAL_POOLS.has(deck.id)) },
+] as const;
 
 export const SANDBOX_DECKS: readonly SandboxDeck[] = [
   {
@@ -166,12 +218,12 @@ export const SANDBOX_DECKS: readonly SandboxDeck[] = [
   },
   ...SANDBOX_DECKSETS,
   ...SANDBOX_ELEMENTAL_DECKSETS,
-  {
-    id: 'newCards',
-    name: 'New cards',
-    blurb: `The ${NEW_CARDS_COUNT} newest cards in the game, to try them out.`,
-    fits: (_card, id) => NEWEST_CARD_IDS.has(id),
-  },
+  NEW_PREVIEW_DECK,
+  BARREL_KNOCKBACK_DECK,
+  ICE_WALL_TEST_DECK,
+  ICE_SUPPORT_TEST_DECK,
+  CRYOBOMB_TEST_DECK,
+  TRAP_TEST_DECK,
   {
     id: 'stackedBuffs',
     name: 'Stacked Buffs',
@@ -255,11 +307,11 @@ export const SANDBOX_DECKS: readonly SandboxDeck[] = [
   {
     id: 'movement',
     name: 'Movement',
-    blurb: 'Pull, Knockback, Rush, Rampage and Distance.',
+    blurb: 'Pull, Knockback, Rush, Rampage, Distance and Instinct.',
     fits: anyOf(
       hasEffect('pull', 'push', 'rush', 'move'),
       hasKeyword('rampage', 'distance'),
-      buffsAny('berserker')
+      buffsAny('berserker', 'instinct')
     ),
   },
   {
@@ -280,11 +332,12 @@ const deckOf = (id: SandboxDeckId): SandboxDeck =>
 
 /** The cards of a test deck: every fitting card in play, DECK_COPIES each. */
 export const sandboxDeckCards = (id: SandboxDeckId): CardId[] => {
+  if (id === 'newCards') return [...NEWEST_CARD_IDS];
+  if (isFeaturedDeckset(id)) return decksetPoolOf(id);
   const deck = deckOf(id);
   const copies = deck.copies ?? (deck.id === 'all' ? 1 : DECK_COPIES);
   // A Unique card gets one copy whatever the deck's copy count.
   const eligible = ALL_CARD_IDS.filter(isCardInPlay).filter(cardId => deck.fits(getCard(cardId), cardId));
-  if (isFeaturedDeckset(id)) return decksetPoolOf(id, eligible);
   return eligible.flatMap(cardId => Array<CardId>(isUniqueCard(cardId) ? 1 : copies).fill(cardId));
 };
 

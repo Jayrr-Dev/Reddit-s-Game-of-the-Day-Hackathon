@@ -140,6 +140,7 @@
   --color-hp: #c8324a;
   /* Guard is a Defend effect: it wears the Defend card type's blue. */
   --color-guard: var(--color-defend);
+  --color-rarity-rare: #4169e1;
   --color-hex: #a463e8;
   --color-poison: #9ccf3a;
   /* Burn: fire orange. */
@@ -940,15 +941,16 @@
 /* --- PARALLAX ---
    The battlefield is a stack of layers. Each layer sets --depth (0 far,
    1 front row, above 1 foreground). The camera leans toward the focused target in proportion to each layer's depth. */
-.field-camera {
-  transform: scale(clamp(1, calc(1.24 + var(--travel-rows, 0) * 0.12), 1.60));
-  transition: transform 750ms cubic-bezier(0.45, 0, 0.2, 1);
-}
+.parallax-stage { --battlefield-zoom: clamp(1, calc(1.24 + var(--travel-rows, 0) * .12), 1.60); }
+.field-camera, .field-object-camera { transition: transform 750ms cubic-bezier(0.45, 0, 0.2, 1); }
+.field-camera { transform: scale(var(--battlefield-zoom)); }
+/* Props, targets and their effects are anchored to the scene, not the player HUD. */
+.field-object-camera { position:absolute; inset:0; z-index:14; pointer-events:none; transform:scale(calc(var(--battlefield-zoom) / 1.24)); transform-origin:50% var(--horizon); }
 .field-camera .parallax-layer {
   background-position-y: center;
 }
 @media (prefers-reduced-motion: reduce) {
-  .field-camera, .field-camera .parallax-layer { transition: none; }
+  .field-camera, .field-object-camera, .field-camera .parallax-layer { transition: none; }
 }
 
 .parallax-stage {

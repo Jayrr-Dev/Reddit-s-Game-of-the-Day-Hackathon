@@ -315,6 +315,7 @@ export const PovImpact = ({
       {landed.map((pop) => (
         <PovHit key={pop.id} pop={pop} />
       ))}
+      {hits.filter(pop => pop.kind === 'frostShatter').map(pop => <HitNumber key={pop.id} pop={pop} />)}
     </div>
   );
 };

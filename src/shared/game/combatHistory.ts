@@ -30,6 +30,8 @@ export function recordEffects(before: CombatState, after: CombatState): CombatSt
     if (dodges > 0) entries.push({
       event: 'dodge', turn, subject, detail: dodges === 1 ? 'Dodged' : 'Dodged ×' + dodges,
     });
+    const hexDamage = (now?.hexDamageTaken ?? 0) - (old.hexDamageTaken ?? 0);
+    if (hexDamage > 0) entries.push({ event: 'hexDamage', turn, subject, status: 'hex', damage: hexDamage, detail: 'Hex dealt ' + hexDamage + ' damage' });
     if (!now || now.hp <= 0) {
       if (old.hp > 0) entries.push({ event: 'death', turn, subject, detail: 'Defeated' });
       return;

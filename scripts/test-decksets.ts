@@ -61,7 +61,11 @@ import type {
 
 const THEMES = [
   'archerSet',
+  'rangerSet',
   'meleeSet',
+  'bluntSet',
+  'rogueSet',
+  'assassinSet',
   'magicSet',
   'cursedSet',
   'guardSet',
@@ -77,7 +81,11 @@ type Theme = (typeof THEMES)[number];
 type Focus = 'strength' | 'dexterity' | 'intelligence' | 'scorn';
 const FOCUS: Record<Theme, Focus> = {
   archerSet: 'dexterity',
+  rangerSet: 'dexterity',
   meleeSet: 'strength',
+  bluntSet: 'strength',
+  rogueSet: 'scorn',
+  assassinSet: 'scorn',
   magicSet: 'intelligence',
   cursedSet: 'scorn',
   guardSet: 'strength',
@@ -638,14 +646,14 @@ for (const theme of themes) {
   if (
     value !== undefined &&
     (!recipe ||
-      recipe.length !== 20 ||
       !isCustomDeckList(recipe) ||
       !recipe.every(isCardInPlay) ||
-      new Set(recipe.filter((id) => getCard(id).rarity === 'legendary'))
-        .size !== 3)
+      (recipeFile ? recipe.length !== 20 || recipe.filter(id => getCard(id).rarity === 'legendary').length !== 3
+        : new Set(recipe).size !== recipe.length))
   )
     throw Error(
-      'Expected a legal 20-card recipe with three Legendary cards for ' + theme
+      (recipeFile ? 'Expected a legal 20-card recipe with three Legendary cards for '
+        : 'Expected one copy per owned card for ') + theme
     );
   if (recipeFile && !recipe)
     throw Error('Missing recipe ' + theme + ' in ' + recipeFile);

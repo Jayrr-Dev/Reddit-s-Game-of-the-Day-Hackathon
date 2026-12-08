@@ -7,9 +7,9 @@ The secret pin first appears at the third Stop. It shows the unlock requirement 
 | Gilded Lowlands | Find the seeded Door into Gold room event | Gilded Toll: five town-guard waves | Greed |
 | Glacier March | Clear three route stops | Thaw the Shrine: five Warden waves, gaining Frost when each one enters | Sloth |
 | Veiled Wilds | Find the Druid’s Seed in a room | Marsh Lights: three marsh fights | Envy |
-| Threefold Reach | Beat the Abbess in the Reliquary | Penance: Templar and Inquisitor duel | Pride |
+| Threefold Reach | Beat the Abbess in the Reliquary | Penance: Templar and Inquisitor duel | Lust |
 | Dominion Escarpment | Finish two depth sites | Siege of the Doors: ten waves including Dwarf Cannons | Gluttony |
-| Astral Highlands | Find three Star Fragments by searching first rooms at different stops | Starfall: two Astral Mages and an Archmage | Lust |
+| Astral Highlands | Find three Star Fragments by searching first rooms at different stops | Starfall: two Astral Mages and an Archmage | Pride |
 | Dawnfire Basin | Clear the Oasis | Sun Trial: survive three turns under continuous Burn | Holy Dragon Sol |
 | Twin Eclipse Range | Defeat three Wyvern Riders | Roost Climb: three rider waves | Fulgur Dragonknight |
 | World Summit | Defeat the six Sins across ranked or normal server-verified runs | Seven Seals: six Sin echoes | The Previous Lord of Wrath |

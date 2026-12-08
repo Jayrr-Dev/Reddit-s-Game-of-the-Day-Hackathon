@@ -19,10 +19,11 @@ import { playerHpCap, progressionFromWins, healingAmount, type RingProgress, all
 
 import { cardsOfRarity, getCard, STARTER_DECK, type CardId } from './cards.ts';
 import { getRunArtifact, isHellArtifact, type HellArtifactId, type RunArtifactId } from './hellArtifacts.ts';
-import { combatOutcome, createHeroUnit, drawCards, endTurn, openPlayerRound, playCard, startCombat, SELF_TARGET_UID } from './combat.ts';
+import { combatOutcome, createHeroUnit, drawCards, endTurn, openPlayerRound, playCard, skipWait, startCombat, SELF_TARGET_UID } from './combat.ts';
 import { imbueBorrowedCopies, rollBorrowedPowers, rollDailyPandora, type BorrowedPower } from './borrowedPowers.ts';
 import { combatantBonuses } from './combatant.ts';
 import { formUp } from './battlefield.ts';
+import { disarmTrap, fieldWithObjects } from './fieldObjects.ts';
 import { areaRoomEvent, buildAreaBattles, hasAreaApproaches, isAreaApproach, type AreaApproach, conquestMightAt, conquestStops, isLastRegion, REST_FRACTION, type AreaBattle, type AreaSite, type ConquestVersion, type RoomEvent } from './conquestAreas.ts';
 import { areaTerrain, areaVisitCount, areaVisitedRooms } from './areaMap.ts';
 import { BATTLE_WAVES, battleRewardMultiplier, EXPLORE_RESUPPLY_FRACTION } from './battleTiers.ts';
@@ -124,6 +125,12 @@ export type PlayCardAction = {
   imbueIndex?: number;
 };
 
+/** Pays the current remaining Energy on an already played Wait card. */
+export type SkipWaitAction = { type: 'skipWait'; waitId: string; targetUid?: number };
+
+/** Removes one allied trap without springing it. */
+export type DisarmTrapAction = { type: 'disarmTrap'; uid: number };
+
 /** Makes a movement on the battlefield (see MOVEMENTS in movement.ts). */
 export type MoveAction = { type: 'move'; move: MovementId };
 
@@ -158,6 +165,8 @@ export type RunAction =
   | { type: 'finishSealing' }
   | { type: 'areaCamp'; choice: 'explore' | 'rest' | 'continue'; room?: number }
   | PlayCardAction
+  | SkipWaitAction
+  | DisarmTrapAction
   | { type: 'endTurn' }
   /** A movement on the battlefield, e.g. Charge (see movement.ts). */
   | MoveAction
@@ -393,7 +402,7 @@ const settleCombat = (
   const aftermath = secretVictory && secretAftermath(secretIndex);
   if (area?.site.kind === 'secret' && battle?.finish !== 'secret-boss' && area.battle + 1 < area.battles.length) {
     return beginAreaBattle({ ...state, hp: combat.player.hp, deck: rewardedDeck, stats,
-      ...(deckImbues && { deckImbues }), usesSpent: combat.usesSpent,
+      ...(deckImbues && { deckImbues }), usesSpent: combat.player.legacyCombatSkills ? combat.usesSpent : {},
     }, { ...area, battle: area.battle + 1, wave: 0, wavePending: false });
   }
   const rewardSeed = stopSeed(state.dailyKey, rewardKey, state.stop);
@@ -414,7 +423,7 @@ const settleCombat = (
     storyRingUnlocked: isRegionBoss && bossWins <= 5 ? bossWins : undefined,
     deck: bonusImbue ? [...rewardedDeck, bonusImbue] : rewardedDeck,
     ...(deckImbues && { deckImbues }),
-    usesSpent: combat.usesSpent,
+    usesSpent: combat.player.legacyCombatSkills ? combat.usesSpent : {},
     stats,
     goldVictories: [...state.goldVictories, { stop: state.stop, encounter: source, ...(area && { battle: area.battle }),
       ...(waves && battleRewardMultiplier(waves) > 1 && { waves }), ...(area?.pushes && { pushes: area.pushes }),
@@ -468,7 +477,7 @@ function spawnReinforcements(state: RunState, area: AreaProgress, phase: Extract
   if (!wave) return state;
   const combat = phase.combat;
   const might = wave.might ?? conquestMightAt(state.stop);
-  const heroes = formUp(wave.heroIds.map((id, index) => createHeroUnit(id, combat.nextUid + index, id === 'ballista' ? 1 : might)), 'furthest');
+  const heroes = formUp(wave.heroIds.map((id, index) => createHeroUnit(id, combat.nextUid + index, id === 'ballista' ? 1 : might)), 'furthest', fieldWithObjects({ ...combat, heroes: [] }));
   const { waveRefillPending, ...progress } = area;
   const player = area.site.secretBoss === 'sloth' && area.battle === 0 ? shrineFrost(combat.player) : combat.player;
   const arriving = { ...combat, player, heroes: area.site.kind === 'secret' ? heroes.map(markSecretRetreat) : heroes, fallen: [], waveArrival: true, nextUid: combat.nextUid + heroes.length };
@@ -789,6 +798,16 @@ export const runReducer = (state: RunState, action: RunAction): RunState => {
             )
           )
         : state;
+    case 'disarmTrap': {
+      if (phase.kind !== 'combat' || state.area?.wavePending) return state;
+      const next = disarmTrap(phase.combat, action.uid);
+      return next === phase.combat ? state : settleCombat(state, phase.stop, next);
+    }
+    case 'skipWait': {
+      if (phase.kind !== 'combat' || state.area?.wavePending) return state;
+      const next = skipWait(phase.combat, action.waitId, action.targetUid);
+      return next === phase.combat ? state : settleCombat(state, phase.stop, next);
+    }
     case 'endTurn':
       return phase.kind === 'combat'
         ? settleEndTurn(state, phase)
@@ -897,6 +916,11 @@ export const isRunAction = (value: unknown): value is RunAction => {
       return 'option' in value && isIndex(value.option) &&
         (!('approach' in value) || isAreaApproach(value.approach)) &&
         (!('hellArtifact' in value) || value.hellArtifact === undefined || isHellArtifact(value.hellArtifact));
+    case 'disarmTrap':
+      return 'uid' in value && isIndex(value.uid);
+    case 'skipWait':
+      return 'waitId' in value && typeof value.waitId === 'string' && /^\d{1,6}:\d{1,6}$/.test(value.waitId) &&
+        (!('targetUid' in value) || value.targetUid === undefined || isIndex(value.targetUid));
     case 'playCard':
       return (
         'handIndex' in value &&

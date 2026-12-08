@@ -60,6 +60,9 @@ export type BuffId =
   | 'bane'
   | 'reflex'
   | 'invincible'
+  | 'reflect'
+  | 'thorns'
+  | 'sear'
   | 'instinct';
 export type StatusId =
   | 'hex'
@@ -124,6 +127,8 @@ export type Combatant = {
   /** Absorbs damage before HP. Clears at the start of the owner's turn. */
   guard: number;
   statuses: Statuses;
+  /** Wrath borrowed from placed Ice Beacons, not a removable or expiring status stack. */
+  fieldWrath?: number;
   /**
    * All damage that got past Guard this fight, overkill included (HP
    * stops at 0, this does not). Display only: hit numbers diff it, so a
@@ -148,6 +153,8 @@ export type Combatant = {
   bleedTaken?: number;
   /** Cumulative HP damage from Hex, even when the stacks do not drop. */
   hexDamageTaken?: number;
+  /** Cumulative raw HP loss from Frost shattering on Knockback. */
+  frostShatterDamageTaken?: number;
   /** Cumulative HP lost to Burn applications and later ticks. */
   burnDamageTaken?: number;
   /** Cumulative HP lost to Poison ticks. */
@@ -195,6 +202,8 @@ export type BaseCardEffect =
       amount: number;
       hits: number;
       target: CardTarget | 'random';
+      /** Optional bonus based on the attacker's Guard, before damage modifiers. */
+      guardBonus?: { percent: number; max: number };
     }
   | { kind: 'hex'; amount: number; target: CardTarget }
   | { kind: 'vex'; amount: number; target: CardTarget }
@@ -223,7 +232,7 @@ export type BaseCardEffect =
   /** Enfeeble ×N: cast `times` times (default 1), a tier each, to IV. */
   | { kind: 'enfeeble'; target: CardTarget; times?: number }
   /** Deals damage equal to the target's hex times `multiplier`. */
-  | { kind: 'reap'; multiplier: number }
+  | { kind: 'reap'; multiplier: number; consumeBleed?: true }
   | { kind: 'guard'; amount: number }
   /** Grants the villain Brace: its Guard lasts this many turns longer. */
   | { kind: 'brace'; amount: number }
@@ -242,6 +251,7 @@ export type BaseCardEffect =
   | { kind: 'protect' }
   /** Grants the villain a fight-long buff. */
   | { kind: 'buff'; buff: BuffId; amount: number; duration?: Duration }
+  | import('./fieldObjects.ts').PlaceEffect
   | { kind: 'draw'; amount: number }
   | { kind: 'energy'; amount: number }
   | { kind: 'heal'; amount: number }
@@ -276,6 +286,8 @@ export type TimedBuff = {
 export type CardKeyword =
   | 'charge'
   | 'hold'
+  | 'wait'
+  | 'enchant'
   | 'piercing'
   | 'remove'
   | 'exhaust'
@@ -289,7 +301,7 @@ export type CardKeyword =
  */
 export type ImbuableEffect = Exclude<
   BaseCardEffect,
-  { kind: 'pull' | 'push' | 'displacement' | 'amplify' | 'charge' | 'backStep' | 'momentum' }
+  { kind: 'pull' | 'push' | 'displacement' | 'amplify' | 'charge' | 'backStep' | 'momentum' | 'place' }
 >;
 /** What an imbue grants a card: a keyword, or one more effect. */
 export type ImbueGift =
@@ -346,6 +358,13 @@ export type CardType =
 export type CardPool = 'player' | 'neutral' | 'unit';
 
 export type CardDef = {
+  /** HP paid up front, bypassing Guard. A payment cannot be lethal. */
+  hpCost?: number;
+  /** Extra effect if Momentum is active when the card starts resolving. */
+  momentumBonus?: { kind: 'draw' | 'guard'; amount: number };
+  repeatAfterPlay?: { name: 'Return' | 'Reload'; count: number };
+  /** Turns after this card is played before its effects resolve. */
+  waitTurns?: number;
   /** Extra targets behind the primary when this card has Piercing. */
   pierceCount?: number;
   costReductionPerKill?: number;
@@ -359,21 +378,24 @@ export type CardDef = {
   /**
    * Its printed keywords: Hold stays in hand at the end of the turn;
    * Piercing hits also strike up to the printed number of enemies behind the target; Remove
-   * goes to the Remove pile once played; Exhaust does too, and also
-   * leaves the deck for the rest of the run.
+   * goes to the Remove pile once played; Uses does so after its last play.
    */
   keywords: readonly CardKeyword[];
   /** A Magic card's element (its look and on-hit rule), if any. */
   element?: MagicElement;
   /** A Melee card's edge (cosmetic: ribbon icon and hit effect). */
   edge?: MeleeEdge;
-  /** An Exhaust card's own number of uses (default EXHAUST_USES). */
+  /** A card's own number of uses per fight (default EXHAUST_USES). */
   uses?: number;
+  /** The printed number cannot be raised by an extra-use skill. */
+  fixedUses?: true;
   /**
    * Retired cards stay defined (old saves and decks still load) but leave
    * the pool: no rewards, test decks or deck editor.
    */
   retired?: boolean;
+  /** Available for testing, not from random campaign or draft rewards. */
+  trainingOnly?: true;
   /**
    * Reach cards can hit the back row. Without Reach, damage is melee and
    * only reaches the front row (curses and Hex always reach). Derived
@@ -562,6 +584,8 @@ export type HeroDef = {
 // --- COMBAT STATE ---
 /** A hero on the field. `uid` tells two Archers apart for targeting. */
 export type HeroUnit = Combatant & {
+  /** Temporary allied obstacle for formation geometry, not an enemy turn actor. */
+  isFieldObject?: true;
   /** Secret Sins retreat to Hell rather than using a death presentation. */
   secretRetreat?: true;
   taxiarch?: import('./mikhaelCampaign.ts').Taxiarch;
@@ -642,6 +666,7 @@ export type EnemyAttackRecord = {
 export type CombatHistoryRecord =
   | CardPlayRecord
   | EnemyAttackRecord
+  | { turn: number; event: 'hexDamage'; subject: string; status: 'hex'; damage: number; detail: string }
   | {
       turn: number;
       event: 'death' | 'heal' | 'guard' | 'status' | 'arrival' | 'dodge';
@@ -658,9 +683,18 @@ export type TrainingDamageLog = {
 };
 
 export type CombatState = {
+  /** Spent per-fight Return/Reload charges, keyed by physical card copy when available. */
+  repeatsSpent?: Readonly<Record<string, number>>;
+  /** Player-side objects and recent one-shot field effects, retained across waves. */
+  fieldObjects?: readonly import('./fieldObjects.ts').FieldObject[];
+  fieldExplosions?: readonly import('./fieldObjects.ts').FieldExplosion[];
+  fieldHits?: readonly import('./fieldObjects.ts').FieldHit[];
   /** The Sun Trial ends when its required turns are survived, not when its priests fall. */
   surviveUntilTurn?: number;
   campaignRules?: boolean;
+  /** Tracks the player's periodic Burn tick, separate from damage when Burn is applied. */
+  playerBurnTickTurn?: number;
+  playerBurnFallbackTurn?: number;
   /** Latest player turns on which the skill paid its once-per-turn Guard. */
   grimoireGuardTurn?: number;
   fleshWoundGuardTurn?: number;
@@ -683,16 +717,20 @@ export type CombatState = {
   hand: CardId[];
   drawPile: CardId[];
   discardPile: CardId[];
-  /** Cards out of play for the rest of the fight (Remove, Exhaust). */
+  /** Cards out of play for the rest of the fight (Remove, Uses or Destroy). */
   removedPile: CardId[];
-  /** Exhaust cards used up in this fight: the run drops them after. */
+  /** Destroyed cards the run drops permanently after the fight. */
   exhausted: CardId[];
-  /** Uses spent on each Exhaust card's current copy (see uses.ts). */
+  /** Uses spent on a card's current copy this fight (see uses.ts). */
   usesSpent: UsesSpent;
   /** What each card in hand is imbued with, slot for slot with `hand`. */
   handImbues: Imbue[][];
   /** Extra energy each hand slot costs this turn (Fatigue); slot for slot with hand. */
   handFatigue?: number[];
+  /** Paid Wait cards set aside until their scheduled turn. */
+  pendingWaitPlays?: readonly import('./combat.ts').PendingWaitPlay[];
+  /** Never reuse a seal ID during a fight, even when its spell is skipped early. */
+  nextWaitPlayId?: number;
   /** Extra energy Charge and Back Step cost this turn (Fatigue ALL on Movement). */
   movementFatigue?: number;
   /** The card Scramble auto-played at the start of this turn (the view shows a scramble first). */

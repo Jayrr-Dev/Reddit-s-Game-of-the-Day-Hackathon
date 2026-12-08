@@ -73,6 +73,10 @@ export function PlayerHealthBar({ hp, maxHp, guard, hexDamage, incomingDamage, b
         <span key={id} className="table-player-health-shock-loss"
           style={{ left: shockSpan.start + '%', width: (shockSpan.end - shockSpan.start) + '%' }} aria-hidden="true" />
       ))}
+      {hits.map(({ id, hexSpan }) => hexSpan && hexSpan.end > hexSpan.start && (
+        <span key={id} className="table-player-health-hex-loss"
+          style={{ left: hexSpan.start + '%', width: (hexSpan.end - hexSpan.start) + '%' }} aria-hidden="true" />
+      ))}
       <span className="table-player-health-ticks" aria-hidden="true" />
       <span className="table-player-health-label" aria-hidden="true">{hp}/{maxHp}</span>
     </div>

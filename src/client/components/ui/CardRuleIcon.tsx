@@ -6,6 +6,8 @@ import { Glyph } from './Glyph';
 const ICON_CLASS = 'mr-0.5 inline size-[1em] align-[-0.1em]';
 
 const EXTRA_LOOKS: Readonly<Record<string, Look>> = {
+  Place: { glyph: 'targeting', toneClass: 'text-ink' },
+  Trigger: { glyph: 'hourglass', toneClass: 'text-ink' },
   Target: { glyph: 'targeting', toneClass: 'text-ink' },
   Hit: { glyph: 'ruleX', toneClass: 'text-ink' },
   Draw: { glyph: 'cards', toneClass: 'text-ink' },
@@ -20,6 +22,11 @@ const BUFF_LABELS = Object.values(GLOSSARY)
 
 /** Small icons next to card rules, sized to match the text. */
 export const CardRuleIcon = ({ line, onParchment = false }: { line: string; onParchment?: boolean }) => {
+  const retaliate = line.startsWith('Reflect ') ? STATUS_LOOK.reflect
+    : line.startsWith('Thorns ') ? STATUS_LOOK.thorns
+      : line.startsWith('Sear ') ? STATUS_LOOK.sear : undefined;
+  if (retaliate) return <Glyph name={retaliate.glyph}
+    className={[ICON_CLASS, onParchment ? 'text-on-parchment' : retaliate.toneClass].join(' ')} />;
   const isBuff = /^Accuracy \+/.test(line)
     || BUFF_LABELS.some(label => line === label || line.startsWith(label + ' '));
   if (isBuff) {

@@ -60,6 +60,9 @@ export const STATUS_LOOK: Record<StatusId | 'guard', Look> = {
   instinct: { glyph: 'dodging', toneClass: 'text-guard' },
   reflex: { glyph: 'dodging', toneClass: 'text-accent' },
   invincible: { glyph: 'aegis', toneClass: 'text-accent' },
+  reflect: { glyph: 'reflect', toneClass: 'text-magic' },
+  thorns: { glyph: 'thorns', toneClass: 'text-hp' },
+  sear: { glyph: 'flame', toneClass: 'text-burn' },
   reinforce: { glyph: 'shield', toneClass: 'text-guard' },
   brace: { glyph: 'anchor', toneClass: 'text-guard' },
   momentum: { glyph: 'momentum', toneClass: 'text-hp' },
@@ -80,6 +83,8 @@ export const STATUS_LOOK: Record<StatusId | 'guard', Look> = {
 /** Each keyword's icon (its words come from KEYWORD_INFO). */
 export const KEYWORD_LOOK: Record<CardKeyword, Look> = {
   hold: { glyph: 'padlock', toneClass: 'text-accent' },
+  wait: { glyph: 'hourglass', toneClass: 'text-magic' },
+  enchant: { glyph: 'swirl', toneClass: 'text-magic' },
   piercing: { glyph: 'arrowhead', toneClass: 'text-accent' },
   remove: { glyph: 'ruleX', toneClass: 'text-hp' },
   exhaust: { glyph: 'ghost', toneClass: 'text-ink-muted' },
@@ -283,9 +288,18 @@ export const RARITY_GEM: Record<CardRarity, string | null> = {
   basic: null,
   common: 'bg-ink-muted',
   uncommon: 'bg-heal',
-  rare: 'bg-guard',
+  rare: 'bg-rarity-rare',
   epic: 'bg-hex',
   legendary: 'bg-burn',
+};
+
+/** Card names use lighter tints of their rarity gems; Basics keep the default ink. */
+export const rarityNameColor = (rarity: CardRarity): string => {
+  if (rarity === 'common') return '#fff';
+  if (rarity === 'uncommon') return '#b3e6a5';
+  if (rarity === 'rare') return '#adccfa';
+  const gem = RARITY_GEM[rarity];
+  return gem ? 'color-mix(in srgb, var(--color-' + gem.slice('bg-'.length) + ') 68%, white)' : 'var(--color-ink)';
 };
 
 export const RARITY_LABEL: Record<CardRarity, string> = {
@@ -325,6 +339,9 @@ export const POP_LOOK: Record<Exclude<PopKind, 'hit'>, Look> = {
   instinct: STATUS_LOOK.instinct,
   reflex: STATUS_LOOK.reflex,
   invincible: STATUS_LOOK.invincible,
+  reflect: STATUS_LOOK.reflect,
+  thorns: STATUS_LOOK.thorns,
+  sear: STATUS_LOOK.sear,
   reinforce: STATUS_LOOK.reinforce,
   brace: STATUS_LOOK.brace,
   armor: STATUS_LOOK.armor,
@@ -337,6 +354,7 @@ export const POP_LOOK: Record<Exclude<PopKind, 'hit'>, Look> = {
   shock: STATUS_LOOK.shock,
   bleed: STATUS_LOOK.bleed,
   shockBurst: STATUS_LOOK.shock,
+  frostShatter: STATUS_LOOK.frost,
   cleanse: { ...INTENT_LOOK.cleanse, toneClass: 'text-white' },
   dispel: INTENT_LOOK.dispel,
   disrupt: INTENT_LOOK.disrupt,

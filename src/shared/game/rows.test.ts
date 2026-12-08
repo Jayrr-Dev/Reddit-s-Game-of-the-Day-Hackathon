@@ -130,42 +130,6 @@ void test('Spiked Guard can strike a Paladin backed by Valen', () => {
 });
 
 // --- FORMATION AND ADVANCING ---
-void test('Killing Spree requires three fresh kills in one hit, then pays one to draw three and gain three', () => {
-  const start = fightAt([
-    ['squire', 'front', 0],
-    ['squire', 'front', 1],
-    ['squire', 'front', 2],
-    ['archer', 'back', 0],
-  ]);
-  const field = {
-    ...start,
-    energy: 6,
-    heroes: start.heroes.map((hero) => ({
-      ...hero,
-      hp: hero.row === 'front' ? 1 : 20,
-    })),
-    drawPile: Array<CardId>(3).fill('darkCloak'),
-  };
-  const locked = { ...field, hand: ['killingSpree'] as CardId[] };
-  assert.equal(playCard(locked, 0, -1), locked);
-  let separate = {
-    ...field,
-    hand: ['backhand', 'backhand', 'backhand', 'killingSpree'] as CardId[],
-  };
-  for (const uid of [0, 1, 2]) separate = playCard(separate, 0, uid);
-  assert.equal(separate.slain, 3);
-  assert.equal(playCard(separate, 0, -1), separate);
-  const unlocked = playCard(
-    { ...field, hand: ['cleave', 'killingSpree'] },
-    0,
-    -1
-  );
-  const result = playCard(unlocked, 0, -1);
-  assert.deepEqual(result.hand, ['darkCloak', 'darkCloak', 'darkCloak']);
-  assert.equal(result.energy, unlocked.energy + 2);
-  assert.ok(result.discardPile.includes('killingSpree'));
-});
-
 void test('Knockback 2 crosses a full row and shoves the landing occupant sideways', () => {
   for (const blockedSide of [0, 2]) {
     const state = fightAt(
@@ -225,7 +189,7 @@ void test('Siege Blast damages the front line and pushes its survivors up to two
     })),
   };
   const after = playCard(state, 0, -1);
-  assert.equal(after.energy, state.energy - 2);
+  assert.equal(after.energy, state.energy - 5);
   assert.deepEqual(
     after.heroes.map((hero) => [hero.hp, hero.row]),
     [
@@ -252,7 +216,7 @@ void test('Siege Blast damages the front line and pushes its survivors up to two
 
 void test('replacement waves fill the Horizon and overflow into the Backline', () => {
   for (let seed = 1; seed <= 100; seed++) {
-    const state = fightAt([['squire', 'front', 1]], ['cataclysm'], seed);
+    const state = fightAt([['squire', 'front', 1]], ['dispel'], seed);
     const next = sandboxReducer(
       {
         ...state,
@@ -585,7 +549,7 @@ const shotsIntoHorizon = (cardId: CardId, seeds: number) =>
   });
 
 void test('Range and Magic shots into the Horizon land about half the time', () => {
-  for (const cardId of ['spiteBolt', 'hexfire'] as CardId[]) {
+  for (const cardId of ['spiteBolt', 'arcaneBolt'] as CardId[]) {
     const shots = shotsIntoHorizon(cardId, 200);
     const landed = shots.filter((shot) => shot.landed).length / shots.length;
     assert.ok(
@@ -613,7 +577,7 @@ const sharpshotsIntoHorizon = (cardId: CardId, seeds: number) =>
   });
 
 void test('Sharpshooter shots into the Horizon never miss', () => {
-  for (const cardId of ['spiteBolt', 'hexfire'] as CardId[])
+  for (const cardId of ['spiteBolt', 'arcaneBolt'] as CardId[])
     assert.ok(!sharpshotsIntoHorizon(cardId, 60).some(Boolean), cardId);
 });
 
@@ -699,7 +663,8 @@ void test('card Accuracy offsets dodge and can crit in range', () => {
 void test('Eagle Eye goes on Range and Magic damage cards only', () => {
   const gift = { kind: 'keyword', keyword: 'longRange' } as const;
   assert.equal(canImbueOnto(gift, 'spiteBolt', []), true);
-  assert.equal(canImbueOnto(gift, 'hexfire', []), true);
+  assert.equal(canImbueOnto(gift, 'arcaneBolt', []), true);
+  assert.equal(canImbueOnto(gift, 'hexfire', []), false);
   assert.equal(canImbueOnto(gift, 'backhand', []), false);
   assert.equal(canImbueOnto(gift, 'boneWard', []), false);
 });
@@ -1049,4 +1014,20 @@ void test('displaced specialists return one row at a time and respect occupied c
     ['archer', 'back', 2],
   ]).heroes;
   assert.equal(advanceHeroes(blocked)[0]?.row, 'front');
+});
+
+void test('enemy Knockback moves the player but leaves an unhit golem on its own tile', () => {
+  const state = ballistaFight(0);
+  const staggered: CombatState = {
+    ...state,
+    heroes: state.heroes.map(unit => unit.heroId === 'squire' ? { ...unit, col: 1, hp: 80, maxHp: 80 } : unit),
+    fieldObjects: [{ uid: state.nextUid, slot: 1, kind: 'iceGolem', hitsRemaining: 3 }],
+  };
+  const steps = endTurnSteps(staggered);
+  const impact = steps.find(step => step.state.forcedMovement?.distance === 1);
+  assert.ok(impact);
+  assert.equal(impact.state.heroes.find(unit => unit.heroId === 'squire')?.row, 'back');
+  assert.equal(impact.state.fieldObjects?.[0]?.slot, 1);
+  assert.equal(impact.state.fieldObjects?.[0]?.hitsRemaining, 2);
+  assert.equal(impact.state.travelRows, -1);
 });

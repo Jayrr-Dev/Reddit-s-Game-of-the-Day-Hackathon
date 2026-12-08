@@ -4,7 +4,7 @@ import { buildAreaBattles, conquestStops } from './conquestAreas.ts';
 import { getCard } from './cards.ts';
 import { createHeroUnit } from './combat.ts';
 import { createRun, optionsFor, runReducer, type RunState } from './run.ts';
-import { buildSecretBattles, readDefeatedSins, secretUnlocked, SIN_IDS, type SecretProgress } from './secretEncounters.ts';
+import { buildSecretBattles, readDefeatedSins, secretAftermath, secretUnlocked, SIN_IDS, type SecretProgress } from './secretEncounters.ts';
 import { EMPTY_UNLOCKS, isUnlocks, mergeUnlocks, replayWithUnlocks } from './unlocks.ts';
 
 const DAY = 'secret-encounters-test';
@@ -92,6 +92,22 @@ void test('each unlocked secret route has an authored trial and matching boss', 
     assert.deepEqual(battles[1]?.waves[0]?.heroIds, [site.secretBoss]);
   }
 });
+void test('Lust takes the Fallen Chapel and Pride takes the Star Garden without changing regional unlocks', () => {
+  const encounters = [
+    { stop: 18, region: 3, progress: { abbess: true }, boss: 'lust', site: 'Fallen Chapel', trial: 'Penance' },
+    { stop: 28, region: 5, progress: { fragments: 3 }, boss: 'pride', site: 'Star Garden', trial: 'Starfall' },
+  ] as const;
+  for (const { stop, region, progress, boss, site, trial } of encounters) {
+    assert.equal(secretUnlocked(region, {}), false);
+    const entered = enterSecret(route(stop, progress));
+    assert.equal(entered.area?.site.name, site);
+    assert.equal(entered.area?.site.secretBoss, boss);
+    assert.equal(entered.area?.battles[0]?.waves[0]?.name, trial);
+    assert.deepEqual(entered.area?.battles[1]?.waves[0]?.heroIds, [boss]);
+    assert.ok(secretAftermath(region)?.toLowerCase().startsWith(boss));
+  }
+});
+
 void test('Sun Trial keeps its counter after the enemies are gone and deals Burn for three turns', () => {
   const entered = enterSecret(route(33, { oasis: true }));
   assert.equal(entered.phase.kind, 'combat');
