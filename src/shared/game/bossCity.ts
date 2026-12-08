@@ -133,10 +133,10 @@ type GuardSeed = { dailyKey: string; stop: number; attempt: number; version?: nu
  */
 export function cityStreetGuard(site: AreaSite, battles: readonly AreaBattle[], battleIndex: number, room: number, seed: GuardSeed): AreaBattle | undefined {
   const battle = battles[battleIndex];
-  if (battle?.street === undefined && !battle?.grassland) return undefined;
+  // Grassland buildings are open, never guarded (Sam, 2026-12-08); only street fights guard a room.
+  if (battle?.street === undefined) return undefined;
   const rng = stopSeed(seed.dailyKey, 'boss-city-guard-v1:' + seed.attempt + ':' + site.name + ':' + battleIndex, seed.stop);
-  // A grassland's building (lane 0) is always the guarded room; streets draw their lane.
-  const [guarded] = battle.grassland ? [0] : nextInt(rng, STREET_ROOMS);
+  const [guarded] = nextInt(rng, STREET_ROOMS);
   // A building lane keeps the same guard draw; it just answers to the building's room number.
   if (room !== (battles[battleIndex]?.buildings?.[guarded] ?? guarded)) return undefined;
   const version = seed.rulesVersion ?? seed.version ?? 0;

@@ -754,7 +754,7 @@ function buildDailyCityBattles(site: AreaSite, dailyKey: string, stop: number, o
   const grassBuildings = grassBuildingsOf(dailyKey, stop, site.name);
   const grass = Array.from({ length: DAILY_CITY_GRASS_FIGHTS }, (_, index): AreaBattle => {
     const field = buildShortStoryBattles(site, dailyKey, stop, option + 2000 + index, version, approach)[0]!;
-    // Sam (2026-12-08): each grassland's first lane is a town building, always guarded by a side fight (L-shaped, like the streets).
+    // Sam (2026-12-08): each grassland's first lane is a town building, open with no guard fight.
     return { ...field, finish: 'elite', grassland: true, rooms: 2, buildings: [grassBuildings[index % grassBuildings.length]!] };
   });
   const guarded = conquestStops(dailyKey, stop - 1, undefined, version).map(entry => entry.site).find(entry => entry?.cityBoss);

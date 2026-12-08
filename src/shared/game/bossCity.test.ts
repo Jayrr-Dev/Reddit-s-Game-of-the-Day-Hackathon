@@ -171,7 +171,7 @@ void test('v159 capitals add an Elite to each non-boss fight; City Boss cities a
 });
 
 // --- DAILY CITY MAP AUDIT (Sam, 2026-12-08: "see what is causing the bug systematically") ---
-void test('every Daily city Curio and town building has a road, and every guard fight sits on it', async () => {
+void test('every Daily city Curio and town building has a road, guards sit on it, grassland buildings stay unguarded', async () => {
   const { withLaneGuards } = await import('./laneGuards.ts');
   const { bossCityLinks } = await import('./bossCity.ts');
   const { placeStreetGuards } = await import('./areaMap.ts');
@@ -195,7 +195,7 @@ void test('every Daily city Curio and town building has a road, and every guard 
     for (const battle of battles.flatMap((entry, index) => entry.grassland ? [index] : [])) {
       const building = nodes.find(node => node.battle === battle && node.room !== undefined && battles[battle]!.buildings?.includes(node.room) && node.kind !== 'skirmish');
       assert.ok(building, dailyKey + ': grassland ' + battle + ' has its building');
-      assert.ok(nodes.some(node => node.kind === 'skirmish' && node.battle === battle && node.room === building.room), dailyKey + ': grassland ' + battle + ' building is guarded');
+      assert.ok(!nodes.some(node => node.kind === 'skirmish' && node.battle === battle), dailyKey + ': grassland ' + battle + ' has no guard fight');
     }
   }
 });
