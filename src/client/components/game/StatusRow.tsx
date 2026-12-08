@@ -450,7 +450,7 @@ const PlayerStatusIcon = ({ chip, overflow }: {
     <span className="player-aura-art">
       {chipIconOf(chip) ?? <Glyph name={chip.glyph} className="size-full" />}
       {(overflow !== undefined || /^(\d+|x[\d.]+)$/.test(chip.text ?? '')) &&
-        <span className="player-aura-count" aria-hidden="true"><span className="num-center">{overflow === undefined ? chip.text : '+' + overflow}</span></span>}
+        <span className="player-aura-count" aria-hidden="true" data-chars={(overflow === undefined ? chip.text ?? '' : '+' + overflow).length}><span className="num-center">{overflow === undefined ? chip.text : '+' + overflow}</span></span>}
     </span>
     {chip.turnsLeft !== undefined && <StatusTurnPips turns={chip.turnsLeft} />}
   </span>

@@ -463,7 +463,7 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   },
   thorns: {
     label: 'Thorns',
-    description: 'Deals this much damage back to the attacker per hit that damages your HP or Guard. Lasts for the fight and does not spend stacks.',
+    description: 'Deals this much damage back to the attacker per hit that damages your HP or Guard, or that you Parry. Lasts for the fight and does not spend stacks.',
   },
   invincible: {
     label: 'Invincible',

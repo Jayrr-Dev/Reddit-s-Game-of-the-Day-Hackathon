@@ -729,7 +729,11 @@ export const useHitPops = (
       : pop.kind === 'hit' && !pop.tick && iceTargets.has(pop.uid)
         ? { ...pop, source: 'magic', edge: undefined, element: 'ice' }
         : pop.kind === 'hit' && !pop.tick && trapTargets.has(pop.uid)
-          ? { ...pop, source: 'utility', edge: undefined, element: undefined } : pop);
+          ? { ...pop, source: 'utility', edge: undefined, element: undefined } : pop)
+      // COUNTER FEEDBACK: on the heroes' own turn a direct (non-tick) hit on a hero is the villain's
+      // Thorns/Retaliate/Reflect biting back, so it also sparks in the Thorns colour (Sam, 2026-12-08).
+      .flatMap(pop => isHeroTurn && pop.kind === 'hit' && !pop.tick && pop.amount > 0
+        ? [pop, { ...pop, kind: 'thorns' as const, amount: 0, blocked: 0, isQuiet: true }] : [pop]);
     lastLookRef.current = lookAt(heroes, lastLookRef.current);
     lastTurnRef.current = turn;
     if (hits.length > 0) add(isHeroTurn ? hits : withPillarReveal(hits, cardFx));

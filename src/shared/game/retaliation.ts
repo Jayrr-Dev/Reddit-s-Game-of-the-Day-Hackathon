@@ -20,7 +20,9 @@ export function retaliationOnHit<T extends Combatant>(before: T, after: T, refle
     if (modifier.affliction === 'bleed') attemptBleed += converted;
     else burn += converted;
   }
-  if (before.hp <= 0 || impact <= 0) return { defender: after, damage: attemptDamage, burn, bleed: attemptBleed, reflectedTotal };
+  // A Parried hit counts as a blocked hit, so Thorns still bites the attacker (Sam 2026-12-08).
+  const parried = (after.parryBlocks ?? 0) > (before.parryBlocks ?? 0);
+  if (before.hp <= 0 || (impact <= 0 && !parried)) return { defender: after, damage: attemptDamage, burn, bleed: attemptBleed, reflectedTotal };
   const charges = before.statuses.reflect ?? 0;
   const thorns = before.statuses.thorns ?? 0;
   const bleed = attemptBleed + (before.bleedingThorns ? thorns : 0);

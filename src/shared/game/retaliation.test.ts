@@ -115,3 +115,12 @@ void test('Guard Deckset offers both retaliation cards with their printed values
   assert.equal(buffed.player.statuses.reflect, 1);
   assert.equal(buffed.player.statuses.thorns, 3);
 });
+
+void test('Thorns returns damage on a Parried hit', () => {
+  const state = fight('squire');
+  const baseline = endTurn(state);
+  const parrying = { ...state, player: addStatus(addStatus(state.player, 'thorns', 3), 'parry', 3) };
+  const next = endTurn(parrying);
+  assert.ok(next.player.parryBlocks! > 0);
+  assert.equal(baseline.heroes[0]!.hp - next.heroes[0]!.hp, 3);
+});

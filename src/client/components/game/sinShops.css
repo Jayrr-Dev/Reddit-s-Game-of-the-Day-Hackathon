@@ -193,6 +193,8 @@
 @container (width <= 760px) or (aspect-ratio <= 1/1) {
   .sin-shop .ring-counter-frame { inset: 0; width: auto; aspect-ratio: auto; transform: none; }
   .sin-shop .ring-counter-shelf { inset: auto 4% max(.75rem, 5cqh); }
+  /* Lust's painting hangs a banner at the right end of the counter: stop the stock before it (Sam, 2026-12-08). */
+  .sin-shop[data-merchant='lust'] .ring-counter-shelf { inset-inline-end: 22%; }
   .sin-shop[data-merchant='sloth'] .sin-shop-shelf-greeting { right: 1%; max-width: min(19rem, 88%); }
   .sin-shop[data-merchant='sloth'][data-roaming] .sin-room-art[data-sin-region] {
     --sin-floor: calc(var(--sloth-stock-depth, 53cqh) + 1rem);

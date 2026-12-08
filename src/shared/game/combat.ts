@@ -4716,7 +4716,8 @@ const heroShoots = (
     // procs nothing) lays the attack's afflictions too.
     const hasLanded = isStruck && villainWasHit(ready.player, struck.player);
     if (hasLanded && bonus > 0) struck.rosterSiphonBurn = undefined;
-    if (!isBurn && perHit > 0 && (hasLanded || ready.player.statuses.retaliate > 0)) {
+    if (!isBurn && perHit > 0 && (hasLanded || ready.player.statuses.retaliate > 0
+      || (struck.player.parryBlocks ?? 0) > (ready.player.parryBlocks ?? 0))) {
       const returned = retaliationOnHit(ready.player, struck.player, attackBlock.reflectedTotal);
       struck.player = returned.defender;
       if (returned.reflectedTotal !== undefined) attackBlock.reflectedTotal = returned.reflectedTotal;

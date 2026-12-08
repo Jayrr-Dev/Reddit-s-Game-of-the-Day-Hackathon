@@ -891,6 +891,8 @@
 .player-aura[data-debuff] .player-aura-art { border-color: #de655f; }
 .player-aura-art > .shock-charge { width: 100%; height: 100%; }
 .player-aura-art > :is(svg, .shock-charge) { filter: drop-shadow(0 1px 1px #000); }
+/* Long values like Momentum x1.75 shrink to stay on their own tile, not the neighbour's. */
+.player-aura-count[data-chars='4'], .player-aura-count[data-chars='5'] { font-size: clamp(9px, 1.3cqw, 12px); inset-inline-end: 0; }
 .player-aura-count {
   position: absolute;
   inset: auto -2px -3px auto;
