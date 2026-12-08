@@ -136,7 +136,7 @@
 .sin-shop[data-readable-stock] .ring-counter-frame { inset:0; width:auto; aspect-ratio:auto; transform:none; }
 .sin-shop[data-readable-stock] .ring-counter-shelf { inset:auto clamp(.6rem,6%,4rem) 6% auto; width:min(31rem,calc(100% - 1.2rem)); }
 .sin-shop[data-readable-stock] .ring-counter-stock { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.45rem; }
-.sin-shop[data-readable-stock] .ring-counter-item { width:auto; min-width:0; display:grid; justify-items:center; gap:.45rem; }
+.sin-shop[data-readable-stock] .ring-counter-item { width:auto; min-width:0; gap:.45rem; }
 .sin-shop[data-readable-stock] .ring-counter-item > .card-face { zoom:1.14; pointer-events:auto; }
 .sin-shop[data-readable-stock]:not([data-merchant="forge"]) .ring-counter-item > .ring-counter-price { width:min(90%,6.5rem); min-height:44px; }
 @media (max-width:480px) {

@@ -20,12 +20,17 @@
 .ring-counter-shelf { position: absolute; inset: auto 10% 8%; }
 .ring-counter-stock {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end;
+  grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: stretch;
   gap: clamp(.16rem, 1.3cqw, .7rem); margin: 0; padding: 0; list-style: none;
 }
 .ring-counter-item {
   --item-rim: #cebbaa;
-  position: relative; display: grid; min-width: 0; justify-items: center; gap: .2rem;
+  /* EVEN SHELF ROW: items stretch to the tallest one and stack from the bottom,
+     so every price sits on one baseline with its name and art right above it.
+     Flex, not grid: a grid track keeps a zoomed card's unzoomed height and
+     pushed card prices off the row. */
+  position: relative; display: flex; flex-direction: column; justify-content: flex-end;
+  align-items: center; min-width: 0; gap: .2rem;
 }
 .ring-counter-item[data-rarity="Uncommon"] { --item-rim: #c2d995; }
 .ring-counter-item[data-rarity="Rare"] { --item-rim: #94c9ff; }
