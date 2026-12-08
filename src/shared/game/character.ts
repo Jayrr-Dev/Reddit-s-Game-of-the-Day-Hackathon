@@ -1072,7 +1072,7 @@ export const unscaleRunMaxHp = (maxHp: number, percent = 0): number => Math.ceil
 export const traitHealth = (
   hp: number, maxHp: number, oldTraits: Partial<Traits> | undefined,
   character: CharacterState, creditedVigor = oldTraits?.vigor ?? 0,
-  baseHp?: number, oldNodes?: TraitNodes, creditedHpBonus?: number, borrowedHp = 0, equipmentHpCredit = 0, previousEquipmentHp = 0, previousBossHpPercent = 0, runMaxHpPercent = 0,
+  baseHp?: number, oldNodes?: TraitNodes, creditedHpBonus?: number, borrowedHp = 0, equipmentHpCredit = 0, previousEquipmentHp = 0, previousBossHpPercent = 0, runMaxHpPercent = 0, runMaxHpLost = 0,
 ) => {
   const oldHp = traitMaxHp(character, oldTraits, oldNodes);
   const base = baseHp ?? Math.round(unscaleRunMaxHp(maxHp, runMaxHpPercent) * 100 / (100 - previousBossHpPercent)) - borrowedHp - oldHp - previousEquipmentHp + PLAYER_MAX_HP;
@@ -1081,13 +1081,13 @@ export const traitHealth = (
     traitMaxHp(character, character.traits, character.traitNodes) - PLAYER_MAX_HP) + borrowedHp + equipmentHp;
   const credited = Math.min(playerHpCap(character.legacyVigor, character.balancedTraitBoard), base + (creditedHpBonus ?? Math.max(oldHp, traitMaxHp(character, { vigor: creditedVigor }))) - PLAYER_MAX_HP) + borrowedHp + equipmentHpCredit;
   const rate = 100 - gearMaxHpTradePercent(character.equipment);
-  const nextMax = scaleRunMaxHp(Math.max(1, Math.floor(normalMax * rate / 100)), runMaxHpPercent);
+  const nextMax = Math.max(1, scaleRunMaxHp(Math.max(1, Math.floor(normalMax * rate / 100)), runMaxHpPercent) - runMaxHpLost);
   return { maxHp: nextMax, hp: hp <= 0 ? 0 : Math.min(nextMax, hp + Math.max(0, normalMax - credited)) };
 };
 
 /** Apply live trait and resource limits without refilling energy. */
 export const syncCharacterCombat = (
-  combat: CombatState, character: CharacterState, creditedVigor = combat.player.traits?.vigor ?? 0, baseHp?: number, creditedHpBonus?: number, borrowedHp = 0, runMaxHpPercent = 0
+  combat: CombatState, character: CharacterState, creditedVigor = combat.player.traits?.vigor ?? 0, baseHp?: number, creditedHpBonus?: number, borrowedHp = 0, runMaxHpPercent = 0, runMaxHpLost = 0
 ): CombatState => {
   const { maxEnergy, retainEnergy } = withBorrowedStats(buildStats({ ...combat.player, traits: character.traits, traitNodes: character.traitNodes, equipment: character.equipment, legacyVigor: character.legacyVigor }), combat.player.borrowedStats);
   const player = { ...combat.player, highestEquipmentHpBonus: character.highestEquipmentHpBonus ?? 0, traits: character.traits, equipment: character.equipment };
@@ -1095,5 +1095,5 @@ export const syncCharacterCombat = (
   else delete player.traitNodes;
   return { ...combat, energy: Math.min(combat.energy, maxEnergy), reserve: Math.min(combat.reserve, retainEnergy),
     player: { ...player,
-      ...traitHealth(combat.player.hp, combat.player.maxHp, combat.player.traits, character, creditedVigor, baseHp, combat.player.traitNodes, creditedHpBonus, borrowedHp, combat.player.highestEquipmentHpBonus ?? equipmentValue(combat.player.equipment, 'maxHp'), equipmentValue(combat.player.equipment, 'maxHp'), gearMaxHpTradePercent(combat.player.equipment), runMaxHpPercent) } };
+      ...traitHealth(combat.player.hp, combat.player.maxHp, combat.player.traits, character, creditedVigor, baseHp, combat.player.traitNodes, creditedHpBonus, borrowedHp, combat.player.highestEquipmentHpBonus ?? equipmentValue(combat.player.equipment, 'maxHp'), equipmentValue(combat.player.equipment, 'maxHp'), gearMaxHpTradePercent(combat.player.equipment), runMaxHpPercent, runMaxHpLost) } };
 };

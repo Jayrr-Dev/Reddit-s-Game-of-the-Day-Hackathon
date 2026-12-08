@@ -50,6 +50,7 @@ import type { CurioRisk } from './storyCurioRisk.ts';
 import { RARE_BRANCH_CURIOS } from './storyCuriosRareBranches.ts';
 import { VITAL_BOON_CURIOS } from './storyCurioVitalBoons.ts';
 import { MULTI_DECK_WAGER_CURIOS } from './storyCuriosMultiDeckWagers.ts';
+import { CURIO_MAX_HP_COST_CONQUEST_VERSION } from './conquestAreas.ts';
 import { CARD_COPY_CURIOS } from './storyCurioCardCopies.ts';
 import { RARE_DECK_WAGER_CURIOS } from './storyCurioRareDeckWagers.ts';
 import { ALBUM_CURIOS } from './storyCurioAlbumData.ts';
@@ -83,7 +84,7 @@ import type { CAMPAIGN_REGION_NAMES } from './regionBalance.ts';
 type CurioArt = 'snow' | 'forest' | 'highlands' | 'roadside' | 'starfall' | 'summit' | 'cathedral' | 'ruins' | 'dunes' | 'bridge';
 import type { CurioEquipmentStake, CurioEquipmentSalvage, FixedCurioEquipment } from './storyCurioEquipment.ts';
 
-export type CurioCost = { kind: 'gold'; amount: number } | { kind: 'hp'; amount: number; lethal?: true };
+export type CurioCost = { kind: 'gold'; amount: number } | { kind: 'maxHp'; amount: number } | { kind: 'hp'; amount: number; lethal?: true };
 export type StoryCurioChoice = { label: string; detail: string; pellaReceipt?: 'grant' | 'consume'; ivenBottle?: 'grant' | 'consume'; equipmentStake?: CurioEquipmentStake; effect: CurioEquipmentSalvage | { kind: 'skillReshape' } | { kind: 'curioArtifact'; artifact: StoryCurioArtifactId } | { kind: 'copyDeckCard' } | { kind: 'keepFive' } | { kind: 'mirrorRebirth' } | { kind: 'retreatForStash' } | { kind: 'albumTransfer'; count?: 3 } | { kind: 'offeringCard'; cards: readonly [CardId, CardId, CardId] } | { kind: 'holyRelicChoice' } | { kind: 'imbueTransfer' } | { kind: 'classPreference' } | { kind: 'none' } | CurioRisk | { kind: 'drawOrder'; max: 1 | 2 | 3; offered?: 3; nonStarter?: true } | { kind: 'rareRingOffer' } | { kind: 'pellaRingOffer' } | { kind: 'legendaryEquipmentOffer' } | { kind: 'randomLegendaryEquipment' } | { kind: 'gluttonyFeast' } | { kind: 'greedBuyout' } | { kind: 'envyCurse' } | { kind: 'colossusDuel' } | { kind: 'kemorDuel' } | { kind: 'corruptedKey' } | { kind: 'fixedEquipment'; id: FixedCurioEquipment } | { kind: 'runRelic'; relic: StoryCurioRelicId } | { kind: 'goldWager'; chance: number; gross: number; miss: string; missCurse?: WorldCurseType } | { kind: 'openingRush'; amount: number; turns: number } | { kind: 'openingGuard'; amount: number; fights: number; revive?: true } | { kind: 'lethalRevive' } | { kind: 'healFull' } | ({ kind: 'worldItem' } & CurioWorldItemGrant) | { kind: 'timedModifier'; stat: StoryCurioModifierStat; percent: number; duration: StoryCurioChoiceDuration } | { kind: 'card'; card: CardId } | { kind: 'utilityCard'; rarity: 'common' | 'uncommon' } | { kind: 'filteredCard'; group: StoryCurioFilteredCardGroup; hideIfUnavailable?: true } | { kind: 'tieredCard'; primary: StoryCurioFilteredCardGroup; fallback: StoryCurioFilteredCardGroup; primaryChance: number } | { kind: 'revealedCard'; group: StoryCurioFilteredCardGroup; offerCount: 1 | 2 | 3; classCompatible?: true; excludeWageredCards?: true } | { kind: 'heal' | 'gold' | 'bless'; amount: number }; outcome: string; destroyCopies?: { count: 1 | 2 | 3; minimum?: 1; eligibility: 'rareWeaponAttack' | 'skillNonBound' | 'nonstarterAttack' | 'expendableUtility' | 'commonPlusNonBound' | 'nonstarter' | 'nonstarterNonJudgement' | 'eligible' | 'epicPlus' | 'runOnly' | 'attackRunOnly' }; cost?: CurioCost; curseFamily?: WorldCurseType; hideIfNoWorldItemRoom?: true; hideWithoutCurse?: true; randomWorldCurse?: true };
 /** Center only the UI group on the selected horizontal guide. Omit for center. */
 export type StoryCurioUiPosition = 'left' | 'center' | 'right';
@@ -92,9 +93,13 @@ export type StoryCurio = { triggered?: true; /** A Sin hosts this event: their f
 const rows = new Map<string, StoryCurio>();
 
 /** Known stakes are public; outcomes appear after commitment. */
+export const storyCurioCostText = (cost: CurioCost): string => cost.kind === 'maxHp'
+  ? 'Lose ' + cost.amount + '% Max HP for the rest of this run.'
+  : 'Spend ' + cost.amount + (cost.kind === 'gold' ? ' Gold.' : '% of max HP.' + (cost.lethal ? ' This can kill you.' : ''));
+
 export function storyCurioChoiceDetail(choice: StoryCurioChoice, eventId?: string, showGoldCost = true) {
   const cost = showGoldCost || choice.cost?.kind !== 'gold' ? choice.cost : undefined;
-  return [eventId ? storyCurioOptionFlavor(eventId, choice) : choice.detail, cost ? 'Spend ' + cost.amount + (cost.kind === 'gold' ? ' Gold.' : '% of max HP.' + (cost.lethal ? ' This can kill you.' : '')) : ''].filter(Boolean).join(' ');
+  return [eventId ? storyCurioOptionFlavor(eventId, choice) : choice.detail, cost ? storyCurioCostText(cost) : ''].filter(Boolean).join(' ');
 }
 
 export const STORY_CURIO_LEAVE_DETAIL = 'Leave it as you found it.';
@@ -134,7 +139,15 @@ const CURSED_CHOICES: Readonly<Partial<Record<string, StoryCurioChoice>>> = {
   },
 };
 
-/** Existing replays retain their original two option indices. */
+/** Durable rewards can ask for a durable sacrifice. Keep temporary rewards and old replays as authored. */
+const RUN_MAX_HP_TRADES: Readonly<Partial<Record<string, Readonly<Record<string, number>>>>> = {
+  'curio-the-mirror-under-ice': { 'Reach Through the Ice': 8 },
+  'epic-global-the-mercy-of-iron': { 'Cut the Latch': 10 },
+  'curio-dominion-escarpment-the-fourth-shadow-service-lift': { 'Enter the Furnace': 15 },
+};
+export const storyCurioHasMaxHpCost = (event: StoryCurio): boolean => RUN_MAX_HP_TRADES[event.id] !== undefined;
+
+/** Existing replays retain their original option indices and costs. */
 export function storyCurioChoices(event: StoryCurio, version: number = STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION): readonly StoryCurioChoice[] {
   if (event.since !== undefined && version < event.since) return [];
   if (event.id === KEMOR_GATE_PREVIEW.id && version >= FIERY_CORRUPTION_CONQUEST_VERSION) return KEMOR_GATE_PREVIEW.choices;
@@ -147,7 +160,12 @@ export function storyCurioChoices(event: StoryCurio, version: number = STORY_CUR
     { label: 'Trace the broken ring', detail: 'Follow the groove where ash covers the gap.', effect: { kind: 'card', card: 'colossus' }, outcome: 'The ring closes. A stone hand settles beside yours.' },
   ];
   const added = version >= STORY_CURIO_PACT_CONQUEST_VERSION ? CURSED_CHOICES[event.id] : undefined;
-  return added ? [...event.choices, added] : event.choices;
+  const choices = added ? [...event.choices, added] : event.choices;
+  const trades = version >= CURIO_MAX_HP_COST_CONQUEST_VERSION && RUN_MAX_HP_TRADES[event.id];
+  return trades ? choices.map(choice => {
+    const amount = trades[choice.label];
+    return amount && choice.cost?.kind === 'hp' ? { ...choice, cost: { kind: 'maxHp', amount } } : choice;
+  }) : choices;
 }
 
 /** Round HP costs consistently for preview and Story. */

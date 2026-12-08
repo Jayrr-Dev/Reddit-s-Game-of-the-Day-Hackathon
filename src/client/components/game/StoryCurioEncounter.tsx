@@ -17,10 +17,11 @@ import { bossArenaOf } from '../../content/bossArenas';
 import { storyCurioChainEntry, storyCurioChainPreviewStages } from '../../../shared/game/storyCurioChains';
 import { createRun, canChooseStoryCurio, isStoryCurioChoiceVisible, storyCurioChoiceBlockReason, storyCurioAlbumCandidates, storyCurioDeckWagerTargets, storyCurioDeckWagerLimits, storyCurioRevealedOffers, storyCurioDrawOrderTargets, storyCurioCopyTargets, storyCurioRewardClasses, storyCurioSkillReshapeCount, runReducer, type RunAction, type RunState, type StoryCurioScene } from '../../../shared/game/run';
 import type { StarterName } from '../../../shared/game/starters';
+import { CURIO_MAX_HP_COST_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
 import { getCard, type CardId } from '../../../shared/game/cards';
 import { storyCurioEquipmentStakeChoices } from '../../../shared/game/storyCurioEquipment';
 import type { CurioDeckCopy } from '../../../shared/game/storyCurioDeckOperations';
-import { storyCurioFor, storyCurioChoices, storyCurioChoiceDetail, STORY_CURIO_LEAVE_DETAIL } from '../../../shared/game/storyCurios';
+import { storyCurioFor, storyCurioChoices, storyCurioChoiceDetail, storyCurioCostText, storyCurioHasMaxHpCost, STORY_CURIO_LEAVE_DETAIL } from '../../../shared/game/storyCurios';
 import { SHRINE_DAMAGE_BONUS } from '../../../shared/game/shrineBlessing';
 import { EncounterChoice, EncounterImage, EncounterScene } from './EncounterScene';
 import { EventCurseSeal, EventGainOverlay, type EventGain } from './EventGainOverlay';
@@ -80,8 +81,9 @@ export function StoryCurioPreview({ id, onClose }: { id: string; onClose: () => 
     const event = storyCurioFor(id);
     const colossusEvent = id === 'curio-the-grace-that-forgot-you';
     const previewSite: AreaSite = { name: 'Ancient Ruins', map: 'Ancient Ruins', kind: 'field', flavour: '' };
+    const maxHpTrade = !!event && storyCurioHasMaxHpCost(event) || storyCurioChainPreviewStages(id).some(storyCurioHasMaxHpCost);
     const base = createRun('story-curio-preview:' + id, undefined, 0, 0, [], undefined, 1, undefined, false,
-      colossusEvent ? COLOSSUS_CURIO_CONQUEST_VERSION : id === KEMOR_QUEST_GATE ? FIERY_CORRUPTION_CONQUEST_VERSION : event?.since && event.since > BALANCED_TRAITS_CONQUEST_VERSION ? event.since : BALANCED_TRAITS_CONQUEST_VERSION);
+      maxHpTrade ? CURIO_MAX_HP_COST_CONQUEST_VERSION : colossusEvent ? COLOSSUS_CURIO_CONQUEST_VERSION : id === KEMOR_QUEST_GATE ? FIERY_CORRUPTION_CONQUEST_VERSION : event?.since && event.since > BALANCED_TRAITS_CONQUEST_VERSION ? event.since : BALANCED_TRAITS_CONQUEST_VERSION);
     const previewChoices = [...(event ? storyCurioChoices(event, base.conquestVersion ?? 0) : []), ...storyCurioChainPreviewStages(id).flatMap(stage => stage.choices)];
     const albumSample = previewChoices.some(choice => choice.effect.kind === 'albumTransfer');
     const wagers = previewChoices.flatMap(choice => choice.destroyCopies ? [choice.destroyCopies] : []);
@@ -257,7 +259,8 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
         {result?.scornRanks && !result.artifact && <> <strong>+{result.scornRanks} Scorn</strong> for this run.</>}
         {result?.maxHpGrowth && !result.artifact && <> <em className="encounter-readout-heal">+{result.maxHpGrowth}% Max HP</em> for this run.</>}
         {result && result.hp > 0 && <> You recover <em className="encounter-readout-heal">{result.hp} HP</em>.</>}
-        {result && result.hp < 0 && <> You lose <em className="text-hp">{-result.hp} HP</em>.</>}
+        {result?.maxHpLost && <> You lose <em className="text-hp">{result.maxHpLost} Max HP</em> for the rest of this run.</>}
+        {result && result.hp < 0 && !result.maxHpLost && <> You lose <em className="text-hp">{-result.hp} HP</em>.</>}
         {timed && timedReadout && !result?.artifact && <> <em className={timedReadout.className}>{storyCurioStatText(timed.stat, timed.percent)}</em>{timedDurationText(timed.duration)}.</>}
         {result?.openingGuard?.revive && <> A lethal hit during the blessing <em className="encounter-readout-heal">revives you once at 50% HP</em> and ends it.</>}
         {result?.lethalRevive && <> <em className="encounter-readout-heal">Revive once at 50% HP</em> on a lethal hit this run.</>}
@@ -331,7 +334,7 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
             onClick={() => setCopyPicker({ ...copySelection, picked: copy })}/>)}
         </div>
         <EncounterChoice label="Copy Card" {...(copyOption.cost?.kind === 'gold' ? { goldCost: copyOption.cost.amount } :
-          copyOption.cost?.kind === 'hp' ? { detail: 'Spend ' + copyOption.cost.amount + '% of max HP.' } : {})}
+          copyOption.cost ? { detail: storyCurioCostText(copyOption.cost) } : {})}
           disabled={!pickedCopy || !canChooseStoryCurio(run, copyOption)}
           onClick={() => pickedCopy && act(copySelection.choice, [pickedCopy])}/>
         <EncounterChoice label="Back" onClick={() => setCopyPicker(undefined)}/>
@@ -412,7 +415,7 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
       <EncounterChoice label="Leave" detail={STORY_CURIO_LEAVE_DETAIL} onClick={() => act('leave')}/>
     </>}
     {result && result.hp > 0 && <EventGainOverlay kind="heal" amount={result.hp}/>}
-    {result && result.hp < 0 && !curse && <EventGainOverlay kind="hurt" amount={-result.hp}/>}
+    {result && result.hp < 0 && !result.maxHpLost && !curse && <EventGainOverlay kind="hurt" amount={-result.hp}/>}
     {result?.openingGuard && <EventGainOverlay kind="guard" amount={result.openingGuard.amount} flat/>}
     {timed && timedReadout?.kind && <EventGainOverlay kind={timedReadout.kind} amount={timed.percent}/>}
     {result?.blessed && <EventGainOverlay kind="damage" amount={SHRINE_DAMAGE_BONUS}/>}

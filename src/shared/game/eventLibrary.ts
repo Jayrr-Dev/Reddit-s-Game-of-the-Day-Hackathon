@@ -1,6 +1,6 @@
 // --- SHARED EVENT CATALOG ---
-import { STORY_CURIOS, STORY_CURIO_LEAVE_DETAIL, storyCurioChoiceDetail, storyCurioChoices } from './storyCurios.ts';
-import { CARD_COPY_CURIOS_CONQUEST_VERSION, FIERY_CORRUPTION_CONQUEST_VERSION, GLACIER_MATCH_GIRL_CONQUEST_VERSION, STORY_CURIOS_CONQUEST_VERSION } from './conquestAreas.ts';
+import { STORY_CURIOS, STORY_CURIO_LEAVE_DETAIL, storyCurioChoiceDetail, storyCurioChoices, storyCurioHasMaxHpCost } from './storyCurios.ts';
+import { CARD_COPY_CURIOS_CONQUEST_VERSION, CURIO_MAX_HP_COST_CONQUEST_VERSION, FIERY_CORRUPTION_CONQUEST_VERSION, GLACIER_MATCH_GIRL_CONQUEST_VERSION, STORY_CURIOS_CONQUEST_VERSION } from './conquestAreas.ts';
 import { MATCH_GIRL_ID, MATCH_GIRL_TITLE, MATCH_GIRL_CLUES } from './matchGirl.ts';
 import { SHINIGAMI_ID, SHINIGAMI_TITLE, SHINIGAMI_RARITY, SHINIGAMI_LEAVE, SHINIGAMI_FLAVOR, SHINIGAMI_STEAL, SHINIGAMI_HAND_APPLE, SHINIGAMI_APPLE_FLAVOR, SHINIGAMI_STEAL_FLAVOR } from './shinigami.ts';
 import { CURIO_COOLDOWN_CONQUEST_VERSION, BLACK_NOTE_CONQUEST_VERSION, MATCH_GIRL_CONQUEST_VERSION, ELEMENTAL_HIT_CONQUEST_VERSION, HOLLOW_WATCH_CONQUEST_VERSION, ROOM_EVENTS, VILLAGE_EVENTS, type RoomEvent } from './conquestAreas.ts';
@@ -196,7 +196,7 @@ export const EVENT_LIBRARY: readonly DevEvent[] = [
   ...STORY_CURIOS.map((entry): DevEvent => ({
     id: entry.id, title: entry.title, type: entry.triggered ? 'Triggered' : entry.siteName ? 'Area' : entry.region ? 'Region' : 'Global', rarity: entry.rarity, art: entry.art,
     description: entry.description, ...((entry.siteName || entry.region) && { location: entry.siteName || entry.region }),
-    choices: [...storyCurioChoices(entry, entry.since === FIERY_CORRUPTION_CONQUEST_VERSION || entry.since === CARD_COPY_CURIOS_CONQUEST_VERSION ? entry.since : undefined).map(choice => ({ label: choice.label, detail: storyCurioChoiceDetail(choice, entry.id) })), { label: 'Leave', detail: STORY_CURIO_LEAVE_DETAIL }],
+    choices: [...storyCurioChoices(entry, storyCurioHasMaxHpCost(entry) ? CURIO_MAX_HP_COST_CONQUEST_VERSION : entry.since === FIERY_CORRUPTION_CONQUEST_VERSION || entry.since === CARD_COPY_CURIOS_CONQUEST_VERSION ? entry.since : undefined).map(choice => ({ label: choice.label, detail: storyCurioChoiceDetail(choice, entry.id) })), { label: 'Leave', detail: STORY_CURIO_LEAVE_DETAIL }],
     ...(!entry.triggered && { curio: { room: { title: entry.title, detail: entry.description }, ...(entry.region && { region: entry.region }), ...(entry.siteName && { siteName: entry.siteName }), ...(entry.approach && { approach: entry.approach }), ...(entry.outsideFinale && { outsideFinale: true }),
       ...(entry.lastRegionIndex !== undefined && { lastRegionIndex: entry.lastRegionIndex }),
       ...(entry.firstRegionIndex !== undefined && { firstRegionIndex: entry.firstRegionIndex }),
