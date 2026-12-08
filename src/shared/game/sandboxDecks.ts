@@ -199,7 +199,7 @@ const DECKSET_LABELS = {
   rogueSet: ['Rogue Deckset', 'Cheap melee strikes spread Poison to multiple targets. Refill Energy to keep attacking.'],
   assassinSet: ['Assassin Deckset', 'Use Return and draw to chain cheap Bleed setups, then cash in on one target.'],
   magicSet: ['Magic Deckset', 'Channel spells over turns for huge payoffs. Dispel enemy buffs and Remove threats while Guard keeps you standing.'],
-  cursedSet: ['Cursed Deckset', 'Use Bane to strengthen afflictions. Apply Hex, then use Vex, Enfeeble, Disrupt, or movement to trigger it.'],
+  cursedSet: ['Cursed Deckset', 'Weave Hex into every foe and let Bane deepen each curse. Vex, Enfeeble and Disrupt pull the threads tight.'],
   guardSet: ['Guard Deckset', 'Shared defense for any class. Build stronger Guard and carry it between turns with Brace.'],
   movementSet: ['Movement Deckset', 'Shared across classes: reposition with Charge, Backstep and Rush, or dodge with Instinct.'],
   imbueSet: ['Imbue Deckset', 'Upgrade a card for the run. Legendary Imbues grant up to three effects and may carry a downside.'],
