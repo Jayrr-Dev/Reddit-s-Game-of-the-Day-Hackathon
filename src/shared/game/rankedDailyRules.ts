@@ -52,8 +52,9 @@ export const isRankedDailyDeck = (rankedDaily: RankedDaily, cards: readonly Card
   cards.length === rankedDaily.deck.length && cards.every((id, index) => id === rankedDaily.deck[index]);
 
 /** A logged starter deck of ranked Daily size (the reducer checks the exact cards). */
+// Drafted picks only since Sam dropped the basic cards (2026-12-08); older runs carried starter + picks.
 export const isRankedDailyDeckShape = (cards: unknown): cards is CardId[] =>
-  Array.isArray(cards) && cards.length === starterDeckSize(true) + RANKED_DAILY_DRAFT_ROUNDS && cards.every(isCardId);
+  Array.isArray(cards) && (cards.length === RANKED_DAILY_DRAFT_ROUNDS || cards.length === starterDeckSize(true) + RANKED_DAILY_DRAFT_ROUNDS) && cards.every(isCardId);
 
 // --- ONE REGION ---
 /**

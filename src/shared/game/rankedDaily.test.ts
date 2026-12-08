@@ -39,12 +39,10 @@ void test('the draft is the same for every player on a day and changes between d
 });
 
 // --- DECK ---
-void test('the deck is the 10-card basic set plus the 10 drafted cards', () => {
+void test('the deck is only the 10 drafted cards, no basic set', () => {
   const deck = rankedDailyDeck(DAY, DECKS, 'Warrior', firstPicks(), LATEST_CONQUEST_VERSION);
-  const basics = starterDeck('Warrior', true, true, LATEST_CONQUEST_VERSION);
-  assert.equal(deck?.length, 20);
-  assert.deepEqual(deck?.slice(0, 10), basics);
-  assert.deepEqual(deck?.slice(10), Array.from({ length: 10 }, (_, round) => rankedDailyOffers(DAY, DECKS, round).theme[0]));
+  assert.equal(deck?.length, 10);
+  assert.deepEqual(deck, Array.from({ length: 10 }, (_, round) => rankedDailyOffers(DAY, DECKS, round).theme[0]));
 });
 
 void test('picks outside the offers or a short draft are refused', () => {
@@ -74,7 +72,7 @@ void test('a ranked Daily run ignores profile level syncs', () => {
 void test('XP is doubled and reward rolls are shared by every player', () => {
   assert.equal(rankedDailyXp(startRun('a').run, 40), 80);
   assert.equal(rewardSeedKey(startRun('a').run), rewardSeedKey(startRun('b').run));
-  assert.ok(getCard(startRun('a').deck[10]!));
+  assert.ok(getCard(startRun('a').deck[0]!));
 });
 
 // --- ONE REGION (Sam, 2026-12-08) ---

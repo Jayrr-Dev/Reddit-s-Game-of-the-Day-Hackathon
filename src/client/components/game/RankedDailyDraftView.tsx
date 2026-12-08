@@ -10,7 +10,6 @@ import { useState } from 'react';
 import { rankedDailyModeName } from '../../../shared/game/features';
 import { RANKED_DAILY_DRAFT_ROUNDS, RANKED_DAILY_LEAD, RANKED_DAILY_RULES, rankedDailyChoices, rankedDailyClass, type RankedDailyOffer, type RankedDailyStart } from '../../../shared/game/rankedDaily';
 import { decksetShortName } from '../../../shared/game/sandboxDecks';
-import { starterDeck } from '../../../shared/game/starters';
 import { useCarryBag } from '../../hooks/useCarryBag';
 import { useRankedDailyFlow, type RankedDailyStep } from '../../hooks/useRankedDailyFlow';
 import { playCardStash } from '../../lib/acquisitionAudio';
@@ -105,7 +104,7 @@ function StepBody({ day, flow }: { day: string; flow: ReturnType<typeof useRanke
 export function RankedDailyDraftView({ day, accountId, starting, onBack, onBegin }: RankedDailyDraftProps) {
   const starter = rankedDailyClass(day);
   const flow = useRankedDailyFlow(day);
-  const bag = useCarryBag(accountId, [...starterDeck(starter), ...flow.drafted]);
+  const bag = useCarryBag(accountId, flow.drafted);
   const [showBag, setShowBag] = useState(false);
   const [showDrafted, setShowDrafted] = useState(false);
   // The rules open once on entry; the Rules button brings them back.
@@ -145,7 +144,7 @@ export function RankedDailyDraftView({ day, accountId, starting, onBack, onBegin
       {/* Back only on the first (deckset) step (Sam, 2026-12-08); after that the steps only go forward. */}
       {step === 'decksets' && <Button variant="menu" disabled={starting} onClick={onBack}>Back</Button>}
     </div>
-    {showBag && <CarryBagDialog cards={bag.cards} starter={[...starterDeck(starter), ...flow.drafted]} capacity={bag.capacity} selected={bag.selected}
+    {showBag && <CarryBagDialog cards={bag.cards} starter={flow.drafted} capacity={bag.capacity} selected={bag.selected}
       onPack={bag.pack} onRemove={bag.remove} onClose={() => setShowBag(false)} />}
     {showDrafted && <PileDialog pile="deck" cards={flow.drafted} showCardPower={false} preserveOrder titleOverride="Drafted cards"
       attacker={DECK_PREVIEW_PLAYER} usesSpent={{}} killsThisTurn={0} focusCloseOnOpen onClose={() => setShowDrafted(false)} />}

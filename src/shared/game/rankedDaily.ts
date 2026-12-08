@@ -16,7 +16,7 @@ import { implementedEquipment } from './equipmentCatalog.ts';
 import { rankedDailyBoonOffers, type RankedDailyBoonKind } from './rankedDailyBoons.ts';
 import { CAMPAIGN_LENGTH } from './conquestAreas.ts';
 import type { RingProgress } from './character.ts';
-import { isStarterName, starterDeck, starterNames, type StarterName } from './starters.ts';
+import { isStarterName, starterNames, type StarterName } from './starters.ts';
 import { isCarrySelection } from './carryCards.ts';
 import { isUniqueCard } from './unique.ts';
 import type { RunProfile } from '../types/api.ts';
@@ -157,12 +157,13 @@ export function rankedDailyChoices(offer: RankedDailyOffer): CardId[] {
   return [...offer.theme, offer.general];
 }
 
-/** Basic set plus the picked card of each round, or undefined when a pick is not on offer. */
-export function rankedDailyDeck(dailyKey: string, decksets: readonly FeaturedDecksetId[], starter: StarterName, picks: readonly number[], conquestVersion: number): CardId[] | undefined {
+/** The picked card of each round (no basic set since 2026-12-08), or undefined when a pick is not on offer. */
+export function rankedDailyDeck(dailyKey: string, decksets: readonly FeaturedDecksetId[], _starter: StarterName, picks: readonly number[], _conquestVersion: number): CardId[] | undefined {
   if (picks.length !== RANKED_DAILY_DRAFT_ROUNDS) return undefined;
   const drafted = picks.map((pick, round) => rankedDailyChoices(rankedDailyOffers(dailyKey, decksets, round))[pick]);
   if (drafted.some(id => id === undefined)) return undefined;
-  return [...starterDeck(starter, true, true, conquestVersion), ...drafted.flatMap(id => id ? [id] : [])];
+  // No basic cards (Sam, 2026-12-08): the deck is only the 10 drafted picks.
+  return drafted.flatMap(id => id ? [id] : []);
 }
 
 // --- EQUIPMENT OFFER ---
