@@ -281,8 +281,12 @@ export const IntroView = ({
         {/* MENU */}
         <nav ref={menuRef} className="flex w-full max-w-60 flex-col items-center gap-2">
           {note && <p className="text-center text-[10px] leading-tight text-ink-muted">{note}</p>}
-          {rankedDaily && !resumingRankedDaily && <Button variant="menuPrimary" disabled={isStarting} onClick={rankedDaily.onOpen}>
+          {/* Status ribbon like the shop's "Free" (Sam, 2026-12-08): Ready until today's ranked run is done, then a check.
+              This button only shows when no Daily run is in progress, so "played" here means the ranked run is over. */}
+          {rankedDaily && !resumingRankedDaily && <Button variant="menuPrimary" className="home-shop-button" disabled={isStarting} onClick={rankedDaily.onOpen}
+            aria-label={rankedDailyModeName() + (rankedDaily.played ? ', done today' : ', ready')}>
             {rankedDailyModeName()}
+            <span className="pandora-free-ribbon" aria-hidden="true">{rankedDaily.played ? '✓' : 'Ready'}</span>
           </Button>}
           <Button variant="menuPrimary" onClick={event => { if (!expandForPlay(event, 'story')) onStart(); }} disabled={isStarting || !conquestEnabled} data-own-sound={!canResume ? true : undefined}>
             {!conquestEnabled ? storyModeName() + ' · Locked' : resumingRankedDaily ? 'Resume ' + rankedDailyModeName() : canResume ? 'Resume ' + storyModeName() : storyModeName()}
