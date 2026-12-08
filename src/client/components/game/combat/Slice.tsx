@@ -32,9 +32,11 @@ const lens = (from: number, to: number, half: number): string => {
 export const Slice = ({
   halfThickness = 2.2,
   className = '',
+  white = false,
 }: {
   halfThickness?: number;
   className?: string;
+  white?: boolean;
 }) => (
   <svg
     viewBox="0 0 100 12"
@@ -42,10 +44,10 @@ export const Slice = ({
     aria-hidden="true"
   >
     {/* RED EDGE, THEN THE DARK CORE INSIDE IT */}
-    <path d={lens(0, 100, halfThickness)} fill={EDGE_FILL} />
+    <path d={lens(0, 100, halfThickness)} fill={white ? '#f6f2de' : EDGE_FILL} />
     <path
       d={lens(CORE_INSET, 100 - CORE_INSET, halfThickness * CORE_SHARE)}
-      fill={CORE_FILL}
+      fill={white ? '#ffffff' : CORE_FILL}
     />
   </svg>
 );

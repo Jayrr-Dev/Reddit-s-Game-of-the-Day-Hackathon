@@ -44,6 +44,7 @@ import { mammothApproachOf } from '../components/game/combat/mammothMotion';
 import { RIO_THUNDERCRY } from '../../shared/game/rioThundercry';
 import { RIO_THUNDERCRY_DURATION_MS, rioThundercryHold, type RioThundercryPhase } from '../content/rioThundercryMotion';
 import { RIO_PROUD_CRY } from '../content/rioIntroCue';
+import { ARTUS_EXECUTION_NAME, ARTUS_EXECUTION_WINDUP_NAME, ARTUS_EXECUTION_WINDUP_MS } from '../content/artusExecutionMotion';
 import { RIO_BOLT_IMPACT_MS, RIO_BOLT_TRAVEL_MS, RIO_CHARGE_APPROACH_MS, RIO_CHARGE_RECOVERY_MS, RIO_CIRCLES_OPEN_MS, type RioCharge } from '../lib/rioTwinMotion';
 
 // --- TYPES ---
@@ -148,6 +149,8 @@ const beatMs = (steps: readonly Beat[], index: number): number => {
     return step.isCharge ? SWORD_FIRST_IMPACT_MS : ATTACK_MS - SWORD_FIRST_IMPACT_MS;
   // Leave enough time for the Ashfall landing cue and hit before the next actor.
   if (step.move?.name === KEMOR_MOVES.land) return Math.max(HERO_ATTACK_MS, KEMOR_ASHFALL_LAND_MS + 180);
+  if (step.move?.name === ARTUS_EXECUTION_WINDUP_NAME) return ARTUS_EXECUTION_WINDUP_MS;
+  if (step.move?.name === ARTUS_EXECUTION_NAME && !step.isCharge) return HERO_ATTACK_MS;
   if (step.mammothCharge) return MAMMOTH_CHARGE_MS;
   if (step.colossusChargeBeat === 'advance') return COLOSSUS_CHARGE_MS;
   const actor = step.state.heroes.find((unit) => unit.uid === step.actorUid);

@@ -629,7 +629,14 @@ void test('a unit info lists its rotation, conditional alternatives, and second 
     const stagAlternatives = heroId === 'winterfallStag' ? 2 : 0;
     const yulaelBarrier = heroId === 'angelknightYulael' ? 1 : 0;
     const rioAirAttacks = heroId === 'grandGriffon' ? 3 : 0;
-    assert.equal(moves.length, hero.moves.length + conditional + comboMoves + stagAlternatives + yulaelBarrier + rioAirAttacks + Number(!!hero.openingMove) + (hero.secondPhase?.moves.length ?? 0), heroId);
+    if (heroId === 'holyKing') {
+      assert.deepEqual(moves.map(move => move.name), ["Call the King's Hand", 'Rally', 'Royal Protection', 'Rally', 'Royal Recovery',
+        'Advance', 'Relieve', 'Rally', 'Rage Charge', 'Call High Priest Leo', 'Royal Advance', 'Royal Bastion',
+        'Royal Back Step', 'Royal Charge', 'Execution Windup', "King's Execution", 'Crownfall', 'Oath of Judgment']);
+      assert.equal(moves.find(move => move.name === 'Rage Charge')?.intents[0]?.text, '2');
+    } else {
+      assert.equal(moves.length, hero.moves.length + conditional + comboMoves + stagAlternatives + yulaelBarrier + rioAirAttacks + Number(!!hero.openingMove) + (hero.secondPhase?.moves.length ?? 0), heroId);
+    }
     assert.equal(moves.filter(move => move.name === 'Repel').length, conditional, heroId);
     assert.ok(moves.every((move) => move.intents.length > 0), heroId);
   }
@@ -656,6 +663,8 @@ void test('a solo unit names the line it prefers to fight from', () => {
 void test('unit stats read its rank, HP, line and traits from the catalog', () => {
   const statsOf = (heroId: Parameters<typeof describeUnitStats>[0]) =>
     Object.fromEntries(describeUnitStats(heroId).map((stat) => [stat.label === 'Trait' ? stat.value : stat.label, stat.value]));
+  assert.equal(statsOf('holyKing')['HP'], '120');
+  assert.equal(statsOf('holyKing')['Preferred line'], 'Backline');
   const ballista = statsOf('ballista');
   assert.equal(ballista['Rank'], 'Elite');
   assert.equal(ballista['HP'], String(getHero('ballista').maxHp));

@@ -790,6 +790,7 @@ export const HeroOnField = memo(function HeroOnField({
     aloft={isAloft(unit)}
     rioHovering={rioHovering}
     rioIntroducing={isRio && !!entrance}
+    artusExecutionReady={'artusExecutionReady' in unit && unit.artusExecutionReady === true}
     yulaelAwakened={!!unit.yulaelAwakened}
     angelParryActive={(unit.yulaelParryTurns ?? 0) > 0 || !!(unit.yulaelConcentrateKit && unit.statuses.parry)}
     action={rioStormCry === 'playing' && startsRioStorm ? rioStormCryAction : action ?? entranceAction}

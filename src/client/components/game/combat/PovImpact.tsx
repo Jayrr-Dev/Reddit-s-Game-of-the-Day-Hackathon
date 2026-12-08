@@ -93,6 +93,7 @@ const hitPlace = (pop: PlayerHitPop): CSSProperties => {
     return { left: (31 + slot * 19) + '%', top: (slot === 1 ? 49 : 58) + '%' };
   }
   if (pop.skyChargeBeat !== undefined) return { left: [32, 68, 50][pop.skyChargeBeat] + '%', top: '55%' };
+  if (pop.bossImpact?.visual === 'royalWhiteSlash') return { left: '50%', top: '60%' };
   if (pop.bossImpact?.sound === 'griffonDive') return { left: '50%', top: '62%' };
   if (!pop.heavenGate) return markPlace(seedOf(pop));
   const { x, y } = heavenGateAim(pop.heavenGate.seed, pop.heavenGate.index + (pop.heavenGate.sealOffset ?? 0));
@@ -106,6 +107,12 @@ const Mark = ({ pop }: { pop: PlayerHitPop }) => {
   if (pop.tick === 'hex') return null;
   const seed = seedOf(pop);
   const style = hitPlace(pop);
+  if (pop.bossImpact?.visual === 'royalWhiteSlash') return (
+    <span className="absolute w-[88%] -translate-1/2 drop-shadow-[0_0_12px_#fff3be]" data-arturus-execution-slash=""
+      style={{ ...style, rotate: '-48deg' }}>
+      <Slice white halfThickness={4.8} className="origin-left animate-impact-slash" />
+    </span>
+  );
   if (pop.heavenGate || pop.skyChargeBeat !== undefined) return (
     <span className="absolute size-[clamp(224px,44cqw,410px)] -translate-1/2" style={style}
       data-heaven-hit={pop.heavenGate?.index} data-skybreak-hit={pop.skyChargeBeat}>
@@ -202,7 +209,7 @@ const HitNumber = ({ pop }: { pop: PlayerHitPop }) => (
  */
 const PovHit = memo(({ pop }: { pop: PlayerHitPop }) => (
   <>
-    {pop.bossImpact?.sound !== 'griffonDive' && pop.raptureBeat === undefined && (!isBlockedOnly(pop) || (pop.heavenGate && pop.blocked > 0)) && pop.tick !== 'burn' && pop.tick !== 'poison' && <Mark pop={pop} />}
+    {pop.bossImpact?.sound !== 'griffonDive' && pop.raptureBeat === undefined && (!isBlockedOnly(pop) || ((pop.heavenGate || pop.bossImpact?.visual === 'royalWhiteSlash') && pop.blocked > 0)) && pop.tick !== 'burn' && pop.tick !== 'poison' && <Mark pop={pop} />}
     <HitNumber pop={pop} />
   </>
 ));

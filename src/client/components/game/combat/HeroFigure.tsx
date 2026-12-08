@@ -96,6 +96,7 @@ export type HeroFigureProps = {
   rioIntroducing?: boolean;
   angelParryActive?: boolean;
   yulaelAwakened?: boolean;
+  artusExecutionReady?: boolean;
   /** The attack playing right now, if any. */
   action?: HeroAction | null;
   /** Training stills can draw a lightweight silhouette during asset load. */
@@ -1641,7 +1642,7 @@ const LegacyFigure = (props: HeroFigureProps & { heroId: LegacyHeroId }) => {
   if (heroId === 'archer' || heroId === 'lysa' || heroId === 'wingedArcher') {
     return <div className="relative size-full"><ArcherSprite heroId={heroId} action={props.action ?? null} /></div>;
   }
-  if (heroId === 'holyKing') return <HolyKingSprite action={props.action} />;
+  if (heroId === 'holyKing') return <HolyKingSprite action={props.action} executionReady={props.artusExecutionReady} />;
   return isCreature(heroId) ? (
     <CreatureFigure {...props} heroId={heroId} />
   ) : (

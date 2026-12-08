@@ -45,3 +45,42 @@
   48% { background-position-x: calc(200% / 3); }
   82%, 100% { background-position-x: 100%; }
 }
+
+.arturus-execution-notice {
+  position: absolute;
+  z-index: 2;
+  top: 20%;
+  left: 57%;
+  color: #fff3bb;
+  -webkit-text-stroke: 1px #291708;
+  font: 900 clamp(1.15rem, 4cqh, 2.6rem)/1 system-ui, sans-serif;
+  text-shadow: 0 2px 4px #291708;
+  animation: arturus-notice 900ms ease-out both;
+}
+@keyframes arturus-notice {
+  0% { opacity: 0; transform: translate(-50%, 4%) scale(.65); }
+  18%, 70% { opacity: 1; transform: translate(-50%, -36%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -58%) scale(.96); }
+}
+.arturus-sprite[data-arturus-pose="execution-held"] { background-image: none; }
+.arturus-sprite[data-arturus-pose="execution-held"] .arturus-sprite-frames {
+  display: block; animation: none; background-position-x: calc(200% / 3);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .arturus-sprite[data-arturus-pose="execution-windup"] .arturus-sprite-frames {
+    animation: arturus-execution-windup 1200ms steps(1, end) both;
+  }
+  .arturus-sprite[data-arturus-pose="execution-strike"] .arturus-sprite-frames { animation-name: arturus-attack; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arturus-execution-notice { animation: arturus-notice-still 900ms steps(1, end) both; }
+}
+@keyframes arturus-notice-still {
+  from { opacity: 1; transform: translate(-50%, -36%); }
+  to { opacity: 0; transform: translate(-50%, -36%); }
+}
+@keyframes arturus-execution-windup {
+  from { background-position-x: 0%; }
+  55% { background-position-x: calc(100% / 3); }
+  75%, to { background-position-x: calc(200% / 3); }
+}

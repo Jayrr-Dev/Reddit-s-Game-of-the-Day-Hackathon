@@ -1,4 +1,5 @@
 import { TYRELL_ID } from './tyrell.ts';
+import { ARTUS_HP_FACTOR } from './artusSupport.ts';
 import { blessLineup, type GodlyBlessingTier } from './godlyBlessing.ts';
 import { tunedRegionFor } from './regionalEncounterBalance.ts';
 // ===================================================================
@@ -509,7 +510,8 @@ export const groupUnitsByUnitType = (heroIds: readonly HeroId[] = ALL_HERO_IDS):
  * that line so the Units tab shows where each unit prefers to fight.
  */
 export const soloUnitSummary = (heroId: HeroId, might?: number, region?: number, rank = unitRankLabel(heroId)) => {
-  const hp = might === undefined ? getHero(heroId).maxHp : createHeroUnit(heroId, 0, might).maxHp;
+  const baseHp = might === undefined ? getHero(heroId).maxHp : createHeroUnit(heroId, 0, might).maxHp;
+  const hp = heroId === 'holyKing' ? Math.max(1, Math.round(baseHp * ARTUS_HP_FACTOR)) : baseHp;
   return rank + ' · ' + hp + ' HP · ' + preferredPositionLabel(heroId, region);
 };
 
@@ -546,14 +548,17 @@ export const describeUnitStats = (heroId: HeroId, might?: number, region?: numbe
     value: PASSIVE_INFO[passive].label,
     info: PASSIVE_INFO[passive].description,
   }));
+  const baseHp = might === undefined && tunedRegionFor(region) === undefined
+    ? hero.maxHp : createHeroUnit(heroId, 0, might ?? 1, false, false, false, false, tunedRegionFor(region)).maxHp;
+  const hp = heroId === 'holyKing' ? Math.max(1, Math.round(baseHp * ARTUS_HP_FACTOR)) : baseHp;
   return [
     { label: 'Rank', value: rank },
     ...(heroArchetypeOf(heroId) === 'sniper' ? [{ label: 'Archetype', value: 'Sniper', info: 'Prefers the Backline and fires with Longrange.' }] : []),
     { label: 'Unit type', value: UNIT_TYPE_LABELS[unitTypeOf(heroId)] },
-    { label: 'HP', value: String(might === undefined && tunedRegionFor(region) === undefined
-      ? hero.maxHp : createHeroUnit(heroId, 0, might ?? 1, false, false, false, false, tunedRegionFor(region)).maxHp) },
+    { label: 'HP', value: String(hp) },
     {
       label: 'Preferred line', value: preferredPositionLabel(heroId, region),
+      ...(heroId === 'holyKing' && { info: 'Moves to Frontline after Tyrell is defeated.' }),
       ...(preferredPositionLabel(heroId, region) === 'Midline / Backline' &&
         { info: 'Equal chance to favor either line when entering the fight.' }),
     },
