@@ -5,6 +5,7 @@ import { tyrellClipMs, tyrellClipOf, tyrellFramePosition } from './tyrellMotion.
 
 void test('all authored Tyrell reactions end at a held pose and impact only on frame boundaries', () => {
   for (const move of Object.values(TYRELL_MOVES)) {
+    if (move === TYRELL_MOVES.measuredRetreat) continue; // Existing retreat motion, no sword contact clip.
     const clip = tyrellClipOf(move)!;
     assert.ok(clip.holds.length >= 4);
     assert.ok(clip.holds.at(-1)! >= 100);
