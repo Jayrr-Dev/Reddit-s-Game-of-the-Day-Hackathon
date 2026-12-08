@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { GODLY_CITY_CONQUEST_VERSION } from '../constants/godlyCity.ts';
+import { CAPITAL_ELITES_CONQUEST_VERSION, CAPITAL_GODLY_CHANCE_PERCENT } from '../constants/capitalElites.ts';
 import { cityBlessingSlots, cityGodlyBlessingOf, godlyFightReward, GODLY_CITY_SPAWN, rollCityBlessing, type CityFight } from './cityGodlyBlessing.ts';
 import type { AreaBattle } from './conquestAreas.ts';
 import { hashSeed } from './rng.ts';
@@ -33,4 +34,11 @@ void test('city blessings differ per run and skip old runs, fields and obstacles
   assert.ok(Array.from({ length: 400 }, (_, index) => cityGodlyBlessingOf(fightFor('run-' + index, 'capital', GODLY_CITY_CONQUEST_VERSION - 1))).every(roll => !roll));
   assert.ok(Array.from({ length: 400 }, (_, index) => cityGodlyBlessingOf(fightFor('run-' + index, 'capital'))).some(Boolean));
   assert.deepEqual(cityBlessingSlots({ tier: 2, slot: 1 }, 3), [0, 2, 0]);
+});
+
+void test('v159 region capitals roll blessed units more often; cities keep their chance', () => {
+  const rate = (kind: string) => Array.from({ length: 4000 }, (_, index) =>
+    cityGodlyBlessingOf(fightFor('cap:' + index, kind, CAPITAL_ELITES_CONQUEST_VERSION))).filter(Boolean).length / 40;
+  assert.ok(Math.abs(rate('capital') - CAPITAL_GODLY_CHANCE_PERCENT) < 2.5, 'capital ' + rate('capital'));
+  assert.ok(Math.abs(rate('city') - GODLY_CITY_SPAWN.chancePercent) < 2, 'city ' + rate('city'));
 });

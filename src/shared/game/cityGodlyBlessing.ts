@@ -12,6 +12,7 @@
 
 import { CITY_OBSTACLE_IDS } from '../constants/cityObstacles.ts';
 import { GODLY_CITY_CONQUEST_VERSION } from '../constants/godlyCity.ts';
+import { CAPITAL_ELITES_CONQUEST_VERSION, CAPITAL_GODLY_CHANCE_PERCENT } from '../constants/capitalElites.ts';
 import type { AreaBattle } from './conquestAreas.ts';
 import type { GodlyBlessingTier } from './godlyBlessing.ts';
 import { stopSeed } from './kingdom.ts';
@@ -55,10 +56,10 @@ export type CityBlessing = { tier: GodlyBlessingTier; /** Index into the first w
 const TIERS = [1, 2, 3] as const satisfies readonly GodlyBlessingTier[];
 
 /** Rolls whether a fight is blessed, which tier, and which of the open slots (imperative: each roll moves the seed). */
-export function rollCityBlessing(seed: RngState, openSlots: readonly number[]): CityBlessing | undefined {
+export function rollCityBlessing(seed: RngState, openSlots: readonly number[], chancePercent: number = GODLY_CITY_SPAWN.chancePercent): CityBlessing | undefined {
   if (!openSlots.length) return undefined;
   const [chance, afterChance] = nextInt(seed, 100);
-  if (chance >= GODLY_CITY_SPAWN.chancePercent) return undefined;
+  if (chance >= chancePercent) return undefined;
   const [tier, afterTier] = pickWeighted(afterChance, TIERS.map(item => ({ item, weight: GODLY_CITY_SPAWN.tierWeights[item] })));
   const [slotIndex] = nextInt(afterTier, openSlots.length);
   return { tier, slot: openSlots[slotIndex]! };
@@ -92,7 +93,9 @@ export function cityGodlyBlessingOf(fight: CityFight): CityBlessing | undefined 
   if (fight.site.kind !== 'city' && fight.site.kind !== 'capital') return undefined;
   if (!fight.battle) return undefined;
   const seed = stopSeed(rewardSeedKey(fight.run), 'godly-city:' + fight.site.name + ':' + fight.option + ':' + fight.battleIndex, fight.stop);
-  return rollCityBlessing(seed, openSlotsOf(fight.battle));
+  // v159 capitals (Sam): blessed units are more common than in ordinary cities.
+  const capital = fight.site.kind === 'capital' && (fight.run.conquestVersion ?? 0) >= CAPITAL_ELITES_CONQUEST_VERSION;
+  return rollCityBlessing(seed, openSlotsOf(fight.battle), capital ? CAPITAL_GODLY_CHANCE_PERCENT : GODLY_CITY_SPAWN.chancePercent);
 }
 
 /** The lineup blessings for blessLineup: the tier on the blessed slot, 0 elsewhere. */

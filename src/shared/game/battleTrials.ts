@@ -72,6 +72,10 @@ function leaderRank(region: number, rng: RngState, siegeLeads = false, approvedR
   return hasOfficer ? 'officer' : 'elite';
 }
 
+/** One Elite for a v159 capital fight (siege engines count as Elites; an Officer where the region has none). */
+export const capitalEliteOf = (region: number, rng: RngState, approvedRoster: boolean): HeroId =>
+  commanderOf(region, 'elite', rng, true, approvedRoster)[0]!;
+
 // --- WALL BREACH GARRISON ---
 /**
  * The defenders behind a v158 Wall Breach (Sam, 2026-12-08): the region's Officer

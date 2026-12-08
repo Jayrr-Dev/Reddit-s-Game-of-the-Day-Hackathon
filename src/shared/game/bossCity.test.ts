@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BOSS_CITY_CONQUEST_VERSION, CITY_GATE_BUILDINGS_CONQUEST_VERSION, STREET_ROOMS, WALL_BREACH_GARRISON_CONQUEST_VERSION, WALL_BREACH_SIEGE_ENGINES } from '../constants/bossCity.ts';
 import { CITY_OBSTACLE_IDS } from '../constants/cityObstacles.ts';
+import { CAPITAL_ELITES_CONQUEST_VERSION, CAPITAL_EXTRA_ELITES, CAPITAL_MAX_WAVE_UNITS } from '../constants/capitalElites.ts';
 import { areaMapNodes } from './areaMap.ts';
 import { cityStreetGuard, isStreetCity } from './bossCity.ts';
 import { buildAreaBattles, FIRST_AREA_TRIALS_CONQUEST_VERSION, isConquestVersion, LATEST_CONQUEST_VERSION, type AreaSite } from './conquestAreas.ts';
@@ -149,4 +150,22 @@ void test('a v158 Wall Breach: Wall in the Frontline, Officer and Tank in the Mi
 void test('older runs keep the one-engine Wall Breach', () => {
   const wall = buildAreaBattles(CITY, KEYS[0]!, STOP, 0, BOSS_CITY_CONQUEST_VERSION, 0).find(battle => battle.street === 'wall')!;
   assert.equal(wall.waves[0]!.homeRows, undefined);
+});
+
+// --- HARDER CAPITALS (v159) ---
+void test('v159 capitals add an Elite to each non-boss fight; City Boss cities are unchanged', () => {
+  const units = (site: AreaSite, key: string, version: typeof WALL_BREACH_GARRISON_CONQUEST_VERSION | typeof CAPITAL_ELITES_CONQUEST_VERSION) =>
+    buildAreaBattles(site, key, STOP, 0, version, 1).slice(0, 4).map(battle => battle.waves[0]!.heroIds);
+  for (const key of KEYS) {
+    const before = units(CAPITAL, key, WALL_BREACH_GARRISON_CONQUEST_VERSION);
+    const after = units(CAPITAL, key, CAPITAL_ELITES_CONQUEST_VERSION);
+    after.forEach((ids, index) => {
+      assert.ok(ids.length <= CAPITAL_MAX_WAVE_UNITS);
+      assert.deepEqual(ids.slice(0, before[index]!.length), before[index], 'old lineup kept in front');
+      const added = ids.slice(before[index]!.length);
+      assert.equal(added.length, Math.min(CAPITAL_EXTRA_ELITES, CAPITAL_MAX_WAVE_UNITS - before[index]!.length));
+      for (const id of added) assert.notEqual(getHero(id).tier, 'grunt', id);
+    });
+    assert.deepEqual(units(CITY, key, CAPITAL_ELITES_CONQUEST_VERSION), units(CITY, key, WALL_BREACH_GARRISON_CONQUEST_VERSION));
+  }
 });
