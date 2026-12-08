@@ -343,7 +343,7 @@ export function ConquestMap({
           onOpenCharacter={() => setSheet('deck')} onOpenProfile={() => setSheet('profile')} mapToolsRef={setMapToolbar} />
         <div className="run-map-content" inert={sheet !== undefined}>{content}</div>
         {confirmWorldExit && <WorldMapExitDialog onCancel={() => setConfirmWorldExit(false)} onExit={runControls.onMainMenu} />}
-        {sheet && <BattleCharacterSheet initialPage={sheet} runTomes={runTomesLeft(runControls.run)} runQuests={activeRunQuestlines(runControls.run)} runStats={runControls.run.stats} deck={runControls.run.deck}
+        {sheet && <BattleCharacterSheet allowRepack initialPage={sheet} runTomes={runTomesLeft(runControls.run)} runQuests={activeRunQuestlines(runControls.run)} runStats={runControls.run.stats} deck={runControls.run.deck}
           artifacts={visibleArtifacts} curioArtifacts={runCurioArtifacts(runControls.run)} pandoraArtifact={storyPandoraArtifact(runControls.run.pandoraEffect)} curses={activeRunCurses(runControls.run)} standaloneArtifacts={standaloneArtifacts} character={runControls.run.character}
           vitals={vitals}
           onAction={runControls.onAction} onClose={() => setSheet(undefined)} />}

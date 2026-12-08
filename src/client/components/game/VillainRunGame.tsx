@@ -429,7 +429,7 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
           onOpenCharacter={() => { setDismissedLevel(levelKey); setShowCharacter('traits'); }} />
       )}
       {showCharacter && (
-        <BattleCharacterSheet initialPage={showCharacter} runTomes={runTomesLeft(run)} runQuests={activeRunQuestlines(run)} runStats={run.stats} deck={run.deck} artifacts={run.artifacts} curioArtifacts={runCurioArtifacts(run)} pandoraArtifact={storyPandoraArtifact(run.pandoraEffect)} curses={activeRunCurses(run)} standaloneArtifacts={(run.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION} vitals={{ hp: run.hp, maxHp: run.maxHp }} character={run.character} onAction={onAction} onClose={() => setShowCharacter(false)} />
+        <BattleCharacterSheet allowRepack={run.phase.kind === 'rest-site' || run.phase.kind === 'sin-curio' || !!shrineChoiceVisit(run)} initialPage={showCharacter} runTomes={runTomesLeft(run)} runQuests={activeRunQuestlines(run)} runStats={run.stats} deck={run.deck} artifacts={run.artifacts} curioArtifacts={runCurioArtifacts(run)} pandoraArtifact={storyPandoraArtifact(run.pandoraEffect)} curses={activeRunCurses(run)} standaloneArtifacts={(run.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION} vitals={{ hp: run.hp, maxHp: run.maxHp }} character={run.character} onAction={onAction} onClose={() => setShowCharacter(false)} />
       )}
     </div>
   );

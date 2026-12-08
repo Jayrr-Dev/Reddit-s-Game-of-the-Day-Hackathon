@@ -23,6 +23,8 @@ import type { RunStats } from '../../../shared/game/run';
 import type { RunCurseView } from '../../../shared/game/runCurses';
 
 type Props = Omit<ComponentProps<typeof RunCharacterSheet>, 'profile' | 'deck' | 'inventory' | 'equipmentBelt' | 'album'> & {
+  /** Safe stops allow packing the backpack; otherwise only belt cells can move. */
+  allowRepack?: boolean;
   /** The deck in this fight, listed on the Deck tab. */
   deck: readonly CardId[];
   usesSpent?: import('../../../shared/game/types').UsesSpent | undefined;
@@ -54,9 +56,9 @@ const runRespecProps = (owned: number, onAction: (action: RunAction) => void) =>
 };
 
 /** Run character sheet plus the Profile and Inventory tabs. */
-export const BattleCharacterSheet = ({ deck, usesSpent, artifacts, curioArtifacts, pandoraArtifact, standaloneArtifacts = false, training = false, runStats, runQuests, runTomes, curses, ...sheet }: Props) => {
+export const BattleCharacterSheet = ({ deck, usesSpent, artifacts, curioArtifacts, pandoraArtifact, standaloneArtifacts = false, training = false, allowRepack = training, runStats, runQuests, runTomes, curses, ...sheet }: Props) => {
   const username = useContext(PlayerName);
-  const { items, discard, layout, setLayout, carryCards, wins, gold, lifetimeStats, activeQuestlines } = useSavedBag();
+  const { items, discard, layout, setLayout, carryCards, wins, gold, lifetimeStats, activeQuestlines } = useSavedBag(training);
   const { character, onAction } = sheet;
 
   /** Jewelry is dropped from the character; consumables from the saved bag. */
@@ -88,6 +90,7 @@ export const BattleCharacterSheet = ({ deck, usesSpent, artifacts, curioArtifact
         <InventoryPanel
           owner={{ character, bag: items }}
           layout={layout}
+          allowRepack={allowRepack}
           onLayout={setLayout}
           onTrash={trash}
         />

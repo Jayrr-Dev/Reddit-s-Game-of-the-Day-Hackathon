@@ -12,6 +12,6 @@ export type BagSwapRule = { area: string; rule: string };
 
 /** The belt can be swapped on the road; the backpack only where you can rest. */
 export const BAG_SWAP_RULES: readonly BagSwapRule[] = [
-  { area: 'Belt', rule: 'Items here can be switched at any time while exploring the world.' },
-  { area: 'Backpack', rule: 'Items in your backpack can only be switched or equipped at a rest spot or a building such as an Inn, Blacksmith or Shrine.' },
+  { area: 'Belt', rule: 'Rearrange these slots or equip jewelry from here without unpacking the backpack.' },
+  { area: 'Backpack', rule: 'Move items into or out of the backpack at a rest spot, inn, shop, or shrine.' },
 ];

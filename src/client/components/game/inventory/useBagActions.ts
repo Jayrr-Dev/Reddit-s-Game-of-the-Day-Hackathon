@@ -6,6 +6,7 @@
 import { useState } from 'react';
 import {
   arrangeBag,
+  canMoveBagCell,
   moveStack,
   placeStack,
   sortBackpack,
@@ -22,6 +23,8 @@ export type BagHandlers = {
   layout: BagLayout | undefined;
   onLayout: (layout: BagLayout) => void;
   onTrash: (stack: InventorySlot) => void;
+  onBlockedMove?: () => void;
+  allowRepack?: boolean;
 };
 
 // --- DROP ZONES ---
@@ -41,7 +44,7 @@ export const targetOf = (zone: string | null): BagTarget | null => {
 
 // --- HOOK ---
 /** Selection, notices and every move the Inventory allows. */
-export function useBagActions(owner: InventoryOwner, { layout, onLayout, onTrash }: BagHandlers) {
+export function useBagActions(owner: InventoryOwner, { layout, onLayout, onTrash, onBlockedMove, allowRepack = true }: BagHandlers) {
   const stacks = backpackStacks(owner);
   const keys = stacks.map(stackKey);
   const capacity = backpackSlotsForBag(owner.bag);
@@ -60,6 +63,10 @@ export function useBagActions(owner: InventoryOwner, { layout, onLayout, onTrash
     const key = stackKey(stack);
     const from = (['backpack', 'belt'] as const).flatMap((area) =>
       bag[area].flatMap((k, index) => (k === key ? [{ area, index }] : [])))[0];
+    if (!canMoveBagCell(from, cell, allowRepack)) {
+      if (from?.area !== cell.area || from.index !== cell.index) onBlockedMove?.();
+      return;
+    }
     onLayout(from ? moveStack(bag, from, cell) : placeStack(bag, key, cell));
   };
 
@@ -83,6 +90,7 @@ export function useBagActions(owner: InventoryOwner, { layout, onLayout, onTrash
   return {
     bag,
     capacity,
+    allowRepack,
     stacks,
     selected,
     stackOf,
@@ -90,8 +98,8 @@ export function useBagActions(owner: InventoryOwner, { layout, onLayout, onTrash
     tapTrash,
     drop,
     /** Packs the backpack in list order: consumables, then jewelry. */
-    sort: () => onLayout(sortBackpack(bag, keys)),
+    sort: () => { if (allowRepack) onLayout(sortBackpack(bag, keys)); },
     /** Returns every stack from the belt and spreads the backpack back to its default order. */
-    clear: () => onLayout(arrangeBag(undefined, keys, capacity)),
+    clear: () => { if (allowRepack) onLayout(arrangeBag(undefined, keys, capacity)); },
   };
 }

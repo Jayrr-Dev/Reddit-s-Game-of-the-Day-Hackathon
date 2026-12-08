@@ -39,6 +39,7 @@
   max-width: 100%;
 }
 .inv-layout {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(4, var(--inv-slot));
   gap: 0.3rem;
@@ -126,7 +127,22 @@
 }
 .inv-actions .inv-trash-action:not(:disabled):hover { background: #7e292d; }
 .inv-actions .inv-trash-action:focus-visible { outline: 2px solid #522020; outline-offset: 2px; }
-.inv-actions .inv-trash-action:disabled { opacity: 0.55; }
+.inv-actions button:disabled { opacity: 0.55; }
+
+.inv-bag-toast {
+  position: absolute;
+  z-index: 3;
+  inset: auto 0 2.45rem;
+  margin: 0;
+  border: 1px solid #b07947;
+  border-radius: 0.35rem;
+  background: #3e251c;
+  color: #ffe5bd;
+  padding: 0.35rem 0.5rem;
+  text-align: center;
+  font-size: 0.75rem;
+  pointer-events: none;
+}
 
 /* --- SQUARES --- */
 .inv-cell {

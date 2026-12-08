@@ -4,7 +4,7 @@
 // Wearing jewelry stays on the Equipment tab.
 // Drag to move a stack, or tap it to see its details.
 // ===================================================================
-import { useContext, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
+import { useContext, useEffect, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { stackKey, type InventoryOwner, type InventorySlot } from '../../../../shared/game/inventory';
 import type { BagArea } from '../../../../shared/game/bagLayout';
 import { Button } from '../../ui/Button';
@@ -52,7 +52,7 @@ const BagGrid = ({ area, actions, dnd, className, onInfo, children }: {
         <SlotShell
           key={index}
           zone={zoneOf(cell)}
-          isOver={dnd.overZone === zoneOf(cell)}
+          isOver={(area === 'belt' || actions.allowRepack) && dnd.overZone === zoneOf(cell)}
           onPress={key ? dnd.pressFor(key) : undefined}
           stack={stack}
           label={stack ? `${stack.name}, ${stack.quantity}${stack.kind === 'jewelry' && stack.equipped ? ', equipped' : ''}` : `Empty ${area} slot ${index + 1}`}
@@ -89,7 +89,13 @@ export const InventoryPanel = ({ owner, onOpenBox, ...handlers }: PanelProps) =>
   const [trashing, setTrashing] = useState<InventorySlot | undefined>();
   const [inspected, setInspected] = useState<{ stack: InventorySlot; anchor: HTMLElement }>();
   const inspect = (stack: InventorySlot, anchor: HTMLElement) => setInspected({ stack, anchor });
-  const actions = useBagActions(owner, { ...handlers, onTrash: setTrashing });
+  const [blockedMove, setBlockedMove] = useState(0);
+  useEffect(() => {
+    if (!blockedMove) return;
+    const clear = window.setTimeout(() => setBlockedMove(0), 3200);
+    return () => window.clearTimeout(clear);
+  }, [blockedMove]);
+  const actions = useBagActions(owner, { ...handlers, onTrash: setTrashing, onBlockedMove: () => setBlockedMove(n => n + 1) });
   const used = actions.bag.backpack.filter((key) => key !== null).length;
   const { drag, startPress, consumeDrag } = usePointerDrag<string>(BAG_ZONE_ATTRIBUTE, (key, zone) => {
     const stack = actions.stackOf(key);
@@ -117,8 +123,8 @@ export const InventoryPanel = ({ owner, onOpenBox, ...handlers }: PanelProps) =>
             </div>
           </BagGrid>
           <div className="inv-actions">
-            <button type="button" aria-label="Sort backpack" onClick={actions.sort}>Sort</button>
-            <button type="button" onClick={actions.clear}>Clear</button>
+            <button type="button" aria-label="Sort backpack" disabled={!actions.allowRepack} onClick={actions.sort}>Sort</button>
+            <button type="button" disabled={!actions.allowRepack} onClick={actions.clear}>Clear</button>
             {actions.selected && <button type="button" className="inv-trash-action" aria-haspopup="dialog"
               title={actions.selected.isTrashable ? 'Trash selected item' : 'This item cannot be trashed'}
               disabled={!actions.selected.isTrashable} onClick={actions.tapTrash}>
@@ -126,6 +132,9 @@ export const InventoryPanel = ({ owner, onOpenBox, ...handlers }: PanelProps) =>
               Trash
             </button>}
           </div>
+          {blockedMove > 0 && <p className="inv-bag-toast" key={blockedMove} role="status">
+            You can repack at a rest stop, inn, shop, or shrine.
+          </p>}
           {used > actions.capacity && <p className="inv-bag-hint">Extra stacks are in overflow rows.</p>}
         </div>
       </section>

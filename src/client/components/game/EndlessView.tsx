@@ -27,6 +27,7 @@ import dailyPainting from '../../assets/npcs/sin-curio-wrath.webp';
 import '../ui/fantasyFrame.css';
 import './dailyLanding.css';
 import { VillainRunGame } from './VillainRunGame';
+import { BagDraftScope } from '../../hooks/useSavedBag';
 import { dailyPandoraArtifact } from '../../../shared/game/pandoraArtifacts';
 import { EndlessDraftView } from './EndlessDraftView';
 import { BorrowedPowerChoices } from './BorrowedPowerView';
@@ -297,7 +298,9 @@ export function EndlessView({ data, rings, onBack, onStreak }: { data: InitRespo
       </div>
     </div>
   </main>;
-  if (!finished) return <VillainRunGame run={run} onAction={act} onMainMenu={openMenu} endless />;
+  if (!finished) return <BagDraftScope.Provider value={JSON.stringify(['endless', accountId ?? 'guest', day, rewardRunId ?? lastDraftNumber ?? 0])}>
+    <VillainRunGame run={run} onAction={act} onMainMenu={openMenu} endless />
+  </BagDraftScope.Provider>;
   return <main className="run-results results-layout">
     <header><h1>{dailyModeName()} results</h1><p className="results-score">{run.stats.wavesCleared.toLocaleString()} <span>waves cleared</span></p></header>
     <div className="results-stats">

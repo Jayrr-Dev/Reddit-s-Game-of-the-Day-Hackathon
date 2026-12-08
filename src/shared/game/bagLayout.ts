@@ -66,6 +66,10 @@ export function arrangeBag(saved: BagLayout | undefined, ownedKeys: readonly str
 }
 
 // --- EDITS ---
+/** On the road, only rearrange packed belt cells. Packing the backpack needs a safe stop. */
+export const canMoveBagCell = (from: BagCell | undefined, to: BagCell, allowRepack: boolean) =>
+  allowRepack || (from?.area === 'belt' && to.area === 'belt');
+
 /** The key in one cell. */
 export const keyAt = (layout: BagLayout, cell: BagCell) => layout[cell.area][cell.index] ?? null;
 
