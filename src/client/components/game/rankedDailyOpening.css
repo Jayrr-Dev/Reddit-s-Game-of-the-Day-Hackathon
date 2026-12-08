@@ -162,3 +162,7 @@ dialog:has(.daily-rule-cards) header { gap: .2rem; padding-bottom: .55rem; }
 /* One line shorter (Sam, 2026-12-08): blurbs cap at 4 lines. */
 .daily-deckset-tile .training-entry-copy > span:nth-child(2) { -webkit-line-clamp: 4; }
 .daily-deckset-tile .training-entry-copy > span:nth-child(2) { -webkit-line-clamp: 3; }
+/* Smaller badges, same look, so the packed rows fit gracefully (Sam, 2026-12-08). */
+.daily-deckset-tile .training-deckset-keywords { --keyword-row: 1.2rem; --keyword-gap: .25rem; }
+.daily-deckset-tile .training-keyword-chip { font-size: .6rem; padding: 0 .38rem; gap: .18rem; }
+.daily-deckset-tile .training-keyword-chip .training-keyword-icon { width: .7rem; height: .7rem; }

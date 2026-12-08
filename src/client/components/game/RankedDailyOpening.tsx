@@ -69,7 +69,7 @@ function DecksetTile({ day, slot, refreshes, isChosen, onToggle, onRefresh, onVi
   return <div className="training-custom-tile daily-pick-tile daily-deckset-tile">
     <EntryButton entry={{ id, name, ...(deck?.blurb && { blurb: deck.blurb }), icon: splash ? undefined : decksetIconOf(id) }}
       preview={splash ? <DecksetSplash src={splash} icon={decksetIconOf(id)} /> : null}
-      details={<DecksetKeywordBadges cards={cards} limit={DAILY_KEYWORD_CHIPS} />} isActive={isChosen} onPick={onToggle} />
+      details={<DecksetKeywordBadges cards={cards} limit={DAILY_KEYWORD_CHIPS} packed />} isActive={isChosen} onPick={onToggle} />
     {FEATURES.dailyDecksetInfo && <InfoButton name={name} label="View cards" onInfo={() => onView(name, cards)} />}
     <Button variant="menu" className="daily-refresh" disabled={refreshesLeft <= 0} onClick={onRefresh}
       aria-label={'Refresh ' + name + ', ' + refreshesLeft + ' left'}>

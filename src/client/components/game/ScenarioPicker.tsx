@@ -712,7 +712,7 @@ const DECKSET_TONE_ORDER = new Map([
   'range', 'ink-muted', 'ink',
 ].map((tone, index) => ['text-' + tone, index] as const));
 
-export function DecksetKeywordBadges({ cards, limit }: { cards: readonly CardId[]; limit?: number }) {
+export function DecksetKeywordBadges({ cards, limit, packed = false }: { cards: readonly CardId[]; limit?: number; packed?: boolean }) {
   const keywords = (limit ? topDecksetKeywords(cards, limit) : decksetKeywordsOf(cards)).map(keyword => ({
     keyword,
     look: lookOfTerm(keyword) ?? DECKSET_RULE_LOOKS.get(keyword),
@@ -722,6 +722,13 @@ export function DecksetKeywordBadges({ cards, limit }: { cards: readonly CardId[
   keywords.sort((a, b) => rank(a.look) - rank(b.look)
     || (a.look?.toneClass ?? '').localeCompare(b.look?.toneClass ?? '')
     || a.keyword.localeCompare(b.keyword));
+  // PACKED: pair the longest badge with the shortest, then the next pair, so short
+  // badges fill the gaps beside long ones and every row comes out about even.
+  if (packed) {
+    const byLength = [...keywords].sort((a, b) => b.keyword.length - a.keyword.length);
+    keywords.splice(0, keywords.length, ...byLength.flatMap((item, index) => index < Math.ceil(byLength.length / 2)
+      ? [item, ...(byLength[byLength.length - 1 - index] && byLength.length - 1 - index > index ? [byLength[byLength.length - 1 - index]!] : [])] : []));
+  }
   return <span className="training-deckset-keywords">
     <span className="sr-only">Keywords: </span>
     {keywords.map(({ keyword, look }) => {
