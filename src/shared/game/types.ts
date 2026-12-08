@@ -178,6 +178,8 @@ export type Combatant = {
   momentumDoubleDamage?: true | undefined;
   legacyDoubleDamage?: true;
   legacyDodgeRoll?: true;
+  /** The new Movement skill, replacing the old Skirmisher projectile bonus. */
+  defensiveManeuvers?: true;
   legacyCardTuning?: true;
   legacyScytheEbb?: true;
   legacyAngelHeart?: true;

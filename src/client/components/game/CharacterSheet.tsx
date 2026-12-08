@@ -40,6 +40,7 @@ import './characterSheet.css';
 // --- TYPES AND PRESENTATION ---
 export type SheetVitals = { hp: number; maxHp: number; guard?: number; energy?: number; maxEnergy?: number };
 type SheetProps = {
+  legacySkirmisher?: boolean | undefined;
   initialPage?: 'deck' | 'profile' | 'traits' | undefined;
   levelGuide?: "spend" | "close" | undefined;
   onSkill: (pick: SkillPick, rankUp?: boolean) => void;
@@ -419,6 +420,7 @@ export const CharacterSheet = ({
   onEquip,
   onClose,
   initialPage,
+  legacySkirmisher,
   profile,
   deck,
   inventory,
@@ -544,7 +546,7 @@ export const CharacterSheet = ({
             onSaveTraits={onSaveTraits}
           />
         ) : page === 'skills' ? (
-          <SkillTree character={character} onSkill={onSkill} skillRespec={skillRespec} allowFreeRefund={allowFreeSkillRefund} />
+          <SkillTree character={character} legacySkirmisher={legacySkirmisher} onSkill={onSkill} skillRespec={skillRespec} allowFreeRefund={allowFreeSkillRefund} />
         ) : (
           <Equipment character={character} onEquip={onEquip} equipmentBelt={equipmentBelt} />
         )}

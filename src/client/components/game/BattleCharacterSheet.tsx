@@ -21,6 +21,7 @@ import { getItem, itemQuantity, RESPEC_ITEM, type ItemBag, type ItemId } from '.
 import type { RespecTarget, RunAction, RunState } from '../../../shared/game/run';
 import type { QuestProgressRow } from '../../../shared/game/activeRunQuestlines';
 import type { RunStats } from '../../../shared/game/run';
+import { hasRunGuardExpansion } from '../../../shared/game/guardExpansionAvailability';
 import { runOverburden } from '../../../shared/game/overburden';
 import type { RunCurseView } from '../../../shared/game/runCurses';
 
@@ -83,6 +84,7 @@ export const BattleCharacterSheet = ({ deck, usesSpent, artifacts, curioArtifact
       {...sheet}
       {...(!training && runTomes !== undefined && runRespecProps(runTomes, onAction))}
       allowFreeSkillRefund={training}
+      legacySkirmisher={!training && !!run && !hasRunGuardExpansion(run)}
       equipmentBelt={layout?.belt}
       profile={
         <>

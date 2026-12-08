@@ -18,7 +18,7 @@
 import { equipmentValue } from './equipmentCatalog.ts';
 import { taxiarchPlayerLine } from './mikhaelCampaign.ts';
 import { appendCombatHistory, recordEffects } from './combatHistory.ts';
-import { chargeGuardOf, iFramesOf, lightFeetRanksOf, movementDiscountOf } from './skills.ts';
+import { chargeGuardOf, iFramesOf, lightFeetRanksOf, movementDiscountOf, movementGuardOf } from './skills.ts';
 import { addGuard, thawAfterPlayerAction, revealActionCloak } from './combatant.ts';
 import { hasFrontlineTrap, isTrap, summonTravel, summonsFitFormation, moveAroundFieldObjects, nearestSummonDepth, shiftSummonsWithFormation } from './fieldObjects.ts';
 import { activeRows, aloftApproachOf, fallBack, isAloft, isDeep, rowDepth, stepForward } from './battlefield.ts';
@@ -366,7 +366,7 @@ export const move = (state: CombatState, moveId: MovementId): CombatState => {
     ...shiftFormation(usesRush ? { ...state, player: spendRush(state.player) } : state, moveId),
   };
   const moved = skillGrant(moveId === 'charge' ? grantMomentum(paid) : grant(paid, def.grants), moveId);
-  const equipped = equipmentAfterMovement(moved, moveId);
+  const equipped = defensiveManeuversAfter(equipmentAfterMovement(moved, moveId));
   return recordEffects(state, thawAfterPlayerAction(state, { ...equipped, player: revealActionCloak(equipped.player) }));
 };
 
@@ -412,8 +412,15 @@ export const moveFree = (
     ...shiftFormation(state, moveId, extraRows),
   };
   const granted = moveId === 'charge' ? grantMomentum(moved) : grant(moved, def.grants);
-  return equipmentAfterMovement(skillGrant(granted, moveId), moveId);
+  return defensiveManeuversAfter(equipmentAfterMovement(skillGrant(granted, moveId), moveId));
 };
+
+/** A successful button/card move grants Guard after any carried stance is discarded. */
+function defensiveManeuversAfter(state: CombatState): CombatState {
+  if (!state.player.defensiveManeuvers) return state;
+  const guard = movementGuardOf(state.player.skillPicks);
+  return guard ? { ...state, player: addGuard(state.player, guard) } : state;
+}
 
 /** Voluntary Backstep breaks the carried stance, including Backstep cards. */
 function equipmentAfterMovement(state: CombatState, moveId: MovementId): CombatState {

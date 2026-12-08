@@ -42,26 +42,28 @@
   font: 700 clamp(.52rem, 1.45cqw, .77rem)/1.17 var(--font-display, Georgia, serif);
   text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-/* The shop uses the usual legendary gold lettering, but glints only when revealed. */
-.ring-counter-name > .legendary-shimmer {
-  animation-duration: 1.25s;
-  animation-delay: calc(180ms + var(--shop-slot, 0) * 48ms);
-  animation-iteration-count: 1;
-}
+/* Repeat a brief glint, with a rest between sweeps. */
 .ring-counter-rim-gleam { display: none; }
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .ring-counter-name > .legendary-shimmer {
+    animation: shop-legendary-name-gleam 2.8s linear calc(180ms + var(--shop-slot, 0) * 48ms) infinite;
+  }
   .ring-counter-rim-gleam {
     position: absolute; z-index: 1; inset: -1px; display: block;
     border-radius: inherit; pointer-events: none; opacity: 0;
     background: conic-gradient(from -24deg, transparent 0deg, #ffcf65 34deg, #fff7cf 58deg, #ffe098 67deg, transparent 92deg);
     mask-image: radial-gradient(circle closest-side, transparent calc(100% - 3px), #000 calc(100% - 1px));
-    animation: shop-legendary-rim-gleam 1.25s ease-in-out calc(180ms + var(--shop-slot, 0) * 48ms);
+    animation: shop-legendary-rim-gleam 2.8s ease-in-out calc(180ms + var(--shop-slot, 0) * 48ms) infinite;
   }
+}
+@keyframes shop-legendary-name-gleam {
+  0% { background-position: 100% 0; }
+  45%, 100% { background-position: -150% 0; }
 }
 @keyframes shop-legendary-rim-gleam {
   0% { opacity: 0; transform: rotate(-85deg); }
-  23%, 64% { opacity: .97; }
-  100% { opacity: 0; transform: rotate(275deg); }
+  10%, 29% { opacity: .97; }
+  45%, 100% { opacity: 0; transform: rotate(275deg); }
 }
 .ring-counter-disc, .ring-counter-price { pointer-events: auto; }
 .ring-counter-disc {

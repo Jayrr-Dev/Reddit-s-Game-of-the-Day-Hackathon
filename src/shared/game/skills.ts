@@ -93,8 +93,8 @@ export const SKILL_EFFECTS: Readonly<Record<string, SkillEffect>> = {
     description: 'Each Charge: +1 Guard and +1% of max HP as Guard per rank.',
   },
   '0-2-1': {
-    name: 'Skirmisher',
-    description: `+5% Projectile damage per rank at heroes on the ${ROW_LABEL.back} (up to +25%)`,
+    name: 'Defensive Maneuvers',
+    description: 'Gain 1 Guard per rank each time you Charge or Backstep (up to 5).',
   },
   '1-0-0': {
     name: 'Armory',
@@ -279,7 +279,9 @@ export const chargeGuardOf = (picks?: readonly SkillPick[], maxHp = 0): number =
 };
 /** SKIRMISHER: Range damage added per rank at a hero on Midline. */
 export const SKIRMISHER_PER_RANK = 0.05;
-/** Extra Range damage at Midline from Skirmisher (Backstep line, 0 to 0.2). */
+/** Defensive Maneuvers gives 1 Guard per rank on successful voluntary movement. */
+export const movementGuardOf = (picks?: readonly SkillPick[]): number => Math.min(5, ranksOf(picks, 2, 1));
+/** Legacy Skirmisher bonus on Midline projectiles (0 to 0.25). */
 export const lineTwoRangeBonusOf = (picks?: readonly SkillPick[]): number =>
   ranksOf(picks, 2, 1) * SKIRMISHER_PER_RANK;
 /** HEAVY HANDS / KEEN EDGE: damage added per rank to one Melee edge. */
@@ -451,8 +453,10 @@ export const rageEnergyOf = (picks?: readonly SkillPick[]): number =>
 export const iFramesOf = (picks?: readonly SkillPick[]): number =>
   hasSkill(picks, 0, 3, 1) ? 1 : 0;
 /** The effect of a circle, if it has one. */
-export const skillEffectOf = (pick: SkillPick): SkillEffect | undefined =>
-  SKILL_EFFECTS[`${pick.branch}-${pick.tier}-${pick.slot}`];
+export const skillEffectOf = (pick: SkillPick, legacySkirmisher = false): SkillEffect | undefined =>
+  legacySkirmisher && pick.branch === 0 && pick.tier === 2 && pick.slot === 1
+    ? { name: 'Skirmisher', description: `+5% Projectile damage per rank at heroes on the ${ROW_LABEL.back} (up to +25%)` }
+    : SKILL_EFFECTS[`${pick.branch}-${pick.tier}-${pick.slot}`];
 /** ENDURANCE: energy taken off each move's base cost (legacy runs: off the streak surcharge), 0 or 1. */
 export const movementDiscountOf = (picks: readonly SkillPick[] = []): number =>
   picks.some((p) => p.branch === 0 && p.tier === 0 && p.slot === 0) ? 1 : 0;

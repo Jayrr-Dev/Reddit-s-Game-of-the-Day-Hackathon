@@ -6,7 +6,8 @@ import { CharacterSheet, type SheetVitals } from './CharacterSheet';
 import type { RespecItem } from './RespecDialog';
 
 /** Routes sheet controls through the active run or practice reducer. */
-export const RunCharacterSheet = ({ character, vitals, onAction, onClose, onRespec, levelGuide, profile, deck, inventory, equipmentBelt, album, respecItem, skillRespec, allowFreeSkillRefund = false, initialPage }: {
+export const RunCharacterSheet = ({ character, vitals, onAction, onClose, onRespec, levelGuide, profile, deck, inventory, equipmentBelt, album, respecItem, skillRespec, allowFreeSkillRefund = false, initialPage, legacySkirmisher }: {
+  legacySkirmisher?: boolean | undefined;
   initialPage?: 'deck' | 'profile' | 'traits' | undefined;
   profile?: ReactNode;
   deck?: ReactNode;
@@ -23,7 +24,7 @@ export const RunCharacterSheet = ({ character, vitals, onAction, onClose, onResp
   onAction: (action: RunAction) => void;
   onClose: () => void;
 }) => (
-  <CharacterSheet initialPage={initialPage} levelGuide={levelGuide} profile={profile} deck={deck} inventory={inventory} equipmentBelt={equipmentBelt} album={album} respecItem={respecItem}
+  <CharacterSheet initialPage={initialPage} legacySkirmisher={legacySkirmisher} levelGuide={levelGuide} profile={profile} deck={deck} inventory={inventory} equipmentBelt={equipmentBelt} album={album} respecItem={respecItem}
     skillRespec={skillRespec} allowFreeSkillRefund={allowFreeSkillRefund}
     onSkill={(pick, rankUp) => onAction({ type: rankUp ? 'buySkill' : 'skillPath', pick })}
     onRespec={onRespec}

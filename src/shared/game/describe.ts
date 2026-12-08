@@ -671,7 +671,7 @@ export const describeCardEffect = (
         ? damageOf(cardDamageWithGuard(base, attacker.guard, effect.guardBonus, effect.bash), attacker, cardDef.type, isRampage, hitsPerPlay(cardDef), cardDef.edge, cardDef.element, cardDef.projectile)
         : base, directDamagePercent);
       const isAimed = target !== undefined && effect.target === 'one';
-      const raw = isAimed ? Math.round(cardHitOn(target, perHit, cardDef, attacker?.skillPicks, attacker?.legacyCombatSkills, attacker?.legacyRangeRules) * taxiarchMagicFactor(target, cardDef.type)) : perHit;
+      const raw = isAimed ? Math.round(cardHitOn(target, perHit, cardDef, attacker?.skillPicks, attacker?.legacyCombatSkills, attacker?.legacyRangeRules, attacker?.defensiveManeuvers) * taxiarchMagicFactor(target, cardDef.type)) : perHit;
       const afterProtection = isAimed ? protectedAmount(target, raw, ignoresProtection) : raw;
       // A multi-hit preview keeps its per-hit base because Armor can wear between hits.
       const amount = isAimed && !ignoresProtection && effect.hits === 1 && hitsPerPlay(cardDef) === 1
@@ -709,7 +709,7 @@ export const describeCardEffect = (
         if (!target) return 'Devour Bleed';
         const base = target.statuses.bleed * effect.multiplier;
         const damage = attacker && base > 0 ? attackDamage(base, attacker, cardDef.type, false, 1, cardDef.edge, cardDef.element, 0, cardDef.projectile) : base;
-        const raw = cardHitOn(target, damage, cardDef, attacker?.skillPicks, attacker?.legacyCombatSkills, attacker?.legacyRangeRules);
+        const raw = cardHitOn(target, damage, cardDef, attacker?.skillPicks, attacker?.legacyCombatSkills, attacker?.legacyRangeRules, attacker?.defensiveManeuvers);
         return 'Damage ' + protectedAmount(target, raw);
       }
       if (!target) return 'Damage ?';
@@ -1940,7 +1940,7 @@ export function describeCardDamagePenalties(cardId: CardId, attacker?: Combatant
   const trade = imbueDamageTrade(imbues);
   if (trade) add('imbue', IMBUE_INFO.label, trade.damagePercent / 100);
   if (!target || !card.effects.some(effect => effect.kind === 'damage' && effect.target === 'one')) return penalties;
-  const range = playerRangeFactor(target, card, attacker?.skillPicks, attacker?.legacyRangeRules);
+  const range = playerRangeFactor(target, card, attacker?.skillPicks, attacker?.legacyRangeRules, attacker?.defensiveManeuvers);
   add('range', (combatRowOf(target) === 'front' ? CLOSE_QUARTERS_INFO : OUT_OF_RANGE_INFO).label, range);
   if (attacker?.statuses.weaken) add('weaken', STATUS_INFO.weaken.label, WEAKEN_DAMAGE_FACTOR);
   if (attacker?.statuses.enfeeble) add('enfeeble', STATUS_INFO.enfeeble.label, 1 - tierCut(attacker.statuses.enfeeble));

@@ -35,7 +35,7 @@ import {
   hexBurnAmount,
   takeHit,
 } from './combatant.ts';
-import { move, movementCost } from './movement.ts';
+import { move, movementCost, moveFree } from './movement.ts';
 import {
   planSkillPath,
   skillPurchases,
@@ -52,6 +52,7 @@ import {
   edgeDamageBonusOf,
   chargeGuardOf,
   lineTwoRangeBonusOf,
+  movementGuardOf,
   skillEffectOf,
 } from './skills.ts';
 
@@ -257,6 +258,41 @@ void test('Shield Rush and Skirmisher scale per rank', () => {
       1e-9
   );
   assert.equal(lineTwoRangeBonusOf([]), 0);
+});
+
+void test('Defensive Maneuvers grants Guard per rank on button and card movement, not stalled moves', () => {
+  const pick = { branch: 0, tier: 2, slot: 1 };
+  const skillPicks = Array.from({ length: 5 }, () => pick);
+  const make = (defensiveManeuvers: boolean) => {
+    const combat = startCombat({ hp: 60, maxHp: 60, deck: [], heroIds: ['squire'], might: 1, seed: 6, defensiveManeuvers, skillPicks });
+    return { ...combat, energy: 10, heroes: combat.heroes.map(hero => ({ ...hero, row: 'front' as const })) };
+  };
+  const state = make(true);
+  const back = move(state, 'backStep');
+  assert.equal(back.player.guard, 5);
+  const advance = move(back, 'charge');
+  assert.equal(advance.player.guard, 10);
+  assert.equal(moveFree(advance, 'charge'), advance);
+  const played = playCard({ ...state, hand: ['duststep'] }, 0, 0);
+  assert.equal(played.player.guard, 9); // Backstep's 5 plus the card's Guard 4.
+  assert.equal(move(make(false), 'backStep').player.guard, 0);
+  assert.equal(movementGuardOf([pick]), 1);
+  assert.equal(movementGuardOf([...skillPicks, pick]), 5);
+  assert.equal(skillEffectOf(pick)?.name, 'Defensive Maneuvers');
+  assert.equal(skillEffectOf(pick, true)?.name, 'Skirmisher');
+});
+
+void test('Defensive Maneuvers replaces Skirmisher in combat and the range damage preview', () => {
+  const pick = { branch: 0, tier: 2, slot: 1 };
+  const picks = Array.from({ length: 5 }, () => pick);
+  const combat = startCombat({ hp: 60, maxHp: 60, deck: [], heroIds: ['squire'], might: 1, seed: 6 });
+  const foe = { ...combat.heroes[0]!, row: 'back' as const };
+  const card = getCard('arrowShot');
+  assert.equal(cardHitOn(foe, 100, card, picks, false, false, true), cardHitOn(foe, 100, card));
+  assert.ok(cardHitOn(foe, 100, card, picks) > cardHitOn(foe, 100, card));
+  const legacy = { ...combat.player, skillPicks: picks };
+  assert.deepEqual(describeCard('arrowShot', { ...legacy, defensiveManeuvers: true }, foe), describeCard('arrowShot', combat.player, foe));
+  assert.notDeepEqual(describeCard('arrowShot', legacy, foe), describeCard('arrowShot', combat.player, foe));
 });
 
 void test('Lunge reaches Midline; Shockwave Cleaves with Momentum', () => {

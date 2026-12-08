@@ -38,10 +38,12 @@ export function SkillTree({
   onSkill,
   skillRespec,
   allowFreeRefund = true,
+  legacySkirmisher = false,
 }: {
   character: CharacterState;
   skillRespec?: { item: RespecItem; pending: boolean; onConfirm: () => void } | undefined;
   allowFreeRefund?: boolean | undefined;
+  legacySkirmisher?: boolean | undefined;
   onSkill: (pick: SkillPick, rankUp?: boolean) => void;
 }) {
   const [confirmRespec, setConfirmRespec] = useState(false);
@@ -62,7 +64,7 @@ export function SkillTree({
   const picks = character.skillPicks ?? [];
   const shown = detail ?? hover;
   const active = shown?.pick;
-  const effect = active ? skillEffectOf(active) : undefined;
+  const effect = active ? skillEffectOf(active, legacySkirmisher) : undefined;
   const purchases = active ? skillPurchases(character, active) : undefined;
   const local = picks.filter((p) => p.branch === active?.branch);
   const rank = active ? skillRank(local, active.tier, active.slot) : 0;
@@ -256,7 +258,7 @@ export function SkillTree({
                   row.map((node, s) => {
                     const r = skillRank(owned, t, s);
                     const pick = { branch: b, tier: t, slot: s };
-                    const effect = skillEffectOf(pick);
+                    const effect = skillEffectOf(pick, legacySkirmisher);
                     const radius = branch !== null
                       ? skillCap(t) === 1 ? 13 : 10.5
                       : skillCap(t) === 1 ? 10 : 5.5;
@@ -313,7 +315,7 @@ export function SkillTree({
                           transform={`translate(${node.x} ${heights[t]}) rotate(${-rotation}) scale(${radius / 16}) translate(-12 -12)`}
                           pointerEvents="none"
                         >
-                          <SkillGlyph pick={pick} />
+                          <SkillGlyph pick={pick} legacySkirmisher={legacySkirmisher} />
                         </g>
                         {branch !== null && (
                           <text
@@ -359,7 +361,7 @@ export function SkillTree({
           >
             <FantasyOrnament />
             <div className="cs-skill-badge" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><SkillGlyph pick={active} /></svg>
+              <svg viewBox="0 0 24 24"><SkillGlyph pick={active} legacySkirmisher={legacySkirmisher} /></svg>
               {/* LOCK: covers the badge until the circle can be bought; gone once it's available. */}
               {rank === 0 && purchases?.steps.length === 0 && (
                 <span className="cs-skill-lock"><Glyph name="padlock" /></span>

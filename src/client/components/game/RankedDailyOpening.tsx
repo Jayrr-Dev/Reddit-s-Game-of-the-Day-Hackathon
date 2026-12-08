@@ -27,6 +27,7 @@ import { PileDialog } from './combat/PileDialog';
 import { FantasyOrnament } from '../ui/FantasyOrnament';
 import { JewelryInfo } from './JewelryInfo';
 import { EquipmentArt } from './EquipmentArt';
+import { DailyBlessingIcon } from './DailyBlessingIcon';
 import { SinCurseSeal } from './SinCurseSeal';
 import { isHellArtifact } from '../../../shared/game/hellArtifacts';
 import '../ui/fantasyFrame.css';
@@ -164,9 +165,10 @@ const boonLook = (stat: BorrowedStat): Look => lookOfTerm(STAT_TERMS[stat] ?? ''
 /** A glyph sized to fill a shelf disc. */
 const DiscGlyph = ({ look }: { look: Look }) => <Glyph name={look.glyph} className={'daily-disc-glyph ' + look.toneClass} />;
 
-/** A boon's disc art: the Sin curse seal for Curses, the stat icon for Blessings. */
+/** Curses keep their Sin seals; each Blessing has its own angelic emblem. */
 const BoonArt = ({ boon }: { boon: RankedDailyBoon }) =>
-  boon.kind === 'curse' && isHellArtifact(boon.id) ? <span className="daily-curse-seal"><SinCurseSeal gift={boon.id} /></span> : <DiscGlyph look={boonLook(boon.stat)} />;
+  boon.kind === 'blessing' ? <DailyBlessingIcon id={boon.id} /> :
+  isHellArtifact(boon.id) ? <span className="daily-curse-seal"><SinCurseSeal gift={boon.id} /></span> : <DiscGlyph look={boonLook(boon.stat)} />;
 
 
 /** A boon's rules, one line each, through the shared rules-text renderer (+% green, -% red). */

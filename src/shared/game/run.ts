@@ -783,6 +783,8 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     legacyWideUnits: keepsWideUnits(state),
     legacyDoubleDamage: !state.currentEndlessDoubleDamage && (state.conquestVersion ?? 0) < DOUBLE_DAMAGE_CONQUEST_VERSION,
     legacyDodgeRoll: !state.currentEndlessParryRoll && (state.conquestVersion ?? 0) < PARRY_ROLL_CONQUEST_VERSION,
+    // Defensive Maneuvers ships with the Guard expansion; old signed combat keeps its own rules.
+    defensiveManeuvers: hasRunGuardExpansion(state),
     legacyCardTuning: !state.currentEndlessCardTuning && (state.conquestVersion ?? 0) < CARD_TUNING_CONQUEST_VERSION,
     legacyScytheEbb: !state.currentEndlessScytheEbb && (state.conquestVersion ?? 0) < SCYTHE_EBB_CONQUEST_VERSION,
     legacyAngelHeart: !state.currentEndlessAngelHeart && (state.conquestVersion ?? 0) < ANGEL_HEART_TUNING_CONQUEST_VERSION,
@@ -919,6 +921,8 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
     legacyWideUnits: keepsWideUnits(state),
     legacyDoubleDamage: !state.currentEndlessDoubleDamage && (state.conquestVersion ?? 0) < DOUBLE_DAMAGE_CONQUEST_VERSION,
     legacyDodgeRoll: !state.currentEndlessParryRoll && (state.conquestVersion ?? 0) < PARRY_ROLL_CONQUEST_VERSION,
+    // Defensive Maneuvers ships with the Guard expansion; old signed combat keeps its own rules.
+    defensiveManeuvers: hasRunGuardExpansion(state),
     legacyCardTuning: !state.currentEndlessCardTuning && (state.conquestVersion ?? 0) < CARD_TUNING_CONQUEST_VERSION,
     legacyScytheEbb: !state.currentEndlessScytheEbb && (state.conquestVersion ?? 0) < SCYTHE_EBB_CONQUEST_VERSION,
     legacyAngelHeart: !state.currentEndlessAngelHeart && (state.conquestVersion ?? 0) < ANGEL_HEART_TUNING_CONQUEST_VERSION,
