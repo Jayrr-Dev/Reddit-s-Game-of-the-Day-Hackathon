@@ -1,3 +1,4 @@
+import { isGuardExpansionCard } from './guardExpansionAvailability.ts';
 // ===================================================================
 // BORROWED DECK EDITS
 // Borrowed Powers that reshape the deck itself: Destroy removes copies
@@ -97,19 +98,19 @@ function withNewCopy(combat: CombatState, copy: number, card: CardId, seed: numb
 
 // --- TRANSFORM POOL ---
 /** Class-fitting cards of the rolled rarity that the deck can legally hold. */
-function transformPool(given: CardId, rarityUp: boolean, deck: readonly CardId[], starter?: StarterName): CardId[] {
+function transformPool(given: CardId, rarityUp: boolean, deck: readonly CardId[], starter: StarterName | undefined, guardExpansion: boolean): CardId[] {
   const rung = Math.max(0, RARITY_LADDER.indexOf(getCard(given).rarity as typeof RARITY_LADDER[number]));
   const rarity: CardRarity = RARITY_LADDER[Math.min(RARITY_LADDER.length - 1, rung + (rarityUp ? 1 : 0))]!;
   return ALL_CARD_IDS.filter(id => {
     const card = getCard(id);
-    return id !== given && card.rarity === rarity && isCardInPlay(id) && !card.trainingOnly && !card.questOnly &&
+    return (guardExpansion || !isGuardExpansionCard(id)) && id !== given && card.rarity === rarity && isCardInPlay(id) && !card.trainingOnly && !card.questOnly &&
       (!starter || matchesStoryRewardClass(id, starter)) && !isUniqueInDeck(deck, id);
   });
 }
 
 // --- APPLY ---
 /** Destroy, transform or add the picked cards. Returns undefined when the pick is not allowed. */
-export function applyDeckEdit(edit: DeckEdit, power: BorrowedPower, targets: readonly number[], starter?: StarterName): DeckEdit | undefined {
+export function applyDeckEdit(edit: DeckEdit, power: BorrowedPower, targets: readonly number[], starter?: StarterName, guardExpansion = false): DeckEdit | undefined {
   const { benefit } = power;
   if (benefit.kind !== 'destroy' && benefit.kind !== 'transform' && benefit.kind !== 'addCard') return edit;
   if (!validPowerTargets(power, activeCopies(edit.combat), targets)) return undefined;
@@ -120,7 +121,7 @@ export function applyDeckEdit(edit: DeckEdit, power: BorrowedPower, targets: rea
   }
   for (const copy of [...targets].sort((a, b) => a - b)) {
     if (benefit.kind === 'destroy') { combat = withoutCopy(combat, copy); continue; }
-    const pool = transformPool(deck[copy]!, benefit.rarityUp, deck, starter);
+    const pool = transformPool(deck[copy]!, benefit.rarityUp, deck, starter, guardExpansion);
     if (!pool.length) continue;
     const [card] = pickOne(hashSeed(power.seed + ':transform:' + copy), pool);
     deck = deck.map((id, i) => i === copy ? card : id);

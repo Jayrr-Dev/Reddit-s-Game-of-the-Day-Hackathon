@@ -117,6 +117,27 @@ void test('Wardplate Retort gains Guard 10 then Bashes Frontline using the same 
   assert.equal(steps.at(-1)?.player.guard, 15, 'multiple targets spend Guard just once');
 });
 
+void test('Citadel Reversal doubles its Guard gain before bashing the frontline once', () => {
+  const initial = demoBoard('citadelReversal', 'front');
+  const state = { ...initial, player: { ...initial.player, guard: 12, statuses: { ...initial.player.statuses, momentum: 0 } },
+    heroes: initial.heroes.map((unit, i) => ({ ...unit, row: i === 2 ? 'back' as const : 'front' as const,
+      statuses: { ...unit.statuses, frost: 0, shock: 0, bleed: 0 } })) };
+  const steps = playCardSteps(state, 0, state.heroes[0]!.uid);
+  assert.equal(steps[1]?.player.guard, 42);
+  const result = steps.at(-1)!;
+  assert.deepEqual(result.heroes.map(unit => unit.hp), [237, 237, 300]);
+  assert.equal(result.player.guard, 21);
+  assert.equal(result.player.statuses.fortify ?? 0, 0);
+});
+
+void test('Tempered Carapace grants Armor and Guard without spending either on a Bash', () => {
+  const state = demoBoard('temperedCarapace', 'front');
+  const result = playCard(state, 0, 0);
+  assert.equal(result.player.statuses.armor, 3);
+  assert.equal(result.player.guard, state.player.guard + 8);
+  assert.deepEqual(result.heroes.map(unit => unit.hp), state.heroes.map(unit => unit.hp));
+});
+
 void test('Leap Slam hits the frontline, knocks it back 2, charges, then hits the frontline again, in order', () => {
   const id = 'runawayAnvil';
   assert.equal(getCard(id).name, 'Leap Slam');

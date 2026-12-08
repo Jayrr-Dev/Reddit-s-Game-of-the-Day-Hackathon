@@ -1,3 +1,4 @@
+import { isGuardExpansionCard } from './guardExpansionAvailability.ts';
 import { ALL_CARD_IDS, getCard, isCardInPlay, type CardId } from './cards.ts';
 import { canImbueOnto, imbueEffectsOf } from './imbue.ts';
 import { matchesStoryRewardClass } from './rewards.ts';
@@ -76,17 +77,17 @@ const ADD_CARD_CHOICES = 3;
 export const MIN_DECK_AFTER_DESTROY = 5;
 
 /** Class-fitting cards the deck can legally hold, at the asked rarity. */
-function addCardPool(rarity: CardRarity | 'rarePlus', deck: readonly CardId[], starter?: StarterName): CardId[] {
+function addCardPool(rarity: CardRarity | 'rarePlus', deck: readonly CardId[], starter: StarterName | undefined, guardExpansion: boolean): CardId[] {
   const allowed: readonly CardRarity[] = rarity === 'rarePlus' ? ['rare', 'epic', 'legendary'] : [rarity];
   return ALL_CARD_IDS.filter(id => {
     const card = getCard(id);
-    return allowed.includes(card.rarity) && isCardInPlay(id) && !card.trainingOnly && !card.questOnly &&
+    return (guardExpansion || !isGuardExpansionCard(id)) && allowed.includes(card.rarity) && isCardInPlay(id) && !card.trainingOnly && !card.questOnly &&
       card.type !== 'imbue' && (!starter || matchesStoryRewardClass(id, starter)) && !isUniqueInDeck(deck, id);
   });
 }
 
 /** Deck powers are only offered when the deck can actually take them. */
-function deckBenefit(seed: RngState, family: 'destroy' | 'transform' | 'addCard', tier: number, combat: CombatState, deck: readonly CardId[], starter?: StarterName): Benefit | undefined {
+function deckBenefit(seed: RngState, family: 'destroy' | 'transform' | 'addCard', tier: number, combat: CombatState, deck: readonly CardId[], starter: StarterName | undefined, guardExpansion: boolean): Benefit | undefined {
   const live = activeCopies(combat).length;
   if (family === 'destroy') {
     const count = DESTROY_COUNTS[tier]!;
@@ -97,7 +98,7 @@ function deckBenefit(seed: RngState, family: 'destroy' | 'transform' | 'addCard'
     return live >= count ? { kind: 'transform', count, rarityUp: tier >= 2 } : undefined;
   }
   const rarity = ADD_CARD_RARITY[tier];
-  const pool = rarity ? addCardPool(rarity, deck, starter) : [];
+  const pool = rarity ? addCardPool(rarity, deck, starter, guardExpansion) : [];
   if (!rarity || pool.length < ADD_CARD_CHOICES) return undefined;
   return { kind: 'addCard', rarity, cards: pickDistinct(hashSeed(seed + ':add-card'), pool, ADD_CARD_CHOICES)[0] };
 }
@@ -175,8 +176,8 @@ function imbueBenefit(seed: RngState, tier: number, combat: CombatState, deck: r
 }
 
 /** Rarity controls magnitude; energy and draw begin at Uncommon. */
-function benefitOf(seed: RngState, family: Family, tier: number, combat: CombatState, deck: readonly CardId[], starter?: StarterName): Benefit | undefined {
-  if (family === 'destroy' || family === 'transform' || family === 'addCard') return deckBenefit(seed, family, tier, combat, deck, starter);
+function benefitOf(seed: RngState, family: Family, tier: number, combat: CombatState, deck: readonly CardId[], starter: StarterName | undefined, guardExpansion: boolean): Benefit | undefined {
+  if (family === 'destroy' || family === 'transform' || family === 'addCard') return deckBenefit(seed, family, tier, combat, deck, starter, guardExpansion);
   if (family === 'imbue') return imbueBenefit(seed, tier, combat, deck);
   if (family === 'imbueOne' || family === 'imbueDeck') return randomImbueBenefit(seed, family === 'imbueOne' ? 'one' : 'deck', tier, combat, deck);
   if (family === 'hpFlat') return { kind: 'hp', amount: [8, 15, 24, 38][tier]!, percent: false };
@@ -206,7 +207,7 @@ function priceOf(seed: RngState, tier: number, family: Family, combat: CombatSta
 
 /** Roll three unique benefit families, backed by one deterministic checkpoint seed. */
 export function rollBorrowedPowers(key: string, wave: number, combat: CombatState, deck: readonly CardId[],
-  starter?: StarterName, { withoutPicks = false, legacyPool = false, vitalPowers = false }: { withoutPicks?: boolean; legacyPool?: boolean; vitalPowers?: boolean } = {}): BorrowedPower[] {
+  starter?: StarterName, { withoutPicks = false, legacyPool = false, vitalPowers = false, guardExpansion = false }: { withoutPicks?: boolean; legacyPool?: boolean; vitalPowers?: boolean; guardExpansion?: boolean } = {}): BorrowedPower[] {
   let rng = hashSeed(key + ':borrow:' + wave);
   const used = new Set<Family>();
   const late = Math.min(10, Math.floor(wave / 10));
@@ -216,7 +217,7 @@ export function rollBorrowedPowers(key: string, wave: number, combat: CombatStat
     const available = pool.flatMap(family => {
       if (legacyPool && (family === 'imbueOne' || family === 'imbueDeck' || PICK_FAMILIES.has(family))) return [];
       if (used.has(family) || (tier === 0 && combatResources.has(family)) || (withoutPicks && PICK_FAMILIES.has(family))) return [];
-      const benefit = benefitOf(next, family, tier, combat, deck, starter);
+      const benefit = benefitOf(next, family, tier, combat, deck, starter, guardExpansion);
       return benefit ? [{ family, benefit }] : [];
     });
     const [{ family, benefit }, seed] = pickOne(next, available);

@@ -1,3 +1,4 @@
+import { isGuardExpansionCard } from './guardExpansionAvailability.ts';
 import { ALL_CARD_IDS, STORY_PREVIEW_DECKSET_CARD_IDS, getCard, isCardId, isCardInPlay, type CardId } from './cards.ts';
 import { hashSeed, nextInt, pickDistinct, pickWeighted } from './rng.ts';
 import { keepsUniqueLimit } from './unique.ts';
@@ -41,6 +42,8 @@ export type EndlessDraft = { number: number; cards: CardId[]; starter?: StarterN
   classOfferGuarantee?: true;
   /** Daily v32+: the class guarantee needs a card from the class's deck pool, not just a focus type. */
   classPoolOffers?: true;
+  /** The reward pool of the signed draft, preserved on reload. */
+  guardExpansion?: true;
   pandora?: 'revealing' | 'opened' | 'deferred';
   refreshesUsed?: number; roundRefresh?: number; powerPicks?: Partial<Record<DraftPowerStage, number>>;
   /** Borrowed Power rerolls per stage. Each one spends a token from the same pool as card refreshes. */
@@ -149,9 +152,9 @@ export function draftPickProgress(draft: EndlessDraft): { picks: number; target:
 
 // --- OFFER POOLS ---
 /** Draft only currently playable player/neutral cards; Imbues keep their shop/drop rules. */
-function isDraftable(id: CardId): boolean {
+function isDraftable(id: CardId, guardExpansion: boolean): boolean {
   const card = getCard(id);
-  return isCardInPlay(id) && !card.trainingOnly && !STORY_PREVIEW_DECKSET_CARD_IDS.includes(id) && card.pool !== 'unit' && card.type !== 'imbue';
+  return isCardInPlay(id) && !card.trainingOnly && (isGuardExpansionCard(id) ? guardExpansion : !STORY_PREVIEW_DECKSET_CARD_IDS.includes(id)) && card.pool !== 'unit' && card.type !== 'imbue';
 }
 
 // --- GENERAL POOL (FOURTH OFFER) ---
@@ -162,16 +165,16 @@ const EVENT_OFFER_PERCENT = 8;
 const QUEST_OFFER_PERCENT = 5;
 
 /** Playable cards that are not unit-only, training-only or story previews. */
-function isGeneralCandidate(id: CardId): boolean {
+function isGeneralCandidate(id: CardId, guardExpansion: boolean): boolean {
   const card = getCard(id);
-  return isActiveCard(id) && !card.trainingOnly && !STORY_PREVIEW_DECKSET_CARD_IDS.includes(id) && card.pool !== 'unit';
+  return isActiveCard(id) && !card.trainingOnly && (isGuardExpansionCard(id) ? guardExpansion : !STORY_PREVIEW_DECKSET_CARD_IDS.includes(id)) && card.pool !== 'unit';
 }
 
 /** Starter, Guard, Movement, Healing, Imbue and Utility cards (Imbues included here on purpose). */
-export const GENERAL_DRAFT_POOL: readonly CardId[] = ALL_CARD_IDS.filter(id => isCardInPlay(id) && isGeneralCandidate(id) &&
+export const GENERAL_DRAFT_POOL: readonly CardId[] = ALL_CARD_IDS.filter(id => isCardInPlay(id) && isGeneralCandidate(id, true) &&
   (getCard(id).rarity === 'basic' || GENERAL_DRAFT_DECKSETS.includes(decksetOwnerOf(id)!)));
-const EVENT_DRAFT_POOL: readonly CardId[] = EVENT_DECKSET_CARD_IDS.filter(isGeneralCandidate);
-const QUEST_DRAFT_POOL: readonly CardId[] = ALL_CARD_IDS.filter(id => getCard(id).questOnly === true && isGeneralCandidate(id));
+const EVENT_DRAFT_POOL: readonly CardId[] = EVENT_DECKSET_CARD_IDS.filter(id => isGeneralCandidate(id, false));
+const QUEST_DRAFT_POOL: readonly CardId[] = ALL_CARD_IDS.filter(id => getCard(id).questOnly === true && isGeneralCandidate(id, false));
 
 /** Rare-pick rounds want Rare or better; other rounds want Basic to Uncommon. */
 function fitsRoundRarity(id: CardId, rarePick: boolean): boolean {
@@ -184,11 +187,11 @@ function fitsRoundRarity(id: CardId, rarePick: boolean): boolean {
  * (Event 8%, Quest reward 5%, otherwise general), then a card of the round's rarity
  * when the source has one. Refreshes reroll it with their own seed.
  */
-function generalOffer(seed: number, rarePick: boolean, exclude: readonly CardId[]): CardId | undefined {
+function generalOffer(seed: number, rarePick: boolean, exclude: readonly CardId[], guardExpansion: boolean): CardId | undefined {
   const [roll, next] = nextInt(hashSeed(seed + ':general-source'), 100);
   const source = roll < EVENT_OFFER_PERCENT ? EVENT_DRAFT_POOL
     : roll < EVENT_OFFER_PERCENT + QUEST_OFFER_PERCENT ? QUEST_DRAFT_POOL : GENERAL_DRAFT_POOL;
-  const open = (pool: readonly CardId[]) => pool.filter(id => !exclude.includes(id));
+  const open = (pool: readonly CardId[]) => pool.filter(id => !exclude.includes(id) && (guardExpansion || !isGuardExpansionCard(id)));
   const sourceCards = open(source).length ? open(source) : open(GENERAL_DRAFT_POOL);
   const ofRarity = sourceCards.filter(id => fitsRoundRarity(id, rarePick));
   return pickDistinct(next, ofRarity.length ? ofRarity : sourceCards, 1)[0][0];
@@ -224,8 +227,8 @@ export function openingClassPacks(name: StarterName): readonly FeaturedDecksetId
  * slot's tier, the slot widens to the source's other packs, then to any of its cards (Archer
  * packs have no Rare yet), and only then to any draftable card of that tier.
  */
-function openingPacks(seed: number): DraftOffer[] {
-  const eligible = ALL_CARD_IDS.filter(isDraftable);
+function openingPacks(seed: number, guardExpansion: boolean): DraftOffer[] {
+  const eligible = ALL_CARD_IDS.filter(id => isDraftable(id, guardExpansion));
   const used = new Set<CardId>();
   const draw = (pool: readonly CardId[], salt: string): CardId | undefined => {
     const [id] = pickDistinct(hashSeed(seed + ':opener:' + salt), pool.filter(id => !used.has(id)), 1)[0];
@@ -273,6 +276,7 @@ export function isSavedEndlessDraft(value: unknown): value is EndlessDraft {
     (!('vitalPowers' in value) || value.vitalPowers === true) &&
     (!('classOfferGuarantee' in value) || value.classOfferGuarantee === true) &&
     (!('classPoolOffers' in value) || value.classPoolOffers === true) &&
+    (!('guardExpansion' in value) || value.guardExpansion === true) &&
     (!('powerPicks' in value) || validStageCounters(value.powerPicks, 2)) &&
     (!('powerRerolls' in value) || validStageCounters(value.powerRerolls, FULL_DRAFT_REFRESHES)) &&
     (!('powerTargets' in value) || validPowerTargetLists(value.powerTargets)) &&
@@ -287,12 +291,13 @@ export function endlessDraftOffers(day: string, draft: EndlessDraft): DraftOffer
   const size = endlessDraftSize(draft);
   if (count >= size) return [];
   const seed = hashSeed(day + ':endless-draft:v1:' + draft.number + ':' + count);
-  if (!count) return openingPacks(seed);
+  const guardExpansion = draft.guardExpansion === true;
+  if (!count) return openingPacks(seed, guardExpansion);
   const offerCount = OFFER_COUNT + (draft.cardChoiceBonus ?? 0);
 
   // Count cards, including the three-card class pack. Refreshes stay in the same pool.
   const rarePick = (count + 1) % RARE_PICK_INTERVAL === 0 || (!draft.starter && count === size - 1);
-  const eligible = ALL_CARD_IDS.filter(id => isDraftable(id) && !draft.cards.includes(id));
+  const eligible = ALL_CARD_IDS.filter(id => isDraftable(id, guardExpansion) && !draft.cards.includes(id));
   const pool = eligible.filter(id => {
     const card = getCard(id);
     if (rarePick) return card.rarity === 'rare' || card.rarity === 'legendary';
@@ -326,7 +331,7 @@ export function endlessDraftOffers(day: string, draft: EndlessDraft): DraftOffer
       freshClass.length ? freshClass : classFallback, isClassCard, starter);
   }
   // The general slot always comes last, so older saved picks keep their offer indexes.
-  const extra = draft.starter ? generalOffer(hashSeed(seed + ':general:' + (draft.roundRefresh ?? 0)), rarePick, [...draft.cards, ...offers]) : undefined;
+  const extra = draft.starter ? generalOffer(hashSeed(seed + ':general:' + (draft.roundRefresh ?? 0)), rarePick, [...draft.cards, ...offers], guardExpansion) : undefined;
   return [...offers.map((id): DraftOffer => ({ cards: [id] })), ...(extra ? [{ cards: [extra], general: true as const }] : [])];
 }
 

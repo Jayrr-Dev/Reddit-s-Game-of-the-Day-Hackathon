@@ -76,7 +76,7 @@ void test('Early Story rerolls redistribute unavailable Epic odds without mixing
 
 void test('New Epic cards including Healing Imbue are actually obtainable only when eligible', () => {
   const reached = Array.from({ length: 1800 }, (_, seed) =>
-    rollStoryPreviewOffers(seed, 'champion', 7, { specialImbues: true })).flat();
+    rollStoryPreviewOffers(seed, 'champion', 7, { specialImbues: true, guardExpansion: true })).flat();
   assert.ok(rollStoryPreviewOffers(0, 'champion', 4, { specialImbues: true }).every(id => id !== 'fieldRation'));
   // The special Imbue pool reserves its ordinary Imbues for the carry system.
   assert.ok(cardsOfRarity('epic').filter(id => getCard(id).type !== 'imbue' || STORY_PREVIEW_DECKSET_CARD_IDS.includes(id))

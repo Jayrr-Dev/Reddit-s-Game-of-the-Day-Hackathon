@@ -1,3 +1,4 @@
+import { GUARD_EXPANSION_ENDLESS_VERSION } from './guardExpansionAvailability.ts';
 import { endlessDraftOffers, endlessDraftSize, isDraftSize, pendingDraftPandora, pendingDraftPower, refreshEndlessDraft, rerollDraftPower, type EndlessDraft } from './endlessDraft.ts';
 import { validPowerTargets, powerTargetCount } from './borrowedDeckEdits.ts';
 import { CLASS_POOL_OFFER_ENDLESS_VERSION, createEndless, draftBorrowedOffers, draftPowerTargets, isEndlessBattleVersion, STARTERS_APART_ENDLESS_VERSION, VITAL_POWERS_ENDLESS_VERSION, WILD_IMBUE_ENDLESS_VERSION, endlessClearedWaves, reduceEndless, withDraftBorrowedPowers, type EndlessProfile } from './endless.ts';
@@ -122,7 +123,7 @@ export function verifiedEndlessWaves(start: EndlessRewardStart, claim: NonNullab
   let draft: EndlessDraft = { number: start.number, cards: [], ...(start.cardChoiceBonus && { cardChoiceBonus: start.cardChoiceBonus }),
     ...(version >= WILD_IMBUE_ENDLESS_VERSION && { wildImbues: true }), ...(version >= STARTERS_APART_ENDLESS_VERSION && { startersApart: true }),
     ...(version >= VITAL_POWERS_ENDLESS_VERSION && { vitalPowers: true }),
-    ...(version >= CLASS_POOL_OFFER_ENDLESS_VERSION && { classPoolOffers: true }) };
+    ...(version >= CLASS_POOL_OFFER_ENDLESS_VERSION && { classPoolOffers: true }), ...(version >= GUARD_EXPANSION_ENDLESS_VERSION && { guardExpansion: true }) };
   for (const move of claim.draftMoves) {
     const next = endlessDraftMove(start.day, draft, move);
     if (next === draft) return;

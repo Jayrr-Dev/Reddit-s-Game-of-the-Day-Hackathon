@@ -1704,7 +1704,7 @@ const MAX_CARD_TEXT_CHARS = 48;
 // Sam-approved 4th rules (2026-12-07) that print in the dense card layout:
 // Wardbreaker's Back Step and Grow Dragonscales' Reinforce 1.
 // Cursed Doll: Pay HP, Hex, Pin and Lasting (Sam, 2026-12-07).
-const APPROVED_FOURTH_RULE_CARDS = new Set<CardId>(['wardbreaker', 'thunderBulwark', 'bloodTithe', 'returnOfTheScythe']);
+const APPROVED_FOURTH_RULE_CARDS = new Set<CardId>(['wardbreaker', 'thunderBulwark', 'bloodTithe', 'returnOfTheScythe', 'citadelReversal']);
 const COMPACT_STORY_SUMMONS = new Set<CardId>([
   'brambleFamiliar', 'chapelSentinel', 'cinderHound', 'kilnWitness', 'lanternWhelp', 'colossus', 'sedgeSaint',
 ]);

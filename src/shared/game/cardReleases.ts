@@ -9,6 +9,7 @@
 // ===================================================================
 
 import { EVENT_COMMON_UTILITY_CARD_IDS } from './eventCommonUtilityCards.ts';
+import { GUARD_EXPANSION_CARD_IDS } from './guardExpansionAvailability.ts';
 import { ALL_CARD_IDS, DECKSET_EXPANSION_CARD_IDS, isCardInPlay, type CardId } from './cards.ts';
 
 // --- DATA ---
@@ -211,7 +212,7 @@ export const CARD_RELEASE_ORDER = [
   'spikeTrap',
   'emberTrap',
   'snareTrap',
-  ...DECKSET_EXPANSION_CARD_IDS,
+  ...DECKSET_EXPANSION_CARD_IDS.filter(id => !GUARD_EXPANSION_CARD_IDS.some(release => release === id)),
   // Unreleased quest drafts are catalogued here but do not enter the New deck.
   'sinGreedEpic', 'sinGreedLegendary', 'sinSlothEpic', 'sinSlothLegendary',
   'sinEnvyEpic', 'sinEnvyLegendary', 'sinPrideEpic', 'sinPrideLegendary',
@@ -236,6 +237,7 @@ export const CARD_RELEASE_ORDER = [
   'arrowRain', 'repellingShot',
   'arcaneBurst',
   'volley',
+  ...GUARD_EXPANSION_CARD_IDS,
 ] as const satisfies readonly CardId[];
 
 // --- RECENT REWORKS ---

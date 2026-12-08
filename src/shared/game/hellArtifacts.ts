@@ -1,3 +1,4 @@
+import { isGuardExpansionCard } from './guardExpansionAvailability.ts';
 import { getCard, type CardId } from './cards.ts';
 import { equipmentItem, type ProductionEquipmentId } from './equipmentCatalog.ts';
 import { hashSeed, pickOne, shuffle } from './rng.ts';
@@ -283,7 +284,7 @@ export const SIN_LEGENDARY_TITLES = {
   lust: { redRefrain: 'Lust’s Last Kiss', curaga: 'Lust’s Tender Mercy', saintWard: 'Lust’s Red Vow', pilgrimStep: 'Lust’s Sweet Remedy' },
   envy: { nightshadeDance: 'Envy’s Stolen Dance', winterbindArrow: 'Envy’s Borrowed Army', chaosBarrage: 'Envy’s Spite Volley', sunspike: 'Envy’s Fallen Halo', stormPiercer: 'Envy’s Coveted Storm' },
   gluttony: { doom: 'Gluttony’s Final Course', winterTithe: 'Gluttony’s Cold Hunger', crimsonExplosion: 'Gluttony’s Bursting Feast', wraithFlamelance: 'Gluttony’s Roasting Spit', spiritBomb: 'Gluttony’s Swallowed Souls', blackHour: 'Gluttony’s Midnight Feast', stormBrand: 'Gluttony’s Storm Supper' },
-  sloth: { thunderBulwark: 'Sloth’s Long Sleep', oathOfStone: 'Sloth’s Unmoving Mantle', whiteout: 'Sloth’s Endless Winter' },
+  sloth: { thunderBulwark: 'Sloth’s Long Sleep', oathOfStone: 'Sloth’s Unmoving Mantle', whiteout: 'Sloth’s Endless Winter', citadelReversal: 'Sloth’s Last Bastion' },
 } as const satisfies Record<HellHostId, Partial<Record<CardId, string>>>;
 
 const HOST_COLORS: Readonly<Record<HellHostId, string>> = { pride: steel, greed: gold, lust: blood, envy: venom, gluttony: spell, sloth: frost };
@@ -301,8 +302,9 @@ const SIN_DECKSET_LEGENDARY_GIFTS = HELL_HOST_IDS.flatMap(host =>
 const LATE_SIN_LEGENDARIES: ReadonlySet<CardId> = new Set<CardId>(['ultimateInstincts']);
 
 /** The host's titled Legendaries, in catalogue order; late additions only when the run's version has them. */
-export const sinDecksetLegendaries = (host: HellHostId, lateLegendaries: boolean) => SIN_DECKSET_LEGENDARY_GIFTS.filter(gift =>
-  gift.id.startsWith(host + '-legend-') && (lateLegendaries || !LATE_SIN_LEGENDARIES.has(gift.cards[0])));
+export const sinDecksetLegendaries = (host: HellHostId, lateLegendaries: boolean, guardExpansion = false) => SIN_DECKSET_LEGENDARY_GIFTS.filter(gift =>
+  gift.id.startsWith(host + '-legend-') && (lateLegendaries || !LATE_SIN_LEGENDARIES.has(gift.cards[0])) &&
+  (guardExpansion || !isGuardExpansionCard(gift.cards[0])));
 
 const crimsonBleedGift = expandedCurse('lust-crimson-fixation-bleed', blood);
 /** Pride can roll this artifact alongside the original artifact candidates. */
@@ -376,7 +378,7 @@ export function hellGiftHost(seed: string, rerolled = false, newSin = false): He
 }
 
 /** Roll three distinct gifts without changing legacy order or eligibility. */
-export function hellGiftOffers(seed: string, ownedItems: readonly string[] = [], deck: readonly CardId[] = [], expandedGreed = true, standalone = false, doubledPool = false, crimsonBleed = false, prideJump = false, gluttonyHeart = false, prideRush = false, sinCardPool = false, sinLegendaryPool = false, decksetLegendary = false, rerolled = false, lateLegendaries = false, newSinReroll = false): readonly ThemedGift[] {
+export function hellGiftOffers(seed: string, ownedItems: readonly string[] = [], deck: readonly CardId[] = [], expandedGreed = true, standalone = false, doubledPool = false, crimsonBleed = false, prideJump = false, gluttonyHeart = false, prideRush = false, sinCardPool = false, sinLegendaryPool = false, decksetLegendary = false, rerolled = false, lateLegendaries = false, newSinReroll = false, guardExpansion = false): readonly ThemedGift[] {
   // Before v154 the host comes from the base seed, so a reroll swaps the gifts but keeps the same host.
   const host = hellGiftHost(seed, rerolled, newSinReroll);
   const roll = rerolled ? seed + HELL_GIFT_REROLL_SUFFIX : seed;
@@ -402,7 +404,7 @@ export function hellGiftOffers(seed: string, ownedItems: readonly string[] = [],
     const artifact = hasRush ? prideRushToll : hasJump ? prideJumpAttack : hasHeart ? gluttonyEmberHeart : artifacts[0];
     const curse = ordered.find(gift => hellCurseRule(gift.id));
     // v127: the card slot is one random Legendary from the Sin's decksets that the deck doesn't hold yet.
-    const legendaries = sinDecksetLegendaries(host, lateLegendaries).filter(gift => !deck.includes(gift.cards[0]));
+    const legendaries = sinDecksetLegendaries(host, lateLegendaries, guardExpansion).filter(gift => !deck.includes(gift.cards[0]));
     const card = decksetLegendary && legendaries.length
       ? pickOne(hashSeed('conquest-sin-legend:' + roll), legendaries)[0]
       : ordered.find(gift => gift.effect === 'card');

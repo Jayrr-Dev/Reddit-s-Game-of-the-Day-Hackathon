@@ -4,6 +4,7 @@
 // stops shift the odds toward rarer cards.
 // ===================================================================
 
+import { GUARD_EXPANSION_CARD_IDS, isGuardExpansionCard } from './guardExpansionAvailability.ts';
 import { CAMPAIGN_CARD_REGIONS, STORY_PREVIEW_DECKSET_CARD_IDS, cardsOfRarity, getCard, type CardId } from './cards.ts';
 import { signatures, type StarterName } from './starters.ts';
 import { CLASS_DECKSETS, decksetOwnerOf, type FeaturedDecksetId } from './decksetCatalog.ts';
@@ -153,10 +154,10 @@ const pickCard = (rng: RngState, pool: readonly CardId[], weightOf: (item: CardI
 // --- ROLLS ---
 
 /** Find the currently eligible cards within one legacy reward tier. */
-function legacyTierCards(rarity: RewardRarity, specialImbues: boolean, campaignRegion?: number): CardId[] {
+function legacyTierCards(rarity: RewardRarity, specialImbues: boolean, campaignRegion: number | undefined, guardExpansion: boolean): CardId[] {
   return cardsOfRarity(rarity).filter(id =>
     (!specialImbues || getCard(id).type !== 'imbue') &&
-    (CAMPAIGN_CARD_REGIONS[id] ?? -1) <= (campaignRegion ?? -1) && !STORY_PREVIEW_DECKSET_CARD_IDS.includes(id));
+    (CAMPAIGN_CARD_REGIONS[id] ?? -1) <= (campaignRegion ?? -1) && (isGuardExpansionCard(id) ? guardExpansion : !STORY_PREVIEW_DECKSET_CARD_IDS.includes(id)));
 }
 
 /** Apply the same reinforcement and pressure weights to every option. */
@@ -184,11 +185,12 @@ const rollOneOffer = (
   waves = 0,
   pushes = 0,
   campaignRegion?: number,
-  legacyRange = false
+  legacyRange = false,
+  guardExpansion = false,
 ): RngResult<CardId> => {
   const weights = legacyRarityWeights(source, waves, pushes);
   const [rarity, afterRarity] = pickWeighted(state, weights);
-  const fullPool = legacyTierCards(rarity, specialImbues, campaignRegion);
+  const fullPool = legacyTierCards(rarity, specialImbues, campaignRegion, guardExpansion);
   const allowed = fullPool.filter((id) => !barred.includes(id));
   const pool = allowed.length ? allowed : fullPool;
   const fresh = pool.filter((id) => !taken.includes(id));
@@ -214,12 +216,13 @@ export const rollOffers = (
   campaignRegion?: number,
   bonus = 0,
   legacyRange = false,
+  guardExpansion = false,
 ): CardId[] => {
   const offers: CardId[] = [];
   const barred = deck.filter(isUnique);
   let current = seed;
   for (let slot = 0; slot < OFFER_SIZE; slot += 1) {
-    const [cardId, next] = rollOneOffer(current, source, [...exclude, ...offers], starter, skillPicks, barred, specialImbues, waves, pushes, campaignRegion, legacyRange);
+    const [cardId, next] = rollOneOffer(current, source, [...exclude, ...offers], starter, skillPicks, barred, specialImbues, waves, pushes, campaignRegion, legacyRange, guardExpansion);
     offers.push(cardId);
     current = next;
   }
@@ -227,7 +230,7 @@ export const rollOffers = (
   // Preserve the usual first three choices when possible; the expansion never duplicates a card.
   const distinct = [...new Set(offers.filter(id => !barred.includes(id) && !exclude.includes(id)))];
   const tierPools = legacyRarityWeights(source, waves, pushes).map(({ item, weight }) =>
-    ({ item, weight, cards: legacyTierCards(item, specialImbues, campaignRegion).filter(id => !barred.includes(id) && !exclude.includes(id)) }));
+    ({ item, weight, cards: legacyTierCards(item, specialImbues, campaignRegion, guardExpansion).filter(id => !barred.includes(id) && !exclude.includes(id)) }));
   while (distinct.length < OFFER_SIZE + bonus) {
     const tiers = tierPools.map(({ cards, ...tier }) => ({ ...tier, candidates: cards.filter(id => !distinct.includes(id)) }))
       .filter(tier => tier.candidates.length);
@@ -253,6 +256,7 @@ type StoryPreviewOptions = {
   omitImbues?: boolean;
   guaranteeDamage?: boolean;
   regionalRarity?: boolean;
+  guardExpansion?: boolean;
   /** Running Rare-or-better offset; omitted for champions and older runs. */
   rareOffset?: number | undefined;
 };
@@ -296,9 +300,9 @@ export function rollBossCardOffers(
   seed: RngState,
   rarity: BossCardRarity,
   campaignRegion: number,
-  { exclude = [], starter, skillPicks = [], deck = [], isUnique = isUniqueCard, specialImbues = false, offerCount = OFFER_SIZE, classMatch, omitImbues = false, strictBossRarity = false }: StoryPreviewOptions & { strictBossRarity?: boolean } = {},
+  { exclude = [], starter, skillPicks = [], deck = [], isUnique = isUniqueCard, specialImbues = false, offerCount = OFFER_SIZE, classMatch, omitImbues = false, strictBossRarity = false, guardExpansion = false }: StoryPreviewOptions & { strictBossRarity?: boolean } = {},
 ): CardId[] {
-  const blocked = new Set([...exclude, ...deck.filter(isUnique)]);
+  const blocked = new Set([...exclude, ...deck.filter(isUnique), ...(guardExpansion ? [] : GUARD_EXPANSION_CARD_IDS)]);
   let candidates = cardsOfRarity(rarity).filter(id => !blocked.has(id) &&
     (!omitImbues || !isStorySpoilsImbue(id)) &&
     (!specialImbues || getCard(id).type !== 'imbue' || STORY_PREVIEW_DECKSET_CARD_IDS.includes(id)));
@@ -336,12 +340,12 @@ export function rollStoryPreviewSpoils(
   seed: RngState,
   source: StoryRewardSource,
   campaignRegion: number,
-  { exclude = [], starter, skillPicks = [], deck = [], isUnique = isUniqueCard, specialImbues = false, offerCount, legendaryPoints = 0, classMatch, omitImbues = false, guaranteeDamage = false, regionalRarity = false, rareOffset }: StoryPreviewOptions = {}
+  { exclude = [], starter, skillPicks = [], deck = [], isUnique = isUniqueCard, specialImbues = false, offerCount, legendaryPoints = 0, classMatch, omitImbues = false, guaranteeDamage = false, regionalRarity = false, rareOffset, guardExpansion = false }: StoryPreviewOptions = {}
 ): { offers: CardId[]; rareOffset: number | undefined } {
   const tracksOffset = rareOffset !== undefined && source !== 'champion';
   let offset = tracksOffset ? rareOffset : 0;
   const odds = regionalRarity ? regionalStoryRewardOdds(source, campaignRegion) : storyCardOddsOf(source);
-  const blocked = new Set([...exclude, ...deck.filter(isUnique)]);
+  const blocked = new Set([...exclude, ...deck.filter(isUnique), ...(guardExpansion ? [] : GUARD_EXPANSION_CARD_IDS)]);
   const tiers = REWARD_RARITIES.filter(rarity => odds[rarity] > 0).map(rarity => ({
     rarity,
     available: cardsOfRarity(rarity).filter(id =>

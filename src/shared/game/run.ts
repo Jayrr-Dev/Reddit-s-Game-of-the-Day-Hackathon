@@ -42,6 +42,7 @@ import { CURIO_COOLDOWN_CONQUEST_VERSION, MATCH_GIRL_CONQUEST_VERSION, HOLLOW_WA
 import { legendaryGiftDrawPenalty, legendaryGiftTollOf, legendaryTollStats, isRegionLegendaryToll, type LegendaryTollOf, LEGENDARY_TOLL_DAMAGE, LEGENDARY_TOLL_MAX_HP_PERCENT, LEGENDARY_TOLL_MODIFIER, LEGENDARY_TOLL_WEAK_FIGHTS, LEGENDARY_TOLL_WEAK_PERCENT, type LegendaryGiftToll } from './hellArtifacts.ts';
 import { ENERGY_ACCURACY_CONQUEST_VERSION, GILDED_BANDS_CONQUEST_VERSION, REGIONAL_MOVES_CONQUEST_VERSION } from './conquestAreas.ts';
 import { tunedRegionFor } from './regionalEncounterBalance.ts';
+import { GUARD_EXPANSION_CARD_IDS, hasRunGuardExpansion, isGuardExpansionCard, type GuardExpansionRun } from './guardExpansionAvailability.ts';
 import { ALL_CARD_IDS, CAMPAIGN_CARD_REGIONS, NEW_STORY_UTILITY_CARD_IDS, isCardId, isCardInPlay } from './cards.ts';
 import { CAMPAIGN_REGION_NAMES } from './regionBalance.ts';
 import { implementedEquipment } from './equipmentCatalog.ts';
@@ -260,6 +261,7 @@ export type RunState = {
   currentEndlessRushNightshade?: true;
   currentEndlessVeilbreaker?: true;
   currentEndlessFortify?: true;
+  currentEndlessGuardExpansion?: true;
   /** Daily runs from DOUBLE_DAMAGE_ENDLESS_VERSION use the Double Damage Momentum rule. */
   currentEndlessDoubleDamage?: true;
   /** Daily runs from KEEPSAKE_ALL_ENDLESS_VERSION give Keepsake's +1 Consume to every eligible card. */
@@ -508,8 +510,9 @@ export function rewardRerollsLeft(phase: Extract<RunState['phase'], { kind: 'rew
 // --- CREATION ---
 
 /** Owned shop rings are part of the trusted run baseline, not a player action. */
-const disabledCardExclusions = (state: Pick<RunState, 'conquestVersion' | 'currentEndlessStoryPolish' | 'rankedDaily'>): CardId[] =>
-  [...((state.conquestVersion ?? 0) >= STORY_POLISH_CONQUEST_VERSION || state.currentEndlessStoryPolish) ? DISABLED_CARD_IDS : [], ...rankedDailyRewardExclusions(state.rankedDaily)];
+const guardExpansionExclusions = (state: GuardExpansionRun): readonly CardId[] => hasRunGuardExpansion(state) ? [] : GUARD_EXPANSION_CARD_IDS;
+const disabledCardExclusions = (state: GuardExpansionRun & Pick<RunState, 'currentEndlessStoryPolish' | 'rankedDaily'>): CardId[] =>
+  [...((state.conquestVersion ?? 0) >= STORY_POLISH_CONQUEST_VERSION || state.currentEndlessStoryPolish) ? DISABLED_CARD_IDS : [], ...guardExpansionExclusions(state), ...rankedDailyRewardExclusions(state.rankedDaily)];
 
 /**
  * The class whose cards spoils must include. A ranked Daily with kept decksets
@@ -519,9 +522,10 @@ const rewardClassMatch = (state: Pick<RunState, 'rewardStarter' | 'rankedDaily'>
   state.rankedDaily?.decksets?.length ? undefined : state.rewardStarter;
 
 /** Preserve the reward and merchant seed pools of runs issued before the Utility release. */
-const legacyUtilityExclusions = (state: Pick<RunState, 'conquestVersion' | 'rankedDaily'>): readonly CardId[] => [
+const legacyUtilityExclusions = (state: GuardExpansionRun & Pick<RunState, 'rankedDaily'>): readonly CardId[] => [
   ...(state.conquestVersion ?? 0) < HOLLOW_WATCH_CONQUEST_VERSION ? NEW_STORY_UTILITY_CARD_IDS
   : (state.conquestVersion ?? 0) >= STORY_POLISH_CONQUEST_VERSION ? DISABLED_CARD_IDS : [],
+  ...guardExpansionExclusions(state),
   // A ranked Daily rewards only its decksets' cards (rankedDailyRules.ts).
   ...rankedDailyRewardExclusions(state.rankedDaily)];
 
@@ -868,10 +872,10 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
     const offers = rollOffers(
       stopSeed(state.dailyKey, 'altar', state.stop),
       'altar',
-      [],
+      guardExpansionExclusions(state),
       undefined,
       state.character.skillPicks,
-      runOwnedCards(state), undefined, !!state.deckImbues, undefined, undefined, undefined, cardOfferBonus(state.character.equipment), state.character.legacyTraitLayout
+      runOwnedCards(state), undefined, !!state.deckImbues, undefined, undefined, undefined, cardOfferBonus(state.character.equipment), state.character.legacyTraitLayout, hasRunGuardExpansion(state)
     );
     return { ...state, phase: { kind: 'altar', offers } };
   }
@@ -1004,7 +1008,7 @@ function freshBossRerollOffers(
   return rollBossCardOffers(seed, rarity, regionIndexOf(state.stop), {
     exclude: [...previous, ...legacyUtilityExclusions(state)], classMatch: rewardClassMatch(state), omitImbues: true,
     skillPicks: state.character.skillPicks, deck: runOwnedCards(state, deck), specialImbues: !!state.deckImbues,
-    offerCount: count, strictBossRarity: true,
+    offerCount: count, strictBossRarity: true, guardExpansion: hasRunGuardExpansion(state),
   });
 }
 
@@ -1190,7 +1194,7 @@ const settleCombat = (
         exclude: rare ? [...releaseExclusions, rare] : releaseExclusions, starter: classSpoils ? undefined : state.rewardStarter, classMatch, omitImbues: classSpoils, skillPicks: state.character.skillPicks,
         deck: runOwnedCards(state, rewardedDeck), specialImbues: !!copies, ...(spoils.legendaryPoints && { legendaryPoints: spoils.legendaryPoints }),
         offerCount: (!classSpoils && state.spoilsFive ? 5 : OFFER_SIZE) + offerBonus,
-        regionalRarity: (state.conquestVersion ?? 0) >= REGIONAL_SPOILS_CONQUEST_VERSION,
+        regionalRarity: (state.conquestVersion ?? 0) >= REGIONAL_SPOILS_CONQUEST_VERSION, guardExpansion: hasRunGuardExpansion(state),
         rareOffset: rareOffsetOf(state),
       })
     : undefined;
@@ -1198,11 +1202,11 @@ const settleCombat = (
     ? rollBossCardOffers(rewardSeed, bossCardRarity, regionIndexOf(state.stop), {
         starter: classSpoils ? undefined : state.rewardStarter, classMatch, omitImbues: classSpoils, skillPicks: state.character.skillPicks,
         deck: runOwnedCards(state, rewardedDeck), specialImbues: !!copies, exclude: classMatch && rare ? [...releaseExclusions, rare] : releaseExclusions,
-        offerCount: OFFER_SIZE + offerBonus, strictBossRarity: allowsBossRerolls,
+        offerCount: OFFER_SIZE + offerBonus, strictBossRarity: allowsBossRerolls, guardExpansion: hasRunGuardExpansion(state),
       })
     : storySpoils ? storySpoils.offers
-    : rollOffers(rewardSeed, source, [], state.rewardStarter, state.character.skillPicks, rewardedDeck, undefined, !!copies, waves, area?.pushes,
-        (state.conquestVersion ?? 0) >= 4 ? regionIndexOf(state.stop) : undefined, offerBonus, state.character.legacyTraitLayout);
+    : rollOffers(rewardSeed, source, guardExpansionExclusions(state), state.rewardStarter, state.character.skillPicks, rewardedDeck, undefined, !!copies, waves, area?.pushes,
+        (state.conquestVersion ?? 0) >= 4 ? regionIndexOf(state.stop) : undefined, offerBonus, state.character.legacyTraitLayout, hasRunGuardExpansion(state));
   let rewardOffers = rare ? [rare, ...offers.filter(id => id !== rare)].slice(0, offers.length) : offers;
   if (rare && classMatch && !rewardOffers.some(id => matchesStoryRewardClass(id, classMatch))) {
     const classCard = offers.find(id => matchesStoryRewardClass(id, classMatch));
@@ -1283,7 +1287,7 @@ function trialSpoils(state: RunState, trial: BattleTrial | undefined, lane: { ba
     omitImbues: classSpoils, skillPicks: state.character.skillPicks, deck: runOwnedCards(state), specialImbues: !!state.deckImbues,
     ...(spoils.legendaryPoints && { legendaryPoints: spoils.legendaryPoints }),
     offerCount: (!classSpoils && state.spoilsFive ? 5 : OFFER_SIZE) + offerBonus,
-    regionalRarity: (state.conquestVersion ?? 0) >= REGIONAL_SPOILS_CONQUEST_VERSION, rareOffset: rareOffsetOf(state),
+    regionalRarity: (state.conquestVersion ?? 0) >= REGIONAL_SPOILS_CONQUEST_VERSION, guardExpansion: hasRunGuardExpansion(state), rareOffset: rareOffsetOf(state),
   });
   const worldCurseGoldPercent = combineWorldCurseRules(state.matchGirlCurse, state.blackNoteCurse, ...(state.storyCurioCurses ?? []))?.battleGoldPercent;
   const receipt: GoldVictory = { stop: state.stop, encounter: trial ? 'elite' : 'horde', battle: lane.battle,
@@ -1439,7 +1443,7 @@ function respiteFind(state: RunState, area: AreaProgress): CardId | undefined {
   const seed = stopSeed(state.dailyKey, 'respite:' + area.battle + ':' + area.wave, state.stop);
   if (nextInt(seed, 3)[0] !== 0) return undefined;
   const deck = [...state.deck, ...(area.finds ?? [])];
-  return rollOffers(seed, 'horde', disabledCardExclusions(state), state.rewardStarter, state.character.skillPicks, deck, undefined, true, undefined, undefined, undefined, undefined, state.character.legacyTraitLayout)
+  return rollOffers(seed, 'horde', disabledCardExclusions(state), state.rewardStarter, state.character.skillPicks, deck, undefined, true, undefined, undefined, undefined, undefined, state.character.legacyTraitLayout, hasRunGuardExpansion(state))
     .find(id => !isUniqueInDeck(deck, id));
 }
 
@@ -1460,7 +1464,7 @@ export function applyBorrowedPower(state: RunState, power: BorrowedPower, target
   if (state.phase.kind !== 'combat' || state.area?.battles[state.area.battle]?.finish !== 'endless-boss') return state;
   const { benefit, price } = power;
   // Deck powers (Destroy, Transform, Add card) need the player's picks; a bad pick changes nothing.
-  const edited = applyDeckEdit({ deck: state.deck, combat: state.phase.combat }, power, targets, state.rewardStarter);
+  const edited = applyDeckEdit({ deck: state.deck, combat: state.phase.combat }, power, targets, state.rewardStarter, hasRunGuardExpansion(state));
   if (!edited) return state;
   const deck = edited.deck;
   const initial = edited.combat;
@@ -1530,13 +1534,13 @@ function resolveRespite(state: RunState, area: AreaProgress, phase: Extract<RunP
   if (choice === 'borrow') {
     if (!endless) return state;
     const wave = (area.waveBase ?? 0) + area.wave + 1;
-    const powers = rollBorrowedPowers(state.dailyKey + ':' + state.deck.join(','), wave, combat, state.deck, state.rewardStarter, { legacyPool: !state.wildImbues, vitalPowers: state.vitalPowers === true });
+    const powers = rollBorrowedPowers(state.dailyKey + ':' + state.deck.join(','), wave, combat, state.deck, state.rewardStarter, { legacyPool: !state.wildImbues, vitalPowers: state.vitalPowers === true, guardExpansion: hasRunGuardExpansion(state) });
     return { ...state, area: { ...area, respite: { powers } } };
   }
   if (endless && choice === 'fight') {
     const wave = (area.waveBase ?? 0) + area.wave + 1;
     const cards = rollOffers(stopSeed(state.dailyKey, 'endless-spoils', wave), 'champion', disabledCardExclusions(state), state.rewardStarter,
-      state.character.skillPicks, state.deck, undefined, true, wave, 1, undefined, cardOfferBonus(state.character.equipment), state.character.legacyTraitLayout);
+      state.character.skillPicks, state.deck, undefined, true, wave, 1, undefined, cardOfferBonus(state.character.equipment), state.character.legacyTraitLayout, hasRunGuardExpansion(state));
     return { ...state, area: { ...area, respite: { offers: cards } } };
   }
   const fraction = choice === 'rest' ? REST_FRACTION : choice === 'explore' ? EXPLORE_RESUPPLY_FRACTION : 0;
@@ -1692,7 +1696,7 @@ function restSiteFind(state: RunState, phase: RestPhase, seed: RngState): RunSta
     return { ...state, phase: { ...phase, outcome: { title: 'Something glints in the dark', detail: 'You find ' + item.name + '.',
       equipmentOffer: item.id, found: { kind: 'equipment', id: item.id } } } };
   }
-  const cardOffer = rollOffers(pickSeed, 'horde', disabledCardExclusions(state), state.rewardStarter, state.character.skillPicks, state.deck, undefined, !!state.deckImbues, undefined, undefined, undefined, undefined, state.character.legacyTraitLayout)
+  const cardOffer = rollOffers(pickSeed, 'horde', disabledCardExclusions(state), state.rewardStarter, state.character.skillPicks, state.deck, undefined, !!state.deckImbues, undefined, undefined, undefined, undefined, state.character.legacyTraitLayout, hasRunGuardExpansion(state))
     .find(id => !runOwnsUnique(state, state.deck, id));
   return { ...state, phase: { ...phase, outcome: { title: 'A card in the ashes', detail: 'Someone left a card behind.', ...(cardOffer && { cardOffer }) } } };
 }
@@ -1795,7 +1799,7 @@ function visitRestSite(state: RunState, action: Extract<RunAction, { type: 'rest
   if (!draw) return outcome('Nothing found', 'Continue when ready.');
   const curio = draw.room;
   const hp = Math.min(state.maxHp, state.hp + (curio.heal ? healInStoryRun(state, Math.ceil(state.maxHp * curio.heal), state.character) : 0));
-  const cardOffer = curio.reward && rollOffers(eventSeed, curio.reward, disabledCardExclusions(state), state.rewardStarter, state.character.skillPicks, state.deck, undefined, !!state.deckImbues, undefined, undefined, undefined, undefined, state.character.legacyTraitLayout)
+  const cardOffer = curio.reward && rollOffers(eventSeed, curio.reward, disabledCardExclusions(state), state.rewardStarter, state.character.skillPicks, state.deck, undefined, !!state.deckImbues, undefined, undefined, undefined, undefined, state.character.legacyTraitLayout, hasRunGuardExpansion(state))
     .find(id => !runOwnsUnique(state, state.deck, id));
   return { ...state, hp, curioEventsSeen: recordCurioEvent(state.curioEventsSeen ?? [], draw.id), phase: { ...phase, outcome: { title: curio.title,
     detail: curio.detail + (hp > state.hp ? ' Recovered ' + (hp - state.hp) + ' HP.' : ''), ...(cardOffer && { cardOffer }) } } };
@@ -2157,7 +2161,7 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
     const heal = event.heal ? healInStoryRun(state, Math.ceil(state.maxHp * event.heal), state.character) : 0;
     const hp = Math.min(state.maxHp, state.hp + heal);
     const seed = stopSeed(rewardSeedKey(state), 'room-card:' + area.site.name + ':' + area.battle + ':' + roomIndex, state.stop);
-    const card = event.fixedCard ? (!curioRewardExclusions(state).includes(event.fixedCard) ? event.fixedCard : undefined) : event.reward ? rollOffers(seed, event.reward, disabledCardExclusions(state), state.rewardStarter, state.character.skillPicks, state.deck, undefined, !!state.deckImbues, undefined, undefined, undefined, undefined, state.character.legacyTraitLayout)
+    const card = event.fixedCard ? (!curioRewardExclusions(state).includes(event.fixedCard) ? event.fixedCard : undefined) : event.reward ? rollOffers(seed, event.reward, disabledCardExclusions(state), state.rewardStarter, state.character.skillPicks, state.deck, undefined, !!state.deckImbues, undefined, undefined, undefined, undefined, state.character.legacyTraitLayout, hasRunGuardExpansion(state))
         .find(id => !runOwnsUnique(state, state.deck, id)) : undefined;
     const result = card ? 'Found: ' + getCard(card).name : event.heal ? 'Recovered ' + (hp - state.hp) + ' HP' : undefined;
     const room = { ...event, ...(result && { result }), ...(card && chooseReward && { cardOffer: card }) };
@@ -3152,7 +3156,7 @@ function greedTradePool(state: RunState, given: CardId, service: 'tradeSame' | '
   const owned = runOwnedCards(state);
   return ALL_CARD_IDS.filter(id => {
     const card = getCard(id);
-    return id !== given && card.rarity === rarity && isCardInPlay(id) && !card.trainingOnly && !card.questOnly &&
+    return (hasRunGuardExpansion(state) || !isGuardExpansionCard(id)) && id !== given && card.rarity === rarity && isCardInPlay(id) && !card.trainingOnly && !card.questOnly &&
       (!state.rewardStarter || matchesStoryRewardClass(id, state.rewardStarter)) && !isUniqueInDeck(owned, id);
   });
 }
@@ -3219,7 +3223,7 @@ function sinServiceChange(state: RunState, service: SinServiceId, index?: number
     case 'bladeRare':
     case 'bladeEpic': {
       const owned = runOwnedCards(state);
-      const pool = prideBladePool(prideBladeRarity(service, state.conquestVersion ?? 0)).filter(id => !isUniqueInDeck(owned, id));
+      const pool = prideBladePool(prideBladeRarity(service, state.conquestVersion ?? 0)).filter(id => !isUniqueInDeck(owned, id) && (hasRunGuardExpansion(state) || !isGuardExpansionCard(id)));
       if (!pool.length || state.phase.kind !== 'sin-curio') return undefined;
       const card = pickOne(seed, pool)[0];
       return { ...state, deck: [...state.deck, card], phase: { ...state.phase, serviceCard: card } };
@@ -3656,15 +3660,15 @@ const reduceRunAction = (state: RunState, action: RunAction): RunState => {
             exclude: [...excluded, ...legacyUtilityExclusions(state)], starter: classSpoils ? undefined : state.rewardStarter, classMatch, omitImbues: classSpoils, skillPicks: state.character.skillPicks,
             deck: runOwnedCards(state), specialImbues: !!state.deckImbues, ...(spoils.legendaryPoints && { legendaryPoints: spoils.legendaryPoints }),
             offerCount: (!classSpoils && state.spoilsFive ? 5 : OFFER_SIZE) + offerBonus,
-            regionalRarity: (state.conquestVersion ?? 0) >= REGIONAL_SPOILS_CONQUEST_VERSION,
+            regionalRarity: (state.conquestVersion ?? 0) >= REGIONAL_SPOILS_CONQUEST_VERSION, guardExpansion: hasRunGuardExpansion(state),
             guaranteeDamage: (state.conquestVersion ?? 0) >= REGIONAL_SPOILS_CONQUEST_VERSION && rerollsUsed === 0 && !phase.rerolled,
             rareOffset: rareOffsetOf(state),
           })
         : undefined;
       const offers = freshBossOffers ? [...freshBossOffers, ...phase.offers.slice(freshBossOffers.length)]
         : storySpoils ? storySpoils.offers
-        : rollOffers(rewardSeed, source, phase.offers, state.rewardStarter, state.character.skillPicks, state.deck, undefined,
-            !!state.deckImbues, battle?.waves.length, state.area?.pushes, (state.conquestVersion ?? 0) >= 4 ? regionIndexOf(state.stop) : undefined, offerBonus, state.character.legacyTraitLayout);
+        : rollOffers(rewardSeed, source, [...phase.offers, ...guardExpansionExclusions(state)], state.rewardStarter, state.character.skillPicks, state.deck, undefined,
+            !!state.deckImbues, battle?.waves.length, state.area?.pushes, (state.conquestVersion ?? 0) >= 4 ? regionIndexOf(state.stop) : undefined, offerBonus, state.character.legacyTraitLayout, hasRunGuardExpansion(state));
       const bossRerollExhausted = phase.bossCardRarity && rewardRerollsLeft(phase) > 1 &&
         !freshBossRerollOffers(state, rewardSeed, phase.bossCardRarity, 1, [...excluded, ...offers]).length;
       const region = regionIndexOf(state.stop);

@@ -7,6 +7,7 @@
 // and how the run is set up; the engine reads rankedDailyRules.ts.
 // ===================================================================
 
+import { hasGuardExpansionForDaily, isGuardExpansionCard } from './guardExpansionAvailability.ts';
 import { ALL_CARD_IDS, getCard, isCardInPlay, type CardId } from './cards.ts';
 import { CORE_DECKSET_IDS, ELEMENTAL_DECKSET_IDS, GENERALIZED_DECKSET_IDS, decksetOwnerOf, isFeaturedDeckset, type FeaturedDecksetId } from './decksetCatalog.ts';
 import { isActiveCard } from './cardAvailability.ts';
@@ -64,7 +65,7 @@ export const rankedDailyClass = (dailyKey: string): StarterName =>
 
 // --- TYPES ---
 /** One draft round: 3 cards from the chosen decksets, plus 2 Generalized cards. */
-export type RankedDailyOffer = { decksets: readonly FeaturedDecksetId[]; theme: readonly CardId[]; general: readonly CardId[] };
+export type RankedDailyOffer = { decksets: readonly FeaturedDecksetId[]; theme: readonly CardId[]; general: readonly CardId[]; guardExpansion?: true };
 /** The slots refreshed, in order (one shared pool), and the slots the player kept (1 to 3). */
 export type RankedDailyDecksetChoice = { refreshOrder: readonly number[]; chosen: readonly number[] };
 
@@ -160,7 +161,8 @@ const GENERALIZED_POOL: readonly CardId[] = DRAFTABLE.filter(id => (GENERALIZED_
  * so the slot numbers of saved picks stay the same.
  */
 function roundOffer(decksets: readonly FeaturedDecksetId[], seedKey: string, round: number, shownBefore: readonly CardId[]): RankedDailyOffer {
-  const open = (id: CardId) => !(isUniqueCard(id) && shownBefore.includes(id));
+  const guardExpansion = hasGuardExpansionForDaily(seedKey);
+  const open = (id: CardId) => (guardExpansion || !isGuardExpansionCard(id)) && !(isUniqueCard(id) && shownBefore.includes(id));
   const seed = hashSeed(seedKey + ':ranked-daily:v4:' + decksets.join('+') + ':' + round);
   const rare = (round + 1) % RARE_ROUND_INTERVAL === 0;
   const fits = (id: CardId) => fitsRound(id, rare);
@@ -174,7 +176,7 @@ function roundOffer(decksets: readonly FeaturedDecksetId[], seedKey: string, rou
   ], RANKED_DAILY_THEME_CARDS);
   const unused = (pool: readonly CardId[]) => pool.filter(id => !theme.includes(id));
   const [general] = pickFromTiers(next, [unused(generalized.filter(fits)), unused(generalized), unused(shared)], GENERALIZED_CARDS_PER_ROUND);
-  return { decksets, theme, general };
+  return { decksets, theme, general, ...(guardExpansion && { guardExpansion: true }) };
 }
 
 const draftCache = new Map<string, readonly RankedDailyOffer[]>();
@@ -215,7 +217,7 @@ export function rankedDailyChoices(offer: RankedDailyOffer, drafted: readonly Ca
   const base = [...offer.theme, ...offer.general];
   return base.reduce<CardId[]>((shown, id, slot) => {
     if (!isAtCopyCap(id, drafted)) return [...shown, id];
-    const usable = (card: CardId) => !isAtCopyCap(card, drafted) && !base.includes(card) && !shown.includes(card) && !isUniqueCard(card);
+    const usable = (card: CardId) => (offer.guardExpansion || !isGuardExpansionCard(card)) && !isAtCopyCap(card, drafted) && !base.includes(card) && !shown.includes(card) && !isUniqueCard(card);
     const { rarity } = getCard(id);
     const tiers = [
       decksetCards(offer.decksets).filter(hasRarity(rarityAbove(rarity))),

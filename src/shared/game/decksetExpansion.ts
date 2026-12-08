@@ -186,6 +186,18 @@ export function createDecksetExpansion(define: Define) {
     pillarHold: define('Pillar Hold', 'defend', 3, 'rare', [{ kind: 'guard', amount: 20 }, { kind: 'buff', buff: 'reflect', amount: 3 }], { keywords: ['remove'] }),
     ruinShelter: define('Ruin Shelter', 'defend', 2, 'epic', [{ kind: 'guard', amount: 16 }, { kind: 'buff', buff: 'fortify', amount: 1 }]),
     wardplateRetort: define('Wardplate Retort', 'melee', 3, 'epic', [{ kind: 'guard', amount: 10 }, { kind: 'damage', amount: 0, hits: 1, target: 'all', bash: 2 }, { kind: 'push', rows: 2, target: 'all' }], { edge: 'blunt' }),
+    // Guard's third-Legendary quota: small setup plays, Guard-fed finishers, and one Armor Epic.
+    braceForImpact: define('Brace for Impact', 'defend', 1, 'common', [{ kind: 'guard', amount: 5 }, { kind: 'buff', buff: 'fortify', amount: 1 }]),
+    rimTap: define('Rim Tap', 'melee', 1, 'common', [{ kind: 'damage', amount: 6, hits: 1, target: 'one', bash: 1 }], { edge: 'blunt' }),
+    lockShields: define('Lock Shields', 'buff', 1, 'common', [{ kind: 'buff', buff: 'fortify', amount: 1 }, { kind: 'guard', amount: 7 }]),
+    wardensCounter: define('Warden’s Counter', 'melee', 2, 'common', [{ kind: 'guard', amount: 8 }, { kind: 'damage', amount: 4, hits: 1, target: 'one', bash: 1 }], { edge: 'blunt' }),
+    temperedBulwark: define('Tempered Bulwark', 'defend', 2, 'uncommon', [{ kind: 'guard', amount: 9 }, { kind: 'buff', buff: 'fortify', amount: 2 }]),
+    ironRim: define('Iron Rim', 'melee', 2, 'uncommon', [{ kind: 'damage', amount: 5, hits: 1, target: 'one', bash: 2 }, { kind: 'guard', amount: 8 }], { edge: 'blunt' }),
+    advanceBehindSteel: define('Advance Behind Steel', 'melee', 2, 'uncommon', [{ kind: 'charge' }, { kind: 'guard', amount: 8 }, { kind: 'damage', amount: 3, hits: 1, target: 'one', bash: 1 }], { edge: 'blunt' }),
+    counterpoise: define('Counterpoise', 'defend', 1, 'uncommon', [{ kind: 'guard', amount: 4 }, { kind: 'brace', amount: 1 }, { kind: 'buff', buff: 'fortify', amount: 1 }]),
+    gatebreakerVow: define('Gatebreaker Vow', 'melee', 3, 'rare', [{ kind: 'buff', buff: 'fortify', amount: 2 }, { kind: 'guard', amount: 8 }, { kind: 'damage', amount: 0, hits: 1, target: 'all', bash: 2 }], { edge: 'blunt' }),
+    temperedCarapace: define('Tempered Carapace', 'defend', 3, 'epic', [{ kind: 'armor', amount: 3 }, { kind: 'guard', amount: 8 }], { keywords: ['remove'] }),
+    citadelReversal: define('Citadel Reversal', 'melee', 5, 'legendary', [{ kind: 'buff', buff: 'fortify', amount: 3 }, { kind: 'guard', amount: 15 }, { kind: 'damage', amount: 0, hits: 1, target: 'all', bash: 3 }], { edge: 'blunt', keywords: ['unique', 'remove'] }),
   };
   const movementSet = {
     duststep: define('Duststep', 'movement', 0, 'common', [{ kind: 'backStep' }, { kind: 'guard', amount: 4 }]),

@@ -4,7 +4,7 @@ import { acquisitionCueOf, type AcquisitionCue } from '../../lib/acquisition';
 import { isLegendaryGain } from '../../lib/acquisitionRarity';
 import { getCard, type CardId } from '../../../shared/game/cards';
 import { useCallback, useEffect, useReducer, useRef, useState, useSyncExternalStore } from 'react';
-import { CLASS_POOL_OFFER_ENDLESS_VERSION, createEndless, draftBorrowedOffers, draftPowerTargets, draftPandoraReward, ENDLESS_BATTLE_VERSION, endlessClearedWaves, endlessDraftCardChoiceBonus, endlessWaveNumber, isEndlessBattleVersion, PRE_WILD_IMBUE_ENDLESS_VERSION, STARTERS_APART_ENDLESS_VERSION, VITAL_POWERS_ENDLESS_VERSION, WILD_IMBUE_ENDLESS_VERSION, reduceEndless, restoreEndlessProfile, withDraftBorrowedPowers, type EndlessBattleVersion, type EndlessProfile } from '../../../shared/game/endless';
+import { CLASS_POOL_OFFER_ENDLESS_VERSION, createEndless, draftBorrowedOffers, draftPowerTargets, draftPandoraReward, CAPSTONE_COST_ENDLESS_VERSION, ENDLESS_BATTLE_VERSION, GUARD_EXPANSION_ENDLESS_VERSION, endlessClearedWaves, endlessDraftCardChoiceBonus, endlessWaveNumber, isEndlessBattleVersion, PRE_WILD_IMBUE_ENDLESS_VERSION, STARTERS_APART_ENDLESS_VERSION, VITAL_POWERS_ENDLESS_VERSION, WILD_IMBUE_ENDLESS_VERSION, reduceEndless, restoreEndlessProfile, withDraftBorrowedPowers, type EndlessBattleVersion, type EndlessProfile } from '../../../shared/game/endless';
 import { progressionFromWins, type RingProgress } from '../../../shared/game/character';
 import type { InitResponse, StreakSummary } from '../../../shared/types/api';
 import { CommentScoreButton } from './CommentScoreButton';
@@ -91,7 +91,8 @@ function update(session: Session, event: Event): Session {
       ...((start ? start.battleVersion ?? 6 : ENDLESS_BATTLE_VERSION) >= WILD_IMBUE_ENDLESS_VERSION && { wildImbues: true }),
       ...((start ? start.battleVersion ?? 6 : ENDLESS_BATTLE_VERSION) >= STARTERS_APART_ENDLESS_VERSION && { startersApart: true }),
       ...((start ? start.battleVersion ?? 6 : ENDLESS_BATTLE_VERSION) >= VITAL_POWERS_ENDLESS_VERSION && { vitalPowers: true }),
-      ...((start ? start.battleVersion ?? 6 : ENDLESS_BATTLE_VERSION) >= CLASS_POOL_OFFER_ENDLESS_VERSION && { classPoolOffers: true }) },
+      ...((start ? start.battleVersion ?? 6 : ENDLESS_BATTLE_VERSION) >= CLASS_POOL_OFFER_ENDLESS_VERSION && { classPoolOffers: true }),
+      ...((start ? start.battleVersion ?? 6 : ENDLESS_BATTLE_VERSION) >= GUARD_EXPANSION_ENDLESS_VERSION && { guardExpansion: true }) },
       ...(start && { rewardRunId: start.runId, profile: start.profile, battleVersion: start.battleVersion ?? 6, draftMoves: [] }),
       ...(start?.xpCap !== undefined && { rewardXpCap: start.xpCap }) };
   }
@@ -104,7 +105,7 @@ function update(session: Session, event: Event): Session {
   }
   if (event.type === 'begin') {
     if (started || !draft || draft.cards.length !== endlessDraftSize(draft) || pendingDraftPandora(draft) || pendingDraftPower(draft)) return session;
-    const battleVersion = session.rewardRunId ? session.battleVersion ?? 6 : draft.wildImbues ? ENDLESS_BATTLE_VERSION : PRE_WILD_IMBUE_ENDLESS_VERSION;
+    const battleVersion = session.rewardRunId ? session.battleVersion ?? 6 : draft.guardExpansion ? ENDLESS_BATTLE_VERSION : draft.wildImbues ? CAPSTONE_COST_ENDLESS_VERSION : PRE_WILD_IMBUE_ENDLESS_VERSION;
     const run = createEndless(session.day, draft.cards, battleVersion, event.profile, draft.starter);
     return { ...session, run: withDraftBorrowedPowers(run, session.day, draft), actions: [], started: true,
       battleVersion, profile: event.profile };

@@ -36,14 +36,14 @@ export const DECKSET_RARITY_TARGETS = {
 } as const;
 
 const TWO_LEGENDARY_DECKSETS: ReadonlySet<FeaturedDecksetId> = new Set([
-  'archerSet', 'rangerSet', 'meleeSet', 'bluntSet', 'cursedSet', 'guardSet', 'otherSet', 'magicSet',
+  'archerSet', 'rangerSet', 'meleeSet', 'bluntSet', 'cursedSet', 'otherSet', 'magicSet',
 ]);
 
 /** Starter and playtest shortcuts do not have rarity targets. */
 export function plannedLegendaries(id: string): 0 | keyof typeof DECKSET_RARITY_TARGETS {
   if (!isFeaturedDeckset(id)) return 0;
   if (id === 'imbueSet') return 0; // Loot upgrades have no ordinary deckset rarity quotas.
-  if (id === 'healingSet') return 3;
+  if (id === 'healingSet' || id === 'guardSet') return 3;
   if (id === 'movementSet') return 3; // Ultimate Instincts joins Demonlord's Assault and Bloodhound Step.
   if (id === 'fireSet') return 2; // Crimson Explosion joins Wraith Flamelance.
   return TWO_LEGENDARY_DECKSETS.has(id) ? 2 : 1;

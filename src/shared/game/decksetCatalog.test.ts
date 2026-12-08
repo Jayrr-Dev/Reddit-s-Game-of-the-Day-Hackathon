@@ -247,11 +247,27 @@ void test('Ember Parry replaces Twin Coals in the Fire set without duplicating i
   assert.equal(getCard('twinCoals').retired, true);
 });
 
+void test('Guard fills the three-Legendary rarity plan with Fortify, Bash, and an Armor Epic', () => {
+  assert.equal(plannedLegendaries('guardSet'), 3);
+  const pool = decksetPoolOf('guardSet');
+  assert.deepEqual(DECKSET_RARITY_TARGETS[3].map(([tier]) => pool.filter(p => getCard(p).rarity === tier).length), [16, 14, 7, 4, 3]);
+  for (const id of ['braceForImpact', 'rimTap', 'lockShields', 'wardensCounter', 'temperedBulwark', 'ironRim',
+    'advanceBehindSteel', 'counterpoise', 'gatebreakerVow', 'citadelReversal'] as const) {
+    assert.ok(pool.includes(id));
+    assert.ok(getCard(id).effects.some(effect => (effect.kind === 'buff' && effect.buff === 'fortify') || (effect.kind === 'damage' && effect.bash)));
+  }
+  assert.deepEqual(getCard('temperedCarapace').effects, [{ kind: 'armor', amount: 3 }, { kind: 'guard', amount: 8 }]);
+  assert.deepEqual(getCard('citadelReversal').effects, [
+    { kind: 'buff', buff: 'fortify', amount: 3 }, { kind: 'guard', amount: 15 },
+    { kind: 'damage', amount: 0, hits: 1, target: 'all', bash: 3 },
+  ]);
+});
+
 // Persistent Hex and Vex raised the live value of application, triggers, and movement.
 // These playtest spreads document the change without hiding outliers or
 // letting them grow unnoticed. The bell curve remains the tuning target.
 const persistentHexSpread: Partial<Record<string, readonly [number, number, number]>> = {
-  guardSet: [20, 2, 3], // Ruin Shelter's one-use Fortify replaces Reflect and moves it out of the center band.
+  guardSet: [27, 2, 5], // Third Legendary adds Fortify/Bash options and a high-value Armor Epic.
   bluntSet: [22, 0, 7], // Momentum now priced against a 2+ Energy Melee follow-up (Hammer Windup centres).
   // Sam doubled every card's Poison (1 becomes 3), so most Poison cards now read past 200%.
   rangerSet: [24, 0, 5],
@@ -259,7 +275,7 @@ const persistentHexSpread: Partial<Record<string, readonly [number, number, numb
   meleeSet: [27, 1, 3], // The Scythe and Ebb and Flow revisions put one fewer Sharp card in the centre band.
   cursedSet: [18, 2, 7], // Cursed Doll gained Pin 1. Chains of Grief joined as a Common. Dampen/Blind/Fracture removed; Panic gained Lasting 2; Consume Curses and Force Reap added. Chains of Grief went to Hex 3.
   fireSet: [8, 2, 10], // Ember Cask payload priced; Channel growth lifts the channeled fire spells; Flamelance Piercing 3 reads high.
-  movementSet: [28, 3, 1], // Grave Road heals 7 (2026-12-08). / Rush Potion and Gale Tonic Hold again (v140) and read centred. Demonlord's Assault doubles all damage while Momentum lasts (v138) and stands out. // Includes Gale Tonic; Rush Potion reads weak since it lost Hold. Duelist footwork (2026-12-07, theme over balance): the meter barely prices Parry, so Measured Retreat and Double Back read weak.
+  movementSet: [29, 3, 1], // Grave Road heals 7 (2026-12-08). / Rush Potion and Gale Tonic Hold again (v140) and read centred. Demonlord's Assault doubles all damage while Momentum lasts (v138) and stands out. // Includes Gale Tonic; Rush Potion reads weak since it lost Hold. Duelist footwork (2026-12-07, theme over balance): the meter barely prices Parry, so Measured Retreat and Double Back read weak.
   otherSet: [16, 3, 6], // Potions and food Hold (v140), which the meter prices up. The new Sootcap Censer is narrow; Blood Pact is a high-payoff one-shot.
   // Arcane Charge playtest: the big Wait spells read high at the flat 8 damage per Energy;
   // they were tuned against Mikhael in the boss simulator instead.
