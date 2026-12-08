@@ -45,20 +45,21 @@
   animation: rio-seal-open 320ms ease-out both, rio-lightning-float 5.6s ease-in-out infinite;
 }
 .rio-lightning-seals > [data-side='right'] { animation-delay: 0ms, -2.5s; }
-.rio-lightning-seal__label {
+.rio-lightning-seal__intent {
   position: absolute;
   inset-block-end: calc(100% + 5px);
   inset-inline-start: 50%;
   translate: -50% 0;
-  padding: 2px 5px;
-  border-radius: 4px;
-  background: rgb(22 15 11 / .77);
-  color: #fff0b9;
-  font-size: clamp(9px, 2cqh, 12px);
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--color-shock, #ffe258);
+  font-size: clamp(12px, 2.35cqh, 16px);
   font-weight: 700;
   line-height: 1.15;
   white-space: nowrap;
   text-shadow: 0 1px 2px #000;
+  filter: drop-shadow(0 1px 1px #000);
 }
 @keyframes rio-lightning-float {
   0%, 100% { transform: translateY(-1.25cqh); }
@@ -87,17 +88,31 @@
   outline-offset: 2px;
   box-shadow: 0 0 13px #ffd965a0;
 }
-.rio-lightning-seal[data-rio-seal-broken] {
-  pointer-events: none;
-  animation: rio-seal-break 260ms ease-out both;
+.rio-lightning-seal[data-rio-seal-broken] .rio-lightning-seal__spin {
+  animation: rio-seal-crack 250ms ease-out both;
 }
-@keyframes rio-seal-break {
-  0% { scale: 1; opacity: 1; filter: brightness(2); }
-  40% { scale: 1.22; opacity: .8; }
-  100% { scale: .6; opacity: 0; }
+@keyframes rio-seal-crack {
+  0% { opacity: 1; filter: brightness(1.8); }
+  28% { opacity: .62; scale: 1.1; }
+  100% { opacity: 0; scale: 1.14; }
+}
+.rio-seal-shards { position: absolute; inset: 0; pointer-events: none; }
+.rio-seal-shards i {
+  position: absolute;
+  width: var(--shard-size);
+  aspect-ratio: 1.7;
+  background: linear-gradient(95deg, #fff5bd, #ffc143 75%, #e79223);
+  clip-path: polygon(0 18%, 89% 0, 100% 67%, 20% 100%);
+  animation: rio-seal-shard 460ms cubic-bezier(.12,.64,.27,1) both;
+}
+.rio-seal-shards i:nth-child(3n) { animation-duration: 370ms; }
+@keyframes rio-seal-shard {
+  from { opacity: 1; transform: translate(-50%, -50%) rotate(var(--shard-angle)); }
+  to { opacity: 0; transform: translate(var(--shard-x), var(--shard-y)) rotate(calc(var(--shard-angle) + var(--shard-spin))) scale(.28); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rio-lightning-seal[data-rio-seal-broken] { animation: none !important; opacity: 0; }
+  .rio-lightning-seal[data-rio-seal-broken] .rio-lightning-seal__spin { animation: none !important; opacity: 0; }
+  .rio-seal-shards { display: none; }
 }
 .rio-lightning-ring-echo {
   position: fixed;

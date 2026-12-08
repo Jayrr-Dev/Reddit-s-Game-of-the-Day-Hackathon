@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { FIELD_ATTR, HERO_ANCHOR_ATTR, HERO_UID_ATTR, HERO_ROW_ATTR, type Point } from '../../../hooks/useCardDrag';
-import { RIO_TWIN_LIGHTNING, rioSealUid } from '../../../../shared/game/rioAir';
+import { RIO_LIGHTNING_SHOCK, rioSealUid } from '../../../../shared/game/rioAir';
+import { Glyph } from '../../ui/Glyph';
 import { playSound } from '../../../lib/gameAudio';
 import { RIO_BOLT_TRAVEL_MS, rioBoltPath, type RioBolt, type RioSide } from '../../../lib/rioTwinMotion';
 import { MagicCircle } from '../fx/MagicCircle';
@@ -15,6 +16,23 @@ const sealSeed = (side: RioSide): number => side === 'left' ? 421 : 422;
 
 type SealAnchors = { field: Element; uid: string; x: number; y: number; spread: number };
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
+
+function SealShards() {
+  return <span className="rio-seal-shards" aria-hidden="true">
+    {Array.from({ length: 12 }, (_, index) => {
+      const angle = (index + .4) * Math.PI / 6;
+      const x = Math.cos(angle);
+      const y = Math.sin(angle);
+      const travel = 24 + (index * 11 % 23);
+      return <i key={index} style={{
+        left: 50 + x * 39 + '%', top: 50 + y * 39 + '%',
+        '--shard-x': x * travel + 'px', '--shard-y': y * travel + 'px',
+        '--shard-angle': angle + 'rad', '--shard-spin': (index % 2 ? -1 : 1) * (28 + index * 13) + 'deg',
+        '--shard-size': 7 + index % 5 + 'px',
+      } as CSSProperties} />;
+    })}
+  </span>;
+}
 
 type SealTargeting = {
   ownerUid: number;
@@ -48,15 +66,17 @@ function RioLightningSeals({ aloft, targeting }: { aloft: boolean; targeting?: S
           const broken = targeting?.broken?.includes(side) ?? false;
           const uid = targeting && rioSealUid(targeting.ownerUid, side);
           return <div key={side} className="rio-lightning-seal" data-side={side} data-rio-lightning-origin={broken ? undefined : side} data-rio-seal-broken={broken || undefined}
-            role={targeting ? undefined : 'img'} aria-label={RIO_TWIN_LIGHTNING + (side === 'left' ? ', left seal' : ', right seal')}
+            role={targeting ? undefined : 'img'} aria-label={targeting ? undefined : side + ' seal: Shock ' + RIO_LIGHTNING_SHOCK + ' when Rio lands a hit'}
             style={{ left: 100 * (target.x + target.spread * (side === 'left' ? -1 : 1)) + '%', top: 100 * target.y + '%' }}>
             <div className="rio-lightning-seal__spin" aria-hidden="true">
               <MagicCircle complexity="large" seed={sealSeed(side)} color="#ffd44d" isSpinning={false} />
             </div>
-            {!broken && <span className="rio-lightning-seal__label" aria-hidden="true">{RIO_TWIN_LIGHTNING}</span>}
+            {broken && <SealShards />}
+            {!broken && <span className="rio-lightning-seal__intent" aria-hidden="true"><Glyph name="bolt" className="size-4" />{RIO_LIGHTNING_SHOCK}</span>}
             {targeting && uid !== undefined && !broken && <button type="button" className="rio-lightning-seal__target"
               {...{ [HERO_UID_ATTR]: uid, [HERO_ROW_ATTR]: 'horizon' }} data-rio-seal-aim={targeting.aimOf?.(uid)}
-              aria-label={RIO_TWIN_LIGHTNING + ', ' + side + ' seal. Break with a ranged attack.'} title="Break with a ranged attack"
+              aria-label={side + ' seal. Shock ' + RIO_LIGHTNING_SHOCK + ' when Rio lands a hit. Break with a ranged attack.'}
+              title={'Shock ' + RIO_LIGHTNING_SHOCK + ' when Rio lands a hit. Break with a ranged attack.'}
               onClick={event => { event.stopPropagation(); targeting.onTap(uid); }} />}
           </div>;
         })}

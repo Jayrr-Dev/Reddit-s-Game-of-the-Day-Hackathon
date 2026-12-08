@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { endTurn, endTurnSteps, plannedHeroMove, playCard, playCardSteps, targetsFor } from './combat.ts';
 import { rioIntactSeals, rioSealUid, hasRioWatchtowerKit } from './rioAir.ts';
+import { describeHeroIntent } from './describe.ts';
 import { createSandboxWith } from './sandbox.ts';
 import { isRunAction } from './run.ts';
 
@@ -28,6 +29,11 @@ test('an aimed ranged shot spends the card and shatters only its selected Twin L
   assert.ok(playCardSteps(next, 0, left).some(beat => rioIntactSeals(beat.heroes[0]!).length === 1));
   const result = playCard(next, 0, left);
   assert.equal(result.heroes[0]!.hp, owner.hp);
+  const beforeText = describeHeroIntent(owner, next.heroes).intents.map(intent => intent.label);
+  const afterText = describeHeroIntent(result.heroes[0]!, result.heroes).intents.map(intent => intent.label);
+  assert.ok(![...beforeText, ...afterText].some(label => label.includes('Twin Lightning')));
+  assert.equal(result.player.hp, next.player.hp);
+  assert.equal(result.slain, next.slain);
   assert.deepEqual(result.hand, ['backhand', 'skyAnchor']);
   assert.deepEqual(rioIntactSeals(result.heroes[0]!), ['right']);
   const repeated = { ...result, hand: ['spiteBolt' as const] };
@@ -59,5 +65,19 @@ test('current Crossed Talon previews and resolves four strikes; older fights kee
     const attack = move?.effects.find(effect => effect.kind === 'attack');
     assert.equal(attack?.hits, hits);
     assert.equal(seed.player.hp - endTurn(state).player.hp, 3 * hits);
+  }
+});
+test('area and random arrows damage Rio without touching either summoned seal', () => {
+  const start = charged();
+  const owner = start.heroes[0]!;
+  const left = rioSealUid(owner.uid, 'left');
+  for (const card of ['arrowRain', 'volley'] as const) {
+    const state = { ...start, hand: [card] };
+    assert.ok(!targetsFor(state, card, 0).some(unit => unit.uid === left));
+    assert.equal(playCard(state, 0, left), state, 'area cards cannot explicitly choose a seal either');
+    const after = playCard(state, 0, owner.uid);
+    assert.notEqual(after, state);
+    assert.ok(after.heroes[0]!.hp < owner.hp);
+    assert.deepEqual(rioIntactSeals(after.heroes[0]!), ['left', 'right']);
   }
 });

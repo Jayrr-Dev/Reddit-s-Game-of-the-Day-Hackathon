@@ -13,7 +13,7 @@ import { SlothBowlingRoll } from './SlothBowlingRoll';
 import './secret-retreat.css';
 import './kemor-hit-recoil.css';
 import { CervielSecondPhase } from './CervielSecondPhase';
-import { memo, useLayoutEffect, useState, type CSSProperties } from 'react';
+import { memo, useEffect, useLayoutEffect, useState, type CSSProperties } from 'react';
 import {
   aloftApproachOf,
   aloftDistance,
@@ -81,6 +81,7 @@ import { EnemyHealthShield } from './EnemyHealthShield';
 import { PickMark } from './PickMark';
 import { MagicCircle } from '../fx/MagicCircle';
 import { RioSkySeals } from './RioTwinMagic';
+import { preloadRioDefeat, RioDefeat } from './RioDefeat';
 import { TYRELL_ID } from '../../../../shared/game/tyrell';
 import { TYRELL_IDLE_HEAD_Y, TYRELL_IDLE_SOLE_Y, TYRELL_LEGACY_DISPLAY_SCALE, tyrellClipOf } from '../../../content/tyrellMotion';
 import { RIO_PROUD_CRY } from '../../../content/rioIntroCue';
@@ -662,6 +663,7 @@ export const HeroOnField = memo(function HeroOnField({
   onTap,
   onHover,
 }: HeroOnFieldProps) {
+  useEffect(() => { if (unit.heroId === 'grandGriffon') void preloadRioDefeat(); }, [unit.heroId]);
   const [arrivalDelay] = useState(() => marchDelayMs(unit));
   const flinchRef = useReplayOnHit<HTMLDivElement>(lastHitId);
   useLayoutEffect(() => {
@@ -682,6 +684,13 @@ export const HeroOnField = memo(function HeroOnField({
     </button>
   );
   if (isDying || (unit.hp <= 0 && !beforeDeath)) {
+    if (unit.heroId === 'grandGriffon') {
+      const grounded = { ...unit, statuses: { ...unit.statuses, aloft: 0 } };
+      const body = bodyStyleOf(grounded, drawSizeOf(grounded));
+      return <RioDefeat floor={boxStyle(grounded, formation)} body={body}
+        {...(isAloft(unit) && { air: boxStyle(unit, formation), aloft: unit.statuses.aloft })}
+        hover={rioShouldHover(grounded) && !isAloft(unit)} />;
+    }
     if (unit.heroId === "kemor") {
       const height = isKemorHovering(unit) ? "hover" : isAloft(unit) || unit.row !== "front" ? "air" : "ground";
       const floor = boxStyle({ ...unit, row: "front" }, formation, height === "hover" ? rowDepth(unit.row) : undefined);

@@ -1,5 +1,5 @@
 import { RIO_THUNDERCRY, RIO_THUNDERCRY_MOVE } from './rioThundercry.ts';
-import { RIO_LIGHTNING_LINGER_TURNS, RIO_LIGHTNING_SHOCK, RIO_LIGHTNING_TURNS, rioIntactSeals, RIO_TWIN_SKIES, rioTwinLightning, rioTwinSkies } from './rioAir.ts';
+import { RIO_LIGHTNING_LINGER_TURNS, RIO_LIGHTNING_SHOCK, RIO_LIGHTNING_TURNS, RIO_TWIN_SKIES, rioTwinLightning, rioTwinSkies } from './rioAir.ts';
 import { newRosterTraitNote } from './newRosterComboEffects.ts';
 import { approvedRosterWindup, isApprovedRosterReload } from './approvedRoster.ts';
 import { documentedSignatureMoves } from './existingSignatureCombos.ts';
@@ -2444,16 +2444,7 @@ export const describeHeroIntent = (
     planned.length === 0
       ? [ADVANCE_MOVE]
       : planned.map(({ move, fieldTargetUid }) => fieldTargetUid === undefined
-        ? (() => {
-            const intent = describeMove(actor, move, debuffBonus, player);
-            const seals = rioIntactSeals(actor);
-            return seals.length > 0 && move.effects.some(effect => effect.kind === 'attack')
-              ? { ...intent, intents: [...intent.intents, { kind: 'shock', text: String(RIO_LIGHTNING_SHOCK),
-                label: seals.length === 1
-                  ? 'Twin Lightning: the ' + seals[0] + ' seal applies Shock ' + RIO_LIGHTNING_SHOCK + ' on the first hit that lands.'
-                  : 'Twin Lightning: each landed hit applies Shock ' + RIO_LIGHTNING_SHOCK + ', alternating left and right.' } satisfies Intent] }
-              : intent;
-          })()
+        ? describeMove(actor, move, debuffBonus, player)
         : { name: move.name, isSignature: false, intents: move.effects.flatMap(effect => {
             if (effect.kind !== 'attack') return [];
             const amount = heroAttackOf(unit, effect, debuffBonus).perHit > 0 ? 1 : 0;

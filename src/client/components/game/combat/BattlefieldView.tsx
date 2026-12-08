@@ -244,7 +244,7 @@ export const BattlefieldView = memo(function BattlefieldView({
   const hitPause = fallen.hitPause.filter(ghost => !activeUids.has(ghost.uid));
 
   // A boss's death shakes the whole field and flashes it white.
-  const isBossFalling = ghosts.some(unit => isBoss(unit) && !unit.secretRetreat && unit.heroId !== "kemor");
+  const isBossFalling = ghosts.some(unit => isBoss(unit) && !unit.secretRetreat && unit.heroId !== "kemor" && unit.heroId !== "grandGriffon");
   // A signature blow struck in Melee (a dive from the sky) lands hard.
   const isHeavyBlow = [...acting.values()].some(
     (action) => action.isSignature && action.style === 'melee'
