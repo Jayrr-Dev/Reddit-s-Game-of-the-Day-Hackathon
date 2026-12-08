@@ -180,10 +180,19 @@ export function rankedDailyChoices(offer: RankedDailyOffer): CardId[] {
 }
 
 /** The picked card of each round (no basic set since 2026-12-08), or undefined when a pick is not on offer. */
+// --- COPY CAP ---
+/** At most this many copies of one card in a Daily deck (Sam, 2026-12-08). */
+export const RANKED_DAILY_MAX_COPIES = 2;
+/** True when the deck already holds the most copies of this card it may have; such offers are hidden. */
+export const isAtCopyCap = (id: CardId, drafted: readonly CardId[]): boolean =>
+  drafted.filter(card => card === id).length >= RANKED_DAILY_MAX_COPIES;
+
 export function rankedDailyDeck(dailyKey: string, decksets: readonly FeaturedDecksetId[], _starter: StarterName, picks: readonly number[], _conquestVersion: number): CardId[] | undefined {
   if (picks.length !== RANKED_DAILY_DRAFT_ROUNDS) return undefined;
   const drafted = picks.map((pick, round) => rankedDailyChoices(rankedDailyOffers(dailyKey, decksets, round))[pick]);
   if (drafted.some(id => id === undefined)) return undefined;
+  // A third copy of any card is refused: the draft hides offers at the cap.
+  if (drafted.some((id, round) => id && isAtCopyCap(id, drafted.slice(0, round) as CardId[]))) return undefined;
   // No basic cards (Sam, 2026-12-08): the deck is only the 10 drafted picks.
   return drafted.flatMap(id => id ? [id] : []);
 }

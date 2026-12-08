@@ -11,12 +11,13 @@ import { getVolume, playSound, subscribeVolume } from '../../lib/gameAudio';
 import { DECKSET_THEMES, useMapAudio } from '../../lib/mapAudio';
 import type { FeaturedDecksetId } from '../../../shared/game/decksetCatalog';
 import { rankedDailyModeName } from '../../../shared/game/features';
-import { RANKED_DAILY_DRAFT_ROUNDS, RANKED_DAILY_LEAD, RANKED_DAILY_DECKSET_TITLES, RANKED_DAILY_RULES, rankedDailyChoices, rankedDailyClass, type RankedDailyOffer, type RankedDailyStart } from '../../../shared/game/rankedDaily';
+import { RANKED_DAILY_DRAFT_ROUNDS, RANKED_DAILY_LEAD, RANKED_DAILY_DECKSET_TITLES, RANKED_DAILY_RULES, rankedDailyChoices, rankedDailyClass, isAtCopyCap, type RankedDailyOffer, type RankedDailyStart } from '../../../shared/game/rankedDaily';
 import { useRankedDailyFlow, type RankedDailyStep } from '../../hooks/useRankedDailyFlow';
 import { playCardStash } from '../../lib/acquisitionAudio';
 import { Button } from '../ui/Button';
 import { ModalDialog } from '../ui/ModalDialog';
 import { CardView } from './CardView';
+import type { CardId } from '../../../shared/game/cards';
 import { PileDialog } from './combat/PileDialog';
 import { DECK_PREVIEW_PLAYER } from './ScenarioPicker';
 import { Glyph } from '../ui/Glyph';
@@ -81,11 +82,12 @@ function RulesDialog({ onClose }: { onClose: () => void }) {
 }
 
 /** The four cards of one round; the general card is the last one. */
-function RoundChoices({ offer, selected, onSelect, onPick }: {
-  offer: RankedDailyOffer; selected: number | null; onSelect: (index: number) => void; onPick: (index: number) => void;
+function RoundChoices({ offer, drafted, selected, onSelect, onPick }: {
+  offer: RankedDailyOffer; drafted: readonly CardId[]; selected: number | null; onSelect: (index: number) => void; onPick: (index: number) => void;
 }) {
   return <div className="endless-draft-offers daily-offers" data-expanded data-tooltip-size="large" aria-label={themeTitle(offer) + ' and 1 general card'}>
-    {rankedDailyChoices(offer).map((id, index) => <CardView key={id + index} cardId={id} selected={index === selected}
+    {/* Cards already at 2 copies are not shown; the rest keep their pick index. */}
+    {rankedDailyChoices(offer).map((id, index) => isAtCopyCap(id, drafted) ? null : <CardView key={id + index} cardId={id} selected={index === selected}
       onClick={() => onSelect(index)} onDoubleClick={() => onPick(index)} />)}
   </div>;
 }
@@ -94,7 +96,7 @@ function RoundChoices({ offer, selected, onSelect, onPick }: {
 function StepBody({ day, flow, onHoverDeckset }: { day: string; flow: ReturnType<typeof useRankedDailyFlow>; onHoverDeckset: (deckset: FeaturedDecksetId | undefined) => void }) {
   switch (flow.step) {
     case 'decksets': return <DecksetStage day={day} refreshes={flow.refreshes} chosen={flow.chosenSlots} onToggle={slot => { playSound('equip', 1, .6); flow.toggleSlot(slot); }} onHover={onHoverDeckset} onRefresh={flow.refreshSlot} />;
-    case 'draft': return flow.offer ? <RoundChoices offer={flow.offer} selected={flow.selected} onSelect={index => { playSound('cardClick', 1, .5); flow.setSelected(index); }} onPick={index => { playCardStash(); flow.pickCard(index); }} /> : null;
+    case 'draft': return flow.offer ? <RoundChoices offer={flow.offer} drafted={flow.drafted} selected={flow.selected} onSelect={index => { playSound('cardClick', 1, .5); flow.setSelected(index); }} onPick={index => { playCardStash(); flow.pickCard(index); }} /> : null;
     case 'boonSide': return <BoonSideStage onSide={side => { playSound('equip', 1, .6); flow.chooseSide(side); }} />;
     case 'boon': return <BoonStage offers={flow.boonOffers} selected={flow.boonPick} onSelect={pick => { playSound('equip', 1, .6); flow.setBoonPick(pick); }} />;
     case 'amulet': return <GearStage ids={flow.gear.amulets} chosen={flow.amulet} onToggle={flow.toggleAmulet} />;
