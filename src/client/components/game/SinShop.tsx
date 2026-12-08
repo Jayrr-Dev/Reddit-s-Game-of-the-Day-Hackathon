@@ -222,14 +222,18 @@ export function SinShop({ merchant, title, art, offers, gold, smith, smithName, 
               if (!offer) return <li className="ring-counter-item" key={index}><span className="ring-counter-name">Sold</span></li>;
               const card = offer.kind === 'card' && !offer.mystery;
               const box = offer.kind === 'card' && offer.mystery;
+              const legendary = offer.kind === 'item' && offer.rarity === 'Legendary';
               const inspecting = index === selected;
               // Every plain card offer shows its real face; mystery boxes, jewelry and world items keep their icons.
               const faceUp = card;
               return <li key={index} className="ring-counter-item" data-rarity={offer.rarity} data-box={box || undefined}>
-                {!faceUp && <span className="ring-counter-name" title={offer.name}>{offer.name}</span>}
+                {!faceUp && <span className="ring-counter-name" title={offer.name}>
+                  {legendary ? <span key={offer.id} className="legendary-shimmer">{offer.name}</span> : offer.name}
+                </span>}
                 {faceUp ? <CardView cardId={offer.id} label={'Inspect ' + offer.name} onClick={() => setSelected(inspecting ? undefined : index)} /> : <button type="button" className="ring-counter-disc" data-card={card || undefined} data-sin-shop-inspect
                   aria-label={'Inspect ' + offer.name} aria-expanded={inspecting} aria-controls={inspecting ? detailsId : undefined}
                   onClick={() => setSelected(inspecting ? undefined : index)}>
+                  {legendary && <span key={offer.id} className="ring-counter-rim-gleam" aria-hidden="true" />}
                   {offer.kind === 'item' ? <ShopJewelryArt offer={offer}/> : offer.kind === 'world' ? <WorldItemArt item={getItem(offer.id)} className="shop-item-art"/> : <MysteryChest/>}
                 </button>}
                 {inspecting && (offer.kind !== 'card' || offer.mystery) && <ZoomDialog label={offer.name} onClose={() => setSelected(undefined)}>{offer.kind === 'item' ? (

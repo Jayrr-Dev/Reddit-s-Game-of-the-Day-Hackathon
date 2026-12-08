@@ -271,6 +271,8 @@ export function RingCounter({ onSale, onReroll, onBuyingChange, onEntryQuest, on
           <ul className="ring-counter-stock" data-stock-motion={stockMotion} aria-busy={stockMotion !== undefined}>
             {shop.offers.map((offer, slot) => {
               const box = offer.slot === 'box';
+              const legendary = (offer.slot === 'ring' || offer.slot === 'amulet') && offer.rarity === 'Legendary';
+              const revealKey = shop.offerDay + ':' + offer.id;
               const owned = offer.slot === 'box' ? shop.opened.includes(offer.id) : offer.slot === 'card' ? shop.imbueBought : offer.slot === 'world' ? shop.tomeBought : shop.soldOut.includes(offer.id);
               const inspecting = selected === offer.id;
               const detailsId = 'shop-details-' + offer.id;
@@ -282,13 +284,16 @@ export function RingCounter({ onSale, onReroll, onBuyingChange, onEntryQuest, on
                 'Buy ' + offer.name + ' for ' + offer.price + ' Gold' + (short ? ', not enough Gold' : '');
               return <li key={offer.id} className="ring-counter-item" style={{ '--shop-slot': slot } as CSSProperties} data-rarity={offer.rarity} data-box={box || undefined}>
                 {/* NAME LABEL: every shelf item, cards included, gets its name above it. */}
-                <span className="ring-counter-name" title={offer.name}>{offer.name}</span>
+                <span className="ring-counter-name" title={offer.name}>
+                  {legendary ? <span key={revealKey} className="legendary-shimmer">{offer.name}</span> : offer.name}
+                </span>
                 {/* CARD OFFERS: show the real card face, like the Sin shops. */}
                 {offer.slot === 'card' ? <div className="ring-counter-card" data-shop-inspect>
                   <CardView cardId={offer.cardId} label={'Inspect ' + offer.name} onClick={toggleInspect} />
                 </div> : <>
                 <button type="button" className="ring-counter-disc" aria-expanded={inspecting} aria-controls={inspecting ? detailsId : undefined} data-shop-inspect
                   aria-label={'Inspect ' + offer.name} onClick={toggleInspect}>
+                  {legendary && !owned && <span key={revealKey} className="ring-counter-rim-gleam" aria-hidden="true" />}
                   {free && <span className="pandora-free-ribbon" aria-hidden="true">Free</span>}
                   {offer.slot === 'box' ? <MysteryChest /> : offer.slot === 'world' ? <WorldItemArt item={getItem(offer.id)} className="shop-item-art" /> : <ShopJewelryArt offer={offer} showPlaceholder />}
                 </button>
