@@ -147,3 +147,7 @@
 .daily-deckset-tile .training-deckset-keywords { margin-top: .6rem; --keyword-row: 1.5rem; --keyword-gap: .35rem; }
 .daily-deckset-tile .training-keyword-chip { padding-inline: .55rem; }
 .daily-deckset-tile .training-entry-copy { padding: 8px 12px 10px; gap: 4px; }
+/* Every blurb reserves 3 lines so the badges line up across the cards. */
+.daily-deckset-tile .training-entry-copy > span:nth-child(2) { min-height: calc(3 * 1.3em); line-height: 1.3; }
+/* Deckset cards 20% taller (Sam, 2026-12-08): the painting grows by a fifth. */
+.daily-pick-row .daily-deckset-tile .training-deckset-splash { flex: none; height: clamp(86px, 19.2vh, 144px); }
