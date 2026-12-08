@@ -38,7 +38,7 @@ export function FallToHellScene({ cards, onClaim }: {
     <div className="hell-return-content">
       <header>
         <h1 id={headingId}>Fall Back to Hell</h1>
-        <p>{cards.length ? 'One card can follow you into the abyss. Ranked Run only.' : 'Nothing remains to carry through the fire.'}</p>
+        <p>{cards.length ? 'One card can follow you into the abyss. It can only be brought into a ranked Daily Run.' : 'Nothing remains to carry through the fire.'}</p>
       </header>
       {cards.length > 0 && <div className="hell-return-cards" aria-label="Cards you can save">
         {cards.map(cardId => <CardView key={cardId} cardId={cardId} size="offer" selected={selected === cardId}
