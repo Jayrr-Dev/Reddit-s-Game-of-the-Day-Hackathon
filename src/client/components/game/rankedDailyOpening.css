@@ -143,3 +143,7 @@
 .daily-pick-row.training-entries:has(.daily-deckset-tile) { width: min(100%, 560px); }
 /* Two more lines of blurb on deckset cards so the text isn't cut (Sam, 2026-12-08). */
 .daily-deckset-tile .training-entry-copy > span:nth-child(2) { -webkit-line-clamp: 5; }
+/* More air between the blurb and the keyword badges, and inside each badge (Sam, 2026-12-08). */
+.daily-deckset-tile .training-deckset-keywords { margin-top: .6rem; --keyword-row: 1.5rem; --keyword-gap: .35rem; }
+.daily-deckset-tile .training-keyword-chip { padding-inline: .55rem; }
+.daily-deckset-tile .training-entry-copy { padding: 8px 12px 10px; gap: 4px; }
