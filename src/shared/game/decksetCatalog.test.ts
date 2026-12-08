@@ -265,7 +265,7 @@ const persistentHexSpread: Partial<Record<string, readonly [number, number, numb
   // Dark Surge (Energy per active Channel) and Arcane Shell (channeled Guard) score weak: the meter can't count Channels.
   magicSet: [5, 7, 10], // The meter now counts Channel growth as spells fire (x1.25 per turn), so long Channels read high.
   // Candle Debt (Sam, 2026-12-07) is now a pure Energy loan (+3 now, Strained 3), which the meter reads as weak (68%).
-  healingSet: [19, 3, 3], // Stitch Flesh heals 2% max HP, Use 5 (Sam, 2026-12-08). / Five heal cards heal 7 (2026-12-08). / Bloodmoss Tonic and Angel Heart Elixir Hold (v140). Mage heals now carry Use N per fight (Sam, 2026-12-07), which the meter counts like Remove.
+  healingSet: [19, 4, 3], // Curaga costs 3 (Sam, 2026-12-08). / Stitch Flesh heals 2% max HP, Use 5 (Sam, 2026-12-08). / Five heal cards heal 7 (2026-12-08). / Bloodmoss Tonic and Angel Heart Elixir Hold (v140). Mage heals now carry Use N per fight (Sam, 2026-12-07), which the meter counts like Remove.
   frostSet: [12, 1, 8], // After the Frost rework; damaging Ice summons' Frost on hit is not priced yet. Ice Golem (Frost only) is priced by its Frost.
 };
 
