@@ -79,6 +79,7 @@ export type GlyphName =
   | 'hammer'
   | 'dodging'
   | 'back'
+  | 'reroll'
   | 'speaker'
   | 'close'
   | 'book'

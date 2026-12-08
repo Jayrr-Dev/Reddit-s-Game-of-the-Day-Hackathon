@@ -86,12 +86,16 @@
 .sin-artifacts-title { position: relative; display: inline-block; }
 .sin-artifacts-reroll {
   position: absolute; left: calc(100% + .4rem); top: 50%; translate: 0 -50%;
-  display: grid; place-items: center; width: 1.6rem; height: 1.6rem; padding: .3rem;
-  border: 1px solid #f8d9a566; border-radius: 50%; background: #2a0f0fcc; color: #f8d9a5; cursor: pointer;
-  transition: background-color .15s, color .15s, rotate .3s;
+  display: grid; place-items: center; width: 1.6rem; height: 1.6rem; padding: .1rem;
+  border: 0; background: none; color: #f8d9a5; cursor: pointer;
+  transition: color .15s, rotate .3s;
 }
-.sin-artifacts-reroll svg { width: 100%; height: 100%; }
-.sin-artifacts-reroll:hover:not(:disabled), .sin-artifacts-reroll:focus-visible { background: #5a1d14; color: #fff1d6; rotate: 90deg; }
+/* Bare glyph like the deck marks: four 1px shadows trace a black outline over the scene. */
+.sin-artifacts-reroll-glyph {
+  width: 100%; height: 100%;
+  filter: drop-shadow(1px 0 0 #000) drop-shadow(-1px 0 0 #000) drop-shadow(0 1px 0 #000) drop-shadow(0 -1px 0 #000);
+}
+.sin-artifacts-reroll:hover:not(:disabled), .sin-artifacts-reroll:focus-visible { color: #fff1d6; rotate: 90deg; }
 .sin-artifacts-reroll:disabled { opacity: .35; cursor: default; }
 .sin-artifact-list { list-style: none; padding: 0; margin: 0 0 .6rem; display: grid; gap: .18rem; }
 .sin-artifact {

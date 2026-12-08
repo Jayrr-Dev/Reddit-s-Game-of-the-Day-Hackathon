@@ -5,6 +5,7 @@ import type { HellArtifactId } from '../../../shared/game/hellArtifacts';
 import { hellOpeningFollowUp, hellOpeningImpatientLine, hellOpeningLine } from '../../../shared/game/sinOpeningDialogue';
 import { HELL_HOSTS, openingLairPlate } from '../../content/sinScenes';
 import { Button } from '../ui/Button';
+import { Glyph } from '../ui/Glyph';
 import { playSound } from '../../lib/gameAudio';
 import { SpeechBubble } from '../ui/SpeechBubble';
 import { SPEECH_EXIT_MS, TypedSpeechText, typedSpeechDuration } from '../ui/TypedSpeechText';
@@ -112,9 +113,6 @@ function HellGiftRerollButton({ used, onReroll }: { used: boolean; onReroll: () 
   const label = used ? 'Gifts already rerolled' : 'Reroll the gifts (once)';
   return <button type="button" className="sin-artifacts-reroll" disabled={used} aria-label={label} title={label}
     onClick={() => { playSound('shuffle'); onReroll(); }}>
-    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M20 12a8 8 0 1 1-2.34-5.66" />
-      <path d="M20 4v5h-5" />
-    </svg>
+    <Glyph name="reroll" className="sin-artifacts-reroll-glyph" />
   </button>;
 }
