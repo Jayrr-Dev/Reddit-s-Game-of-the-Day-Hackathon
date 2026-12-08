@@ -409,3 +409,7 @@
    "next stop" and hover halo painted a stray blue disc behind the art (Sam, 2026-12-08).
    The two extra attribute selectors out-rank the route-focus and atlas/urban hover glows. */
 .local-area-map .local-area-pin[data-kind][data-status] .local-area-pin-icon:has(> .local-fight-art) { filter: none; }
+/* OPEN ROADS: roads into stops reachable now glow blue (Sam, 2026-12-08). */
+.chamber-path[data-open] .local-area-passage-floor { stroke: #6fb4f2; }
+.chamber-path[data-open] .local-area-passage-guide { stroke: #e6f3ff; opacity: .9; }
+.chamber-path[data-open] .local-area-passage-wall { stroke: #1f4f86; }

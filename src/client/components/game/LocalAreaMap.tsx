@@ -150,7 +150,8 @@ function chamberHalfHeight(node: AreaMapNode, nodes: readonly AreaMapNode[], hei
   return Math.max(11, Math.min(height / 2, ...gaps.map(gap => gap / 2 - 3)));
 }
 /** Draws connected cutaway rooms beneath the unchanged encounter controls. */
-function ChamberPlan({ nodes, terrain, region, map, edges, selected, travelled, exit, screens = 1, cityRows = BOSS_CITY_ROWS }: {
+function ChamberPlan({ nodes, terrain, region, map, edges, selected, travelled, exit, screens = 1, cityRows = BOSS_CITY_ROWS, openPoints }: {
+  openPoints?: ReadonlySet<string> | undefined;
   nodes: readonly AreaMapNode[]; terrain: AreaTerrain; region: number; map: string;
   edges?: readonly OutdoorEdge[] | undefined; selected?: AreaMapNode | undefined; travelled?: ReadonlySet<string> | undefined; exit: { x: number; y: number };
   screens?: number; cityRows?: BossCityLayout['rows'];
@@ -202,7 +203,9 @@ function ChamberPlan({ nodes, terrain, region, map, edges, selected, travelled, 
         const lane = edge.room && nodes.find(node => node.id === edge.room?.id);
         const active = travelled ? travelled.has(edge.id) : selected !== undefined && (urban ? lane !== undefined && lane.room === selected.room && lane.battle === selected.battle
           : edge.target?.x === selected.x && edge.target?.y === selected.y);
-        return <g key={edge.id} className="chamber-path" data-edge={edge.id} data-closed={lane?.closed || undefined} data-active={active || undefined}>
+        // OPEN ROAD (Sam, 2026-12-08): a road into a stop you can take right now is drawn blue.
+        const isOpen = !lane?.closed && edge.target !== undefined && (openPoints?.has(edge.target.x + ',' + edge.target.y) ?? false);
+        return <g key={edge.id} className="chamber-path" data-edge={edge.id} data-closed={lane?.closed || undefined} data-active={active || undefined} data-open={isOpen || undefined}>
           <path className={'local-area-passage-' + layer} d={edge.path} vectorEffect={layer === 'guide' ? 'non-scaling-stroke' : undefined}/>
           {layer === 'guide' && edge.arrow && !lane?.closed && <path className="local-area-route-arrow" d={edge.arrow}/>}
         </g>;
@@ -239,7 +242,9 @@ function ChamberPlan({ nodes, terrain, region, map, edges, selected, travelled, 
 }
 
 /** Map art follows the terrain without moving any of the encounter controls. */
-function MapInk({ terrain, nodes, name, selected, edges, travelled, region, map, exit, screens = 1, cityRows }: {
+function MapInk({ terrain, nodes, name, selected, edges, travelled, region, map, exit, screens = 1, cityRows, openPoints }: {
+  /** "x,y" of every stop the player can go to now; roads into them draw blue. */
+  openPoints?: ReadonlySet<string> | undefined;
   terrain: AreaTerrain; nodes: readonly AreaMapNode[]; name: string; selected?: AreaMapNode | undefined;
   edges?: readonly OutdoorEdge[] | undefined;
   travelled?: ReadonlySet<string> | undefined;
@@ -249,7 +254,7 @@ function MapInk({ terrain, nodes, name, selected, edges, travelled, region, map,
   if (terrain === 'village') return <VillagePlan nodes={nodes} name={name} selected={selected} />;
   if (terrain === 'road' || terrain === 'woods' || terrain === 'peak') return <OutdoorTrailPlan terrain={terrain} nodes={nodes} selected={selected} edges={edges} travelled={travelled} map={map} />;
   return <>
-    <ChamberPlan terrain={terrain} nodes={nodes} region={region} map={map} edges={edges} selected={selected} travelled={travelled} exit={exit} screens={screens} {...(cityRows && { cityRows })} />
+    <ChamberPlan terrain={terrain} nodes={nodes} region={region} map={map} edges={edges} selected={selected} travelled={travelled} exit={exit} screens={screens} openPoints={openPoints} {...(cityRows && { cityRows })} />
     <svg className="local-area-ink" viewBox={'0 0 800 ' + 420 * screens} preserveAspectRatio="none" aria-hidden="true">
       {nodes.filter(node => node.closed).map(node => <g key={node.id} transform={'translate(' + nodePoint(node, screens).replace(' ', ',') + ')'}>
         <path className="local-area-shut-door" d="M-12-33h24m-21-6 18 12m0-12-18 12" />
@@ -605,7 +610,8 @@ export function LocalAreaMap({ site, battles, heading = locationDisplayName(site
         nodes={nodes.map(node => ({ ...node, closed: status(node) === 'Closed', visited: status(node) === 'Visited' }))} />
         : gildedVault ? <GildedVaultPlan nodes={nodes} exit={permanentExit} selected={selected} />
           : <MapInk name={locationDisplayName(site.name)} region={region} map={site.map} terrain={terrain} selected={selected ?? (oneWay ? nodes.find(node => node.room !== undefined && node.id !== VAULT_CACHE_ID && status(node) === 'Visited') : undefined)}
-            edges={outdoorLayout?.edges} travelled={activeTrail || undefined} exit={permanentExit} screens={screens} cityRows={cityLayout?.rows} nodes={nodes.map(node => ({ ...node, closed: status(node) === 'Closed' }))} />}
+            edges={outdoorLayout?.edges} travelled={activeTrail || undefined} exit={permanentExit} screens={screens} cityRows={cityLayout?.rows}
+            openPoints={new Set(nodes.filter(isReachable).map(node => node.x + ',' + node.y))} nodes={nodes.map(node => ({ ...node, closed: status(node) === 'Closed' }))} />}
       {terrain === 'village' && onTownWell && <button type="button" className="town-well-target" title="Wishing Well"
         aria-label="Visit Wishing Well" style={{ top: (graph ? VILLAGE_ROUTE_MARKET.y - 2 : 55) + '%' }} onClick={onTownWell}/>}
       {showPermanentExit && door?.kind !== 'exit' && <button type="button" className="local-area-door-button village-locked-exit"
