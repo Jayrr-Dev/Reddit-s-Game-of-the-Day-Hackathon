@@ -1705,8 +1705,8 @@ void test('every card text fits on the card face', () => {
       && (frostSummonMaxHp(effect.object) !== undefined || eventSummonArt(effect.object) !== undefined));
     if (isSummonCard) continue;
     const text = lines.join(' ').replace('Projectile Damage ', '• Damage ');
-    // Riders printed on their own row (Objection's draw, Guard as Damage) count like a nested rule.
-    const hasNestedRule = lines.some(line => line.startsWith('& ') || line.includes('\n') || line.includes('Guard as Damage'));
+    // Riders printed on their own row (Objection's draw, Bash) count like a nested rule.
+    const hasNestedRule = lines.some(line => line.startsWith('& ') || line.includes('\n') || line.startsWith('Bash '));
     // An IF condition (e.g. If Momentum) prints on its own glyph row below the bonus.
     const hasCondition = lines.some(line => /^If\s/.test(line));
     const hasModifier = lines.some(isCardModifier) || hasNestedRule;

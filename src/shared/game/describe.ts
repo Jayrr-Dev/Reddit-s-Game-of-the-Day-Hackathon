@@ -1032,6 +1032,11 @@ export const RANDOMLY_INFO: StatusInfo = {
   label: 'Randomly',
   description: 'No aim: each hit lands on a random hero it can reach',
 };
+/** BASH: keyword for damage that grows with the attacker's Guard (percent and cap live on each card's guardBonus). */
+export const BASH_INFO: StatusInfo = {
+  label: 'Bash',
+  description: 'Deals damage equal to Bash: the listed % of your **Guard**, up to the max shown.',
+};
 export const ALL_RANDOMLY_INFO: StatusInfo = {
   label: 'All Randomly',
   description: 'Each strike picks any eligible enemy at random. An enemy can be hit repeatedly or skipped altogether. On-hit effects apply only when a strike lands.',
@@ -1394,6 +1399,7 @@ export const GLOSSARY: Readonly<Record<string, GlossaryEntry>> =
         ON_DEATH_INFO,
         THIS_TURN_INFO,
         RANDOMLY_INFO,
+        BASH_INFO,
         ALL_RANDOMLY_INFO,
         ALL_TARGETS_INFO,
         ALL_FRONTLINE_INFO,
@@ -1666,7 +1672,7 @@ export const describeCardRules = (
       const hits = hitsOf(effect.hits);
       if (effect.allRandomly) return [line, `Target ${hits}`, ALL_RANDOMLY_INFO.label];
       if (hits === 1 && effect.hits === 1) return effect.guardBonus
-        ? [line, `${effect.guardBonus.percent}% Guard as Damage (max +${effect.guardBonus.max})`]
+        ? [line, `${BASH_INFO.label} ${effect.guardBonus.percent}% Guard (max +${effect.guardBonus.max})`]
         : [line];
       const random = effect.target === 'random' ? ` ${RANDOMLY_INFO.label}` : '';
       const damageLine = random ? line.slice(0, -random.length) : line;
