@@ -21,3 +21,8 @@
 @media (max-width: 680px) {
   .boss-respite-art__portrait { left: 45%; bottom: auto; top: 4%; width: 70%; height: 43%; }
 }
+/* CURIO CARD PICKER DIALOG: deck cards in a wrapping grid, no inline scroll strip. */
+.curio-picker-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(7.2rem,1fr));gap:.6rem;justify-items:center;padding:.25rem}
+.curio-picker-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem}
+dialog:has(.curio-picker-grid), dialog:has(.curio-picker-grid) *{scrollbar-width:none}
+dialog:has(.curio-picker-grid) ::-webkit-scrollbar{display:none}

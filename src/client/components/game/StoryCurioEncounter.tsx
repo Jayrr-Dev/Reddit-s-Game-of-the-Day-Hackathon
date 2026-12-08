@@ -1,3 +1,4 @@
+import { ModalDialog } from '../ui/ModalDialog';
 import { hasSinTheme, useSinTheme } from '../../lib/mapAudio';
 import { CURIO_SKILL_RULE } from '../../../shared/game/storyCurioSkillCards';
 import { useEffect, useRef, useState } from 'react';
@@ -256,6 +257,18 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
     {awardedRing && <JewelryInfo id={result!.equipment!} name={awardedRing.name} slot={awardedRing.slot} compact/>}
     {rewardCard === 'colossus' ? <div className="kuromori-card-reveal"><CardView cardId={rewardCard} size="offer" isPreview/></div> : rewardCard && <CardView cardId={rewardCard} size="offer" isPreview/>}
   </> : undefined;
+  // The picker dialog's confirm button (offer, destroy or transfer, by event).
+  const selectionActions = selection ? <>
+        {selectingAlbum ? <EncounterChoice label="Send to the Hell Coffin" {...(selecting?.cost?.kind === 'gold' ? { goldCost: selecting.cost.amount } : {})} disabled={!canConfirmSelection}
+          onClick={() => canConfirmSelection && onAction({ copies: selected, type: 'curioAlbumTransfer', eventId: scene.id })}/>
+        : <EncounterChoice label={selectingMirrorKeep ? 'Keep These Five' : selectingMirrorReset ? 'Break the Frame' : selectingWeaponTrade ? 'Offer the Blade' : stagedWager ? "Choose the Offering" : (selected.length || maxCount) === 1 ? "Destroy the Card" : "Destroy the Cards"} disabled={!canConfirmSelection}
+          onClick={() => {
+            if (!canConfirmSelection) return;
+            if (!stagedWager) { act(selection.choice, selected); return; }
+            setOfferPicker({ id: scene.id, choice: selection.choice, donors: selected });
+            setPicker(undefined);
+          }}/>}
+  </> : null;
   return <EncounterScene title={event.title} kicker={event.rarity} reward={reward} fullBleed plainHeading choiceLayout="stack" uiPosition={event.uiPosition}
     art={event.sin ? <SinRoomArt sin={event.sin} roaming/> : <EncounterImage src={eventIllustration(event.id) ?? (cups ? eventIllustration('curio-two-cups-apart') : undefined) ?? (event.id === LOCKKEEPERS_COIN_ID ? eventIllustration('dire-coinflip') : undefined) ?? (event.id === KEMOR_QUEST_GATE ? bossArenaOf(['kemor'])?.image : undefined) ?? terrainArt[event.art]} lighting={event.artLighting}
       objectPosition={event.id === 'curio-bread-for-tomorrow' ? '38% center' : undefined}/>}
@@ -405,22 +418,17 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
         }}/>
         <EncounterChoice label="Leave" detail={STORY_CURIO_LEAVE_DETAIL} onClick={() => act('leave')}/>
       </> : selection ? <>
-        <div className="encounter-reward-card curio-wager-cards" role="group" aria-label={selectingAlbum ? 'Cards you can transfer' : selectingMirrorKeep ? 'Cards you can keep' : 'Cards you can destroy'}>
+        {/* CARD PICKER DIALOG (Sam, 2026-12-08): the deck opens in a roomy dialog instead of a cramped inline strip. */}
+        <ModalDialog title="Choose from your deck" subtitle={sinTradeCopy ?? undefined} isWide onDismiss={() => setPicker(undefined)}
+          actions={<div className="curio-picker-actions">{selectionActions}</div>}>
+        <div className="curio-picker-grid" role="group" aria-label={selectingAlbum ? 'Cards you can transfer' : selectingMirrorKeep ? 'Cards you can keep' : 'Cards you can destroy'}>
           {candidates.map(copy => <CardView key={copy.index} cardId={copy.card} size="offer"
             imbues={run.deckImbues?.[copy.index] ?? []} selected={isSelected(copy)}
             label={'Select ' + getCard(copy.card).name + ', deck position ' + (copy.index + 1)}
             onClick={() => setPicker({ ...selection, picked: isSelected(copy) ? selected.filter(chosen => chosen.index !== copy.index)
               : maxCount === 1 ? [copy] : selected.length < maxCount ? [...selected, copy] : selected })}/>)}
         </div>
-        {selectingAlbum ? <EncounterChoice label="Send to the Hell Coffin" {...(selecting?.cost?.kind === 'gold' ? { goldCost: selecting.cost.amount } : {})} disabled={!canConfirmSelection}
-          onClick={() => canConfirmSelection && onAction({ copies: selected, type: 'curioAlbumTransfer', eventId: scene.id })}/>
-        : <EncounterChoice label={selectingMirrorKeep ? 'Keep These Five' : selectingMirrorReset ? 'Break the Frame' : selectingWeaponTrade ? 'Offer the Blade' : stagedWager ? "Choose the Offering" : (selected.length || maxCount) === 1 ? "Destroy the Card" : "Destroy the Cards"} disabled={!canConfirmSelection}
-          onClick={() => {
-            if (!canConfirmSelection) return;
-            if (!stagedWager) { act(selection.choice, selected); return; }
-            setOfferPicker({ id: scene.id, choice: selection.choice, donors: selected });
-            setPicker(undefined);
-          }}/>}
+        </ModalDialog>
         <EncounterChoice label="Back" detail="Keep every card." onClick={() => setPicker(undefined)}/>
         <EncounterChoice label="Leave" detail={STORY_CURIO_LEAVE_DETAIL} onClick={() => act('leave')}/>
       </> : <>
