@@ -218,3 +218,18 @@ void test('a Daily with kept decksets offers reward cards only from those deckse
   }
   assert.deepEqual(rankedDailyRewardExclusions({ deck: [] }), [], 'older Daily runs keep the old pool');
 });
+
+// --- MAP COLOUR (Sam, 2026-12-08: the map changed colour after the first battle) ---
+void test('a Daily map keeps one palette region from the start screen through every battle', async () => {
+  const { dailyMapRegion } = await import('./rankedDailyRules.ts');
+  const { regionIndexOf } = await import('./kingdom.ts');
+  const deck = rankedDailyDeck(DAY, DECKS, 'Warrior', firstPicks(), LATEST_CONQUEST_VERSION)!;
+  for (const region of [0, 2, 4, 8]) {
+    const start = rankedDailyRun(DAY, { id: 'colour', wins: 0, rankedDaily: { deck, region, city: true }, conquestVersion: LATEST_CONQUEST_VERSION });
+    const entered = runReducer(runReducer(start, { type: 'starterDeck', name: 'Warrior', cards: deck }), { type: 'chooseStop', option: 0 });
+    const afterFirstBattle = { ...entered, area: { ...entered.area!, battle: 1 } };
+    // The start screen used to read the Campaign's default stop 1 (Region 1 colours); the area itself is in the Daily's region.
+    for (const run of [start, entered, afterFirstBattle]) assert.equal(dailyMapRegion(run), region);
+    assert.equal(regionIndexOf(start.stop), region, 'the start stop is inside the Daily region');
+  }
+});

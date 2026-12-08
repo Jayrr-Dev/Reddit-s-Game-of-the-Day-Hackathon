@@ -1,4 +1,4 @@
-import { isDailyCity } from '../../../shared/game/rankedDailyRules';
+import { dailyMapRegion, isDailyCity } from '../../../shared/game/rankedDailyRules';
 import { locationDisplayName } from '../../lib/locationDisplayName';
 import { runTomesLeft } from '../../../shared/game/runTomes';
 import { storyPandoraArtifact } from '../../../shared/game/pandoraArtifacts';
@@ -357,7 +357,7 @@ export function ConquestMap({
   if (vaultArrival && canTravel && active && site?.secretBoss === 'greed') return <GildedVaultArrival
     onEnter={() => onChoose(active.option)}
     onLeave={() => { setVaultArrival(false); setLocalOpen(false); setSelected(undefined); }} />;
-  if (canBrowseAreas && localOpen && active && site && localBattles) return withHud(<LocalAreaMap site={site} battles={currentArea?.battles ?? localBattles}
+  if (canBrowseAreas && localOpen && active && site && localBattles) return withHud(<LocalAreaMap paletteRegion={runControls && !readOnly ? dailyMapRegion(runControls.run) : undefined} site={site} battles={currentArea?.battles ?? localBattles}
     clearedThrough={lastWin} trail={history} restRoom={history?.restRoom} practiceCleared={practiceCleared} mapShops bonusShopRegion={runControls?.run.bonusShopRegion}
     mapToolbar={readOnly ? previewToolbar : mapToolbar}
     {...(selected && { branchSeed: { dailyKey: runControls && !exploring ? runControls.run.dailyKey : worldSeed, stop: selected.at,
@@ -546,7 +546,7 @@ export function ConquestPrelude({ seed, options, worldSeed, atlasOptions, runCon
   const offers = themed
     ? runHellGiftOffers(run, rerolled)
     : HELL_ARTIFACTS;
-  if (accepted && (accepted === 'accepted' || offers.some(offer => offer.id === accepted))) return <ConquestMap gift={accepted} runControls={runControls} options={options} {...(worldSeed && {worldSeed})} {...(atlasOptions && {atlasOptions})}
+  if (accepted && (accepted === 'accepted' || offers.some(offer => offer.id === accepted))) return <ConquestMap gift={accepted} runControls={runControls} options={options} {...(run && { stop: run.stop })} {...(worldSeed && {worldSeed})} {...(atlasOptions && {atlasOptions})}
     onChoose={(option, approach) => onChoose(option, isHellArtifact(accepted) ? accepted : undefined, approach, themed && rerolled)} />;
   return <HellGiftScene host={host} sceneSeed={sceneSeed} offers={offers} themed={Boolean(themed)}
     standalone={standalone} selected={selected} onSelect={setSelected}

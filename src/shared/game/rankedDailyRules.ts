@@ -78,6 +78,15 @@ export const isOneRegionDaily = (run: { rankedDaily?: RankedDaily | undefined })
 export const runStartStop = (run: { rankedDaily?: RankedDaily | undefined }): number =>
   (run.rankedDaily?.region ?? 0) * STOPS_PER_REGION + (run.rankedDaily?.city ? STOPS_PER_REGION : 1);
 
+/**
+ * The map palette region of a ranked Daily: its one area's region, fixed for the
+ * whole run. WHY separate from the Campaign rule (region of the current stop):
+ * the Daily is one area, so its map colour must never depend on which stop or
+ * screen the run is on (Sam, 2026-12-08). Undefined outside a one-region Daily.
+ */
+export const dailyMapRegion = (run: { rankedDaily?: RankedDaily | undefined }): number | undefined =>
+  run.rankedDaily?.region;
+
 /** True for a Daily that is one expanded city (capital stop only). */
 export const isDailyCity = (run: { rankedDaily?: RankedDaily | undefined }): boolean => run.rankedDaily?.city === true;
 

@@ -83,6 +83,8 @@ import { nextFightOpensFromStop } from '../../../shared/game/mapDoors';
 type Interaction = { battle: number; approach?: AreaApproach; visited: readonly number[]; travelledRooms?: Readonly<Record<number, readonly number[]>> | undefined; onVisit: (room: number) => void };
 type Passage = { label: string; kind: 'enter' | 'next' | 'exit'; onProceed: () => void };
 type Props = {
+  /** Fixed palette region (a ranked Daily, see dailyMapRegion); otherwise the region of branchSeed.stop. */
+  paletteRegion?: number | undefined;
   onTownWell?: () => void;
   specialCurio?: { id: string; room: number; label: string } | undefined;
   mapShops?: boolean; bonusShopRegion?: number | undefined;
@@ -344,7 +346,7 @@ function LocalPin({ node, status, reachable, selected, diagram, popup, kind, bui
 
 
 /** Before travel this is an inspection map; after a battle its pins are visitable. */
-export function LocalAreaMap({ site, battles, heading = locationDisplayName(site.name), onBack, interaction, branching, onApproach, children, mapHandoff, branchSeed, currentRoom, clearedBranchRoom, passage, roomEvent, roomCard, onRoomCardChoice, mapToolbar, clearedThrough, trail, practiceCleared, restRoom, mapShops, bonusShopRegion, onTownWell, specialCurio }: Props) {
+export function LocalAreaMap({ paletteRegion, site, battles, heading = locationDisplayName(site.name), onBack, interaction, branching, onApproach, children, mapHandoff, branchSeed, currentRoom, clearedBranchRoom, passage, roomEvent, roomCard, onRoomCardChoice, mapToolbar, clearedThrough, trail, practiceCleared, restRoom, mapShops, bonusShopRegion, onTownWell, specialCurio }: Props) {
   const [selection, setSelection] = useState<string>();
   const [dismissedRoom, setDismissedRoom] = useState<number>();
   const [details, setDetails] = useState<{ id: string; anchor: HTMLButtonElement }>();
@@ -355,7 +357,7 @@ export function LocalAreaMap({ site, battles, heading = locationDisplayName(site
   const title = useRef<HTMLHeadingElement>(null);
   useLayoutEffect(() => { title.current?.focus({ preventScroll: true }); }, [heading]);
   const terrain = areaTerrain(site);
-  const region = branchSeed ? regionIndexOf(branchSeed.stop) : 0;
+  const region = paletteRegion ?? (branchSeed ? regionIndexOf(branchSeed.stop) : 0);
   // A sin's lair (Gilded Vault, Heart of the Marsh) plays that sin's theme instead of the area score.
   const inThemedLair = hasSinTheme(site.secretBoss);
   useLocalAreaAudio(site.map, !inThemedLair);
