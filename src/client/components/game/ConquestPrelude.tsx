@@ -1,3 +1,4 @@
+import { isDailyCity } from '../../../shared/game/rankedDailyRules';
 import { locationDisplayName } from '../../lib/locationDisplayName';
 import { runTomesLeft } from '../../../shared/game/runTomes';
 import { storyPandoraArtifact } from '../../../shared/game/pandoraArtifacts';
@@ -94,6 +95,8 @@ export function ConquestMap({
   onChoose: (option: number, approach?: AreaApproach) => void;
 }) {
   const isAdmin = useIsAdmin();
+  /** The ranked Daily plays one city; its map never zooms out to the region. */
+  const isDailyRun = !readOnly && runControls?.run.rankedDaily !== undefined;
   const scope = useMapExpansionScope();
   const [opened] = useState(() => readOnly ? undefined : readMapHandoff(scope));
   const [browseRegion, setBrowseRegion] = useState(opened?.browseRegion);
@@ -108,7 +111,7 @@ export function ConquestMap({
   const options = exploring ? conquestStops(worldSeed, stop, viewRoute, mapVersion) : runOptions;
   const map = useRef<HTMLDivElement>(null);
   const returnScroll = useRef<number | undefined>(undefined);
-  const [localOpen, setLocalOpen] = useState(opened?.local === true);
+  const [localOpen, setLocalOpen] = useState(opened?.local === true || isDailyRun);
   const [vaultArrival, setVaultArrival] = useState(false);
   const [confirmWorldExit, setConfirmWorldExit] = useState(false);
   const activeMarker = useRef<HTMLButtonElement>(null);
@@ -147,7 +150,8 @@ export function ConquestMap({
     setPopover(previous => previous?.left === next.left && previous.edge === next.edge &&
       previous.side === next.side && previous.caret === next.caret ? previous : next);
   }, []);
-  const [selected, setSelected] = useState(opened?.selected);
+  // Daily Run (Sam, 2026-12-08): open straight on the day's one area, never the region map.
+  const [selected, setSelected] = useState(opened?.selected ?? (isDailyRun ? { at: runStop, option: Math.max(0, runOptions.findIndex(option => option.site?.kind === 'capital')) } : undefined));
   const [showWorld, setShowWorld] = useState(opened?.world === true);
   const [mapToolbar, setMapToolbar] = useState<HTMLSpanElement | null>(null);
   const [sheet, setSheet] = useState<'profile' | 'deck'>();
@@ -253,7 +257,7 @@ export function ConquestMap({
   useAtlasAmbience(showWorld ? 'River Bridge' : ATLAS_AMBIENCE_SCENES[regionIndex] ?? 'Village Green',
     !practice && !vaultArrival && !(canBrowseAreas && localOpen && site && selected));
   const localBattles = canBrowseAreas && site && selected ? buildAreaBattles(site, worldSeed, selected.at, selected.option,
-    mapVersion) : undefined;
+    mapVersion, undefined, undefined, isDailyRun && runControls ? isDailyCity(runControls.run) : false) : undefined;
   const currentArea = currentLocation?.stop === selected?.at && currentLocation?.option === selected?.option
     && runControls?.run.area?.site.name === site?.name ? runControls?.run.area : undefined;
   // The atlas is an overlay. Opening the live location should dismiss it,
@@ -327,7 +331,7 @@ export function ConquestMap({
   const visibleArtifacts = carriedArtifacts?.length ? carriedArtifacts : isHellArtifact(gift) ? [gift] : undefined;
   const standaloneArtifacts = (runControls?.run.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION;
   // MAP BACK ARROW: shared area -> region -> world -> main menu chain.
-  const mapBack = mapBackStep(showWorld ? 'world' : localOpen ? 'area' : 'region');
+  const mapBack = mapBackStep(showWorld || isDailyRun ? 'world' : localOpen ? 'area' : 'region');
   const withHud = (content: ReactNode, location?: string) => {
     if (!runControls || readOnly) return content;
     const vitals = runVitals(runControls.run, isHellArtifact(gift) ? gift : undefined);
