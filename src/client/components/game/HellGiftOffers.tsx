@@ -8,7 +8,6 @@ import { EquipmentRules } from './EquipmentRules';
 import { hellGiftArt, HellGiftSeal } from './HellGiftSeal';
 import { SinCurseSeal } from './SinCurseSeal';
 import { hellCurseRule } from '../../../shared/game/hellArtifactRelics';
-import { placeClear, type Box } from './hellGiftPlacement';
 import { playArtifactReveal } from '../../lib/gameAudio';
 import './hellGiftOffers.css';
 
@@ -74,42 +73,19 @@ function GiftPreview({ id, name, preview }: { id: string; name: string; preview:
       const right = Math.min(window.innerWidth - 8, (bounds?.right ?? window.innerWidth) - 8);
       const top = Math.max(8, (bounds?.top ?? 0) + 8);
       const bottom = Math.min(window.innerHeight - 8, (bounds?.bottom ?? window.innerHeight) - 8);
-      const boundsBox = { left, top, right, bottom };
-      const stock = rewards?.getBoundingClientRect() ?? spot;
-      const gap = 10;
-      const targetWidth = Math.min(curse ? 352 : 288, Math.max(0, right - left));
-      const rightWidth = Math.min(right, stock.right + gap);
-      const zones: Box[] = [
-        { ...boundsBox, right: Math.min(right, stock.left - gap) },
-        { ...boundsBox, left: Math.max(left, rightWidth) },
-        { ...boundsBox, bottom: Math.min(bottom, stock.top - gap) },
-        { ...boundsBox, top: Math.max(top, stock.bottom + gap) },
-      ];
-      const voices = speech.map(element => element.getBoundingClientRect())
-        .filter(rect => rect.width && rect.height);
-      // CANDIDATES: the four clear strips around the list, plus an overlay over the
-      // whole scene. A clipped preview hides card text, so any clipping costs more
-      // than covering other rows; the overlay only has to keep the hovered row visible.
-      const strips = zones.map((zone, side) => ({ zone, side, blocked: voices }))
-        .filter(({ zone }) => zone.right - zone.left >= Math.min(targetWidth, 236) && zone.bottom - zone.top >= 96);
-      const overlay = { zone: boundsBox, side: 4, blocked: [spot, ...voices] };
-      let best: { left: number; top: number; width: number; maxHeight: number; score: number } | undefined;
-      for (const { zone, side, blocked } of [...strips, overlay]) {
-        const width = Math.min(targetWidth, Math.max(0, zone.right - zone.left));
-        const maxHeight = Math.max(0, zone.bottom - zone.top);
-        node.style.width = width + 'px';
-        node.style.maxHeight = 'none';
-        const naturalHeight = node.offsetHeight;
-        const height = Math.min(naturalHeight, maxHeight);
-        const x = side === 0 ? zone.right - width : side === 1 ? zone.left : spot.left + (spot.width - width) / 2;
-        const y = side === 2 || side === 4 ? Math.min(zone.bottom, spot.top - gap) - height
-          : side === 3 ? zone.top : spot.top + (spot.height - height) / 2;
-        const position = placeClear({ left: x, top: y, right: x + width, bottom: y + height }, zone, blocked);
-        const clipped = naturalHeight - height;
-        const score = (targetWidth - width) ** 2 + (clipped > 0 ? 1e6 + clipped ** 2 : 0)
-          + position.overlap * 100 + side;
-        if (!best || score < best.score) best = { ...position, width, maxHeight, score };
-      }
+      // DIRECTLY ABOVE THE ROW (Sam, 2026-12-08): the preview sits centred just above the
+      // hovered row; only when there is no room above does it drop just below the row.
+      const gap = 8;
+      const width = Math.min(curse ? 352 : 288, Math.max(0, right - left));
+      node.style.width = width + 'px';
+      node.style.maxHeight = 'none';
+      const height = node.offsetHeight;
+      const roomAbove = spot.top - gap - top;
+      const below = roomAbove < height;
+      const maxHeight = below ? Math.max(0, bottom - spot.bottom - gap) : roomAbove;
+      const x = Math.min(Math.max(left, spot.left + (spot.width - width) / 2), right - width);
+      const y = below ? spot.bottom + gap : spot.top - gap - height;
+      const best = { left: x, top: y, width, maxHeight };
       if (!best) return;
       node.style.width = best.width + 'px';
       node.style.maxHeight = best.maxHeight + 'px';
