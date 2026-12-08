@@ -14,7 +14,7 @@ import {
   RANKED_DAILY_DECKSET_REFRESHES, RANKED_DAILY_DECKSET_SLOTS, rankedDailyDecksetAt,
   type RankedDailyBoon, type RankedDailyBoonKind,
 } from '../../../shared/game/rankedDaily';
-import { decksetShortName, namedDeckset, sandboxDeckCards } from '../../../shared/game/sandboxDecks';
+import { namedDeckset, sandboxDeckCards } from '../../../shared/game/sandboxDecks';
 import type { CardId } from '../../../shared/game/cards';
 import { decksetIconOf } from '../../content/decksetIcon';
 import { decksetSplashOf } from '../../content/decksetSplash';
@@ -37,6 +37,7 @@ import './combat/dueling-table.css';
 import sinRegionPride from '../../assets/npcs/sin-region-pride.webp';
 import cathedralNave from '../../assets/terrain/cathedral-nave.webp';
 import { FEATURES } from '../../../shared/game/features';
+import { RANKED_DAILY_DECKSET_TITLES } from '../../../shared/game/rankedDaily';
 import './rankedDailyOpening.css';
 
 // --- SHARED ---
@@ -63,7 +64,7 @@ function DecksetTile({ day, slot, refreshes, isChosen, onToggle, onRefresh, onVi
   const deck = namedDeckset(id);
   const cards = sandboxDeckCards(id);
   const splash = decksetSplashOf(id);
-  const name = deck?.name ?? decksetShortName(id);
+  const name = RANKED_DAILY_DECKSET_TITLES[id];
   const refreshesLeft = RANKED_DAILY_DECKSET_REFRESHES - refreshes;
   return <div className="training-custom-tile daily-pick-tile daily-deckset-tile">
     <EntryButton entry={{ id, name, ...(deck?.blurb && { blurb: deck.blurb }), icon: splash ? undefined : decksetIconOf(id) }}

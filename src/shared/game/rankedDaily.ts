@@ -51,6 +51,15 @@ export const RANKED_DAILY_RULES: readonly string[] = [
   'One city, gates to Region Boss.',
 ];
 
+// --- DECKSET TITLES ---
+/** Daily Run names for the decksets: an archetype, not the generic "Sharp" label (Sam, 2026-12-08). */
+export const RANKED_DAILY_DECKSET_TITLES: Readonly<Record<FeaturedDecksetId, string>> = {
+  archerSet: 'Sharpshooter', rangerSet: 'Wildstalker', meleeSet: 'Blademaster', bluntSet: 'Warbreaker',
+  rogueSet: 'Cutthroat', assassinSet: 'Nightblade', magicSet: 'Archmage', cursedSet: 'Hexweaver',
+  guardSet: 'Bulwark', movementSet: 'Duelist', imbueSet: 'Runesmith', otherSet: 'Tactician',
+  fireSet: 'Pyromancer', frostSet: 'Frostwarden', lightningSet: 'Stormcaller', healingSet: 'Lightbringer',
+};
+
 // --- DAILY CLASS ---
 /** The day's class, the same for every player (Sam removed the class tabs, 2026-12-08). */
 export const rankedDailyClass = (dailyKey: string): StarterName =>

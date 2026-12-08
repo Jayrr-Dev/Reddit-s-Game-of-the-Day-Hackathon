@@ -8,8 +8,7 @@
 
 import { useState } from 'react';
 import { rankedDailyModeName } from '../../../shared/game/features';
-import { RANKED_DAILY_DRAFT_ROUNDS, RANKED_DAILY_LEAD, RANKED_DAILY_RULES, rankedDailyChoices, rankedDailyClass, type RankedDailyOffer, type RankedDailyStart } from '../../../shared/game/rankedDaily';
-import { decksetShortName } from '../../../shared/game/sandboxDecks';
+import { RANKED_DAILY_DRAFT_ROUNDS, RANKED_DAILY_LEAD, RANKED_DAILY_DECKSET_TITLES, RANKED_DAILY_RULES, rankedDailyChoices, rankedDailyClass, type RankedDailyOffer, type RankedDailyStart } from '../../../shared/game/rankedDaily';
 import { useCarryBag } from '../../hooks/useCarryBag';
 import { useRankedDailyFlow, type RankedDailyStep } from '../../hooks/useRankedDailyFlow';
 import { playCardStash } from '../../lib/acquisitionAudio';
@@ -42,9 +41,9 @@ type RankedDailyDraftProps = {
 };
 
 // --- HELPERS ---
-/** "Fire and Frost Decksets" style heading for the kept decksets. */
+/** "Pyromancer and Frostwarden" style heading for the kept decksets. */
 const themeTitle = (offer: RankedDailyOffer): string =>
-  offer.decksets.map(decksetShortName).join(' and ') + (offer.decksets.length > 1 ? ' Decksets' : ' Deckset');
+  offer.decksets.map(id => RANKED_DAILY_DECKSET_TITLES[id]).join(' and ');
 
 /** Heading for the non-draft steps. */
 const STEP_TITLES: Partial<Record<RankedDailyStep, string>> = {
