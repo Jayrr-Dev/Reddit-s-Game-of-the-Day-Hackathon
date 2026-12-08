@@ -1061,6 +1061,9 @@ void test('Undying Hatred grants Might and Momentum without attacking', () => {
   assert.equal(after.player.statuses.might, state.player.statuses.might + 3);
   assert.equal(after.player.statuses.momentum, 1);
   assert.deepEqual(after.heroes.map(hero => hero.hp), state.heroes.map(hero => hero.hp));
+  assert.equal(getCard('undyingHatred').cost, 3);
+  assert.equal(getCard('undyingHatred').uses, 2);
+  assert.ok(getCard('undyingHatred').keywords.includes('fightUse'));
 });
 
 void test('a stale target falls back to a living hero', () => {

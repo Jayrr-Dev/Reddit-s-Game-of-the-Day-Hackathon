@@ -725,7 +725,7 @@ export const CARDS = {
     [buff('berserker', 1, 'battle')],
     { keywords: ['enchant', 'remove'] }
   ),
-  undyingHatred: card('Undying Hatred', 'buff', 2, 'rare', [buff('might', 3), { kind: 'momentum' }]),
+  undyingHatred: card('Undying Hatred', 'buff', 3, 'rare', [buff('might', 3), { kind: 'momentum' }]),
   ascendance: card(
     'Ascendance',
     'utility',
@@ -910,8 +910,12 @@ export const MAGE_HEAL_FIGHT_USES: Readonly<Partial<Record<keyof typeof CARDS, n
   mend: 2, darkRenewal: 2, ashPoultice: 2, cinderBalm: 2, clearTheWound: 2,
   restfulBreath: 2, lastStitch: 2, nightVigil: 2, restoreBreath: 2, regenerateFlesh: 2, bloodwell: 2,
 };
+/** Other cards Sam gave Use N by hand (Undying Hatred Use 2, 2026-12-08). */
+export const EXTRA_FIGHT_USES: Readonly<Partial<Record<keyof typeof CARDS, number>>> = {
+  undyingHatred: 2,
+};
 // Applied once at load so every reader of CARDS sees the same definition.
-for (const [id, uses] of Object.entries(MAGE_HEAL_FIGHT_USES) as [keyof typeof CARDS, number][]) {
+for (const [id, uses] of Object.entries({ ...MAGE_HEAL_FIGHT_USES, ...EXTRA_FIGHT_USES }) as [keyof typeof CARDS, number][]) {
   const def: CardDef = CARDS[id];
   Object.assign(def, { uses, keywords: [...def.keywords, 'fightUse'] });
 }
