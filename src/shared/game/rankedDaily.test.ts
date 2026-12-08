@@ -4,7 +4,7 @@ import { getCard } from './cards.ts';
 import { decksetOwnerOf } from './decksetCatalog.ts';
 import { LATEST_CONQUEST_VERSION } from './conquestAreas.ts';
 import {
-  RANKED_DAILY_DRAFT_ROUNDS, RANKED_DAILY_THEME_CARDS, rankedDailyDeck, rankedDailyOffers, rankedDailyRun, rankedDailyXp,
+  RANKED_DAILY_DRAFT_ROUNDS, RANKED_DAILY_THEME_CARDS, rankedDailyDeck, rankedDailyDraft, rankedDailyOffers, rankedDailyRun, rankedDailyXp,
   rankedDailyRegion, rankedDailyChosenDecksets, rankedDailyDecksetAt, rankedDailyBoonOffers, rankedDailyBoonStats, RANKED_DAILY_BLESSINGS,
   smallestCurseUpsides, rankedDailyGear, rankedDailyGearOffer, rankedDailySetup, readRankedDailyStart,
 } from './rankedDaily.ts';
@@ -172,4 +172,11 @@ void test('a full start request sets up the deck, boon and worn gear', () => {
   assert.equal(run.character.equipment.amulet, offer.amulets[0]);
   assert.deepEqual(run.character.equipment.rings.slice(1, 3), [offer.rings[1], offer.rings[2]]);
   assert.equal(run.rankedDaily?.boon, setup.boon);
+});
+
+// --- DUPLICATES (Sam, 2026-12-08) ---
+void test('later rounds often re-offer an earlier card so duplicates can be drafted', () => {
+  const draft = rankedDailyDraft(DAY, DECKS);
+  const repeats = draft.filter((offer, round) => offer.theme.some(id => draft.slice(0, round).some(earlier => earlier.theme.includes(id))));
+  assert.ok(repeats.length >= 2);
 });
