@@ -8,7 +8,7 @@
 
 import { useState, type ReactNode } from 'react';
 import { rankedDailyModeName } from '../../../shared/game/features';
-import { RANKED_DAILY_DRAFT_ROUNDS, RANKED_DAILY_LEAD, RANKED_DAILY_DECKSET_TITLES, RANKED_DAILY_RULES, rankedDailyChoices, rankedDailyClass, rankedDailyRegion, type RankedDailyOffer, type RankedDailyStart } from '../../../shared/game/rankedDaily';
+import { RANKED_DAILY_DRAFT_ROUNDS, RANKED_DAILY_LEAD, RANKED_DAILY_DECKSET_TITLES, RANKED_DAILY_RULES, rankedDailyChoices, rankedDailyClass, type RankedDailyOffer, type RankedDailyStart } from '../../../shared/game/rankedDaily';
 import { useRankedDailyFlow, type RankedDailyStep } from '../../hooks/useRankedDailyFlow';
 import { playCardStash } from '../../lib/acquisitionAudio';
 import { Button } from '../ui/Button';
@@ -27,9 +27,7 @@ import ruleArtCards from '../../assets/terrain/event-card-cache.webp';
 import ruleArtAltar from '../../assets/terrain/event-dark-altar.webp';
 import ruleArtGates from '../../assets/terrain/castle-gates.webp';
 import './endlessDraft.css';
-import { regionName } from '../../../shared/game/kingdom';
-import { campaignRegionBoss } from '../../../shared/game/conquestAreas';
-import { getHero } from '../../../shared/game/heroes';
+import { rankedDailyFacts, rankedDailyTitle } from '../../../shared/game/rankedDailyName';
 import { decksetShortName } from '../../../shared/game/sandboxDecks';
 import './rankedDailyOpening.css';
 
@@ -106,17 +104,17 @@ function StepBody({ day, flow }: { day: string; flow: ReturnType<typeof useRanke
 // --- READY CARD ---
 /** The finished-deck screen: a framed card with art, the pick count and the Begin / Bring a Card buttons. */
 function ReadyCard({ day, title, picks, children }: { day: string; title: string; picks: number; children: ReactNode }) {
-  const region = rankedDailyRegion(day);
+  const { region, boss } = rankedDailyFacts(day);
   // What today's run holds: the same for every player on the post.
   const facts: [string, string][] = [
-    ['Region', regionName(region)], ['Region Boss', getHero(campaignRegionBoss(region)).name],
+    ['Region', region], ['Region Boss', boss],
     ['Class', rankedDailyClass(day)], ['Fights', '10, one city'],
   ];
   return <section className="daily-ready-card fantasy-float" aria-labelledby="ranked-daily-title">
     <FantasyOrnament />
     <img src={ruleArtGates} alt="" />
-    <h1 id="ranked-daily-title" className="!text-ink">{title}</h1>
-    <p className="daily-ready-sub">{picks} / {RANKED_DAILY_DRAFT_ROUNDS} picks · the gates are open</p>
+    <h1 id="ranked-daily-title" className="!text-ink">{rankedDailyTitle(day)}</h1>
+    <p className="daily-ready-sub">{title} · {picks} / {RANKED_DAILY_DRAFT_ROUNDS} picks</p>
     <dl className="daily-ready-facts">{facts.map(([term, value]) => <div key={term}><dt>{term}</dt><dd>{value}</dd></div>)}</dl>
     <div className="daily-ready-actions">{children}</div>
   </section>;
