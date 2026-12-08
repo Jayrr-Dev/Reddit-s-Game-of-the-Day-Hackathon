@@ -457,6 +457,7 @@ export type RunAction =
   | { type: 'sinService'; service: SinServiceId; index?: number; itemId?: string; indices?: number[] }
   | { type: 'applyImbueBox'; index: number }
   | { type: 'blacksmithPath'; path: BlacksmithPath; currentPrice?: true }
+  | { type: 'blacksmithBack' }
   | { type: 'blacksmithForge'; index: number }
   | { type: 'redTrailVisit'; accept: boolean }
   | { type: 'envyQuestVisit'; accept: boolean }
@@ -2882,6 +2883,14 @@ function chooseBlacksmithPath(state: RunState, path: BlacksmithPath, currentPric
   return { ...state, phase: { ...phase, blacksmith: { ...phase.blacksmith, path, ...(path === 'forge' && currentPrice && { forgePrice: CHAOS_SMITH_PRICE }) } } };
 }
 
+/** Leave a screen with nothing bought or forged: back to the Blacksmith's menu (Sam, 2026-12-08), not the map. */
+function backToBlacksmithMenu(state: RunState): RunState {
+  const { phase } = state;
+  if (phase.kind !== 'sin-curio' || !phase.blacksmith?.path || phase.blacksmith.fulfilled) return state;
+  const { path: _path, forgePrice: _price, ...menu } = phase.blacksmith;
+  return { ...state, phase: { ...phase, blacksmith: menu } };
+}
+
 /** Spend only on a valid drop and roll against that copy's compatible Imbues. */
 function forgeBlacksmithCard(state: RunState, index: number): RunState {
   const { phase } = state;
@@ -3480,6 +3489,8 @@ const reduceRunAction = (state: RunState, action: RunAction): RunState => {
         : state;
     case 'blacksmithPath':
       return chooseBlacksmithPath(state, action.path, action.currentPrice);
+    case 'blacksmithBack':
+      return backToBlacksmithMenu(state);
     case 'blacksmithForge':
       return forgeBlacksmithCard(state, action.index);
     case 'sinCurioBuy':
@@ -3722,6 +3733,8 @@ export const isRunAction = (value: unknown): value is RunAction => {
         'offerIndex' in value &&
         (value.offerIndex === null || isIndex(value.offerIndex))
       );
+    case 'blacksmithBack':
+      return true;
     case 'blacksmithPath':
       return 'path' in value && (value.path === 'cards' || value.path === 'forge') &&
         (!('currentPrice' in value) || (value.path === 'forge' && value.currentPrice === true));

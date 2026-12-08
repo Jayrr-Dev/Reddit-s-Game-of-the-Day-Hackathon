@@ -73,3 +73,17 @@ void test("forge validation allows later deck copies without expanding buy slots
   assert.equal(isRunAction({ type: "blacksmithForge", index: -1 }), false);
   assert.equal(isRunAction({ type: "sinCurioBuy", index: 19 }), false);
 });
+
+void test('leaving a screen with nothing bought or forged returns to the Blacksmith menu, not the map', () => {
+  const visit = atForge();
+  const back = { type: 'blacksmithBack' } as const;
+  assert.ok(isRunAction(back));
+  for (const path of ['cards', 'forge'] as const) {
+    const screen = runReducer(visit, { type: 'blacksmithPath', path, ...(path === 'forge' && { currentPrice: true as const }) });
+    const menu = runReducer(screen, back);
+    assert.equal(menu.phase.kind, 'sin-curio');
+    assert.deepEqual(menu.phase.kind === 'sin-curio' && menu.phase.blacksmith, { sloth: false });
+  }
+  const bought = runReducer(runReducer(visit, { type: 'blacksmithPath', path: 'cards' }), { type: 'sinCurioBuy', index: 0 });
+  assert.equal(runReducer(bought, back), bought);
+});

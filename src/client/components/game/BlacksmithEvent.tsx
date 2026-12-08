@@ -35,7 +35,7 @@ function BlacksmithForge({ run, onAction, runHeader, smith }: Props & { smith: S
     ? { index: smith.appliedIndex, card: smith.forged } : undefined;
   return <ImbueForgeAltar run={run} title="Imbue Forge" art={forgePaint()} price={smith.forgePrice ?? BLACKSMITH_BOX_PRICE}
     gold={sinCurioGold(run)} targets={blacksmithForgeTargets(run)} forged={forged} runHeader={runHeader}
-    onImbue={index => onAction({ type: 'blacksmithForge', index })} exitLabel="Leave" onExit={() => onAction({ type: 'sinCurioExit' })}/>;
+    onImbue={index => onAction({ type: 'blacksmithForge', index })} exitLabel="Leave" onExit={() => onAction(forged ? { type: 'sinCurioExit' } : { type: 'blacksmithBack' })}/>;
 }
 
 /** One forge visit, with a separate screen for each choice. */
@@ -51,7 +51,7 @@ export function BlacksmithEvent({ run, onAction, runHeader }: Props) {
     return <SinShop merchant="sloth" title="The Blacksmith" smithName={BLACKSMITH_NAME}
     art={forgePaint(true)} greetingLines={BLACKSMITH_DIALOGUE} repeatGreetingFrom={BLACKSMITH_LORE.length} smith displayCards {...(runHeader && { runHeader })} gold={sinCurioGold(run)}
     offers={stock.map(entry => entry.offer)}
-    canBuy={offer => canBuySinCurio(run, offer)} onBuy={index => { playSound('forgeHammer', 1, .69); onAction({ type: 'sinCurioBuy', index: stock[index]!.index }); }} onLeave={leave}/>;
+    canBuy={offer => canBuySinCurio(run, offer)} onBuy={index => { playSound('forgeHammer', 1, .69); onAction({ type: 'sinCurioBuy', index: stock[index]!.index }); }} onLeave={() => onAction({ type: 'blacksmithBack' })}/>;
   }
   if (smith.fulfilled) return <EncounterScene title={BLACKSMITH_NAME} art={forgePaint(true)} kicker=" ">
     <EncounterChoice label="Continue" detail="Leave him to the fire." onClick={leave}/>
