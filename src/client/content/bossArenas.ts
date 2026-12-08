@@ -1,6 +1,8 @@
 // --- BOSS ARENAS ---
 // Encounter IDs are stable across scenario names, and unlisted encounters
 // keep the regional map. Every boss plays the shared boss theme (mapAudio).
+import { cityBossArenaMeta } from '../../shared/game/cityBossArenaManifest';
+import type { AreaSite } from '../../shared/game/conquestAreas';
 import { PURGATORY_ARENA_TITLE } from '../../shared/game/conquestAreas';
 import { isAmbushFight, type RunState } from '../../shared/game/run';
 import kemorArena from '../assets/terrain/boss/kemor-eclipse.webp';
@@ -39,6 +41,8 @@ export type BossArena = {
   motion?: 'taxiarch' | 'kemor';
   /** Keep grounded actors on the bottom half of this arena's art. */
   groundPlane?: 'half';
+  /** Keep the edge of the flight deck at the center of the visible backdrop. */
+  midpointHorizon?: boolean;
 };
 
 export const BOSS_ARENAS: Readonly<Partial<Record<string, BossArena>>> = {
@@ -102,6 +106,20 @@ export const bossArenaOf = (active: readonly string[], fallen: readonly string[]
   return arenaId === undefined ? undefined : BOSS_ARENAS[arenaId];
 };
 
+// --- CITY BOSS ARENAS ---
+const CITY_ART = import.meta.glob<string>('../assets/terrain/boss/cities/*.webp',
+  { eager: true, query: '?url', import: 'default' });
+
+export function cityBossArenaOf(site: Pick<AreaSite, 'name' | 'cityBoss'>): BossArena | undefined {
+  const meta = cityBossArenaMeta(site);
+  if (!meta) return undefined;
+  const [, , stem, name, ambience, horizon] = meta;
+  const image = CITY_ART['../assets/terrain/boss/cities/' + stem + '.webp'];
+  if (!image) return undefined;
+  return { name, image, ambience, horizon, vanishingX: 50,
+    ...(horizon === 50 && { groundPlane: 'half' as const, midpointHorizon: true }) };
+}
+
 // --- FIGHT ARENA ---
 /** The boss stage a fight plays on, or undefined when it uses its area's own map art. */
 export function fightArenaOf(run: RunState, endless?: boolean) {
@@ -110,6 +128,10 @@ export function fightArenaOf(run: RunState, endless?: boolean) {
   if (area?.curioAmbush?.duel === 'kemor') return bossArenaOf(['kemor']);
   if (isAmbushFight(area)) return undefined;
   if (endless && battle) return bossArenaOf(battle.waves.at(-1)?.heroIds ?? []);
+  if (area && battle?.finish === 'location-boss') {
+    const cityArena = cityBossArenaOf(area.site);
+    if (cityArena) return cityArena;
+  }
   if (area?.site.dragon) return bossArenaOf([area.site.dragon]);
   const isNewCampaign = (run.conquestVersion ?? 0) >= 4;
   const guardian = battle?.finish === 'region-boss' || battle?.finish === 'location-boss' || battle?.finish === 'secret-boss';

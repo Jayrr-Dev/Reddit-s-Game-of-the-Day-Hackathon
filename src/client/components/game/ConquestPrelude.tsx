@@ -242,7 +242,8 @@ export function ConquestMap({
     const wave = buildAreaBattles(site, worldSeed, selected.at, selected.option, mapVersion).at(-1)?.waves.at(-1);
     if (!wave) return;
     setPractice({ at: selected.at, option: selected.option, name: isSummit && site.kind === 'capital' ? PURGATORY_ARENA_TITLE : locationDisplayName(site.name),
-      map: site.map, heroes: wave.heroIds, bossArena: site.kind === 'capital' || site.kind === 'dragon' });
+      map: site.map, heroes: wave.heroIds, bossArena: site.kind === 'capital' || site.kind === 'dragon' || !!site.cityBoss,
+      ...(site.cityBoss && { citySiteName: site.name, cityBossId: site.cityBoss }) });
   };
   const arena = active?.node.site?.secretBoss ? secretBossArenaOf(active.node.site.secretBoss)
     : active?.node.site?.kind === 'capital' ? bossArenaOf(active.node.heroIds) : undefined;

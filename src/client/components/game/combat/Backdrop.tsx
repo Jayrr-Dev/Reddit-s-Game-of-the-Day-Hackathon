@@ -126,7 +126,9 @@ export const Backdrop = memo(function Backdrop({ terrainIndex, ambushRegion, bos
   // The Taxiarch's framing keeps the hovering witnesses in view on phones.
   const terrainStyle = bossArena?.motion === 'taxiarch'
     ? { backgroundImage, backgroundPosition: 'center top', backgroundSize: '112% 100%' }
-    : { backgroundImage, backgroundPositionX: `${(1.2 * vanishingX - 50) / 0.2}%`, backgroundSize: `120% ${8000 / (100 - horizon)}%`, backgroundPositionY: 'bottom' };
+    : bossArena?.midpointHorizon
+      ? { backgroundImage, backgroundPosition: 'center center', backgroundSize: '120% 100%' }
+      : { backgroundImage, backgroundPositionX: `${(1.2 * vanishingX - 50) / 0.2}%`, backgroundSize: `120% ${8000 / (100 - horizon)}%`, backgroundPositionY: 'bottom' };
   const groundMaskStart = (row: HeroRow) => bossArena?.motion === 'taxiarch' ? Math.max(43, groundStarts[row]) : groundStarts[row];
   const layer = 'parallax-layer pointer-events-none absolute -inset-x-8 inset-y-0 ';
   return (

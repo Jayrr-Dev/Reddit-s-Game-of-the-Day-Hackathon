@@ -11,6 +11,7 @@ export type UnitCampaignPreview = {
   label: string;
   might: number;
   map: string | undefined;
+  siteName?: string;
   kind: 'city' | 'capital' | 'summon' | 'reinforcement' | 'secret' | 'escort';
 };
 
@@ -27,10 +28,10 @@ const PREVIEW_VERSION = LATEST_CONQUEST_VERSION;
 /** Use real campaign waves, never the raw scale before encounter modifiers. */
 function buildPreviews() {
   const byUnit = new Map<HeroId, UnitCampaignPreview[]>();
-  const add = (id: HeroId, region: number, detail: string, might: number, kind: UnitCampaignPreview['kind'], map: string | undefined) => {
+  const add = (id: HeroId, region: number, detail: string, might: number, kind: UnitCampaignPreview['kind'], map: string | undefined, siteName?: string) => {
     const label = CAMPAIGN_REGION_NAMES[region] + ' · ' + detail;
     const unit = byUnit.get(id) ?? [];
-    if (!unit.some(entry => entry.label === label)) unit.push({ region, label, might, kind, map });
+    if (!unit.some(entry => entry.label === label)) unit.push({ region, label, might, kind, map, ...(siteName && { siteName }) });
     byUnit.set(id, unit);
   };
   for (const [region, roster] of REGIONAL_UNIT_IDS.entries()) {
@@ -47,7 +48,7 @@ function buildPreviews() {
       const name = site.cityBoss === WINTERFALL_BOSS_ID ? 'Winterfall' : site.name;
       for (const id of battle.waves[finalIndex]?.heroIds ?? []) {
         const lead = id === site.cityBoss;
-        add(id, region, lead ? name : name + ' escort', might, lead ? 'city' : 'escort', site.map);
+        add(id, region, lead ? name : name + ' escort', might, lead ? 'city' : 'escort', site.map, lead ? site.name : undefined);
       }
     }
 
