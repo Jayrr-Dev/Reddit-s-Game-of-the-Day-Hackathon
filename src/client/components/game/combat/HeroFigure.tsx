@@ -46,6 +46,7 @@ import { ArcherSprite } from './ArcherSprite';
 import { regionalSpriteOf } from '../../../content/regionalSprites';
 import { RegionalAttack } from './RegionalAttack';
 import { RegionalWeaponRig } from './RegionalWeaponRig';
+import { StarClericRig } from './StarClericRig';
 
 // --- TYPES ---
 export type HeroFigureProps = {
@@ -1582,7 +1583,7 @@ const RegionalSprite = ({ src, props }: { src: string; props: HeroFigureProps })
     <div className="regional-figure" data-regional-sprite={props.heroId} data-regional-weapon={heroWeaponOf(props.heroId)}>
       <img aria-hidden="true" alt="" className="pointer-events-none size-full select-none object-contain object-bottom"
         draggable={false} src={src} onError={() => setFailed(true)} />
-      <RegionalWeaponRig id={props.heroId} src={src} action={props.action} />
+      {props.heroId === 'starCleric' ? <StarClericRig action={props.action} /> : <RegionalWeaponRig id={props.heroId} src={src} action={props.action} />}
       {props.action && <RegionalAttack action={props.action} weapon={heroWeaponOf(props.heroId)} />}
     </div>
   );

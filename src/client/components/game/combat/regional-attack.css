@@ -64,3 +64,50 @@
   .regional-painted-rig img { display: none; }
   .regional-painted-rig .regional-rig-rest { display: block; visibility: visible; }
 }
+
+/* Star Cleric: rooted wings. The range release occurs on the shared 57% shot beat. */
+.regional-cleric-rig {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  overflow: visible; pointer-events: none;
+}
+.regional-figure:has(.regional-cleric-rig) > img { opacity: 0; }
+.regional-cleric-left { transform-origin: 39.4% 32%; --cleric-side: -1; }
+.regional-cleric-right { transform-origin: 60.6% 32%; --cleric-side: 1; }
+[data-cleric-clip='idle'] > :is(.regional-cleric-left, .regional-cleric-right) {
+  animation: regional-cleric-breathe 3.6s ease-in-out infinite;
+}
+[data-cleric-clip='arrow'] > .regional-cleric-left {
+  animation: regional-cleric-aim 560ms ease-in-out both;
+}
+[data-cleric-clip='arrow'] > .regional-cleric-right {
+  animation: regional-cleric-release 560ms ease-in-out both;
+}
+[data-cleric-clip='heal'] > :is(.regional-cleric-left, .regional-cleric-right) {
+  animation: regional-cleric-bestow 560ms ease-in-out both;
+}
+@keyframes regional-cleric-breathe {
+  0%, 100% { transform: rotate(0) scaleX(1); }
+  50% { transform: rotate(calc(var(--cleric-side) * -2deg)) scaleX(.97); }
+}
+@keyframes regional-cleric-aim {
+  0%, 100% { transform: none; }
+  39% { transform: rotate(-5deg) scaleX(.91); }
+  57% { transform: rotate(3deg) scaleX(.99); }
+  78% { transform: rotate(1deg) scaleX(.98); }
+}
+@keyframes regional-cleric-release {
+  0%, 100% { transform: none; }
+  39% { transform: rotate(6deg) scaleX(.89); }
+  57% { transform: rotate(-6deg) scaleX(1.02); }
+  78% { transform: rotate(-2deg); }
+}
+@keyframes regional-cleric-bestow {
+  0%, 100% { transform: none; }
+  21% { transform: rotate(calc(var(--cleric-side) * 5deg)) scaleX(.94); }
+  45%, 69% { transform: rotate(calc(var(--cleric-side) * -6deg)) scaleX(.99); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .regional-cleric-rig { display: none; }
+  .regional-figure:has(.regional-cleric-rig) > img { opacity: 1; }
+}
+
