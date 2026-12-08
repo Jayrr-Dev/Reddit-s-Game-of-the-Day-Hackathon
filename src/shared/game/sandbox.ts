@@ -530,6 +530,7 @@ const columnsLabel = (size: number): string => size + (size === 1 ? ' column' : 
 export const describeUnitStats = (heroId: HeroId, might?: number, region?: number, rank = unitRankLabel(heroId)): UnitStat[] => {
   const hero = getHero(heroId);
   const traits = (heroId === 'angelknightYulael' ? passivesOf({ heroId, yulaelLastStand: true })
+    : heroId === 'grandGriffon' ? passivesOf({ heroId, rioAirKit: true })
     : hero.archetype === 'sniper' ? passivesOf({ heroId, trainingSniper: true }) : hero.passives ?? []).map((passive) => ({
     label: 'Trait',
     value: PASSIVE_INFO[passive].label,
@@ -616,6 +617,7 @@ const sandboxSetup = (
     seed,
     trainingSniper: true,
     defensiveManeuvers: true,
+    rioAirKit: true,
     rioHorizonDive: true,
     rioDistantStart: heroIds.length === 1 && heroIds[0] === 'grandGriffon',
     boltReloads: true,

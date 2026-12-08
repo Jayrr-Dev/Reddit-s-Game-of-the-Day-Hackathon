@@ -39,10 +39,11 @@ import { HEX_SHOT_FLIGHT_MS } from '../lib/combatFx';
 import { hexVolleyWaves, laysHex, type HexHit } from '../lib/hexVolley';
 import type { CardId } from '../../shared/game/cards';
 import { mammothApproachOf } from '../components/game/combat/mammothMotion';
+import { RIO_BOLT_IMPACT_MS, RIO_BOLT_TRAVEL_MS, RIO_CHARGE_APPROACH_MS, RIO_CHARGE_RECOVERY_MS, RIO_CIRCLES_OPEN_MS, type RioCharge } from '../lib/rioTwinMotion';
 
 // --- TYPES ---
 /** One beat of playback: an engine step, or a signature's charge-up. */
-type Beat = TurnStep & { mammothCharge?: boolean; cryobombsPriming?: readonly FieldExplosion[]; isCharge?: boolean; cervielVolleyKey?: number; impactCardId?: CardId; waitCast?: NonNullable<TurnStep['waitReleases']>[number] };
+type Beat = TurnStep & { rioBoltLaunch?: true; rioChargeImpact?: RioCharge['side']; rioRepeatedHit?: true; mammothCharge?: boolean; cryobombsPriming?: readonly FieldExplosion[]; isCharge?: boolean; cervielVolleyKey?: number; impactCardId?: CardId; waitCast?: NonNullable<TurnStep['waitReleases']>[number] };
 const MAMMOTH_CHARGE_MS = 440;
 
 type Playback = { steps: Beat[]; index: number };
@@ -92,6 +93,10 @@ const beatMs = (steps: readonly Beat[], index: number): number => {
   const next = steps[index + 1];
   const before = steps[index - 1];
   if (step?.cryobombsPriming) return CRYOBOMB_WINDUP_MS;
+  if (step?.rioAirCue?.kind === 'bolt') return step.rioBoltLaunch ? RIO_BOLT_TRAVEL_MS : RIO_BOLT_IMPACT_MS;
+  if (step?.rioAirCue?.kind === 'charge') return RIO_CHARGE_APPROACH_MS;
+  if (step?.rioChargeImpact) return RIO_CHARGE_RECOVERY_MS;
+  if (step?.rioAirCue?.kind === 'skies-open' || step?.rioAirCue?.kind === 'lightning-open') return RIO_CIRCLES_OPEN_MS;
   if (step?.waitCast) {
     const { spell, state } = step.waitCast;
     return waitReleaseHoldMs(spell.cardId, waitLandingTargets(state, spell).length, sealedTurnsOf(spell, state.turn));
@@ -187,6 +192,8 @@ const actionOf = (step: Beat, uid: number): HeroAction => {
     ...(step.move?.effects.some(effect => effect.kind === 'summon') && { isSummoning: true }),
     ...(step.move?.effects.some(effect => effect.kind === 'hex' || effect.kind === 'weaken' || effect.kind === 'pin') && { isDebuffing: true }),
     ...(step.skyChargeBeat !== undefined && { skyChargeBeat: step.skyChargeBeat }),
+    ...(step.rioAirCue?.kind === 'charge' && { rioCharge: { side: step.rioAirCue.side, impact: false } }),
+    ...(step.rioChargeImpact && { rioCharge: { side: step.rioChargeImpact, impact: true } }),
     ...(step.bowlingRollBeat && { bowlingRollBeat: step.bowlingRollBeat }),
     ...(wolfAttack === undefined ? {} : { wolfAttack }),
     ...(khanAttackPhase === undefined ? {} : { khanAttackPhase }),
@@ -209,7 +216,7 @@ const actingAt = (
     steps
       .slice(first, index + 1)
       .flatMap((step, offset) =>
-        step.actorUid === null || step.heavenVolley
+        step.actorUid === null || step.heavenVolley || step.rioAirCue?.kind === 'bolt' || step.rioRepeatedHit
           ? []
           : [[step.actorUid, { ...actionOf(step, step.actorUid), playbackBeat: first + offset }] as const]
       )
@@ -239,6 +246,14 @@ const withSignatureCharges = (steps: readonly TurnStep[]): Beat[] =>
     }
     const before = steps[index - 1];
     if (!before) return [step];
+    // Preserve the engine's one-hit steps. A bolt gets exactly one visual flight from its own seal.
+    if (step.rioAirCue?.kind === 'bolt') return [{ ...step, state: before.state, rioBoltLaunch: true }, step];
+    if (step.rioAirCue) return [step];
+    if (step.rioAttackHit && before.rioAirCue?.kind === 'charge') return [{ ...step, rioChargeImpact: before.rioAirCue.side }];
+    if (step.rioAttackHit) {
+      const previousHit = before.rioAirCue?.kind === 'bolt' ? steps[index - 2] : before;
+      return [previousHit?.rioAttackHit && previousHit.move === step.move ? { ...step, rioRepeatedHit: true } : step];
+    }
     // Move Yulael into range before the charge strike and its impact are shown.
     if (step.move?.name === YULAEL_CHARGE && step.attackType && step.actorUid !== null) {
       const landed = step.state.heroes.find(unit => unit.uid === step.actorUid);
@@ -440,7 +455,9 @@ export const useHeroTurn = (
     arrowStep: step && !step.isCharge && step.attackType && step.actorUid !== null && actionOf(step, step.actorUid).style === 'range' ? step : undefined,
     element: step?.attackType === 'magic' ? (step.heavenVolley ? step.heavenVolley.sealOffset === undefined ? HEAVEN_GATES_ELEMENT : undefined : step.actorUid !== null ? actionOf(step, step.actorUid).element : step.move?.element) : undefined,
     /** How many blows the attack on screen right now strikes (0: none). */
-    strikes: step?.stormBeat !== undefined ? 1 : step?.judgmentBeat !== undefined ? (step.judgmentBeat < 0 ? 0 : 1) : step?.skyChargeBeat !== undefined ? (step.skyChargeBeat < 0 ? 0 : 1) : step?.heavenVolley && step.heavenVolley.index >= 0 ? 1 : strikesOf(step?.move ?? null),
+    strikes: step?.rioAttackHit ? 1 : step?.rioAirCue ? 0 : step?.stormBeat !== undefined ? 1 : step?.judgmentBeat !== undefined ? (step.judgmentBeat < 0 ? 0 : 1) : step?.skyChargeBeat !== undefined ? (step.skyChargeBeat < 0 ? 0 : 1) : step?.heavenVolley && step.heavenVolley.index >= 0 ? 1 : strikesOf(step?.move ?? null),
+    rioBolt: playback && step?.rioBoltLaunch && step.rioAirCue?.kind === 'bolt' && step.actorUid !== null
+      ? { uid: step.actorUid, side: step.rioAirCue.side, key: `${step.state.turn}:${playback.index}` } : undefined,
     heavenVolley: step?.heavenVolley,
     skyChargeBeat: step?.skyChargeBeat,
     judgmentBeat: step?.judgmentBeat,

@@ -650,6 +650,7 @@ export type HeroHitAffliction =
 export type HeroHitProc = { status: HeroHitAffliction; amount: number; fixed?: true };
 
 export type HeroEffect =
+  | { kind: 'rioTwinLightning' }
   | {
       kind: 'attack';
       amount: number;
@@ -910,6 +911,11 @@ export type HeroUnit = Combatant & {
   rioHorizonDive?: true;
   /** Rio’s scoped distant opening: clip his trailing footprint at the grounded edge. */
   rioDistantStart?: true;
+  rioAirKit?: true;
+  rioLightningReady?: true;
+  rioTwinSkiesUsed?: true;
+  rioTwinLightningUsed?: true;
+  rioTwinLightning?: { turns: number; castTurn: number } | undefined;
   approvedSignatureCombos?: true;
   /** Conquest v126+: Snare Hones the Ranger itself. */
   rangerRework?: true;

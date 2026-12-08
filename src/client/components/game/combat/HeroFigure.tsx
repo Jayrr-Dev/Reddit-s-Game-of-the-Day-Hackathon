@@ -76,7 +76,10 @@ import yulaelLastStandAtlas from '../../../assets/heroes/regions/angelknight-yul
 import yulaelFlightAtlas from '../../../assets/heroes/regions/angelknight-yulael-flight.webp';
 import wyvernFlightAtlas from '../../../assets/heroes/regions/wyvern-flight-atlas.webp';
 import rioAirborneIdle from '../../../assets/heroes/rio-airborne-idle.webp';
+import { RIO_TWIN_LIGHTNING, RIO_TWIN_SKIES } from '../../../../shared/game/rioAir';
 import rioAirborneStill from '../../../assets/heroes/rio-airborne-still.webp';
+import rioSkyBank from '../../../assets/heroes/rio-twin-skies-bank.webp';
+import rioSkyLunge from '../../../assets/heroes/rio-twin-skies-lunge.webp';
 
 // --- TYPES ---
 export type HeroFigureProps = {
@@ -1728,7 +1731,15 @@ const RegionalSprite = ({ src, props }: { src: string; props: HeroFigureProps })
 
 /** Default rendering outside explicitly keyed payoff moves. */
 const BaseHeroFigure = (props: HeroFigureProps) => {
-  if (props.heroId === 'grandGriffon' && props.aloft && !props.action) return (
+  if (props.heroId === 'grandGriffon' && props.action?.rioCharge) {
+    const { side, impact } = props.action.rioCharge;
+    return <div key={props.action.playbackBeat} className="rio-twin-charge" data-rio-twin-charge="" data-side={side}
+      data-phase={impact ? 'impact' : 'approach'} aria-hidden="true">
+      {!impact && <img className="rio-twin-charge--pose rio-twin-charge--bank" src={rioSkyBank} alt="" draggable={false} />}
+      <img className="rio-twin-charge--pose rio-twin-charge--lunge" src={rioSkyLunge} alt="" draggable={false} />
+    </div>;
+  }
+  if (props.heroId === 'grandGriffon' && props.aloft && (!props.action || props.action.moveName === RIO_TWIN_SKIES || props.action.moveName === RIO_TWIN_LIGHTNING)) return (
     <picture className="pointer-events-none block size-full" data-rio-airborne-idle="" aria-hidden="true">
       <source media="(prefers-reduced-motion: reduce)" srcSet={rioAirborneStill} />
       <img className="size-full select-none object-contain object-bottom" alt="" draggable={false} src={rioAirborneIdle} />

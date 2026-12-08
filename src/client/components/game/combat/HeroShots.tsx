@@ -11,6 +11,7 @@
 // ===================================================================
 
 import { useEffect, useRef, useState } from 'react';
+import { RIO_TWIN_LIGHTNING, RIO_TWIN_SKIES } from '../../../../shared/game/rioAir';
 import { DWARF_CANNON_PELLETS } from '../../../../shared/game/regionUnits';
 import type { FieldHit } from '../../../../shared/game/fieldObjects';
 import type { MagicElement } from '../../../../shared/game/types';
@@ -90,6 +91,7 @@ const useShots = (acting: ReadonlyMap<number, HeroAction>, fieldHits?: readonly 
     const shooting = new Map<number, { kind: Shot['kind']; look?: EnemyProjectileLook; count: number }>();
     for (const [uid, action] of acting) {
       if (action.isCharging || (action.style !== 'range' && action.style !== 'magic')) continue;
+      if (action.heroId === 'grandGriffon' && (action.moveName === RIO_TWIN_SKIES || action.moveName === RIO_TWIN_LIGHTNING)) continue;
       const hero = document.querySelector('[' + HERO_UID_ATTR + '="' + uid + '"]');
       const art = enemyShotArt(action.heroId, action.style, action.moveName, !!hero?.querySelector('[data-mikhael-spear-origin]'));
       if (art) {

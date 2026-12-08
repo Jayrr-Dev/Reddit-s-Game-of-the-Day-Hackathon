@@ -1,3 +1,4 @@
+import { RIO_LIGHTNING_SHOCK, RIO_LIGHTNING_TURNS, RIO_TWIN_LIGHTNING, RIO_TWIN_SKIES, rioTwinLightning, rioTwinSkies, type RioAirCue } from './rioAir.ts';
 import { LEGACY_STEADY_GROWTH, STEADY_GROWTH } from '../constants/tierGrowth.ts';
 import { godlyBossPassiveOf } from './godlyBlessing.ts';
 import { isSiegeHero } from './siegePullRules.ts';
@@ -270,6 +271,7 @@ export type CombatSetup = {
   legacySiegePull?: boolean;
   rioHorizonDive?: boolean;
   rioDistantStart?: boolean;
+  rioAirKit?: boolean;
   approvedSignatureCombos?: boolean;
   rangerRework?: boolean;
   paladinKit?: boolean;
@@ -480,7 +482,7 @@ export const startCombat = (setup: CombatSetup): CombatState => {
     heroes: formUp(
       setup.heroIds.map((id, index) =>
         withPinnedHome(assignRangedHome({ ...(setup.legacyStagArmorBreak && id === WINTERFALL_BOSS_ID && { legacyStagArmorBreak: true as const }), ...(setup.legacyArmorBreak && { legacyArmorBreak: true as const }), ...(setup.legacyHalfArmorRecovery && { legacyHalfArmorRecovery: true as const }), ...(setup.legacyFrostPenalty && { legacyFrostPenalty: true as const }), ...(setup.legacyWideUnits && { legacyWideUnits: true as const }), ...withRegionObstacleHp(createHeroUnit(id, index + 1, setup.might, false, setup.legacyInquisitor, setup.legacyFormation, setup.legacyUnitStats, setup.tunedRegion, setup.legacyOfficerScale, setup.legacyTierGrowth, setup.legacyOfficerGrowth, setup.legacySteadyGrowth), setup.regionalMoveRegion), ...(setup.regionalMoveRegion !== undefined && { regionalMoveRegion: setup.regionalMoveRegion }),
-          ...(setup.mountedTactics && { mountedTactics: true as const }), ...(setup.boltReloads && { boltReloads: true as const }), ...(setup.siegeCloseKnockback && { siegeCloseKnockback: true as const }), ...(setup.legacySiegePull && { legacySiegePull: true as const }), ...(setup.rioHorizonDive && id === 'grandGriffon' && { rioHorizonDive: true as const }), ...(setup.rioDistantStart && id === 'grandGriffon' && { rioDistantStart: true as const }), ...(setup.approvedSignatureCombos && { approvedSignatureCombos: true as const }), ...(setup.rangerRework && id === 'lysa' && { rangerRework: true as const }), ...(setup.paladinKit && id === 'valen' && { paladinKit: true as const }), ...(setup.yulaelBleedKit && id === YULAEL_BOSS_ID && { yulaelBleedKit: true as const }), ...(setup.yulaelConcentrateKit && id === YULAEL_BOSS_ID && { yulaelConcentrateKit: true as const }), ...(setup.yulaelStrikeTuning && id === YULAEL_BOSS_ID && { yulaelStrikeTuning: true as const }), ...(setup.yulaelLastStand && id === YULAEL_BOSS_ID && { yulaelLastStand: true as const }), ...(setup.legacyRangerSwift && id === 'lysa' && { legacyRangerSwift: true as const }), ...(setup.trainingSniper && getHero(id).archetype === 'sniper' && { trainingSniper: true as const }) }, setup.seed), setup.homeRows?.[index])
+          ...(setup.mountedTactics && { mountedTactics: true as const }), ...(setup.boltReloads && { boltReloads: true as const }), ...(setup.siegeCloseKnockback && { siegeCloseKnockback: true as const }), ...(setup.legacySiegePull && { legacySiegePull: true as const }), ...(setup.rioHorizonDive && id === 'grandGriffon' && { rioHorizonDive: true as const }), ...(setup.rioDistantStart && id === 'grandGriffon' && { rioDistantStart: true as const }), ...(setup.rioAirKit && id === 'grandGriffon' && { rioAirKit: true as const }), ...(setup.approvedSignatureCombos && { approvedSignatureCombos: true as const }), ...(setup.rangerRework && id === 'lysa' && { rangerRework: true as const }), ...(setup.paladinKit && id === 'valen' && { paladinKit: true as const }), ...(setup.yulaelBleedKit && id === YULAEL_BOSS_ID && { yulaelBleedKit: true as const }), ...(setup.yulaelConcentrateKit && id === YULAEL_BOSS_ID && { yulaelConcentrateKit: true as const }), ...(setup.yulaelStrikeTuning && id === YULAEL_BOSS_ID && { yulaelStrikeTuning: true as const }), ...(setup.yulaelLastStand && id === YULAEL_BOSS_ID && { yulaelLastStand: true as const }), ...(setup.legacyRangerSwift && id === 'lysa' && { legacyRangerSwift: true as const }), ...(setup.trainingSniper && getHero(id).archetype === 'sniper' && { trainingSniper: true as const }) }, setup.seed), setup.homeRows?.[index])
       ),
       setup.formation,
       [],
@@ -797,6 +799,10 @@ export function plannedHeroMove(unit: HeroUnit, heroes: readonly HeroUnit[], obj
     const move = moves[index % moves.length];
     if (move?.effects.some(effect => effect.kind === 'inertiaShatter')) return { move, index };
   }
+  if (unit.heroId === 'grandGriffon' && unit.rioAirKit) {
+    if (!unit.rioTwinSkiesUsed && isAloft(unit) && unit.hp * 2 < unit.maxHp) return { move: rioTwinSkies, index: unit.moveIndex - 1 };
+    if (!unit.rioTwinLightningUsed && !isAloft(unit) && unit.rioLightningReady) return { move: rioTwinLightning, index: unit.moveIndex - 1 };
+  }
   const followUp = comboFollowUp(unit, heroes);
   if (followUp) return followUp;
   if (unit.boltReloadPending) {
@@ -868,7 +874,7 @@ export const isSoaring = (heroMove: HeroMove): boolean =>
 
 /** A one-turn windup or flight leaves the rest of the enemy's actions for later. */
 const endsHeroActions = (move: HeroMove, actor: HeroUnit): boolean =>
-  actor.heroId === 'judgmentEngine' || !!move.signatureCombo || !!move.bowlingCombo || !!move.colossusCombo || (isSoaring(move) && !actor.yulaelLastStand) || (actor.boltReloadPending && move.name === 'Reload') ||
+  actor.heroId === 'judgmentEngine' || move.name === RIO_TWIN_SKIES || move.name === RIO_TWIN_LIGHTNING || !!move.signatureCombo || !!move.bowlingCombo || !!move.colossusCombo || (isSoaring(move) && !actor.yulaelLastStand) || (actor.boltReloadPending && move.name === 'Reload') ||
   move.effects.some(effect => effect.kind === 'concentratePower' || effect.kind === 'angelBarrier' || effect.kind === 'raptureWindup' || effect.kind === 'demonBarrier' || effect.kind === 'ruthlessSun' || effect.kind === 'inertiaGather' || effect.kind === 'inertiaShatter' || effect.kind === 'absorbPain' || spendsBolt(actor, effect));
 
 /** Moves a hero with Vigor makes each heroes' turn. */
@@ -876,7 +882,7 @@ const VIGOR_ACTIONS = 2;
 
 /** A hero's built-in traits (none for most). */
 export const passivesOf = (
-  unit: Pick<HeroUnit, 'heroId' | 'regionalMoveRegion' | 'trainingSniper' | 'rangerRework' | 'legacyRangerSwift' | 'godlyPassive' | 'yulaelLastStand'>
+  unit: Pick<HeroUnit, 'heroId' | 'regionalMoveRegion' | 'trainingSniper' | 'rangerRework' | 'legacyRangerSwift' | 'godlyPassive' | 'yulaelLastStand' | 'rioAirKit'>
 ): readonly PassiveId[] => {
   const hero = getHero(unit.heroId);
   const catalog = (hero.passives ?? [])
@@ -886,8 +892,10 @@ export const passivesOf = (
   // A Godly Blessing III unit adds its rolled boss passive.
   const blessed = godlyBossPassiveOf(unit.godlyPassive);
   const innate = blessed && !catalog.includes(blessed) ? [...catalog, blessed] : catalog;
+  const sturdy = unit.heroId === 'grandGriffon' && unit.rioAirKit && !innate.includes('heavy') && !innate.includes('heavy2')
+    ? [...innate, 'heavy' as const] : innate;
   // Swift (+1 move) is granted per unit by run version (see rangerHasSwift).
-  const traits: readonly PassiveId[] = usesRangerRework(unit) && unit.legacyRangerSwift ? [...innate, 'swift'] : innate;
+  const traits: readonly PassiveId[] = usesRangerRework(unit) && unit.legacyRangerSwift ? [...sturdy, 'swift'] : sturdy;
   return isLongRangeOn() && usesSniperTactics(unit, hero) && !traits.includes('longRange') ? [...traits, 'longRange'] : traits;
 };
 
@@ -4313,14 +4321,19 @@ const applyHeroEffect = (
   effect: HeroEffect,
   attackBlock: HeroAttackBlock,
   forecast: boolean,
-  recordPulse?: (state: CombatState) => void
+  recordPulse?: (state: CombatState) => void,
+  recordRio?: (state: CombatState, cue?: RioAirCue) => void,
+  twinSkies = false,
 ): CombatState => {
   const support = heroSupportOutput(actor, effect);
   if (support && support.amount <= 0 && support.original > support.amount) return state;
   const power = support?.amount ?? 0;
   switch (effect.kind) {
     case 'attack':
-      return heroShoots(state, actor, effect, attackBlock, forecast, undefined, recordPulse);
+      return heroShoots(state, actor, effect, attackBlock, forecast, undefined, recordPulse, recordRio, twinSkies);
+    case 'rioTwinLightning':
+      return updateHeroes(state, [actor.uid], unit => ({ ...unit, rioTwinLightningUsed: true,
+        rioTwinLightning: { turns: RIO_LIGHTNING_TURNS, castTurn: state.turn } }));
     case 'stoneSleep':
       return updateHeroes(state, [actor.uid], unit => ({
         ...addFixedGuard(unit, power),
@@ -4664,7 +4677,9 @@ const heroShoots = (
   attackBlock: HeroAttackBlock,
   forecast: boolean,
   gateHit?: { amount: number; burn: number },
-  recordPulse?: (state: CombatState) => void
+  recordPulse?: (state: CombatState) => void,
+  recordRio?: (state: CombatState, cue?: RioAirCue) => void,
+  twinSkies = false,
 ): CombatState => {
   const spotter = effect.weapon === 'gun' && rosterAllyAlive(state.heroes, 'hildeBrassbeard');
   const { type, perHit: baseHit } = gateHit === undefined
@@ -4700,10 +4715,13 @@ const heroShoots = (
   const retaliateAgainstBlocked = (ready: CombatState) =>
     counterAttacker(ready, ready.player, retaliationOnHit(ready.player, ready.player));
   let current = state;
+  let boltSide: 'left' | 'right' = 'left';
   for (let hit = 0; hit < disruptedHitCount(effect.hits, actor); hit += 1) {
     const attacker = current.heroes.find(unit => unit.uid === actor.uid);
     if (attacker && isDefeated(attacker)) { recordPulse?.(current); continue; }
     if (recordPulse && isDefeated(current.player)) { recordPulse(current); continue; }
+    if ((twinSkies || actor.rioTwinLightning) && isDefeated(current.player)) break;
+    if (twinSkies) recordRio?.(current, { kind: 'charge', side: hit === 0 ? 'left' : 'right' });
     const [lands, rolled] = shotChance < 1 && !forecast
       ? rollShot(current, shotChance)
       : [true, current];
@@ -4714,6 +4732,7 @@ const heroShoots = (
       attackBlock.interceptedUid = wall.uid;
       current = hitFieldObject(rolled, wall.uid, { kind: 'enemy', type, shooterUid: actor.uid, ...(wall.interceptActive && { intercepted: true }) }, perHit);
       recordPulse?.(current);
+      recordRio?.(current);
       continue;
     }
     // A hit that would land may still be dodged, unless Homing.
@@ -4727,12 +4746,14 @@ const heroShoots = (
       if (attackBlock.invincible) {
         current = retaliateAgainstBlocked(ready);
         recordPulse?.(current);
+        recordRio?.(current);
         continue;
       }
       if (ready.player.statuses.invincible > 0) {
         attackBlock.invincible = true;
         current = retaliateAgainstBlocked({ ...ready, player: spendInvincible(ready.player) });
         recordPulse?.(current);
+        recordRio?.(current);
         continue;
       }
     }
@@ -4790,6 +4811,14 @@ const heroShoots = (
       current = { ...current, player: applyBurn(current.player, gateHit.burn) };
     }
     recordPulse?.(current);
+    recordRio?.(current);
+    const circles = current.heroes.find(unit => unit.uid === actor.uid && unit.hp > 0)?.rioTwinLightning;
+    if (hasLanded && circles && !isDefeated(current.player)) {
+      const side: 'left' | 'right' = boltSide;
+      boltSide = side === 'left' ? 'right' : 'left';
+      current = afflictVillain(current, 'shock', RIO_LIGHTNING_SHOCK, 0, forecast, true);
+      recordRio?.(current, { kind: 'bolt', side });
+    }
   }
   return current;
 };
@@ -4817,6 +4846,7 @@ const heroActs = (
   recordAttack?: (state: CombatState) => void,
   beforeRetreat?: (state: CombatState) => void,
   afterAdvance?: (state: CombatState) => void,
+  recordRio?: (state: CombatState, cue?: RioAirCue) => void,
 ): CombatState => {
   const actor = state.heroes.find((unit) => unit.uid === uid);
   if (!actor || isDefeated(state.player)) return state;
@@ -4874,7 +4904,7 @@ const heroActs = (
     const effectResult = effect.kind === 'knockBack' && (planned?.move.colossusCombo === 'setup' || actor.heroId === WINTERFALL_BOSS_ID || vaultCharge)
       ? forcePlayerMovement(current, false, effect.lines, true, true,
         (actor.heroId === WINTERFALL_BOSS_ID && name === STAG_ANTLER_CHARGE) || vaultCharge ? uid : undefined)
-      : applyHeroEffect(current, freshActor, effect, attackBlock, forecast, judgment || name === TAXIARCH_STORM ? recordAttack : undefined);
+      : applyHeroEffect(current, freshActor, effect, attackBlock, forecast, judgment || name === TAXIARCH_STORM ? recordAttack : undefined, recordRio, name === RIO_TWIN_SKIES);
     const next = flushEquipmentDraw(effectResult);
     if (effect.kind === 'advanceSelf') afterAdvance?.(next);
     if (effect.kind === 'retreatSelf' && next.heroes.find(unit => unit.uid === uid)?.row !== freshActor.row)
@@ -4916,6 +4946,11 @@ const heroActs = (
       ...(isLast && actor.yulaelFocusTurns === 1 && { yulaelFocusTurns: undefined }),
       ...(isLast && unit.disruptedOutput && { disruptedOutput: 0 }),
       ...(judgment && { finalJudgmentCast: true, raptureReady: false }),
+      ...(isLast && unit.rioAirKit && { rioLightningReady: true as const }),
+      ...(name === RIO_TWIN_SKIES && { rioTwinSkiesUsed: true as const }),
+      ...(isLast && hasAttack && unit.rioTwinLightning && unit.rioTwinLightning.castTurn < state.turn && {
+        rioTwinLightning: unit.rioTwinLightning.turns <= 1 ? undefined : { ...unit.rioTwinLightning, turns: unit.rioTwinLightning.turns - 1 },
+      }),
       moveIndex: planned ? planned.index + 1 : unit.moveIndex,
       ...(planned?.yulaelCombo && { yulaelCombo: planned.yulaelCombo, yulaelScrambledMove: undefined }),
       ...((name === YULAEL_BACKSTEP && !effects.length || actor.yulaelCombo?.followUp === 'chargeStrike') &&
@@ -4978,6 +5013,9 @@ function hitBlockingBarrel(state: CombatState, actor: HeroUnit, plan: PlannedMov
     return {
     ...(isLast ? endOfTurnUpkeep(settled, state.player.legacyRushNightshade) : settled),
     ...(isLast && unit.disruptedOutput && { disruptedOutput: 0 }),
+    ...(isLast && unit.rioAirKit && { rioLightningReady: true as const }),
+    ...(isLast && unit.rioTwinLightning && { rioTwinLightning: unit.rioTwinLightning.turns <= 1
+      ? undefined : { ...unit.rioTwinLightning, turns: unit.rioTwinLightning.turns - 1 } }),
     moveIndex: plan.index + 1,
     };
   });
@@ -5227,6 +5265,8 @@ export type TurnStep = {
   burnUpkeepUid?: number;
   heavenVolley?: HeavenVolley;
   skyChargeBeat?: -1 | 0 | 1 | 2;
+  rioAirCue?: RioAirCue;
+  rioAttackHit?: true;
   stormBeat?: number;
   bowlingRollBeat?: 'tuck' | 'roll' | 'impact';
   colossusChargeBeat?: 'advance' | 'impact';
@@ -5625,6 +5665,9 @@ const resolveTurnSteps = (raw: CombatState, forecast = false): TurnStep[] => {
       const rapture = planned?.move.name === MIKHAEL_FINAL_JUDGMENT;
       const judgment = rapture && attackType !== null;
       const impacts: CombatState[] = [];
+      const rioSkies = planned?.move.name === RIO_TWIN_SKIES;
+      const rioLightning = planned?.move.name === RIO_TWIN_LIGHTNING;
+      const rioBeats: { state: CombatState; cue?: RioAirCue }[] = [];
       let beforeRetreat: CombatState | undefined;
       let afterComboAdvance: CombatState | undefined;
       const bowling = planned?.move.bowlingCombo === 'followUp' && !forecast;
@@ -5632,7 +5675,9 @@ const resolveTurnSteps = (raw: CombatState, forecast = false): TurnStep[] => {
       const acted = heroActs(current, uid, isLast, forecast,
         (skyCharge || judgment || taxiarchStorm) && !forecast ? beat => impacts.push(beat) : undefined,
         beat => { beforeRetreat = beat; },
-        bowling || colossusCharge ? beat => { afterComboAdvance = beat; } : undefined);
+        bowling || colossusCharge ? beat => { afterComboAdvance = beat; } : undefined,
+        !forecast && (rioSkies || (actor.rioTwinLightning && attackType && planned?.fieldTargetUid === undefined))
+          ? (state, cue) => rioBeats.push({ state, ...(cue && { cue }) }) : undefined);
       // A combo setup (Pin Set, Inertia Shatter) holds its line so the follow-up Charge has room.
       const setsUpCombo = planned?.move.bowlingCombo === 'setup';
       if (setsUpCombo || beforeRetreat || ((heroId === 'rogue' || heroId === 'frostTrapper') &&
@@ -5661,6 +5706,19 @@ const resolveTurnSteps = (raw: CombatState, forecast = false): TurnStep[] => {
             { actorUid: uid, attackType: null, move: null, bowlingRollBeat: 'roll', state: afterComboAdvance },
             { actorUid: uid, attackType, move: planned.move, bowlingRollBeat: 'impact', state: next },
           );
+        } else if (rioLightning && !forecast && planned) {
+          steps.push({ actorUid: uid, attackType: null, move: planned.move, rioAirCue: { kind: 'lightning-open' }, state: next });
+        } else if (!forecast && planned && (rioSkies || rioBeats.length)) {
+          if (rioSkies) steps.push({ actorUid: uid, attackType: null, move: planned.move, rioAirCue: { kind: 'skies-open' }, state: current });
+          rioBeats.forEach(({ state, cue }) => {
+            steps.push({ actorUid: uid, attackType: cue ? null : attackType, move: planned.move,
+              ...(cue ? { rioAirCue: cue } : { rioAttackHit: true }),
+              state });
+          });
+          // Keep from folding action upkeep (landing, circle expiration, and any
+          // separate upkeep damage) into the final hit or bolt animation.
+          if (rioBeats.length) steps.push({ actorUid: null, attackType: null, move: null, state: next });
+          else steps.push({ actorUid: uid, attackType, move: planned.move, state: next });
         } else if (skyCharge && !forecast && planned) {
           steps.push(
             { actorUid: uid, attackType: null, move: planned.move, skyChargeBeat: -1, state: current },

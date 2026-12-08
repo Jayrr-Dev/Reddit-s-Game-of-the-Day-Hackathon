@@ -1,3 +1,4 @@
+import { RIO_LIGHTNING_SHOCK, RIO_LIGHTNING_TURNS, RIO_TWIN_SKIES, rioTwinLightning, rioTwinSkies } from './rioAir.ts';
 import { newRosterTraitNote } from './newRosterComboEffects.ts';
 import { approvedRosterWindup, isApprovedRosterReload } from './approvedRoster.ts';
 import { documentedSignatureMoves } from './existingSignatureCombos.ts';
@@ -2196,6 +2197,8 @@ const describeHeroEffect = (
       return { kind: 'buff', text: String(YULAEL_CONCENTRATE_PARRY), showValue: true, label: `Gain Parry ${YULAEL_CONCENTRATE_PARRY}. Next turn: Cleanse ${YULAEL_CONCENTRATE_CLEANSE} first, then +${YULAEL_CONCENTRATE_ACTIONS} actions. Once per fight.` };
     case 'angelParry':
       return { kind: 'buff', text: String(YULAEL_PARRY_TURNS), showValue: true, label: `For ${YULAEL_PARRY_TURNS} turns: +${Math.round(100 * YULAEL_PARRY_DODGE)}% chance to dodge. If she dodges your attack, you take its damage instead. Once per fight.` };
+    case 'rioTwinLightning':
+      return { kind: 'buff', text: String(RIO_LIGHTNING_TURNS), showValue: true, label: 'For the next two turns Rio attacks: each landed hit fires one bolt that applies Shock ' + RIO_LIGHTNING_SHOCK + '. Each attack starts on the left, then alternates.' };
     case 'soar':
       return {
         kind: 'soar',
@@ -2426,7 +2429,13 @@ export const describeHeroIntent = (
     planned.length === 0
       ? [ADVANCE_MOVE]
       : planned.map(({ move, fieldTargetUid }) => fieldTargetUid === undefined
-        ? describeMove(actor, move, debuffBonus, player)
+        ? (() => {
+            const intent = describeMove(actor, move, debuffBonus, player);
+            return actor.rioTwinLightning && move.effects.some(effect => effect.kind === 'attack')
+              ? { ...intent, intents: [...intent.intents, { kind: 'shock', text: String(RIO_LIGHTNING_SHOCK),
+                label: 'Twin Lightning: each landed hit applies Shock ' + RIO_LIGHTNING_SHOCK + '. Each attack starts on the left.' } satisfies Intent] }
+              : intent;
+          })()
         : { name: move.name, isSignature: false, intents: move.effects.flatMap(effect => {
             if (effect.kind !== 'attack') return [];
             const amount = heroAttackOf(unit, effect, debuffBonus).perHit > 0 ? 1 : 0;
@@ -2454,11 +2463,15 @@ const SECOND_PHASE_PREFIX = 'Phase 2 · ';
 export const describeHeroMoveList = (heroId: HeroId, might?: number, region?: number): MoveIntent[] => {
   const hero = getHero(heroId);
   const ready = { ...createHeroUnit(heroId, 0, might ?? 1, false, false, false, false, tunedRegionFor(region)), trainingSniper: true as const, mountedTactics: true as const, boltReloads: true as const, paladinKit: true as const, ...(heroId === YULAEL_BOSS_ID && { yulaelBleedKit: true as const, yulaelConcentrateKit: true as const, yulaelStrikeTuning: true as const }),
-    ...(region !== undefined && { regionalMoveRegion: region }), ...(heroId === 'grandGriffon' && { rioHorizonDive: true as const }) };
+    ...(region !== undefined && { regionalMoveRegion: region }), ...(heroId === 'grandGriffon' && { rioHorizonDive: true as const, rioAirKit: true as const }) };
   const home = hero.archetype === 'sniper' ? assignRangedHome(ready, 0) : ready;
   const unit: HeroUnit = { ...home, row: home.rangedHomeRow ?? hero.row, col: 0 };
-  const firstPhase = movesForHeroPhase(unit, hero).flatMap((heroMove) => {
+  const moveList = movesForHeroPhase(unit, hero);
+  const firstPhase = (unit.rioAirKit ? [...moveList, rioTwinSkies, rioTwinLightning] : moveList).flatMap((heroMove) => {
     const move = describeMove(unit, heroId === WINTERFALL_BOSS_ID && heroMove.name === STAG_LOCK ? stagLockMove(heroMove, armorOf(unit)) : heroMove);
+    if (heroMove.name === RIO_TWIN_SKIES) return [{ ...move, intents: move.intents.map(intent => ({ ...intent,
+      label: 'Below half HP while airborne: charge once from the left, then once from the right. ' + intent.label,
+    })) }];
     if (heroId === WINTERFALL_BOSS_ID && heroMove.name === STAG_SWEEP) return [move, describeMove(unit, stagClampMove(armorOf(unit)))];
     if (heroId === WINTERFALL_BOSS_ID && heroMove.name === STAG_SLAM) {
       const finisher = describeMove(unit, stagIronAvalancheMove(heroMove, armorOf(unit)));

@@ -1,3 +1,4 @@
+import { RIO_LIGHTNING_SHOCK, RIO_LIGHTNING_TURNS } from '../game/rioAir.ts';
 import { YULAEL_CONCENTRATE_ACTIONS, YULAEL_CONCENTRATE_PARRY } from '../game/angelknightYulael.ts';
 // ===================================================================
 // UNIT POWER
@@ -183,6 +184,8 @@ const supportValue = (config: CostCurveConfig, def: HeroDef, effect: HeroEffect)
       return effect.lines * prices.movePerRow;
     case 'detonate':
       return config.battle.shockOnTarget * SHOCK_BURST_FACTOR;
+    case 'rioTwinLightning':
+      return RIO_LIGHTNING_TURNS * unit.allyHitsPerMove * afflictionValue(config, { status: 'shock', amount: RIO_LIGHTNING_SHOCK });
     case 'soar':
       return villainTurn * ALOFT_EVASION * unit.soarShare;
     case 'revive':

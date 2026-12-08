@@ -586,6 +586,7 @@ export type HeroAction = {
   isHealing?: boolean;
   isSummoning?: boolean;
   isDebuffing?: boolean;
+  rioCharge?: import('../lib/rioTwinMotion').RioCharge;
   cervielVolleyKey?: number;
   skyChargeBeat?: -1 | 0 | 1 | 2;
   bowlingRollBeat?: 'tuck' | 'roll' | 'impact';

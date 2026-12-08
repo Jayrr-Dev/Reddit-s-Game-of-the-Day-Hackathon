@@ -4,6 +4,7 @@ import { cellsOf, rowsOf } from './battlefield.ts';
 import { targetsFor } from './combat.ts';
 import { buildAreaBattles, conquestStops, isConquestVersion, type ConquestVersion } from './conquestAreas.ts';
 import { canMove, move } from './movement.ts';
+import { RIO_AIR_CONQUEST_VERSION } from './rioAir.ts';
 import { RIO_DIVE_CONQUEST_VERSION } from './rioDive.ts';
 import { RIO_DISTANT_OPENING_CONQUEST_VERSION } from './rioOpening.ts';
 import { beginAreaBattle, createRun } from './run.ts';
@@ -58,4 +59,11 @@ void test('opening distance version preserves the previous signed fight and alre
   assert.equal(legacy.heroes[0]?.might, fresh.heroes[0]?.might);
   assert.equal(startGiltgateRio(RIO_DISTANT_OPENING_CONQUEST_VERSION, day, true).heroes[0]?.row, 'front');
   assert.equal(startGiltgateRio(RIO_DISTANT_OPENING_CONQUEST_VERSION, '2026-12-09', true).heroes[0]?.row, 'horizon');
+});
+
+void test('new Rio kit reaches the real Giltgate Story fight and preserves older signed starts', () => {
+  assert.equal(startGiltgateRio(RIO_AIR_CONQUEST_VERSION).heroes[0]?.rioAirKit, true);
+  assert.equal(startGiltgateRio(RIO_DISTANT_OPENING_CONQUEST_VERSION).heroes[0]?.rioAirKit, undefined);
+  assert.equal(startGiltgateRio(RIO_AIR_CONQUEST_VERSION, day, true).heroes[0]?.rioAirKit, undefined);
+  assert.equal(startGiltgateRio(RIO_AIR_CONQUEST_VERSION, '2026-12-09', true).heroes[0]?.rioAirKit, true);
 });

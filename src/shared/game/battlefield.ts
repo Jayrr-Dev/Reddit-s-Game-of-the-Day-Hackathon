@@ -146,12 +146,12 @@ export const isDeep = (unit: Pick<HeroUnit, 'heroId' | 'ruthlessSun'>): boolean 
 export const isImmovable = (unit: Pick<HeroUnit, 'heroId' | 'taxiarchStar'>): boolean => isAnchored(unit);
 
 /** Innate resistance reduces each effect once, not each animation step. */
-export const heavyOf = (unit: Pick<HeroUnit, 'heroId'> & Partial<Pick<HeroUnit, 'godlyPassive'>>): number => {
+export const heavyOf = (unit: Pick<HeroUnit, 'heroId'> & Partial<Pick<HeroUnit, 'godlyPassive' | 'rioAirKit'>>): number => {
   const passives = getHero(unit.heroId).passives;
-  return passives?.includes('heavy2') || unit.godlyPassive === 'heavy2' ? 2 : passives?.includes('heavy') ? 1 : 0;
+  return passives?.includes('heavy2') || unit.godlyPassive === 'heavy2' ? 2 : passives?.includes('heavy') || (unit.heroId === 'grandGriffon' && unit.rioAirKit) ? 1 : 0;
 };
 
-export const forcedDistance = (unit: Pick<HeroUnit, 'heroId'> & Partial<Pick<HeroUnit, 'godlyPassive'>>, amount: number): number =>
+export const forcedDistance = (unit: Pick<HeroUnit, 'heroId'> & Partial<Pick<HeroUnit, 'godlyPassive' | 'rioAirKit'>>, amount: number): number =>
   Math.max(0, amount - heavyOf(unit));
 
 /** True for a hero under Pin: it can't move itself (enemies can still move it). */
