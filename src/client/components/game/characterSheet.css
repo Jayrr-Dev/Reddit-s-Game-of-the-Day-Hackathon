@@ -1014,7 +1014,8 @@ img.cs-jewelry { background: var(--color-parchment); border-radius: 4px; padding
 .cs-loadout-case .cs-amulet { min-height: 2.75rem; margin-top: .52rem; padding-inline: .55rem .68rem; }
 .cs-loadout-case .cs-selected { min-height: 3.65rem; border-color: var(--line); margin-top: .64rem; padding: .55rem .12rem 0; }
 .cs-loadout-case .cs-inventory-list {
-  display: grid; gap: .35rem; contain: none; min-height: 0;
+  /* max-content rows: auto rows would shrink to each item's min-height to fit the list's max-height, letting rule text spill onto the next item. */
+  display: grid; grid-auto-rows: max-content; gap: .35rem; contain: none; min-height: 0;
   flex: none; max-height: clamp(11rem, 50cqh, 29rem);
   padding: 0 .18rem .18rem 0; scrollbar-width: thin; scrollbar-color: var(--line) var(--paper-shadow);
 }
