@@ -5,7 +5,7 @@
 // client only supplies the optional message.
 // ===================================================================
 
-import { dailyModeName } from '../game/features.ts';
+import { dailyModeName, storyModeName } from '../game/features.ts';
 import { GAME_TITLE } from '../constants/game.ts';
 import type { LeaderboardBoard, LeaderboardEntry } from '../types/api.ts';
 import { formatDailyKey } from './dailyKey.ts';
@@ -27,7 +27,7 @@ export const MAX_SHARE_MESSAGE_LENGTH = 280;
 /** Board names, built per call so the mode-name flag is read at run time. */
 const boardNames = (): Readonly<Record<LeaderboardBoard, string>> => ({
   dailyRun: dailyModeName(),
-  story: 'Story Mode',
+  story: storyModeName(),
 });
 const SCORE_UNITS: Readonly<Record<LeaderboardBoard, string>> = {
   dailyRun: 'waves cleared',

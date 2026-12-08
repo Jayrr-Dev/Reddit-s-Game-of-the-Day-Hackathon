@@ -11,7 +11,7 @@
 // The rules and the leaderboard open as sheets over the menu.
 // ===================================================================
 
-import { dailyModeName, rankedDailyModeName, rankedDailyOn } from '../../../shared/game/features';
+import { dailyModeName, rankedDailyModeName, rankedDailyOn, storyModeName } from '../../../shared/game/features';
 import { FullScreenButton } from './FullScreenButton';
 import { expandForPlay } from '../../lib/expandOnPlay';
 import { lazy, Suspense, useEffect, useState, useSyncExternalStore, type CSSProperties } from 'react';
@@ -285,7 +285,7 @@ export const IntroView = ({
             {rankedDailyModeName()}
           </Button>}
           <Button variant="menuPrimary" onClick={event => { if (!expandForPlay(event, 'story')) onStart(); }} disabled={isStarting || !conquestEnabled} data-own-sound={!canResume ? true : undefined}>
-            {!conquestEnabled ? 'Story Mode · Locked' : resumingRankedDaily ? 'Resume ' + rankedDailyModeName() : canResume ? 'Resume Story Mode' : 'Story Mode'}
+            {!conquestEnabled ? storyModeName() + ' · Locked' : resumingRankedDaily ? 'Resume ' + rankedDailyModeName() : canResume ? 'Resume ' + storyModeName() : storyModeName()}
           </Button>
           {onEndless && <Button variant="menuPrimary" onClick={event => { if (!expandForPlay(event, 'daily')) onEndless(); }}>{dailyModeName()}</Button>}
           <div className="grid w-full grid-cols-2 gap-2">

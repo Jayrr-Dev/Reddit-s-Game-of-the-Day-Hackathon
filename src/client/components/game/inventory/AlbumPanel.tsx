@@ -13,7 +13,7 @@ const ALBUM_PAGE_SIZE = 6;
 /* HELL COFFIN HELP RULES: short bullet lines for the "About the Hell Coffin" dialog. Bold term first, plain rule after. */
 const ALBUM_RULES = [
   { term: '2 copies', text: 'of each card max (1 if Unique).' },
-  { term: 'Bring a Card', text: 'packs Hell Coffin cards into Story Mode.' },
+  { term: 'Bring a Card', text: 'packs Hell Coffin cards into the Campaign.' },
   { term: 'Bag size', text: 'sets how many you can pack. Upgrade it through ' + CAPACITY_QUEST_HOSTS.carry.name + '’s questline.' },
   { term: 'Utility', text: 'cards you pack are used up when played.' },
   { term: 'Destroyed', text: 'for good removes that copy from your Hell Coffin.' },

@@ -36,6 +36,9 @@ export const dailyModeName = (): string => 'Endless Run';
 
 /** The ranked daily mode's player-facing name (Sam, 2026-12-08). */
 export const rankedDailyModeName = (): string => 'Daily Run';
+
+/** STORY MODE NAME: player-facing label for Story mode (Sam, 2026-12-08: "Campaign"). Internal ids stay "story". */
+export const storyModeName = (): string => 'Campaign';
 /** True while the ranked Daily Run is the leaderboard mode. */
 export const rankedDailyOn = (): boolean => FEATURES.rankedDaily;
 

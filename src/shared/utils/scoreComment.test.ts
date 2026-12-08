@@ -38,7 +38,7 @@ void test('a Story comment counts points and skips a missing rank and a 0 streak
       },
       ''
     ),
-    '**Villain Run · Story Mode · Sat, Dec 5**\n\n4,820 points'
+    '**Villain Run · Campaign · Sat, Dec 5**\n\n4,820 points'
   );
 });
 

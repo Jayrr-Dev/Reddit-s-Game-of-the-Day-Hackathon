@@ -45,7 +45,7 @@ export const ProfileStrip = ({ username, wins, gold, bestScore }: {
       <img src={portrait} alt="Wraith" />
       <div><strong>{username ? 'u/' + username : 'Local player'}</strong><span>Wraith</span></div>
     </div>
-    <div className="profile-gold" title="Gold earned from Story Mode victories">
+    <div className="profile-gold" title="Gold earned from Campaign victories">
       <strong><GoldCoins />{gold.toLocaleString()}</strong>
       <span>Gold</span>
     </div>

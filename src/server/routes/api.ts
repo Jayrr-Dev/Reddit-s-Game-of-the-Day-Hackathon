@@ -333,7 +333,7 @@ api.post('/run/start', async (c) => {
   const { userId } = context;
   try {
     const [publicStoryEnabled, isAdmin] = await Promise.all([conquestEnabled(), hasAdminTools(c)]);
-    if (!canAccessStoryMode(publicStoryEnabled, isAdmin)) return jsonError(c, 403, 'Story Mode is locked.');
+    if (!canAccessStoryMode(publicStoryEnabled, isAdmin)) return jsonError(c, 403, 'Campaign is locked.');
     if (!userId) return c.json<StartRunResponse>({ type: 'runStart', isRanked: false });
     const body: unknown = await c.req.json().catch(() => null);
     const day = getCurrentPostDailyKey();

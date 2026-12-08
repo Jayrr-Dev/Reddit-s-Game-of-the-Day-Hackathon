@@ -93,7 +93,7 @@ export const DevPanel = ({ onClose, conquestEnabled, onConquestChange, endlessRu
       </div>
       <div key={tab} className="training-entries w-full" role="tabpanel" aria-label={DEV_TAB_LABELS[tab]}>
         {tab === 'flags' ? <div className="col-span-full flex w-full flex-col gap-2">
-          {[{ id: 'conquest', label: 'Enable Story Mode for all players', checked: conquestEnabled, onToggle: toggleConquest },
+          {[{ id: 'conquest', label: 'Enable Campaign for all players', checked: conquestEnabled, onToggle: toggleConquest },
             { id: 'endlessRun', label: 'Enable Endless Run for all players', checked: endlessRun, onToggle: toggleEndlessRun },
             ].map((flag) => <FlagRow key={flag.id} {...flag} disabled={saving || playerView} />)}
           {/* Player View: tick for normal player rules in this tab, untick to return to Admin View. Server flags lock while it is on (admin rights are off). */}
