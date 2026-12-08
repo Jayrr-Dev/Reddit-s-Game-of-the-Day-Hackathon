@@ -224,7 +224,7 @@ export const SKILL_EFFECTS: Readonly<Record<string, SkillEffect>> = {
   '0-3-1': {
     name: 'Dodge Roll',
     description:
-      'Each Backstep adds 1 Invincible: each stack blocks a damaging attack or status pulse',
+      'Each Backstep adds 1 Parry: each stack blocks a Melee or Range hit',
   },
 };
 /** Ranks bought in one circle of any path (0 when not taken). */
@@ -444,7 +444,7 @@ export const meleeReachOf = (picks?: readonly SkillPick[], legacyCombatSkills = 
 /** BATTLE RUSH (Charge capstone): energy gained when a play kills. */
 export const rageEnergyOf = (picks?: readonly SkillPick[]): number =>
   hasSkill(picks, 0, 3, 0) ? 1 : 0;
-/** INVINCIBILITY FRAMES (Backstep capstone): Invincible stacks per Backstep. */
+/** DODGE ROLL (Backstep capstone): Parry stacks per Backstep. */
 export const iFramesOf = (picks?: readonly SkillPick[]): number =>
   hasSkill(picks, 0, 3, 1) ? 1 : 0;
 /** The effect of a circle, if it has one. */

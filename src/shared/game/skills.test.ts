@@ -186,16 +186,20 @@ void test('Invincibility Frames: each Back Step adds Invincible 1; Battle Rush g
     seed: 3,
   };
   const iFrames = { branch: 0, tier: 3, slot: 1 };
-  const stepped = (picks: { branch: number; tier: number; slot: number }[]) => {
-    const state = startCombat({ ...setup, skillPicks: picks });
+  const stepped = (picks: { branch: number; tier: number; slot: number }[], status: 'parry' | 'invincible' = 'parry', legacyDodgeRoll = false) => {
+    const state = startCombat({ ...setup, skillPicks: picks, legacyDodgeRoll });
     const front = {
       ...state,
       energy: 9,
       heroes: state.heroes.map((u) => ({ ...u, row: 'front' as const })),
     };
-    return move(front, 'backStep').player.statuses.invincible;
+    return move(front, 'backStep').player.statuses[status] ?? 0;
   };
+  // DODGE ROLL: Parry from v164; older runs keep Invincible.
   assert.equal(stepped([iFrames]), 1);
+  assert.equal(stepped([iFrames], 'invincible'), 0);
+  assert.equal(stepped([iFrames], 'invincible', true), 1);
+  assert.equal(stepped([iFrames], 'parry', true), 0);
   assert.equal(stepped([]), 0);
   const rage = { branch: 0, tier: 3, slot: 0 };
   const fight = (

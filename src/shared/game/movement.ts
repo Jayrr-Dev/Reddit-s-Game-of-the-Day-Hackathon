@@ -288,25 +288,27 @@ const shiftFormation = (state: CombatState, moveId: MovementId, extraRows = 0) =
 
 /**
  * SKILL TREE GRANTS per move. SHIELD RUSH: every Charge adds Guard.
- * INVINCIBILITY FRAMES: every Back Step adds Invincible stacks.
+ * DODGE ROLL: every Back Step adds Parry (Invincible on pre-v164 runs).
  */
 const skillGrant = (state: CombatState, moveId: MovementId): CombatState => {
   const guard =
     moveId === 'charge' ? chargeGuardOf(state.player.skillPicks, state.player.legacyCombatSkills ? 0 : state.player.maxHp) : 0;
   if (guard) return { ...state, player: addGuard(state.player, guard) };
   if (moveId !== 'backStep') return state;
-  // BACKSTEP SKILLS: Invincibility Frames stack Invincible; Light Feet grants Reflex (dodge set by its ranks).
+  // BACKSTEP SKILLS: Dodge Roll stacks Parry (legacy runs: Invincible); Light Feet grants Reflex (dodge set by its ranks).
   const stacks = iFramesOf(state.player.skillPicks);
   const hasLightFeet = lightFeetRanksOf(state.player.skillPicks) > 0;
   if (!stacks && !hasLightFeet) return state;
   const { statuses } = state.player;
+  const legacy = state.player.legacyDodgeRoll;
   return {
     ...state,
     player: {
       ...state.player,
       statuses: {
         ...statuses,
-        invincible: statuses.invincible + stacks,
+        invincible: statuses.invincible + (legacy ? stacks : 0),
+        parry: (statuses.parry ?? 0) + (legacy ? 0 : stacks),
         reflex: hasLightFeet ? 1 : statuses.reflex,
       },
     },
