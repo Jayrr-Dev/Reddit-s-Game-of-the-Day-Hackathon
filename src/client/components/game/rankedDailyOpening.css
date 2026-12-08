@@ -87,7 +87,7 @@
 .daily-side-seal { display: grid; place-items: center; width: 72px; height: 72px; }
 .daily-side-seal > * { width: 100%; height: 100%; }
 .daily-icon-art .daily-disc-glyph { width: 56px; height: 56px; }
-.daily-flavor { margin-top: .25rem; color: var(--color-ink-muted); font-size: 11px; font-style: italic; line-height: 1.25; }
+.daily-flavor { margin-top: .25rem; color: color-mix(in srgb, var(--color-ink-muted) 65%, transparent); font-size: 11px; font-style: italic; line-height: 1.25; }
 /* Buttons sit on the screen's lower-third line (Sam, 2026-12-08): free space goes above them, a third of the height stays below. */
 .endless-draft .results-actions.daily-actions-row { margin-top: auto; margin-bottom: max(12px, calc(33vh - 4.5rem)); }
 /* RULE OF THIRDS LAYOUT (Sam, 2026-12-08): the whole block is centred on the screen with even gaps,
@@ -114,3 +114,5 @@
 .daily-side-bg { position: absolute; inset: -12px; width: calc(100% + 24px); height: calc(100% + 24px); object-fit: cover; filter: blur(4px) brightness(1) saturate(1.2); z-index: -1; pointer-events: none; }
 .daily-side-tile .training-entry { background: transparent; }
 .daily-side-tile .training-entry-copy { background: linear-gradient(transparent, color-mix(in srgb, var(--color-surface) 35%, transparent) 50%); text-shadow: 0 1px 2px #000; }
+/* Curse/Blessing rule line reads as the main text: white, flavour stays muted. */
+.daily-side-tile .training-entry-copy > span:not(:first-child):not(.daily-flavor) { color: var(--color-ink); }
