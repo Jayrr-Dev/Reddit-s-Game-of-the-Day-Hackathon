@@ -178,6 +178,7 @@ export type Combatant = {
   legacyDoubleDamage?: true;
   legacyDodgeRoll?: true;
   legacyCardTuning?: true;
+  legacyScytheEbb?: true;
   /** Runs issued before v140: potion and food cards discard at end of turn. */
   legacyUnheldConsumables?: true;
   /** Local Illusion Training only; never set by a run or replay. */
@@ -549,6 +550,8 @@ export type CardDef = {
   backlineOnly?: true;
   /** Explicit Frontline target; unlike a standard Melee edge, Lunge cannot widen it. */
   frontlineOnly?: true;
+  /** Choose one enemy: Pull only on Midline, or damage only on Frontline. */
+  laneSplitPull?: true;
   /** Can target enemies with Aloft. Combined with Backline, either qualifies. */
   targetsAloft?: true;
   /** HP paid up front, bypassing Guard. A payment cannot be lethal. */

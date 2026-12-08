@@ -1606,7 +1606,7 @@ export const describeCardRules = (
   imbues: readonly Imbue[] = [],
   liveX?: number,
 ): string[] => {
-  const cardDef = cardForCombat(cardId, attacker?.legacyEnergyAccuracy, attacker?.legacyCardTuning);
+  const cardDef = cardForCombat(cardId, attacker?.legacyEnergyAccuracy, attacker?.legacyCardTuning, attacker?.legacyScytheEbb);
   // Imbued damage reads inside the card's own Damage number (8 -> 13).
   const gifts = imbuedEffects(imbues);
   const { own } = foldImbuedDamage(equipmentPrintedEffects(cardDef, attacker), gifts, cardHasKeyword(cardId, imbues, 'extraHit'));
@@ -1648,6 +1648,8 @@ export const describeCardRules = (
       ignoresProtection,
       imbueDamageTrade(imbues)?.damagePercent,
     );
+    if (cardDef.laneSplitPull && effect.kind === 'pull') return [line, '↳ Midline'];
+    if (cardDef.laneSplitPull && effect.kind === 'damage') return [line, '↳ Frontline'];
     if (effect.kind === 'burn' && effect.self) return [`Burn ${effect.amount}`, '& Self'];
     if (effect.kind === 'buff' && effect.buff === 'retaliate' && effect.retaliateWith)
       return [line, '& ' + STATUS_INFO[effect.retaliateWith].label];
@@ -1814,7 +1816,7 @@ const describeCardFace = (
   repeatRemaining?: number,
   liveX?: number,
 ): string[] => {
-  const cardDef = cardForCombat(cardId, attacker?.legacyEnergyAccuracy, attacker?.legacyCardTuning);
+  const cardDef = cardForCombat(cardId, attacker?.legacyEnergyAccuracy, attacker?.legacyCardTuning, attacker?.legacyScytheEbb);
   const placement = placeEffectOf(cardDef);
   if (placement) {
     const item = FIELD_OBJECTS[placement.object];
@@ -1897,7 +1899,7 @@ export type CardDamagePenalty = {
 
 /** Explain the modifiers already used by an aimed card preview; no combat changes. */
 export function describeCardDamagePenalties(cardId: CardId, attacker?: Combatant, target?: HeroUnit, imbues: readonly Imbue[] = []): CardDamagePenalty[] {
-  const card = cardForCombat(cardId, attacker?.legacyEnergyAccuracy, attacker?.legacyCardTuning);
+  const card = cardForCombat(cardId, attacker?.legacyEnergyAccuracy, attacker?.legacyCardTuning, attacker?.legacyScytheEbb);
   const penalties: CardDamagePenalty[] = [];
   const add = (kind: CardDamagePenalty['kind'], label: string, multiplier: number) => {
     const percent = Math.round((1 - multiplier) * 100);

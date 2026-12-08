@@ -1203,6 +1203,7 @@ export const cardTargetRestriction = (card: Pick<CardDef, 'frontlineOnly' | 'bac
 /** Works out which heroes a card may be aimed at (see TargetRule). */
 export const targetRuleOf = (cardId: CardId, card = getCard(cardId)): TargetRule => {
   const { effects, reach, type } = card;
+  if (card.laneSplitPull) return 'any';
   if (effects.some(effect => effect.kind === 'repair')) return 'any';
   const restriction = cardTargetRestriction(card);
   if (restriction) return effects.some(isSingleTarget) ? restriction : 'none';

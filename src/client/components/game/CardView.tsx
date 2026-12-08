@@ -843,7 +843,7 @@ export const CardView = ({
   selected,
   label,
 }: CardViewProps) => {
-  const cardDef = cardForCombat(cardId, attacker?.legacyEnergyAccuracy, attacker?.legacyCardTuning);
+  const cardDef = cardForCombat(cardId, attacker?.legacyEnergyAccuracy, attacker?.legacyCardTuning, attacker?.legacyScytheEbb);
   const catalogDisabled = isCardDisabled(cardId, attacker?.legacyStoryPolish);
   const typeLook = CARD_LOOK[cardDef.type];
   const deckset = cardDecksetBadgeOf(cardId);
@@ -885,7 +885,7 @@ export const CardView = ({
       data-move={cardMoveOf(cardDef)}
       data-card-rarity={cardDef.rarity}
       data-dense-rules={rules.length > 3 || undefined}
-      data-dense-target-rules={rules.length >= 6 && rules.some(isCardTargetDetail) ? (rules.length >= 7 ? 'extra' : 'dense') : undefined}
+      data-dense-target-rules={(cardDef.laneSplitPull || rules.length >= 6 && rules.some(isCardTargetDetail)) ? (rules.length >= 7 ? 'extra' : 'dense') : undefined}
       data-card-size={size}
       data-compact-modifiers={compactModifiers || undefined}
       data-timed-protection={!!protection?.turns || undefined}

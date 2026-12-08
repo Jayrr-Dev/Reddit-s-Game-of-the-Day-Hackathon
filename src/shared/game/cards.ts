@@ -136,6 +136,7 @@ export type CardTraits = {
   backlineOnly?: true;
   /** Only a Frontline unit can be aimed at; Lunge cannot widen it. */
   frontlineOnly?: true;
+  laneSplitPull?: true;
   targetsAloft?: true;
   waitTurns?: number;
   lastingTurns?: number;
@@ -191,7 +192,7 @@ const card = (
   cost: number,
   rarity: CardRarity,
   effects: CardEffect[],
-  { keywords = [], targets = 1, pool, element, elementOnHitAmount, edge, projectile, uses, fixedUses, costReductionPerKill, requiredKillsInOneHit, pierceCount, backlineOnly, frontlineOnly, targetsAloft, waitTurns, lastingTurns, lastingAfflictionDamagePercent, hpCost, hpCostPercent, castFatigue, releaseFatigue, momentumBonus, repeatAfterPlay, retired, trainingOnly, questOnly }: CardTraits = {}
+  { keywords = [], targets = 1, pool, element, elementOnHitAmount, edge, projectile, uses, fixedUses, costReductionPerKill, requiredKillsInOneHit, pierceCount, backlineOnly, frontlineOnly, laneSplitPull, targetsAloft, waitTurns, lastingTurns, lastingAfflictionDamagePercent, hpCost, hpCostPercent, castFatigue, releaseFatigue, momentumBonus, repeatAfterPlay, retired, trainingOnly, questOnly }: CardTraits = {}
 ): CardDef => ({
   name,
   type,
@@ -203,6 +204,7 @@ const card = (
   ...(pierceCount !== undefined ? { pierceCount } : {}),
   ...(backlineOnly && { backlineOnly }),
   ...(frontlineOnly && { frontlineOnly }),
+  ...(laneSplitPull && { laneSplitPull }),
   ...(targetsAloft && { targetsAloft }),
   ...(waitTurns && { waitTurns }),
   ...(lastingTurns && { lastingTurns }),
@@ -1002,8 +1004,15 @@ export const hitsPerPlay = (cardDef: CardDef): number =>
 export const getCard = (id: CardId): CardDef => CARDS[id];
 
 /** Preserve card definitions already issued in older action logs. */
-export function cardForCombat(id: CardId, previousRules?: boolean, legacyCardTuning?: boolean): CardDef {
+export function cardForCombat(id: CardId, previousRules?: boolean, legacyCardTuning?: boolean, legacyScytheEbb?: boolean): CardDef {
   const definition = getCard(id);
+  if (id === 'ebbAndFlow' && legacyScytheEbb) {
+    return { ...definition, effects: [{ kind: 'backStep' }, { kind: 'rush', amount: 2 }, hit(12)] };
+  }
+  if (id === 'returnOfTheScythe' && legacyScytheEbb) {
+    const { laneSplitPull: _laneSplit, ...legacy } = definition;
+    return { ...legacy, keywords: [...legacy.keywords, 'charge'] };
+  }
   if (id === 'chaosBarrage' && legacyCardTuning) {
     const { projectile: _projectile, ...legacy } = definition;
     return { ...legacy, type: 'magic', effects: [{ kind: 'random', amount: 3, hits: 6, baseDamage: 3 }] };

@@ -814,6 +814,49 @@ void test('Thunderhead Arrow costs 2 and deals 9 damage with Shock 5 and Piercin
   assert.deepEqual(describeCard(id), ['Damage 9', 'Shock 5', 'Piercing 1']);
 });
 
+void test('Ebb and Flow hits, Backsteps, and Parries; only Momentum draws', () => {
+  const id = 'ebbAndFlow';
+  const initial = loadHand([id]);
+  const ready = { ...initial, drawPile: ['backhand', 'darkCloak'] as CardId[] };
+  const enemy = ready.heroes[0]!;
+  assert.deepEqual(describeCard(id), ['Damage 12', 'Backstep', 'Parry 1', 'Draw 2', 'If Momentum']);
+  const steps = playCardSteps(ready, 0, enemy.uid);
+  assert.equal(steps[0]?.heroes[0]?.hp, enemy.hp - 12);
+  const without = steps.at(-1)!;
+  assert.equal(without.player.statuses.parry, 1);
+  assert.equal(without.hand.length, 0);
+  assert.equal(without.player.statuses.rush, 0);
+  const withMomentum = { ...ready, player: { ...ready.player, statuses: { ...ready.player.statuses, momentum: 1 } } };
+  assert.deepEqual(playCard(withMomentum, 0, enemy.uid).hand, ['backhand', 'darkCloak']);
+  const legacy = { ...ready.player, legacyScytheEbb: true as const };
+  assert.deepEqual(describeCard(id, legacy), ['Backstep', 'Rush 2', 'Damage 12', 'Draw 2', 'If Momentum']);
+});
+
+void test('Return of the Scythe pulls Midline or damages Frontline without charging', () => {
+  const id = 'returnOfTheScythe';
+  const ready = loadHand([id]);
+  const front = ready.heroes[0]!;
+  const mid = { ...front, row: 'back' as const, col: 0, uid: front.uid + 1 };
+  const far = { ...front, row: 'horizon' as const, col: 1, uid: front.uid + 2 };
+  const board = { ...ready, heroes: [front, mid, far] };
+  assert.deepEqual(describeCard(id), ['Pull 1', '↳ Midline', 'Damage 10', '↳ Frontline']);
+  assert.deepEqual(targetsFor(board, id, 0).map(hero => hero.uid), [front.uid, mid.uid]);
+
+  const pulled = playCard(board, 0, mid.uid);
+  assert.equal(pulled.heroes.find(hero => hero.uid === mid.uid)?.row, 'front');
+  assert.equal(pulled.heroes.find(hero => hero.uid === mid.uid)?.hp, mid.hp);
+  assert.equal(pulled.heroes.find(hero => hero.uid === front.uid)?.hp, front.hp);
+  assert.equal(pulled.energy, board.energy - 2);
+
+  const struck = playCard(board, 0, front.uid);
+  assert.equal(struck.heroes.find(hero => hero.uid === front.uid)?.hp, front.hp - 10);
+  assert.equal(struck.heroes.find(hero => hero.uid === mid.uid)?.row, 'back');
+  assert.equal(playCard(board, 0, far.uid), board, 'cannot select Backline or silently retarget');
+
+  const old = { ...ready.player, legacyScytheEbb: true as const };
+  assert.deepEqual(describeCard(id, old), ['Pull 1', 'Damage 10', 'Charge']);
+});
+
 void test('Hookblade pulls two rows, Harrowstep grants Parry, and Grave Draw draws instead of pulling', () => {
   const hook = loadHand(['hookblade']);
   const rear = { ...hook.heroes[0]!, row: 'horizon' as const, homeRow: 'horizon' as const };

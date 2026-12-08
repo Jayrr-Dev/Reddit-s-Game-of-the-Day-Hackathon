@@ -256,7 +256,7 @@ const persistentHexSpread: Partial<Record<string, readonly [number, number, numb
   // Sam doubled every card's Poison (1 becomes 3), so most Poison cards now read past 200%.
   rangerSet: [24, 0, 5],
   rogueSet: [5, 0, 15],
-  meleeSet: [28, 1, 3], // Sharp Back Step cards (2026-12-07) add 2 centred cards; Cleave with Charge adds 1. Sam's playtest picks: Warpath Edge at cost 2 and Wraith's Advance with Charge 2 read high.
+  meleeSet: [27, 1, 3], // The Scythe and Ebb and Flow revisions put one fewer Sharp card in the centre band.
   cursedSet: [18, 2, 7], // Cursed Doll gained Pin 1. Chains of Grief joined as a Common. Dampen/Blind/Fracture removed; Panic gained Lasting 2; Consume Curses and Force Reap added. Chains of Grief went to Hex 3.
   fireSet: [8, 2, 10], // Ember Cask payload priced; Channel growth lifts the channeled fire spells; Flamelance Piercing 3 reads high.
   movementSet: [28, 3, 1], // Grave Road heals 7 (2026-12-08). / Rush Potion and Gale Tonic Hold again (v140) and read centred. Demonlord's Assault doubles all damage while Momentum lasts (v138) and stands out. // Includes Gale Tonic; Rush Potion reads weak since it lost Hold. Duelist footwork (2026-12-07, theme over balance): the meter barely prices Parry, so Measured Retreat and Double Back read weak.
