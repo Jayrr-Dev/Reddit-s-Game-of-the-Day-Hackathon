@@ -174,7 +174,7 @@ void test('Follow Up gives Move +1 and is free after a Pull moves an enemy', () 
   const boosted = playCard(pulled, 0, -1);
   assert.equal(boosted.energy, pulled.energy);
   assert.equal(boosted.player.statuses.move, 1);
-  assert.deepEqual(describeCard('followUp').slice(0, 2), ['Move +1', '↳ Free after moving an enemy']);
+  assert.deepEqual(describeCard('followUp'), ['Distance 1']);
 });
 
 void test('Move 1 boosts the next Charge or Back Step and is then spent', () => {

@@ -1703,7 +1703,7 @@ export const describeCardRules = (
   });
   if (cardDef.lastingAfflictionDamagePercent) lines.push('+' + cardDef.lastingAfflictionDamagePercent + '% Affliction Damage');
   if (cardDef.requiredKillsInOneHit) lines.unshift(`Kill ${cardDef.requiredKillsInOneHit} in one blow this fight`);
-  if (cardId === 'followUp') lines.splice(0, lines.length, 'Move +1', '↳ Free after moving an enemy');
+  if (cardId === 'followUp') lines.splice(0, lines.length, 'Distance 1');
 
   const targetLine = cardDef.targets > 1 && !own.some(effect => effect.kind === 'shuffle') ? [`${TARGET_INFO.label} ${cardDef.targets}`] : [];
   if (equipmentValue(attacker?.equipment, 'stormRosary') && cardDef.effects.some(effect => effect.kind === 'shock')) lines.push('Chain: choose an adjacent enemy; choose the primary again to skip.');
