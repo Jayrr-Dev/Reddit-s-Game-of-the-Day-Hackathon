@@ -163,7 +163,6 @@ export function RankedDailyDraftView({ day, starting, isRanked, onBack, onBegin 
   const primaryLabel = isComplete ? (starting ? 'Starting…' : 'Begin ' + rankedDailyModeName()) : PRIMARY_LABELS[step];
   /** Begin sends the whole opening to the server; any other step moves on. */
   const onPrimary = () => {
-    if (isComplete) playSound('conquestStart', 1, .7);
     if (isComplete) onBegin(flow.startRequest(starter, []));
     else { if (step === 'draft') playCardStash(); flow.advance(); }
   };
