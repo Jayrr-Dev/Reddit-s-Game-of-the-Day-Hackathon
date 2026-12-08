@@ -36,6 +36,7 @@ import { DECK_PREVIEW_PLAYER, DecksetKeywordBadges, DecksetSplash, EntryButton, 
 import './combat/dueling-table.css';
 import sinRegionPride from '../../assets/npcs/sin-region-pride.webp';
 import cathedralNave from '../../assets/terrain/cathedral-nave.webp';
+import { FEATURES } from '../../../shared/game/features';
 import './rankedDailyOpening.css';
 
 // --- SHARED ---
@@ -68,7 +69,7 @@ function DecksetTile({ day, slot, refreshes, isChosen, onToggle, onRefresh, onVi
     <EntryButton entry={{ id, name, ...(deck?.blurb && { blurb: deck.blurb }), icon: splash ? undefined : decksetIconOf(id) }}
       preview={splash ? <DecksetSplash src={splash} icon={decksetIconOf(id)} /> : null}
       details={<DecksetKeywordBadges cards={cards} limit={DAILY_KEYWORD_CHIPS} />} isActive={isChosen} onPick={onToggle} />
-    <InfoButton name={name} label="View cards" onInfo={() => onView(name, cards)} />
+    {FEATURES.dailyDecksetInfo && <InfoButton name={name} label="View cards" onInfo={() => onView(name, cards)} />}
     <Button variant="menu" className="daily-refresh" disabled={refreshesLeft <= 0} onClick={onRefresh}
       aria-label={'Refresh ' + name + ', ' + refreshesLeft + ' left'}>
       <Glyph name="cards" className="mr-1.5 size-3.5" />Refresh ({refreshesLeft})

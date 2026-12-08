@@ -87,7 +87,8 @@ export type GlyphName =
   | 'taunt'
   | 'stun'
   | 'heavyWeight'
-  | 'godlyBlessing';
+  | 'godlyBlessing'
+  | 'deck';
 
 export type GlyphProps = {
   name: GlyphName;
@@ -135,6 +136,13 @@ export const Glyph = ({ name, className = 'size-4' }: GlyphProps) => name === 'g
     <path d="M32 22C22 16 9 18 4 28c8-1 12 2 14 6-6 0-9 4-9 8 7-3 13-2 18 2Z" />
     <path d="M32 22c10-6 23-4 28 6-8-1-12 2-14 6 6 0 9 4 9 8-7-3-13-2-18 2Z" />
     <path d="M32 20 37 34 32 56 27 34Z" />
+  </svg>
+) : name === 'deck' ? (
+  // DECK: a squared stack of three cards, the top one filled (no arrows; 'cards' is the deck-switch mark).
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true" data-glyph="deck" fill="currentColor">
+    <rect x="8" y="2" width="12" height="16" rx="1.8" opacity=".45" />
+    <rect x="6" y="4" width="12" height="16" rx="1.8" opacity=".7" />
+    <rect x="4" y="6" width="12" height="16" rx="1.8" />
   </svg>
 ) : name === 'winterHolds' ? (
   <svg viewBox="0 0 24 24" className={className} aria-hidden="true" data-glyph="winterHolds"

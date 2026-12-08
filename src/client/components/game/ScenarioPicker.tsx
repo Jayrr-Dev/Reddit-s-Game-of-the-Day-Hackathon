@@ -79,6 +79,8 @@ import { UNLOCK_HINTS } from '../../content/unlockHints';
 import { SearchField } from '../ui/SearchField';
 import { filterSectionsByName } from '../../lib/sectionNameSearch';
 import './trainingRosterFilter.css';
+import { GLOSSARY } from '../../../shared/game/describe';
+import { Tooltip } from '../ui/Tooltip';
 import './trainingPreviewLoading.css';
 
 // --- TYPES ---
@@ -723,10 +725,13 @@ export function DecksetKeywordBadges({ cards, limit }: { cards: readonly CardId[
   return <span className="training-deckset-keywords">
     <span className="sr-only">Keywords: </span>
     {keywords.map(({ keyword, look }) => {
-      return <span key={keyword} style={look ? { '--keyword-color': toneVarOf(look) } as CSSProperties : undefined}>
+      const chip = <span key={keyword} className="training-keyword-chip" style={look ? { '--keyword-color': toneVarOf(look) } as CSSProperties : undefined}>
         <Glyph name={look?.glyph ?? 'book'} className="training-keyword-icon" />
         {keyword}
       </span>;
+      // Hover a chip to read what the keyword does (same glossary text as cards).
+      const info = GLOSSARY[keyword] ?? GLOSSARY[keyword.replace('Backstep', 'Back Step')];
+      return info ? <Tooltip key={keyword} isInline content={{ title: info.label, description: info.description }}>{chip}</Tooltip> : chip;
     })}
   </span>;
 }

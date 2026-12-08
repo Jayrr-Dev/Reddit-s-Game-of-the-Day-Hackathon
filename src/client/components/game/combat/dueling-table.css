@@ -1600,7 +1600,7 @@
   margin-top: 0.25rem;
   line-height: 1.15;
 }
-.training-unit-identity > span, .training-deckset-keywords > span:not(.sr-only) {
+.training-unit-identity > span, .training-deckset-keywords .training-keyword-chip {
   padding: 0.14rem 0.44rem;
   border: 1px solid var(--color-edge);
   border-radius: 6px;
@@ -1615,7 +1615,7 @@
   gap: var(--keyword-gap);
   min-inline-size: 0;
 }
-.training-deckset-keywords > span:not(.sr-only) {
+.training-deckset-keywords .training-keyword-chip {
   box-sizing: border-box;
   block-size: var(--keyword-row);
   display: inline-flex;

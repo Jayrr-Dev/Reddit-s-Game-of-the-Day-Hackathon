@@ -28,6 +28,8 @@ export const FEATURES = {
    * and Story Mode becomes practice. Off: hides the button and Story ranks as before.
    */
   rankedDaily: true,
+  /** DAILY DECKSET INFO: the (i) button on Daily Run deckset tiles that lists the deckset's cards (Sam hid it, 2026-12-08). */
+  dailyDecksetInfo: false,
 };
 
 // --- MODE NAMES ---

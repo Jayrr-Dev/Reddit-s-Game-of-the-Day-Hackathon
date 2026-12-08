@@ -15,7 +15,7 @@ import type { FeaturedDecksetId } from '../../shared/game/decksetCatalog';
 import type { StarterName } from '../../shared/game/starters';
 
 // --- TYPES ---
-export type RankedDailyStep = 'class' | 'decksets' | 'draft' | 'boonSide' | 'boon' | 'amulet' | 'rings' | 'complete';
+export type RankedDailyStep = 'decksets' | 'draft' | 'boonSide' | 'boon' | 'amulet' | 'rings' | 'complete';
 
 // --- HELPERS ---
 /** Adds or removes one index, keeping at most `max` (the oldest drops out when full). */
@@ -25,7 +25,7 @@ const toggleIndex = (list: readonly number[], index: number, max: number): numbe
 // --- HOOK ---
 /** All opening state plus the one primary action for the current step. */
 export function useRankedDailyFlow(day: string) {
-  const [step, setStep] = useState<RankedDailyStep>('class');
+  const [step, setStep] = useState<RankedDailyStep>('decksets');
   const [refreshes, setRefreshes] = useState<number[]>(() => Array<number>(RANKED_DAILY_DECKSET_SLOTS).fill(0));
   const [chosenSlots, setChosenSlots] = useState<number[]>([]);
   const [decksets, setDecksets] = useState<FeaturedDecksetId[]>([]);
@@ -62,14 +62,13 @@ export function useRankedDailyFlow(day: string) {
   const chooseSide = (kind: RankedDailyBoonKind) => { setBoonKind(kind); setBoonPick(null); setStep('boon'); };
 
   /** True when the current step's primary button can be pressed. */
-  const canAdvance = step === 'class' || step === 'complete' || (step === 'decksets' && chosenSlots.length > 0)
+  const canAdvance = step === 'complete' || (step === 'decksets' && chosenSlots.length > 0)
     || (step === 'draft' && selected !== null) || (step === 'boon' && boonPick !== null)
     || (step === 'amulet' && amulet.length === 1) || (step === 'rings' && rings.length === RANKED_DAILY_RINGS_KEPT);
 
   /** Moves past the current step (Begin is handled by the view). */
   const advance = () => {
-    if (step === 'class') setStep('decksets');
-    else if (step === 'decksets') {
+    if (step === 'decksets') {
       const kept = rankedDailyChosenDecksets(day, { refreshes, chosen: chosenSlots });
       if (kept) { setDecksets(kept); setStep('draft'); }
     } else if (step === 'draft') pickCard(selected);

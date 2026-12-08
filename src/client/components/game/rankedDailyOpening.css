@@ -116,3 +116,13 @@
 .daily-side-tile .training-entry-copy { background: linear-gradient(transparent, color-mix(in srgb, var(--color-surface) 35%, transparent) 50%); text-shadow: 0 1px 2px #000; }
 /* Curse/Blessing rule line reads as the main text: white, flavour stays muted. */
 .daily-side-tile .training-entry-copy > span:not(:first-child):not(.daily-flavor) { color: var(--color-ink); }
+
+/* RULE CARDS: the rules dialog as a 3 x 2 grid of small framed cards, painting on top */
+.daily-rule-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; text-align: left; }
+.daily-rule-card { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--color-edge); border-radius: 7px; background: var(--color-surface-raised); color: var(--color-ink); font-size: 12px; line-height: 1.25; }
+.daily-rule-card > img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-bottom: 1px solid var(--color-edge); }
+.daily-rule-text { margin: 0; padding: 6px 8px 8px; font-size: 12px; line-height: 1.3; }
+@media (max-width: 420px) { .daily-rule-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* DRAFT ROUND: the 4 offers always sit in one row (Sam, 2026-12-08). */
+.endless-draft-offers.daily-offers[data-expanded] { grid-template-columns: repeat(4, minmax(0, 1fr)); width: min(100%, 440px); }

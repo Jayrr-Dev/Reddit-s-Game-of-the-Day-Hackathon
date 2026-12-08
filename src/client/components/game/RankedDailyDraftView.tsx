@@ -24,6 +24,12 @@ import { DECK_PREVIEW_PLAYER } from './ScenarioPicker';
 import { Glyph } from '../ui/Glyph';
 import { RichText } from '../ui/RichText';
 import { BoonSideStage, BoonStage, DecksetStage, GearStage } from './RankedDailyOpening';
+import ruleArtStar from '../../assets/terrain/event-star-fragment.webp';
+import ruleArtSeed from '../../assets/terrain/event-druid-seed.webp';
+import ruleArtHearth from '../../assets/terrain/event-pilgrim-hearth.webp';
+import ruleArtCards from '../../assets/terrain/event-card-cache.webp';
+import ruleArtAltar from '../../assets/terrain/event-dark-altar.webp';
+import ruleArtGates from '../../assets/terrain/castle-gates.webp';
 import './endlessDraft.css';
 import './rankedDailyOpening.css';
 
@@ -43,7 +49,7 @@ const themeTitle = (offer: RankedDailyOffer): string =>
 
 /** Heading for the non-draft steps. */
 const STEP_TITLES: Partial<Record<RankedDailyStep, string>> = {
-  decksets: 'Choose 1 to 3 Decksets', boonSide: 'Curse or Blessing?', boon: 'Choose one', amulet: 'Choose 1 Amulet',
+  decksets: 'Choose 1 to 3 Decksets to draft from', boonSide: 'Curse or Blessing?', boon: 'Choose one', amulet: 'Choose 1 Amulet',
   rings: 'Choose 2 Rings', complete: 'Deck ready',
 };
 
@@ -53,13 +59,20 @@ const PRIMARY_LABELS: Partial<Record<RankedDailyStep, string>> = {
 };
 
 // --- SUBCOMPONENTS ---
-/** The mode's rules in a modal: a lead line, the bullets, and one OK button. */
+// --- RULE CARD ART ---
+// One painting per rule, in RANKED_DAILY_RULES order (rank, seed, level, decksets, boon + gear, one city).
+const RULE_ART: readonly string[] = [ruleArtStar, ruleArtSeed, ruleArtHearth, ruleArtCards, ruleArtAltar, ruleArtGates];
+
+/** The mode's rules in a modal: a lead line, then one small framed card per rule with its painting on top. */
 function RulesDialog({ onClose }: { onClose: () => void }) {
   return <ModalDialog title={rankedDailyModeName() + ' Rules'} onDismiss={onClose}
     actions={<Button variant="menuPrimary" className="col-span-2" autoFocus onClick={onClose}>OK</Button>}>
     <p className="mb-2 font-display text-ink">{RANKED_DAILY_LEAD}</p>
-    <ul className="flex list-disc flex-col gap-1 pl-5 text-left text-sm leading-snug text-ink-muted marker:text-accent">
-      {RANKED_DAILY_RULES.map(rule => <li key={rule}><RichText text={rule} /></li>)}
+    <ul className="daily-rule-cards">
+      {RANKED_DAILY_RULES.map((rule, index) => <li key={rule} className="daily-rule-card">
+        {RULE_ART[index] && <img src={RULE_ART[index]} alt="" aria-hidden />}
+        <p className="daily-rule-text"><RichText text={rule} /></p>
+      </li>)}
     </ul>
   </ModalDialog>;
 }
@@ -76,7 +89,7 @@ function ClassStage({ starter, onStarter, onRules }: { starter: StarterName; onS
 function RoundChoices({ offer, selected, onSelect, onPick }: {
   offer: RankedDailyOffer; selected: number | null; onSelect: (index: number) => void; onPick: (index: number) => void;
 }) {
-  return <div className="endless-draft-offers" data-expanded data-tooltip-size="large" aria-label={themeTitle(offer) + ' and 1 general card'}>
+  return <div className="endless-draft-offers daily-offers" data-expanded data-tooltip-size="large" aria-label={themeTitle(offer) + ' and 1 general card'}>
     {rankedDailyChoices(offer).map((id, index) => <CardView key={id + index} cardId={id} selected={index === selected}
       onClick={() => onSelect(index)} onDoubleClick={() => onPick(index)} />)}
   </div>;
@@ -109,34 +122,34 @@ export function RankedDailyDraftView({ day, accountId, starting, onBack, onBegin
   const isComplete = step === 'complete';
   const isDrafting = flow.picks.length > 0 || step === 'draft';
 
-  const primaryLabel = step === 'class' ? 'Draft as ' + starter : isComplete ? (starting ? 'Starting…' : 'Begin ' + rankedDailyModeName()) : PRIMARY_LABELS[step];
+  const primaryLabel = isComplete ? (starting ? 'Starting…' : 'Begin ' + rankedDailyModeName()) : PRIMARY_LABELS[step];
   /** Begin sends the whole opening to the server; any other step moves on. */
   const onPrimary = () => {
     if (isComplete) onBegin(flow.startRequest(starter, bag.selected.map(card => card.id)));
     else { if (step === 'draft') playCardStash(); flow.advance(); }
   };
-  const title = step === 'class' ? rankedDailyModeName() : step === 'draft' && flow.offer ? themeTitle(flow.offer) : STEP_TITLES[step];
+  const title = step === 'draft' && flow.offer ? themeTitle(flow.offer) : STEP_TITLES[step];
 
   return <main className="run-results results-layout endless-draft" aria-labelledby="ranked-daily-title">
     <header>
-      <h1 id="ranked-daily-title">{title}</h1>
+      <h1 id="ranked-daily-title" className="text-center">{title}</h1>
       {isDrafting && <p className="draft-progress font-display text-base font-bold text-accent" aria-live="polite">
         {starter} · {flow.picks.length} / {RANKED_DAILY_DRAFT_ROUNDS} picks
         <button type="button" className="daily-drafted-button" aria-haspopup="dialog" disabled={flow.drafted.length === 0}
           aria-label={'View drafted cards (' + flow.drafted.length + ')'} title="Drafted cards" onClick={() => setShowDrafted(true)}>
-          <Glyph name="cards" className="size-4" />{flow.drafted.length}
+          <Glyph name="deck" className="size-4" />{flow.drafted.length}
         </button>
       </p>}
     </header>
-    {step === 'class' && <ClassStage starter={starter} onStarter={setStarter} onRules={() => setShowRules(true)} />}
-    {step === 'class' && showRules && <RulesDialog onClose={() => setShowRules(false)} />}
+    {step === 'decksets' && <ClassStage starter={starter} onStarter={setStarter} onRules={() => setShowRules(true)} />}
+    {step === 'decksets' && showRules && <RulesDialog onClose={() => setShowRules(false)} />}
     <StepBody day={day} flow={flow} />
     <div className="results-actions draft-primary daily-actions-row">
       {primaryLabel && <Button variant="menuPrimary" disabled={starting || !flow.canAdvance} onClick={onPrimary}>{primaryLabel}</Button>}
       {isComplete && <Button variant="menu" disabled={starting} aria-haspopup="dialog" onClick={() => setShowBag(true)}>
         Bring a Card{bag.selected.length > 0 ? ' (' + bag.selected.length + '/' + bag.capacity + ')' : ''}</Button>}
-      {/* Back only before the draft starts (Sam, 2026-12-08); after that the steps only go forward. */}
-      {(step === 'class' || step === 'decksets') && <Button variant="menu" disabled={starting} onClick={onBack}>Back</Button>}
+      {/* Back only on the first (deckset) step (Sam, 2026-12-08); after that the steps only go forward. */}
+      {step === 'decksets' && <Button variant="menu" disabled={starting} onClick={onBack}>Back</Button>}
     </div>
     {showBag && <CarryBagDialog cards={bag.cards} starter={[...starterDeck(starter), ...flow.drafted]} capacity={bag.capacity} selected={bag.selected}
       onPack={bag.pack} onRemove={bag.remove} onClose={() => setShowBag(false)} />}
