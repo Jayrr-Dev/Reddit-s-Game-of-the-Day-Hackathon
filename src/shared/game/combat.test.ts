@@ -3509,6 +3509,17 @@ void test('Doom casts 33 random curses without bursting Hex for existing curses'
   assert.equal(oneBurst.statuses.invincible, 9);
 });
 
+void test('Doom treats Pin as a curse, so curse bonuses raise its Pin rolls', () => {
+  const state = fightWith(['doom']);
+  const target = { ...state.heroes[0]!, hp: 9999, maxHp: 9999 };
+  const opening = { ...state, heroes: [target] };
+  const plain = playCard(opening, 0, target.uid).heroes[0]!;
+  const scorned = { ...opening, player: { ...opening.player, traits: { ...createCharacter().traits, scorn: 64 } } };
+  const boosted = playCard(scorned, 0, target.uid).heroes[0]!;
+  assert.ok(plain.statuses.pin > 0);
+  assert.ok(boosted.statuses.pin > plain.statuses.pin);
+});
+
 // --- RESERVE ENERGY ---
 void test('unspent energy carries over into the reserve, up to its slots', () => {
   const start = startCombat({

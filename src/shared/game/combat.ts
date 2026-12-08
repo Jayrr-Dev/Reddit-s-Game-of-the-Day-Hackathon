@@ -2206,7 +2206,8 @@ const applyCardEffect = (
           } else if (curse === 'enfeeble') {
             target = enfeebleTimes(target, 1 + scornBonus(state.player, curse), stackedBuffTurnsOf(state.player.skillPicks));
           } else {
-            const amount = curse === 'pin' || curse === 'malaise' ? 1 : afflictionAmount(1, state.player, curse, target);
+            // Pin is a curse, so it takes curse bonuses like the rest; Malaise stays a flat stack.
+            const amount = curse === 'malaise' ? 1 : afflictionAmount(1, state.player, curse, target);
             target = addStatus(target, curse, amount);
             if (curse === 'pin' && target.taxiarch) target = withAloft({ ...target, taxiarch: { ...target.taxiarch, wings: 0 } }, 0);
           }
