@@ -1201,8 +1201,7 @@ export const cardTargetRestriction = (card: Pick<CardDef, 'frontlineOnly' | 'bac
   card.frontlineOnly ? 'frontline' : card.targetsAloft ? (card.backlineOnly ? 'backlineOrAloft' : 'aloft') : card.backlineOnly ? 'backline' : undefined;
 
 /** Works out which heroes a card may be aimed at (see TargetRule). */
-export const targetRuleOf = (cardId: CardId): TargetRule => {
-  const card = getCard(cardId);
+export const targetRuleOf = (cardId: CardId, card = getCard(cardId)): TargetRule => {
   const { effects, reach, type } = card;
   if (effects.some(effect => effect.kind === 'repair')) return 'any';
   const restriction = cardTargetRestriction(card);

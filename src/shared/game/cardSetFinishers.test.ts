@@ -814,17 +814,57 @@ void test('Thunderhead Arrow costs 2 and deals 9 damage with Shock 5 and Piercin
   assert.deepEqual(describeCard(id), ['Damage 9', 'Shock 5', 'Piercing 1']);
 });
 
+void test('Hookblade pulls two rows, Harrowstep grants Parry, and Grave Draw draws instead of pulling', () => {
+  const hook = loadHand(['hookblade']);
+  const rear = { ...hook.heroes[0]!, row: 'horizon' as const, homeRow: 'horizon' as const };
+  const hooked = { ...hook, heroes: [rear] };
+  assert.deepEqual(describeCard('hookblade'), ['Pull 2', 'Damage 7']);
+  assert.ok(targetsFor(hooked, 'hookblade', 0).some(unit => unit.uid === rear.uid));
+  const pulled = playCard(hooked, 0, rear.uid);
+  assert.equal(pulled.heroes[0]?.row, 'front');
+  assert.ok(pulled.heroes[0]!.hp < rear.hp);
+
+  const harrow = loadHand(['harrowstep']);
+  assert.ok(describeCard('harrowstep').includes('Parry 1'));
+  assert.ok(describeCard('harrowstep').includes('Charge'));
+  assert.ok(!describeCard('harrowstep').some(line => line.startsWith('Pull')));
+  const advanced = playCard(harrow, 0, harrow.heroes[0]!.uid);
+  assert.equal(advanced.player.statuses.parry, 1);
+  assert.equal(advanced.energy, harrow.energy - 2);
+
+  const draw = { ...loadHand(['graveDraw']), drawPile: ['backhand'] as CardId[] };
+  assert.deepEqual(describeCard('graveDraw'), ['Damage 5', 'Draw 1']);
+  const drawn = playCard(draw, 0, draw.heroes[0]!.uid);
+  assert.ok(drawn.hand.includes('backhand'));
+  assert.equal(drawn.energy, draw.energy);
+
+  const legacy = { ...hook.player, legacyCardTuning: true as const };
+  assert.ok(describeCard('hookblade', legacy).includes('Pull 1'));
+  assert.ok(describeCard('harrowstep', legacy).includes('Pull 1'));
+  assert.ok(describeCard('graveDraw', legacy).includes('Pull 1'));
+  assert.deepEqual(describeCard('fangFirst'), ['Charge 2', 'Damage 5', 'Draw 1', 'If Momentum']);
+  assert.ok(describeCard('fangFirst', legacy).includes('Backstep'));
+  assert.ok(!targetsFor({ ...hooked, player: legacy }, 'hookblade', 0).some(unit => unit.uid === rear.uid));
+});
+
 void test('Chaos Barrage pays once and rolls six separate, replayable combat effects', () => {
   const id = 'chaosBarrage';
   const card = getCard(id);
   assert.equal(card.name, 'Chaos Barrage');
   assert.equal(card.cost, 1);
-  assert.deepEqual(describeCard(id), ['Damage 3', 'Random 3', 'Hit 6', 'Repeat 2']);
+  assert.equal(card.type, 'range');
+  assert.equal(card.projectile, 'arrow');
+  assert.deepEqual(describeCard(id), ['Damage 2', 'Random 3', 'Hit 6', 'Repeat 2']);
   assert.match(GLOSSARY.Random!.description, /Does not roll card modifiers like Wait/);
   const ready = loadHand([id]);
   const steps = playCardSteps(ready, 0, 0);
   assert.deepEqual(steps, playCardSteps(ready, 0, 0));
   assert.equal(steps.length, 13, 'six base damage beats and six rolls, then cleanup');
+  const target = ready.heroes[0]!;
+  assert.equal(steps[0]!.heroes[0]!.hp, target.hp - cardHitOn(target, 2, card));
+  const old = { ...ready, player: { ...ready.player, legacyCardTuning: true as const } };
+  assert.deepEqual(describeCard(id, old.player), ['Damage 3', 'Random 3', 'Hit 6', 'Repeat 2']);
+  assert.equal(playCardSteps(old, 0, 0)[0]!.heroes[0]!.hp, target.hp - 3);
   for (let i = 0; i < 12; i += 2) {
     const before = i === 0 ? ready : steps[i - 1]!;
     const unit = before.heroes[0]!;

@@ -856,7 +856,8 @@ export const CARDS = {
   spiritBomb: card('Soul Bomb', 'magic', 2, 'legendary', [{ kind: 'damage', target: 'one', amount: 20, hits: 1, cryobombGrid: true }], {
     keywords: ['unique', 'remove'], waitTurns: SPIRIT_BOMB_CHANNEL_TURNS,
   }),
-  chaosBarrage: card('Chaos Barrage', 'magic', 1, 'legendary', [{ kind: 'random', amount: 3, hits: 6, baseDamage: 3 }], {
+  chaosBarrage: card('Chaos Barrage', 'range', 1, 'legendary', [{ kind: 'random', amount: 3, hits: 6, baseDamage: 2 }], {
+    projectile: 'arrow',
     repeatAfterPlay: { name: 'Repeat', count: 2 },
   }),
 
@@ -1000,9 +1001,19 @@ export const hitsPerPlay = (cardDef: CardDef): number =>
 
 export const getCard = (id: CardId): CardDef => CARDS[id];
 
-/** Preserve cards already issued in pre-v23 Story and pre-v4 Endless action logs. */
-export function cardForCombat(id: CardId, previousRules?: boolean): CardDef {
+/** Preserve card definitions already issued in older action logs. */
+export function cardForCombat(id: CardId, previousRules?: boolean, legacyCardTuning?: boolean): CardDef {
   const definition = getCard(id);
+  if (id === 'chaosBarrage' && legacyCardTuning) {
+    const { projectile: _projectile, ...legacy } = definition;
+    return { ...legacy, type: 'magic', effects: [{ kind: 'random', amount: 3, hits: 6, baseDamage: 3 }] };
+  }
+  if (legacyCardTuning) {
+    if (id === 'hookblade') return { ...definition, effects: [pull(1), hit(7)] };
+    if (id === 'harrowstep') return { ...definition, effects: [pull(1), hit(11)] };
+    if (id === 'graveDraw') return { ...definition, effects: [hit(5), pull(1)] };
+    if (id === 'fangFirst') return { ...definition, effects: [hit(5), { kind: 'backStep' }] };
+  }
   if (!previousRules) return definition;
   if (id === 'bloodPact') return { ...definition, effects: [energy(2)] };
   if (id === 'fieldRation') return { ...definition, effects: [energy(2), draw(1)] };
