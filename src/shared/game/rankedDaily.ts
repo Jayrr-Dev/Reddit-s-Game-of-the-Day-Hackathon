@@ -37,16 +37,16 @@ const THEME_DECKSETS: readonly FeaturedDecksetId[] = [...CORE_DECKSET_IDS, ...EL
 
 // --- RULES TEXT ---
 /** One-line summary shown above the rules list. */
-export const RANKED_DAILY_LEAD = 'A fresh challenge every day, the same for every player.';
+export const RANKED_DAILY_LEAD = 'A new challenge every day.';
 
 /** Player-facing rules, shown in the rules dialog on the draft screen. */
 export const RANKED_DAILY_RULES: readonly string[] = [
-  'Only your first run of the day ranks on the leaderboard. Replays are practice.',
-  'Everyone gets the same drafts and the same seed.',
-  'Start at level 1 with only the equipment you find in the run.',
-  'You can still bring back cards.',
-  'Pick 1 to 3 decksets, then draft 10 cards from them on top of your 10-card basic set. XP is doubled.',
-  'After your 5th pick, take a Curse or a Blessing, then an amulet and 2 rings.',
+  'Only your **first run** of the day ranks. Replays are practice.',
+  'Same draft and seed for everyone.',
+  'Start at level 1. XP is doubled.',
+  'Pick 1 to 3 decksets, then draft 10 cards.',
+  'After pick 5: a Curse or Blessing, 1 amulet and 2 rings.',
+  'Bring-back cards are allowed.',
 ];
 
 // --- TYPES ---

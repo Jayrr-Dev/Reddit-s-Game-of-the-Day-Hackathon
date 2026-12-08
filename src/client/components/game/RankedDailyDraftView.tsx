@@ -22,6 +22,7 @@ import { CarryBagDialog } from './CarryBagDialog';
 import { PileDialog } from './combat/PileDialog';
 import { DECK_PREVIEW_PLAYER } from './ScenarioPicker';
 import { Glyph } from '../ui/Glyph';
+import { RichText } from '../ui/RichText';
 import { BoonSideStage, BoonStage, DecksetStage, GearStage } from './RankedDailyOpening';
 import './endlessDraft.css';
 import './rankedDailyOpening.css';
@@ -56,9 +57,9 @@ const PRIMARY_LABELS: Partial<Record<RankedDailyStep, string>> = {
 function RulesDialog({ onClose }: { onClose: () => void }) {
   return <ModalDialog title={rankedDailyModeName() + ' Rules'} onDismiss={onClose}
     actions={<Button variant="menuPrimary" className="col-span-2" autoFocus onClick={onClose}>OK</Button>}>
-    <p className="mb-3 text-ink">{RANKED_DAILY_LEAD}</p>
-    <ul className="flex list-disc flex-col gap-1.5 pl-5 text-left leading-snug">
-      {RANKED_DAILY_RULES.map(rule => <li key={rule}>{rule}</li>)}
+    <p className="mb-2 font-display text-ink">{RANKED_DAILY_LEAD}</p>
+    <ul className="flex list-disc flex-col gap-1 pl-5 text-left text-sm leading-snug text-ink-muted marker:text-accent">
+      {RANKED_DAILY_RULES.map(rule => <li key={rule}><RichText text={rule} /></li>)}
     </ul>
   </ModalDialog>;
 }

@@ -22,6 +22,7 @@ import { lookOfTerm } from '../../content/glossaryLooks';
 import type { Look } from '../../content/visuals';
 import { Button } from '../ui/Button';
 import { Glyph } from '../ui/Glyph';
+import { RichText } from '../ui/RichText';
 import { PileDialog } from './combat/PileDialog';
 import { FantasyOrnament } from '../ui/FantasyOrnament';
 import { JewelryInfo } from './JewelryInfo';
@@ -134,11 +135,9 @@ const BoonArt = ({ boon }: { boon: RankedDailyBoon }) =>
 /** A sample seal for the Curse side, the same art the Sin screen uses. */
 const CURSE_SIDE_SEAL = 'envy-jealousy';
 
-/** A boon's rules: upside in green and, for Curses, the drawback in red. */
+/** A boon's rules, one line each, through the shared rules-text renderer (+% green, -% red). */
 const BoonLines = ({ detail }: { detail: string }) => <>
-  {detail.split(/(?<=\.) /).map(line => line.startsWith('-')
-    ? <span key={line} className="text-hp">− {line.slice(1)}</span>
-    : <span key={line} className="text-heal">+ {line.replace(/^\+/, '')}</span>)}
+  {detail.split(/(?<=\.) /).map(line => <span key={line}><RichText text={line} /></span>)}
 </>;
 
 const SIDES: Record<RankedDailyBoonKind, { name: string; blurb: string }> = {
