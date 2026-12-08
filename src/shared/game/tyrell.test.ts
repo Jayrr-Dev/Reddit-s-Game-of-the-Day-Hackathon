@@ -23,13 +23,13 @@ void test('Tyrell is an inspectable human Elite in Training, with no Campaign sp
   assert.ok([...LEGACY_REGIONAL_UNIT_IDS, ...REGIONAL_UNIT_IDS].every(region => Object.values(region).every(ids => !ids.includes(TYRELL_ID))));
 });
 
-void test('solo Tyrell rotates through seven moves, with Parry on Right Swing, Double Swing and Measured Retreat only', () => {
+void test('solo Tyrell rotates through eight moves, with Parry on Right Swing and Measured Retreat only', () => {
   let fight = start();
   for (const name of Object.values(TYRELL_MOVES)) {
     assert.equal(plannedHeroMove(fight.heroes[0]!, fight.heroes)?.move.name, name);
     const next = endTurn(fight);
     const parryGain = name === TYRELL_MOVES.measuredRetreat ? 2
-      : name === TYRELL_MOVES.rightSwing || name === TYRELL_MOVES.doubleSwing ? 1 : 0;
+      : name === TYRELL_MOVES.rightSwing ? 1 : 0;
     assert.equal(next.heroes[0]!.statuses.parry - fight.heroes[0]!.statuses.parry, parryGain, name);
     if (name === TYRELL_MOVES.measuredRetreat) {
       assert.equal(next.heroes[0]!.row, 'back');
@@ -42,6 +42,8 @@ void test('solo Tyrell rotates through seven moves, with Parry on Right Swing, D
       assert.deepEqual(strikes.map(step => step.tyrellAttackHit), [0, 1]);
       assert.deepEqual(strikes.map(step => step.state.player.hp), [fight.player.hp - 7, fight.player.hp - 14]);
       assert.equal(fight.player.hp - next.player.hp, 14);
+    } else if (name === TYRELL_MOVES.rightSwing) {
+      assert.equal(fight.player.hp - next.player.hp, 9);
     } else {
       assert.ok(next.player.hp < fight.player.hp);
     }
@@ -49,12 +51,13 @@ void test('solo Tyrell rotates through seven moves, with Parry on Right Swing, D
   }
 });
 
-void test('jump closes from midline and charge closes from Horizon without striking through occupied lines', () => {
+void test('jump and Rush close from midline and Charge closes from Horizon without striking through occupied lines', () => {
   const fight = start();
   const [tyrell] = fight.heroes;
   for (const [row, moveIndex, move, damage] of [
     ['back', 2, TYRELL_MOVES.jumpAttack, 15],
-    ['horizon', 6, TYRELL_MOVES.chargingAttack, 17],
+    ['back', 6, TYRELL_MOVES.guardbreakerRush, 11],
+    ['horizon', 7, TYRELL_MOVES.chargingAttack, 17],
   ] as const) {
     const unit = { ...tyrell!, row, moveIndex };
     const before = { ...fight, heroes: [unit] };

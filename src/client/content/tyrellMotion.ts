@@ -22,6 +22,7 @@ const CLIPS = {
   [TYRELL_MOVES.jumpAttack]: { file: 'jump-attack', holds: [60, 170, 160, 90, 300], contacts: [480], travelAt: 230 },
   [TYRELL_MOVES.block]: { file: 'block', holds: [75, 135, 90, 100, 200], contacts: [210] },
   [TYRELL_MOVES.doubleSwing]: { file: 'double-swing', holds: [85, 120, 110, 135, 350], contacts: [205, 450] },
+  [TYRELL_MOVES.guardbreakerRush]: { file: 'charging-attack', holds: [60, 85, 95, 55, 185], contacts: [295], travelAt: 60 },
   [TYRELL_MOVES.chargingAttack]: { file: 'charging-attack', holds: [60, 110, 135, 75, 220], contacts: [380], travelAt: 60 },
 } as const satisfies Readonly<Record<Exclude<TyrellMove, typeof TYRELL_MOVES.measuredRetreat>, TyrellClip>>;
 
