@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { activeRows, heavyOf } from './battlefield.ts';
 import { combatOutcome, endTurn, endTurnSteps, plannedHeroMove, removeFallen, startCombat } from './combat.ts';
-import { ARTUS_CALL_PRIEST, ARTUS_SUPPORT_CONQUEST_VERSION, artusRecoveryHeal, tyrellOf } from './artusSupport.ts';
+import { hasArtusMidline, ARTUS_MIDLINE_CONQUEST_VERSION, ARTUS_MIDLINE_ENDLESS_VERSION, ARTUS_CALL_PRIEST, ARTUS_SUPPORT_CONQUEST_VERSION, artusRecoveryHeal, tyrellOf } from './artusSupport.ts';
 import { describeHeroIntent } from './describe.ts';
 import { buildAreaBattles, conquestStops, isConquestVersion } from './conquestAreas.ts';
 import { isEndlessBattleVersion } from './endless.ts';
@@ -10,7 +10,7 @@ import { createSandboxWith } from './sandbox.ts';
 import type { CombatState, HeroUnit } from './types.ts';
 import { TYRELL_ID } from './tyrell.ts';
 
-const fight = () => startCombat({ heroIds: ['holyKing'], hp: 4000, maxHp: 4000, deck: ['backhand'], seed: 71, might: 1, formation: 'home', artusSupport: true });
+const fight = () => startCombat({ heroIds: ['holyKing'], hp: 4000, maxHp: 4000, deck: ['backhand'], seed: 71, might: 1, formation: 'home', artusSupport: true, artusMidline: true });
 const artus = (s: CombatState) => s.heroes.find(h => h.heroId === 'holyKing')!;
 const leo = (s: CombatState) => s.heroes.find(h => h.artusPriest)!;
 const change = (s: CombatState, uid: number, fn: (h: HeroUnit) => HeroUnit): CombatState => ({ ...s, heroes: s.heroes.map(h => h.uid === uid ? fn(h) : h) });
@@ -20,11 +20,11 @@ const startSolo = () => {
   const tyrell = tyrellOf(artus(opened), opened.heroes)!;
   return removeFallen(change(opened, tyrell.uid, h => ({ ...h, hp: 0 })));
 };
-test('Artus begins at 80% of old HP in Backline and summons Heavy 1 Tyrell once on the Frontline', () => {
+test('Artus begins at 80% of old HP in Midline and summons Heavy 1 Tyrell once on the Frontline', () => {
   const current = fight();
   const old = startCombat({ heroIds: ['holyKing'], hp: 4000, maxHp: 4000, deck: ['backhand'], seed: 71, might: 1, formation: 'home' });
   assert.equal(artus(current).maxHp, Math.round(artus(old).maxHp * .8));
-  assert.equal(artus(current).row, activeRows().at(-1));
+  assert.equal(artus(current).row, 'back');
   assert.equal(heavyOf(artus(current)), 2);
   assert.match(moveName(current)!, /Call the King's Hand/);
   const steps = endTurnSteps(current);
@@ -48,7 +48,7 @@ test('support actions only defend and issue named orders; Rally stacks permanent
     const beats = endTurnSteps(state);
     for (const beat of beats.filter(x => x.actorUid === kingUid)) assert.equal(beat.attackType, null);
     state = beats.at(-1)!.state;
-    assert.equal(artus(state).row, activeRows().at(-1));
+    assert.equal(artus(state).row, 'back');
     assert.ok(artus(state).guard > 0 && artus(state).statuses.brace > 0);
     assert.equal(artus(state).statuses.might, 0);
     const next = state.heroes.find(h => h.uid === tyrell.uid)!;
@@ -156,4 +156,20 @@ test("Leo's landed Pin queues one two-turn King's Execution, even after Pin expi
   assert.equal(artus(miss.state).artusExecutionReady, false);
   const pinnedAgain = { ...hit.state, player: { ...hit.state.player, statuses: { ...hit.state.player.statuses, pin: 1 } } };
   assert.notEqual(moveName(pinnedAgain), 'Execution Windup');
+});
+
+test('the Midline is a stable support home, not immunity to being displaced or pinned', () => {
+  const opened = endTurn(fight());
+  const shifted = change(opened, artus(opened).uid, unit => ({ ...unit, row: 'horizon' }));
+  const pinned = change(shifted, artus(shifted).uid, unit => ({ ...unit, statuses: { ...unit.statuses, pin: 2 } }));
+  assert.equal(artus(endTurn(pinned)).row, 'horizon');
+  assert.equal(artus(endTurn(shifted)).row, 'back');
+  assert.equal(artus(createSandboxWith(5, ['holyKing'], true)).row, 'back');
+  const prior = startCombat({ heroIds: ['holyKing'], hp: 1000, maxHp: 1000, deck: ['backhand'], seed: 71, might: 1, formation: 'home', artusSupport: true });
+  assert.equal(artus(prior).row, 'horizon');
+  assert.ok(isConquestVersion(196) && isConquestVersion(ARTUS_MIDLINE_CONQUEST_VERSION));
+  assert.ok(isEndlessBattleVersion(58) && isEndlessBattleVersion(ARTUS_MIDLINE_ENDLESS_VERSION));
+  assert.equal(hasArtusMidline({ dailyKey: '2026-12-09', conquestVersion: 196 }), false);
+  assert.equal(hasArtusMidline({ dailyKey: '2026-12-08', conquestVersion: 197, rankedDaily: true }), false);
+  assert.equal(hasArtusMidline({ dailyKey: '2026-12-09', conquestVersion: 197, rankedDaily: true }), true);
 });

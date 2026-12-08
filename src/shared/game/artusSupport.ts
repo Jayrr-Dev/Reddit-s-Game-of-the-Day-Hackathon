@@ -3,6 +3,11 @@ import { TYRELL_ID } from './tyrell.ts';
 import type { HeroEffect, HeroMove, HeroUnit } from './types.ts';
 export const ARTUS_SUPPORT_CONQUEST_VERSION = 195;
 export const ARTUS_SUPPORT_ENDLESS_VERSION = 57;
+export const ARTUS_MIDLINE_CONQUEST_VERSION = 197;
+export const ARTUS_MIDLINE_ENDLESS_VERSION = 59;
+export const hasArtusMidline = (run: { dailyKey: string; conquestVersion?: number | undefined; rankedDaily?: unknown; currentEndlessArtusMidline?: true }): boolean =>
+  (run.currentEndlessArtusMidline === true || (run.conquestVersion ?? 0) >= ARTUS_MIDLINE_CONQUEST_VERSION) &&
+    (!run.rankedDaily || (isDailyKey(run.dailyKey) && run.dailyKey >= '2026-12-09'));
 export const ARTUS_HP_FACTOR = .8;
 export const ARTUS_RECOVERY_TURNS = 5;
 export const hasArtusSupport = (run: { dailyKey: string; conquestVersion?: number | undefined; rankedDaily?: unknown; currentEndlessArtusSupport?: true }): boolean =>

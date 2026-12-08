@@ -33,6 +33,29 @@ export function tyrellClipOf(move?: string): TyrellClip | undefined {
 
 export const tyrellClipMs = (clip: TyrellClip): number => clip.holds.reduce((sum, ms) => sum + ms, 0);
 
+export type TyrellFootworkSide = -1 | 1;
+
+/** Count attack clips, not their individual playback beats or hits. */
+export function nextTyrellFootworkSide(previous?: TyrellFootworkSide): TyrellFootworkSide {
+  return previous === -1 ? 1 : -1;
+}
+
+/** Offset the authored cels toward a flank at contact, then settle onto the current lane anchor. */
+export function tyrellFootworkKeyframes(clip: TyrellClip, side: TyrellFootworkSide): Keyframe[] {
+  const total = tyrellClipMs(clip);
+  const first = clip.contacts[0]!;
+  const last = clip.contacts.at(-1)!;
+  const flank = 'cubic-bezier(.45, 0, .3, 1)';
+  const settle = 'cubic-bezier(.4, 0, .2, 1)';
+  const step = 'translateX(' + (side * 18) + '%)';
+  return [
+    { offset: 0, transform: 'translateX(0%)', easing: flank },
+    { offset: first / total, transform: step, easing: last === first ? settle : 'linear' },
+    ...(last > first ? [{ offset: last / total, transform: step, easing: settle }] : []),
+    { offset: 1, transform: 'translateX(0%)' },
+  ];
+}
+
 export function tyrellFramePosition(frame: number, rows: number): string {
   const x = frame % TYRELL_ATLAS_COLUMNS * 50;
   const y = rows > 1 ? Math.floor(frame / TYRELL_ATLAS_COLUMNS) * 100 / (rows - 1) : 0;

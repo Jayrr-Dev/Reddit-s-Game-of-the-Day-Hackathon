@@ -13,7 +13,7 @@ import { HELLS_DOMAIN, KEMOR_ASHFALL_LAND_MS, KEMOR_MOVES, RUTHLESS_SUN, RUTHLES
 import { YULAEL_ASCENT, YULAEL_BOSS_ID, YULAEL_CHARGE, YULAEL_VERDICT } from '../../shared/game/angelknightYulael';
 import { yulaelAttackMs } from '../content/yulaelAttackMotion';
 import { TYRELL_ID } from '../../shared/game/tyrell';
-import { tyrellClipMs, tyrellClipOf } from '../content/tyrellMotion';
+import { nextTyrellFootworkSide, tyrellClipMs, tyrellClipOf, type TyrellFootworkSide } from '../content/tyrellMotion';
 import { STAG_CLAMP, WINTERFALL_BOSS_ID } from '../../shared/game/winterfallStag';
 import { newCryobombs, type FieldExplosion } from '../../shared/game/fieldObjects';
 import { CRYOBOMB_WINDUP_MS } from '../lib/cryobombMotion';
@@ -49,7 +49,7 @@ import { RIO_BOLT_IMPACT_MS, RIO_BOLT_TRAVEL_MS, RIO_CHARGE_APPROACH_MS, RIO_CHA
 
 // --- TYPES ---
 /** One beat of playback: an engine step, or a signature's charge-up. */
-type Beat = TurnStep & { rioThundercry?: { phase: RioThundercryPhase; key: number }; tyrellPlayback?: { key: number; holdMs: number }; rioBoltLaunch?: true; rioChargeImpact?: RioCharge['side']; rioRepeatedHit?: true; mammothCharge?: boolean; cryobombsPriming?: readonly FieldExplosion[]; isCharge?: boolean; cervielVolleyKey?: number; impactCardId?: CardId; waitCast?: NonNullable<TurnStep['waitReleases']>[number] };
+type Beat = TurnStep & { rioThundercry?: { phase: RioThundercryPhase; key: number }; tyrellPlayback?: { key: number; holdMs: number; footworkSide?: TyrellFootworkSide }; rioBoltLaunch?: true; rioChargeImpact?: RioCharge['side']; rioRepeatedHit?: true; mammothCharge?: boolean; cryobombsPriming?: readonly FieldExplosion[]; isCharge?: boolean; cervielVolleyKey?: number; impactCardId?: CardId; waitCast?: NonNullable<TurnStep['waitReleases']>[number] };
 const MAMMOTH_CHARGE_MS = 440;
 
 type Playback = { steps: Beat[]; index: number };
@@ -203,6 +203,7 @@ const actionOf = (step: Beat, uid: number): HeroAction => {
     isTwoHanded: step.move?.isTwoHanded ?? false,
     ...(step.move && { moveName: step.move.name }),
     ...(step.tyrellPlayback && { tyrellPlayback: step.tyrellPlayback.key }),
+    ...(step.tyrellPlayback?.footworkSide !== undefined && { tyrellFootworkSide: step.tyrellPlayback.footworkSide }),
     ...(step.rioThundercry && { rioThundercry: step.rioThundercry.phase }),
     ...(step.mammothCharge && { mammothCharge: true }),
     ...(step.colossusChargeBeat === 'advance' && { colossusCharging: true }),
@@ -248,8 +249,9 @@ const actingAt = (
  * acting (its halo gathers light) but the field still shows the state
  * from before the move, so the damage lands when the move fires.
  */
-const withSignatureCharges = (steps: readonly TurnStep[]): Beat[] =>
-  steps.flatMap((step, index): Beat[] => {
+const withSignatureCharges = (steps: readonly TurnStep[], tyrellLastSide: Map<number, TyrellFootworkSide>): Beat[] => {
+  const sidesByClip = new Map<number, TyrellFootworkSide>();
+  return steps.flatMap((step, index): Beat[] => {
     if (step.waitReleases?.length || step.lastingPulses?.length) {
       const quiet = { actorUid: null, attackType: null, move: null } as const;
       return [
@@ -270,13 +272,20 @@ const withSignatureCharges = (steps: readonly TurnStep[]): Beat[] =>
     const tyrellClip = step.move && step.actorUid !== null &&
       step.state.heroes.some(unit => unit.uid === step.actorUid && unit.heroId === TYRELL_ID)
       ? tyrellClipOf(step.move.name) : undefined;
-    if (tyrellClip) {
+    if (tyrellClip && step.actorUid !== null) {
+      const actorUid = step.actorUid;
       const firstContact = tyrellClip.contacts[0]!;
       const total = tyrellClipMs(tyrellClip);
       const secondContact = tyrellClip.contacts[1] ?? total;
-      const withHold = (entry: TurnStep, key: number, holdMs: number): Beat => ({
-        ...entry, tyrellPlayback: { key, holdMs: Math.max(1, holdMs) },
-      });
+      const withHold = (entry: TurnStep, key: number, holdMs: number): Beat => {
+        let footworkSide = sidesByClip.get(key);
+        if (footworkSide === undefined && step.move?.effects.some(effect => effect.kind === 'attack')) {
+          footworkSide = nextTyrellFootworkSide(tyrellLastSide.get(actorUid));
+          tyrellLastSide.set(actorUid, footworkSide);
+          sidesByClip.set(key, footworkSide);
+        }
+        return { ...entry, tyrellPlayback: { key, holdMs: Math.max(1, holdMs), ...(footworkSide !== undefined && { footworkSide }) } };
+      };
       const windup = { ...step, state: before.state, attackType: null } as const;
       if (step.tyrellAdvance) {
         const travelAt = tyrellClip.travelAt ?? 80;
@@ -354,6 +363,7 @@ const withSignatureCharges = (steps: readonly TurnStep[]): Beat[] =>
     };
     return [charge, step];
   });
+};
 
 /** How many blows a move strikes: the hits of all its attacks. */
 const strikesOf = (heroMove: HeroMove | null): number =>
@@ -424,6 +434,7 @@ export const useHeroTurn = (
     unit.uid === step.actorUid && unit.heroId === 'archangelMikhael' && unit.statuses.aloft === 0 &&
     previous?.state.heroes.some(prior => prior.uid === unit.uid && prior.statuses.aloft > 0));
   const gateLaunch = useRef<{ seed: number; at: number } | undefined>(undefined);
+  const tyrellLastSide = useRef(new Map<number, TyrellFootworkSide>());
 
   // NEXT BEAT AFTER A PAUSE; AFTER THE LAST ONE, COMMIT THE REAL ACTION
   useEffect(() => {
@@ -457,7 +468,7 @@ export const useHeroTurn = (
     if (playback) return;
     const steps = endTurnSteps(combat);
     if (steps.length === 0) return;
-    const beats = withSignatureCharges(steps);
+    const beats = withSignatureCharges(steps, tyrellLastSide.current);
     const withCryobombs = beats.flatMap((beat, index): Beat[] => {
       const before = beats[index - 1]?.state ?? combat;
       const cryobombsPriming = newCryobombs(before.fieldExplosions, beat.state.fieldExplosions);

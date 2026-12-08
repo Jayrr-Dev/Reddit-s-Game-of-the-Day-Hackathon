@@ -512,7 +512,7 @@ export function withPinnedHome(unit: UnplacedHero, row: 'back' | 'horizon' | und
 /** Preferred fighting row, clamped to the rows available in this battle. */
 export const preferredRow = (unit: Pick<HeroUnit, 'heroId' | 'phase' | 'legacyFormation' | 'rangedHomeRow' | 'artusSupport' | 'artusTookOver'> & Partial<Pick<HeroUnit, 'row'>>): HeroRow => {
   const hero = getHero(unit.heroId);
-  const home = unit.artusSupport ? (unit.artusTookOver ? 'front' : 'horizon') : usesHybridFormation(unit) ? (unit.row === 'front' ? 'front' : 'back')
+  const home = unit.artusSupport ? (unit.artusTookOver ? 'front' : unit.rangedHomeRow ?? 'horizon') : usesHybridFormation(unit) ? (unit.row === 'front' ? 'front' : 'back')
     : unit.phase === 2 ? hero.secondPhase?.row ?? hero.row : unit.rangedHomeRow ?? hero.row;
   return activeRows()[Math.min(rowDepth(home), lastRowDepth())]!;
 };

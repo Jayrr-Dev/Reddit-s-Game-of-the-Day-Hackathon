@@ -1,4 +1,4 @@
-import { hasArtusSupport } from './artusSupport.ts';
+import { hasArtusMidline, hasArtusSupport } from './artusSupport.ts';
 import { hasMovementShockShed } from './movementShock.ts';
 import { hasRioSkiesSeals, hasRioMidlinePhase, hasRioWatchtowerKit } from './rioAir.ts';
 import { hasUnifiedAloft } from './unifiedAloft.ts';
@@ -283,6 +283,7 @@ export type RunState = {
   currentEndlessRioMidlinePhase?: true;
   currentEndlessMovementShockShed?: true;
   currentEndlessArtusSupport?: true;
+  currentEndlessArtusMidline?: true;
   currentEndlessTyrellSwordsman?: true;
   currentEndlessRioSkiesSeals?: true;
   currentEndlessLightningAspect?: true;
@@ -825,6 +826,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     rioLingeringLightning: hasLingeringRioLightning(state),
     reveredSovereign: hasReveredSovereign(state),
     artusSupport: hasArtusSupport(state),
+    artusMidline: hasArtusMidline(state),
     tyrellSwordsman: hasTyrellSwordsman(state),
     rioHorizonDive: hasRioHorizonDive(state),
     rioMidlineFlight: hasRioMidlineFlight(state),
@@ -982,6 +984,7 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
     rioLingeringLightning: hasLingeringRioLightning(state),
     reveredSovereign: hasReveredSovereign(state),
     artusSupport: hasArtusSupport(state),
+    artusMidline: hasArtusMidline(state),
     tyrellSwordsman: hasTyrellSwordsman(state),
     rioHorizonDive: hasRioHorizonDive(state),
     legacyCardTuning: !state.currentEndlessCardTuning && (state.conquestVersion ?? 0) < CARD_TUNING_CONQUEST_VERSION,

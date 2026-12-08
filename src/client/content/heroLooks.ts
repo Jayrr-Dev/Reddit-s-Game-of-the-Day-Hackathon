@@ -589,6 +589,7 @@ export type HeroAction = {
   rioCharge?: import('../lib/rioTwinMotion').RioCharge;
   rioThundercry?: import('./rioThundercryMotion').RioThundercryPhase;
   tyrellPlayback?: number;
+  tyrellFootworkSide?: import('./tyrellMotion').TyrellFootworkSide;
   cervielVolleyKey?: number;
   skyChargeBeat?: -1 | 0 | 1 | 2;
   bowlingRollBeat?: 'tuck' | 'roll' | 'impact';
