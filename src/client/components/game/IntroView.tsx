@@ -67,8 +67,8 @@ export type IntroViewProps = {
   conquestEnabled: boolean;
   publicStoryEnabled: boolean;
   onConquestChange: (enabled: boolean) => void;
-  endlessRunName: boolean;
-  onEndlessNameChange: (enabled: boolean) => void;
+  endlessRun: boolean;
+  onEndlessRunChange: (enabled: boolean) => void;
   onStart: () => void;
   onEndless?: () => void;
   /** Opens the target-dummy practice fight (testing aid). */
@@ -208,8 +208,8 @@ export const IntroView = ({
   conquestEnabled,
   publicStoryEnabled,
   onConquestChange,
-  endlessRunName,
-  onEndlessNameChange,
+  endlessRun,
+  onEndlessRunChange,
   onStart,
   onEndless,
   onPractice,
@@ -325,7 +325,7 @@ export const IntroView = ({
         <span className="home-player-gold"><GoldCoins /> <span>{playerTotals.gold.toLocaleString()} Gold</span></span>
       </aside>}
       {sheet === 'shop' && <Suspense fallback={<MenuPanel title="Shop" onClose={closeSheet}><p role="status">Opening the shop…</p></MenuPanel>}><MetatronShop onClose={closeSheet} /></Suspense>}
-      {sheet === 'dev' && isAdmin && <Suspense fallback={<MenuPanel title="Developer tools" onClose={closeSheet}><p role="status">Loading developer tools…</p></MenuPanel>}><DevPanel onClose={closeSheet} conquestEnabled={publicStoryEnabled} onConquestChange={onConquestChange} endlessRunName={endlessRunName} onEndlessNameChange={onEndlessNameChange} {...(onEnterPlayerView && { onEnterPlayerView })} /></Suspense>}
+      {sheet === 'dev' && isAdmin && <Suspense fallback={<MenuPanel title="Developer tools" onClose={closeSheet}><p role="status">Loading developer tools…</p></MenuPanel>}><DevPanel onClose={closeSheet} conquestEnabled={publicStoryEnabled} onConquestChange={onConquestChange} endlessRun={endlessRun} onEndlessRunChange={onEndlessRunChange} {...(onEnterPlayerView && { onEnterPlayerView })} /></Suspense>}
       {sheet === 'rules' && (
         <MenuPanel title="Combat Rules" backLabel="Back to How to Play" onClose={() => setSheet('tutorial')} wide>
           <CombatRulesSlides />
@@ -335,7 +335,7 @@ export const IntroView = ({
         <MenuPanel title="Today's tyrants" onClose={closeSheet} wide hideTitle>
           <div className="leaderboard-sheet">
             <h2 className="font-display font-black uppercase tracking-widest text-accent">Today's tyrants</h2>
-            <LeaderboardTabs storyEntries={entries} dailyRunEntries={dailyRunEntries} currentUsername={data.username} showStory={conquestEnabled} />
+            <LeaderboardTabs storyEntries={entries} dailyRunEntries={dailyRunEntries} currentUsername={data.username} showStory={conquestEnabled} showDailyRun={endlessRun} />
           </div>
         </MenuPanel>
       )}

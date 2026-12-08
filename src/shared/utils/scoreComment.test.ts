@@ -10,7 +10,6 @@ import {
   buildScoreComment,
   cleanShareMessage,
 } from './scoreComment.ts';
-import { FEATURES } from '../game/features.ts';
 
 const DAILY_RUN = {
   board: 'dailyRun',
@@ -25,15 +24,6 @@ void test('a Daily Run comment names the day, waves, rank and streak', () => {
     buildScoreComment(DAILY_RUN, ''),
     '**Villain Run · Endless Run · Sat, Dec 5**\n\n24 waves cleared · Rank #2 today · 🔥 3-day streak'
   );
-});
-
-void test('turning endlessRunName off restores the Daily Run name', () => {
-  FEATURES.endlessRunName = false;
-  try {
-    assert.match(buildScoreComment(DAILY_RUN, ''), /· Daily Run ·/);
-  } finally {
-    FEATURES.endlessRunName = true;
-  }
 });
 
 void test('a Story comment counts points and skips a missing rank and a 0 streak', () => {

@@ -28,8 +28,8 @@ type DevPanelProps = {
   onEnterPlayerView?: () => void;
   conquestEnabled: boolean;
   onConquestChange: (enabled: boolean) => void;
-  endlessRunName: boolean;
-  onEndlessNameChange: (enabled: boolean) => void;
+  endlessRun: boolean;
+  onEndlessRunChange: (enabled: boolean) => void;
 };
 
 // --- CONSTANTS ---
@@ -64,7 +64,7 @@ const FlagRow = ({ label, checked, disabled, onToggle }: FlagRowProps) => (
 
 // --- COMPONENT ---
 /** Renders the Dev sheet with its tabs; onClose returns to the menu. */
-export const DevPanel = ({ onClose, conquestEnabled, onConquestChange, endlessRunName, onEndlessNameChange, onEnterPlayerView }: DevPanelProps) => {
+export const DevPanel = ({ onClose, conquestEnabled, onConquestChange, endlessRun, onEndlessRunChange, onEnterPlayerView }: DevPanelProps) => {
   const [tab, setTab] = useState<DevTab>('sounds');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -82,7 +82,7 @@ export const DevPanel = ({ onClose, conquestEnabled, onConquestChange, endlessRu
     }
   };
   const toggleConquest = (enabled: boolean) => saveFlag(async () => onConquestChange((await apiClient.saveFeatureFlags({ conquestEnabled: enabled })).conquestEnabled));
-  const toggleEndlessName = (enabled: boolean) => saveFlag(async () => onEndlessNameChange((await apiClient.saveEndlessName({ endlessRunName: enabled })).endlessRunName));
+  const toggleEndlessRun = (enabled: boolean) => saveFlag(async () => onEndlessRunChange((await apiClient.saveEndlessRun({ endlessRun: enabled })).endlessRun));
   return (
     <MenuPanel title="Developer tools" onClose={onClose} hideTitle wide roomy inlineBack>
       <div className="flex w-full shrink-0 items-start gap-2 sm:items-center">
@@ -92,7 +92,7 @@ export const DevPanel = ({ onClose, conquestEnabled, onConquestChange, endlessRu
       <div key={tab} className="training-entries w-full" role="tabpanel" aria-label={DEV_TAB_LABELS[tab]}>
         {tab === 'flags' ? <div className="col-span-full flex w-full flex-col gap-2">
           {[{ id: 'conquest', label: 'Enable Story Mode for all players', checked: conquestEnabled, onToggle: toggleConquest },
-            { id: 'endlessName', label: 'Rename Daily Run to Endless Run', checked: endlessRunName, onToggle: toggleEndlessName },
+            { id: 'endlessRun', label: 'Enable Endless Run for all players', checked: endlessRun, onToggle: toggleEndlessRun },
             // Player View: ticking it switches this tab to normal player rules; the Dev shortcut returns to Admin View.
             ...(onEnterPlayerView ? [{ id: 'playerView', label: 'Player View (normal player rules in this tab)', checked: false, onToggle: (on: boolean) => { if (on) onEnterPlayerView(); } }] : [])]
             .map((flag) => <FlagRow key={flag.id} {...flag} disabled={saving} />)}

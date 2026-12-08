@@ -80,9 +80,9 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
   const mapScope = mapExpansionScope(data.accountId, data.dailyKey, run.attempt, profile?.id);
   const [publicStoryEnabled, setPublicStoryEnabled] = useState(data.conquestEnabled ?? DEFAULT_CONQUEST_ENABLED);
   const conquestEnabled = canAccessStoryMode(publicStoryEnabled, data.isAdmin);
-  // Mode name: the server's stored choice wins; FEATURES is set during render so every label below reads it.
-  const [endlessRunName, setEndlessRunName] = useState(data.endlessRunName ?? FEATURES.endlessRunName);
-  FEATURES.endlessRunName = endlessRunName;
+  // Endless Run on/off: the server's stored choice wins over the build default.
+  const [endlessRun, setEndlessRun] = useState(data.endlessRun ?? FEATURES.endlessRun);
+  FEATURES.endlessRun = endlessRun;
   const showHellReturn = !!profile?.id && (run.conquestVersion ?? 0) >= HELL_RETURN_CONQUEST_VERSION &&
     run.phase.kind === 'fallen' && !run.earnedNextStashBoon && (run.phase.battlefield?.combat.player.hp ?? run.hp) <= 0;
   const mayRecover = !!profile?.id && !run.earnedNextStashBoon && (!!bossRecoveryDeck(run) || !!run.sealedHexCards?.length);
@@ -215,7 +215,7 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (endlessOpen) return <Suspense fallback={<Screen>Loading {dailyModeName()}…</Screen>}><EndlessView key={data.dailyKey} data={data} onStreak={setStreak}
+  if (endlessOpen && endlessRun) return <Suspense fallback={<Screen>Loading {dailyModeName()}…</Screen>}><EndlessView key={data.dailyKey} data={data} onStreak={setStreak}
     rings={run.character.ringProgress} onBack={() => { setEndlessOpen(false); void refresh(); }} /></Suspense>;
   if (conquestEnabled && choosing) return <StarterPicker accountId={data.accountId} starting={isStarting} onBack={()=>setChoosing(false)} onConfirm={(build, bringCard) => void handleStart(build, bringCard)} />;
   if (isPracticing)
@@ -240,10 +240,10 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
         conquestEnabled={conquestEnabled}
         publicStoryEnabled={publicStoryEnabled}
         onConquestChange={setPublicStoryEnabled}
-        endlessRunName={endlessRunName}
-        onEndlessNameChange={setEndlessRunName}
+        endlessRun={endlessRun}
+        onEndlessRunChange={setEndlessRun}
         onStart={() => void handleStart()}
-        onEndless={() => setEndlessOpen(true)}
+        {...(endlessRun && { onEndless: () => setEndlessOpen(true) })}
         onPractice={() => setIsPracticing(true)}
       />
     );

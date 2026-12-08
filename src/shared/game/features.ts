@@ -20,13 +20,13 @@ export const FEATURES = {
   decksetKeywordBadges: false,
   /** Admin only: estimated power of the current build beside the Lv plate in combat (Sam, 2026-12-07). */
   adminBuildPower: true,
-  /** Player-facing name of the seeded daily mode: "Endless Run" when on, "Daily Run" when off (Sam, 2026-12-08). Internal keys stay "daily". */
-  endlessRunName: true,
+  /** ENDLESS RUN: show and allow the Endless Run mode (Sam, 2026-12-08). Off hides its menu button and leaderboard tab. Admins can override it live in Developer Tools. */
+  endlessRun: true,
 };
 
 // --- MODE NAMES ---
-/** The daily mode's player-facing name; every UI string reads it here so the flag flips them all. */
-export const dailyModeName = (): string => (FEATURES.endlessRunName ? 'Endless Run' : 'Daily Run');
+/** The seeded daily mode's player-facing name (renamed from Daily Run, Sam 2026-12-08). Internal keys stay "daily". */
+export const dailyModeName = (): string => 'Endless Run';
 
 // --- RUNTIME FLAGS ---
 // Defaults for flags shared across players. Admins can override these in Developer Tools.
@@ -47,12 +47,12 @@ export const isConquestFlag = (value: unknown): value is ConquestFlag =>
   typeof value === 'object' && value !== null &&
   'conquestEnabled' in value && typeof value.conquestEnabled === 'boolean';
 
-export type EndlessNameFlag = { endlessRunName: boolean };
+export type EndlessRunFlag = { endlessRun: boolean };
 
-/** Validates the mode-name checkbox payload at the API boundary. */
-export const isEndlessNameFlag = (value: unknown): value is EndlessNameFlag =>
+/** Validates the Endless Run checkbox payload at the API boundary. */
+export const isEndlessRunFlag = (value: unknown): value is EndlessRunFlag =>
   typeof value === 'object' && value !== null &&
-  'endlessRunName' in value && typeof value.endlessRunName === 'boolean';
+  'endlessRun' in value && typeof value.endlessRun === 'boolean';
 
 // --- WHAT EACH FLAG GATES ---
 /** True while Longrange (keyword and passive) is in play. */

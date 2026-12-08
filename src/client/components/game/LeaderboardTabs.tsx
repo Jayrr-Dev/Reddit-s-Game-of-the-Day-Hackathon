@@ -18,6 +18,8 @@ export type LeaderboardTabsProps = {
   dailyRunEntries: LeaderboardEntry[];
   currentUsername: string | null;
   showStory: boolean;
+  /** False when the Endless Run mode is turned off: only the Story board shows. */
+  showDailyRun?: boolean;
 };
 
 // --- CONSTANTS ---
@@ -28,12 +30,13 @@ const SCORE_LABELS: Readonly<Record<LeaderboardBoard, string>> = { dailyRun: 'Wa
 
 // --- COMPONENT ---
 /** Renders the tab row (when both boards apply) and the chosen board. */
-export const LeaderboardTabs = ({ storyEntries, dailyRunEntries, currentUsername, showStory }: LeaderboardTabsProps) => {
+export const LeaderboardTabs = ({ storyEntries, dailyRunEntries, currentUsername, showStory, showDailyRun = true }: LeaderboardTabsProps) => {
   const [board, setBoard] = useState<LeaderboardBoard>('dailyRun');
-  const shown = showStory ? board : 'dailyRun';
+  const bothBoards = showStory && showDailyRun;
+  const shown = bothBoards ? board : showDailyRun ? 'dailyRun' : 'story';
   return (
     <>
-      {showStory && <TabBar ids={BOARD_IDS} labels={boardLabels()} tab={shown} onTab={setBoard} className="leaderboard-tabs" />}
+      {bothBoards && <TabBar ids={BOARD_IDS} labels={boardLabels()} tab={shown} onTab={setBoard} className="leaderboard-tabs" />}
       <LeaderboardList
         entries={shown === 'story' ? storyEntries : dailyRunEntries}
         limit={LEADERBOARD_SIZE}
