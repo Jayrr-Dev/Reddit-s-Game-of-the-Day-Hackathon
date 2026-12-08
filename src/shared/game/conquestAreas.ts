@@ -308,6 +308,15 @@ export function areaCounts(site: AreaSite) {
   return { battles: layout.length, rooms: layout.reduce((count, battle) => count + battle.rooms, 0) };
 }
 
+/** The Daily city's final boss region (any campaign region), the same for every player on the post. */
+export const dailyBossRegion = (dailyKey: string): number => nextInt(stopSeed(dailyKey, 'ranked-daily-boss-v1', 0), CAMPAIGN_LENGTH)[0];
+
+/** The region whose boss this is, or undefined for any other unit (Daily scaling uses the boss's home region). */
+export function campaignBossHome(id: HeroId, version: ConquestVersion = CONQUEST_VERSION): number | undefined {
+  const home = Array.from({ length: CAMPAIGN_LENGTH }, (_, index) => index).find(index => campaignRegionBoss(index, version) === id);
+  return home;
+}
+
 /** A city's guardian is different from the region boss in the capital. */
 function regionBossWave(index: number, version: ConquestVersion): Wave {
   const boss = campaignRegionBoss(index, version);
@@ -750,7 +759,9 @@ function buildDailyCityBattles(site: AreaSite, dailyKey: string, stop: number, o
   });
   const guarded = conquestStops(dailyKey, stop - 1, undefined, version).map(entry => entry.site).find(entry => entry?.cityBoss);
   const cityBoss = guarded && buildAreaBattles(guarded, dailyKey, stop - 1, 0, version).at(-1);
-  return [opening!, ...grass, ...(cityBoss ? [cityBoss] : []), gate!, ...inner, regionBoss];
+  // Sam (2026-12-08): the final boss can come from any region "to mix it up"; its wave keeps its home region's might.
+  const finalBoss = { ...regionBoss, waves: [...regionBoss.waves.slice(0, -1), regionBossWave(dailyBossRegion(dailyKey), version)] };
+  return [opening!, ...grass, ...(cityBoss ? [cityBoss] : []), gate!, ...inner, finalBoss];
 }
 
 /** v159 capitals (Sam): each non-boss fight's first wave gains Elites, up to the 6-unit cap. */

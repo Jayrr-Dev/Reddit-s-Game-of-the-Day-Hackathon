@@ -5,7 +5,7 @@ import { PALADIN_OFFICER_CONQUEST_VERSION } from '../constants/paladinOfficer.ts
 import { OFFICER_CURVE_CONQUEST_VERSION } from '../constants/officerCurve.ts';
 import { SLOW_OFFICER_GROWTH_CONQUEST_VERSION, SLOW_TIER_GROWTH_CONQUEST_VERSION, STEADY_GROWTH_178_CONQUEST_VERSION } from '../constants/tierGrowth.ts';
 import { YULAEL_BLEED_CONQUEST_VERSION, YULAEL_CONCENTRATE_CONQUEST_VERSION, YULAEL_STRIKE_TUNING_CONQUEST_VERSION, YULAEL_LAST_STAND_CONQUEST_VERSION, YULAEL_BOSS_ID } from './angelknightYulael.ts';
-import { BOSS_CARD_REROLLS_CONQUEST_VERSION, REGION_ARRIVAL_HEAL_CONQUEST_VERSION } from './conquestAreas.ts';
+import { BOSS_CARD_REROLLS_CONQUEST_VERSION, campaignBossHome, REGION_ARRIVAL_HEAL_CONQUEST_VERSION } from './conquestAreas.ts';
 import { SKIRMISH_SPOILS_CONQUEST_VERSION } from '../constants/skirmishSpoils.ts';
 import { RANGER_REWORK_CONQUEST_VERSION, rangerHasSwift } from '../constants/rangerRework.ts';
 import { rewardSeedKey } from './runRewardSeeds.ts';
@@ -587,7 +587,7 @@ const advanceToNextStop = (state: RunState): RunState => {
 // --- ONE-REGION DAILY ---
 /** Shrinks freshly spawned enemies to Region 1 power in a one-region Daily (rankedDailyRules.ts). */
 const oneRegionScaled = <T extends HeroUnit>(state: RunState, heroes: T[]): T[] =>
-  isOneRegionDaily(state) ? heroes.map(unit => shrinkToRegionOne(unit, regionIndexOf(state.stop), getHero(unit.heroId).tier)) : heroes;
+  isOneRegionDaily(state) ? heroes.map(unit => shrinkToRegionOne(unit, (isDailyCity(state) ? campaignBossHome(unit.heroId, state.conquestVersion) : undefined) ?? regionIndexOf(state.stop), getHero(unit.heroId).tier)) : heroes;
 
 /** Starts a location's next battle or a fresh wave after a reset. */
 /** Endless and older saved runs keep their existing move tables. */
