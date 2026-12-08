@@ -372,3 +372,7 @@ button.shop-reward-sigil { padding: 0; color: inherit; cursor: pointer; }
    face-up card keeps its name label level with the ring and box labels beside it. */
 .ring-counter .ring-counter-stock { grid-template-rows: auto auto auto; }
 .ring-counter .ring-counter-item { grid-row: span 3; grid-template-rows: subgrid; align-items: center; justify-items: center; } /* centred column: name, art and price share one centre line (Sam, 2026-12-08) */
+/* EVERY SHOP (Metatron, Sin shops, Daily shelf): name, art and price always sit on one
+   centre line, like Braced Vow in the Sin shop (Sam, 2026-12-08). align-self wins over
+   any shop's align-items, so no shop can push a piece to the right edge again. */
+.ring-counter-item > :is(.ring-counter-name, .ring-counter-disc, .ring-counter-card, .ring-counter-price, .card-face) { align-self: center; }
