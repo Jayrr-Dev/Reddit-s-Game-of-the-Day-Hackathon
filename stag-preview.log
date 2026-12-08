@@ -1,0 +1,125 @@
+
+  VITE v8.4.1  ready in 2795 ms
+
+  ➜  Local:   http://127.0.0.1:5293/
+  ➜  press h + enter to show help
+11:29:34 AM [vite] (client) [optimizer] scanning dependencies...
+11:30:40 AM [vite] (client) hmr update /components/game/combat/WinterfallStagFigure.tsx
+11:30:40 AM [vite] (client) hmr update /components/game/combat/WinterfallStagFigure.tsx
+11:30:40 AM [vite] (client) hmr update /components/game/combat/WinterfallStagFigure.tsx
+11:30:40 AM [vite] (client) hmr update /components/game/combat/WinterfallStagFigure.tsx
+11:46:36 AM [vite] (client) hmr update /components/game/combat/winterfall-stag.css, /index.css
+11:48:02 AM [vite] (client) hmr update /components/game/combat/winterfall-stag.css, /index.css
+11:48:02 AM [vite] src/shared/game/combat.ts changed, restarting server...
+11:48:05 AM [vite] server restarted.
+11:49:27 AM [vite] (client) hmr update /index.css, /components/game/combat/winterfall-stag.css
+11:51:21 AM [vite] src/shared/game/combatant.ts changed, restarting server...
+11:51:21 AM [vite] (client) hmr update /components/game/SandboxView.tsx, /components/game/ScenarioPicker.tsx, /components/game/UnitInfo.tsx, /components/game/combat/PlayerHealthBar.tsx, /components/game/combat/PileDialog.tsx, /components/game/combat/HitNumbers.tsx, /components/game/StatusRow.tsx, /components/game/CardView.tsx, /components/ui/Tooltip.tsx, /components/ui/RichText.tsx, /components/ui/CardRuleIcon.tsx, /components/game/CustomDeckEditor.tsx, /components/game/inventory/InventoryPanel.tsx and 8 more
+11:51:21 AM [vite] (client) hmr update /components/game/CardView.tsx, /index.css
+11:51:23 AM [vite] server restarted.
+11:53:16 AM [vite] (client) hmr update /components/game/combat/WinterfallStagFigure.tsx
+11:53:16 AM [vite] (client) hmr update /components/game/combat/WinterfallStagFigure.tsx
+11:53:16 AM [vite] (client) hmr update /components/game/combat/WinterfallStagFigure.tsx
+11:53:16 AM [vite] (client) hmr update /components/game/combat/WinterfallStagFigure.tsx
+11:53:16 AM [vite] (client) hmr update /index.css, /components/game/CombatView.tsx, /components/game/combat/BossEntrance.tsx, /components/game/combat/BattlefieldView.tsx
+11:55:29 AM [vite] src/shared/game/winterfallStag.ts changed, restarting server...
+11:55:29 AM [vite] src/shared/game/heroes.ts changed, restarting server...
+11:55:29 AM [vite] src/shared/game/combat.ts changed, restarting server...
+11:55:29 AM [vite] (client) hmr update /components/game/SandboxView.tsx, /components/game/ScenarioPicker.tsx, /components/game/UnitInfo.tsx, /components/game/combat/HitNumbers.tsx, /components/game/combat/PileDialog.tsx, /components/game/combat/PlayerHealthBar.tsx, /components/game/StatusRow.tsx, /components/game/CustomDeckEditor.tsx, /components/ui/Tooltip.tsx, /components/ui/RichText.tsx, /components/ui/CardRuleIcon.tsx, /components/game/CardView.tsx, /components/game/inventory/InventoryPanel.tsx and 8 more
+11:55:29 AM [vite] (client) hmr update /components/game/SandboxView.tsx, /components/game/ScenarioPicker.tsx, /components/game/UnitInfo.tsx, /components/game/combat/HitNumbers.tsx, /components/game/combat/PileDialog.tsx, /components/game/combat/PlayerHealthBar.tsx, /components/game/StatusRow.tsx, /components/game/CustomDeckEditor.tsx, /components/ui/Tooltip.tsx, /components/ui/RichText.tsx, /components/ui/CardRuleIcon.tsx, /components/game/CardView.tsx, /components/game/inventory/InventoryPanel.tsx and 8 more
+11:55:29 AM [vite] (client) hmr update /components/game/CombatView.tsx, /components/game/ScenarioPicker.tsx, /components/game/combat/RegionalAttack.tsx, /components/game/combat/WaitSeal.tsx, /components/game/combat/CardPlayHistory.tsx, /components/game/combat/HitNumbers.tsx, /components/game/combat/TestCardDialog.tsx, /components/game/combat/LightPillarLayer.tsx, /components/game/combat/PileDialog.tsx, /components/game/combat/GuardGainPops.tsx, /components/game/StatusRow.tsx, /components/game/CustomDeckEditor.tsx and 15 more
+11:55:29 AM [vite] (client) hmr update /components/game/StatusRow.tsx, /index.css
+11:55:29 AM [vite] (client) hmr update /components/game/CombatView.tsx, /index.css
+11:55:31 AM [vite] server restarted.
+11:55:34 AM [vite] server restarted.
+11:56:25 AM [vite] (client) hmr update /components/game/CombatView.tsx, /index.css
+12:18:37 PM [vite] src/shared/game/winterfallStag.ts changed, restarting server...
+12:18:37 PM [vite] src/shared/game/combat.ts changed, restarting server...
+12:18:37 PM [vite] (client) hmr update /components/game/SandboxView.tsx, /components/game/ScenarioPicker.tsx, /components/game/UnitInfo.tsx, /components/game/combat/HitNumbers.tsx, /components/game/combat/PileDialog.tsx, /components/game/combat/PlayerHealthBar.tsx, /components/game/StatusRow.tsx, /components/game/CustomDeckEditor.tsx, /components/ui/Tooltip.tsx, /components/ui/RichText.tsx, /components/ui/CardRuleIcon.tsx, /components/game/CardView.tsx, /components/game/inventory/InventoryPanel.tsx and 8 more
+12:18:37 PM [vite] src/shared/game/combatant.ts changed, restarting server...
+12:18:38 PM [vite] (client) hmr invalidate /components/game/combat/HitNumbers.tsx Could not Fast Refresh ("popLabelStyle" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+12:18:38 PM [vite] (client) hmr update /components/game/CombatView.tsx, /components/game/combat/MoveFailPops.tsx, /components/game/combat/PlayerCorner.tsx, /components/game/combat/PlayerHealthBar.tsx, /components/game/combat/PovImpact.tsx, /components/game/combat/PovGainCircle.tsx
+12:18:38 PM [vite] (client) hmr invalidate /components/ui/Tooltip.tsx Could not Fast Refresh ("TooltipKeyboardAccess" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+12:18:38 PM [vite] (client) hmr update /components/game/combat/WaitSeal.tsx, /components/game/combat/PileStack.tsx, /components/game/combat/PlayerHealthBar.tsx, /components/game/StatusRow.tsx, /components/game/CardView.tsx, /components/game/CharacterSheet.tsx, /components/game/combat/BattlefieldObjects.tsx, /components/ui/Chip.tsx, /components/game/CardBadges.tsx, /components/game/EquipmentRules.tsx, /components/game/combat/HeroPlate.tsx
+12:18:38 PM [vite] (client) hmr invalidate /components/ui/DamageIcon.tsx Could not Fast Refresh ("damageRuleOf" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+12:18:38 PM [vite] (client) hmr update /components/game/CardView.tsx, /components/ui/RichText.tsx
+12:18:38 PM [vite] (client) hmr invalidate /components/game/combat/HitNumbers.tsx Could not Fast Refresh ("popLabelStyle" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+12:18:38 PM [vite] (client) hmr update /components/game/CombatView.tsx, /components/game/combat/MoveFailPops.tsx, /components/game/combat/PlayerCorner.tsx, /components/game/combat/PlayerHealthBar.tsx, /components/game/combat/PovImpact.tsx, /components/game/combat/PovGainCircle.tsx
+12:18:38 PM [vite] (client) hmr invalidate /components/ui/Tooltip.tsx Could not Fast Refresh ("TooltipKeyboardAccess" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+12:18:38 PM [vite] (client) hmr update /components/game/combat/WaitSeal.tsx, /components/game/combat/PileStack.tsx, /components/game/combat/PlayerHealthBar.tsx, /components/game/StatusRow.tsx, /components/game/CardView.tsx, /components/game/CharacterSheet.tsx, /components/game/combat/BattlefieldObjects.tsx, /components/ui/Chip.tsx, /components/game/CardBadges.tsx, /components/game/EquipmentRules.tsx, /components/game/combat/HeroPlate.tsx
+12:18:38 PM [vite] (client) hmr invalidate /components/game/combat/HitNumbers.tsx Could not Fast Refresh ("popLabelStyle" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+12:18:38 PM [vite] (client) hmr update /components/game/CombatView.tsx, /components/game/combat/MoveFailPops.tsx, /components/game/combat/PlayerCorner.tsx, /components/game/combat/PlayerHealthBar.tsx, /components/game/combat/PovImpact.tsx, /components/game/combat/PovGainCircle.tsx
+12:18:40 PM [vite] server restarted.
+12:18:42 PM [vite] server restarted.
+12:18:51 PM [vite] src/shared/game/combatant.ts changed, restarting server...
+12:18:53 PM [vite] server restarted.
+12:20:01 PM [vite] src/shared/game/winterfallStag.ts changed, restarting server...
+12:20:02 PM [vite] src/shared/game/combat.ts changed, restarting server...
+12:20:02 PM [vite] src/shared/game/combat.ts changed, restarting server...
+12:20:02 PM [vite] (client) hmr update /components/game/combat/WinterfallStagFigure.tsx, /index.css
+12:20:02 PM [vite] (client) hmr update /components/game/SandboxView.tsx, /components/game/ScenarioPicker.tsx, /components/game/UnitInfo.tsx, /components/game/combat/PileDialog.tsx, /components/game/combat/PlayerHealthBar.tsx, /components/game/combat/HitNumbers.tsx, /components/game/StatusRow.tsx, /components/game/CustomDeckEditor.tsx, /components/ui/Tooltip.tsx, /components/ui/RichText.tsx, /components/ui/CardRuleIcon.tsx, /components/game/CardView.tsx, /components/game/inventory/InventoryPanel.tsx and 8 more
+12:20:03 PM [vite] server restarted.
+12:20:06 PM [vite] server restarted.
+12:21:44 PM [vite] src/shared/game/winterfallStag.ts changed, restarting server...
+12:21:44 PM [vite] src/shared/game/combat.ts changed, restarting server...
+12:21:44 PM [vite] src/shared/game/combat.ts changed, restarting server...
+12:21:45 PM [vite] (client) hmr update /components/game/SandboxView.tsx, /components/game/ScenarioPicker.tsx, /components/game/UnitInfo.tsx, /components/game/combat/HitNumbers.tsx, /components/game/combat/PileDialog.tsx, /components/game/StatusRow.tsx, /components/ui/Tooltip.tsx, /components/ui/RichText.tsx, /components/ui/CardRuleIcon.tsx, /components/game/CustomDeckEditor.tsx, /components/game/combat/PlayerHealthBar.tsx, /components/game/CardView.tsx, /components/game/combat/HeroOnField.tsx and 8 more
+12:21:45 PM [vite] (client) hmr update /winterfall-stag-review.tsx, /index.css
+12:21:45 PM [vite] (client) hmr update /components/game/SandboxView.tsx, /components/game/ScenarioPicker.tsx, /components/game/UnitInfo.tsx, /components/game/combat/HitNumbers.tsx, /components/game/combat/PileDialog.tsx, /components/game/StatusRow.tsx, /components/ui/Tooltip.tsx, /components/ui/RichText.tsx, /components/ui/CardRuleIcon.tsx, /components/game/CustomDeckEditor.tsx, /components/game/combat/PlayerHealthBar.tsx, /components/game/CardView.tsx, /components/game/combat/HeroOnField.tsx and 8 more
+12:21:45 PM [vite] (client) hmr update /winterfall-stag-review.tsx, /index.css
+12:21:46 PM [vite] server restarted.
+12:21:49 PM [vite] server restarted.
+12:25:15 PM [vite] src/shared/game/winterfallStag.ts changed, restarting server...
+12:25:16 PM [vite] src/shared/game/combat.ts changed, restarting server...
+12:25:16 PM [vite] src/shared/game/combat.ts changed, restarting server...
+12:25:16 PM [vite] (client) hmr update /components/game/combat/WinterfallStagFigure.tsx, /index.css
+12:25:16 PM [vite] (client) hmr update /winterfall-stag-review.tsx, /index.css
+12:25:16 PM [vite] (client) hmr update /components/game/SandboxView.tsx, /components/game/ScenarioPicker.tsx, /components/game/UnitInfo.tsx, /components/game/CustomDeckEditor.tsx, /components/ui/RichText.tsx, /components/ui/Tooltip.tsx, /components/ui/CardRuleIcon.tsx, /components/game/combat/PileDialog.tsx, /components/game/combat/HitNumbers.tsx, /components/game/combat/PlayerHealthBar.tsx, /components/game/StatusRow.tsx, /components/game/CardView.tsx, /components/game/inventory/InventoryPanel.tsx and 8 more
+12:25:16 PM [vite] (client) hmr update /components/game/combat/WinterfallStagFigure.tsx, /index.css
+12:25:16 PM [vite] (client) hmr update /winterfall-stag-review.tsx, /index.css
+12:25:17 PM [vite] server restarted.
+12:25:20 PM [vite] server restarted.
+12:25:56 PM [vite] src/shared/game/combat.ts changed, restarting server...
+12:25:58 PM [vite] server restarted.
+12:30:23 PM [vite] (client) hmr update /index.css, /components/game/StatusRow.tsx, /components/ui/Tooltip.tsx, /components/game/TraitSpiral.tsx
+12:30:23 PM [vite] (client) hmr update /index.css, /components/ui/Chip.tsx
+12:30:23 PM [vite] (client) hmr update /index.css, /components/ui/Tooltip.tsx
+12:30:23 PM [vite] (client) hmr update /index.css, /components/ui/Tooltip.tsx
+12:30:24 PM [vite] (client) hmr update /index.css, /components/ui/Tooltip.tsx
+12:30:24 PM [vite] (client) hmr invalidate /components/ui/Tooltip.tsx Could not Fast Refresh ("TooltipKeyboardAccess" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+12:30:24 PM [vite] (client) hmr update /components/game/combat/WaitSeal.tsx, /components/game/combat/PileStack.tsx, /components/game/combat/PlayerHealthBar.tsx, /components/game/StatusRow.tsx, /components/game/CardView.tsx, /components/game/CharacterSheet.tsx, /components/game/combat/BattlefieldObjects.tsx, /components/ui/Chip.tsx, /components/game/CardBadges.tsx, /components/game/EquipmentRules.tsx, /components/game/combat/HeroPlate.tsx
+12:34:16 PM [vite] src/shared/game/winterfallStag.ts changed, restarting server...
+12:34:17 PM [vite] server restarted.
+12:36:23 PM [vite] src/shared/game/winterfallStag.ts changed, restarting server...
+12:36:23 PM [vite] src/shared/game/combat.ts changed, restarting server...
+12:36:23 PM [vite] src/shared/game/combat.ts changed, restarting server...
+12:36:23 PM [vite] src/shared/game/combat.ts changed, restarting server...
+12:36:23 PM [vite] (client) hmr update /components/game/SandboxView.tsx, /components/game/ScenarioPicker.tsx, /components/game/UnitInfo.tsx, /components/game/combat/HitNumbers.tsx, /components/game/combat/PlayerHealthBar.tsx, /components/game/StatusRow.tsx, /components/ui/Tooltip.tsx, /components/ui/RichText.tsx, /components/ui/CardRuleIcon.tsx, /components/game/combat/PileDialog.tsx, /components/game/CustomDeckEditor.tsx, /components/game/CardView.tsx, /components/game/inventory/InventoryPanel.tsx and 8 more
+12:36:25 PM [vite] (client) hmr update /components/game/SandboxView.tsx, /components/game/ScenarioPicker.tsx, /components/game/UnitInfo.tsx, /components/game/combat/HitNumbers.tsx, /components/game/combat/PlayerHealthBar.tsx, /components/game/StatusRow.tsx, /components/ui/Tooltip.tsx, /components/ui/RichText.tsx, /components/ui/CardRuleIcon.tsx, /components/game/combat/PileDialog.tsx, /components/game/CustomDeckEditor.tsx, /components/game/CardView.tsx, /components/game/inventory/InventoryPanel.tsx and 8 more
+12:36:25 PM [vite] (client) hmr update /winterfall-stag-review.tsx, /components/game/combat/BardSprite.tsx, /components/game/CombatView.tsx, /components/game/combat/HolyKingSprite.tsx, /components/game/combat/ArcherSprite.tsx, /components/game/combat/ShieldmaidenSprite.tsx, /components/game/combat/RogueSprite.tsx, /components/game/combat/TownCrossbowmanSprite.tsx, /components/game/combat/DwarfCannonMuzzle.tsx, /components/game/combat/HeroOfTheNorthPose.tsx, /components/game/combat/SquireSprite.tsx and 9 more
+12:36:25 PM [vite] (client) hmr update /components/game/CombatView.tsx, /index.css
+12:36:25 PM [vite] (client) hmr update /components/game/combat/PlayerCorner.tsx, /index.css
+12:36:25 PM [vite] (client) hmr update /winterfall-stag-review.tsx, /components/game/combat/BardSprite.tsx, /components/game/CombatView.tsx, /components/game/combat/HolyKingSprite.tsx, /components/game/combat/ArcherSprite.tsx, /components/game/combat/ShieldmaidenSprite.tsx, /components/game/combat/RogueSprite.tsx, /components/game/combat/TownCrossbowmanSprite.tsx, /components/game/combat/DwarfCannonMuzzle.tsx, /components/game/combat/HeroOfTheNorthPose.tsx, /components/game/combat/SquireSprite.tsx and 9 more
+12:36:25 PM [vite] (client) hmr update /components/game/CombatView.tsx, /index.css
+12:36:25 PM [vite] (client) hmr update /components/game/combat/PlayerCorner.tsx, /index.css
+12:36:28 PM [vite] server restarted.
+12:36:32 PM [vite] server restarted.
+12:36:55 PM [vite] (client) hmr update /components/game/SandboxView.tsx, /components/game/ScenarioPicker.tsx, /components/game/UnitInfo.tsx, /components/game/combat/PlayerHealthBar.tsx, /components/game/StatusRow.tsx, /components/game/combat/PileDialog.tsx, /components/game/combat/HitNumbers.tsx, /components/game/CustomDeckEditor.tsx, /components/ui/Tooltip.tsx, /components/ui/RichText.tsx, /components/ui/CardRuleIcon.tsx, /components/game/CardView.tsx, /components/game/inventory/InventoryPanel.tsx and 8 more
+12:36:56 PM [vite] (client) hmr invalidate /components/game/combat/HitNumbers.tsx Could not Fast Refresh ("popLabelStyle" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+12:36:56 PM [vite] (client) hmr update /components/game/CombatView.tsx, /components/game/combat/MoveFailPops.tsx, /components/game/combat/PlayerHealthBar.tsx, /components/game/combat/PlayerCorner.tsx, /components/game/combat/PovImpact.tsx, /components/game/combat/PovGainCircle.tsx
+12:36:56 PM [vite] (client) hmr invalidate /components/ui/Tooltip.tsx Could not Fast Refresh ("TooltipKeyboardAccess" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+12:36:56 PM [vite] (client) hmr update /components/game/combat/WaitSeal.tsx, /components/game/combat/PileStack.tsx, /components/game/combat/PlayerHealthBar.tsx, /components/game/StatusRow.tsx, /components/game/CardView.tsx, /components/game/CharacterSheet.tsx, /components/game/combat/BattlefieldObjects.tsx, /components/ui/Chip.tsx, /components/game/CardBadges.tsx, /components/game/EquipmentRules.tsx, /components/game/combat/HeroPlate.tsx
+12:36:56 PM [vite] (client) hmr invalidate /components/ui/DamageIcon.tsx Could not Fast Refresh ("damageRuleOf" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+12:36:56 PM [vite] (client) hmr update /components/game/CardView.tsx, /components/ui/RichText.tsx
+12:44:22 PM [vite] src/shared/game/combat.ts changed, restarting server...
+12:44:22 PM [vite] src/shared/game/combat.ts changed, restarting server...
+12:44:23 PM [vite] (client) hmr update /index.css
+12:44:23 PM [vite] src/shared/game/winterfallStag.ts changed, restarting server...
+12:44:23 PM [vite] src/shared/game/conquestAreas.ts changed, restarting server...
+12:44:23 PM [vite] src/shared/game/combatant.ts changed, restarting server...
+12:44:23 PM [vite] src/shared/game/run.ts changed, restarting server...
+12:44:23 PM [vite] (client) hmr update /components/game/SandboxView.tsx, /components/game/ScenarioPicker.tsx, /components/game/UnitInfo.tsx, /components/game/combat/PlayerHealthBar.tsx, /components/game/StatusRow.tsx, /components/game/combat/PileDialog.tsx, /components/game/combat/HitNumbers.tsx, /components/game/CustomDeckEditor.tsx, /components/ui/Tooltip.tsx, /components/ui/RichText.tsx, /components/ui/CardRuleIcon.tsx, /components/game/CardView.tsx, /components/game/inventory/InventoryPanel.tsx and 8 more
+12:44:24 PM [vite] server restarted.
+12:44:27 PM [vite] server restarted.
+12:46:27 PM [vite] src/shared/game/conquestAreas.ts changed, restarting server...
+12:46:29 PM [vite] server restarted.

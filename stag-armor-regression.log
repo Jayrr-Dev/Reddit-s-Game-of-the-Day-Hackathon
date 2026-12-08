@@ -1,0 +1,1720 @@
+TAP version 13
+# Subtest: Decimate spends one less energy per kill this turn, down to zero
+ok 1 - Decimate spends one less energy per kill this turn, down to zero
+  ---
+  duration_ms: 39.9825
+  type: 'test'
+  ...
+# Subtest: Penetrate bypasses all four defenses without spending Invincible; Piercing is blocked
+ok 2 - Penetrate bypasses all four defenses without spending Invincible; Piercing is blocked
+  ---
+  duration_ms: 0.2855
+  type: 'test'
+  ...
+# Subtest: movement cards follow formation rules and Jump grants Momentum
+ok 3 - movement cards follow formation rules and Jump grants Momentum
+  ---
+  duration_ms: 5.5466
+  type: 'test'
+  ...
+# Subtest: Jump boosts the next Melee card, then the boost is spent
+ok 4 - Jump boosts the next Melee card, then the boost is spent
+  ---
+  duration_ms: 3.3061
+  type: 'test'
+  ...
+# Subtest: Invincible spends one stack on an entire enemy attack and blocks every on-hit proc
+ok 5 - Invincible spends one stack on an entire enemy attack and blocks every on-hit proc
+  ---
+  duration_ms: 13.0854
+  type: 'test'
+  ...
+# Subtest: Invincible spends a stack on a Hex detonation but not on a support move
+ok 6 - Invincible spends a stack on a Hex detonation but not on a support move
+  ---
+  duration_ms: 2.1222
+  type: 'test'
+  ...
+# Subtest: the villain's Invincible loses 1 stack each round on top of the stacks attacks spend
+ok 7 - the villain's Invincible loses 1 stack each round on top of the stacks attacks spend
+  ---
+  duration_ms: 0.5868
+  type: 'test'
+  ...
+# Subtest: guard absorbs damage before HP
+ok 8 - guard absorbs damage before HP
+  ---
+  duration_ms: 0.2278
+  type: 'test'
+  ...
+# Subtest: wrath adds to each hit and weaken cuts damage by 25%
+ok 9 - wrath adds to each hit and weaken cuts damage by 25%
+  ---
+  duration_ms: 0.3537
+  type: 'test'
+  ...
+# Subtest: Poison loses one stack after each damage tick and expires
+ok 10 - Poison loses one stack after each damage tick and expires
+  ---
+  duration_ms: 0.549
+  type: 'test'
+  ...
+# Subtest: a poisoned hero loses HP right before it acts; the villain at turn start
+ok 11 - a poisoned hero loses HP right before it acts; the villain at turn start
+  ---
+  duration_ms: 2.3641
+  type: 'test'
+  ...
+# Subtest: hex is left alone by end-of-turn upkeep
+ok 12 - hex is left alone by end-of-turn upkeep
+  ---
+  duration_ms: 0.1259
+  type: 'test'
+  ...
+# Subtest: a Hex trigger deals damage equal to its stacks without consuming them
+ok 13 - a Hex trigger deals damage equal to its stacks without consuming them
+  ---
+  duration_ms: 0.2686
+  type: 'test'
+  ...
+# Subtest: first Hex primes; reapplication triggers at the combined count
+ok 14 - first Hex primes; reapplication triggers at the combined count
+  ---
+  duration_ms: 0.1465
+  type: 'test'
+  ...
+# Subtest: ordinary cards and movement leave active Hex unchanged on both sides
+ok 15 - ordinary cards and movement leave active Hex unchanged on both sides
+  ---
+  duration_ms: 1.4692
+  type: 'test'
+  ...
+# Subtest: Hex primes only its target, with no global growth or turn-start burst
+ok 16 - Hex primes only its target, with no global growth or turn-start burst
+  ---
+  duration_ms: 1.8809
+  type: 'test'
+  ...
+# Subtest: reapplying Hex can kill its recipient without affecting other Hexed units
+ok 17 - reapplying Hex can kill its recipient without affecting other Hexed units
+  ---
+  duration_ms: 1.0327
+  type: 'test'
+  ...
+# Subtest: Mass Disrupt triggers each Hexed recipient, and does not spread to another unit
+ok 18 - Mass Disrupt triggers each Hexed recipient, and does not spread to another unit
+  ---
+  duration_ms: 1.3833
+  type: 'test'
+  ...
+# Subtest: incoming damage preview accounts for every attack and existing defenses but not Hex
+ok 19 - incoming damage preview accounts for every attack and existing defenses but not Hex
+  ---
+  duration_ms: 3.4577
+  type: 'test'
+  ...
+# Subtest: incoming damage preview assumes chance-based misses do not save the player
+ok 20 - incoming damage preview assumes chance-based misses do not save the player
+  ---
+  duration_ms: 1.9696
+  type: 'test'
+  ...
+# Subtest: the Burn preview matches the next opening tick without including Hex or enemy attacks
+ok 21 - the Burn preview matches the next opening tick without including Hex or enemy attacks
+  ---
+  duration_ms: 1.089
+  type: 'test'
+  ...
+# Subtest: idle Hex never bursts or enters the forecast on a turn opening or wave arrival
+ok 22 - idle Hex never bursts or enters the forecast on a turn opening or wave arrival
+  ---
+  duration_ms: 1.3745
+  type: 'test'
+  ...
+# Subtest: an ordinary enemy support move does not grow player Hex
+ok 23 - an ordinary enemy support move does not grow player Hex
+  ---
+  duration_ms: 1.856
+  type: 'test'
+  ...
+# Subtest: the enemy caster applies its printed Hex and later allies do not grow it
+ok 24 - the enemy caster applies its printed Hex and later allies do not grow it
+  ---
+  duration_ms: 4.6062
+  type: 'test'
+  ...
+# Subtest: burn deals its value, then halves (a half rounds down)
+ok 25 - burn deals its value, then halves (a half rounds down)
+  ---
+  duration_ms: 0.202
+  type: 'test'
+  ...
+# Subtest: new Burn deals damage immediately and keeps every new and existing stack
+ok 26 - new Burn deals damage immediately and keeps every new and existing stack
+  ---
+  duration_ms: 0.1866
+  type: 'test'
+  ...
+# Subtest: Guard absorbs Burn on application and on later ticks without counting as a Shock hit
+ok 27 - Guard absorbs Burn on application and on later ticks without counting as a Shock hit
+  ---
+  duration_ms: 0.1769
+  type: 'test'
+  ...
+# Subtest: Burn can break Sloth's charged Guard and stun him without taking HP
+ok 28 - Burn can break Sloth's charged Guard and stun him without taking HP
+  ---
+  duration_ms: 0.3809
+  type: 'test'
+  ...
+# Subtest: Flame Rush has Charge and deals its melee hit, then applies Burn immediately
+ok 29 - Flame Rush has Charge and deals its melee hit, then applies Burn immediately
+  ---
+  duration_ms: 1.9789
+  type: 'test'
+  ...
+# Subtest: enemy Burn applies immediately before the next player turn
+ok 30 - enemy Burn applies immediately before the next player turn
+  ---
+  duration_ms: 0.7463
+  type: 'test'
+  ...
+# Subtest: a burning hero burns once at the start of its turn, before it acts
+ok 31 - a burning hero burns once at the start of its turn, before it acts
+  ---
+  duration_ms: 1.0137
+  type: 'test'
+  ...
+# Subtest: Lethal Burn resolves before the first action and cancels the move and pending volley
+ok 32 - Lethal Burn resolves before the first action and cancels the move and pending volley
+  ---
+  duration_ms: 1.2406
+  type: 'test'
+  ...
+# Subtest: Burn ticks once for a two-action enemy, not after each move
+ok 33 - Burn ticks once for a two-action enemy, not after each move
+  ---
+  duration_ms: 2.7403
+  type: 'test'
+  ...
+# Subtest: a villain who already ticked Burn this turn waits until its next opening
+ok 34 - a villain who already ticked Burn this turn waits until its next opening
+  ---
+  duration_ms: 0.8448
+  type: 'test'
+  ...
+# Subtest: late player Burn ticks at turn end without another tick on the same transition
+ok 35 - late player Burn ticks at turn end without another tick on the same transition
+  ---
+  duration_ms: 1.5894
+  type: 'test'
+  ...
+# Subtest: a burning arrival that never acts gets one fallback tick
+ok 36 - a burning arrival that never acts gets one fallback tick
+  ---
+  duration_ms: 1.0021
+  type: 'test'
+  ...
+# Subtest: legacy Frost takes 1 per stack off every hit, never below 0
+ok 37 - legacy Frost takes 1 per stack off every hit, never below 0
+  ---
+  duration_ms: 0.1975
+  type: 'test'
+  ...
+# Subtest: Frost loses exactly one stack after the unit acts
+ok 38 - Frost loses exactly one stack after the unit acts
+  ---
+  duration_ms: 0.1445
+  type: 'test'
+  ...
+# Subtest: Frost no longer reduces outgoing damage and still thaws after the hero acts
+ok 39 - Frost no longer reduces outgoing damage and still thaws after the hero acts
+  ---
+  duration_ms: 0.732
+  type: 'test'
+  ...
+# Subtest: player Frost thaws once per card or move, not on End Turn
+ok 40 - player Frost thaws once per card or move, not on End Turn
+  ---
+  duration_ms: 1.3302
+  type: 'test'
+  ...
+# Subtest: Shock keeps its stacks between actions; only a burst halves them
+ok 41 - Shock keeps its stacks between actions; only a burst halves them
+  ---
+  duration_ms: 0.3043
+  type: 'test'
+  ...
+# Subtest: a shocked hero's own attacks never set off its Shock
+ok 42 - a shocked hero's own attacks never set off its Shock
+  ---
+  duration_ms: 0.9501
+  type: 'test'
+  ...
+# Subtest: Bleed totals one half-stack bite per landed physical attack, then loses one stack
+ok 43 - Bleed totals one half-stack bite per landed physical attack, then loses one stack
+  ---
+  duration_ms: 6.5363
+  type: 'test'
+  ...
+# Subtest: enemy volleys apply one Bleed bite per attack
+ok 44 - enemy volleys apply one Bleed bite per attack
+  ---
+  duration_ms: 1.7358
+  type: 'test'
+  ...
+# Subtest: Shock applications and individual hits share the same three-event counter
+ok 45 - Shock applications and individual hits share the same three-event counter
+  ---
+  duration_ms: 2.0041
+  type: 'test'
+  ...
+# Subtest: a hero shocked by the villain: four melee hits
+ok 46 - a hero shocked by the villain: four melee hits
+  ---
+  duration_ms: 2.5536
+  type: 'test'
+  ...
+# Subtest: the Rogue's Poisoned Dart poisons instead of hexing
+ok 47 - the Rogue's Poisoned Dart poisons instead of hexing
+  ---
+  duration_ms: 0.3386
+  type: 'test'
+  ...
+# Subtest: a fight starts with a full hand and full energy
+ok 48 - a fight starts with a full hand and full energy
+  ---
+  duration_ms: 0.7443
+  type: 'test'
+  ...
+# Subtest: playing a card spends energy and damages the target
+ok 49 - playing a card spends energy and damages the target
+  ---
+  duration_ms: 0.9711
+  type: 'test'
+  ...
+# Subtest: wouldFell counts Guard and leaves the state untouched
+ok 50 - wouldFell counts Guard and leaves the state untouched
+  ---
+  duration_ms: 1.5512
+  type: 'test'
+  ...
+# Subtest: autoTargets kills the toughest it can, else hits the weakest
+ok 51 - autoTargets kills the toughest it can, else hits the weakest
+  ---
+  duration_ms: 5.128
+  type: 'test'
+  ...
+# Subtest: autoTargets fills a Target N card with distinct best heroes
+ok 52 - autoTargets fills a Target N card with distinct best heroes
+  ---
+  duration_ms: 4.5026
+  type: 'test'
+  ...
+# Subtest: a card that costs too much is refused
+ok 53 - a card that costs too much is refused
+  ---
+  duration_ms: 0.4136
+  type: 'test'
+  ...
+# Subtest: Seethe adds one Wrath each play and is removed after its third use
+ok 54 - Seethe adds one Wrath each play and is removed after its third use
+  ---
+  duration_ms: 1.1528
+  type: 'test'
+  ...
+# Subtest: removed cards stay out of the reshuffle
+ok 55 - removed cards stay out of the reshuffle
+  ---
+  duration_ms: 1.1611
+  type: 'test'
+  ...
+# Subtest: killing the last hero wins the fight and counts it as slain
+ok 56 - killing the last hero wins the fight and counts it as slain
+  ---
+  duration_ms: 0.7008
+  type: 'test'
+  ...
+# Subtest: Undying Hatred grants Might and Momentum without attacking
+ok 57 - Undying Hatred grants Might and Momentum without attacking
+  ---
+  duration_ms: 0.7931
+  type: 'test'
+  ...
+# Subtest: a stale target falls back to a living hero
+ok 58 - a stale target falls back to a living hero
+  ---
+  duration_ms: 0.5946
+  type: 'test'
+  ...
+# Subtest: ending the turn lets the hero act and deals a new hand
+ok 59 - ending the turn lets the hero act and deals a new hand
+  ---
+  duration_ms: 1.2772
+  type: 'test'
+  ...
+# Subtest: heroes act fastest first, ties by uid, beat by beat
+ok 60 - heroes act fastest first, ties by uid, beat by beat
+  ---
+  duration_ms: 4.9871
+  type: 'test'
+  ...
+# Subtest: Might, Surge and Hone each power up only their own card type
+ok 61 - Might, Surge and Hone each power up only their own card type
+  ---
+  duration_ms: 3.6148
+  type: 'test'
+  ...
+# Subtest: a type buff adds to every hit of a multi-hit card
+ok 62 - a type buff adds to every hit of a multi-hit card
+  ---
+  duration_ms: 1.309
+  type: 'test'
+  ...
+# Subtest: Reinforce adds to every Guard a card gives
+ok 63 - Reinforce adds to every Guard a card gives
+  ---
+  duration_ms: 0.5426
+  type: 'test'
+  ...
+# Subtest: Protection cuts each hit by its tier: I 25%, II 50%, III 75%, IV 95%
+ok 64 - Protection cuts each hit by its tier: I 25%, II 50%, III 75%, IV 95%
+  ---
+  duration_ms: 0.1646
+  type: 'test'
+  ...
+# Subtest: Protection and Enfeeble round up hits, while Guard and Armor can still stop them
+ok 65 - Protection and Enfeeble round up hits, while Guard and Armor can still stop them
+  ---
+  duration_ms: 0.2881
+  type: 'test'
+  ...
+# Subtest: Protection and Instinct cap at IV on repeated casts in a turn
+ok 66 - Protection and Instinct cap at IV on repeated casts in a turn
+  ---
+  duration_ms: 2.347
+  type: 'test'
+  ...
+# Subtest: Hammer Grip is a self-play Defend card with Guard 8 and Momentum
+ok 67 - Hammer Grip is a self-play Defend card with Guard 8 and Momentum
+  ---
+  duration_ms: 1.0078
+  type: 'test'
+  ...
+# Subtest: Empower stacks up to IV, refreshes, expires with Malaise, and can be dispelled
+ok 68 - Empower stacks up to IV, refreshes, expires with Malaise, and can be dispelled
+  ---
+  duration_ms: 1.5872
+  type: 'test'
+  ...
+# Subtest: Empower boosts Magic and elemental damage, not stacks, other attacks or other afflictions
+ok 69 - Empower boosts Magic and elemental damage, not stacks, other attacks or other afflictions
+  ---
+  duration_ms: 0.3442
+  type: 'test'
+  ...
+# Subtest: Mirror of Want boosts affliction damage immediately for exactly three turns
+ok 70 - Mirror of Want boosts affliction damage immediately for exactly three turns
+  ---
+  duration_ms: 2.2004
+  type: 'test'
+  ...
+# Subtest: Instinct is discarded and can be drawn again instead of being removed
+ok 71 - Instinct is discarded and can be drawn again instead of being removed
+  ---
+  duration_ms: 1.3765
+  type: 'test'
+  ...
+# Subtest: Bulwark protects through two full enemy turns, then expires
+ok 72 - Bulwark protects through two full enemy turns, then expires
+  ---
+  duration_ms: 2.2261
+  type: 'test'
+  ...
+# Subtest: recasting Protection IV preserves its timer and does not delay Malaise
+ok 73 - recasting Protection IV preserves its timer and does not delay Malaise
+  ---
+  duration_ms: 1.7423
+  type: 'test'
+  ...
+# Subtest: a wave arrival without enemy actions does not spend a Stacking Buff turn
+ok 74 - a wave arrival without enemy actions does not spend a Stacking Buff turn
+  ---
+  duration_ms: 1.3458
+  type: 'test'
+  ...
+# Subtest: Natural expiry of max Protection or Instinct locks Buff cards for one player turn
+ok 75 - Natural expiry of max Protection or Instinct locks Buff cards for one player turn
+  ---
+  duration_ms: 3.7118
+  type: 'test'
+  ...
+# Subtest: Malaise affects the unit whose Tier IV expires and skips its buff-only moves
+ok 76 - Malaise affects the unit whose Tier IV expires and skips its buff-only moves
+  ---
+  duration_ms: 2.1857
+  type: 'test'
+  ...
+# Subtest: Malaise N prints and grants N turns without stacking the duration
+ok 77 - Malaise N prints and grants N turns without stacking the duration
+  ---
+  duration_ms: 0.2142
+  type: 'test'
+  ...
+# Subtest: Malaise does not trigger when a lower tier expires or Tier IV has been cleansed
+ok 78 - Malaise does not trigger when a lower tier expires or Tier IV has been cleansed
+  ---
+  duration_ms: 1.2659
+  type: 'test'
+  ...
+# Subtest: afflictions are the harmful statuses, flagged in one table
+ok 79 - afflictions are the harmful statuses, flagged in one table
+  ---
+  duration_ms: 0.1864
+  type: 'test'
+  ...
+# Subtest: cleanse removes one random affliction and leaves buffs alone
+ok 80 - cleanse removes one random affliction and leaves buffs alone
+  ---
+  duration_ms: 0.2266
+  type: 'test'
+  ...
+# Subtest: Purge cleanses three times per fight and is discarded like any card
+ok 81 - Purge cleanses three times per fight and is discarded like any card
+  ---
+  duration_ms: 2.0494
+  type: 'test'
+  ...
+# Subtest: the Priest's Mend also cleanses an affliction from each ally
+ok 82 - the Priest's Mend also cleanses an affliction from each ally
+  ---
+  duration_ms: 0.8915
+  type: 'test'
+  ...
+# Subtest: buff cards grant their buff for the rest of the fight
+ok 83 - buff cards grant their buff for the rest of the fight
+  ---
+  duration_ms: 0.7734
+  type: 'test'
+  ...
+# Subtest: playCardSteps shows each hit and ends on the real play
+ok 84 - playCardSteps shows each hit and ends on the real play
+  ---
+  duration_ms: 2.1592
+  type: 'test'
+  ...
+# Subtest: a volley keeps landing on a hero it fells, for the numbers
+ok 85 - a volley keeps landing on a hero it fells, for the numbers
+  ---
+  duration_ms: 1.1793
+  type: 'test'
+  ...
+# Subtest: a Target N card can pick the same hero more than once
+ok 86 - a Target N card can pick the same hero more than once
+  ---
+  duration_ms: 1.2861
+  type: 'test'
+  ...
+# Subtest: every pick follows reach: a melee pick at the back row hits the front
+ok 87 - every pick follows reach: a melee pick at the back row hits the front
+  ---
+  duration_ms: 1.0287
+  type: 'test'
+  ...
+# Subtest: a Target N card shows one beat per pick and ends on the real play
+ok 88 - a Target N card shows one beat per pick and ends on the real play
+  ---
+  duration_ms: 2.6883
+  type: 'test'
+  ...
+# Subtest: card text damage always equals the damage the engine deals
+ok 89 - card text damage always equals the damage the engine deals
+  ---
+  duration_ms: 18.9829
+  type: 'test'
+  ...
+# Subtest: a melee hero in the back row skips to a move it can make, or advances
+ok 90 - a melee hero in the back row skips to a move it can make, or advances
+  ---
+  duration_ms: 2.3525
+  type: 'test'
+  ...
+# Subtest: a Range hero shoots normally from Midline and at half damage from Frontline
+ok 91 - a Range hero shoots normally from Midline and at half damage from Frontline
+  ---
+  duration_ms: 0.5243
+  type: 'test'
+  ...
+# Subtest: the first Back Step is usable at 0 energy
+ok 92 - the first Back Step is usable at 0 energy
+  ---
+  duration_ms: 0.8176
+  type: 'test'
+  ...
+# Subtest: card text shows the damage for the aimed-at hero
+ok 93 - card text shows the damage for the aimed-at hero
+  ---
+  duration_ms: 0.7332
+  type: 'test'
+  ...
+# Subtest: card text in hand shows only buffs; Weaken waits for an aim
+ok 94 - card text in hand shows only buffs; Weaken waits for an aim
+  ---
+  duration_ms: 0.5595
+  type: 'test'
+  ...
+# Subtest: every card text fits on the card face
+ok 95 - every card text fits on the card face
+  ---
+  duration_ms: 13.244
+  type: 'test'
+  ...
+# Subtest: moving with a card does not raise or reset an existing button streak
+ok 96 - moving with a card does not raise or reset an existing button streak
+  ---
+  duration_ms: 1.7479
+  type: 'test'
+  ...
+# Subtest: movement buttons share one streak; a full turn off resets it
+ok 97 - movement buttons share one streak; a full turn off resets it
+  ---
+  duration_ms: 0.6021
+  type: 'test'
+  ...
+# Subtest: playDamageFactor combines Charge, Weaken and the target bonus
+ok 98 - playDamageFactor combines Charge, Weaken and the target bonus
+  ---
+  duration_ms: 0.6367
+  type: 'test'
+  ...
+# Subtest: Poison ticks before both moves of a two-action enemy, but once at player turn start
+ok 99 - Poison ticks before both moves of a two-action enemy, but once at player turn start
+  ---
+  duration_ms: 1.4546
+  type: 'test'
+  ...
+# Subtest: Poison does not grow from hits, card plays, or movement
+ok 100 - Poison does not grow from hits, card plays, or movement
+  ---
+  duration_ms: 0.8139
+  type: 'test'
+  ...
+# Subtest: the dragon makes two moves a turn: Sol summons, then breathes
+ok 101 - the dragon makes two moves a turn: Sol summons, then breathes
+  ---
+  duration_ms: 1.634
+  type: 'test'
+  ...
+# Subtest: a summon fills the flanks of the summoner with fresh uids
+ok 102 - a summon fills the flanks of the summoner with fresh uids
+  ---
+  duration_ms: 0.9722
+  type: 'test'
+  ...
+# Subtest: a Biblical Angel heals the hurt dragon on its second move
+ok 103 - a Biblical Angel heals the hurt dragon on its second move
+  ---
+  duration_ms: 2.0323
+  type: 'test'
+  ...
+# Subtest: a summoner with full flanks skips its summon
+ok 104 - a summoner with full flanks skips its summon
+  ---
+  duration_ms: 1.0746
+  type: 'test'
+  ...
+# Subtest: a revive brings fallen allies back to their spots
+ok 105 - a revive brings fallen allies back to their spots
+  ---
+  duration_ms: 3.1759
+  type: 'test'
+  ...
+# Subtest: summoned heroes fall with their summoner
+ok 106 - summoned heroes fall with their summoner
+  ---
+  duration_ms: 1.2862
+  type: 'test'
+  ...
+# Subtest: Heavenly Drive flies the griffon up and ends its turn
+ok 107 - Heavenly Drive flies the griffon up and ends its turn
+  ---
+  duration_ms: 1.5509
+  type: 'test'
+  ...
+# Subtest: a hero Aloft is out of Melee reach
+ok 108 - a hero Aloft is out of Melee reach
+  ---
+  duration_ms: 0.8653
+  type: 'test'
+  ...
+# Subtest: Pull lowers Horizon 3 to 1, grounds on the third step, then moves on the board
+ok 109 - Pull lowers Horizon 3 to 1, grounds on the third step, then moves on the board
+  ---
+  duration_ms: 3.9842
+  type: 'test'
+  ...
+# Subtest: a Curse always lands on a hero Aloft
+ok 110 - a Curse always lands on a hero Aloft
+  ---
+  duration_ms: 1.3164
+  type: 'test'
+  ...
+# Subtest: Range and Magic reach a hero Aloft but it evades 75% of shots
+ok 111 - Range and Magic reach a hero Aloft but it evades 75% of shots
+  ---
+  duration_ms: 15.3584
+  type: 'test'
+  ...
+# Subtest: the griffon calls lightning: Shock its triple hits charge
+ok 112 - the griffon calls lightning: Shock its triple hits charge
+  ---
+  duration_ms: 1.3785
+  type: 'test'
+  ...
+# Subtest: the griffon Smites (sets off Shock) and swipes Crossed Talon 3x6
+ok 113 - the griffon Smites (sets off Shock) and swipes Crossed Talon 3x6
+  ---
+  duration_ms: 1.3548
+  type: 'test'
+  ...
+# Subtest: Charge advances grounded enemies without closing in on an Aloft enemy
+ok 114 - Charge advances grounded enemies without closing in on an Aloft enemy
+  ---
+  duration_ms: 1.321
+  type: 'test'
+  ...
+# Subtest: a Back Step while the griffon is Aloft does not cancel its dive
+ok 115 - a Back Step while the griffon is Aloft does not cancel its dive
+  ---
+  duration_ms: 1.1049
+  type: 'test'
+  ...
+# Subtest: a turn later the griffon dives down with one crushing blow
+ok 116 - a turn later the griffon dives down with one crushing blow
+  ---
+  duration_ms: 1.0414
+  type: 'test'
+  ...
+# Subtest: a move with two effects is one action; only the dragon has two
+ok 117 - a move with two effects is one action; only the dragon has two
+  ---
+  duration_ms: 0.6677
+  type: 'test'
+  ...
+# Subtest: Blunt cards normally hit once, with Cyclone Cleave as the five-hit exception
+ok 118 - Blunt cards normally hit once, with Cyclone Cleave as the five-hit exception
+  ---
+  duration_ms: 0.3947
+  type: 'test'
+  ...
+# Subtest: hero moves can buff, guard or heal every hero (chip reads ALL)
+ok 119 - hero moves can buff, guard or heal every hero (chip reads ALL)
+  ---
+  duration_ms: 0.5281
+  type: 'test'
+  ...
+# Subtest: an attack card's afflictions land on every hit that lands
+ok 120 - an attack card's afflictions land on every hit that lands
+  ---
+  duration_ms: 1.7287
+  type: 'test'
+  ...
+# Subtest: a hero move's afflictions ride its attack, one per hit
+ok 121 - a hero move's afflictions ride its attack, one per hit
+  ---
+  duration_ms: 0.1752
+  type: 'test'
+  ...
+# Subtest: the Holy Dragon breathes fire: its breaths lay Burn
+ok 122 - the Holy Dragon breathes fire: its breaths lay Burn
+  ---
+  duration_ms: 0.1481
+  type: 'test'
+  ...
+# Subtest: the Holy Dragon blesses its host; its angels cleanse it
+ok 123 - the Holy Dragon blesses its host; its angels cleanse it
+  ---
+  duration_ms: 1.0965
+  type: 'test'
+  ...
+# Subtest: no card in play prints Hold or grants it
+ok 124 - no card in play prints Hold or grants it
+  ---
+  duration_ms: 0.7742
+  type: 'test'
+  ...
+# Subtest: Poison Dart poisons, Frost Bolt frosts and Serrated Slash shocks
+ok 125 - Poison Dart poisons, Frost Bolt frosts and Serrated Slash shocks
+  ---
+  duration_ms: 2.0962
+  type: 'test'
+  ...
+# Subtest: Serrated Slash still Shocks All Units when its Frontline swing finds nobody
+ok 126 - Serrated Slash still Shocks All Units when its Frontline swing finds nobody
+  ---
+  duration_ms: 0.8939
+  type: 'test'
+  ...
+# Subtest: Warpath Edge pulls the field forward, then cuts whoever reached the Frontline
+ok 127 - Warpath Edge pulls the field forward, then cuts whoever reached the Frontline
+  ---
+  duration_ms: 1.1097
+  type: 'test'
+  ...
+# Subtest: an imbued Hold keeps a card in hand every turn until it is played
+ok 128 - an imbued Hold keeps a card in hand every turn until it is played
+  ---
+  duration_ms: 2.6436
+  type: 'test'
+  ...
+# Subtest: an imbued effect lands with the card, then waits in the piles
+ok 129 - an imbued effect lands with the card, then waits in the piles
+  ---
+  duration_ms: 1.2428
+  type: 'test'
+  ...
+# Subtest: an imbue on a multi-hit card lands once per hit
+ok 130 - an imbue on a multi-hit card lands once per hit
+  ---
+  duration_ms: 1.0449
+  type: 'test'
+  ...
+# Subtest: imbued damage adds to the card's own Damage (Keen Edge on Backhand: 6 + 2)
+ok 131 - imbued damage adds to the card's own Damage (Keen Edge on Backhand: 6 + 2)
+  ---
+  duration_ms: 1.0219
+  type: 'test'
+  ...
+# Subtest: the Hit keyword separates per-hit damage, count, and random targeting
+ok 132 - the Hit keyword separates per-hit damage, count, and random targeting
+  ---
+  duration_ms: 0.3849
+  type: 'test'
+  ...
+# Subtest: imbued damage adds to every hit of a multi-hit card
+ok 133 - imbued damage adds to every hit of a multi-hit card
+  ---
+  duration_ms: 0.5114
+  type: 'test'
+  ...
+# Subtest: an unplayed imbued card keeps its imbue through the discard and back
+ok 134 - an unplayed imbued card keeps its imbue through the discard and back
+  ---
+  duration_ms: 0.8171
+  type: 'test'
+  ...
+# Subtest: a hero effect can only be imbued onto a card that aims at a hero
+ok 135 - a hero effect can only be imbued onto a card that aims at a hero
+  ---
+  duration_ms: 0.724
+  type: 'test'
+  ...
+# Subtest: an Imbue card needs another card in hand to imbue
+ok 136 - an Imbue card needs another card in hand to imbue
+  ---
+  duration_ms: 0.5725
+  type: 'test'
+  ...
+# Subtest: Imbue cards say what they grant
+ok 137 - Imbue cards say what they grant
+  ---
+  duration_ms: 0.1479
+  type: 'test'
+  ...
+# Subtest: an imbued effect on a multi-hit card reads per hit
+ok 138 - an imbued effect on a multi-hit card reads per hit
+  ---
+  duration_ms: 0.1091
+  type: 'test'
+  ...
+# Subtest: quest Apples leave the run on final use, but signed legacy runs only remove them for the fight
+ok 139 - quest Apples leave the run on final use, but signed legacy runs only remove them for the fight
+  ---
+  duration_ms: 2.5059
+  type: 'test'
+  ...
+# Subtest: the last use removes a card from the fight rather than destroying it
+ok 140 - the last use removes a card from the fight rather than destroying it
+  ---
+  duration_ms: 0.5246
+  type: 'test'
+  ...
+# Subtest: a limited-use card keeps its numbered counter as uses are spent
+ok 141 - a limited-use card keeps its numbered counter as uses are spent
+  ---
+  duration_ms: 0.2078
+  type: 'test'
+  ...
+# Subtest: consumable potions and tonics Exhaust
+ok 142 - consumable potions and tonics Exhaust
+  ---
+  duration_ms: 0.0892
+  type: 'test'
+  ...
+# Subtest: healing spells are Magic, reusable, and heal you
+ok 143 - healing spells are Magic, reusable, and heal you
+  ---
+  duration_ms: 1.5099
+  type: 'test'
+  ...
+# Subtest: Enfeeble cuts the damage a unit deals by its tier, like Protection
+ok 144 - Enfeeble cuts the damage a unit deals by its tier, like Protection
+  ---
+  duration_ms: 0.1765
+  type: 'test'
+  ...
+# Subtest: Enfeeble climbs a tier when reapplied the next turn, up to IV
+ok 145 - Enfeeble climbs a tier when reapplied the next turn, up to IV
+  ---
+  duration_ms: 5.0682
+  type: 'test'
+  ...
+# Subtest: Sap casts Enfeeble x3: tier III at once
+ok 146 - Sap casts Enfeeble x3: tier III at once
+  ---
+  duration_ms: 0.9774
+  type: 'test'
+  ...
+# Subtest: Enfeeble lasts two enemy turns without reapplication
+ok 147 - Enfeeble lasts two enemy turns without reapplication
+  ---
+  duration_ms: 1.2813
+  type: 'test'
+  ...
+# Subtest: Enfeeble is an affliction Cleanse can remove
+ok 148 - Enfeeble is an affliction Cleanse can remove
+  ---
+  duration_ms: 0.0715
+  type: 'test'
+  ...
+# Subtest: a Piercing hit never chains forward to the front hero
+ok 149 - a Piercing hit never chains forward to the front hero
+  ---
+  duration_ms: 2.0715
+  type: 'test'
+  ...
+# Subtest: every pick of a Target N card pierces its own lane
+ok 150 - every pick of a Target N card pierces its own lane
+  ---
+  duration_ms: 2.3008
+  type: 'test'
+  ...
+# Subtest: a plain hit does not pierce
+ok 151 - a plain hit does not pierce
+  ---
+  duration_ms: 1.1054
+  type: 'test'
+  ...
+# Subtest: Piercing can be imbued onto a single-target attack, for the turn
+ok 152 - Piercing can be imbued onto a single-target attack, for the turn
+  ---
+  duration_ms: 1.3775
+  type: 'test'
+  ...
+# Subtest: Curse cards use controlled effects instead of direct damage
+ok 153 - Curse cards use controlled effects instead of direct damage
+  ---
+  duration_ms: 0.4777
+  type: 'test'
+  ...
+# Subtest: each status reads as its name and number, one per line
+ok 154 - each status reads as its name and number, one per line
+  ---
+  duration_ms: 6.7286
+  type: 'test'
+  ...
+# Subtest: Brace keeps Guard from expiring, one turn per stack
+ok 155 - Brace keeps Guard from expiring, one turn per stack
+  ---
+  duration_ms: 0.1888
+  type: 'test'
+  ...
+# Subtest: Stand Firm guards and braces; Brace can be imbued
+ok 156 - Stand Firm guards and braces; Brace can be imbued
+  ---
+  duration_ms: 0.6494
+  type: 'test'
+  ...
+# Subtest: Remove can be imbued: the card goes to the Remove pile once played
+ok 157 - Remove can be imbued: the card goes to the Remove pile once played
+  ---
+  duration_ms: 0.7894
+  type: 'test'
+  ...
+# Subtest: a keyword can not be imbued onto a card that already has it
+ok 158 - a keyword can not be imbued onto a card that already has it
+  ---
+  duration_ms: 1.1162
+  type: 'test'
+  ...
+# Subtest: a stackable effect stacks when imbued twice
+ok 159 - a stackable effect stacks when imbued twice
+  ---
+  duration_ms: 0.9981
+  type: 'test'
+  ...
+# Subtest: an effect that does not stack can not be imbued twice
+ok 160 - an effect that does not stack can not be imbued twice
+  ---
+  duration_ms: 0.5192
+  type: 'test'
+  ...
+# Subtest: every imbue lasts the battle, coming back with its card
+ok 161 - every imbue lasts the battle, coming back with its card
+  ---
+  duration_ms: 1.0276
+  type: 'test'
+  ...
+# Subtest: an imbue outlasts other plays and the end of the turn
+ok 162 - an imbue outlasts other plays and the end of the turn
+  ---
+  duration_ms: 1.0166
+  type: 'test'
+  ...
+# Subtest: an Imbue card goes to the Remove pile once played
+ok 163 - an Imbue card goes to the Remove pile once played
+  ---
+  duration_ms: 0.5571
+  type: 'test'
+  ...
+# Subtest: an action buff lasts for the next card only
+ok 164 - an action buff lasts for the next card only
+  ---
+  duration_ms: 1.0667
+  type: 'test'
+  ...
+# Subtest: a turn buff wears off at the end of the turn
+ok 165 - a turn buff wears off at the end of the turn
+  ---
+  duration_ms: 0.8457
+  type: 'test'
+  ...
+# Subtest: a card holds at most MAX_IMBUES_PER_CARD imbues
+ok 166 - a card holds at most MAX_IMBUES_PER_CARD imbues
+  ---
+  duration_ms: 0.7813
+  type: 'test'
+  ...
+# Subtest: elemental cards keep their attack types
+ok 167 - elemental cards keep their attack types
+  ---
+  duration_ms: 0.3228
+  type: 'test'
+  ...
+# Subtest: Epic Cataclysm applies only its charged Burn to every enemy
+ok 168 - Epic Cataclysm applies only its charged Burn to every enemy
+  ---
+  duration_ms: 2.3228
+  type: 'test'
+  ...
+# Subtest: Buff cards can not be imbued
+ok 169 - Buff cards can not be imbued
+  ---
+  duration_ms: 0.3653
+  type: 'test'
+  ...
+# Subtest: a Rampage kill that empties the front row Charges for free
+ok 170 - a Rampage kill that empties the front row Charges for free
+  ---
+  duration_ms: 1.5254
+  type: 'test'
+  ...
+# Subtest: Cyclone Cleave hits five times immediately, applies Strained 2 and only Charges after a kill
+ok 171 - Cyclone Cleave hits five times immediately, applies Strained 2 and only Charges after a kill
+  ---
+  duration_ms: 6.2039
+  type: 'test'
+  ...
+# Subtest: Rampage grants Momentum on kill even when Charge is blocked
+ok 172 - Rampage grants Momentum on kill even when Charge is blocked
+  ---
+  duration_ms: 2.6351
+  type: 'test'
+  ...
+# Subtest: Rampage can be imbued onto an attack
+ok 173 - Rampage can be imbued onto an attack
+  ---
+  duration_ms: 1.0682
+  type: 'test'
+  ...
+# Subtest: a Distance kill that leaves only the front row Back Steps for free
+ok 174 - a Distance kill that leaves only the front row Back Steps for free
+  ---
+  duration_ms: 3.0072
+  type: 'test'
+  ...
+# Subtest: a Distance kill in an all-front line Back Steps the rest at once
+ok 175 - a Distance kill in an all-front line Back Steps the rest at once
+  ---
+  duration_ms: 1.2545
+  type: 'test'
+  ...
+# Subtest: Distance Back Steps on a hit, no kill needed
+ok 176 - Distance Back Steps on a hit, no kill needed
+  ---
+  duration_ms: 1.443
+  type: 'test'
+  ...
+# Subtest: Distance does nothing without room to Back Step
+ok 177 - Distance does nothing without room to Back Step
+  ---
+  duration_ms: 0.8618
+  type: 'test'
+  ...
+# Subtest: Distance can be imbued onto an attack
+ok 178 - Distance can be imbued onto an attack
+  ---
+  duration_ms: 1.021
+  type: 'test'
+  ...
+# Subtest: every hit of an Ice card applies Frost (Frost Bolt hits twice)
+ok 179 - every hit of an Ice card applies Frost (Frost Bolt hits twice)
+  ---
+  duration_ms: 1.2517
+  type: 'test'
+  ...
+# Subtest: elemental arrows and Ice Flurry land their printed effects
+ok 180 - elemental arrows and Ice Flurry land their printed effects
+  ---
+  duration_ms: 3.1306
+  type: 'test'
+  ...
+# Subtest: Whiteout applies Frost on cast and the next two turns, even behind Guard, without removing the card
+ok 181 - Whiteout applies Frost on cast and the next two turns, even behind Guard, without removing the card
+  ---
+  duration_ms: 1.4725
+  type: 'test'
+  ...
+# Subtest: Glacial Repulsion pushes and restores Frost after Shatter
+ok 182 - Glacial Repulsion pushes and restores Frost after Shatter
+  ---
+  duration_ms: 1.4816
+  type: 'test'
+  ...
+# Subtest: a turn has a play left while a card or a move can be made
+ok 183 - a turn has a play left while a card or a move can be made
+  ---
+  duration_ms: 1.1774
+  type: 'test'
+  ...
+# Subtest: Sharpshooter: Range hits deal 20% more, other types are unchanged
+ok 184 - Sharpshooter: Range hits deal 20% more, other types are unchanged
+  ---
+  duration_ms: 0.8155
+  type: 'test'
+  ...
+# Subtest: Berserker gives every Melee card Rampage for the fight
+ok 185 - Berserker gives every Melee card Rampage for the fight
+  ---
+  duration_ms: 2.072
+  type: 'test'
+  ...
+# Subtest: Bane adds its stacks to every affliction a card lays
+ok 186 - Bane adds its stacks to every affliction a card lays
+  ---
+  duration_ms: 1.0192
+  type: 'test'
+  ...
+# Subtest: Vex adds its stacks to every affliction laid on the unit, with Bane
+ok 187 - Vex adds its stacks to every affliction laid on the unit, with Bane
+  ---
+  duration_ms: 1.044
+  type: 'test'
+  ...
+# Subtest: Vexing Word bursts existing Hex without adding or consuming Hex
+ok 188 - Vexing Word bursts existing Hex without adding or consuming Hex
+  ---
+  duration_ms: 0.5922
+  type: 'test'
+  ...
+# Subtest: Sour Oath applies Vex 2 before Hex 3, triggering existing Hex on both effects
+ok 189 - Sour Oath applies Vex 2 before Hex 3, triggering existing Hex on both effects
+  ---
+  duration_ms: 0.7047
+  type: 'test'
+  ...
+# Subtest: Consume Curses removes all Hex on the target and heals the villain for that much
+ok 190 - Consume Curses removes all Hex on the target and heals the villain for that much
+  ---
+  duration_ms: 0.6289
+  type: 'test'
+  ...
+# Subtest: Force Reap reaps every enemy and pushes each back 2 rows
+ok 191 - Force Reap reaps every enemy and pushes each back 2 rows
+  ---
+  duration_ms: 2.3864
+  type: 'test'
+  ...
+# Subtest: Vex wears off by 1 at the end of the unit's turn
+ok 192 - Vex wears off by 1 at the end of the unit's turn
+  ---
+  duration_ms: 0.0924
+  type: 'test'
+  ...
+# Subtest: Rush spends a stack only when it covers a paid movement
+ok 193 - Rush spends a stack only when it covers a paid movement
+  ---
+  duration_ms: 0.8799
+  type: 'test'
+  ...
+# Subtest: paid Movement cards cost zero and use one Rush stack
+ok 194 - paid Movement cards cost zero and use one Rush stack
+  ---
+  duration_ms: 0.8188
+  type: 'test'
+  ...
+# Subtest: unused Rush expires at the end of the turn
+ok 195 - unused Rush expires at the end of the turn
+  ---
+  duration_ms: 0.0914
+  type: 'test'
+  ...
+# Subtest: Armor N takes N off each physical hit, never magic
+ok 196 - Armor N takes N off each physical hit, never magic
+  ---
+  duration_ms: 0.431
+  type: 'test'
+  ...
+# Subtest: Armor counts what it soaks, so the hit number can show it
+ok 197 - Armor counts what it soaks, so the hit number can show it
+  ---
+  duration_ms: 0.1212
+  type: 'test'
+  ...
+# Subtest: Plate Armor gives the villain Armor 2; Sir Brannoc starts armored
+ok 198 - Plate Armor gives the villain Armor 2; Sir Brannoc starts armored
+  ---
+  duration_ms: 0.7694
+  type: 'test'
+  ...
+# Subtest: Piercing ignores Armor, Protection and Guard
+ok 199 - Piercing ignores Armor, Protection and Guard
+  ---
+  duration_ms: 0.1914
+  type: 'test'
+  ...
+# Subtest: every Melee card is Sharp or Blunt; no other card has an edge
+ok 200 - every Melee card is Sharp or Blunt; no other card has an edge
+  ---
+  duration_ms: 0.3456
+  type: 'test'
+  ...
+# Subtest: a card hit for 0 (all Armor) lays none of its on-hit effects
+ok 201 - a card hit for 0 (all Armor) lays none of its on-hit effects
+  ---
+  duration_ms: 1.5483
+  type: 'test'
+  ...
+# Subtest: Doom is Legendary: 3 energy, Hex 33
+ok 202 - Doom is Legendary: 3 energy, Hex 33
+  ---
+  duration_ms: 0.1065
+  type: 'test'
+  ...
+# Subtest: unspent energy carries over into the reserve, up to its slots
+ok 203 - unspent energy carries over into the reserve, up to its slots
+  ---
+  duration_ms: 1.0162
+  type: 'test'
+  ...
+# Subtest: lightning cards: Static Charge only shocks, Overcharge doubles it
+ok 204 - lightning cards: Static Charge only shocks, Overcharge doubles it
+  ---
+  duration_ms: 0.7924
+  type: 'test'
+  ...
+# Subtest: Overcharge doubles existing Shock on all enemies without adding stacks to others
+ok 205 - Overcharge doubles existing Shock on all enemies without adding stacks to others
+  ---
+  duration_ms: 1.6304
+  type: 'test'
+  ...
+# Subtest: aiming Fire Bolt at a Ballista applies Burn there, never on Maren
+ok 206 - aiming Fire Bolt at a Ballista applies Burn there, never on Maren
+  ---
+  duration_ms: 5.3896
+  type: 'test'
+  ...
+# Subtest: a Randomly card needs no aim and each hit picks a hero anew
+ok 207 - a Randomly card needs no aim and each hit picks a hero anew
+  ---
+  duration_ms: 19.5845
+  type: 'test'
+  ...
+# Subtest: a Melee Knockback card only targets the front row, even if blocked
+ok 208 - a Melee Knockback card only targets the front row, even if blocked
+  ---
+  duration_ms: 0.6012
+  type: 'test'
+  ...
+# Subtest: Knockback deals a separate 25% damage per row actually moved
+ok 209 - Knockback deals a separate 25% damage per row actually moved
+  ---
+  duration_ms: 2.1389
+  type: 'test'
+  ...
+# Subtest: Push moves like Knockback, but adds no hit or impact damage
+ok 210 - Push moves like Knockback, but adds no hit or impact damage
+  ---
+  duration_ms: 1.2691
+  type: 'test'
+  ...
+# Subtest: Knockback counts magic damage and rounds up after the target moves
+ok 211 - Knockback counts magic damage and rounds up after the target moves
+  ---
+  duration_ms: 1.0902
+  type: 'test'
+  ...
+# Subtest: a blocked or non-damaging push adds no Knockback damage
+ok 212 - a blocked or non-damaging push adds no Knockback damage
+  ---
+  duration_ms: 1.2472
+  type: 'test'
+  ...
+# Subtest: Displacement rerolls open positions on each step and triggers Hex twice
+ok 213 - Displacement rerolls open positions on each step and triggers Hex twice
+  ---
+  duration_ms: 1.4344
+  type: 'test'
+  ...
+# Subtest: displacement and Hex recasts preserve stacks for each distinct trigger
+ok 214 - displacement and Hex recasts preserve stacks for each distinct trigger
+  ---
+  duration_ms: 3.5361
+  type: 'test'
+  ...
+# Subtest: Force Pull can still target and Hex an enemy already at the Frontline
+ok 215 - Force Pull can still target and Hex an enemy already at the Frontline
+  ---
+  duration_ms: 0.9463
+  type: 'test'
+  ...
+# Subtest: Force Pull resolves Hex before moving the target
+ok 216 - Force Pull resolves Hex before moving the target
+  ---
+  duration_ms: 1.4163
+  type: 'test'
+  ...
+# Subtest: Chains of Grief applies Hex 2 before Pull 1 and logs the fresh Hex burst
+ok 217 - Chains of Grief applies Hex 2 before Pull 1 and logs the fresh Hex burst
+  ---
+  duration_ms: 0.8614
+  type: 'test'
+  ...
+# Subtest: Lesser Hex applies exactly one Hex and can be played with zero Energy
+ok 218 - Lesser Hex applies exactly one Hex and can be played with zero Energy
+  ---
+  duration_ms: 0.4956
+  type: 'test'
+  ...
+# Subtest: an enemy pull triggers player Hex off-threshold before the player turn starts
+ok 219 - an enemy pull triggers player Hex off-threshold before the player turn starts
+  ---
+  duration_ms: 1.0239
+  type: 'test'
+  ...
+# Subtest: Knockback impact is based on the landed attack, not a Shock burst
+ok 220 - Knockback impact is based on the landed attack, not a Shock burst
+  ---
+  duration_ms: 0.9392
+  type: 'test'
+  ...
+# Subtest: Knockback impact spends Guard without counting as another hit
+ok 221 - Knockback impact spends Guard without counting as another hit
+  ---
+  duration_ms: 0.7612
+  type: 'test'
+  ...
+# Subtest: area Knockback adds bonus damage only to the hit targets it actually moves
+ok 222 - area Knockback adds bonus damage only to the hit targets it actually moves
+  ---
+  duration_ms: 1.0387
+  type: 'test'
+  ...
+# Subtest: Knockback bonus can defeat a surviving target and is included in the kill preview
+ok 223 - Knockback bonus can defeat a surviving target and is included in the kill preview
+  ---
+  duration_ms: 0.8247
+  type: 'test'
+  ...
+# Subtest: play history records paid cards and hand moves once, in order
+ok 224 - play history records paid cards and hand moves once, in order
+  ---
+  duration_ms: 0.7899
+  type: 'test'
+  ...
+# Subtest: resolved enemy attacks join played cards in the history on their own beat
+ok 225 - resolved enemy attacks join played cards in the history on their own beat
+  ---
+  duration_ms: 1.3078
+  type: 'test'
+  ...
+# Subtest: Charge aims after a free advance and spends its Momentum on the same melee attack
+ok 226 - Charge aims after a free advance and spends its Momentum on the same melee attack
+  ---
+  duration_ms: 2.6542
+  type: 'test'
+  ...
+# Subtest: offensive traits scale printed damage before dividing flat bonuses across all hits and picks
+ok 227 - offensive traits scale printed damage before dividing flat bonuses across all hits and picks
+  ---
+  duration_ms: 3.7768
+  type: 'test'
+  ...
+# Subtest: Backline does not reduce Range or Magic accuracy
+ok 228 - Backline does not reduce Range or Magic accuracy
+  ---
+  duration_ms: 0.6596
+  type: 'test'
+  ...
+# Subtest: Scorn increases direct and elemental afflictions per application and respects the Enfeeble cap
+ok 229 - Scorn increases direct and elemental afflictions per application and respects the Enfeeble cap
+  ---
+  duration_ms: 1.1936
+  type: 'test'
+  ...
+# Subtest: Vigor and Endurance use the same Guard in hand and on resolution
+ok 230 - Vigor and Endurance use the same Guard in hand and on resolution
+  ---
+  duration_ms: 1.0519
+  type: 'test'
+  ...
+# Subtest: Endurance sets turn energy, retention and the cap on energy gains
+ok 231 - Endurance sets turn energy, retention and the cap on energy gains
+  ---
+  duration_ms: 1.8741
+  type: 'test'
+  ...
+# Subtest: an Uncommon Imbue displays only its gift and Destroy
+ok 232 - an Uncommon Imbue displays only its gift and Destroy
+  ---
+  duration_ms: 0.1173
+  type: 'test'
+  ...
+# Subtest: Reap shows its Hex formula below the damage, aimed or unaimed
+ok 233 - Reap shows its Hex formula below the damage, aimed or unaimed
+  ---
+  duration_ms: 0.4363
+  type: 'test'
+  ...
+# Subtest: a card previews its numbers on the only hero it can hit
+ok 234 - a card previews its numbers on the only hero it can hit
+  ---
+  duration_ms: 0.6975
+  type: 'test'
+  ...
+# Subtest: Reap previews and deals Intelligence-scaled magic damage based on target Hex
+ok 235 - Reap previews and deals Intelligence-scaled magic damage based on target Hex
+  ---
+  duration_ms: 0.8602
+  type: 'test'
+  ...
+# Subtest: Scorn scales Poison and Burn while idle Hex stays put
+ok 236 - Scorn scales Poison and Burn while idle Hex stays put
+  ---
+  duration_ms: 3.6995
+  type: 'test'
+  ...
+# Subtest: Scorn scales the Bleed bite and Shock burst separately from the melee hit, including overkill counters
+ok 237 - Scorn scales the Bleed bite and Shock burst separately from the melee hit, including overkill counters
+  ---
+  duration_ms: 2.1519
+  type: 'test'
+  ...
+# Subtest: Scorn scales only the Hex-derived part of Reap before mitigation, and never incoming status damage
+ok 238 - Scorn scales only the Hex-derived part of Reap before mitigation, and never incoming status damage
+  ---
+  duration_ms: 2.9778
+  type: 'test'
+  ...
+# Subtest: Endurance scales the displayed and actual healing and respects missing HP
+ok 239 - Endurance scales the displayed and actual healing and respects missing HP
+  ---
+  duration_ms: 1.276
+  type: 'test'
+  ...
+# Subtest: overflow Accuracy does not grant critical hits or double damage
+ok 240 - overflow Accuracy does not grant critical hits or double damage
+  ---
+  duration_ms: 2.7957
+  type: 'test'
+  ...
+# Subtest: old replays still record their exact per-impact critical rolls
+ok 241 - old replays still record their exact per-impact critical rolls
+  ---
+  duration_ms: 36.9364
+  type: 'test'
+  ...
+# Subtest: combat history retains the latest twenty plays and records actual healing, buffs and deaths
+ok 242 - combat history retains the latest twenty plays and records actual healing, buffs and deaths
+  ---
+  duration_ms: 0.6536
+  type: 'test'
+  ...
+# Subtest: effect events never push earlier card plays out of the history
+ok 243 - effect events never push earlier card plays out of the history
+  ---
+  duration_ms: 0.209
+  type: 'test'
+  ...
+# Subtest: Invincible spends one stack to block a Hex burst before Guard or HP
+ok 244 - Invincible spends one stack to block a Hex burst before Guard or HP
+  ---
+  duration_ms: 0.1765
+  type: 'test'
+  ...
+# Subtest: Protection mitigates afflictions before they spend Guard; none spend Armor
+ok 245 - Protection mitigates afflictions before they spend Guard; none spend Armor
+  ---
+  duration_ms: 0.3427
+  type: 'test'
+  ...
+# Subtest: a future Protection trait can add a turn without changing BulwarkΓÇÖs base duration
+ok 246 - a future Protection trait can add a turn without changing BulwarkΓÇÖs base duration
+  ---
+  duration_ms: 0.1327
+  type: 'test'
+  ...
+# Subtest: Dispel removes a random buff before dealing 5 magic damage
+ok 247 - Dispel removes a random buff before dealing 5 magic damage
+  ---
+  duration_ms: 2.882
+  type: 'test'
+  ...
+# Subtest: Dispel N picks distinct buff slots and removes timers without triggering natural-expiry effects
+ok 248 - Dispel N picks distinct buff slots and removes timers without triggering natural-expiry effects
+  ---
+  duration_ms: 0.3249
+  type: 'test'
+  ...
+# Subtest: Archmage and High Priestess Maren can each dispel one player buff on their cast
+ok 249 - Archmage and High Priestess Maren can each dispel one player buff on their cast
+  ---
+  duration_ms: 1.5455
+  type: 'test'
+  ...
+# Subtest: Back Step grants Reflex only with Light Feet: 5% dodge per rank
+ok 250 - Back Step grants Reflex only with Light Feet: 5% dodge per rank
+  ---
+  duration_ms: 1.0339
+  type: 'test'
+  ...
+# Subtest: Back Step moves back without granting Reflex or touching Instinct
+ok 251 - Back Step moves back without granting Reflex or touching Instinct
+  ---
+  duration_ms: 1.3248
+  type: 'test'
+  ...
+# Subtest: Attacks can miss, graze for half damage, or hit for full damage
+ok 252 - Attacks can miss, graze for half damage, or hit for full damage
+  ---
+  duration_ms: 44.9682
+  type: 'test'
+  ...
+# Subtest: enemy hit chance previews dodge, but Homing skips dodge
+ok 253 - enemy hit chance previews dodge, but Homing skips dodge
+  ---
+  duration_ms: 0.5353
+  type: 'test'
+  ...
+# Subtest: enemy Longrange from the Backline adds 50% Accuracy against dodge
+ok 254 - enemy Longrange from the Backline adds 50% Accuracy against dodge
+  ---
+  duration_ms: 0.3041
+  type: 'test'
+  ...
+# Subtest: bonus Accuracy directly subtracts dodge without a global 95 percent cap
+ok 255 - bonus Accuracy directly subtracts dodge without a global 95 percent cap
+  ---
+  duration_ms: 0.5721
+  type: 'test'
+  ...
+# Subtest: attack-reducing auto-target prioritizes announced multi-hit damage, not HP or single-hit size
+ok 256 - attack-reducing auto-target prioritizes announced multi-hit damage, not HP or single-hit size
+  ---
+  duration_ms: 10.9022
+  type: 'test'
+  ...
+# Subtest: Enemy Unravel lowers one random buff or affliction without stripping the whole effect
+ok 257 - Enemy Unravel lowers one random buff or affliction without stripping the whole effect
+  ---
+  duration_ms: 0.4184
+  type: 'test'
+  ...
+# Subtest: only curses may target the portrait; even area curses affect just the player
+ok 258 - only curses may target the portrait; even area curses affect just the player
+  ---
+  duration_ms: 1.0998
+  type: 'test'
+  ...
+# Subtest: manual targeting rejects other card types and mixed targets without changing native buffs or healing
+ok 259 - manual targeting rejects other card types and mixed targets without changing native buffs or healing
+  ---
+  duration_ms: 0.809
+  type: 'test'
+  ...
+# Subtest: Mass Disrupt costs two energy and applies Disrupt 5 separately to every enemy
+ok 260 - Mass Disrupt costs two energy and applies Disrupt 5 separately to every enemy
+  ---
+  duration_ms: 0.6743
+  type: 'test'
+  ...
+# Subtest: Mass Disrupt reduces attack damage and hits, triggers Hex, and leaves other statuses alone
+ok 261 - Mass Disrupt reduces attack damage and hits, triggers Hex, and leaves other statuses alone
+  ---
+  duration_ms: 1.5222
+  type: 'test'
+  ...
+# Subtest: Mass Disrupt shows the Rogue Poisoned Dart at zero and prevents the listed poison
+ok 262 - Mass Disrupt shows the Rogue Poisoned Dart at zero and prevents the listed poison
+  ---
+  duration_ms: 1.3341
+  type: 'test'
+  ...
+# Subtest: Disrupt reduces the announced ally Guard and cancels Protection for that turn
+ok 263 - Disrupt reduces the announced ally Guard and cancels Protection for that turn
+  ---
+  duration_ms: 1.0138
+  type: 'test'
+  ...
+# Subtest: Disrupt reduces both healing intent and actual healing, with a floor of zero
+ok 264 - Disrupt reduces both healing intent and actual healing, with a floor of zero
+  ---
+  duration_ms: 1.4008
+  type: 'test'
+  ...
+# Subtest: combat history records each unitΓÇÖs dodge count delta, including a unit fallen on a later hit
+ok 265 - combat history records each unitΓÇÖs dodge count delta, including a unit fallen on a later hit
+  ---
+  duration_ms: 0.5059
+  type: 'test'
+  ...
+# Subtest: one Shock going off sets off every other Shock on the field
+ok 266 - one Shock going off sets off every other Shock on the field
+  ---
+  duration_ms: 1.2143
+  type: 'test'
+  ...
+# Subtest: the chained Shock goes off on its own beat, after the burst that set it off
+ok 267 - the chained Shock goes off on its own beat, after the burst that set it off
+  ---
+  duration_ms: 1.0542
+  type: 'test'
+  ...
+# Subtest: a Shock chain leaves heroes with no Shock alone
+ok 268 - a Shock chain leaves heroes with no Shock alone
+  ---
+  duration_ms: 0.7886
+  type: 'test'
+  ...
+# Subtest: Knockback shatters Frost for one damage per stack per Knockback, even when the target stays put
+ok 269 - Knockback shatters Frost for one damage per stack per Knockback, even when the target stays put
+  ---
+  duration_ms: 2.3382
+  type: 'test'
+  ...
+# Subtest: Fire magic attacks use standalone Burn without a direct damage effect
+ok 270 - Fire magic attacks use standalone Burn without a direct damage effect
+  ---
+  duration_ms: 0.1444
+  type: 'test'
+  ...
+# Subtest: Fire arrows deal a direct hit and then apply Burn
+ok 271 - Fire arrows deal a direct hit and then apply Burn
+  ---
+  duration_ms: 0.6425
+  type: 'test'
+  ...
+# Subtest: Ember Parry grants Guard and Retaliate 3 with the Burn modifier, not Cleanse
+ok 272 - Ember Parry grants Guard and Retaliate 3 with the Burn modifier, not Cleanse
+  ---
+  duration_ms: 1.5507
+  type: 'test'
+  ...
+# Subtest: Shock counts three applications, ignores zero damage, and clears its progress each turn
+ok 273 - Shock counts three applications, ignores zero damage, and clears its progress each turn
+  ---
+  duration_ms: 0.3866
+  type: 'test'
+  ...
+# Subtest: play history credits a card with the damage it dealt
+ok 274 - play history credits a card with the damage it dealt
+  ---
+  duration_ms: 0.8436
+  type: 'test'
+  ...
+# Subtest: Winterfall is the right-hand Glacier March city, keeping its old key while v102 adds a boss finale
+ok 275 - Winterfall is the right-hand Glacier March city, keeping its old key while v102 adds a boss finale
+  ---
+  duration_ms: 6.9094
+  type: 'test'
+  ...
+# Subtest: Training exposes the real Winterfall boss in Glacier March under the current place label
+ok 276 - Training exposes the real Winterfall boss in Glacier March under the current place label
+  ---
+  duration_ms: 4.209
+  type: 'test'
+  ...
+# Subtest: each displacement has a defensive or telegraph turn in between; Iron Refit adds permanent Armor each rotation
+ok 277 - each displacement has a defensive or telegraph turn in between; Iron Refit adds permanent Armor each rotation
+  ---
+  duration_ms: 37.2765
+  type: 'test'
+  ...
+# Subtest: retreating after the windup evades the slam without the Stag substituting a charge
+ok 278 - retreating after the windup evades the slam without the Stag substituting a charge
+  ---
+  duration_ms: 18.0958
+  type: 'test'
+  ...
+# Subtest: Antler Charge closes from midline and keeps its ground after shoving the player
+ok 279 - Antler Charge closes from midline and keeps its ground after shoving the player
+  ---
+  duration_ms: 1.4592
+  type: 'test'
+  ...
+# Subtest: Antler Charge does not ignore a Pin inflicted by the player
+ok 280 - Antler Charge does not ignore a Pin inflicted by the player
+  ---
+  duration_ms: 0.7673
+  type: 'test'
+  ...
+# Subtest: Iron Might adds 5% attack damage per effective Armor to intent and the actual hit
+ok 281 - Iron Might adds 5% attack damage per effective Armor to intent and the actual hit
+  ---
+  duration_ms: 2.6872
+  type: 'test'
+  ...
+# Subtest: standalone Iron Refit keeps adding Armor even at a three-digit total
+ok 282 - standalone Iron Refit keeps adding Armor even at a three-digit total
+  ---
+  duration_ms: 3.5786
+  type: 'test'
+  ...
+# Subtest: breaking the Iron Stag plates skips exactly one action and can happen again after repair
+ok 283 - breaking the Iron Stag plates skips exactly one action and can happen again after repair
+  ---
+  duration_ms: 2.0162
+  type: 'test'
+  ...
+# Subtest: Iron Avalanche is telegraphed by windup, scales with effective Armor, then spends half once
+ok 284 - Iron Avalanche is telegraphed by windup, scales with effective Armor, then spends half once
+  ---
+  duration_ms: 5.0144
+  type: 'test'
+  ...
+# Subtest: a plate-break stun delays the finisher without consuming it
+ok 285 - a plate-break stun delays the finisher without consuming it
+  ---
+  duration_ms: 1.3212
+  type: 'test'
+  ...
+1..285
+# tests 285
+# suites 0
+# pass 285
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1046.0536
