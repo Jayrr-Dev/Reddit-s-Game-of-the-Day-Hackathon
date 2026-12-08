@@ -1420,8 +1420,8 @@ const KEYWORD_LABEL = (keyword: CardKeyword, pierceCount = DEFAULT_PIERCE_COUNT,
     : KEYWORD_INFO[keyword].label;
 
 /** Limited uses including any bonus granted by the player's traits. */
-export const usesForCard = (cardId: CardId, attacker?: Pick<Combatant, 'skillPicks' | 'equipmentUsesCard' | 'equipmentBonusUses'>) =>
-  usesOf(cardId, bonusUsesOf(getCard(cardId).type, attacker?.skillPicks), attacker?.equipmentUsesCard === cardId || (attacker?.equipmentBonusUses?.[cardId] ?? 0) > 0 ? 1 : 0);
+export const usesForCard = (cardId: CardId, attacker?: Pick<Combatant, 'skillPicks' | 'equipmentUsesCard' | 'equipmentBonusUses' | 'legacyAngelHeart'>) =>
+  usesOf(cardId, bonusUsesOf(getCard(cardId).type, attacker?.skillPicks), attacker?.equipmentUsesCard === cardId || (attacker?.equipmentBonusUses?.[cardId] ?? 0) > 0 ? 1 : 0, attacker?.legacyAngelHeart);
 
 const useLabel = (id: CardId): string => isFightUse(id) ? KEYWORD_INFO.fightUse.label : CARD_USE_INFO.label;
 
@@ -1436,7 +1436,7 @@ const useCountLabel = (cardId: CardId, usesSpent: number, attacker?: Combatant):
 export const describeCardUse = (
   cardId: CardId,
   usesSpent = 0,
-  attacker?: Pick<Combatant, 'skillPicks' | 'legacyCombatSkills' | 'equipmentUsesCard' | 'equipmentBonusUses' | 'legacyStoryPolish' | 'runWideUses'>
+  attacker?: Pick<Combatant, 'skillPicks' | 'legacyCombatSkills' | 'equipmentUsesCard' | 'equipmentBonusUses' | 'legacyStoryPolish' | 'runWideUses' | 'legacyAngelHeart'>
 ): StatusInfo | null => {
   const uses = usesForCard(cardId, attacker);
   if (uses === null) return null;
@@ -1606,7 +1606,7 @@ export const describeCardRules = (
   imbues: readonly Imbue[] = [],
   liveX?: number,
 ): string[] => {
-  const cardDef = cardForCombat(cardId, attacker?.legacyEnergyAccuracy, attacker?.legacyCardTuning, attacker?.legacyScytheEbb);
+  const cardDef = cardForCombat(cardId, attacker?.legacyEnergyAccuracy, attacker?.legacyCardTuning, attacker?.legacyScytheEbb, attacker?.legacyAngelHeart);
   // Imbued damage reads inside the card's own Damage number (8 -> 13).
   const gifts = imbuedEffects(imbues);
   const { own } = foldImbuedDamage(equipmentPrintedEffects(cardDef, attacker), gifts, cardHasKeyword(cardId, imbues, 'extraHit'));
@@ -1816,7 +1816,7 @@ const describeCardFace = (
   repeatRemaining?: number,
   liveX?: number,
 ): string[] => {
-  const cardDef = cardForCombat(cardId, attacker?.legacyEnergyAccuracy, attacker?.legacyCardTuning, attacker?.legacyScytheEbb);
+  const cardDef = cardForCombat(cardId, attacker?.legacyEnergyAccuracy, attacker?.legacyCardTuning, attacker?.legacyScytheEbb, attacker?.legacyAngelHeart);
   const placement = placeEffectOf(cardDef);
   if (placement) {
     const item = FIELD_OBJECTS[placement.object];
@@ -1899,7 +1899,7 @@ export type CardDamagePenalty = {
 
 /** Explain the modifiers already used by an aimed card preview; no combat changes. */
 export function describeCardDamagePenalties(cardId: CardId, attacker?: Combatant, target?: HeroUnit, imbues: readonly Imbue[] = []): CardDamagePenalty[] {
-  const card = cardForCombat(cardId, attacker?.legacyEnergyAccuracy, attacker?.legacyCardTuning, attacker?.legacyScytheEbb);
+  const card = cardForCombat(cardId, attacker?.legacyEnergyAccuracy, attacker?.legacyCardTuning, attacker?.legacyScytheEbb, attacker?.legacyAngelHeart);
   const penalties: CardDamagePenalty[] = [];
   const add = (kind: CardDamagePenalty['kind'], label: string, multiplier: number) => {
     const percent = Math.round((1 - multiplier) * 100);

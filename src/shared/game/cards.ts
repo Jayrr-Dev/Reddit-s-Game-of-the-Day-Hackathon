@@ -785,8 +785,8 @@ export const CARDS = {
     keywords: ['unique', 'remove'],
   }),
   pilgrimStep: card('Angel Heart Elixir', 'utility', 1, 'legendary', [
-    { kind: 'heal', amount: 10, percentMaxHp: true },
-  ], { ...ONE_USE, lastingTurns: 10 }),
+    { kind: 'heal', amount: 8, percentMaxHp: true },
+  ], { ...ONE_USE, uses: 2, lastingTurns: 10 }),
   ironAdvance: card("Demonlord's Assault", 'movement', 2, 'legendary', [
     { kind: 'charge', rows: 2 }, { kind: 'momentum', doubleDamage: true },
     { kind: 'strained', amount: 2 },
@@ -1004,8 +1004,9 @@ export const hitsPerPlay = (cardDef: CardDef): number =>
 export const getCard = (id: CardId): CardDef => CARDS[id];
 
 /** Preserve card definitions already issued in older action logs. */
-export function cardForCombat(id: CardId, previousRules?: boolean, legacyCardTuning?: boolean, legacyScytheEbb?: boolean): CardDef {
+export function cardForCombat(id: CardId, previousRules?: boolean, legacyCardTuning?: boolean, legacyScytheEbb?: boolean, legacyAngelHeart?: boolean): CardDef {
   const definition = getCard(id);
+  if (id === 'pilgrimStep' && legacyAngelHeart) return { ...definition, uses: 3, effects: [{ kind: 'heal', amount: 10, percentMaxHp: true }] };
   if (id === 'ebbAndFlow' && legacyScytheEbb) {
     return { ...definition, effects: [{ kind: 'backStep' }, { kind: 'rush', amount: 2 }, hit(12)] };
   }

@@ -489,28 +489,34 @@ void test('Regenerate Flesh heals 5% of max HP on cast and on the next three tur
   assert.ok(current.discardPile.includes(id));
 });
 
-void test('Angel Heart Elixir heals 10% of max HP on cast and on the next nine turns', () => {
+void test('Angel Heart Elixir heals 8% of max HP on cast and on the next nine turns', () => {
   const id = 'pilgrimStep';
   const ready = loadHand([id]);
   const low = { ...ready, player: { ...ready.player, hp: 30, maxHp: 200 } };
   assert.equal(getCard(id).name, 'Angel Heart Elixir');
   assert.equal(getCard(id).type, 'utility');
-  assert.deepEqual(describeCard(id), ['Heal 10% HP', 'Lasting 10, Hold, Consume 3/3']);
+  assert.deepEqual(describeCard(id), ['Heal 8% HP', 'Lasting 10, Hold, Consume 2/2']);
   let current = playCard(low, 0, 0);
   assert.equal(current.energy, low.energy - 1);
-  assert.equal(current.player.hp, 50);
+  assert.equal(current.player.hp, 46);
   assert.equal(current.lastingPlays?.[0]?.expiresOnTurn, low.turn + 10);
   assert.equal(current.hand.includes(id), false);
   for (let tick = 1; tick < 10; tick++) {
     current = startPlayerTurn({ ...current, player: { ...current.player, hp: 30 } });
-    assert.equal(current.player.hp, 50, `healing pulse ${tick + 1}`);
+    assert.equal(current.player.hp, 46, `healing pulse ${tick + 1}`);
     assert.equal(current.removedPile.includes(id), false);
   }
   const expired = startPlayerTurn({ ...current, player: { ...current.player, hp: 30 } });
   assert.equal(expired.player.hp, 30);
-  // Consume 3/3: the first cast leaves two more, so the card stays in the run.
+  // Consume 2/2: the first cast leaves one more, so the card stays in the run.
   assert.equal(expired.removedPile.includes(id), false);
   assert.equal(expired.lastingPlays?.length, 0);
+  const spent = playCard({ ...expired, hand: [id], energy: 10 }, 0, 0);
+  const ended = Array.from({ length: 10 }).reduce<CombatState>(state => startPlayerTurn(state), spent);
+  assert.ok(ended.removedPile.includes(id), 'the second cast consumes the copy');
+  const old = { ...low, player: { ...low.player, legacyAngelHeart: true as const } };
+  assert.deepEqual(describeCard(id, old.player), ['Heal 10% HP', 'Lasting 10, Hold, Consume 3/3']);
+  assert.equal(playCard(old, 0, 0).player.hp, 50);
 });
 
 void test('Mend heals 10 percent of current maximum HP', () => {
@@ -1493,10 +1499,11 @@ void test('Cutpurse’s Breath grants Energy 2 three times before leaving the fi
   assert.ok(!third.exhausted.includes(id));
 });
 
-void test('all Utility cards show at least 3 Uses, and the five added limited items leave only the current fight', () => {
+void test('Utility defaults to 3 Uses and the five added limited items leave only the current fight', () => {
   const ids = ALL_CARD_IDS.filter(id => getCard(id).type === 'utility' && !getCard(id).retired);
   for (const id of ids) {
-    assert.ok((usesOf(id) ?? 0) >= 3, id);
+    if (id === 'pilgrimStep') assert.equal(usesOf(id), 2);
+    else assert.ok((usesOf(id) ?? 0) >= 3, id);
     assert.match(describeCard(id).join(' '), /Consume [1-9]\d*\/[1-9]\d*/, id);
   }
   const newlyLimited = ['thawingSalve', 'fieldRation', 'clearMind', 'sinGreedEpic', 'sinGreedLegendary'] as const;

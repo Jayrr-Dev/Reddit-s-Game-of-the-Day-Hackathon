@@ -77,7 +77,7 @@ import { cardsOfRarity, getCard, STARTER_DECK, type CardId } from './cards.ts';
 import { runHellGiftOffers } from './hellGiftRoll.ts';
 import { getRunArtifact, HELL_ARTIFACTS, hellGiftCards, hellGiftRewardBonuses, hellGiftSeed, hellGiftStats, hellRelicRule, isHellArtifact, type HellArtifactId, type RunArtifactId } from './hellArtifacts.ts';
 import { INQUISITOR_KIT_CONQUEST_VERSION } from './regionUnits.ts';
-import { ANY_CARD_CHANNEL_CONQUEST_VERSION, HELD_CONSUMABLES_CONQUEST_VERSION, KEEPSAKE_ALL_CONQUEST_VERSION, DOUBLE_DAMAGE_CONQUEST_VERSION, PARRY_ROLL_CONQUEST_VERSION, CARD_TUNING_CONQUEST_VERSION, SCYTHE_EBB_CONQUEST_VERSION, PAID_MOVES_CONQUEST_VERSION, CLASS_SPOILS_CONQUEST_VERSION, HYBRID_FORMATION_CONQUEST_VERSION, MOMENTUM_STACK_CONQUEST_VERSION, GREED_REWARDS_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION } from './conquestAreas.ts';
+import { ANY_CARD_CHANNEL_CONQUEST_VERSION, HELD_CONSUMABLES_CONQUEST_VERSION, KEEPSAKE_ALL_CONQUEST_VERSION, DOUBLE_DAMAGE_CONQUEST_VERSION, PARRY_ROLL_CONQUEST_VERSION, CARD_TUNING_CONQUEST_VERSION, SCYTHE_EBB_CONQUEST_VERSION, ANGEL_HEART_TUNING_CONQUEST_VERSION, PAID_MOVES_CONQUEST_VERSION, CLASS_SPOILS_CONQUEST_VERSION, HYBRID_FORMATION_CONQUEST_VERSION, MOMENTUM_STACK_CONQUEST_VERSION, GREED_REWARDS_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION } from './conquestAreas.ts';
 import { getHero, type HeroId } from './heroes.ts';
 import { combatOutcome, createHeroUnit, drawCards, endTurn, finishPlayerTurn, openPlayerRound, playCard, skipWait, startCombat, SELF_TARGET_UID } from './combat.ts';
 import { activeCopies, imbueBorrowedCopies, MIN_DECK_AFTER_DESTROY, rollBorrowedPowers, rollDailyPandora, type BorrowedPower, type BorrowedStats } from './borrowedPowers.ts';
@@ -251,6 +251,7 @@ export type RunState = {
   currentEndlessParryRoll?: true;
   currentEndlessCardTuning?: true;
   currentEndlessScytheEbb?: true;
+  currentEndlessAngelHeart?: true;
   /** Daily runs from DOUBLE_DAMAGE_ENDLESS_VERSION use the Double Damage Momentum rule. */
   currentEndlessDoubleDamage?: true;
   /** Daily runs from KEEPSAKE_ALL_ENDLESS_VERSION give Keepsake's +1 Consume to every eligible card. */
@@ -770,6 +771,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     legacyDodgeRoll: !state.currentEndlessParryRoll && (state.conquestVersion ?? 0) < PARRY_ROLL_CONQUEST_VERSION,
     legacyCardTuning: !state.currentEndlessCardTuning && (state.conquestVersion ?? 0) < CARD_TUNING_CONQUEST_VERSION,
     legacyScytheEbb: !state.currentEndlessScytheEbb && (state.conquestVersion ?? 0) < SCYTHE_EBB_CONQUEST_VERSION,
+    legacyAngelHeart: !state.currentEndlessAngelHeart && (state.conquestVersion ?? 0) < ANGEL_HEART_TUNING_CONQUEST_VERSION,
     legacyUnheldConsumables: !state.currentEndlessHeldConsumables && (state.conquestVersion ?? 0) < HELD_CONSUMABLES_CONQUEST_VERSION,
     legacyKeepsake: !state.currentEndlessKeepsakeAll && (state.conquestVersion ?? 0) < KEEPSAKE_ALL_CONQUEST_VERSION,
     borrowedStats: runGiftStats(state),
@@ -898,6 +900,7 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
     legacyDodgeRoll: !state.currentEndlessParryRoll && (state.conquestVersion ?? 0) < PARRY_ROLL_CONQUEST_VERSION,
     legacyCardTuning: !state.currentEndlessCardTuning && (state.conquestVersion ?? 0) < CARD_TUNING_CONQUEST_VERSION,
     legacyScytheEbb: !state.currentEndlessScytheEbb && (state.conquestVersion ?? 0) < SCYTHE_EBB_CONQUEST_VERSION,
+    legacyAngelHeart: !state.currentEndlessAngelHeart && (state.conquestVersion ?? 0) < ANGEL_HEART_TUNING_CONQUEST_VERSION,
     legacyUnheldConsumables: !state.currentEndlessHeldConsumables && (state.conquestVersion ?? 0) < HELD_CONSUMABLES_CONQUEST_VERSION,
     legacyKeepsake: !state.currentEndlessKeepsakeAll && (state.conquestVersion ?? 0) < KEEPSAKE_ALL_CONQUEST_VERSION,
     borrowedStats: runGiftStats(state),

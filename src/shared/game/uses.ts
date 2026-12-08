@@ -24,12 +24,13 @@ export const hasLimitedUses = (cardId: CardId): boolean =>
   getCard(cardId).keywords.includes('exhaust') || isFightUse(cardId);
 
 /** How many uses a card has, or null for a card that doesn't Exhaust. */
-export const usesOf = (cardId: CardId, bonusUses = 0, equipmentUses = 0): number | null => {
+export const usesOf = (cardId: CardId, bonusUses = 0, equipmentUses = 0, legacyAngelHeart = false): number | null => {
   const cardDef = getCard(cardId);
   if (!hasLimitedUses(cardId)) return null;
-  // Every Utility card gets at least 3 uses (Sam, 2026-12-06), whatever its entry prints.
+  // Utility defaults to at least three uses; Angel Heart Elixir has its own cap.
   const printed = cardDef.uses ?? EXHAUST_USES;
-  const base = cardDef.type === 'utility' ? Math.max(printed, MIN_UTILITY_USES) : printed;
+  const base = cardId === 'pilgrimStep' ? (legacyAngelHeart ? 3 : printed)
+    : cardDef.type === 'utility' ? Math.max(printed, MIN_UTILITY_USES) : printed;
   // bonusUses: extra plays from the skill tree (Overflow on Utility).
   return base + (cardDef.fixedUses ? 0 : bonusUses) + equipmentUses;
 };
@@ -63,9 +64,10 @@ export const spendUse = (
   usesSpent: UsesSpent,
   cardId: CardId,
   bonusUses = 0,
-  equipmentUses = 0
+  equipmentUses = 0,
+  legacyAngelHeart = false,
 ): { usesSpent: UsesSpent; isExhausted: boolean } => {
-  const uses = usesOf(cardId, bonusUses, equipmentUses);
+  const uses = usesOf(cardId, bonusUses, equipmentUses, legacyAngelHeart);
   if (uses === null) return { usesSpent, isExhausted: false };
   const spent = usesSpentOn(usesSpent, cardId) + 1;
   if (spent < uses)
