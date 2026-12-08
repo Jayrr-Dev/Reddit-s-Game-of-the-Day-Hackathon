@@ -286,7 +286,7 @@ export const IntroView = ({
           {rankedDaily && !resumingRankedDaily && <Button variant="menuPrimary" className="home-shop-button" disabled={isStarting} onClick={rankedDaily.onOpen}
             aria-label={rankedDailyModeName() + (rankedDaily.played ? ', done today' : ', ready')}>
             {rankedDailyModeName()}
-            <span className="pandora-free-ribbon daily-ready-ribbon" aria-hidden="true">{rankedDaily.played ? '✓' : 'Ready'}</span>
+            <span className="pandora-free-ribbon daily-ready-ribbon" aria-hidden="true">{rankedDaily.played ? '\u2713\uFE0E' : 'Ready'}</span>
           </Button>}
           <Button variant="menuPrimary" onClick={event => { if (!expandForPlay(event, 'story')) onStart(); }} disabled={isStarting || !conquestEnabled} data-own-sound={!canResume ? true : undefined}>
             {!conquestEnabled ? storyModeName() + ' · Locked' : resumingRankedDaily ? 'Resume ' + rankedDailyModeName() : canResume ? 'Resume ' + storyModeName() : storyModeName()}
