@@ -7,6 +7,7 @@
 
 import type { ReactNode } from 'react';
 import { Button } from '../../ui/Button';
+import { FullScreenButton } from '../FullScreenButton';
 import './pauseSheet.css';
 
 // --- TYPES ---
@@ -36,7 +37,8 @@ export function PauseSheet({ where, score, scoreUnit, actions, settings, onClose
       </div>
       <section className="pause-sheet-settings" aria-label="Settings">
         <h3 className="font-display text-sm font-black uppercase tracking-wider text-accent">Settings</h3>
-        <div className="grid gap-2">{settings}</div>
+        {/* Same shared control as the Settings dialog: Reddit expanded mode in a post, browser fullscreen locally. */}
+        <div className="grid gap-2"><FullScreenButton />{settings}</div>
       </section>
     </div>
   </section>;
