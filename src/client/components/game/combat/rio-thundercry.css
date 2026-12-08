@@ -1,0 +1,85 @@
+.rio-thundercry {
+  position: relative;
+  display: grid;
+  place-items: end center;
+  width: 100%;
+  height: 100%;
+  container-type: size;
+  pointer-events: none;
+}
+.rio-thundercry__square {
+  position: relative;
+  width: min(100cqw, 100cqh);
+  aspect-ratio: 1;
+}
+.rio-thundercry__fallback,
+.rio-thundercry__frame { position: absolute; inset: 0; width: 100%; height: 100%; }
+.rio-thundercry__fallback { object-fit: contain; }
+.rio-thundercry__frame {
+  visibility: hidden;
+  background-size: 300% 300%;
+  background-repeat: no-repeat;
+}
+.rio-thundercry__frame[data-rio-thundercry-frame] { visibility: visible; }
+.rio-thundercry__square:has([data-rio-thundercry-frame]) > .rio-thundercry__fallback { visibility: hidden; }
+
+.rio-thundercry__seal {
+  position: absolute;
+  width: 27%;
+  aspect-ratio: 1;
+  z-index: 1;
+  translate: -50% -50%;
+  animation: rio-thundercry-bloom 290ms cubic-bezier(.18,.67,.2,1) both;
+}
+.rio-thundercry__seal::before {
+  content: '';
+  position: absolute;
+  inset: 13%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff6a455, #f9bd2c27 38%, transparent 68%);
+}
+[data-rio-thundercry='impact'] > .rio-thundercry__square > .rio-thundercry__seal {
+  animation: rio-thundercry-quench 185ms ease-out both;
+}
+@keyframes rio-thundercry-bloom {
+  0% { opacity: 0; transform: rotate(-14deg) scale(.18); }
+  45% { opacity: .85; }
+  100% { opacity: 1; transform: rotate(0deg) scale(1); }
+}
+@keyframes rio-thundercry-quench {
+  0% { opacity: 1; transform: scale(1); }
+  45% { opacity: .37; transform: scale(1.2); }
+  100% { opacity: 0; transform: scale(.8); }
+}
+
+.rio-thundercry__bolt {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: calc(var(--combat-layer-hud, 30) + 1);
+  pointer-events: none;
+  animation: rio-thundercry-falloff 180ms ease-out var(--rio-thundercry-flight) both;
+}
+.rio-thundercry__bolt path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  vector-effect: non-scaling-stroke;
+  animation: rio-thundercry-draw var(--rio-thundercry-flight) linear both;
+}
+.rio-thundercry__bolt[data-rio-thundercry-bolt='impact'] path { animation: none; stroke-dashoffset: 0; }
+.rio-thundercry__bolt-aura { stroke: #ff9a27; stroke-width: 14; filter: blur(3px); opacity: .53; }
+.rio-thundercry__bolt-edge { stroke: #ffc547; stroke-width: 7; }
+.rio-thundercry__bolt-core { stroke: #fff8c6; stroke-width: 2.5; }
+@keyframes rio-thundercry-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes rio-thundercry-falloff { 0% { opacity: .97; } 62% { opacity: .28; } 100% { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .rio-thundercry__seal,
+  [data-rio-thundercry='impact'] > .rio-thundercry__square > .rio-thundercry__seal { animation: none; opacity: .8; }
+  .rio-thundercry__seal::before,
+  .rio-thundercry__bolt-aura { display: none; }
+  .rio-thundercry__bolt { animation: none; opacity: .72; }
+}

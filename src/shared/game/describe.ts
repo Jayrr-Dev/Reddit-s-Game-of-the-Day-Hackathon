@@ -1,3 +1,4 @@
+import { RIO_THUNDERCRY, RIO_THUNDERCRY_MOVE } from './rioThundercry.ts';
 import { RIO_LIGHTNING_SHOCK, RIO_LIGHTNING_TURNS, RIO_TWIN_SKIES, rioTwinLightning, rioTwinSkies } from './rioAir.ts';
 import { newRosterTraitNote } from './newRosterComboEffects.ts';
 import { approvedRosterWindup, isApprovedRosterReload } from './approvedRoster.ts';
@@ -2471,12 +2472,15 @@ const SECOND_PHASE_PREFIX = 'Phase 2 · ';
 export const describeHeroMoveList = (heroId: HeroId, might?: number, region?: number): MoveIntent[] => {
   const hero = getHero(heroId);
   const ready = { ...createHeroUnit(heroId, 0, might ?? 1, false, false, false, false, tunedRegionFor(region)), trainingSniper: true as const, mountedTactics: true as const, boltReloads: true as const, paladinKit: true as const, ...(heroId === YULAEL_BOSS_ID && { yulaelBleedKit: true as const, yulaelConcentrateKit: true as const, yulaelStrikeTuning: true as const }),
-    ...(region !== undefined && { regionalMoveRegion: region }), ...(heroId === 'grandGriffon' && { rioHorizonDive: true as const, rioAirKit: true as const, rioAloftLightning: true as const, rioMidlineFlight: true as const }) };
+    ...(region !== undefined && { regionalMoveRegion: region }), ...(heroId === 'grandGriffon' && { rioHorizonDive: true as const, rioAirKit: true as const, rioAloftLightning: true as const, rioMidlineFlight: true as const, rioThundercry: true as const }) };
   const home = hero.archetype === 'sniper' ? assignRangedHome(ready, 0) : ready;
   const unit: HeroUnit = { ...home, row: home.rangedHomeRow ?? hero.row, col: 0 };
   const moveList = movesForHeroPhase(unit, hero);
-  const firstPhase = (unit.rioAirKit ? [...moveList, rioTwinSkies, rioTwinLightning] : moveList).flatMap((heroMove) => {
+  const firstPhase = (unit.rioAirKit ? [...moveList, rioTwinSkies, rioTwinLightning, RIO_THUNDERCRY_MOVE] : moveList).flatMap((heroMove) => {
     const move = describeMove(unit, heroId === WINTERFALL_BOSS_ID && heroMove.name === STAG_LOCK ? stagLockMove(heroMove, armorOf(unit)) : heroMove);
+    if (heroMove.name === RIO_THUNDERCRY) return [{ ...move, intents: move.intents.map(intent => ({ ...intent,
+      label: 'When you are in Midline and Rio is grounded. ' + intent.label,
+    })) }];
     if (heroMove.name === RIO_TWIN_SKIES) return [{ ...move, intents: move.intents.map(intent => ({ ...intent,
       label: 'Below half HP while airborne: charge once from the left, then once from the right. ' + intent.label,
     })) }];

@@ -713,11 +713,12 @@ export const HeroOnField = memo(function HeroOnField({
   const isMikhael = unit.heroId === 'archangelMikhael';
   const isKemor = unit.heroId === 'kemor';
   const isRio = unit.heroId === 'grandGriffon';
+  const rioThundercry = isRio && !!action?.rioThundercry;
   const rioHovering = isRio && rosterVillainLine({ travelRows }) === 1 &&
-    !isAloft(unit) && !entrance && !action && !entranceAction && !isArriving && !beforeDeath;
+    !isAloft(unit) && !entrance && (!action || rioThundercry) && !entranceAction && !isArriving && !beforeDeath;
   const rioSkyCharge = isRio && action?.moveName === RIO_TWIN_SKIES;
   const rioTwinMagic = rioSkyCharge || (isRio && action?.moveName === RIO_TWIN_LIGHTNING);
-  const authoredAttack = rioTwinMagic || (isRio && !!rioPoseOf(action)) || (unit.heroId === TYRELL_ID && !!tyrellClipOf(action?.moveName));
+  const authoredAttack = rioThundercry || rioTwinMagic || (isRio && !!rioPoseOf(action)) || (unit.heroId === TYRELL_ID && !!tyrellClipOf(action?.moveName));
   // Eclipse Basin's rear lanes project into the sky. This is visual only:
   // moving there does not grant the combat effects of Aloft.
   const kemorHover = isKemorHovering(unit) || (action?.moveName === RUTHLESS_SUN && unit.ruthlessSun === 3);

@@ -91,7 +91,7 @@ const useShots = (acting: ReadonlyMap<number, HeroAction>, fieldHits?: readonly 
     const shooting = new Map<number, { kind: Shot['kind']; look?: EnemyProjectileLook; count: number }>();
     for (const [uid, action] of acting) {
       if (action.isCharging || (action.style !== 'range' && action.style !== 'magic')) continue;
-      if (action.heroId === 'grandGriffon' && (action.moveName === RIO_TWIN_SKIES || action.moveName === RIO_TWIN_LIGHTNING)) continue;
+      if (action.heroId === 'grandGriffon' && (action.moveName === RIO_TWIN_SKIES || action.moveName === RIO_TWIN_LIGHTNING || action.rioThundercry)) continue;
       const hero = document.querySelector('[' + HERO_UID_ATTR + '="' + uid + '"]');
       const art = enemyShotArt(action.heroId, action.style, action.moveName, !!hero?.querySelector('[data-mikhael-spear-origin]'));
       if (art) {

@@ -44,6 +44,7 @@ import { ENERGY_ACCURACY_CONQUEST_VERSION, GILDED_BANDS_CONQUEST_VERSION, REGION
 import { tunedRegionFor } from './regionalEncounterBalance.ts';
 import { hasRioHorizonDive } from './rioDive.ts';
 import { hasRioChargeApproach } from './rioOpening.ts';
+import { hasRioThundercry } from './rioThundercry.ts';
 import { hasLightningAspect } from './lightningAspect.ts';
 import { hasRioAirKit, hasRioAloftLightning } from './rioAir.ts';
 import { hasReveredSovereign } from './reveredSovereign.ts';
@@ -271,6 +272,7 @@ export type RunState = {
   currentEndlessRioDive?: true;
   currentEndlessRioAir?: true;
   currentEndlessLightningAspect?: true;
+  currentEndlessRioThundercry?: true;
   currentEndlessRioAloftLightning?: true;
   /** Daily runs from DOUBLE_DAMAGE_ENDLESS_VERSION use the Double Damage Momentum rule. */
   currentEndlessDoubleDamage?: true;
@@ -797,6 +799,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     defensiveManeuvers: hasRunGuardExpansion(state),
     rioAirKit: hasRioAirKit(state),
     lightningAspect: hasLightningAspect(state),
+    rioThundercry: hasRioThundercry(state),
     rioChargeApproach: hasRioChargeApproach(state),
     rioAloftLightning: hasRioAloftLightning(state),
     reveredSovereign: hasReveredSovereign(state),
@@ -944,6 +947,7 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
     defensiveManeuvers: hasRunGuardExpansion(state),
     rioAirKit: hasRioAirKit(state),
     lightningAspect: hasLightningAspect(state),
+    rioThundercry: hasRioThundercry(state),
     rioChargeApproach: hasRioChargeApproach(state),
     rioAloftLightning: hasRioAloftLightning(state),
     reveredSovereign: hasReveredSovereign(state),

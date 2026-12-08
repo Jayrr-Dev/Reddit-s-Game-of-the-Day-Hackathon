@@ -628,7 +628,7 @@ void test('a unit info lists its rotation, conditional alternatives, and second 
     const comboMoves = ['holt', 'lysa', 'ivoryWerewolf', 'wolfCentaur', 'apollyonSeraph', 'ballista'].includes(heroId) ? 2 : 0;
     const stagAlternatives = heroId === 'winterfallStag' ? 2 : 0;
     const yulaelBarrier = heroId === 'angelknightYulael' ? 1 : 0;
-    const rioAirAttacks = heroId === 'grandGriffon' ? 2 : 0;
+    const rioAirAttacks = heroId === 'grandGriffon' ? 3 : 0;
     assert.equal(moves.length, hero.moves.length + conditional + comboMoves + stagAlternatives + yulaelBarrier + rioAirAttacks + Number(!!hero.openingMove) + (hero.secondPhase?.moves.length ?? 0), heroId);
     assert.equal(moves.filter(move => move.name === 'Repel').length, conditional, heroId);
     assert.ok(moves.every((move) => move.intents.length > 0), heroId);

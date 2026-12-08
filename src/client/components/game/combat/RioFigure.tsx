@@ -18,6 +18,7 @@ import './rio-entrance.css';
 import { RioDiveMotion } from './RioDiveMotion';
 import { rioAttackDepth, rioCelSoleOffset } from '../../../content/rioAttackDepth';
 import { RioTakeoffMotion } from './RioTakeoffMotion';
+import { preloadRioThundercry, RioThundercryMotion } from './RioThundercryMotion';
 import { preloadRioScreech, RioScreechMotion } from './RioScreechMotion';
 import { RIO_INTRO_SCREECH } from '../../../content/rioIntroCue';
 
@@ -108,6 +109,7 @@ export function RioFigure({ action, aloft, hovering, introducing }: {
   useEffect(() => {
     let live = true;
     preloadRioScreech();
+    preloadRioThundercry();
     for (const pose of Object.keys(atlases) as RioPose[]) {
       const img = new Image();
       img.onload = () => {
@@ -122,6 +124,7 @@ export function RioFigure({ action, aloft, hovering, introducing }: {
     }
     return () => { live = false; };
   }, []);
+  if (action?.rioThundercry) return <RioThundercryMotion key={action.playbackBeat} phase={action.rioThundercry} />;
   const pose = rioPoseOf(action);
   if (pose === 'charge' && ready.has('charge')) {
     return <RioDiveMotion key={action?.playbackBeat ?? 'dive'} />;
