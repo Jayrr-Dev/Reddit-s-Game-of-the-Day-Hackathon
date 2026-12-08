@@ -10,7 +10,7 @@ import { Button } from '../../ui/Button';
 
 // --- COMPONENT ---
 /** Renders "Abandon run", then a confirm / keep-going pair. */
-export const AbandonRun = ({ onConfirm }: { onConfirm: () => void }) => {
+export const AbandonRun = ({ onConfirm, daily = false }: { onConfirm: () => void; daily?: boolean }) => {
   const [isAsking, setIsAsking] = useState(false);
   if (!isAsking)
     return (
@@ -24,13 +24,13 @@ export const AbandonRun = ({ onConfirm }: { onConfirm: () => void }) => {
   return (
     <div className="grid w-full gap-2">
       <p className="text-center text-xs text-ink-muted">
-        End the march here? Your score so far is kept.
+        {daily ? 'End this Daily Run? Your score so far is kept. This does not reset your ranked attempt.' : 'End the march here? Your score so far is kept.'}
       </p>
       <Button variant="menuPrimary" onClick={onConfirm}>
         Yes, abandon
       </Button>
       <Button variant="menu" onClick={() => setIsAsking(false)}>
-        Keep marching
+        {daily ? 'Keep playing' : 'Keep marching'}
       </Button>
     </div>
   );

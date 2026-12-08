@@ -12,7 +12,8 @@ import { equipmentItem } from './equipmentCatalog.ts';
 import { isFinalRegion, shrinkToRegionOne } from './rankedDailyRules.ts';
 import { CAMPAIGN_LENGTH } from './conquestAreas.ts';
 import { STOPS_PER_REGION } from './rules.ts';
-import { runReducer } from './run.ts';
+import { computeScore, isRunOver, runReducer } from './run.ts';
+import { replayRankedDailyAndUnlocks } from './replayForScore.ts';
 import { rewardSeedKey } from './runRewardSeeds.ts';
 import { starterDeck } from './starters.ts';
 
@@ -72,6 +73,24 @@ void test('a ranked Daily run starts at level 1 and only accepts its drafted dec
   assert.equal(run.character.level, 1);
   assert.equal(runReducer(run, { type: 'starterDeck', name: 'Hexer', cards: starterDeck('Hexer') }), run);
   assert.deepEqual(runReducer(run, { type: 'starterDeck', name: 'Hexer', cards: deck }).deck, deck);
+});
+
+void test('a Daily can end from its city map before combat and replays as a finished attempt', () => {
+  const { deck } = startRun('city-abandon');
+  const profile: Parameters<typeof rankedDailyRun>[1] = { id: 'city-abandon', wins: 0, rankedDaily: { deck, region: 4, city: true as const }, conquestVersion: LATEST_CONQUEST_VERSION };
+  const run = rankedDailyRun(DAY, profile);
+  const quit = { type: 'abandon' } as const;
+  assert.equal(run.phase.kind, 'route');
+  const done = runReducer(run, quit);
+  assert.equal(isRunOver(done), true);
+  assert.equal(done.phase.kind, 'fallen');
+  assert.deepEqual(done.rankedDaily, run.rankedDaily);
+  assert.equal(computeScore(done.stats), computeScore(run.stats));
+  assert.equal(runReducer(done, quit), done);
+  const replay = replayRankedDailyAndUnlocks(DAY, [quit], profile);
+  assert.equal(replay.rejected, undefined);
+  assert.equal(isRunOver(replay.state), true);
+  assert.deepEqual(replay.state.stats, done.stats);
 });
 
 void test('a ranked Daily run ignores profile level syncs', () => {

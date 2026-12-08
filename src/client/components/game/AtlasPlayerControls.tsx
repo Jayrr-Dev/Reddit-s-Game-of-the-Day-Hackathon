@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { AbandonRun } from './combat/AbandonRun';
 import type { RunAction, RunState } from '../../../shared/game/run';
 import { useGameSettings } from '../../hooks/useGameSettings';
 import { SettingsDialog } from './menu/SettingsDialog';
@@ -9,8 +11,14 @@ export type AtlasRunControls = {
   onMainMenu: () => void;
 };
 
-/** Reuses the same preferences as battle without abandoning the conquest. */
-export function AtlasSettings({ view, className = 'atlas-settings-gear' }: { view?: MapHandoff | undefined; className?: string }) {
+/** Reuses battle preferences; only active Daily maps offer an exit from that run. */
+export function AtlasSettings({ view, className = 'atlas-settings-gear', onAbandonDaily }: {
+  view?: MapHandoff | undefined; className?: string; onAbandonDaily?: (() => void) | undefined;
+}) {
   const { controls } = useGameSettings();
-  return <SettingsDialog className={className} mapView={view ?? {}}>{controls}</SettingsDialog>;
+  const [open, setOpen] = useState(false);
+  return <SettingsDialog className={className} mapView={view ?? {}} onOpenChange={setOpen}>
+    {controls}
+    {open && onAbandonDaily && <AbandonRun daily onConfirm={onAbandonDaily} />}
+  </SettingsDialog>;
 }

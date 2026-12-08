@@ -19,8 +19,9 @@ import portrait from '../../assets/table/portrait.webp';
 import './runHud.css';
 
 /** Shows region, progress through it, HP, deck and score. */
-export const RunHud = ({ run, vitals, onOpenCharacter, onOpenProfile, onReturnFromEndless, mapToolsRef, onMapBack, mapBackLabel = 'Back', mapSettings, location, inert }:  {
+export const RunHud = ({ run, vitals, onOpenCharacter, onOpenProfile, onReturnFromEndless, onAbandonDaily, mapToolsRef, onMapBack, mapBackLabel = 'Back', mapSettings, location, inert }:  {
   run: RunState; vitals?: ReturnType<typeof runVitals>; inert?: boolean; onOpenCharacter: () => void; onOpenProfile?: () => void; onReturnFromEndless?: () => void;
+  onAbandonDaily?: (() => void) | undefined;
   mapSettings?: MapHandoff | undefined; onMapBack?: () => void; mapBackLabel?: string; location?: string | undefined;
   mapToolsRef?: (el: HTMLSpanElement | null) => void;
 }) => {
@@ -69,7 +70,7 @@ export const RunHud = ({ run, vitals, onOpenCharacter, onOpenProfile, onReturnFr
           <Glyph name="crown" className="run-hud-metric-glyph" />
           {onReturnFromEndless ? run.stats.wavesCleared : computeScore(run.stats)}<small>{onReturnFromEndless ? 'cleared' : 'pts'}</small>
         </span>
-        {mapSettings && <AtlasSettings className="run-hud-settings" view={mapSettings} />}
+        {mapSettings && <AtlasSettings className="run-hud-settings" view={mapSettings} onAbandonDaily={onAbandonDaily} />}
       </div>
     </header>
   );

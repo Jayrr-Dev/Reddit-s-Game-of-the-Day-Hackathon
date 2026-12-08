@@ -340,6 +340,7 @@ export function ConquestMap({
         <RunHud run={runControls.run} vitals={vitals} location={location}
           onMapBack={{ region: goToRegion, world: goToWorld, 'main-menu': () => setConfirmWorldExit(true) }[mapBack.to]}
           mapBackLabel={mapBack.label} mapSettings={mapHandoff}
+          onAbandonDaily={runControls.run.rankedDaily ? () => runControls.onAction({ type: 'abandon' }) : undefined}
           onOpenCharacter={() => setSheet('deck')} onOpenProfile={() => setSheet('profile')} mapToolsRef={setMapToolbar} />
         <div className="run-map-content" inert={sheet !== undefined}>{content}</div>
         {confirmWorldExit && <WorldMapExitDialog onCancel={() => setConfirmWorldExit(false)} onExit={runControls.onMainMenu} />}

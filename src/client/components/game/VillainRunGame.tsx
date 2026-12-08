@@ -188,7 +188,7 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, resp
           pauseActions={
             <>
               {endless && onMainMenu && <Button variant="menu" onClick={onMainMenu}>{dailyModeName()} menu</Button>}
-              <AbandonRun onConfirm={() => onAction({ type: 'abandon' })} />
+              <AbandonRun daily={!!run.rankedDaily} onConfirm={() => onAction({ type: 'abandon' })} />
             </>
           }
         />
@@ -395,6 +395,7 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
       {run.phase.kind !== 'route' && <RunHud inert={explorationFade.busy} run={run} onOpenCharacter={() => setShowCharacter('deck')} onOpenProfile={() => setShowCharacter('profile')}
         {...(run.phase.kind === 'area-camp' && {
           location: openAtlas === 'world' ? 'World map' : openAtlas === 'region' ? areaPreview?.name ?? (previewRegion === undefined ? undefined : ATLAS_REGIONS[previewRegion]?.name) ?? regionOfRun(run) : undefined,
+          ...(run.rankedDaily && { onAbandonDaily: () => onAction({ type: 'abandon' }) }),
           mapSettings: { world: openAtlas === 'world', ...(previewRegion !== undefined && { browseRegion: previewRegion }) },
           onMapBack: mapBack.onBack, mapBackLabel: mapBack.label,
           mapToolsRef: setMapToolbar,

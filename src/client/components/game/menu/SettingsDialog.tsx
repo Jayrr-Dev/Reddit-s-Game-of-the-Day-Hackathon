@@ -31,7 +31,8 @@ export function SettingsDialog({ children, className = '', onOpenChange, renderT
     >
       <div className="grid gap-3 p-4">
         <h2 id={titleId} className="font-display text-lg font-black uppercase tracking-wider text-accent">Settings</h2>
-        <div className="grid gap-2"><FullScreenButton mapView={mapView} />{children}</div>
+        <div className="grid gap-2">{children}</div>
+        <FullScreenButton mapView={mapView} />
         <Button variant="menu" onClick={() => dialog.current?.close()}>Done</Button>
       </div>
     </dialog>
