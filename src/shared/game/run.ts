@@ -1,4 +1,4 @@
-import { isRankedDailyDeck, isRankedDailyDeckShape, rankedDailyXp, type RankedDaily } from './rankedDailyRules.ts';
+import { isAtRunStart, isFinalRegion, isOneRegionDaily, isRankedDailyDeck, isRankedDailyDeckShape, rankedDailyXp, shrinkToRegionOne, type RankedDaily } from './rankedDailyRules.ts';
 import { SINGLE_CELL_UNITS_CONQUEST_VERSION } from '../constants/singleCellUnits.ts';
 import { PALADIN_OFFICER_CONQUEST_VERSION } from '../constants/paladinOfficer.ts';
 import { OFFICER_CURVE_CONQUEST_VERSION } from '../constants/officerCurve.ts';
@@ -76,14 +76,14 @@ import { runHellGiftOffers } from './hellGiftRoll.ts';
 import { getRunArtifact, HELL_ARTIFACTS, hellGiftCards, hellGiftRewardBonuses, hellGiftSeed, hellGiftStats, hellRelicRule, isHellArtifact, type HellArtifactId, type RunArtifactId } from './hellArtifacts.ts';
 import { INQUISITOR_KIT_CONQUEST_VERSION } from './regionUnits.ts';
 import { ANY_CARD_CHANNEL_CONQUEST_VERSION, HELD_CONSUMABLES_CONQUEST_VERSION, KEEPSAKE_ALL_CONQUEST_VERSION, DOUBLE_DAMAGE_CONQUEST_VERSION, PAID_MOVES_CONQUEST_VERSION, CLASS_SPOILS_CONQUEST_VERSION, HYBRID_FORMATION_CONQUEST_VERSION, MOMENTUM_STACK_CONQUEST_VERSION, GREED_REWARDS_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION } from './conquestAreas.ts';
-import type { HeroId } from './heroes.ts';
+import { getHero, type HeroId } from './heroes.ts';
 import { combatOutcome, createHeroUnit, drawCards, endTurn, finishPlayerTurn, openPlayerRound, playCard, skipWait, startCombat, SELF_TARGET_UID } from './combat.ts';
 import { activeCopies, imbueBorrowedCopies, MIN_DECK_AFTER_DESTROY, rollBorrowedPowers, rollDailyPandora, type BorrowedPower } from './borrowedPowers.ts';
 import { applyDeckEdit, returnCopies, setAsideCopies } from './borrowedDeckEdits.ts';
 import { addFixedGuard, combatantBonuses } from './combatant.ts';
 import { formUp } from './battlefield.ts';
 import { activateGolemIntercept, disarmTrap, fieldWithObjects } from './fieldObjects.ts';
-import { TEN_CARD_STARTERS_CONQUEST_VERSION, SIEGE_CLOSE_KNOCKBACK_CONQUEST_VERSION, LEGENDARY_TOLL_CONQUEST_VERSION, RUN_LONG_TOLLS_CONQUEST_VERSION, REGION_MATCH_TOLL_CONQUEST_VERSION, ARCANE_CHARGE_CONQUEST_VERSION, EDGE_ARMS_CONQUEST_VERSION, SPECIFIC_ARMS_CONQUEST_VERSION, GREED_TOLL_CONQUEST_VERSION, BALANCED_TRAITS_CONQUEST_VERSION, ENDURANCE_HAND_CONQUEST_VERSION, ICE_SUMMON_HP_CONQUEST_VERSION, MAGIC_ICE_SUMMONS_CONQUEST_VERSION, FROST_SUMMONS_CONQUEST_VERSION, FROST_VULNERABILITY_CONQUEST_VERSION, ATTACK_BLEED_CONQUEST_VERSION, ENDURANCE_DRAW_CONQUEST_VERSION, SIX_CARD_DRAW_CONQUEST_VERSION, BOLT_RELOAD_CONQUEST_VERSION, RANGE_DAMAGE_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, ELEMENTAL_HIT_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, LOCAL_TACTICS_CONQUEST_VERSION, LOCAL_VILLAGE_CONQUEST_VERSION, OUTDOOR_ROUTE_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION, areaRoomEvent, buildAreaBattles, hasAreaApproaches, isAreaApproach, type AreaApproach, storyWaveMight, conquestStops, isLastRegion, REST_FRACTION, type AreaBattle, type AreaSite, type ConquestVersion, type RoomEvent } from './conquestAreas.ts';
+import { TEN_CARD_STARTERS_CONQUEST_VERSION, SIEGE_CLOSE_KNOCKBACK_CONQUEST_VERSION, LEGENDARY_TOLL_CONQUEST_VERSION, RUN_LONG_TOLLS_CONQUEST_VERSION, REGION_MATCH_TOLL_CONQUEST_VERSION, ARCANE_CHARGE_CONQUEST_VERSION, EDGE_ARMS_CONQUEST_VERSION, SPECIFIC_ARMS_CONQUEST_VERSION, GREED_TOLL_CONQUEST_VERSION, BALANCED_TRAITS_CONQUEST_VERSION, ENDURANCE_HAND_CONQUEST_VERSION, ICE_SUMMON_HP_CONQUEST_VERSION, MAGIC_ICE_SUMMONS_CONQUEST_VERSION, FROST_SUMMONS_CONQUEST_VERSION, FROST_VULNERABILITY_CONQUEST_VERSION, ATTACK_BLEED_CONQUEST_VERSION, ENDURANCE_DRAW_CONQUEST_VERSION, SIX_CARD_DRAW_CONQUEST_VERSION, BOLT_RELOAD_CONQUEST_VERSION, RANGE_DAMAGE_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, ELEMENTAL_HIT_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, LOCAL_TACTICS_CONQUEST_VERSION, LOCAL_VILLAGE_CONQUEST_VERSION, OUTDOOR_ROUTE_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION, areaRoomEvent, buildAreaBattles, hasAreaApproaches, isAreaApproach, type AreaApproach, storyWaveMight, conquestStops, REST_FRACTION, type AreaBattle, type AreaSite, type ConquestVersion, type RoomEvent } from './conquestAreas.ts';
 import { areaTerrain, areaVisitCount, areaVisitedRooms, isMileMarkerRoom } from './areaMap.ts';
 import { CENTER_OUTDOOR_CURIO, roadsideCurios } from './roadsideCurios.ts';
 import { mainCacheBehindService, oneWayOutdoorRoutes, outdoorSideRouteClosed, serviceSpurPassesCache } from './outdoorRoutes.ts';
@@ -119,7 +119,7 @@ import {
   SCORE_PER_WAVE,
   XP_PER_VICTORY,
 } from './rules.ts';
-import type { CombatState, CopyImbues, MovementId, UsesSpent } from './types.ts';
+import type { CombatState, CopyImbues, HeroUnit, MovementId, UsesSpent } from './types.ts';
 import { DISABLED_CARD_IDS } from './cardAvailability.ts';
 import { deckWithout, runUsesSpent } from './uses.ts';
 import { battleNeedsRest, bossRestOpensFirst, CAMPFIRE_ROOM, sharedRestBattle, restHealPercent, REST_AMBUSH_PERCENT, REST_ITEM_FIND_PERCENT, restStashDeckFloor, restStashCapacity, PILGRIM_HEARTH, REST_AMULET_FIND_PERCENT, type RestSiteStyle, type StashedCard } from './restSites.ts';
@@ -580,6 +580,11 @@ const advanceToNextStop = (state: RunState): RunState => {
   };
 };
 
+// --- ONE-REGION DAILY ---
+/** Shrinks freshly spawned enemies to Region 1 power in a one-region Daily (rankedDailyRules.ts). */
+const oneRegionScaled = <T extends HeroUnit>(state: RunState, heroes: T[]): T[] =>
+  isOneRegionDaily(state) ? heroes.map(unit => shrinkToRegionOne(unit, regionIndexOf(state.stop), getHero(unit.heroId).tier)) : heroes;
+
 /** Starts a location's next battle or a fresh wave after a reset. */
 /** Endless and older saved runs keep their existing move tables. */
 const campaignMoveRegion = (state: RunState, battle?: AreaBattle) => {
@@ -763,7 +768,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     ...(state.albumUtilitySlots && { albumUtilitySlots: state.albumUtilitySlots }),
   });
   const secretTrial = area.site.kind === 'secret' && area.battle === 0 && !area.restAmbush;
-  const named = withUnitNicknames(combat.heroes, state.conquestVersion ?? 0, regionIndexOf(state.stop), nicknameKey(state, area));
+  const named = oneRegionScaled(state, withUnitNicknames(combat.heroes, state.conquestVersion ?? 0, regionIndexOf(state.stop), nicknameKey(state, area)));
   const blessing = area.wave === 0 ? cityBlessingOfArea(state, area) : undefined;
   const blessed = blessing ? blessLineup(named, cityBlessingSlots(blessing, named.length),
     stopSeed(rewardSeedKey(state), 'godly-city-bonus:' + area.site.name + ':' + area.battle, state.stop)) : named;
@@ -1042,7 +1047,7 @@ const settleCombat = (
   const godlyBlessing = area && cityBlessingOfArea(state, area)?.tier;
   const godlyReward = godlyFightReward(godlyBlessing);
   const baseXp = (state.conquestVersion ?? 0) >= 4 && battle && battle.finish !== 'endless-boss'
-    ? regionBattleXp(regionIndexOf(state.stop), state.character.level, waves, state.conquestVersion) : undefined;
+    ? regionBattleXp(isOneRegionDaily(state) ? 0 : regionIndexOf(state.stop), state.character.level, waves, state.conquestVersion) : undefined;
   const campaignXp = baseXp === undefined ? undefined : Math.round(baseXp * godlyReward.xpMultiplier);
   const character = awardCharacterVictory(state.character, rankedDailyXp(state, campaignXp ?? XP_PER_VICTORY * battleRewardMultiplier(waves)));
   const levelsGained = character.level - state.character.level;
@@ -1146,7 +1151,7 @@ const settleCombat = (
     const classCard = offers.find(id => matchesStoryRewardClass(id, classMatch));
     if (classCard && rewardOffers.length) rewardOffers = [...rewardOffers.slice(0, -1), classCard];
   }
-  const isFinale = area?.site.kind === 'capital' && isRegionBoss && isLastRegion(state.stop);
+  const isFinale = area?.site.kind === 'capital' && isRegionBoss && isFinalRegion(state);
   const bossLoot = (state.conquestVersion ?? 0) >= 5 ? rollBossEquipment(battle,
     stopSeed(rewardSeedKey(state), 'boss-gear:' + state.attempt + ':' + area?.site.name + ':' + area?.battle, state.stop), character.inventory, combat.equipmentCounters?.bossDropPenalty, pandoraTrade(state.pandoraEffect).bossDropPoints) : undefined;
   const curseRules = combineWorldCurseRules(state.pandoraEffect, state.matchGirlCurse, state.blackNoteCurse, ...(state.storyCurioCurses ?? []));
@@ -1357,7 +1362,7 @@ function spawnReinforcements(state: RunState, area: AreaProgress, phase: Extract
       ...(id === YULAEL_BOSS_ID && (state.conquestVersion ?? 0) >= YULAEL_CONCENTRATE_CONQUEST_VERSION && { yulaelConcentrateKit: true as const }),
       ...(id === YULAEL_BOSS_ID && (state.conquestVersion ?? 0) >= YULAEL_STRIKE_TUNING_CONQUEST_VERSION && { yulaelStrikeTuning: true as const }),
       ...(id === YULAEL_BOSS_ID && (state.conquestVersion ?? 0) >= YULAEL_LAST_STAND_CONQUEST_VERSION && { yulaelLastStand: true as const }) }, combat.rng)), 'furthest', fieldWithObjects({ ...combat, heroes: [] }));
-  const heroes = withUnitNicknames(spawned, state.conquestVersion ?? 0, regionIndexOf(state.stop), nicknameKey(state, { ...area, wave: index }));
+  const heroes = oneRegionScaled(state, withUnitNicknames(spawned, state.conquestVersion ?? 0, regionIndexOf(state.stop), nicknameKey(state, { ...area, wave: index })));
   const { waveRefillPending, ...progress } = area;
   const player = area.site.secretBoss === 'sloth' && area.battle === 0 ? shrineFrost(combat.player) : combat.player;
   const freshTurn = freshWaveTurns(state);
@@ -2032,7 +2037,7 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
     const risingRarity = (state.conquestVersion ?? 0) >= CURIO_AMBUSH_CONQUEST_VERSION;
     const rarityMisses = state.eventRarityMisses ?? NO_RARITY_MISSES;
     const curioContext = {
-        site: area.site, hasPellaReceipt: state.pellaReceipt === 'held', stop: state.stop, regionIndex: region, regionBossWins: state.stats.regionsConquered, finaleSite: area.site.kind === 'capital' && isLastRegion(state.stop), ...(state.matchGirl && state.matchGirl.status !== 'following' && { excludeMatchGirl: true as const }),
+        site: area.site, hasPellaReceipt: state.pellaReceipt === 'held', stop: state.stop, regionIndex: region, regionBossWins: state.stats.regionsConquered, finaleSite: area.site.kind === 'capital' && isFinalRegion(state), ...(state.matchGirl && state.matchGirl.status !== 'following' && { excludeMatchGirl: true as const }),
         regionName: curatedEvents ? CAMPAIGN_REGION_NAMES[region] ?? regionName(region) : regionName(region),
         ...(state.conquestVersion && { version: state.conquestVersion }),
         ...((state.conquestVersion ?? 0) >= EVENT_RARITY_CONQUEST_VERSION && { weightedRarity: true as const }),
@@ -3314,7 +3319,7 @@ export function runVitals(state: RunState, acceptedGift?: HellArtifactId) {
     const { hp, maxHp } = state.phase.combat.player;
     return { hp, maxHp };
   }
-  const visible = state.stop === 1 && state.phase.kind === 'route' && acceptedGift
+  const visible = isAtRunStart(state) && state.phase.kind === 'route' && acceptedGift
     ? bringHellArtifact(state, acceptedGift) : state;
   return { hp: visible.hp, maxHp: visible.maxHp };
 }
@@ -3358,7 +3363,7 @@ const reduceRunAction = (state: RunState, action: RunAction): RunState => {
     case 'finishSealing':
       return state;
     case 'starterDeck':
-      return state.stop === 1 && phase.kind === 'route' && !state.sealedHexCards?.length && !state.giftedRunCopies && (state.rankedDaily ? isRankedDailyDeck(state.rankedDaily, action.cards) : validStarter(action.name, action.cards, (state.conquestVersion ?? 0) >= STORY_POLISH_CONQUEST_VERSION, (state.conquestVersion ?? 0) >= TEN_CARD_STARTERS_CONQUEST_VERSION, state.conquestVersion ?? 0))
+      return isAtRunStart(state) && phase.kind === 'route' && !state.sealedHexCards?.length && !state.giftedRunCopies && (state.rankedDaily ? isRankedDailyDeck(state.rankedDaily, action.cards) : validStarter(action.name, action.cards, (state.conquestVersion ?? 0) >= STORY_POLISH_CONQUEST_VERSION, (state.conquestVersion ?? 0) >= TEN_CARD_STARTERS_CONQUEST_VERSION, state.conquestVersion ?? 0))
         ? { ...state, ...((action.favorStarter || (state.conquestVersion ?? 0) >= CLASS_SPOILS_CONQUEST_VERSION) && { rewardStarter: action.name }), deck: appendCarriedCards(action.cards, state.carriedCards ?? []), ...(state.carriedCards?.length && { albumUtilitySlots: albumUtilitySlotsFor(action.cards, state.carriedCards, (state.conquestVersion ?? 0) >= HELL_RETURN_CONQUEST_VERSION) }) } : state;
     case 'syncLevel': {
       // Level changes only between fights, the same as a normal level-up.
@@ -3409,11 +3414,11 @@ const reduceRunAction = (state: RunState, action: RunAction): RunState => {
       if (action.hellArtifact) {
         const themed = (state.conquestVersion ?? 0) >= HELL_GIFTS_CONQUEST_VERSION;
         // The gift must come from the offers the player saw: the original roll, or the one-time reroll.
-        if (themed && (state.stop !== 1 || !runHellGiftOffers(state, action.hellReroll)
+        if (themed && (!isAtRunStart(state) || !runHellGiftOffers(state, action.hellReroll)
           .some(gift => gift.id === action.hellArtifact))) return state;
-        if (!themed && state.stop === 1 && !HELL_ARTIFACTS.some(gift => gift.id === action.hellArtifact)) return state;
+        if (!themed && isAtRunStart(state) && !HELL_ARTIFACTS.some(gift => gift.id === action.hellArtifact)) return state;
       }
-      const prepared = state.stop === 1 && action.hellArtifact ? bringHellArtifact(state, action.hellArtifact) : state;
+      const prepared = isAtRunStart(state) && action.hellArtifact ? bringHellArtifact(state, action.hellArtifact) : state;
       const entered = { ...enterStop(prepared, { ...chosen, optionIndex: action.option }, action.approach),
         mapLocation: { stop: state.stop, option: action.option }, mapHistory: { ...state.mapHistory, [state.stop]: action.option } };
       if (!action.localBranches || !state.localMaps || !entered.area) return entered;

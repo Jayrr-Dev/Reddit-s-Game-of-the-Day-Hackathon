@@ -11,7 +11,9 @@ import { ALL_CARD_IDS, STORY_PREVIEW_DECKSET_CARD_IDS, getCard, isCardInPlay, ty
 import { CORE_DECKSET_IDS, ELEMENTAL_DECKSET_IDS, GENERALIZED_DECKSET_IDS, decksetOwnerOf, type FeaturedDecksetId } from './decksetCatalog.ts';
 import { isActiveCard } from './cardAvailability.ts';
 import { hashSeed, nextInt, pickDistinct } from './rng.ts';
-import { createRun, type RunState } from './run.ts';
+import { createRun, optionsFor, type RunState } from './run.ts';
+import { CAMPAIGN_LENGTH } from './conquestAreas.ts';
+import { STOPS_PER_REGION } from './rules.ts';
 import type { RingProgress } from './character.ts';
 import { isStarterName, starterDeck, type StarterName } from './starters.ts';
 import { isCarrySelection } from './carryCards.ts';
@@ -128,7 +130,7 @@ export function rankedDailyDeck(dailyKey: string, starter: StarterName, picks: r
 
 // --- RUN SETUP ---
 /** Profile fields a ranked run reads (the rest of the profile is ignored on purpose). */
-export type RankedDailyProfile = Pick<RunProfile, 'id' | 'wins' | 'conquestVersion' | 'carriedCards' | 'storyStarter'> & { rankedDaily: { deck: readonly CardId[] } };
+export type RankedDailyProfile = Pick<RunProfile, 'id' | 'wins' | 'conquestVersion' | 'carriedCards' | 'storyStarter'> & { rankedDaily: RankedDaily };
 
 /**
  * A fresh run for a ranked Daily profile: level 1 (no wins or bonus XP), no
@@ -138,12 +140,27 @@ export type RankedDailyProfile = Pick<RunProfile, 'id' | 'wins' | 'conquestVersi
 export function rankedDailyRun(dailyKey: string, profile: RankedDailyProfile, ringProgress?: RingProgress, attempt = 0, localMaps = false): RunState {
   const run = createRun(dailyKey, ringProgress, attempt, 0, [], undefined, 1, profile.carriedCards, false, profile.conquestVersion,
     0, false, 0, [], localMaps, true, RANKED_DAILY_SEED_KEY, 0);
-  return { ...run, rankedDaily: { deck: [...profile.rankedDaily.deck] } };
+  const { region } = profile.rankedDaily;
+  const ranked: RunState = { ...run, rankedDaily: { deck: [...profile.rankedDaily.deck], ...(region !== undefined && { region }) } };
+  if (region === undefined) return ranked;
+  // ONE REGION: begin at the region's first stop with that stop's route.
+  const stop = region * STOPS_PER_REGION + 1;
+  return { ...ranked, stop, phase: { kind: 'route', options: optionsFor({ ...ranked, stop }, stop) } };
 }
+
+/** The day's one region (0-based), the same for every player on a post. */
+export const rankedDailyRegion = (dailyKey: string): number =>
+  hashSeed('ranked-daily-region:' + dailyKey) % CAMPAIGN_LENGTH;
+
+/** True for a saved region index inside the campaign. */
+const isCampaignRegion = (value: unknown): value is number =>
+  Number.isSafeInteger(value) && typeof value === 'number' && value >= 0 && value < CAMPAIGN_LENGTH;
 
 /** Reads a saved ranked Daily marker (from a baseline or a browser save). */
 export function readRankedDaily(value: unknown): RankedDaily | undefined {
-  return value && typeof value === 'object' && 'deck' in value && isRankedDailyDeckShape(value.deck) ? { deck: value.deck } : undefined;
+  if (!value || typeof value !== 'object' || !('deck' in value) || !isRankedDailyDeckShape(value.deck)) return undefined;
+  const region = 'region' in value ? value.region : undefined;
+  return { deck: value.deck, ...(isCampaignRegion(region) && { region }) };
 }
 
 // --- START REQUEST ---

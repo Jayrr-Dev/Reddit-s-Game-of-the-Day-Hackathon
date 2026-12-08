@@ -7,10 +7,22 @@
 
 import { isCardId, type CardId } from './cards.ts';
 import { starterDeckSize } from './starters.ts';
+import { isLastRegion } from './conquestAreas.ts';
+import { regionIndexOf } from './kingdom.ts';
+import { STOPS_PER_REGION } from './rules.ts';
+import { STEADY_GROWTH } from '../constants/tierGrowth.ts';
+import type { HeroTier } from './types.ts';
 
 // --- TYPES ---
 /** Marks a ranked Daily run: the deck it must start with (basic set + drafted picks). */
-export type RankedDaily = { deck: readonly CardId[] };
+export type RankedDaily = {
+  deck: readonly CardId[];
+  /**
+   * The one region this Daily plays (0-based; Sam, 2026-12-08). Absent on
+   * runs started before the one-region Daily, which keep the full campaign.
+   */
+  region?: number;
+};
 
 // --- CONSTANTS ---
 /** Drafted picks on top of the 10-card basic set. */
@@ -36,3 +48,43 @@ export const isRankedDailyDeck = (rankedDaily: RankedDaily, cards: readonly Card
 /** A logged starter deck of ranked Daily size (the reducer checks the exact cards). */
 export const isRankedDailyDeckShape = (cards: unknown): cards is CardId[] =>
   Array.isArray(cards) && cards.length === starterDeckSize(true) + RANKED_DAILY_DRAFT_ROUNDS && cards.every(isCardId);
+
+// --- ONE REGION ---
+/**
+ * Region Boss and City Hero per-act power growth from Act 2 on (the locked
+ * Slay the Spire boss rates, cut 20%; docs/BALANCING.md).
+ */
+const BOSS_GROWTH = [1.72, 2.04, 1.87, 1.87, 1.87, 1.87, 1.87, 1.87] as const;
+
+/** Power of a tier in a region over its Act 1 power on the locked curve. */
+const regionPowerRatio = (region: number, tier: HeroTier): number =>
+  tier === 'boss' ? BOSS_GROWTH.slice(0, region).reduce((ratio, growth) => ratio * growth, 1) : STEADY_GROWTH ** region;
+
+/** True when a one-region Daily is in its region (old ranked runs report false). */
+export const isOneRegionDaily = (run: { rankedDaily?: RankedDaily | undefined }): boolean =>
+  run.rankedDaily?.region !== undefined;
+
+/** The stop a run begins at: its region's first stop in a one-region Daily, else stop 1. */
+export const runStartStop = (run: { rankedDaily?: RankedDaily | undefined }): number =>
+  (run.rankedDaily?.region ?? 0) * STOPS_PER_REGION + 1;
+
+/** True while the run stands at its first stop (where the deck and gift are chosen). */
+export const isAtRunStart = (run: { stop: number; rankedDaily?: RankedDaily | undefined }): boolean =>
+  run.stop === runStartStop(run);
+
+/** True in the run's last region: the day's region in a one-region Daily, else the campaign's last. */
+export const isFinalRegion = (run: { stop: number; rankedDaily?: RankedDaily | undefined }): boolean =>
+  isOneRegionDaily(run) ? regionIndexOf(run.stop) === run.rankedDaily?.region : isLastRegion(run.stop);
+
+/**
+ * Shrinks one enemy from its region's power to Region 1 power. WHY: a level 1
+ * hero with a 20-card deck plays any region, so the region keeps its map,
+ * roster and bosses but not their growth. Power grows with HP x damage, so
+ * each takes the square root of the ratio (HP directly, damage through might,
+ * the same lever Godly Blessing uses).
+ */
+export function shrinkToRegionOne<T extends { maxHp: number; hp: number; might: number }>(unit: T, region: number, tier: HeroTier): T {
+  if (region <= 0) return unit;
+  const factor = 1 / Math.sqrt(regionPowerRatio(region, tier));
+  return { ...unit, maxHp: Math.max(1, Math.round(unit.maxHp * factor)), hp: Math.max(1, Math.round(unit.hp * factor)), might: unit.might * factor };
+}

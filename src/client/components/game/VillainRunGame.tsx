@@ -1,4 +1,5 @@
 import { dailyModeName } from '../../../shared/game/features';
+import { isAtRunStart } from '../../../shared/game/rankedDailyRules';
 import { campaignLocationOf } from '../../lib/locationDisplayName';
 // ===================================================================
 // VILLAIN RUN GAME
@@ -403,7 +404,7 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
       <div className="run-map-content">
       <main inert={!!openAtlas || explorationFade.busy} data-route-board={run.phase.kind === 'route' || undefined} className={['area-camp','rest-site','sin-curio','greed-bargain'].includes(run.phase.kind)
         ? 'flex min-h-0 flex-1' : 'flex min-h-0 flex-1 flex-col items-center justify-center-safe overflow-y-auto p-3'}>
-        {run.pandoraEffect && run.stop === 1 && run.phase.kind === 'route' && (
+        {run.pandoraEffect && isAtRunStart(run) && run.phase.kind === 'route' && (
           <p className="mb-2 text-center text-xs text-ink"><strong>{pandoraRunCopy(run.pandoraEffect).title}:</strong> {pandoraRunCopy(run.pandoraEffect).detail.replace('your next conquest', 'this conquest')} This run is unranked.</p>
         )}
         {run.pandoraEffect === 'half-life' && run.phase.kind === 'reward' && run.goldVictories.length === 1 && (

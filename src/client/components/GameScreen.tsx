@@ -7,6 +7,7 @@
 // ===================================================================
 
 import { dailyModeName } from '../../shared/game/features';
+import { isAtRunStart } from '../../shared/game/rankedDailyRules';
 import { lazy, Suspense, useCallback, useEffect, useState, useRef, type ReactNode } from 'react';
 import { showToast } from '@devvit/web/client';
 import { HELL_RETURN_CONQUEST_VERSION } from '../../shared/game/conquestAreas';
@@ -128,7 +129,7 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
   const isFallen = run.phase.kind === 'fallen';
   const isFinished = isRunOver(run);
   const canResume = conquestEnabled && hasProgress && !isFinished;
-  const canBindOldPrep = !!data.accountId && canResume && !profile && run.stop === 1 &&
+  const canBindOldPrep = !!data.accountId && canResume && !profile && isAtRunStart(run) &&
     run.phase.kind === 'route' && !actions.some(action => action.type === 'chooseStop');
 
   const latest = useRef(actions);
@@ -283,7 +284,7 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
       />
     </>);
   }
-  if (run.phase.kind === 'route' && run.stop === 1) {
+  if (run.phase.kind === 'route' && isAtRunStart(run)) {
     const seed = id ?? [data.accountId ?? 'guest', run.dailyKey, run.attempt].join(':');
     return withMapScope(<ConquestPrelude key={seed} seed={seed} options={run.phase.options} worldSeed={run.dailyKey} atlasOptions={at => optionsFor(run, at)}
       runControls={{ run, onAction: act, onMainMenu }}

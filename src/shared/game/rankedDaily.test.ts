@@ -5,7 +5,11 @@ import { decksetOwnerOf } from './decksetCatalog.ts';
 import { LATEST_CONQUEST_VERSION } from './conquestAreas.ts';
 import {
   RANKED_DAILY_DRAFT_ROUNDS, RANKED_DAILY_THEME_CARDS, rankedDailyDeck, rankedDailyOffers, rankedDailyRun, rankedDailyXp,
+  rankedDailyRegion,
 } from './rankedDaily.ts';
+import { isFinalRegion, shrinkToRegionOne } from './rankedDailyRules.ts';
+import { CAMPAIGN_LENGTH } from './conquestAreas.ts';
+import { STOPS_PER_REGION } from './rules.ts';
 import { runReducer } from './run.ts';
 import { rewardSeedKey } from './runRewardSeeds.ts';
 import { starterDeck } from './starters.ts';
@@ -68,4 +72,28 @@ void test('XP is doubled and reward rolls are shared by every player', () => {
   assert.equal(rankedDailyXp(startRun('a').run, 40), 80);
   assert.equal(rewardSeedKey(startRun('a').run), rewardSeedKey(startRun('b').run));
   assert.ok(getCard(startRun('a').deck[10]!));
+});
+
+// --- ONE REGION (Sam, 2026-12-08) ---
+void test('a one-region Daily starts at the first stop of the day\'s region and ends at its boss', () => {
+  const region = rankedDailyRegion(DAY);
+  assert.equal(region, rankedDailyRegion(DAY));
+  assert.ok(region >= 0 && region < CAMPAIGN_LENGTH);
+  const deck = rankedDailyDeck(DAY, 'Warrior', firstPicks(), LATEST_CONQUEST_VERSION)!;
+  const run = rankedDailyRun(DAY, { id: 'one-region', wins: 0, rankedDaily: { deck, region: 3 }, conquestVersion: LATEST_CONQUEST_VERSION });
+  assert.equal(run.stop, 3 * STOPS_PER_REGION + 1);
+  assert.equal(isFinalRegion(run), true);
+  assert.equal(isFinalRegion({ ...run, stop: 1, rankedDaily: { deck } }), false);
+  assert.ok(run.phase.kind === 'route' && run.phase.options.length > 0);
+  assert.deepEqual(runReducer(run, { type: 'starterDeck', name: 'Warrior', cards: deck }).deck, deck);
+});
+
+void test('one-region enemies shrink to Region 1 power on the locked growth curve', () => {
+  const boss = { heroId: 'heroOfTheNorth', maxHp: 1000, hp: 1000, might: 2 } as const;
+  const factor = 1 / Math.sqrt(1.72 * 2.04 * 1.87);
+  const shrunk = shrinkToRegionOne(boss, 3, 'boss');
+  assert.equal(shrunk.maxHp, Math.round(1000 * factor));
+  assert.ok(Math.abs(shrunk.might - 2 * factor) < 1e-9);
+  assert.equal(shrinkToRegionOne(boss, 0, 'boss'), boss);
+  assert.equal(shrinkToRegionOne(boss, 2, 'grunt').maxHp, Math.round(1000 / 1.78));
 });
