@@ -7,10 +7,11 @@ import { ProgressiveImg } from '../ui/ProgressiveImage';
 import forge from '../../assets/terrain/dwarf-forge-hall.webp';
 import shrine from '../../assets/terrain/monastery.webp';
 import ruins from '../../assets/terrain/ancient-ruins.webp';
-import crypt from '../../assets/terrain/dungeon.webp';
+import cache from '../../assets/terrain/event-card-cache.webp';
+import reliquary from '../../assets/terrain/event-unclaimed-reliquary.webp';
 import { eventIllustration } from './menu/eventIllustrations';
 import { SpeechBubble } from '../ui/SpeechBubble';
-import { Glyph } from '../ui/Glyph';
+import { roomEncounterArtKind } from './roomEncounterArtKind';
 import { BENNY_GREETING, BENNY_TAKE_DETAIL, BENNY_LEAVE_DETAIL, BENNY_WELL_GREETING, BENNY_WELL_TAKE, HOLLOW_WATCH_GREETING, HOLLOW_WATCH_REVIVE_LABEL, HOLLOW_WATCH_TAKE_DETAIL, HOLLOW_WATCH_LEAVE_DETAIL } from '../../../shared/game/eventLibrary';
 import { EncounterScene, EncounterImage, EncounterChoice, EncounterDialogue } from './EncounterScene';
 import { getCard, type CardId } from '../../../shared/game/cards';
@@ -21,6 +22,8 @@ import type { RoomEvent } from '../../../shared/game/conquestAreas';
 export function InnIllustration() {
   return <ProgressiveImg src={inn} alt="" className="village-inn-interior" style={{ objectPosition: '31% center' }} />;
 }
+
+const ordinaryRoomArt = { shrine, ruins, cache, reliquary };
 
 const rooms = [
   { heading:'Wayside Inn', atmosphere:INN_ARRIVAL_FLAVOR },
@@ -42,8 +45,7 @@ export function RoomEncounter({ building, event, card, onChoice, onContinue, sce
   const bennyUpdate = acceptedBenny ? wellBenny ? BENNY_WELL_RESULT : BENNY_FROSTBOUND_TAKE_RESULT : undefined;
   const dialogue = bennyUpdate ?? (wellBenny ? BENNY_WELL_GREETING : bennyChoice ? BENNY_GREETING : event.scene === 'hollow-watch' ? HOLLOW_WATCH_GREETING : undefined);
   const art = customArt ? <EncounterImage src={customArt}/> : place ? place.image ? <EncounterImage src={place.image} /> : <InnIllustration />
-    : <><EncounterImage src={event.heal ? shrine : event.reward || hex ? crypt : ruins} />
-        {(event.reward || hex) && <Glyph name={hex ? 'hexBox' : 'cards'} className="encounter-prop" />}</>;
+    : <EncounterImage src={ordinaryRoomArt[roomEncounterArtKind(event, hex)]} />;
   if (mainPathCache && event.reward) {
     const claimed = !onChoice && !!card;
     const brass = event.vaultKey ? ' Something brass catches the light beneath the lid.' : '';

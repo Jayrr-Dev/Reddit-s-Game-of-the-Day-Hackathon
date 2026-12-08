@@ -133,8 +133,6 @@
   .encounter-gain-overlay, .encounter-gain-seal { animation: none; }
 }
 
-.encounter-prop { position: absolute; left: 50%; top: 54%; transform: translate(-50%,-50%); width: min(55%,23rem); height: auto;
-  color: #e7ae68; filter: drop-shadow(0 1rem 1.5rem #100812); }
 @media (max-width: 680px) {
   .encounter-scene { grid-template-columns: 1fr; grid-template-rows: minmax(11rem, 38dvh) auto; }
   .encounter-illustration { min-height: 11rem; }
@@ -164,9 +162,6 @@
   gap: clamp(.75rem, 2vh, 1.3rem);
   position: relative; isolation: isolate;
 }
-.encounter-prop {
-  left: 32%;
-}
 @media (max-width: 680px) {
   .encounter-scene:not([data-full-bleed], :has(.sin-room-art)) .encounter-side {
     place-self: end center; width: min(32rem, calc(100% - 1.5rem)); max-width: none;
@@ -174,9 +169,6 @@
   }
   .encounter-scene:not([data-full-bleed], :has(.sin-room-art)) .encounter-image {
     object-position: 27% center;
-  }
-.encounter-prop {
-    left: 50%; top: 18%;
   }
 }
 
