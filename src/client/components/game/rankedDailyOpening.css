@@ -141,3 +141,5 @@
 .daily-deckset-tile .training-deckset-splash { height: auto; flex: 1 1 45%; min-height: 0; }
 .daily-deckset-tile > .daily-refresh { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 2; }
 .daily-pick-row.training-entries:has(.daily-deckset-tile) { width: min(100%, 560px); }
+/* Two more lines of blurb on deckset cards so the text isn't cut (Sam, 2026-12-08). */
+.daily-deckset-tile .training-entry-copy > span:nth-child(2) { -webkit-line-clamp: 5; }
