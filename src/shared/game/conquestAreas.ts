@@ -25,7 +25,7 @@ import { approachTrialBattle, approachTrialOf, capitalEliteOf } from './battleTr
 import { CAPITAL_ELITES_CONQUEST_VERSION, CAPITAL_EXTRA_ELITES, CAPITAL_MAX_WAVE_UNITS } from '../constants/capitalElites.ts';
 import { CITY_OBSTACLES_CONQUEST_VERSION } from '../constants/cityObstacles.ts';
 import { withCityObstacles } from './obstacles.ts';
-import { cityStreetBattle, cityStreetKinds, isExpandedBossCity, withGateBuildings } from './bossCity.ts';
+import { cityStreetBattle, cityStreetKinds, grassBuildingsOf, isExpandedBossCity, withGateBuildings } from './bossCity.ts';
 import { CITY_GATE_BUILDINGS_CONQUEST_VERSION } from '../constants/bossCity.ts';
 import { GODLY_CITY_CONQUEST_VERSION } from '../constants/godlyCity.ts';
 import { WALL_BREACH_GARRISON_CONQUEST_VERSION } from '../constants/bossCity.ts';
@@ -742,9 +742,11 @@ function buildDailyCityBattles(site: AreaSite, dailyKey: string, stop: number, o
   const inner = Array.from({ length: DAILY_CITY_STREET_SETS }, (_, set) =>
     (set === 0 ? city : buildBossCityBattles(site, dailyKey, stop, option + 1000 * set, version, approach))
       .filter(battle => battle.street !== undefined && battle.street !== 'gate')).flat();
+  const grassBuildings = grassBuildingsOf(dailyKey, stop, site.name);
   const grass = Array.from({ length: DAILY_CITY_GRASS_FIGHTS }, (_, index): AreaBattle => {
     const field = buildShortStoryBattles(site, dailyKey, stop, option + 2000 + index, version, approach)[0]!;
-    return { ...field, finish: 'elite', grassland: true, rooms: Math.max(1, field.rooms) };
+    // Sam (2026-12-08): each grassland's first lane is a town building, always guarded by a side fight (L-shaped, like the streets).
+    return { ...field, finish: 'elite', grassland: true, rooms: 2, buildings: [grassBuildings[index % grassBuildings.length]!] };
   });
   const guarded = conquestStops(dailyKey, stop - 1, undefined, version).map(entry => entry.site).find(entry => entry?.cityBoss);
   const cityBoss = guarded && buildAreaBattles(guarded, dailyKey, stop - 1, 0, version).at(-1);

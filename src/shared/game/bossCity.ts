@@ -112,6 +112,11 @@ export function withGateBuildings(battle: AreaBattle, dailyKey: string, stop: nu
   return { ...battle, buildings: picked.slice(0, battle.rooms) };
 }
 
+/** The Daily city's grassland buildings in seeded order: one per grassland fight (Sam, 2026-12-08). */
+export function grassBuildingsOf(dailyKey: string, stop: number, siteName: string): number[] {
+  return shuffle(stopSeed(dailyKey, 'daily-grass-buildings-v1:' + siteName, stop), [REGIONAL_INN_ROOM, REGIONAL_SMITH_ROOM, GUARANTEED_SHOP_ROOM])[0];
+}
+
 /** True when this room is one of a street fight's buildings. */
 export function isCityBuildingRoom(battle: AreaBattle | undefined, room: number | undefined): boolean {
   return room !== undefined && (battle?.buildings?.includes(room) ?? false);
@@ -127,9 +132,11 @@ type GuardSeed = { dailyKey: string; stop: number; attempt: number; version?: nu
  * It is a city side fight, so it follows the v96 city rule (Challenge, Gauntlet or Siege).
  */
 export function cityStreetGuard(site: AreaSite, battles: readonly AreaBattle[], battleIndex: number, room: number, seed: GuardSeed): AreaBattle | undefined {
-  if (battles[battleIndex]?.street === undefined) return undefined;
+  const battle = battles[battleIndex];
+  if (battle?.street === undefined && !battle?.grassland) return undefined;
   const rng = stopSeed(seed.dailyKey, 'boss-city-guard-v1:' + seed.attempt + ':' + site.name + ':' + battleIndex, seed.stop);
-  const [guarded] = nextInt(rng, STREET_ROOMS);
+  // A grassland's building (lane 0) is always the guarded room; streets draw their lane.
+  const [guarded] = battle.grassland ? [0] : nextInt(rng, STREET_ROOMS);
   // A building lane keeps the same guard draw; it just answers to the building's room number.
   if (room !== (battles[battleIndex]?.buildings?.[guarded] ?? guarded)) return undefined;
   const version = seed.rulesVersion ?? seed.version ?? 0;
