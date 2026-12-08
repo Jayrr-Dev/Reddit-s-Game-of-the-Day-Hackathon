@@ -1247,8 +1247,9 @@ const aimedTargetsInPosition = (state: CombatState, cardId: CardId) =>
 
 const canAimAtRioSeal = (state: CombatState, cardId: CardId): boolean => {
   const card = issuedCard(state, cardId);
-  const aimedProjectile = card.type === 'range' || (card.type === 'magic' && card.targets > 1);
-  return aimedProjectile && !card.waitTurns && !card.lastingTurns && targetRuleOf(cardId, card) !== 'none' &&
+  const aimedProjectile = card.type === 'range' || card.type === 'magic';
+  return aimedProjectile && !card.lastingTurns && !card.laneSplitPull && !cardTargetRestriction(card) &&
+    !card.keywords.includes('line') && !namesExecutionTarget(card) && targetRuleOf(cardId, card) !== 'none' &&
     card.effects.some(effect => effect.kind === 'damage' && effect.target === 'one' && effect.amount > 0 && !effect.allRandomly) &&
     card.effects.every(effect => !('target' in effect) || effect.target === 'one' || isSelfEffect(effect));
 };
@@ -3927,8 +3928,10 @@ export function waitSkipCost(state: CombatState, spell: PendingWaitPlay): number
 
 /** The same legal preview used for a manually aimed, already-paid spell. */
 export function waitTargetsFor(state: CombatState, spell: PendingWaitPlay): HeroUnit[] {
-  const targets = aimedTargetsInPosition(positionAfterCharges(state, spell.cardId, spell.plan.hasCharge), spell.cardId);
-  return namesExecutionTarget(getCard(spell.cardId)) ? targets.filter(unit => unit.uid === spell.plan.picks[0]) : targets;
+  const position = positionAfterCharges(state, spell.cardId, spell.plan.hasCharge);
+  const targets = aimedTargetsInPosition(position, spell.cardId);
+  if (namesExecutionTarget(getCard(spell.cardId))) return targets.filter(unit => unit.uid === spell.plan.picks[0]);
+  return !spell.plan.imbueAim && canAimAtRioSeal(position, spell.cardId) ? [...targets, ...rioSealTargets(position.heroes)] : targets;
 }
 
 /** Select the landing point(s) for presentation, including an engine fallback aim. */
@@ -3939,8 +3942,9 @@ export function waitLandingTargets(state: CombatState, spell: PendingWaitPlay, o
   if (targetRuleOf(spell.cardId) === 'none') {
     return cardAreaTargets(positioned.heroes, spell.cardId).map(unit => unit.uid);
   }
-  return [...new Set((override === undefined ? spell.plan.picks : [override]).map(uid =>
-    uid === SELF_TARGET_UID ? uid : aimCard(positioned, spell.cardId, uid)))];
+  const activeSeals = new Set(rioSealTargets(positioned.heroes).map(unit => unit.uid));
+  return [...new Set((override === undefined ? spell.plan.picks : [override]).flatMap(uid =>
+    isRioSealUid(uid) ? activeSeals.has(uid) ? [uid] : [] : [uid === SELF_TARGET_UID ? uid : aimCard(positioned, spell.cardId, uid)]))];
 }
 
 type WaitReleaseBeat = { state: CombatState; resolved: CombatState; spell: PendingWaitPlay; impacts?: readonly CombatState[] };

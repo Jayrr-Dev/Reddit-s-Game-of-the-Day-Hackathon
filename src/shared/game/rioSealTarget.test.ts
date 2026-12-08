@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { endTurn, endTurnSteps, heroAttackOf, plannedHeroMove, playCard, playCardSteps, targetsFor } from './combat.ts';
+import { endTurn, endTurnSteps, heroAttackOf, plannedHeroMove, playCard, playCardSteps, skipWait, targetsFor, waitLandingTargets, waitTargetsFor } from './combat.ts';
 import { rioIntactSeals, rioSealUid, hasRioWatchtowerKit } from './rioAir.ts';
 import { describeHeroIntent } from './describe.ts';
 import { createSandboxWith } from './sandbox.ts';
@@ -22,7 +22,7 @@ test('an aimed ranged shot spends the card and shatters only its selected Twin L
   const right = rioSealUid(owner.uid, 'right');
   assert.deepEqual(rioIntactSeals(owner), ['left', 'right']);
   assert.deepEqual(targetsFor(next, 'spiteBolt', 0).slice(-2).map(unit => unit.uid), [left, right]);
-  for (const id of ['backhand', 'skyAnchor'] as const) assert.ok(!targetsFor(next, id).some(unit => unit.uid === left));
+  assert.ok(!targetsFor(next, 'backhand').some(unit => unit.uid === left));
   assert.equal(playCard(next, 1, left), next);
   assert.equal(playCard(next, 0, left + 100), next);
   assert.equal(playCard(next, 0, left, [left, right]), next);
@@ -45,6 +45,42 @@ test('an aimed ranged shot spends the card and shatters only its selected Twin L
   const both = playCard(repeated, 0, right);
   assert.deepEqual(rioIntactSeals(both.heroes[0]!), []);
   assert.ok(!endTurnSteps(both).some(step => step.rioAirCue?.kind === 'bolt'));
+});
+
+test('Arcane Bolt locks onto a seal and shatters it only after Channel 1', () => {
+  const state = { ...charged(), hand: ['arcaneBolt' as const] };
+  const rio = state.heroes[0]!;
+  const left = rioSealUid(rio.uid, 'left');
+  const right = rioSealUid(rio.uid, 'right');
+  assert.deepEqual(targetsFor(state, 'arcaneBolt', 0).slice(-2).map(unit => unit.uid), [left, right]);
+  const queued = playCard(state, 0, left);
+  const spell = queued.pendingWaitPlays![0]!;
+  assert.equal(spell.resolvesOnTurn, state.turn + 1);
+  assert.deepEqual(rioIntactSeals(queued.heroes[0]!), ['left', 'right']);
+  assert.deepEqual(waitLandingTargets(queued, spell), [left]);
+  const resolved = endTurn(queued);
+  assert.deepEqual(rioIntactSeals(resolved.heroes[0]!), ['right']);
+  assert.equal(resolved.heroes[0]!.hp, rio.hp);
+  assert.equal(resolved.slain, state.slain);
+  assert.ok(waitTargetsFor(queued, spell).some(unit => unit.uid === right));
+  assert.deepEqual(rioIntactSeals(skipWait(queued, spell.id, right).heroes[0]!), ['left']);
+  const gone = { ...queued, heroes: queued.heroes.map(unit => ({ ...unit, rioTwinLightning: undefined })) };
+  assert.deepEqual(waitLandingTargets(gone, spell), []);
+  assert.equal(endTurn(gone).heroes[0]!.hp, rio.hp, 'an expired seal does not redirect damage to Rio');
+});
+
+test('instant single-target Magic can break seals while random and area Magic cannot', () => {
+  const start = charged();
+  const rio = start.heroes[0]!;
+  const left = rioSealUid(rio.uid, 'left');
+  const instant = { ...start, hand: ['repulse' as const] };
+  assert.ok(targetsFor(instant, 'repulse', 0).some(unit => unit.uid === left));
+  assert.deepEqual(rioIntactSeals(playCard(instant, 0, left).heroes[0]!), ['right']);
+  for (const id of ['arcaneCascade', 'crimsonExplosion', 'chaosBolt'] as const) {
+    const state = { ...start, hand: [id] };
+    assert.ok(!targetsFor(state, id, 0).some(unit => unit.uid === left));
+    assert.equal(playCard(state, 0, left), state);
+  }
 });
 
 test('old saved flight rules keep visual-only seals', () => {
