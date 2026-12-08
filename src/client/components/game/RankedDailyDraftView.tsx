@@ -114,7 +114,7 @@ function StepBody({ day, flow, onHoverDeckset }: { day: string; flow: ReturnType
 // --- COMPONENT ---
 // --- READY CARD ---
 /** The finished-deck screen: a framed card with art, the pick count and the Begin / Bring a Card buttons. */
-function ReadyCard({ day, title, picks, decksets, children }: { day: string; title: string; picks: number; decksets: readonly FeaturedDecksetId[]; children: ReactNode }) {
+function ReadyCard({ day, decksets, children }: { day: string; decksets: readonly FeaturedDecksetId[]; children: ReactNode }) {
   const { region, boss } = rankedDailyFacts(day);
   // What today's run holds: the same for every player on the post.
   const facts: [string, string][] = [
@@ -125,7 +125,6 @@ function ReadyCard({ day, title, picks, decksets, children }: { day: string; tit
     <FantasyOrnament />
     <img src={ruleArtGates} alt="" />
     <h1 id="ranked-daily-title" className="!text-ink">{rankedDailyTitle(day)}</h1>
-    <p className="daily-ready-sub">{title} · {picks} / {RANKED_DAILY_DRAFT_ROUNDS} picks</p>
     <dl className="daily-ready-facts">{facts.map(([term, value]) => <div key={term}><dt>{term}</dt><dd>{value}</dd></div>)}</dl>
     <div className="daily-ready-actions">{children}</div>
   </section>;
@@ -185,7 +184,7 @@ export function RankedDailyDraftView({ day, starting, isRanked, onBack, onBegin 
     {step === 'decksets' && <button type="button" className="daily-rules-button" aria-haspopup="dialog" aria-label="Rules" title="Rules" onClick={() => setShowRules(true)}>?</button>}
     {step === 'decksets' && showRules && <RulesDialog onClose={() => setShowRules(false)} />}
     <StepBody day={day} flow={flow} onHoverDeckset={setHoveredDeckset} />
-    {isComplete ? <ReadyCard day={day} title={title ?? ''} picks={flow.picks.length} decksets={flow.decksets}>{actions}</ReadyCard>
+    {isComplete ? <ReadyCard day={day} decksets={flow.decksets}>{actions}</ReadyCard>
       : <div className="results-actions draft-primary daily-actions-row">{actions}</div>}
     {showDrafted && <PileDialog pile="deck" cards={flow.drafted} showCardPower={false} preserveOrder titleOverride="Drafted cards"
       attacker={DECK_PREVIEW_PLAYER} usesSpent={{}} killsThisTurn={0} focusCloseOnOpen onClose={() => setShowDrafted(false)} />}
