@@ -1,3 +1,4 @@
+import type { FeaturedDecksetId } from '../../shared/game/decksetCatalog';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { getVolume, playHammerBurst, subscribeVolume } from './gameAudio';
 import { readAudioAsset } from './apiClient';
@@ -84,6 +85,12 @@ export const STARTER_THEMES = {
   Hexer: 'Deep Forest',
   Archer: 'King’s Road',
 } satisfies Record<StarterName, (typeof MAP_NAMES)[number]>;
+
+/** Draft music per deckset (Sam, 2026-12-08: "a theme for every deck"); unlisted decksets play Birch Grove. */
+export const DECKSET_THEMES: Partial<Record<FeaturedDecksetId, (typeof MAP_NAMES)[number]>> = {
+  meleeSet: 'Castle Gates', lightningSet: 'Mountain Pass', fireSet: 'Volcanic Pass', healingSet: 'Elven Forest',
+  bluntSet: 'Throne Hall', magicSet: 'Ancient Ruins', cursedSet: 'Deep Forest',
+};
 
 const bossAmbiences: Record<BossArenaAmbience, string> = { stone, highland, civic };
 

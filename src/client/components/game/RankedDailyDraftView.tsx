@@ -6,7 +6,9 @@
 // useRankedDailyFlow; the server checks every pick when the run starts.
 // ===================================================================
 
-import { useState, type ReactNode } from 'react';
+import { useState, useSyncExternalStore, type ReactNode } from 'react';
+import { getVolume, playSound, subscribeVolume } from '../../lib/gameAudio';
+import { DECKSET_THEMES, useMapAudio } from '../../lib/mapAudio';
 import { rankedDailyModeName } from '../../../shared/game/features';
 import { RANKED_DAILY_DRAFT_ROUNDS, RANKED_DAILY_LEAD, RANKED_DAILY_DECKSET_TITLES, RANKED_DAILY_RULES, rankedDailyChoices, rankedDailyClass, type RankedDailyOffer, type RankedDailyStart } from '../../../shared/game/rankedDaily';
 import { useRankedDailyFlow, type RankedDailyStep } from '../../hooks/useRankedDailyFlow';
@@ -90,10 +92,10 @@ function RoundChoices({ offer, selected, onSelect, onPick }: {
 /** The body of whichever step is open. */
 function StepBody({ day, flow }: { day: string; flow: ReturnType<typeof useRankedDailyFlow> }) {
   switch (flow.step) {
-    case 'decksets': return <DecksetStage day={day} refreshes={flow.refreshes} chosen={flow.chosenSlots} onToggle={flow.toggleSlot} onRefresh={flow.refreshSlot} />;
-    case 'draft': return flow.offer ? <RoundChoices offer={flow.offer} selected={flow.selected} onSelect={flow.setSelected} onPick={index => { playCardStash(); flow.pickCard(index); }} /> : null;
-    case 'boonSide': return <BoonSideStage onSide={flow.chooseSide} />;
-    case 'boon': return <BoonStage offers={flow.boonOffers} selected={flow.boonPick} onSelect={flow.setBoonPick} />;
+    case 'decksets': return <DecksetStage day={day} refreshes={flow.refreshes} chosen={flow.chosenSlots} onToggle={slot => { playSound('equip', 1, .6); flow.toggleSlot(slot); }} onRefresh={flow.refreshSlot} />;
+    case 'draft': return flow.offer ? <RoundChoices offer={flow.offer} selected={flow.selected} onSelect={index => { playSound('cardClick', 1, .5); flow.setSelected(index); }} onPick={index => { playCardStash(); flow.pickCard(index); }} /> : null;
+    case 'boonSide': return <BoonSideStage onSide={side => { playSound('equip', 1, .6); flow.chooseSide(side); }} />;
+    case 'boon': return <BoonStage offers={flow.boonOffers} selected={flow.boonPick} onSelect={pick => { playSound('equip', 1, .6); flow.setBoonPick(pick); }} />;
     case 'amulet': return <GearStage ids={flow.gear.amulets} chosen={flow.amulet} onToggle={flow.toggleAmulet} />;
     case 'rings': return <GearStage ids={flow.gear.rings} chosen={flow.rings} onToggle={flow.toggleRing} />;
     default: return null;
@@ -124,6 +126,10 @@ function ReadyCard({ day, title, picks, children }: { day: string; title: string
 export function RankedDailyDraftView({ day, starting, isRanked, onBack, onBegin }: RankedDailyDraftProps) {
   const starter = rankedDailyClass(day);
   const flow = useRankedDailyFlow(day);
+  // DRAFT MUSIC: each round plays its deckset's theme; other steps play Birch Grove, the Endless draft track (Sam, 2026-12-08).
+  const themeDeckset = flow.offer?.decksets[0] ?? flow.decksets[0];
+  const musicVolume = useSyncExternalStore(subscribeVolume, () => getVolume('music'));
+  useMapAudio({ mapId: (themeDeckset && DECKSET_THEMES[themeDeckset]) ?? 'Birch Grove', active: true, bossActive: false, musicVolume: musicVolume / 100, sfxVolume: 0 });
   const [showDrafted, setShowDrafted] = useState(false);
   // The rules open once on entry; the Rules button brings them back.
   const [showRules, setShowRules] = useState(true);
