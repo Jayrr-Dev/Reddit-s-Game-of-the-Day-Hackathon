@@ -532,8 +532,8 @@ export const CARDS = {
   ),
   // MAGIC SET IDENTITY: Channel spells fuel more spells (Dark Surge pays per active Channel).
   darkSurge: card('Dark Surge', 'magic', 1, 'common', [{ kind: 'energy', amount: 1, perActiveChannel: true }]),
-  crimsonExplosion: card('Crimson Explosion', 'magic', 5, 'legendary', [{ kind: 'burn', amount: 50, target: 'all' }], { ...FIRE, waitTurns: 5, releaseFatigue: 5 }),
-  fallenDown: card('Fallen Down', 'magic', 5, 'epic', [{ kind: 'damage', amount: 60, hits: 1, target: 'one' }], { waitTurns: 5, castFatigue: 3 }),
+  crimsonExplosion: card('Crimson Explosion', 'magic', 5, 'legendary', [{ kind: 'burn', amount: 30, target: 'all' }], { ...FIRE, waitTurns: 5, releaseFatigue: 3 }),
+  fallenDown: card('Fallen Down', 'magic', 5, 'epic', [{ kind: 'damage', amount: 60, hits: 1, target: 'one' }], { waitTurns: 5, releaseFatigue: 3 }),
   hexagonalMatrix: card('Hexagonal Matrix', 'magic', 3, 'epic', [{ kind: 'buff', buff: 'invincible', amount: 1, perActiveChannel: true }]),
   deadeye: card('Deadeye', 'buff', 1, 'common', [buff('hone', 3)], REMOVES),
   adrenaline: card('Adrenaline', 'movement', 0, 'common', [

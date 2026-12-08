@@ -54,6 +54,7 @@ import {
   describeCard,
   describeCardSummon,
   describeCardDamagePenalties,
+  describeFatigueRule,
   type CardDamagePenalty,
   describeCardUse,
   ALOFT_TARGET_LABEL,
@@ -341,7 +342,8 @@ const RulesLine = ({ text, printed, useInfo = null, summonInfo, card, stackedTur
   if (isCardTargetDetail(text)) {
     const label = cardTargetDetailLabel(text);
     const term = cardTargetDetailTerm(label);
-    const description = term === BACKLINE_ALOFT_LABEL ? 'Targets Backline enemies or enemies with Aloft.'
+    const delayedFatigue = /^After Fatigue \d+$/.test(label) ? describeFatigueRule(label) : undefined;
+    const description = delayedFatigue ? 'After this spell resolves: ' + delayedFatigue.description : term === BACKLINE_ALOFT_LABEL ? 'Targets Backline enemies or enemies with Aloft.'
       : term === ALOFT_TARGET_LABEL ? 'Targets enemies with Aloft.' : GLOSSARY[term]?.description;
     return <span className="card-rule-line" data-card-target-detail>
       <span className="card-rule-branch" aria-hidden="true">↳</span>

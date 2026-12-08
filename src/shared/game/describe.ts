@@ -1743,7 +1743,7 @@ export const describeCardRules = (
  * "Damage 5", "Hex 1"), then its keywords together on one last line
  * ("Hold", or "Hold, Piercing").
  */
-/** CARD FACE: the rules text, with cast Fatigue as the last line (below Channel). */
+/** CARD FACE: put delayed Fatigue below Channel as a follow-up. */
 export const describeCard = (
   cardId: CardId,
   attacker?: Combatant,
@@ -1754,10 +1754,9 @@ export const describeCard = (
   liveX?: number,
 ): string[] => {
   const lines = describeCardFace(cardId, attacker, target, usesSpent, imbues, repeatRemaining, liveX);
-  // Sam (2026-12-07): release Fatigue reads as plain "Fatigue N", no timing line.
   const { castFatigue, releaseFatigue } = getCard(cardId);
-  const fatigue = releaseFatigue ?? castFatigue;
-  return fatigue ? [...lines, `Fatigue ${fatigue}`] : lines;
+  if (releaseFatigue) return [...lines, `↳ After Fatigue ${releaseFatigue}`];
+  return castFatigue ? [...lines, `Fatigue ${castFatigue}`] : lines;
 };
 
 /** These three allies use HP instead of a Trigger count. */
