@@ -442,7 +442,7 @@ const BASE_HEROES = {
     signature(move('Eightfold Revelation', homing(spell(3, 8)))),
   ]),
 
-  grandangelGeonosis: hero('Grandangel Geonosis', 'boss', 245, 54, 6, BACK, [
+  grandangelGeonosis: hero('Grandangel Gelothiel', 'boss', 245, 54, 6, BACK, [
     move('Glacial Mantle', guard(16), protect('self')),
     { ...move('Whitefall', homing(spell(7, 2))), element: 'ice' },
     move('Cold Silence', guard(10), weaken(2)),

@@ -963,7 +963,7 @@ export const EQUIPMENT_CATALOG = [
   },
   {
     "id": "vr-r051",
-    "name": "Geonosis Seal",
+    "name": "Gelothiel Seal",
     "slot": "ring",
     "rarity": "Rare",
     "family": "Frost",
