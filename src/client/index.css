@@ -4206,5 +4206,5 @@ textarea,
   pointer-events: none;
   overflow: hidden;
 }
-.player-ice-crack__shards polygon { opacity: 0; }/* Daily Run status ribbon: green with white text (Sam, 2026-12-08). */
-.pandora-free-ribbon.daily-ready-ribbon { background: var(--color-heal); color: #fff; }
+.player-ice-crack__shards polygon { opacity: 0; }/* Daily Run status ribbon: green with black text (Sam, 2026-12-08). */
+.pandora-free-ribbon.daily-ready-ribbon { background: var(--color-heal); color: #000; }
