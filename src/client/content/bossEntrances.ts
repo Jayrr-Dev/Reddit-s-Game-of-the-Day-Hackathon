@@ -10,6 +10,7 @@
 
 import { KEMOR_TITLE } from '../../shared/game/kemor.ts';
 import type { HeroId } from '../../shared/game/heroes';
+import { RIO_INTRO_LANDING_MS, RIO_INTRO_LAST_LINE_MS, RIO_INTRO_VOICE_MS } from './rioIntroCue.ts';
 
 // --- TYPES ---
 type EntranceCaption = { text: string; startMs: number; endMs: number };
@@ -20,6 +21,8 @@ export type BossEntrance = {
   line: string;
   durationMs?: number;
   landingMs?: number;
+  /** An optional entrance-relative voice start for dialogue spoken in flight. */
+  voiceStartMs?: number;
   /** Unvoiced dialogue beats, timed from the start of the entrance. */
   captions?: readonly EntranceCaption[];
   voice?: {
@@ -199,7 +202,8 @@ const BOSS_ENTRANCES: Partial<Record<HeroId, BossEntrance>> = {
   dragonRiderCaptain: { epithet: 'Captain of the Roost', line: 'The young still cannot fly. That is why I am still here.' },
   previousLordOfWrath: { epithet: 'The Unseated Lord', line: 'Sit in my seat a century. Then tell me which of us has learned to wait.' },
   grandGriffon: {
-    landingMs: 760,
+    landingMs: RIO_INTRO_LANDING_MS,
+    voiceStartMs: RIO_INTRO_VOICE_MS,
     epithet: 'Talon of the High Sky',
     line: 'Demon, we meet again. You came for vengeance. So did I. For my master!',
     durationMs: 12800,
@@ -210,7 +214,7 @@ const BOSS_ENTRANCES: Partial<Record<HeroId, BossEntrance>> = {
         { text: 'Demon, we meet again.', startMs: 0, endMs: 2400 },
         { text: 'You came for vengeance.', startMs: 3000, endMs: 4600 },
         { text: 'So did I.', startMs: 5050, endMs: 6100 },
-        { text: 'FOR MY MASTER!', startMs: 6500, endMs: 7800 },
+        { text: 'FOR MY MASTER!', startMs: RIO_INTRO_LAST_LINE_MS, endMs: 7800 },
       ],
     },
   },

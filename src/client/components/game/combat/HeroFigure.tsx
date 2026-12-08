@@ -92,6 +92,7 @@ export type HeroFigureProps = {
   size: HeroSize;
   phase?: 2 | undefined;
   aloft?: boolean;
+  rioHovering?: boolean;
   angelParryActive?: boolean;
   yulaelAwakened?: boolean;
   /** The attack playing right now, if any. */
@@ -1742,7 +1743,7 @@ const BaseHeroFigure = (props: HeroFigureProps) => {
       <img className="rio-twin-charge--pose rio-twin-charge--lunge" src={rioSkyLunge} style={{ filter: rioFeatherFilter }} alt="" draggable={false} />
     </div>;
   }
-  if (props.heroId === 'grandGriffon') return <RioFigure action={props.action} aloft={props.aloft} />;
+  if (props.heroId === 'grandGriffon') return <RioFigure action={props.action} aloft={props.aloft} hovering={props.rioHovering} />;
   if (props.heroId === 'colossus') return <ColossusFigure attacking={props.action?.style === 'melee'} charging={props.action?.colossusCharging === true} />;
   if (props.heroId === 'bard') return <div className="relative size-full"><BardSprite action={props.action} /></div>;
   if (props.heroId === 'squire') return <div className="relative size-full"><SquireSprite action={props.action} /></div>;

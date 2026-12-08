@@ -1,3 +1,4 @@
+import { rosterVillainLine } from '../../../../shared/game/newRosterComboEffects';
 import { isKemorHovering, kemorIdleStance, RUTHLESS_SUN } from '../../../../shared/game/kemor';
 // ===================================================================
 // HERO ON FIELD
@@ -712,6 +713,8 @@ export const HeroOnField = memo(function HeroOnField({
   const isMikhael = unit.heroId === 'archangelMikhael';
   const isKemor = unit.heroId === 'kemor';
   const isRio = unit.heroId === 'grandGriffon';
+  const rioHovering = isRio && rosterVillainLine({ travelRows }) === 1 &&
+    !isAloft(unit) && !entrance && !action && !entranceAction && !isArriving && !beforeDeath;
   const rioSkyCharge = isRio && action?.moveName === RIO_TWIN_SKIES;
   const rioTwinMagic = rioSkyCharge || (isRio && action?.moveName === RIO_TWIN_LIGHTNING);
   const authoredAttack = rioTwinMagic || (isRio && !!rioPoseOf(action)) || (unit.heroId === TYRELL_ID && !!tyrellClipOf(action?.moveName));
@@ -735,6 +738,7 @@ export const HeroOnField = memo(function HeroOnField({
     size={size}
     phase={unit.phase}
     aloft={isAloft(unit)}
+    rioHovering={rioHovering}
     yulaelAwakened={!!unit.yulaelAwakened}
     angelParryActive={(unit.yulaelParryTurns ?? 0) > 0 || !!(unit.yulaelConcentrateKit && unit.statuses.parry)}
     action={action ?? entranceAction}
@@ -854,7 +858,7 @@ export const HeroOnField = memo(function HeroOnField({
                         {unit.heroId === "kemor" && <KemorFlightStreaks move={action?.moveName} />}
                         {isKemor
                           ? <div ref={flinchRef} className="relative h-full w-full" data-kemor-hit-recoil="" data-enemy-flinch={lastHitId ?? undefined}>{figure}</div>
-                          : figure}
+                          : isRio ? <div className="rio-hover-body size-full" data-rio-hovering={rioHovering || undefined}>{figure}</div> : figure}
                         {/* Keep the shield independent of both the Sun phase and recoil. */}
                         {isKemor && <div className="kemor-sun-rig">
                           <KemorHexShield stacks={unit.statuses.invincible} blocks={unit.invincibleBlocks ?? 0} />

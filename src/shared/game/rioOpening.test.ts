@@ -6,7 +6,7 @@ import { buildAreaBattles, conquestStops, isConquestVersion, type ConquestVersio
 import { canMove, move } from './movement.ts';
 import { RIO_AIR_CONQUEST_VERSION, RIO_TWIN_LIGHTNING } from './rioAir.ts';
 import { RIO_DIVE_CONQUEST_VERSION } from './rioDive.ts';
-import { RIO_DISTANT_OPENING_CONQUEST_VERSION, RIO_FRONTLINE_OPENING_CONQUEST_VERSION, RIO_MIDLINE_AIR_OPENING_CONQUEST_VERSION } from './rioOpening.ts';
+import { RIO_DISTANT_OPENING_CONQUEST_VERSION, RIO_FRONTLINE_OPENING_CONQUEST_VERSION, RIO_MIDLINE_AIR_OPENING_CONQUEST_VERSION, RIO_GROUNDED_MIDLINE_FLIGHT_CONQUEST_VERSION } from './rioOpening.ts';
 import { beginAreaBattle, createRun } from './run.ts';
 
 const day = '2026-12-08';
@@ -102,4 +102,28 @@ void test('v184 Giltgate opens airborne in the effective Midline and queues the 
   const ranked = startGiltgateRio(RIO_MIDLINE_AIR_OPENING_CONQUEST_VERSION, day, true).heroes[0]!;
   assert.equal(ranked.row, 'front');
   assert.equal(ranked.statuses.aloft, 0);
+});
+
+void test('v185 Rio opens grounded but takes his real Heavenly Drive flight into Midline', () => {
+  const fresh = startGiltgateRio(RIO_GROUNDED_MIDLINE_FLIGHT_CONQUEST_VERSION);
+  const [rio] = fresh.heroes;
+  assert.ok(isConquestVersion(RIO_GROUNDED_MIDLINE_FLIGHT_CONQUEST_VERSION));
+  assert.equal(rio?.row, 'front');
+  assert.equal(combatRowOf(rio), 'front');
+  assert.equal(rio.statuses.aloft, 0);
+  assert.equal(rio.rioMidlineAirStart, undefined);
+  assert.equal(rio.rioMidlineFlight, true);
+  assert.equal(plannedHeroMove(rio, fresh.heroes)?.move.name, 'Triple Slice');
+  const airborne = endTurn(endTurn(fresh));
+  const flying = airborne.heroes[0]!;
+  assert.equal(combatRowOf(flying), 'back');
+  assert.equal(flying.statuses.aloft, 3);
+  assert.equal(plannedHeroMove(flying, airborne.heroes)?.move.name, RIO_TWIN_LIGHTNING);
+  const charged = endTurn(airborne);
+  assert.equal(combatRowOf(charged.heroes[0]!), 'back');
+  assert.equal(plannedHeroMove(charged.heroes[0]!, charged.heroes)?.move.name, 'Heavenly Dive');
+  const landed = endTurn(charged).heroes[0]!;
+  assert.equal(landed.statuses.aloft, 0);
+  assert.equal(landed.row, 'front');
+  assert.equal(startGiltgateRio(RIO_GROUNDED_MIDLINE_FLIGHT_CONQUEST_VERSION, day, true).heroes[0]?.rioMidlineFlight, undefined);
 });

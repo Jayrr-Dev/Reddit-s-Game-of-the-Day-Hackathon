@@ -2209,7 +2209,8 @@ const describeHeroEffect = (
       return {
         kind: 'soar',
         text: '',
-        label: unit.heroId === YULAEL_BOSS_ID ? 'Your melee attacks cannot reach her in the air.' : 'Aloft: flies to Horizon ' + ALOFT_HORIZON_LEVEL + '. Pull lowers it.',
+        label: unit.rioMidlineFlight ? 'Aloft: takes flight into Midline. Pull lowers it.'
+          : unit.heroId === YULAEL_BOSS_ID ? 'Your melee attacks cannot reach her in the air.' : 'Aloft: flies to Horizon ' + ALOFT_HORIZON_LEVEL + '. Pull lowers it.',
       };
     case 'advanceSelf':
       return { kind: 'advance', text: String(effect.lines), label: effect.backlineOnly ? 'Charge ' + effect.lines + '\nBackline only.' : 'Charges up to ' + effect.lines + ' lanes toward you before striking' };
@@ -2469,7 +2470,7 @@ const SECOND_PHASE_PREFIX = 'Phase 2 · ';
 export const describeHeroMoveList = (heroId: HeroId, might?: number, region?: number): MoveIntent[] => {
   const hero = getHero(heroId);
   const ready = { ...createHeroUnit(heroId, 0, might ?? 1, false, false, false, false, tunedRegionFor(region)), trainingSniper: true as const, mountedTactics: true as const, boltReloads: true as const, paladinKit: true as const, ...(heroId === YULAEL_BOSS_ID && { yulaelBleedKit: true as const, yulaelConcentrateKit: true as const, yulaelStrikeTuning: true as const }),
-    ...(region !== undefined && { regionalMoveRegion: region }), ...(heroId === 'grandGriffon' && { rioHorizonDive: true as const, rioAirKit: true as const, rioAloftLightning: true as const }) };
+    ...(region !== undefined && { regionalMoveRegion: region }), ...(heroId === 'grandGriffon' && { rioHorizonDive: true as const, rioAirKit: true as const, rioAloftLightning: true as const, rioMidlineFlight: true as const }) };
   const home = hero.archetype === 'sniper' ? assignRangedHome(ready, 0) : ready;
   const unit: HeroUnit = { ...home, row: home.rangedHomeRow ?? hero.row, col: 0 };
   const moveList = movesForHeroPhase(unit, hero);

@@ -15,6 +15,36 @@
 .rio-sky-seal[data-side='right'] { left: 91%; }
 .rio-lightning-seal[data-side='left'] { left: 17%; }
 .rio-lightning-seal[data-side='right'] { left: 83%; }
+/* Independent battlefield-local sky tracks; neither ring crosses the center.
+   The transforms also move the exact DOM origin sampled by each bolt. */
+.rio-lightning-seals[data-rio-drifting-seals-for] {
+  z-index: var(--combat-layer-figures, 8);
+  container-type: size;
+}
+.rio-lightning-seals[data-rio-drifting-seals-for] > .rio-lightning-seal {
+  top: 30%;
+  width: min(22%, 24cqh, 110px);
+}
+.rio-lightning-seals[data-rio-drifting-seals-for] > [data-side='left'] {
+  left: 25%;
+  animation: rio-seal-open 320ms ease-out both, rio-lightning-drift-left 6.3s 180ms ease-in-out infinite;
+}
+.rio-lightning-seals[data-rio-drifting-seals-for] > [data-side='right'] {
+  left: 75%;
+  animation: rio-seal-open 320ms ease-out both, rio-lightning-drift-right 7.1s 180ms ease-in-out infinite;
+}
+@keyframes rio-lightning-drift-left {
+  0%, 100% { transform: translate(0, 0); }
+  26% { transform: translate(-11cqw, -6cqh); }
+  51% { transform: translate(2cqw, -12cqh); }
+  77% { transform: translate(10cqw, 5cqh); }
+}
+@keyframes rio-lightning-drift-right {
+  0%, 100% { transform: translate(0, 0); }
+  24% { transform: translate(10cqw, 7cqh); }
+  48% { transform: translate(3cqw, -10cqh); }
+  74% { transform: translate(-12cqw, -4cqh); }
+}
 .rio-sky-seal[data-charging='true'] { opacity: 1; filter: brightness(1.32); }
 .dueling-table:has([data-rio-twin-bolt='left'][data-rio-bolt-active]) [data-rio-lightning-origin='left'],
 .dueling-table:has([data-rio-twin-bolt='right'][data-rio-bolt-active]) [data-rio-lightning-origin='right'] { filter: brightness(1.3); }

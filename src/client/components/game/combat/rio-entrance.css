@@ -3,12 +3,11 @@
 /* The authored descent and foothold are only on Rio's entrance stage. */
 .unit-stage[data-boss-intro='crashLanding']:has(.rio-ground-figure) {
   animation-name: rio-entrance-drop;
-  animation-timing-function: cubic-bezier(.55,.07,.83,.5);
+  animation-timing-function: linear;
 }
 @keyframes rio-entrance-drop {
-  0% { --entrance-lift: 1.7; }
-  36% { --entrance-lift: 1.02; }
-  70% { --entrance-lift: .56; }
+  0% { --entrance-lift: 1.25; animation-timing-function: cubic-bezier(.15,.64,.29,1); }
+  12%, 91% { --entrance-lift: .51; animation-timing-function: cubic-bezier(.64,0,.93,.51); }
   100% { --entrance-lift: 0; }
 }
 .unit-stage[data-boss-intro='crashLanding']:has(.rio-ground-figure) > .boss-arrive {
@@ -16,7 +15,7 @@
 }
 @keyframes rio-entrance-arrive {
   0% { opacity: 0; }
-  28%, 100% { opacity: 1; }
+  7%, 100% { opacity: 1; }
 }
 .unit-stage[data-boss-intro='crashLanding'] .rio-ground-figure > [data-rio-ground-idle] {
   animation: rio-entrance-idle calc(var(--landing-ms, 760) * 1ms + 250ms) steps(1, end) both;
@@ -55,11 +54,11 @@
 }
 @keyframes rio-entrance-open {
   0% { visibility: visible; }
-  39%, 100% { visibility: hidden; }
+  93%, 100% { visibility: hidden; }
 }
 @keyframes rio-entrance-dive {
   0% { visibility: hidden; }
-  39% { visibility: visible; }
+  93% { visibility: visible; }
   100% { visibility: hidden; }
 }
 @keyframes rio-entrance-land {
@@ -103,4 +102,38 @@
   .unit-stage[data-boss-intro='crashLanding'] .rio-ground-figure > [data-rio-ground-idle],
   .unit-stage[data-boss-intro='crashLanding']:has(.rio-ground-figure) .boss-dust { animation: none; }
   .unit-stage[data-boss-intro='crashLanding'] .rio-entrance-cels { display: none; }
+}
+
+/* Above the completed landing cels, exactly in the standing square. */
+.rio-screech-frame {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  contain: size;
+  container-type: size;
+  display: grid;
+  place-items: end center;
+  pointer-events: none;
+}
+.rio-screech-frame > div {
+  display: none;
+  width: min(100cqw, 100cqh);
+  aspect-ratio: 1;
+  background-size: 300% 300%;
+  background-repeat: no-repeat;
+}
+.rio-screech-frame > [data-rio-intro-screech] { display: block; }
+.unit-stage[data-boss-intro='crashLanding'] .rio-ground-figure:has([data-rio-intro-screech]) > [data-rio-ground-idle] {
+  opacity: 0;
+}
+
+/* Cosmetic body lift only. The lane marker, targeting and grounded shadow stay put. */
+.rio-hover-body { translate: 0 0; transition: translate 180ms ease-out; }
+.rio-hover-body[data-rio-hovering] { translate: 0 -3%; animation: rio-hover-breath 3.6s ease-in-out infinite; }
+@keyframes rio-hover-breath {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1.4%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rio-hover-body[data-rio-hovering] { animation: none; transition: none; }
 }

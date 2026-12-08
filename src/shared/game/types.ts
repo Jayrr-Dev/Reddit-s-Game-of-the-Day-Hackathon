@@ -912,6 +912,7 @@ export type HeroUnit = Combatant & {
   /** Rio’s scoped distant opening: clip his trailing footprint at the grounded edge. */
   rioDistantStart?: true;
   rioMidlineAirStart?: true;
+  rioMidlineFlight?: true;
   rioAirKit?: true;
   rioAloftLightning?: true;
   reveredSovereign?: true;

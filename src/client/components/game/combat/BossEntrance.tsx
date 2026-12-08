@@ -19,8 +19,8 @@ export const BossEntrance = ({
   onSkip: () => void;
 }) => {
   const { hasFallSounds } = bossIntroOf(boss.heroId);
-  const { epithet, line, voice, captions, durationMs = BOSS_ENTRANCE_MS, landingMs = BOSS_LANDING_MS } = bossEntranceOf(boss.heroId);
-  const voiceStartMs = landingMs + VOICE_AFTER_LANDING_MS;
+  const { epithet, line, voice, captions, durationMs = BOSS_ENTRANCE_MS, landingMs = BOSS_LANDING_MS, voiceStartMs: stagedVoiceStartMs } = bossEntranceOf(boss.heroId);
+  const voiceStartMs = stagedVoiceStartMs ?? landingMs + VOICE_AFTER_LANDING_MS;
   const timedCaptions = voice?.captions ?? captions;
   const captionOffsetMs = voice?.captions ? voiceStartMs : 0;
   const revealAtMs = voice ? voiceStartMs + voice.durationMs + 100 : captions?.at(-1)?.endMs;
@@ -43,7 +43,7 @@ export const BossEntrance = ({
     const cue = (name: 'bossDescent' | 'bossTouchdown', gain: number) => {
       if (introRef.current && !introRef.current.closest('[inert]')) playSound(name, 1, gain);
     };
-    const whoosh = window.setTimeout(() => cue('bossDescent', .78), Math.max(0, landingMs - WHOOSH_LEAD_MS));
+    const whoosh = window.setTimeout(() => cue('bossDescent', .78), Math.max(0, landingMs - (stagedVoiceStartMs === undefined ? WHOOSH_LEAD_MS : 500)));
     const figure = introRef.current?.closest('.dueling-table')
       ?.querySelector(`[data-hero-uid="${boss.uid}"] .boss-arrive`);
     let landed = false;
@@ -64,7 +64,7 @@ export const BossEntrance = ({
       window.clearTimeout(whoosh);
       window.clearTimeout(fallback);
     };
-  }, [hasFallSounds, boss.uid, landingMs]);
+  }, [hasFallSounds, boss.uid, landingMs, stagedVoiceStartMs]);
   return (
     <button
       ref={introRef}

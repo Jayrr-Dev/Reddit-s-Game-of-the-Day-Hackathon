@@ -10,6 +10,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { HeroUnit } from '../../shared/game/types';
 import { BOSS_ENTRANCE_MS, BOSS_LANDING_MS, bossEntranceOf } from '../content/bossEntrances';
 import { bossEntranceActionOf } from '../content/bossIntros';
+import { RIO_INTRO_SCREECH, RIO_INTRO_SCREECH_MS, RIO_INTRO_SCREECH_DURATION_MS } from '../content/rioIntroCue';
 import { isBoss, type HeroAction } from '../content/heroLooks';
 
 // --- HOOK ---
@@ -41,11 +42,16 @@ export const useBossEntrance = (heroes: readonly HeroUnit[], enabled: boolean) =
 
   useEffect(() => {
     if (!entering || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const action = bossEntranceActionOf(entering.heroId);
+    const isRio = entering.heroId === 'grandGriffon';
+    const action: HeroAction | null = isRio
+      ? { style: 'support', swing: 'slash', isSignature: false, isTwoHanded: false, moveName: RIO_INTRO_SCREECH }
+      : bossEntranceActionOf(entering.heroId);
     if (!action) return;
     const landing = bossEntranceOf(entering.heroId).landingMs ?? BOSS_LANDING_MS;
-    const pose = window.setTimeout(() => setEntranceAction({ uid: entering.uid, action }), landing + 130);
-    const rest = window.setTimeout(() => setEntranceAction(current => current?.uid === entering.uid ? null : current), landing + 1480);
+    const start = isRio ? RIO_INTRO_SCREECH_MS : landing + 130;
+    const end = isRio ? start + RIO_INTRO_SCREECH_DURATION_MS : landing + 1480;
+    const pose = window.setTimeout(() => setEntranceAction({ uid: entering.uid, action }), start);
+    const rest = window.setTimeout(() => setEntranceAction(current => current?.uid === entering.uid ? null : current), end);
     return () => { window.clearTimeout(pose); window.clearTimeout(rest); };
   }, [entering]);
 

@@ -1,0 +1,7 @@
+/* The same 420ms as Rio's authored wing sequence. Other flyers keep their existing lift. */
+[data-aloft] > .unit-stage:has([data-rio-takeoff-flight]) {
+  transition: --aloft-progress 337ms cubic-bezier(.28,.12,.26,1) 83ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-aloft] > .unit-stage:has([data-rio-airborne-idle]) { transition: none; }
+}

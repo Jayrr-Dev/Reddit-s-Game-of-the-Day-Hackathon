@@ -315,7 +315,7 @@ export const SANDBOX_SCENARIOS: readonly SandboxScenario[] = [
   {
     id: 'grandGriffon',
     name: 'Grand Griffon Rio',
-    blurb: 'Starts airborne in Midline and sets up diving attacks.',
+    blurb: 'Starts grounded on the Frontline, then flies into Midline to set up diving attacks.',
     heroIds: ['grandGriffon'],
     startsInPlace: true,
   },
@@ -631,7 +631,7 @@ const sandboxSetup = (
     rioAirKit: true,
     rioHorizonDive: true,
     rioAloftLightning: true,
-    rioMidlineAirStart: heroIds.length === 1 && heroIds[0] === 'grandGriffon',
+    rioMidlineFlight: true,
     reveredSovereign: true,
     boltReloads: true,
     siegeCloseKnockback: true,
