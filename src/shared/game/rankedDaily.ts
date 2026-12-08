@@ -16,7 +16,7 @@ import { implementedEquipment } from './equipmentCatalog.ts';
 import { rankedDailyBoonOffers, type RankedDailyBoonKind } from './rankedDailyBoons.ts';
 import { CAMPAIGN_LENGTH } from './conquestAreas.ts';
 import type { RingProgress } from './character.ts';
-import { isStarterName, starterDeck, type StarterName } from './starters.ts';
+import { isStarterName, starterDeck, starterNames, type StarterName } from './starters.ts';
 import { isCarrySelection } from './carryCards.ts';
 import { isUniqueCard } from './unique.ts';
 import type { RunProfile } from '../types/api.ts';
@@ -48,6 +48,11 @@ export const RANKED_DAILY_RULES: readonly string[] = [
   'Pick 5: Curse or Blessing, plus gear.',
   'One city, gates to Region Boss.',
 ];
+
+// --- DAILY CLASS ---
+/** The day's class, the same for every player (Sam removed the class tabs, 2026-12-08). */
+export const rankedDailyClass = (dailyKey: string): StarterName =>
+  starterNames[hashSeed(dailyKey + ':ranked-daily-class') % starterNames.length] ?? 'Warrior';
 
 // --- TYPES ---
 /** One draft round: 3 cards from the chosen decksets, plus 1 general card. */

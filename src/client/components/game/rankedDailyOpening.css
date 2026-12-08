@@ -18,7 +18,7 @@
 }
 .daily-pick-tile > .training-entry[aria-pressed="true"]::after {
   content: '✓';
-  position: absolute; left: 6px; top: 6px; z-index: 3;
+  position: absolute; right: 6px; top: 6px; z-index: 3;
   display: grid; place-items: center; width: 22px; height: 22px;
   border-radius: 50%; background: var(--color-accent); color: var(--color-surface-sunken);
   font: 900 14px/1 var(--font-body);
@@ -128,3 +128,16 @@
 /* DRAFT ROUND: the 4 offers always sit in one row (Sam, 2026-12-08). */
 .endless-draft-offers.daily-offers[data-expanded] { grid-template-columns: repeat(4, minmax(0, 1fr)); width: min(100%, 440px); }
 
+
+/* RULES "?": a round gold icon pinned to the screen's top-right corner. */
+.daily-draft { position: relative; }
+.daily-rules-button { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--color-accent); border-radius: 50%; background: var(--color-surface); color: var(--color-accent); font-family: var(--font-display); font-size: 18px; font-weight: 900; cursor: pointer; }
+.daily-rules-button:is(:hover, :focus-visible) { color: var(--color-ink); border-color: var(--color-accent-hover); outline: none; }
+
+/* DECKSET CARDS (Sam, 2026-12-08): playing-card shape, Refresh built into the card's foot.
+   The button overlays the tile (it can't nest inside the pick button), so the card keeps room for it. */
+.daily-deckset-tile { position: relative; }
+.daily-deckset-tile > .training-entry { aspect-ratio: 5 / 7; padding-bottom: 2.6rem; }
+.daily-deckset-tile .training-deckset-splash { height: auto; flex: 1 1 45%; min-height: 0; }
+.daily-deckset-tile > .daily-refresh { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 2; }
+.daily-pick-row.training-entries:has(.daily-deckset-tile) { width: min(100%, 560px); }

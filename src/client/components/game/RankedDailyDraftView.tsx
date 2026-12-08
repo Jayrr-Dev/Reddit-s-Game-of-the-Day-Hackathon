@@ -8,15 +8,14 @@
 
 import { useState } from 'react';
 import { rankedDailyModeName } from '../../../shared/game/features';
-import { RANKED_DAILY_DRAFT_ROUNDS, RANKED_DAILY_LEAD, RANKED_DAILY_RULES, rankedDailyChoices, type RankedDailyOffer, type RankedDailyStart } from '../../../shared/game/rankedDaily';
+import { RANKED_DAILY_DRAFT_ROUNDS, RANKED_DAILY_LEAD, RANKED_DAILY_RULES, rankedDailyChoices, rankedDailyClass, type RankedDailyOffer, type RankedDailyStart } from '../../../shared/game/rankedDaily';
 import { decksetShortName } from '../../../shared/game/sandboxDecks';
-import { starterDeck, starterNames, type StarterName } from '../../../shared/game/starters';
+import { starterDeck } from '../../../shared/game/starters';
 import { useCarryBag } from '../../hooks/useCarryBag';
 import { useRankedDailyFlow, type RankedDailyStep } from '../../hooks/useRankedDailyFlow';
 import { playCardStash } from '../../lib/acquisitionAudio';
 import { Button } from '../ui/Button';
 import { ModalDialog } from '../ui/ModalDialog';
-import { TabBar } from '../ui/TabBar';
 import { CardView } from './CardView';
 import { CarryBagDialog } from './CarryBagDialog';
 import { PileDialog } from './combat/PileDialog';
@@ -78,14 +77,6 @@ function RulesDialog({ onClose }: { onClose: () => void }) {
   </ModalDialog>;
 }
 
-/** Class tabs plus a button that reopens the rules, shown before the first pick. */
-function ClassStage({ starter, onStarter, onRules }: { starter: StarterName; onStarter: (name: StarterName) => void; onRules: () => void }) {
-  return <section className="mx-auto flex w-full max-w-md flex-col items-center gap-2" aria-label="Choose a class">
-    <TabBar ids={starterNames} labels={{ Warrior: 'Warrior', Mage: 'Mage', Hexer: 'Hexer', Archer: 'Archer' }} tab={starter} onTab={onStarter} />
-    <Button variant="menu" aria-haspopup="dialog" onClick={onRules}>Rules</Button>
-  </section>;
-}
-
 /** The four cards of one round; the general card is the last one. */
 function RoundChoices({ offer, selected, onSelect, onPick }: {
   offer: RankedDailyOffer; selected: number | null; onSelect: (index: number) => void; onPick: (index: number) => void;
@@ -112,7 +103,7 @@ function StepBody({ day, flow }: { day: string; flow: ReturnType<typeof useRanke
 // --- COMPONENT ---
 /** Runs the opening steps, then Begin; Back leaves without spending the day's attempt. */
 export function RankedDailyDraftView({ day, accountId, starting, onBack, onBegin }: RankedDailyDraftProps) {
-  const [starter, setStarter] = useState<StarterName>('Warrior');
+  const starter = rankedDailyClass(day);
   const flow = useRankedDailyFlow(day);
   const bag = useCarryBag(accountId, [...starterDeck(starter), ...flow.drafted]);
   const [showBag, setShowBag] = useState(false);
@@ -131,9 +122,10 @@ export function RankedDailyDraftView({ day, accountId, starting, onBack, onBegin
   };
   const title = step === 'draft' && flow.offer ? themeTitle(flow.offer) : STEP_TITLES[step];
 
-  return <main className="run-results results-layout endless-draft" aria-labelledby="ranked-daily-title">
+  return <main className="run-results results-layout endless-draft daily-draft" aria-labelledby="ranked-daily-title">
     <header>
       <h1 id="ranked-daily-title" className="text-center">{title}</h1>
+      {step === 'decksets' && <p className="draft-progress font-display text-base font-bold text-accent">Today's class: {starter}</p>}
       {isDrafting && <p className="draft-progress font-display text-base font-bold text-accent" aria-live="polite">
         {starter} · {flow.picks.length} / {RANKED_DAILY_DRAFT_ROUNDS} picks
         <button type="button" className="daily-drafted-button" aria-haspopup="dialog" disabled={flow.drafted.length === 0}
@@ -142,7 +134,8 @@ export function RankedDailyDraftView({ day, accountId, starting, onBack, onBegin
         </button>
       </p>}
     </header>
-    {step === 'decksets' && <ClassStage starter={starter} onStarter={setStarter} onRules={() => setShowRules(true)} />}
+    {/* Rules live behind a "?" in the top-right corner (Sam, 2026-12-08). */}
+    {step === 'decksets' && <button type="button" className="daily-rules-button" aria-haspopup="dialog" aria-label="Rules" title="Rules" onClick={() => setShowRules(true)}>?</button>}
     {step === 'decksets' && showRules && <RulesDialog onClose={() => setShowRules(false)} />}
     <StepBody day={day} flow={flow} />
     <div className="results-actions draft-primary daily-actions-row">

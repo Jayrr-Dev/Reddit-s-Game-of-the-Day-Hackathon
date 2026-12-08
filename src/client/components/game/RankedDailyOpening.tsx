@@ -65,7 +65,7 @@ function DecksetTile({ day, slot, refreshes, isChosen, onToggle, onRefresh, onVi
   const splash = decksetSplashOf(id);
   const name = deck?.name ?? decksetShortName(id);
   const refreshesLeft = RANKED_DAILY_DECKSET_REFRESHES - refreshes;
-  return <div className="training-custom-tile daily-pick-tile">
+  return <div className="training-custom-tile daily-pick-tile daily-deckset-tile">
     <EntryButton entry={{ id, name, ...(deck?.blurb && { blurb: deck.blurb }), icon: splash ? undefined : decksetIconOf(id) }}
       preview={splash ? <DecksetSplash src={splash} icon={decksetIconOf(id)} /> : null}
       details={<DecksetKeywordBadges cards={cards} limit={DAILY_KEYWORD_CHIPS} />} isActive={isChosen} onPick={onToggle} />
