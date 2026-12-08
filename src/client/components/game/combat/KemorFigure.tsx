@@ -24,15 +24,19 @@ import './kemor.css';
 
 const SUN_ART = [sunWhite, sunOrange, sunRed] as const;
 
-const WARD_CELLS = Array.from({ length: 9 }, (_, col) => Array.from({ length: 11 }, (_, row) => {
-  const x = 18 * (col - 4);
-  const y = 21 * (row - 5) + (col % 2) * 10.5;
+const wardCellsOf = (radius: number) => Array.from({ length: 9 }, (_, col) => Array.from({ length: 11 }, (_, row) => {
+  const x = radius * 1.5 * (col - 4);
+  const span = radius * Math.sqrt(3);
+  const y = span * (row - 5) + (col % 2) * span / 2;
   const points = Array.from({ length: 6 }, (_, i) => {
     const angle = i * Math.PI / 3;
-    return (x + 12 * Math.cos(angle)).toFixed(1) + ',' + (y + 12 * Math.sin(angle)).toFixed(1);
+    return (x + radius * Math.cos(angle)).toFixed(1) + ',' + (y + radius * Math.sin(angle)).toFixed(1);
   }).join(' ');
   return { x, y, points, visible: (x / 78) ** 2 + (y / 101) ** 2 <= 1 };
 })).flat().filter(cell => cell.visible);
+// Fewer, larger cells are readable on distant units such as Leo.
+const WARD_CELLS = wardCellsOf(12);
+const BLUE_WARD_CELLS = wardCellsOf(18);
 const WARD_IMPACTS = [[-40, -17], [35, -30], [0, 42], [22, 4]] as const;
 
 export function KemorHexShield({ stacks, blocks, tone }: { stacks: number; blocks: number; tone?: 'blue' }) {
@@ -43,11 +47,12 @@ export function KemorHexShield({ stacks, blocks, tone }: { stacks: number; block
     setPulse(blocks > previous ? pulse + blocks - previous : 0);
   }
   if (stacks <= 0 && pulse === 0) return null;
+  const cells = tone === 'blue' ? BLUE_WARD_CELLS : WARD_CELLS;
   const [x, y] = WARD_IMPACTS[Math.max(0, pulse - 1) % WARD_IMPACTS.length]!;
   return <svg className="kemor-sun-ward" data-ward-tone={tone} viewBox="-90 -115 180 230" data-ward-held={stacks > 0 || undefined} aria-hidden="true">
-    {stacks > 0 && <g className="kemor-ward-base">{WARD_CELLS.map(cell =>
+    {stacks > 0 && <g className="kemor-ward-base">{cells.map(cell =>
       <polygon key={cell.points} points={cell.points} />)}</g>}
-    {pulse > 0 && <g className="kemor-ward-impact" key={pulse}>{WARD_CELLS.filter(cell => Math.hypot(cell.x - x, cell.y - y) < 35).map(cell =>
+    {pulse > 0 && <g className="kemor-ward-impact" key={pulse}>{cells.filter(cell => Math.hypot(cell.x - x, cell.y - y) < 35).map(cell =>
       <polygon key={cell.points} points={cell.points} />)}</g>}
   </svg>;
 }

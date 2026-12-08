@@ -18,14 +18,14 @@
 .invincible-matrix-lattice {
   position: absolute;
   inset: 0;
-  opacity: .1;
+  opacity: .24;
   filter: drop-shadow(0 0 3px #5cc8ff);
-  -webkit-mask-image: radial-gradient(ellipse at 50% 55%, #0006 30%, #000 85%);
-  mask-image: radial-gradient(ellipse at 50% 55%, #0006 30%, #000 85%);
+  -webkit-mask-image: radial-gradient(ellipse at 50% 55%, #0009 30%, #000 85%);
+  mask-image: radial-gradient(ellipse at 50% 55%, #0009 30%, #000 85%);
   animation: invincible-matrix-breathe 2.6s ease-in-out infinite alternate;
 }
 @keyframes invincible-matrix-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes invincible-matrix-breathe { from { opacity: .07; } to { opacity: .13; } }
+@keyframes invincible-matrix-breathe { from { opacity: .20; } to { opacity: .28; } }
 
 /* BLOCK CLUSTER: a random patch of hexes lights up where the attack was stopped,
    holds its glow, then fades back into the faint lattice. */

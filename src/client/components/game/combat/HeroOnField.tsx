@@ -918,7 +918,7 @@ export const HeroOnField = memo(function HeroOnField({
                           ? <div ref={flinchRef} className="relative h-full w-full" data-kemor-hit-recoil="" data-enemy-flinch={lastHitId ?? undefined}>{figure}</div>
                           : isRio ? <div className="rio-hover-body size-full" data-rio-hovering={rioHovering || undefined}>{figure}</div> : figure}
                         {/* All Invincible units use the same hex mesh; Kemor keeps his red variant. */}
-                        <div className="kemor-sun-rig">
+                        <div className={isKemor ? 'kemor-sun-rig' : 'kemor-sun-rig battle-invincible-ward'}>
                           <KemorHexShield {...(!isKemor && { tone: 'blue' as const })} stacks={unit.statuses.invincible} blocks={unit.invincibleBlocks ?? 0} />
                         </div>
                         {unit.heroId === 'kemor' && unit.ruthlessSun !== undefined && <KemorSunEffect
