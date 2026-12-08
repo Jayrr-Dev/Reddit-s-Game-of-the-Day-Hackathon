@@ -162,7 +162,7 @@ export function rankedDailyDraft(dailyKey: string, decksets: readonly FeaturedDe
   if (cached) return cached;
   const offers: RankedDailyOffer[] = [];
   for (let round = 0; round < RANKED_DAILY_DRAFT_ROUNDS; round++) {
-    const offeredUnique = offers.flatMap(rankedDailyChoices).filter(isUniqueCard);
+    const offeredUnique = offers.flatMap(offer => rankedDailyChoices(offer)).filter(isUniqueCard);
     const offeredBefore = [...new Set(offers.flatMap(offer => offer.theme))];
     offers.push(roundOffer(dailyKey, decksets, round, offeredUnique, offeredBefore));
   }
@@ -175,11 +175,38 @@ export const rankedDailyOffers = (dailyKey: string, decksets: readonly FeaturedD
   rankedDailyDraft(dailyKey, decksets)[round]!;
 
 /** The four cards of a round in display order: theme first, general last. */
-export function rankedDailyChoices(offer: RankedDailyOffer): CardId[] {
-  return [...offer.theme, offer.general];
+/** Decksets that fill an offer slot whose card is already at the copy cap (Sam: "movement or guard or utility"). */
+const FILL_DECKSETS: readonly FeaturedDecksetId[] = ['movementSet', 'guardSet', 'otherSet'];
+const FILL_POOL: readonly CardId[] = DRAFTABLE.filter(id => FILL_DECKSETS.includes(decksetOwnerOf(id)!) && !isUniqueCard(id));
+
+/**
+ * The round's 4 cards. A card already at the copy cap is swapped for a seeded
+ * Movement, Guard or Utility card, so the round always shows 4 (Sam, 2026-12-08:
+ * small decksets like Warlord ran dry and left a gap). WHY seed by the offer and
+ * slot: the server rebuilds the same choices from the same picks.
+ */
+export function rankedDailyChoices(offer: RankedDailyOffer, drafted: readonly CardId[] = []): CardId[] {
+  const base = [...offer.theme, offer.general];
+  return base.reduce<CardId[]>((shown, id, slot) => {
+    if (!isAtCopyCap(id, drafted)) return [...shown, id];
+    const [order] = shuffle(hashSeed('ranked-daily-fill:' + base.join(',') + ':' + slot), FILL_POOL);
+    const fill = order.find(card => !isAtCopyCap(card, drafted) && !base.includes(card) && !shown.includes(card));
+    return [...shown, fill ?? id];
+  }, []);
 }
 
 /** The picked card of each round (no basic set since 2026-12-08), or undefined when a pick is not on offer. */
+/** The cards picked so far, round by round (each round's choices depend on the picks before it); undefined on a bad pick. */
+export function rankedDailyDrafted(dailyKey: string, decksets: readonly FeaturedDecksetId[], picks: readonly number[]): CardId[] | undefined {
+  const drafted: CardId[] = [];
+  for (const [round, pick] of picks.entries()) {
+    const id = rankedDailyChoices(rankedDailyOffers(dailyKey, decksets, round), drafted)[pick];
+    if (id === undefined || isAtCopyCap(id, drafted)) return undefined;
+    drafted.push(id);
+  }
+  return drafted;
+}
+
 // --- COPY CAP ---
 /** At most this many copies of one card in a Daily deck (Sam, 2026-12-08). */
 export const RANKED_DAILY_MAX_COPIES = 2;
@@ -189,10 +216,8 @@ export const isAtCopyCap = (id: CardId, drafted: readonly CardId[]): boolean =>
 
 export function rankedDailyDeck(dailyKey: string, decksets: readonly FeaturedDecksetId[], _starter: StarterName, picks: readonly number[], _conquestVersion: number): CardId[] | undefined {
   if (picks.length !== RANKED_DAILY_DRAFT_ROUNDS) return undefined;
-  const drafted = picks.map((pick, round) => rankedDailyChoices(rankedDailyOffers(dailyKey, decksets, round))[pick]);
-  if (drafted.some(id => id === undefined)) return undefined;
-  // A third copy of any card is refused: the draft hides offers at the cap.
-  if (drafted.some((id, round) => id && isAtCopyCap(id, drafted.slice(0, round) as CardId[]))) return undefined;
+  const drafted = rankedDailyDrafted(dailyKey, decksets, picks);
+  if (!drafted) return undefined;
   // No basic cards (Sam, 2026-12-08): the deck is only the 10 drafted picks.
   return drafted.flatMap(id => id ? [id] : []);
 }

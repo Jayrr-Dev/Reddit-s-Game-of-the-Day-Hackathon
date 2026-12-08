@@ -174,3 +174,17 @@ void test('a full start request sets up the deck, boon and worn gear', () => {
   assert.equal(run.rankedDaily?.boon, setup.boon);
 });
 
+
+// --- COPY CAP FILL (Sam, 2026-12-08) ---
+void test('a small deckset never shows a gap: capped cards are swapped for Movement, Guard or Utility cards', async () => {
+  const { rankedDailyChoices, rankedDailyDrafted, rankedDailyOffers, isAtCopyCap } = await import('./rankedDaily.ts');
+  const picks: number[] = [];
+  for (let round = 0; round < RANKED_DAILY_DRAFT_ROUNDS; round++) {
+    const drafted = rankedDailyDrafted(DAY, ['bluntSet'], picks)!;
+    const choices = rankedDailyChoices(rankedDailyOffers(DAY, ['bluntSet'], round), drafted);
+    assert.equal(choices.length, 4);
+    assert.ok(choices.every(id => !isAtCopyCap(id, drafted)));
+    picks.push(0);
+  }
+  assert.ok(rankedDailyDrafted(DAY, ['bluntSet'], picks));
+});

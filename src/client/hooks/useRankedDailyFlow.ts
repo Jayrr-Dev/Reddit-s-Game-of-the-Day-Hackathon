@@ -8,7 +8,7 @@
 import { useState } from 'react';
 import {
   RANKED_DAILY_BOON_AFTER_PICK, RANKED_DAILY_DECKSET_REFRESHES, RANKED_DAILY_DECKSET_SLOTS, RANKED_DAILY_DRAFT_ROUNDS,
-  RANKED_DAILY_RINGS_KEPT, rankedDailyBoonOffers, rankedDailyChoices, rankedDailyChosenDecksets, rankedDailyGearOffer, rankedDailyOffers,
+  RANKED_DAILY_RINGS_KEPT, rankedDailyBoonOffers, rankedDailyChosenDecksets, rankedDailyDrafted, rankedDailyGearOffer, rankedDailyOffers,
   type RankedDailyBoonKind, type RankedDailyStart,
 } from '../../shared/game/rankedDaily';
 import type { FeaturedDecksetId } from '../../shared/game/decksetCatalog';
@@ -37,7 +37,7 @@ export function useRankedDailyFlow(day: string) {
   const [selected, setSelected] = useState<number | null>(null);
 
   const offer = step === 'draft' ? rankedDailyOffers(day, decksets, picks.length) : undefined;
-  const drafted = picks.map((pick, round) => rankedDailyChoices(rankedDailyOffers(day, decksets, round))[pick]!);
+  const drafted = rankedDailyDrafted(day, decksets, picks) ?? [];
   const gear = rankedDailyGearOffer(day);
   const boonOffers = rankedDailyBoonOffers(day, boonKind);
 
