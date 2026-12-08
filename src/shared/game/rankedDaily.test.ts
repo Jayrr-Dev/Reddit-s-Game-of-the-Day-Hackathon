@@ -4,7 +4,7 @@ import { getCard } from './cards.ts';
 import { decksetOwnerOf } from './decksetCatalog.ts';
 import { LATEST_CONQUEST_VERSION } from './conquestAreas.ts';
 import {
-  RANKED_DAILY_DRAFT_ROUNDS, RANKED_DAILY_THEME_CARDS, rankedDailyDeck, rankedDailyDraft, rankedDailyOffers, rankedDailyRun, rankedDailyXp,
+  RANKED_DAILY_DRAFT_ROUNDS, RANKED_DAILY_THEME_CARDS, rankedDailyDeck, rankedDailyOffers, rankedDailyRun, rankedDailyXp,
   rankedDailyRegion, rankedDailyChosenDecksets, rankedDailyDecksetAt, rankedDailyBoonOffers, rankedDailyBoonStats, RANKED_DAILY_BLESSINGS,
   smallestCurseUpsides, rankedDailyGear, rankedDailyGearOffer, rankedDailySetup, readRankedDailyStart,
 } from './rankedDaily.ts';
