@@ -19,17 +19,18 @@
 }
 .rio-ground-figure:has(.rio-entrance-cels) {
   --rio-touchdown: calc(var(--landing-ms, 760) * 1ms);
+  --rio-idle-in: calc(var(--rio-touchdown) + var(--rio-crouch-ms));
 }
 .rio-ground-figure:has(.rio-entrance-cels) > [data-rio-ground-idle] {
   visibility: hidden;
-  animation: rio-enter-neutral var(--rio-touchdown) steps(1, end) forwards;
+  animation: rio-enter-neutral var(--rio-idle-in) steps(1, end) forwards;
 }
 .rio-entrance-cels {
   position: absolute;
   inset: 0;
   container-type: size;
   pointer-events: none;
-  animation: rio-enter-end var(--rio-touchdown) steps(1, end) forwards;
+  animation: rio-enter-end var(--rio-idle-in) steps(1, end) forwards;
 }
 @keyframes rio-enter-end { from { opacity: 1; } to { opacity: 0; } }
 .rio-entrance-art {
@@ -47,6 +48,20 @@
   height: auto;
   aspect-ratio: 1;
   background-repeat: no-repeat;
+}
+.rio-entrance-cel--open {
+  animation: rio-enter-hide var(--rio-touchdown) steps(1, end) forwards;
+}
+@keyframes rio-enter-hide { from { visibility: visible; } to { visibility: hidden; } }
+.rio-entrance-cel--land {
+  visibility: hidden;
+  /* Only the authored grounded crouch. Center and width match the idle chest,
+     while the wider wings retain the settling pose and the feet stay planted. */
+  background-size: 400% 300%;
+  background-position: 66.666667% 0%;
+  translate: -51.65% 0;
+  scale: 1.035 1;
+  animation: rio-enter-neutral var(--rio-touchdown) steps(1, end) forwards;
 }
 @keyframes rio-enter-neutral {
   from { visibility: hidden; }

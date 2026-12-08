@@ -84,7 +84,9 @@ import { RioSkySeals } from './RioTwinMagic';
 import { preloadRioDefeat, RioDefeat } from './RioDefeat';
 import { TYRELL_ID } from '../../../../shared/game/tyrell';
 import { TYRELL_IDLE_HEAD_Y, TYRELL_IDLE_SOLE_Y, TYRELL_LEGACY_DISPLAY_SCALE, tyrellClipOf } from '../../../content/tyrellMotion';
-import { RIO_PROUD_CRY } from '../../../content/rioIntroCue';
+import { RIO_INTRO_SCREECH_DURATION_MS, RIO_PROUD_CRY } from '../../../content/rioIntroCue';
+import { RIO_THUNDERCRY_DURATION_MS } from '../../../content/rioThundercryMotion';
+import { rioStormActive } from '../../../content/rioStorm';
 import { rioPoseOf, rioShouldHover } from '../../../content/rioMotion';
 import { rioLightningIsActive, RIO_TWIN_LIGHTNING, RIO_TWIN_SKIES } from '../../../../shared/game/rioAir';
 
@@ -634,6 +636,11 @@ const stagedBodyStyle = (
  * bottom, and the plate is pinned to the drawing's top edge. So the
  * plate always rests just above the head, whatever the box shape.
  */
+const rioStormCryAction: HeroAction = {
+  style: 'support', swing: 'slash', isSignature: false, isTwoHanded: false,
+  moveName: RIO_PROUD_CRY, playbackBeat: -1,
+};
+
 export const HeroOnField = memo(function HeroOnField({
   unit,
   player,
@@ -665,6 +672,18 @@ export const HeroOnField = memo(function HeroOnField({
 }: HeroOnFieldProps) {
   useEffect(() => { if (unit.heroId === 'grandGriffon') void preloadRioDefeat(); }, [unit.heroId]);
   const [arrivalDelay] = useState(() => marchDelayMs(unit));
+  const [rioStormCry, setRioStormCry] = useState<'ready' | 'playing' | 'spent'>('ready');
+  const startsRioStorm = unit.heroId === 'grandGriffon' && !entering && !entranceAction &&
+    !isDying && !beforeDeath && rioStormActive(false, unit.hp, unit.maxHp);
+  useEffect(() => {
+    if (startsRioStorm && !action && rioStormCry === 'ready') setRioStormCry('playing');
+  }, [startsRioStorm, action, rioStormCry]);
+  useEffect(() => {
+    if (rioStormCry !== 'playing') return;
+    const duration = Math.max(RIO_INTRO_SCREECH_DURATION_MS, RIO_THUNDERCRY_DURATION_MS);
+    const timer = window.setTimeout(() => setRioStormCry('spent'), duration);
+    return () => window.clearTimeout(timer);
+  }, [rioStormCry]);
   const flinchRef = useReplayOnHit<HTMLDivElement>(lastHitId);
   useLayoutEffect(() => {
     const art = flinchRef.current;
@@ -757,7 +776,7 @@ export const HeroOnField = memo(function HeroOnField({
     rioIntroducing={isRio && !!entrance}
     yulaelAwakened={!!unit.yulaelAwakened}
     angelParryActive={(unit.yulaelParryTurns ?? 0) > 0 || !!(unit.yulaelConcentrateKit && unit.statuses.parry)}
-    action={action ?? entranceAction}
+    action={rioStormCry === 'playing' && startsRioStorm ? rioStormCryAction : action ?? entranceAction}
     directHitId={lastHitId}
     mood={mood}
     kemorSun={unit.heroId === 'kemor' && unit.ruthlessSun !== undefined ? { phase: unit.ruthlessSun, ward: unit.statuses.invincible, power: unit.ruthlessSunPower } : undefined}

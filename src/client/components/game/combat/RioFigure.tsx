@@ -20,7 +20,7 @@ import { rioAttackDepth, rioCelSoleOffset } from '../../../content/rioAttackDept
 import { RioTakeoffMotion } from './RioTakeoffMotion';
 import { preloadRioThundercry, RioThundercryMotion } from './RioThundercryMotion';
 import { preloadRioScreech, RioScreechMotion } from './RioScreechMotion';
-import { RIO_INTRO_SCREECH, RIO_PROUD_CRY } from '../../../content/rioIntroCue';
+import { RIO_INTRO_CROUCH_MS, RIO_INTRO_SCREECH, RIO_PROUD_CRY } from '../../../content/rioIntroCue';
 
 const atlases = { attack: attackAtlas, talons: talonsAtlas, charge: chargeAtlas, takeoff: takeoffAtlas, smite: smiteAtlas };
 const imgClass = 'pointer-events-none size-full select-none object-contain object-bottom';
@@ -143,12 +143,13 @@ export function RioFigure({ action, aloft, hovering, introducing }: {
     </div>;
   }
   if (!introducing && (aloft || hovering) && action?.moveName !== RIO_INTRO_SCREECH) return <RioFlightFigure expanded={expandedReady} />;
-  return <div className="rio-ground-figure relative size-full" aria-hidden="true">
+  return <div className="rio-ground-figure relative size-full" aria-hidden="true" style={introducing ? { ['--rio-crouch-ms' as string]: RIO_INTRO_CROUCH_MS + 'ms' } : undefined}>
     <img data-rio-ground-idle="" className={imgClass} src={rioIdle} draggable={false} alt="" />
     {action?.moveName === RIO_INTRO_SCREECH && <RioScreechMotion />}
     {introducing && <div className="rio-entrance-cels" aria-hidden="true">
       <div className="rio-entrance-art" style={{ filter: rioFeatherFilter }}>
         <img className={imgClass + ' rio-entrance-cel rio-entrance-cel--open'} src={rioAirborneIdle} alt="" draggable={false} />
+        <div className="rio-entrance-cel rio-entrance-cel--land" style={{ backgroundImage: 'url("' + expandedTakeoff + '")' }} />
       </div>
     </div>}
   </div>;
