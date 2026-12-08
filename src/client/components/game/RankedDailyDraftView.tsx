@@ -114,12 +114,12 @@ function StepBody({ day, flow, onHoverDeckset }: { day: string; flow: ReturnType
 // --- COMPONENT ---
 // --- READY CARD ---
 /** The finished-deck screen: a framed card with art, the pick count and the Begin / Bring a Card buttons. */
-function ReadyCard({ day, title, picks, children }: { day: string; title: string; picks: number; children: ReactNode }) {
+function ReadyCard({ day, title, picks, decksets, children }: { day: string; title: string; picks: number; decksets: readonly FeaturedDecksetId[]; children: ReactNode }) {
   const { region, boss } = rankedDailyFacts(day);
   // What today's run holds: the same for every player on the post.
   const facts: [string, string][] = [
     ['Region', region], ['Region Boss', boss],
-    ['Class', rankedDailyClass(day)], ['Fights', '10, one city'],
+    ['Decksets', decksets.map(id => RANKED_DAILY_DECKSET_TITLES[id] ?? decksetShortName(id)).join(', ')], ['Fights', '10, one city'],
   ];
   return <section className="daily-ready-card fantasy-float" aria-labelledby="ranked-daily-title">
     <FantasyOrnament />
@@ -185,7 +185,7 @@ export function RankedDailyDraftView({ day, starting, isRanked, onBack, onBegin 
     {step === 'decksets' && <button type="button" className="daily-rules-button" aria-haspopup="dialog" aria-label="Rules" title="Rules" onClick={() => setShowRules(true)}>?</button>}
     {step === 'decksets' && showRules && <RulesDialog onClose={() => setShowRules(false)} />}
     <StepBody day={day} flow={flow} onHoverDeckset={setHoveredDeckset} />
-    {isComplete ? <ReadyCard day={day} title={title ?? ''} picks={flow.picks.length}>{actions}</ReadyCard>
+    {isComplete ? <ReadyCard day={day} title={title ?? ''} picks={flow.picks.length} decksets={flow.decksets}>{actions}</ReadyCard>
       : <div className="results-actions draft-primary daily-actions-row">{actions}</div>}
     {showDrafted && <PileDialog pile="deck" cards={flow.drafted} showCardPower={false} preserveOrder titleOverride="Drafted cards"
       attacker={DECK_PREVIEW_PLAYER} usesSpent={{}} killsThisTurn={0} focusCloseOnOpen onClose={() => setShowDrafted(false)} />}
