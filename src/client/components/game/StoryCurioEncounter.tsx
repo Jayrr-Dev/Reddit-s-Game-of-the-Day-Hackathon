@@ -1,3 +1,4 @@
+import { hasSinTheme, useSinTheme } from '../../lib/mapAudio';
 import { CURIO_SKILL_RULE } from '../../../shared/game/storyCurioSkillCards';
 import { useEffect, useRef, useState } from 'react';
 import { TypedSpeechText } from '../ui/TypedSpeechText';
@@ -166,6 +167,9 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
     if (gained) playShopCoinDrop();
   }, [goldGained]);
   const event = storyCurioFor(scene.id);
+  // SIN EVENT THEME: an event voiced by a Sin plays that Sin's song (Sam, 2026-12-08).
+  const sinSpeaker = event?.speaker?.name.toLowerCase();
+  useSinTheme(hasSinTheme(sinSpeaker) ? sinSpeaker : undefined, true);
   useStoryCurioAudio(event);
   const playedResult = useRef<typeof result | null>(null);
   useEffect(() => {
