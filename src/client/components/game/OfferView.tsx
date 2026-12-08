@@ -6,6 +6,9 @@
 import { getItem, type ItemId } from '../../../shared/game/items';
 import { WorldItemArt } from './WorldItemArt';
 import './spoilsOffer.css';
+import './combat/godlyBlessing.css';
+import { godlyBlessingTitle, type GodlyBlessingTier } from '../../../shared/game/godlyBlessing';
+import { godlyFightReward } from '../../../shared/game/cityGodlyBlessing';
 import type { CardId } from '../../../shared/game/cards';
 import { equipmentItem } from '../../../shared/game/equipmentCatalog';
 import { playSound } from '../../lib/gameAudio';
@@ -57,6 +60,10 @@ export type OfferViewProps = {
   /** What this victory dropped: a bag item or a piece of jewelry. */
   foundDrop?: { item?: ItemId; jewelry?: ShopRingId } | undefined;
   questReward?: CardId | undefined;
+  /** Tier of the blessed unit beaten in this fight. */
+  godlyBlessing?: GodlyBlessingTier | undefined;
+  /** Blessing III's Legendary equipment. */
+  godlyLoot?: string | undefined;
   onAction: (action: RunAction) => void;
 };
 
@@ -84,6 +91,19 @@ const usePrizeSound = (foundDrop: OfferViewProps['foundDrop']) => {
     if (legendary) playLegendaryFind();
     else playItemObtained();
   }, [hasPrize, legendary]);
+};
+
+// --- GODLY BLESSING SPOILS ---
+/** Gold banner: which blessing fell, the Gold/XP multiplier, and Blessing III's Legendary gear. */
+const GodlySpoils = ({ tier, loot }: { tier: GodlyBlessingTier | undefined; loot: string | undefined }) => {
+  if (!tier) return null;
+  const reward = godlyFightReward(tier);
+  const item = equipmentItem(loot);
+  return <aside className="godly-spoils" aria-label="Godly Blessing spoils">
+    <strong className="godly-flavor font-display">{godlyBlessingTitle(tier)} overcome</strong>
+    <p className="text-sm">Heaven's favour spills over: x{reward.goldMultiplier} Gold and x{reward.xpMultiplier} XP.</p>
+    {item && <JewelryInfo id={item.id} name={item.name} slot={item.slot} found />}
+  </aside>;
 };
 
 // --- SPOILS STEPS ---
@@ -115,13 +135,13 @@ const RewardTotals = ({ goldReward, xpReward }: RewardTotalsProps) => {
  */
 const hasLootStep = (props: OfferViewProps) => !!(
   props.foundDrop?.item || props.foundDrop?.jewelry || props.bossLoot
-  || props.questReward || props.unlockedRingSlot !== undefined
+  || props.questReward || props.unlockedRingSlot !== undefined || props.godlyBlessing
 );
 
 type LootStepProps = OfferViewProps & { onNext: () => void };
 
 /** Step 1: everything the fight dropped (gold, XP, items, jewelry), then Next. */
-const LootStep = ({ title, questReward, bossLoot, goldReward, xpReward, unlockedRingSlot, foundDrop, onNext }: LootStepProps) => (
+const LootStep = ({ title, questReward, bossLoot, goldReward, xpReward, unlockedRingSlot, foundDrop, godlyBlessing, godlyLoot, onNext }: LootStepProps) => (
   <div className="spoils-offer flex flex-col items-center gap-4">
     <SpoilsHeading title={title} subtitle="Loot from the battle." />
     <RewardTotals goldReward={goldReward} xpReward={xpReward} />
@@ -129,6 +149,7 @@ const LootStep = ({ title, questReward, bossLoot, goldReward, xpReward, unlocked
       <CardView cardId={questReward} isPreview />
       <figcaption>Added to your deck</figcaption>
     </figure>}
+    <GodlySpoils tier={godlyBlessing} loot={godlyLoot} />
     <BossDropNotice id={bossLoot} />
     {unlockedRingSlot !== undefined && <RingUnlockNotice slots={[unlockedRingSlot]} />}
     <div className="spoils-content">

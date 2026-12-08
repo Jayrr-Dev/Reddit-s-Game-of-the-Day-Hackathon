@@ -438,8 +438,8 @@ async function verifyProgress(day: string, body: FinishRunRequest, userId: strin
   }
   if (run.transformedIronRing) await redis.set(redisKeys.azraelRemembrance(userId), '1', { nx: true });
   await recordUnlocks(userId, unlocks);
-  const awards = run.goldVictories.map(({ stop, encounter, battle, waves, pushes, xp, artifactGoldPercent, worldCurseGoldPercent }, index) => ({
-    member: runId + ':' + index, score: scoreForVictory(goldRewardFor(runId, stop, encounter, effect, battle, waves, pushes, undefined, artifactGoldPercent, worldCurseGoldPercent), waves, xp)
+  const awards = run.goldVictories.map(({ stop, encounter, battle, waves, pushes, xp, artifactGoldPercent, worldCurseGoldPercent, godlyBlessing }, index) => ({
+    member: runId + ':' + index, score: scoreForVictory(goldRewardFor(runId, stop, encounter, effect, battle, waves, pushes, undefined, artifactGoldPercent, worldCurseGoldPercent, godlyBlessing), waves, xp)
   }));
   await recordVictories(userId, awards);
   return { run, testVisit, sealAction: pendingHexSeal(body.actions, hexBoxApprovals, hexBoxActionDigest) };

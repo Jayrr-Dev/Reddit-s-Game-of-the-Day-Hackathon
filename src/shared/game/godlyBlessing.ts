@@ -108,6 +108,14 @@ export const blessGodlyStacks = <M extends HeroMove>(moves: readonly M[], tier: 
   }) }));
 };
 
+// --- FLAVOUR ---
+/** Gold flavour line per tier (Sam, 2026-12-08): shown under the chip's rules. */
+export const GODLY_BLESSING_FLAVOR: Readonly<Record<GodlyBlessingTier, string>> = {
+  1: 'A faint halo settles on its shoulders. Heaven has noticed it.',
+  2: 'Holy fire rings its brow. Heaven has named it a champion.',
+  3: 'Gold light pours from every wound. Heaven itself fights at its side.',
+};
+
 // --- HELPERS ---
 /** The chip title, e.g. "Godly Blessing II". */
 export const godlyBlessingTitle = (tier: GodlyBlessingTier): string =>

@@ -1,3 +1,5 @@
+import { godlyFightReward } from './cityGodlyBlessing.ts';
+import type { GodlyBlessingTier } from './godlyBlessing.ts';
 import { HEX_BOX, PANDORA_BOX_ITEM, REALM_APPLE, RESPEC_ITEM, SHOP_APPLE, type ItemId } from './items.ts';
 import { pandoraTrade, type PandoraRunEffect } from './pandora.ts';
 import type { StopKind } from './kingdom.ts';
@@ -10,7 +12,7 @@ import { BATTLE_TRIAL_DROP_BONUS_PERCENT, BATTLE_TRIAL_EQUIPMENT_WEIGHT, type Ba
 export type GoldEncounter = Extract<StopKind, 'horde' | 'elite' | 'champion'>;
 /** A Challenge, Gauntlet or Siege win and the lane it guarded (two lanes of one area are separate receipts). */
 export type TrialVictory = { kind: BattleTrial; lane: number };
-export type GoldVictory = { stop: number; encounter: GoldEncounter; battle?: number; trial?: TrialVictory; lane?: number; waves?: number; pushes?: number; xp?: number; bossGoldPenalty?: number; artifactGoldPercent?: number; worldCurseGoldPercent?: number };
+export type GoldVictory = { stop: number; encounter: GoldEncounter; battle?: number; trial?: TrialVictory; lane?: number; waves?: number; pushes?: number; xp?: number; bossGoldPenalty?: number; artifactGoldPercent?: number; worldCurseGoldPercent?: number; /** Tier of the fight's blessed unit; its reward multiplies Gold. */ godlyBlessing?: GodlyBlessingTier };
 
 export const GOLD_RANGES = {
   horde: [10, 20],
@@ -19,10 +21,10 @@ export const GOLD_RANGES = {
 } as const;
 
 // Seeded per attempt and stop. Refreshing, rerolling cards or replaying the run cannot reroll Gold.
-export function goldRewardFor(runId: string, stop: number, encounter: GoldEncounter, effect?: PandoraRunEffect, battle?: number, waves?: number, pushes = 0, penaltyPercent = 0, artifactGoldPercent = 0, worldCurseGoldPercent = 0): number {
+export function goldRewardFor(runId: string, stop: number, encounter: GoldEncounter, effect?: PandoraRunEffect, battle?: number, waves?: number, pushes = 0, penaltyPercent = 0, artifactGoldPercent = 0, worldCurseGoldPercent = 0, godlyBlessing?: GodlyBlessingTier): number {
   const [min, max] = GOLD_RANGES[encounter];
   const [roll] = nextInt(hashSeed(`villain-run:gold:${runId}:${stop}${battle ? ':' + battle : ''}`), max - min + 1);
-  const earned = Math.round((min + roll) * battleRewardMultiplier(waves) * (1 + KEEP_FIGHTING_GOLD_RATE * pushes));
+  const earned = Math.round((min + roll) * battleRewardMultiplier(waves) * (1 + KEEP_FIGHTING_GOLD_RATE * pushes) * godlyFightReward(godlyBlessing).goldMultiplier);
   return Math.floor(earned * ((effect === 'half-life-double-gold' ? 2 : 1 + (pandoraTrade(effect).battleGoldPercent ?? 0) / 100) + worldCurseGoldPercent / 100) * (100 - penaltyPercent) / 100 * (1 + artifactGoldPercent / 100));
 }
 

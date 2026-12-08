@@ -1,4 +1,4 @@
-import { GODLY_BLESSING, godlyBlessingTitle, godlyBossPassiveOf, godlyMoveBoostLabel } from '../../../shared/game/godlyBlessing';
+import { GODLY_BLESSING, GODLY_BLESSING_FLAVOR, godlyBlessingTitle, godlyBossPassiveOf, godlyMoveBoostLabel } from '../../../shared/game/godlyBlessing';
 import { armorOf, momentumMultiplierOf } from '../../../shared/game/combatant';
 import { YULAEL_PARRY_DODGE, YULAEL_STARSTEP_DODGE, yulaelLastStandBonus } from '../../../shared/game/angelknightYulael';
 import { ironMightPercent } from '../../../shared/game/winterfallStag';
@@ -102,6 +102,7 @@ type StatusChip = Required<Pick<ChipProps, 'glyph' | 'text' | 'toneClass'>> &
     description: string;
     /** Muted italic line under the rules (STATUS_INFO flavor). */
     flavor?: string | undefined;
+    flavorTone?: 'gold' | undefined;
     boostedNumber?: BoostedNumber | undefined;
   };
 
@@ -115,7 +116,7 @@ const godlyBlessingChipOf = (unit: HeroUnit): StatusChip[] => {
   const passive = godlyBossPassiveOf(unit.godlyPassive);
   const bonus = unit.godlyPassive && (godlyMoveBoostLabel(unit.godlyPassive) ?? (passive && PASSIVE_INFO[passive].label));
   return [{ key: 'godlyBlessing', glyph: 'godlyBlessing', toneClass: 'text-accent', fill: look.color,
-    text: look.numeral, title: godlyBlessingTitle(tier),
+    text: look.numeral, title: godlyBlessingTitle(tier), flavor: GODLY_BLESSING_FLAVOR[tier], flavorTone: 'gold',
     description: `Heaven favours this unit: **+${Math.round(look.bonus * 100)}%** Max HP and damage.` +
       (bonus ? `\nBlessed with **${bonus}**.` : '') }];
 };
@@ -459,7 +460,7 @@ const StatusChipView = ({ chip, pending }: { chip: StatusChip; pending: boolean 
   <Tooltip opensOn="click" content={{
     title: chip.title,
     boostedNumber: chip.boostedNumber,
-    flavor: chip.flavor,
+    flavor: chip.flavor, flavorTone: chip.flavorTone,
     description: [chip.description, chip.key !== 'hex' && chip.key !== 'strained' && chip.text ? `Current: **${chip.text}**.` : '']
       .filter(Boolean).join('\n'),
   }}>
@@ -579,6 +580,7 @@ export const EnemyStatusTile = ({ chip }: { chip: StatusChip }) => (
   <Tooltip opensOn="click" gap={ENEMY_TILE_POPOVER_GAP} fitToViewport={chip.isBossPassive ?? false}
     content={{
       title: chip.title, description: chip.description, boostedNumber: chip.boostedNumber,
+      flavor: chip.flavor, flavorTone: chip.flavorTone,
       ...(chip.isBossPassive && {
         look: { glyph: chip.glyph, toneClass: chip.toneClass },
         body: <div className="text-accent [&_*]:text-accent"><RichText text={chip.description} /></div>,

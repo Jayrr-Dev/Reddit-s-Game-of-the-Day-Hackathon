@@ -206,7 +206,7 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, resp
             ? latestVictoryDrop(runId, run.goldVictories, hasPandoraDrops(run.conquestVersion))
             : legacyApple ? { item: legacyApple } : undefined
             : undefined}
-          goldReward={phase.goldEarned ?? (goldSeed && phase.source ? goldRewardFor(goldSeed, run.stop, phase.source, run.pandoraEffect, run.area?.battle, run.goldVictories.at(-1)?.waves, run.goldVictories.at(-1)?.pushes, run.goldVictories.at(-1)?.bossGoldPenalty, run.goldVictories.at(-1)?.artifactGoldPercent, run.goldVictories.at(-1)?.worldCurseGoldPercent) : undefined)}
+          goldReward={phase.goldEarned ?? (goldSeed && phase.source ? goldRewardFor(goldSeed, run.stop, phase.source, run.pandoraEffect, run.area?.battle, run.goldVictories.at(-1)?.waves, run.goldVictories.at(-1)?.pushes, run.goldVictories.at(-1)?.bossGoldPenalty, run.goldVictories.at(-1)?.artifactGoldPercent, run.goldVictories.at(-1)?.worldCurseGoldPercent, run.goldVictories.at(-1)?.godlyBlessing) : undefined)}
           xpReward={run.goldVictories.at(-1)?.waves ? XP_PER_VICTORY * battleRewardMultiplier(run.goldVictories.at(-1)?.waves) : undefined}
           rerolls={rewardRerollsLeft(phase)}
           fixedOffers={!!phase.bossCardRarity && rewardRerollsLeft(phase) === 0}
@@ -217,6 +217,8 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, resp
             : 'Add one card to your deck.') }
           unlockedRingSlot={run.storyRingUnlocked}
           bossLoot={phase.bossLoot}
+          godlyBlessing={phase.godlyBlessing}
+          godlyLoot={phase.godlyLoot}
           offers={phase.offers}
           onAction={onAction}
         />

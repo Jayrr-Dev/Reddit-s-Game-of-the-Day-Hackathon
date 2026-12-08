@@ -54,3 +54,32 @@
 @media (prefers-reduced-motion: reduce) {
   .godly-blessing-aura { animation: none; }
 }
+
+/* GOLD FLAVOUR (Sam, 2026-12-08): the blessing's lore line reads in gold. */
+.godly-flavor {
+  color: #ffd25a;
+  text-shadow: 0 0 6px rgb(255 197 49 / .45);
+}
+
+/* CHIP GLOW: every tier's status icon glows gold, so a blessed unit stands out on the field. */
+[data-status="godlyBlessing"],
+[data-player-status="godlyBlessing"] {
+  box-shadow: 0 0 6px 1px rgb(255 197 49 / .85), 0 0 12px 2px rgb(255 197 49 / .4);
+  animation: godly-chip-glow 2.6s ease-in-out infinite;
+}
+@keyframes godly-chip-glow {
+  50% { box-shadow: 0 0 9px 2px rgb(255 214 90 / 1), 0 0 18px 4px rgb(255 197 49 / .55); }
+}
+
+/* SPOILS: the reward banner after beating a blessed fight. */
+.godly-spoils {
+  border: 1px solid rgb(255 197 49 / .7);
+  border-radius: 6px;
+  padding: .5rem .9rem;
+  text-align: center;
+  background: rgb(255 197 49 / .08);
+  box-shadow: 0 0 14px rgb(255 197 49 / .3);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-status="godlyBlessing"], [data-player-status="godlyBlessing"] { animation: none; }
+}

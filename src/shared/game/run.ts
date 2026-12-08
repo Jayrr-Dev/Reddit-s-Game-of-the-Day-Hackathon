@@ -8,6 +8,8 @@ import { BOSS_CARD_REROLLS_CONQUEST_VERSION, REGION_ARRIVAL_HEAL_CONQUEST_VERSIO
 import { SKIRMISH_SPOILS_CONQUEST_VERSION } from '../constants/skirmishSpoils.ts';
 import { RANGER_REWORK_CONQUEST_VERSION, rangerHasSwift } from '../constants/rangerRework.ts';
 import { rewardSeedKey } from './runRewardSeeds.ts';
+import { cityBlessingSlots, cityGodlyBlessingOf, godlyFightReward, type CityBlessing } from './cityGodlyBlessing.ts';
+import { blessLineup, type GodlyBlessingTier } from './godlyBlessing.ts';
 import { NO_SIEGE_PULL_CONQUEST_VERSION } from './siegePullRules.ts';
 import { APPROVED_ROSTER_CONQUEST_VERSION } from './approvedRosterVersion.ts';
 import { VITAL_BOONS_CONQUEST_VERSION, ARMOR_THREE_QUARTERS_CONQUEST_VERSION, STAG_ARMOR_BREAK_CONQUEST_VERSION, ARMOR_BREAK_CONQUEST_VERSION, FIRST_WAVE_HOME_CONQUEST_VERSION, STATUS_AMULETS_CONQUEST_VERSION, REST_FINDS_CONQUEST_VERSION, RUN_WIDE_USES_CONQUEST_VERSION, STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION, WAVE_TURN_CONQUEST_VERSION } from './conquestAreas.ts';
@@ -165,7 +167,7 @@ type RestPhase = { kind: 'rest-site'; style: RestSiteStyle; questApproach?: 'exp
 export type RunPhase =
   | { kind: 'route'; options: Stop[] }
   | { kind: 'combat'; stop: Stop; combat: CombatState }
-  | { kind: 'reward'; offers: CardId[]; goldEarned?: number; source?: 'horde' | 'elite' | 'champion'; rerolled?: boolean; rerollLimit?: number; rerollsUsed?: number; previousOffers?: CardId[]; leveledUp?: boolean; levelsGained?: number; bonusImbue?: CardId; foundCards?: CardId[]; secretAftermath?: string; bossLoot?: BossEquipmentId; bossCardRarity?: BossCardRarity; bossRerollExhausted?: true; sealsKingdom?: true; trial?: BattleTrial; trialReturn?: TrialReturn }
+  | { kind: 'reward'; offers: CardId[]; goldEarned?: number; source?: 'horde' | 'elite' | 'champion'; rerolled?: boolean; rerollLimit?: number; rerollsUsed?: number; previousOffers?: CardId[]; leveledUp?: boolean; levelsGained?: number; bonusImbue?: CardId; foundCards?: CardId[]; secretAftermath?: string; bossLoot?: BossEquipmentId; bossCardRarity?: BossCardRarity; bossRerollExhausted?: true; sealsKingdom?: true; trial?: BattleTrial; trialReturn?: TrialReturn; /** Tier of the blessed unit this fight had. */ godlyBlessing?: GodlyBlessingTier; /** Blessing III's Legendary equipment. */ godlyLoot?: string }
   | { kind: 'grave' }
   | { kind: 'sin-curio'; sin: SinCurioScene; offers: (SinCurioOffer | null)[]; explored: number; visited?: readonly number[];
       /** A roaming roadside shop met at a Curio, not a Shop stop on the map. */
@@ -762,9 +764,12 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
   });
   const secretTrial = area.site.kind === 'secret' && area.battle === 0 && !area.restAmbush;
   const named = withUnitNicknames(combat.heroes, state.conquestVersion ?? 0, regionIndexOf(state.stop), nicknameKey(state, area));
+  const blessing = area.wave === 0 ? cityBlessingOfArea(state, area) : undefined;
+  const blessed = blessing ? blessLineup(named, cityBlessingSlots(blessing, named.length),
+    stopSeed(rewardSeedKey(state), 'godly-city-bonus:' + area.site.name + ':' + area.battle, state.stop)) : named;
   const heroes = area.curioAmbush?.duel === 'kemor'
-    ? named.map(unit => unit.heroId === 'kemor' ? { ...unit, hp: unit.hp * KEMOR_QUEST_MIGHT, maxHp: unit.maxHp * KEMOR_QUEST_MIGHT, might: KEMOR_QUEST_MIGHT } : unit)
-    : area.site.kind === 'secret' && !area.restAmbush ? named.map(markSecretRetreat) : named;
+    ? blessed.map(unit => unit.heroId === 'kemor' ? { ...unit, hp: unit.hp * KEMOR_QUEST_MIGHT, maxHp: unit.maxHp * KEMOR_QUEST_MIGHT, might: KEMOR_QUEST_MIGHT } : unit)
+    : area.site.kind === 'secret' && !area.restAmbush ? blessed.map(markSecretRetreat) : blessed;
   const sunTrial = secretTrial && area.site.secretBoss === 'holyDragon';
   const unblessed = secretTrial && area.site.secretBoss === 'sloth' ? shrineFrost(combat.player) : combat.player;
   const openingGuard = area.wave === 0 ? storyCurioOpeningGuardAmount(combat.player.storyCurioFight) : 0;
@@ -774,6 +779,28 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     ...combat, player: state.shrineBlessedFights ? { ...player, shrineDamagePercent: SHRINE_DAMAGE_BONUS } : player, heroes, waveArrival: !sunTrial && !ambush && !startsHome && (area.wave === 0 || !freshWaveTurns(state)), ...(ambush && { ambushStrike: true as const }),
     ...(sunTrial && { surviveUntilTurn: combat.turn + SUN_TRIAL_TURNS }),
   } } };
+}
+
+// --- CITY GODLY BLESSING ---
+/** The blessed unit of the current City / Capital fight (side fights and ambushes have none). */
+function cityBlessingOfArea(state: RunState, area: AreaProgress): CityBlessing | undefined {
+  if (area.curioAmbush || area.restAmbush) return undefined;
+  return cityGodlyBlessingOf({ run: state, stop: state.stop, site: area.site, option: area.stop.optionIndex ?? 0,
+    battle: area.battles[area.battle], battleIndex: area.battle });
+}
+
+/**
+ * Blessing III's Legendary (Sam: "legendary equipment or cards"): a seeded coin
+ * flip picks equipment or a card; a full bag or no free equipment falls back to a card.
+ */
+function godlyLegendaryPrize(state: RunState, area: AreaProgress, deck: readonly CardId[]): { item?: ReturnType<typeof randomStoryCurioLegendaryEquipment>; card?: CardId } {
+  const key = 'godly-city:' + area.site.name + ':' + area.battle;
+  const [coin] = nextInt(stopSeed(rewardSeedKey(state), key + ':prize', state.stop), 2);
+  const item = coin === 0 ? randomStoryCurioLegendaryEquipment(state, key) : undefined;
+  if (item) return { item };
+  const pool = cardsOfRarity('legendary').filter(id => !isUniqueInDeck(deck, id) && !legacyUtilityExclusions(state).includes(id));
+  const [card] = pickOne(stopSeed(rewardSeedKey(state), key + ':card', state.stop), pool);
+  return card ? { card } : {};
 }
 
 /** Enters the chosen stop: starts a fight, or opens the grave or altar. */
@@ -1011,8 +1038,12 @@ const settleCombat = (
   }
   if (state.shrineBlessedFights) state = { ...state, shrineBlessedFights: state.shrineBlessedFights - 1 };
   const waves = battle?.waves.length;
-  const campaignXp = (state.conquestVersion ?? 0) >= 4 && battle && battle.finish !== 'endless-boss'
+  // GODLY BLESSING SPOILS: a blessed city fight pays more (one table in cityGodlyBlessing.ts).
+  const godlyBlessing = area && cityBlessingOfArea(state, area)?.tier;
+  const godlyReward = godlyFightReward(godlyBlessing);
+  const baseXp = (state.conquestVersion ?? 0) >= 4 && battle && battle.finish !== 'endless-boss'
     ? regionBattleXp(regionIndexOf(state.stop), state.character.level, waves, state.conquestVersion) : undefined;
+  const campaignXp = baseXp === undefined ? undefined : Math.round(baseXp * godlyReward.xpMultiplier);
   const character = awardCharacterVictory(state.character, rankedDailyXp(state, campaignXp ?? XP_PER_VICTORY * battleRewardMultiplier(waves)));
   const levelsGained = character.level - state.character.level;
   const isChampion = source === 'champion';
@@ -1025,6 +1056,8 @@ const settleCombat = (
   const redTrailVictory = battle?.finish === 'secret-boss' && area?.site.secretBoss === 'previousLordOfWrath' && state.redTrail?.key && !state.redTrail.won;
   const foundCards = area?.finds?.filter(id => !runOwnsUnique(state, deck, id)) ?? [];
   if (redTrailVictory) foundCards.push('sinWrathLegendary');
+  const godlyPrize = area && godlyReward.legendary ? godlyLegendaryPrize(state, area, deck) : undefined;
+  if (godlyPrize?.card) foundCards.push(godlyPrize.card);
   const rewardedDeck = [...deck, ...foundCards];
   const deckImbues = copies ? remapImbues(copies.gifts, survivors) : undefined;
   const ambush = area?.restAmbush ?? area?.curioAmbush;
@@ -1133,9 +1166,10 @@ const settleCombat = (
     ...(battle?.trial && { trial: { kind: battle.trial, lane: -1 } }),
     ...(waves && battleRewardMultiplier(waves) > 1 && { waves }), ...(area?.pushes && { pushes: area.pushes }),
     ...(campaignXp !== undefined && { xp: campaignXp }), ...(bossGoldPenalty && { bossGoldPenalty }),
-    ...(artifactGoldPercent && { artifactGoldPercent }), ...(worldCurseGoldPercent && { worldCurseGoldPercent }) };
+    ...(artifactGoldPercent && { artifactGoldPercent }), ...(worldCurseGoldPercent && { worldCurseGoldPercent }),
+    ...(godlyBlessing && { godlyBlessing }) };
   const goldEarned = goldRewardFor(localRunGoldSeed(state), receipt.stop, receipt.encounter, state.pandoraEffect,
-    receipt.battle, receipt.waves, receipt.pushes, receipt.bossGoldPenalty, receipt.artifactGoldPercent, receipt.worldCurseGoldPercent);
+    receipt.battle, receipt.waves, receipt.pushes, receipt.bossGoldPenalty, receipt.artifactGoldPercent, receipt.worldCurseGoldPercent, receipt.godlyBlessing);
   return {
     ...state,
     ...(secretProgress && { secretProgress }),
@@ -1144,7 +1178,8 @@ const settleCombat = (
     ...(storySpoils?.rareOffset !== undefined && { rareOffset: storySpoils.rareOffset }),
     hp: Math.min(state.maxHp, combat.player.hp + healInStoryRun(state, victoryHeal, character)),
     character: { ...character, ringProgress: { ...character.ringProgress, bossWins },
-      ...(bossLoot && { inventory: [...character.inventory, { id: bossLoot.id, name: bossLoot.name, slot: bossLoot.slot }] }) },
+      ...((bossLoot || godlyPrize?.item) && { inventory: [...character.inventory,
+        ...[bossLoot, godlyPrize?.item].flatMap(item => item ? [{ id: item.id, name: item.name, slot: item.slot }] : [])] }) },
     storyRingUnlocked: isRegionBoss && bossWins <= 5 ? bossWins : undefined,
     deck: bonusImbue ? [...rewardedDeck, bonusImbue] : rewardedDeck,
     ...remapGiftedCopies(state, survivors),
@@ -1160,7 +1195,8 @@ const settleCombat = (
         ...(isFinale && { sealsKingdom: true }),
         source, leveledUp: levelsGained > 0, ...(bossLoot && { bossLoot: bossLoot.id }), ...(battle?.trial && { trial: battle.trial }),
         ...(levelsGained > 1 && { levelsGained }), ...(bonusImbue && { bonusImbue }),
-        ...(foundCards.length && { foundCards }) },
+        ...(foundCards.length && { foundCards }),
+        ...(godlyBlessing && { godlyBlessing }), ...(godlyPrize?.item && { godlyLoot: godlyPrize.item.id }) },
   };
 };
 
