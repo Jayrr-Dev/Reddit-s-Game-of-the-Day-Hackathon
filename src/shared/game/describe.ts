@@ -1,4 +1,4 @@
-import { ARTUS_CALL, ARTUS_CALL_PRIEST, ARTUS_CLOSE, ARTUS_PRIEST_NAME, ARTUS_ORDERS, ARTUS_SOLO_DEFEND, ARTUS_TAKEOVER, artusRecoveryHeal } from './artusSupport.ts';
+import { ARTUS_BACK_STEP, ARTUS_RETURN_CHARGE, ARTUS_CALL, ARTUS_CALL_PRIEST, ARTUS_CLOSE, ARTUS_PRIEST_NAME, ARTUS_ORDERS, ARTUS_SOLO_DEFEND, ARTUS_TAKEOVER, artusRecoveryHeal } from './artusSupport.ts';
 import { RIO_THUNDERCRY, RIO_THUNDERCRY_MOVE } from './rioThundercry.ts';
 import { RIO_LIGHTNING_LINGER_TURNS, RIO_LIGHTNING_SHOCK, RIO_LIGHTNING_TURNS, RIO_TWIN_SKIES, rioMidlineLightning, rioTwinSkies } from './rioAir.ts';
 import { newRosterTraitNote } from './newRosterComboEffects.ts';
@@ -2272,7 +2272,7 @@ const describeHeroEffect = (
     case 'artusRecovery':
       return { kind: 'heal', text: String(artusRecoveryHeal(unit)), label: 'Heal 5% max HP per turn. Lasting 5. Does not stack.' };
     case 'artusTakeover':
-      return { kind: 'advance', text: '3', showValue: true, label: 'Charge 2 toward the player and gain Might 3. Triggers once when Tyrell falls.' };
+      return { kind: 'advance', text: '2', showValue: true, label: 'Charge 2 toward the player and gain Might 3. Triggers once when Tyrell falls.' };
     case 'summon':
       return {
         kind: 'summon',
@@ -2495,7 +2495,7 @@ export const describeHeroMoveList = (heroId: HeroId, might?: number, region?: nu
     ...(region !== undefined && { regionalMoveRegion: region }), ...(heroId === 'grandGriffon' && { rioHorizonDive: true as const, rioAirKit: true as const, rioAloftLightning: true as const, rioMidlineFlight: true as const, rioThundercry: true as const, rioLingeringLightning: true as const, rioWatchtowerKit: true as const, rioReducedDive: true as const, rioMidlinePhase: true as const }) };
   const home = hero.archetype === 'sniper' ? assignRangedHome(ready, 0) : ready;
   const unit: HeroUnit = { ...home, row: home.rangedHomeRow ?? hero.row, col: 0 };
-  const moveList = heroId === 'holyKing' ? [ARTUS_CALL, ...ARTUS_ORDERS, ARTUS_TAKEOVER, ARTUS_CALL_PRIEST, ARTUS_CLOSE, ARTUS_SOLO_DEFEND,
+  const moveList = heroId === 'holyKing' ? [ARTUS_CALL, ...ARTUS_ORDERS, ARTUS_TAKEOVER, ARTUS_CALL_PRIEST, ARTUS_CLOSE, ARTUS_SOLO_DEFEND, ARTUS_BACK_STEP, ARTUS_RETURN_CHARGE,
     ...movesForHeroPhase(unit, hero).filter(move => move.effects.some(effect => effect.kind === 'attack'))] : movesForHeroPhase(unit, hero);
   const firstPhase = (unit.rioAirKit ? [...moveList, rioTwinSkies, rioMidlineLightning, RIO_THUNDERCRY_MOVE] : moveList).flatMap((heroMove) => {
     const move = describeMove(unit, heroId === WINTERFALL_BOSS_ID && heroMove.name === STAG_LOCK ? stagLockMove(heroMove, armorOf(unit)) : heroMove);
