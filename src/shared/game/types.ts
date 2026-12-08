@@ -652,7 +652,7 @@ export type HeroHitAffliction =
 export type HeroHitProc = { status: HeroHitAffliction; amount: number; fixed?: true };
 
 export type HeroEffect =
-  | { kind: 'rioTwinLightning' }
+  | { kind: 'rioTwinLightning'; small?: true }
   | {
       kind: 'attack';
       amount: number;
@@ -932,6 +932,8 @@ export type HeroUnit = Combatant & {
   rioWatchtowerKit?: true;
   rioReducedDive?: true;
   rioMidlinePhase?: true | undefined;
+  rioSkiesSeals?: true | undefined;
+  rioSkiesCast?: import('./rioAir.ts').RioSealCast | undefined;
   rioHalfRotation?: import('./rioAir.ts').RioHalfRotation;
   rioTwinLightningUsed?: true;
   rioTwinLightning?: { turns: number; castTurn: number; broken?: readonly ('left' | 'right')[] } | undefined;

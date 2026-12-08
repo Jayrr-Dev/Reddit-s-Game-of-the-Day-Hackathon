@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { FIELD_ATTR, HERO_ANCHOR_ATTR, HERO_UID_ATTR, HERO_ROW_ATTR, type Point } from '../../../hooks/useCardDrag';
-import { RIO_LIGHTNING_SHOCK, rioSealUid } from '../../../../shared/game/rioAir';
+import { RIO_LIGHTNING_SHOCK, RIO_SKIES_SHOCK, rioSealUid, type RioSealPair } from '../../../../shared/game/rioAir';
 import { Glyph } from '../../ui/Glyph';
 import { Tooltip } from '../../ui/Tooltip';
 import { INTENT_LOOK } from '../../../content/visuals';
@@ -14,11 +14,7 @@ import './rio-twin-magic.css';
 const SIDES = ['left', 'right'] as const;
 const RIO_RING_CHARGE_MS = 105;
 const RIO_RING_FADE_MS = 640;
-const sealIntent = {
-  title: 'Shock ' + RIO_LIGHTNING_SHOCK,
-  description: 'Applies Shock ' + RIO_LIGHTNING_SHOCK + ' when Rio lands a hit.\nTargetable by directly aimed ranged attacks and damage spells.',
-  look: INTENT_LOOK.shock,
-};
+const LIGHTNING_TARGET_HINT = '\nTargetable by directly aimed ranged attacks and damage spells.';
 const sealSeed = (side: RioSide): number => side === 'left' ? 421 : 422;
 
 type SealAnchors = { field: Element; uid: string; y: number; x: Record<RioSide, number> };
@@ -47,7 +43,10 @@ type SealTargeting = {
   onTap: (uid: number) => void;
   aimOf: ((uid: number) => string) | undefined;
 };
-function RioLightningSeals({ aloft, targeting }: { aloft: boolean; targeting?: SealTargeting | undefined }) {
+function RioLightningSeals({ aloft, targeting, pair = 'lightning' }: { aloft: boolean; targeting?: SealTargeting | undefined; pair?: RioSealPair }) {
+  const small = pair === 'skies';
+  const shock = small ? RIO_SKIES_SHOCK : RIO_LIGHTNING_SHOCK;
+  const description = 'Applies Shock ' + shock + ' when Rio lands a hit.';
   const marker = useRef<HTMLSpanElement>(null);
   const airborneAtReveal = useRef(aloft);
   const [target, setTarget] = useState<SealAnchors>();
@@ -63,32 +62,32 @@ function RioLightningSeals({ aloft, targeting }: { aloft: boolean; targeting?: S
     const x = placed ? (actor.left + actor.width * .5 - f.left) / f.width : .5;
     const y = placed ? (actor.top + actor.height * .34 - f.top) / f.height : .30;
     const spread = placed ? clamp(actor.width * .56 / f.width, .135, .24) : .18;
-    setTarget({ field, uid, x: rioLightningAnchorPair(x, spread), y: clamp(y, .17, .42) });
-  }, []);
+    // Put the lighter pair in its own vertical band, away from the larger seals.
+    setTarget({ field, uid, x: small ? { left: .18, right: .82 } : rioLightningAnchorPair(x, spread),
+      y: small ? .59 : clamp(y, .17, .42) });
+  }, [small]);
   return <>
     <span hidden ref={marker} />
     {target && createPortal(
-      <div className="rio-lightning-seals" data-rio-lightning-seals="" data-rio-drifting-seals-for={target.uid}>
+      <div className="rio-lightning-seals" data-rio-lightning-seals="" data-rio-seal-pair={pair} data-rio-drifting-seals-for={target.uid}>
         {SIDES.map(side => {
           const broken = targeting?.broken?.includes(side) ?? false;
-          const uid = targeting && rioSealUid(targeting.ownerUid, side);
+          const uid = targeting && rioSealUid(targeting.ownerUid, side, pair);
           return <div key={side} className="rio-lightning-seal" data-side={side} data-rio-lightning-origin={broken ? undefined : side} data-rio-seal-broken={broken || undefined}
-            role={targeting ? undefined : 'img'} aria-label={targeting ? undefined : side + ' seal: Shock ' + RIO_LIGHTNING_SHOCK + ' when Rio lands a hit'}
+            role={targeting ? undefined : 'img'} aria-label={targeting ? undefined : side + ' seal: Shock ' + shock + ' when Rio lands a hit'}
             style={{ left: 100 * target.x[side] + '%', top: 100 * target.y + '%' }}>
             <div className="rio-lightning-seal__spin" aria-hidden="true">
-              <MagicCircle complexity="large" seed={sealSeed(side)} color="#ffd44d" isSpinning={false} />
+              <MagicCircle complexity={small ? 'small' : 'large'} seed={sealSeed(side)} color={small ? '#fff0a7' : '#ffd44d'} isSpinning={false} />
             </div>
             {broken && <SealShards />}
-            {!broken && <Tooltip opensOn="click" fitToViewport triggerClassName="rio-lightning-seal__intent" content={targeting ? sealIntent : {
-              ...sealIntent, description: 'Applies Shock ' + RIO_LIGHTNING_SHOCK + ' when Rio lands a hit.',
-            }}>
-              <button type="button" className="rio-lightning-seal__info" aria-label="Inspect seal intent">
-                <Glyph name="bolt" className="size-4" />{RIO_LIGHTNING_SHOCK}
+            {!broken && <Tooltip opensOn="click" fitToViewport triggerClassName="rio-lightning-seal__intent" content={{ title: 'Shock ' + shock, description: description + (targeting ? LIGHTNING_TARGET_HINT : ''), look: INTENT_LOOK.shock }}>
+              <button type="button" className="rio-lightning-seal__info" aria-label={small ? 'Inspect small seal intent' : 'Inspect seal intent'}>
+                <Glyph name="bolt" className="size-4" />{shock}
               </button>
             </Tooltip>}
             {targeting && uid !== undefined && !broken && <button type="button" className="rio-lightning-seal__target"
               {...{ [HERO_UID_ATTR]: uid, [HERO_ROW_ATTR]: 'horizon' }} data-rio-seal-aim={targeting.aimOf?.(uid)}
-              aria-label={side + ' seal. Shock ' + RIO_LIGHTNING_SHOCK + ' when Rio lands a hit. Break with a direct shot or spell.'}
+              aria-label={side + (small ? ' small seal. Shock ' : ' seal. Shock ') + shock + ' when Rio lands a hit. Break with a direct shot or spell.'}
               onClick={event => { event.stopPropagation(); targeting.onTap(uid); }} />}
           </div>;
         })}
@@ -116,8 +115,9 @@ function RioLightningCast({ aloft, summoning, targeting }: { aloft: boolean; sum
   return revealed ? <RioLightningSeals aloft={aloft} targeting={targeting} /> : <div data-rio-lightning-summon-pulse="" aria-hidden="true" />;
 }
 /** Independent from Rio's pose so his pass through either circle doesn't pull it along. */
-export const RioSkySeals = ({ skies, lightningCastTurn, lightningTargets, aloft, strike, summoning = false }: {
-  skies: boolean; lightningCastTurn: number | undefined; lightningTargets?: SealTargeting | undefined; aloft: boolean; summoning?: boolean; strike?: RioSide | undefined;
+export const RioSkySeals = ({ skies, lightningCastTurn, lightningTargets, skiesCastTurn, skiesTargets, aloft, strike, summoning = false }: {
+  skies: boolean; lightningCastTurn: number | undefined; lightningTargets?: SealTargeting | undefined;
+  skiesCastTurn?: number | undefined; skiesTargets?: SealTargeting | undefined; aloft: boolean; summoning?: boolean; strike?: RioSide | undefined;
 }) => (
   <>
     {skies && <div className="rio-sky-seals" data-rio-sky-seals="" data-rio-seals-aloft={aloft || undefined} aria-hidden="true">
@@ -125,7 +125,8 @@ export const RioSkySeals = ({ skies, lightningCastTurn, lightningTargets, aloft,
         <MagicCircle complexity="large" seed={419 + index} color="#ffe6a2" spinSpeed={.6} />
       </div>)}
     </div>}
-    {lightningCastTurn !== undefined && <RioLightningCast key={lightningCastTurn} aloft={aloft} summoning={summoning} targeting={lightningTargets} />}
+    {lightningCastTurn !== undefined && <RioLightningCast key={'lightning-' + lightningCastTurn} aloft={aloft} summoning={summoning} targeting={lightningTargets} />}
+    {skiesCastTurn !== undefined && <RioLightningSeals key={'skies-' + skiesCastTurn} aloft={aloft} targeting={skiesTargets} pair="skies" />}
   </>
 );
 
@@ -146,11 +147,11 @@ function RioBoltAfterglow({ streak, active, onDone }: { streak: DrawnBolt; activ
     <div className="rio-lightning-ring-echo" data-rio-ring-echo={streak.side} aria-hidden="true"
       style={{ left: streak.from.x, top: streak.from.y, width: streak.ringSize, animationDuration: RIO_RING_FADE_MS + 'ms' }}>
       <div className="rio-lightning-ring-echo__art" style={{ transform: streak.ringAngle }}>
-        <MagicCircle complexity="large" seed={sealSeed(streak.side)} color="#ffd44d" isSpinning={false} />
+        <MagicCircle complexity={streak.pair === 'skies' ? 'small' : 'large'} seed={sealSeed(streak.side)} color={streak.pair === 'skies' ? '#fff0a7' : '#ffd44d'} isSpinning={false} />
       </div>
     </div>
     <svg className="rio-twin-bolt" style={{ '--rio-bolt-draw-ms': (RIO_BOLT_TRAVEL_MS - RIO_RING_CHARGE_MS) + 'ms' } as CSSProperties} data-rio-twin-bolt={streak.side}
-    data-rio-bolt-active={active || undefined} aria-hidden="true">
+    data-rio-bolt-pair={streak.pair} data-rio-bolt-active={active || undefined} aria-hidden="true">
     <path d={streak.path} pathLength={1} className="rio-twin-bolt__bloom" />
     <path d={streak.path} pathLength={1} className="rio-twin-bolt__light" />
     <path d={streak.path} pathLength={1} className="rio-twin-bolt__core" />
@@ -165,6 +166,7 @@ export function RioTwinLightningLayer({ bolt }: { bolt: RioBolt | undefined }) {
   const key = bolt?.key;
   const side = bolt?.side;
   const uid = bolt?.uid;
+  const pair = bolt?.pair ?? 'lightning';
   useLayoutEffect(() => {
     if (key === undefined) {
       lastDrawn.current = undefined;
@@ -175,7 +177,7 @@ export function RioTwinLightningLayer({ bolt }: { bolt: RioBolt | undefined }) {
     const field = actor?.closest('[' + FIELD_ATTR + ']');
     const ring = '[data-rio-lightning-origin="' + side + '"]';
     // Sample the currently transformed portal seal on the bolt's launch beat.
-    const source = field?.querySelector<HTMLElement>('[data-rio-drifting-seals-for="' + uid + '"] ' + ring);
+    const source = field?.querySelector<HTMLElement>('[data-rio-drifting-seals-for="' + uid + '"][data-rio-seal-pair="' + pair + '"] ' + ring);
     if (!source) return;
     const spin = source.querySelector('.rio-lightning-seal__spin');
     const rotation = spin?.getAnimations().find(item => (item as CSSAnimation).animationName === 'rio-ring-turn');
@@ -200,8 +202,8 @@ export function RioTwinLightningLayer({ bolt }: { bolt: RioBolt | undefined }) {
       rotation?.updatePlaybackRate?.(1);
       delete source.dataset.rioSealCharging;
       if (!from || !to) return;
-      setStreaks(current => [...current, { key, uid, side, from, ringAngle, ringSize: source.getBoundingClientRect().width, path: rioBoltPath(from, to, side) }]);
-      playSound('shock', side === 'left' ? .94 : 1.06, .58);
+      setStreaks(current => [...current, { key, uid, side, pair, from, ringAngle, ringSize: source.getBoundingClientRect().width, path: rioBoltPath(from, to, side) }]);
+      playSound('shock', side === 'left' ? .94 : 1.06, pair === 'skies' ? .37 : .58);
     }, RIO_RING_CHARGE_MS);
     return () => {
       window.clearTimeout(launch);
@@ -212,7 +214,7 @@ export function RioTwinLightningLayer({ bolt }: { bolt: RioBolt | undefined }) {
         if (lastDrawn.current === key) lastDrawn.current = undefined;
       }
     };
-  }, [key, side, uid]);
+  }, [key, side, uid, pair]);
   const remove = useCallback((expiredKey: string) => setStreaks(current => current.filter(item => item.key !== expiredKey)), []);
   return <>{streaks.map(streak => <RioBoltAfterglow key={streak.key} streak={streak} active={key === streak.key} onDone={remove} />)}</>;
 }

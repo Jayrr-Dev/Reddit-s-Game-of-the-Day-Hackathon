@@ -1,5 +1,5 @@
 import { hasMovementShockShed } from './movementShock.ts';
-import { hasRioMidlinePhase, hasRioWatchtowerKit } from './rioAir.ts';
+import { hasRioSkiesSeals, hasRioMidlinePhase, hasRioWatchtowerKit } from './rioAir.ts';
 import { hasUnifiedAloft } from './unifiedAloft.ts';
 import { rankedDailyBoonStats } from './rankedDailyBoons.ts';
 import { rankedDailyRewardExclusions, isAtRunStart, isDailyCity, isFinalRegion, isOneRegionDaily, isRankedDailyDeck, isRankedDailyDeckShape, rankedDailyXp, shrinkToRegionOne, type RankedDaily } from './rankedDailyRules.ts';
@@ -280,6 +280,7 @@ export type RunState = {
   currentEndlessReducedRioDive?: true;
   currentEndlessRioMidlinePhase?: true;
   currentEndlessMovementShockShed?: true;
+  currentEndlessRioSkiesSeals?: true;
   currentEndlessLightningAspect?: true;
   currentEndlessRioThundercry?: true;
   currentEndlessRioAloftLightning?: true;
@@ -811,6 +812,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     rioWatchtowerKit: hasRioWatchtowerKit(state),
     rioReducedDive: hasReducedRioDive(state),
     rioMidlinePhase: hasRioMidlinePhase(state),
+    rioSkiesSeals: hasRioSkiesSeals(state),
     rioAirKit: hasRioAirKit(state),
     lightningAspect: hasLightningAspect(state),
     rioThundercry: hasRioThundercry(state),
@@ -965,6 +967,7 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
     rioWatchtowerKit: hasRioWatchtowerKit(state),
     rioReducedDive: hasReducedRioDive(state),
     rioMidlinePhase: hasRioMidlinePhase(state),
+    rioSkiesSeals: hasRioSkiesSeals(state),
     rioAirKit: hasRioAirKit(state),
     lightningAspect: hasLightningAspect(state),
     rioThundercry: hasRioThundercry(state),

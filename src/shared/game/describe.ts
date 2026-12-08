@@ -2205,6 +2205,7 @@ const describeHeroEffect = (
     case 'angelParry':
       return { kind: 'buff', text: String(YULAEL_PARRY_TURNS), showValue: true, label: `For ${YULAEL_PARRY_TURNS} turns: +${Math.round(100 * YULAEL_PARRY_DODGE)}% chance to dodge. If she dodges your attack, you take its damage instead. Once per fight.` };
     case 'rioTwinLightning':
+      if (effect.small) return { kind: 'buff', text: String(RIO_LIGHTNING_LINGER_TURNS), showValue: true, label: 'Leaves two small seals for 3 turns. Each seal bolt applies Shock 2.' };
       if (unit.rioMidlinePhase) return { kind: 'buff', text: String(RIO_LIGHTNING_LINGER_TURNS), showValue: true, label: 'At half HP, casts from Midline. Seals last 3 turns, even after landing.' };
       if (unit.rioLingeringLightning) return { kind: 'buff', text: String(RIO_LIGHTNING_LINGER_TURNS), showValue: true, label: 'Casts only while airborne. The circles last for the next 3 turns, even after landing. Each landed hit applies Shock ' + RIO_LIGHTNING_SHOCK + ', alternating left then right.' };
       if (unit.rioAloftLightning) return { kind: 'buff', text: '', label: 'Creates two circles while airborne. Each landed hit applies Shock ' + RIO_LIGHTNING_SHOCK + ', starting on the left. The circles vanish on landing.' };

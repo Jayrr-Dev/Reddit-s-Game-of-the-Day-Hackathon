@@ -640,6 +640,7 @@ const sandboxSetup = (
     rioWatchtowerKit: true,
     rioReducedDive: true,
     rioMidlinePhase: true,
+    rioSkiesSeals: true,
     rioMidlineFlight: true,
     reveredSovereign: true,
     boltReloads: true,

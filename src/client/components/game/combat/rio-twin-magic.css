@@ -44,6 +44,9 @@
   opacity: .9;
   animation: rio-lightning-spread 320ms ease-out both, rio-lightning-float 5.6s ease-in-out infinite;
 }
+.rio-lightning-seals[data-rio-seal-pair='skies'] > .rio-lightning-seal {
+  width: min(12%, 12cqh, 54px);
+}
 .rio-lightning-seals > [data-side='right'] { --rio-seal-spawn-x: -54%; animation-delay: 0ms, -2.5s; }
 @keyframes rio-lightning-spread {
   from { translate: var(--rio-seal-spawn-x, -46%) -50%; scale: .6; opacity: 0; }
@@ -178,6 +181,9 @@
 .rio-twin-bolt__bloom { stroke: #ff9923; stroke-width: 16; opacity: .42; filter: blur(4px); }
 .rio-twin-bolt__light { stroke: #ffcb36; stroke-width: 9; filter: drop-shadow(0 0 6px #ffb526); }
 .rio-twin-bolt__core { stroke: #fff6cd; stroke-width: 3.6; }
+.rio-twin-bolt[data-rio-bolt-pair='skies'] .rio-twin-bolt__bloom { stroke-width: 8; }
+.rio-twin-bolt[data-rio-bolt-pair='skies'] .rio-twin-bolt__light { stroke-width: 4.5; }
+.rio-twin-bolt[data-rio-bolt-pair='skies'] .rio-twin-bolt__core { stroke-width: 1.8; }
 @keyframes rio-bolt-afterglow { 0%, 35% { opacity: 1; } 62% { opacity: .72; } 100% { opacity: 0; } }
 @keyframes rio-bolt-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 

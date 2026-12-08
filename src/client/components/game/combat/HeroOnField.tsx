@@ -850,6 +850,8 @@ export const HeroOnField = memo(function HeroOnField({
                 summoning={isAloft(unit) && action?.moveName === RIO_TWIN_LIGHTNING}
                 lightningCastTurn={rioLightningIsActive(unit) ? unit.rioTwinLightning?.castTurn : undefined}
                 lightningTargets={unit.rioWatchtowerKit ? { ownerUid: unit.uid, broken: unit.rioTwinLightning?.broken, onTap, aimOf } : undefined}
+                skiesCastTurn={unit.rioSkiesCast?.castTurn}
+                skiesTargets={unit.rioWatchtowerKit ? { ownerUid: unit.uid, broken: unit.rioSkiesCast?.broken, onTap, aimOf } : undefined}
                 strike={action?.rioCharge?.side} />}
               {slothInertiaCharging && (
                 <div className="sloth-inertia-backdrop" aria-hidden="true">

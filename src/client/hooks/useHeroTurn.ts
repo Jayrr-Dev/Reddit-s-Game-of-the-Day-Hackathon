@@ -303,7 +303,9 @@ const withSignatureCharges = (steps: readonly TurnStep[]): Beat[] =>
     if (step.rioAirCue) return [step];
     if (step.rioAttackHit && before.rioAirCue?.kind === 'charge') return [{ ...step, rioChargeImpact: before.rioAirCue.side }];
     if (step.rioAttackHit) {
-      const previousHit = before.rioAirCue?.kind === 'bolt' ? steps[index - 2] : before;
+      let previousIndex = index - 1;
+      while (steps[previousIndex]?.rioAirCue?.kind === 'bolt') previousIndex--;
+      const previousHit = steps[previousIndex];
       return [previousHit?.rioAttackHit && previousHit.move === step.move ? { ...step, rioRepeatedHit: true } : step];
     }
     // Move Yulael into range before the charge strike and its impact are shown.
@@ -512,7 +514,7 @@ export const useHeroTurn = (
     /** How many blows the attack on screen right now strikes (0: none). */
     strikes: step?.rioThundercry ? Number(step.rioThundercry.phase === 'impact') : step?.tyrellPlayback ? (step.attackType ? 1 : 0) : step?.rioAttackHit ? 1 : step?.rioAirCue ? 0 : step?.stormBeat !== undefined ? 1 : step?.judgmentBeat !== undefined ? (step.judgmentBeat < 0 ? 0 : 1) : step?.skyChargeBeat !== undefined ? (step.skyChargeBeat < 0 ? 0 : 1) : step?.heavenVolley && step.heavenVolley.index >= 0 ? 1 : strikesOf(step?.move ?? null),
     rioBolt: playback && step?.rioBoltLaunch && step.rioAirCue?.kind === 'bolt' && step.actorUid !== null
-      ? { uid: step.actorUid, side: step.rioAirCue.side, key: `${step.state.turn}:${playback.index}` } : undefined,
+      ? { uid: step.actorUid, side: step.rioAirCue.side, key: `${step.state.turn}:${playback.index}`, ...(step.rioAirCue.pair && { pair: step.rioAirCue.pair }) } : undefined,
     rioBoltImpact: playback && step?.rioAirCue?.kind === 'bolt' && !step.rioBoltLaunch
       ? `${step.state.turn}:${playback.index}` : undefined,
     heavenVolley: step?.heavenVolley,

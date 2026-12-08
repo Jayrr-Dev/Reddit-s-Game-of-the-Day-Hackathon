@@ -3,6 +3,8 @@ import { RIO_FRONTLINE_OPENING_CONQUEST_VERSION } from './rioOpening.ts';
 import type { HeroMove, HeroUnit } from './types.ts';
 
 export const RIO_WATCHTOWER_CONQUEST_VERSION = 191;
+export const RIO_TWIN_SKIES_SEALS_CONQUEST_VERSION = 194;
+export const RIO_TWIN_SKIES_SEALS_ENDLESS_VERSION = 56;
 export const RIO_MIDLINE_PHASE_CONQUEST_VERSION = 193;
 export const RIO_MIDLINE_PHASE_ENDLESS_VERSION = 55;
 export const RIO_MIDLINE_GUARD = 40;
@@ -20,13 +22,19 @@ export const RIO_TWIN_LIGHTNING = 'Twin Lightning';
 export const RIO_LIGHTNING_TURNS = 2;
 export const RIO_LIGHTNING_LINGER_TURNS = 3;
 export const RIO_LIGHTNING_SHOCK = 4;
+export const RIO_SKIES_SHOCK = 2;
+export type RioSealPair = 'lightning' | 'skies';
+export type RioSealCast = { turns: number; castTurn: number; broken?: readonly RioAirSide[] };
 export type RioAirSide = 'left' | 'right';
-export type RioAirCue = { kind: 'skies-open' | 'lightning-reposition' | 'lightning-open' } | { kind: 'charge' | 'bolt'; side: RioAirSide };
+export type RioAirCue = { kind: 'skies-open' | 'lightning-reposition' | 'lightning-open' } | { kind: 'charge'; side: RioAirSide } | { kind: 'bolt'; side: RioAirSide; pair?: RioSealPair };
 
 export const rioTwinSkies: HeroMove = {
   name: RIO_TWIN_SKIES,
   isSignature: true,
   effects: [{ kind: 'attack', type: 'melee', amount: 22, hits: 2 }],
+};
+export const rioLingeringTwinSkies: HeroMove = {
+  ...rioTwinSkies, effects: [...rioTwinSkies.effects, { kind: 'rioTwinLightning', small: true }],
 };
 export const rioTwinLightning: HeroMove = { name: RIO_TWIN_LIGHTNING, isSignature: true, effects: [{ kind: 'rioTwinLightning' }] };
 
@@ -38,6 +46,10 @@ export const rioMidlineLightning: HeroMove = {
 
 /** Later casts wait for the old seals to expire and never renew the phase-opening Guard. */
 export const rioMidlineRecast: HeroMove = { ...rioTwinLightning, effects: [{ kind: 'soar', airRow: 'back' }, ...rioTwinLightning.effects] };
+
+export const hasRioSkiesSeals = (run: { dailyKey: string; rankedDaily?: unknown; conquestVersion?: number | undefined; currentEndlessRioSkiesSeals?: true | undefined }): boolean =>
+  (run.currentEndlessRioSkiesSeals === true || (run.conquestVersion ?? 0) >= RIO_TWIN_SKIES_SEALS_CONQUEST_VERSION) &&
+  (!run.rankedDaily || (isDailyKey(run.dailyKey) && run.dailyKey >= '2026-12-09'));
 
 export const hasRioMidlinePhase = (run: { dailyKey: string; rankedDaily?: unknown; conquestVersion?: number | undefined; currentEndlessRioMidlinePhase?: true | undefined }): boolean =>
   (run.currentEndlessRioMidlinePhase === true || (run.conquestVersion ?? 0) >= RIO_MIDLINE_PHASE_CONQUEST_VERSION) &&
@@ -66,24 +78,45 @@ export const rioWatchtowerMoves = (unit: HeroUnit, moves: readonly HeroMove[]): 
 
 export const RIO_SEAL_SIDES = ['left', 'right'] as const;
 const RIO_SEAL_UID_START = 1_000_000;
-export const rioSealUid = (ownerUid: number, side: RioAirSide): number => RIO_SEAL_UID_START + 2 * ownerUid + Number(side === 'right');
+const RIO_SMALL_SEAL_UID_START = 2_000_000;
+export const rioSealUid = (ownerUid: number, side: RioAirSide, pair: RioSealPair = 'lightning'): number =>
+  (pair === 'skies' ? RIO_SMALL_SEAL_UID_START : RIO_SEAL_UID_START) + 2 * ownerUid + Number(side === 'right');
+export const RIO_SEAL_PAIRS: readonly RioSealPair[] = ['lightning', 'skies'];
 export const isRioSealUid = (uid: number): boolean => uid >= RIO_SEAL_UID_START;
 
 /** Once cast, modern circles remain active for the next three enemy turns, even after landing. */
 export const rioLightningIsActive = (unit: HeroUnit): boolean =>
   (unit.rioTwinLightning?.turns ?? 0) > 0 && (unit.rioLingeringLightning === true || !unit.rioAloftLightning || unit.statuses.aloft > 0);
 
-export const rioIntactSeals = (unit: HeroUnit): readonly RioAirSide[] =>
-  rioLightningIsActive(unit) && unit.hp > 0 ? RIO_SEAL_SIDES.filter(side => !unit.rioTwinLightning?.broken?.includes(side)) : [];
-export const rioLightningCanFire = (unit: HeroUnit): boolean => rioIntactSeals(unit).length > 0;
+export const rioSealCastOf = (unit: HeroUnit, pair: RioSealPair): RioSealCast | undefined =>
+  pair === 'skies' ? unit.rioSkiesCast : unit.rioTwinLightning;
+
+export const rioIntactSeals = (unit: HeroUnit, pair: RioSealPair = 'lightning'): readonly RioAirSide[] => {
+  const cast = rioSealCastOf(unit, pair);
+  const active = pair === 'skies' ? !!cast?.turns : rioLightningIsActive(unit);
+  return active && unit.hp > 0 ? RIO_SEAL_SIDES.filter(side => !cast?.broken?.includes(side)) : [];
+};
+export const rioLightningCanFire = (unit: HeroUnit): boolean => RIO_SEAL_PAIRS.some(pair => rioIntactSeals(unit, pair).length > 0);
+
+export const breakRioSeal = (unit: HeroUnit, uid: number): HeroUnit => {
+  if (!unit.rioWatchtowerKit) return unit;
+  for (const pair of RIO_SEAL_PAIRS) {
+    const side = rioIntactSeals(unit, pair).find(value => rioSealUid(unit.uid, value, pair) === uid);
+    const cast = rioSealCastOf(unit, pair);
+    if (!side || !cast) continue;
+    return { ...unit, [pair === 'skies' ? 'rioSkiesCast' : 'rioTwinLightning']: { ...cast, broken: [...(cast.broken ?? []), side] } };
+  }
+  return unit;
+};
 
 /** Virtual aim targets: seals are never members of the enemy formation or turn queue. */
 export const rioSealTargets = (heroes: readonly HeroUnit[]): HeroUnit[] =>
-  heroes.flatMap(unit => unit.rioWatchtowerKit ? rioIntactSeals(unit).map(side => ({
-    ...unit, uid: rioSealUid(unit.uid, side), row: 'horizon' as const, hp: 1, maxHp: 1, guard: 0, nickname: RIO_TWIN_LIGHTNING,
-  })) : []);
+  heroes.flatMap(unit => unit.rioWatchtowerKit ? RIO_SEAL_PAIRS.flatMap(pair => rioIntactSeals(unit, pair).map(side => ({
+    ...unit, uid: rioSealUid(unit.uid, side, pair), row: 'horizon' as const, hp: 1, maxHp: 1, guard: 0,
+    nickname: pair === 'skies' ? RIO_TWIN_SKIES : RIO_TWIN_LIGHTNING,
+  }))) : []);
 
-export const rioLightningAfterTurn = (unit: HeroUnit, turn: number): HeroUnit['rioTwinLightning'] => {
-  const circles = unit.rioTwinLightning;
+export const rioLightningAfterTurn = (unit: HeroUnit, turn: number, pair: RioSealPair = 'lightning'): RioSealCast | undefined => {
+  const circles = rioSealCastOf(unit, pair);
   return !circles || circles.castTurn >= turn ? circles : circles.turns <= 1 ? undefined : { ...circles, turns: circles.turns - 1 };
 };

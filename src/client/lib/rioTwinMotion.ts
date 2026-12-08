@@ -7,7 +7,7 @@ export const RIO_BOLT_IMPACT_MS = 125;
 
 export type RioSide = 'left' | 'right';
 export type RioCharge = { side: RioSide; impact: boolean };
-export type RioBolt = { uid: number; side: RioSide; key: string };
+export type RioBolt = { uid: number; side: RioSide; key: string; pair?: import('../../shared/game/rioAir').RioSealPair };
 
 const BOLT_POINTS = [[0, 0], [.18, .024], [.30, -.075], [.48, .041], [.56, -.04], [.74, .028], [.83, -.019], [1, 0]] as const;
 

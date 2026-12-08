@@ -2,7 +2,7 @@ import { TYRELL_ID, TYRELL_MOVES, isTyrellClosingAttack } from './tyrell.ts';
 import { RIO_THUNDERCRY_MOVE } from './rioThundercry.ts';
 import { lightningAspectGuard } from './lightningAspect.ts';
 import { RIO_DIVE_DAMAGE_PERCENT } from './rioDive.ts';
-import { RIO_LIGHTNING_LINGER_TURNS, RIO_LIGHTNING_SHOCK, RIO_LIGHTNING_TURNS, rioLightningAfterTurn, rioLightningCanFire, rioIntactSeals, isRioSealUid, rioSealTargets, rioSealUid, rioMidlineLightning, rioMidlineRecast, RIO_TWIN_LIGHTNING, RIO_TWIN_SKIES, rioTwinLightning, rioTwinSkies, type RioAirCue, type RioHalfRotation } from './rioAir.ts';
+import { RIO_LIGHTNING_LINGER_TURNS, RIO_LIGHTNING_SHOCK, RIO_LIGHTNING_TURNS, rioLightningAfterTurn, rioLightningCanFire, rioIntactSeals, isRioSealUid, rioSealTargets, breakRioSeal, RIO_SEAL_PAIRS, RIO_SKIES_SHOCK, rioSealCastOf, rioLingeringTwinSkies, rioMidlineLightning, rioMidlineRecast, RIO_TWIN_LIGHTNING, RIO_TWIN_SKIES, rioTwinLightning, rioTwinSkies, type RioAirCue, type RioHalfRotation } from './rioAir.ts';
 import { LEGACY_STEADY_GROWTH, STEADY_GROWTH } from '../constants/tierGrowth.ts';
 import { godlyBossPassiveOf } from './godlyBlessing.ts';
 import { REVERED_SOVEREIGN_PERIOD } from './reveredSovereign.ts';
@@ -289,6 +289,7 @@ export type CombatSetup = {
   rioWatchtowerKit?: boolean;
   rioReducedDive?: boolean;
   rioMidlinePhase?: boolean;
+  rioSkiesSeals?: boolean;
   reveredSovereign?: boolean;
   approvedSignatureCombos?: boolean;
   rangerRework?: boolean;
@@ -503,7 +504,7 @@ export const startCombat = (setup: CombatSetup): CombatState => {
     heroes: formUp(
       setup.heroIds.map((id, index) =>
         withPinnedHome(assignRangedHome({ ...(setup.legacyStagArmorBreak && id === WINTERFALL_BOSS_ID && { legacyStagArmorBreak: true as const }), ...(setup.legacyArmorBreak && { legacyArmorBreak: true as const }), ...(setup.legacyHalfArmorRecovery && { legacyHalfArmorRecovery: true as const }), ...(setup.legacyFrostPenalty && { legacyFrostPenalty: true as const }), ...(setup.legacyWideUnits && { legacyWideUnits: true as const }), ...withRegionObstacleHp(createHeroUnit(id, index + 1, setup.might, false, setup.legacyInquisitor, setup.legacyFormation, setup.legacyUnitStats, setup.tunedRegion, setup.legacyOfficerScale, setup.legacyTierGrowth, setup.legacyOfficerGrowth, setup.legacySteadyGrowth), setup.regionalMoveRegion), ...(setup.regionalMoveRegion !== undefined && { regionalMoveRegion: setup.regionalMoveRegion }),
-          ...(setup.mountedTactics && { mountedTactics: true as const }), ...(setup.boltReloads && { boltReloads: true as const }), ...(setup.siegeCloseKnockback && { siegeCloseKnockback: true as const }), ...(setup.legacySiegePull && { legacySiegePull: true as const }), ...(setup.rioChargeApproach && id === 'grandGriffon' && { rioChargeApproach: true as const }), ...(setup.rioHorizonDive && id === 'grandGriffon' && { rioHorizonDive: true as const }), ...(setup.rioDistantStart && id === 'grandGriffon' && { rioDistantStart: true as const }), ...(setup.rioMidlineAirStart && id === 'grandGriffon' && { rioMidlineAirStart: true as const }), ...(setup.rioMidlineFlight && id === 'grandGriffon' && { rioMidlineFlight: true as const }), ...(setup.rioAirKit && id === 'grandGriffon' && { rioAirKit: true as const }), ...(unifiedAloftHeight !== undefined && { unifiedAloft: true as const, aloftHeight: unifiedAloftHeight }), ...(setup.lightningAspect && id === 'grandGriffon' && { lightningAspect: true as const }), ...(setup.rioThundercry && id === 'grandGriffon' && { rioThundercry: true as const }), ...(setup.rioAloftLightning && id === 'grandGriffon' && { rioAloftLightning: true as const }), ...(setup.rioLingeringLightning && id === 'grandGriffon' && { rioLingeringLightning: true as const }), ...(setup.rioWatchtowerKit && id === 'grandGriffon' && { rioWatchtowerKit: true as const }), ...(setup.rioReducedDive && id === 'grandGriffon' && { rioReducedDive: true as const }), ...(setup.rioMidlinePhase && id === 'grandGriffon' && { rioMidlinePhase: true as const }), ...(setup.reveredSovereign && id === 'holyKing' && { reveredSovereign: true as const }), ...(setup.approvedSignatureCombos && { approvedSignatureCombos: true as const }), ...(setup.rangerRework && id === 'lysa' && { rangerRework: true as const }), ...(setup.paladinKit && id === 'valen' && { paladinKit: true as const }), ...(setup.yulaelBleedKit && id === YULAEL_BOSS_ID && { yulaelBleedKit: true as const }), ...(setup.yulaelConcentrateKit && id === YULAEL_BOSS_ID && { yulaelConcentrateKit: true as const }), ...(setup.yulaelStrikeTuning && id === YULAEL_BOSS_ID && { yulaelStrikeTuning: true as const }), ...(setup.yulaelLastStand && id === YULAEL_BOSS_ID && { yulaelLastStand: true as const }), ...(setup.legacyRangerSwift && id === 'lysa' && { legacyRangerSwift: true as const }), ...(setup.trainingSniper && getHero(id).archetype === 'sniper' && { trainingSniper: true as const }) }, setup.seed), setup.homeRows?.[index])
+          ...(setup.mountedTactics && { mountedTactics: true as const }), ...(setup.boltReloads && { boltReloads: true as const }), ...(setup.siegeCloseKnockback && { siegeCloseKnockback: true as const }), ...(setup.legacySiegePull && { legacySiegePull: true as const }), ...(setup.rioChargeApproach && id === 'grandGriffon' && { rioChargeApproach: true as const }), ...(setup.rioHorizonDive && id === 'grandGriffon' && { rioHorizonDive: true as const }), ...(setup.rioDistantStart && id === 'grandGriffon' && { rioDistantStart: true as const }), ...(setup.rioMidlineAirStart && id === 'grandGriffon' && { rioMidlineAirStart: true as const }), ...(setup.rioMidlineFlight && id === 'grandGriffon' && { rioMidlineFlight: true as const }), ...(setup.rioAirKit && id === 'grandGriffon' && { rioAirKit: true as const }), ...(unifiedAloftHeight !== undefined && { unifiedAloft: true as const, aloftHeight: unifiedAloftHeight }), ...(setup.lightningAspect && id === 'grandGriffon' && { lightningAspect: true as const }), ...(setup.rioThundercry && id === 'grandGriffon' && { rioThundercry: true as const }), ...(setup.rioAloftLightning && id === 'grandGriffon' && { rioAloftLightning: true as const }), ...(setup.rioLingeringLightning && id === 'grandGriffon' && { rioLingeringLightning: true as const }), ...(setup.rioWatchtowerKit && id === 'grandGriffon' && { rioWatchtowerKit: true as const }), ...(setup.rioReducedDive && id === 'grandGriffon' && { rioReducedDive: true as const }), ...(setup.rioMidlinePhase && id === 'grandGriffon' && { rioMidlinePhase: true as const }), ...(setup.rioSkiesSeals && id === 'grandGriffon' && { rioSkiesSeals: true as const }), ...(setup.reveredSovereign && id === 'holyKing' && { reveredSovereign: true as const }), ...(setup.approvedSignatureCombos && { approvedSignatureCombos: true as const }), ...(setup.rangerRework && id === 'lysa' && { rangerRework: true as const }), ...(setup.paladinKit && id === 'valen' && { paladinKit: true as const }), ...(setup.yulaelBleedKit && id === YULAEL_BOSS_ID && { yulaelBleedKit: true as const }), ...(setup.yulaelConcentrateKit && id === YULAEL_BOSS_ID && { yulaelConcentrateKit: true as const }), ...(setup.yulaelStrikeTuning && id === YULAEL_BOSS_ID && { yulaelStrikeTuning: true as const }), ...(setup.yulaelLastStand && id === YULAEL_BOSS_ID && { yulaelLastStand: true as const }), ...(setup.legacyRangerSwift && id === 'lysa' && { legacyRangerSwift: true as const }), ...(setup.trainingSniper && getHero(id).archetype === 'sniper' && { trainingSniper: true as const }) }, setup.seed), setup.homeRows?.[index])
       ),
       setup.formation,
       [],
@@ -825,9 +826,10 @@ function planRioHalfRotation(unit: HeroUnit, heroes: readonly HeroUnit[], player
   if (step === 'takeoff') return next(takeoff, 'cast');
   if (step === 'ground') return next(playerLine > 0 ? RIO_THUNDERCRY_MOVE : canMakeMove(talons, unit, heroes) ? talons : guard, 'takeoff');
   if (!isAloft(unit)) return next(takeoff, step);
-  if (step === 'skies') return next(rioTwinSkies, 'dive');
+  const skies = unit.rioSkiesSeals ? rioLingeringTwinSkies : rioTwinSkies;
+  if (step === 'skies') return next(skies, 'dive');
   if (step === 'dive') return next(dive, 'ground');
-  return unit.rioTwinLightning ? next(rioTwinSkies, 'dive') : next(rioMidlineRecast, 'skies');
+  return unit.rioTwinLightning ? next(skies, 'dive') : next(rioMidlineRecast, 'skies');
 }
 
 /** Ranged and magic moves still go past a barrel. Only a blocked melee march can swing at it. */
@@ -3097,11 +3099,7 @@ const cardBeats = (
       for (const effect of stages) {
         if (isDefeated(current.player)) break;
         if (effect.kind === 'damage' && effect.amount > 0 && effect.target === 'one') {
-          const next = current.heroes.map(unit => {
-            const side = unit.rioWatchtowerKit && rioIntactSeals(unit).find(live => rioSealUid(unit.uid, live) === requested);
-            const cast = unit.rioTwinLightning;
-            return side && cast ? { ...unit, rioTwinLightning: { ...cast, broken: [...(cast.broken ?? []), side] } } : unit;
-          });
+          const next = current.heroes.map(unit => breakRioSeal(unit, requested));
           if (next.some((unit, index) => unit !== current.heroes[index])) {
             current = { ...current, heroes: next };
             states.push(current);
@@ -4455,6 +4453,8 @@ const applyHeroEffect = (
     case 'attack':
       return heroShoots(state, actor, effect, attackBlock, forecast, undefined, recordPulse, recordRio, twinSkies);
     case 'rioTwinLightning':
+      if (effect.small) return updateHeroes(state, [actor.uid], unit => ({ ...unit,
+        rioSkiesCast: { turns: RIO_LIGHTNING_LINGER_TURNS, castTurn: state.turn } }));
       return updateHeroes(state, [actor.uid], unit => ({ ...unit, rioTwinLightningUsed: true,
         rioTwinLightning: { turns: unit.rioLingeringLightning ? RIO_LIGHTNING_LINGER_TURNS : RIO_LIGHTNING_TURNS, castTurn: state.turn } }));
     case 'stoneSleep':
@@ -4852,12 +4852,12 @@ const heroShoots = (
   const retaliateAgainstBlocked = (ready: CombatState) =>
     counterAttacker(ready, ready.player, retaliationOnHit(ready.player, ready.player));
   let current = state;
-  let boltsFired = 0;
+  const boltsFired = { lightning: 0, skies: 0 };
   for (let hit = 0; hit < disruptedHitCount(effect.hits, actor); hit += 1) {
     const attacker = current.heroes.find(unit => unit.uid === actor.uid);
     if (attacker && isDefeated(attacker)) { recordPulse?.(current); continue; }
     if (recordPulse && isDefeated(current.player)) { recordPulse(current); continue; }
-    if ((twinSkies || actor.rioTwinLightning) && isDefeated(current.player)) break;
+    if ((twinSkies || actor.rioTwinLightning || actor.rioSkiesCast) && isDefeated(current.player)) break;
     if (twinSkies) recordRio?.(current, { kind: 'charge', side: hit === 0 ? 'left' : 'right' });
     const [lands, rolled] = shotChance < 1 && !forecast
       ? rollShot(current, shotChance)
@@ -4951,14 +4951,16 @@ const heroShoots = (
     recordPulse?.(current);
     recordRio?.(current);
     const attackerWithSeals = current.heroes.find(unit => unit.uid === actor.uid && unit.hp > 0);
-    if (hasLanded && attackerWithSeals && rioLightningCanFire(attackerWithSeals) && !isDefeated(current.player)) {
-      const intact = rioIntactSeals(attackerWithSeals);
+    if (hasLanded && attackerWithSeals && !isDefeated(current.player)) for (const pair of RIO_SEAL_PAIRS) {
+      if (pair === 'skies' && (rioSealCastOf(attackerWithSeals, pair)?.castTurn ?? state.turn) >= state.turn) continue;
+      const intact = rioIntactSeals(attackerWithSeals, pair);
       // A single surviving seal responds once per attack, not in place of both.
-      const side = intact.length === 1 ? (boltsFired === 0 ? intact[0] : undefined) : intact[boltsFired % intact.length];
-      if (!side) continue;
-      boltsFired += 1;
-      current = afflictVillain(current, 'shock', RIO_LIGHTNING_SHOCK, 0, forecast, true, actor);
-      recordRio?.(current, { kind: 'bolt', side });
+      const fired = boltsFired[pair];
+      const side = intact.length < 2 ? (fired === 0 ? intact[0] : undefined) : intact[fired % intact.length];
+      if (!side || isDefeated(current.player)) continue;
+      boltsFired[pair] += 1;
+      current = afflictVillain(current, 'shock', pair === 'skies' ? RIO_SKIES_SHOCK : RIO_LIGHTNING_SHOCK, 0, forecast, true, actor);
+      recordRio?.(current, { kind: 'bolt', side, ...(pair === 'skies' && { pair }) });
     }
   }
   return current;
@@ -5096,6 +5098,7 @@ const heroActs = (
       ...(isLast && unit.rioAirKit && { rioLightningReady: true as const }),
       ...(name === RIO_TWIN_SKIES && { rioTwinSkiesUsed: true as const }),
       ...(planned?.rioHalfNext && { rioHalfRotation: planned.rioHalfNext }),
+      ...(isLast && unit.rioSkiesCast && { rioSkiesCast: rioLightningAfterTurn(unit, state.turn, 'skies') }),
       ...(isLast && unit.rioTwinLightning && (unit.rioLingeringLightning || (hasAttack && !unit.rioAloftLightning)) && {
         rioTwinLightning: rioLightningAfterTurn(unit, state.turn),
       }),
@@ -5163,6 +5166,7 @@ function hitBlockingBarrel(state: CombatState, actor: HeroUnit, plan: PlannedMov
     ...(isLast ? endOfTurnUpkeep(settled, state.player.legacyRushNightshade) : settled),
     ...(isLast && unit.disruptedOutput && { disruptedOutput: 0 }),
     ...(isLast && unit.rioAirKit && { rioLightningReady: true as const }),
+    ...(isLast && unit.rioSkiesCast && { rioSkiesCast: rioLightningAfterTurn(unit, state.turn, 'skies') }),
     ...(isLast && unit.rioLingeringLightning && unit.rioTwinLightning && { rioTwinLightning: rioLightningAfterTurn(unit, state.turn) }),
     ...(isLast && !unit.rioLingeringLightning && !unit.rioAloftLightning && unit.rioTwinLightning && { rioTwinLightning: unit.rioTwinLightning.turns <= 1
       ? undefined : { ...unit.rioTwinLightning, turns: unit.rioTwinLightning.turns - 1 } }),
@@ -5764,6 +5768,7 @@ const resolveTurnSteps = (raw: CombatState, forecast = false): TurnStep[] => {
         return {
           ...rest,
           ...(unit.frozenTurns && { frozenTurns: unit.frozenTurns - 1 }),
+          ...(unit.rioSkiesCast && { rioSkiesCast: rioLightningAfterTurn(unit, current.turn, 'skies') }),
           ...(unit.rioLingeringLightning && unit.rioTwinLightning && { rioTwinLightning: rioLightningAfterTurn(unit, current.turn) }),
           ...(stunTurns && stunTurns > 1 && { stunTurns: stunTurns - 1 }),
           ...(unit.yulaelFocusTurns === 1 && { yulaelFocusTurns: undefined, yulaelCombo: { recent: 'sky' as const } }),
