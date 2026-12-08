@@ -905,7 +905,7 @@ export const CARDS = {
  * Remove heals (already once per fight) are left out.
  */
 export const MAGE_HEAL_FIGHT_USES: Readonly<Partial<Record<keyof typeof CARDS, number>>> = {
-  siphonBolt: 3, stitchFlesh: 3, bitterroot: 3, gutterTriage: 3, boneNeedle: 3,
+  siphonBolt: 3, stitchFlesh: 5, bitterroot: 3, gutterTriage: 3, boneNeedle: 3,
   candleSalve: 3, briarRemedy: 3, warmAsh: 3, mercyDraught: 3,
   mend: 2, darkRenewal: 2, ashPoultice: 2, cinderBalm: 2, clearTheWound: 2,
   restfulBreath: 2, lastStitch: 2, nightVigil: 2, restoreBreath: 2, regenerateFlesh: 2, bloodwell: 2,

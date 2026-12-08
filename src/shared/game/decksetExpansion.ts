@@ -331,7 +331,7 @@ export function createDecksetExpansion(define: Define) {
     thunderAssembly: define('Thunder Assembly', 'magic', 3, 'epic', [{ kind: 'damage', amount: 6, hits: 3, target: 'all', allRandomly: true }, { kind: 'shock', amount: 10, target: 'all' }], { element: 'lightning' }),
   };
   const healingSet = {
-    stitchFlesh: define('Stitch Flesh', 'magic', 0, 'common', [{ kind: 'heal', amount: 6 }], { element: 'healing' }),
+    stitchFlesh: define('Stitch Flesh', 'magic', 0, 'common', [{ kind: 'heal', amount: 2, percentMaxHp: true }], { element: 'healing' }),
     bitterroot: define('Bitterroot', 'magic', 1, 'common', [{ kind: 'heal', amount: 5 }, { kind: 'guard', amount: 11 }], { element: 'healing' }),
     ashPoultice: define('Ash Poultice', 'magic', 2, 'common', [{ kind: 'heal', amount: CARD_HEAL_SMALL }, { kind: 'guard', amount: 7 }], { element: 'healing' }),
     cinderBalm: define('Cinder Balm', 'magic', 1, 'common', [{ kind: 'heal', amount: CARD_HEAL_SMALL }, { kind: 'cleanse' }], { element: 'healing' }),
