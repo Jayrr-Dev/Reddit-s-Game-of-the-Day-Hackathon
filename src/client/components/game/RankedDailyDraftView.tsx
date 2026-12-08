@@ -9,6 +9,7 @@
 import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { getVolume, playSound, subscribeVolume } from '../../lib/gameAudio';
 import { DECKSET_THEMES, useMapAudio } from '../../lib/mapAudio';
+import type { FeaturedDecksetId } from '../../../shared/game/decksetCatalog';
 import { rankedDailyModeName } from '../../../shared/game/features';
 import { RANKED_DAILY_DRAFT_ROUNDS, RANKED_DAILY_LEAD, RANKED_DAILY_DECKSET_TITLES, RANKED_DAILY_RULES, rankedDailyChoices, rankedDailyClass, type RankedDailyOffer, type RankedDailyStart } from '../../../shared/game/rankedDaily';
 import { useRankedDailyFlow, type RankedDailyStep } from '../../hooks/useRankedDailyFlow';
@@ -90,9 +91,9 @@ function RoundChoices({ offer, selected, onSelect, onPick }: {
 }
 
 /** The body of whichever step is open. */
-function StepBody({ day, flow }: { day: string; flow: ReturnType<typeof useRankedDailyFlow> }) {
+function StepBody({ day, flow, onHoverDeckset }: { day: string; flow: ReturnType<typeof useRankedDailyFlow>; onHoverDeckset: (deckset: FeaturedDecksetId | undefined) => void }) {
   switch (flow.step) {
-    case 'decksets': return <DecksetStage day={day} refreshes={flow.refreshes} chosen={flow.chosenSlots} onToggle={slot => { playSound('equip', 1, .6); flow.toggleSlot(slot); }} onRefresh={flow.refreshSlot} />;
+    case 'decksets': return <DecksetStage day={day} refreshes={flow.refreshes} chosen={flow.chosenSlots} onToggle={slot => { playSound('equip', 1, .6); flow.toggleSlot(slot); }} onHover={onHoverDeckset} onRefresh={flow.refreshSlot} />;
     case 'draft': return flow.offer ? <RoundChoices offer={flow.offer} selected={flow.selected} onSelect={index => { playSound('cardClick', 1, .5); flow.setSelected(index); }} onPick={index => { playCardStash(); flow.pickCard(index); }} /> : null;
     case 'boonSide': return <BoonSideStage onSide={side => { playSound('equip', 1, .6); flow.chooseSide(side); }} />;
     case 'boon': return <BoonStage offers={flow.boonOffers} selected={flow.boonPick} onSelect={pick => { playSound('equip', 1, .6); flow.setBoonPick(pick); }} />;
@@ -127,7 +128,8 @@ export function RankedDailyDraftView({ day, starting, isRanked, onBack, onBegin 
   const starter = rankedDailyClass(day);
   const flow = useRankedDailyFlow(day);
   // DRAFT MUSIC: each round plays its deckset's theme; other steps play Birch Grove, the Endless draft track (Sam, 2026-12-08).
-  const themeDeckset = flow.offer?.decksets[0] ?? flow.decksets[0];
+  const [hoveredDeckset, setHoveredDeckset] = useState<FeaturedDecksetId>();
+  const themeDeckset = (flow.step === 'decksets' ? hoveredDeckset : undefined) ?? flow.offer?.decksets[0] ?? flow.decksets[0];
   const musicVolume = useSyncExternalStore(subscribeVolume, () => getVolume('music'));
   useMapAudio({ mapId: (themeDeckset && DECKSET_THEMES[themeDeckset]) ?? 'Birch Grove', active: true, bossActive: false, musicVolume: musicVolume / 100, sfxVolume: 0 });
   const [showDrafted, setShowDrafted] = useState(false);
@@ -140,6 +142,7 @@ export function RankedDailyDraftView({ day, starting, isRanked, onBack, onBegin 
   const primaryLabel = isComplete ? (starting ? 'Starting…' : 'Begin ' + rankedDailyModeName()) : PRIMARY_LABELS[step];
   /** Begin sends the whole opening to the server; any other step moves on. */
   const onPrimary = () => {
+    if (isComplete) playSound('conquestStart', 1, .7);
     if (isComplete) onBegin(flow.startRequest(starter, []));
     else { if (step === 'draft') playCardStash(); flow.advance(); }
   };
@@ -167,7 +170,7 @@ export function RankedDailyDraftView({ day, starting, isRanked, onBack, onBegin 
     {/* Rules live behind a "?" in the top-right corner (Sam, 2026-12-08). */}
     {step === 'decksets' && <button type="button" className="daily-rules-button" aria-haspopup="dialog" aria-label="Rules" title="Rules" onClick={() => setShowRules(true)}>?</button>}
     {step === 'decksets' && showRules && <RulesDialog onClose={() => setShowRules(false)} />}
-    <StepBody day={day} flow={flow} />
+    <StepBody day={day} flow={flow} onHoverDeckset={setHoveredDeckset} />
     {isComplete ? <ReadyCard day={day} title={title ?? ''} picks={flow.picks.length}>{actions}</ReadyCard>
       : <div className="results-actions draft-primary daily-actions-row">{actions}</div>}
     {showDrafted && <PileDialog pile="deck" cards={flow.drafted} showCardPower={false} preserveOrder titleOverride="Drafted cards"

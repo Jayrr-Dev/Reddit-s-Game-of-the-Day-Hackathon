@@ -39,6 +39,7 @@ import cathedralNave from '../../assets/terrain/cathedral-nave.webp';
 import { FEATURES } from '../../../shared/game/features';
 import { RANKED_DAILY_DECKSET_TITLES } from '../../../shared/game/rankedDaily';
 import './rankedDailyOpening.css';
+import type { FeaturedDecksetId } from '../../../shared/game/decksetCatalog';
 import { playSound } from '../../lib/gameAudio';
 
 // --- SHARED ---
@@ -53,6 +54,8 @@ const DAILY_KEYWORD_CHIPS = 6;
 type DecksetStageProps = {
   day: string; refreshes: readonly number[]; chosen: readonly number[];
   onToggle: (slot: number) => void; onRefresh: (slot: number) => void;
+  /** Hovering a deckset previews its music theme (Sam, 2026-12-08); undefined when the pointer leaves. */
+  onHover?: (deckset: FeaturedDecksetId | undefined) => void;
 };
 
 /** One deckset slot: the Training deckset tile, its info button, and its own Refresh. */
@@ -80,13 +83,13 @@ function DecksetTile({ day, slot, refreshes, isChosen, onToggle, onRefresh, onVi
 }
 
 /** Three deckset slots in an even row; tap to keep, "i" to see the cards, Refresh to swap that slot. */
-export function DecksetStage({ day, refreshes, chosen, onToggle, onRefresh }: DecksetStageProps) {
+export function DecksetStage({ day, refreshes, chosen, onToggle, onRefresh, onHover }: DecksetStageProps) {
   const [viewed, setViewed] = useState<{ name: string; cards: readonly CardId[] } | null>(null);
   const slots = Array.from({ length: RANKED_DAILY_DECKSET_SLOTS }, (_, slot) => slot);
   return <>
     <TileRow count={RANKED_DAILY_DECKSET_SLOTS} label="Choose 1 to 3 decksets">
-      {slots.map(slot => <DecksetTile key={slot} day={day} slot={slot} refreshes={refreshes[slot] ?? 0} isChosen={chosen.includes(slot)}
-        onToggle={() => onToggle(slot)} onRefresh={() => onRefresh(slot)} onView={(name, cards) => setViewed({ name, cards })} />)}
+      {slots.map(slot => <div key={slot} className="contents" onMouseEnter={() => onHover?.(rankedDailyDecksetAt(day, slot, refreshes[slot] ?? 0))} onMouseLeave={() => onHover?.(undefined)}><DecksetTile day={day} slot={slot} refreshes={refreshes[slot] ?? 0} isChosen={chosen.includes(slot)}
+        onToggle={() => onToggle(slot)} onRefresh={() => onRefresh(slot)} onView={(name, cards) => setViewed({ name, cards })} /></div>)}
     </TileRow>
     {viewed && <PileDialog pile="deck" cards={viewed.cards} showCardPower={false} groupByRarity titleOverride={viewed.name}
       attacker={DECK_PREVIEW_PLAYER} usesSpent={{}} killsThisTurn={0} focusCloseOnOpen onClose={() => setViewed(null)} />}
@@ -110,7 +113,7 @@ function ShopShelf({ items, chosen, label, onToggle }: {
       const isTaken = chosen.includes(index);
       return <li key={item.key} className="ring-counter-item" data-rarity={item.rarity} data-taken={isTaken || undefined}
         onMouseEnter={() => setInspecting(index)} onMouseLeave={() => setInspecting(null)}>
-        <span className="ring-counter-name" title={item.name}>{item.name}</span>
+        <span className="ring-counter-name">{item.name}</span>
         <button type="button" className="ring-counter-disc" aria-label={'Take ' + item.name} aria-pressed={isTaken} data-own-sound
           onFocus={() => setInspecting(index)} onBlur={() => setInspecting(null)} onClick={() => { playSound('equip', 1, .6); onToggle(index); }}>
           {item.art}{isTaken && <span className="daily-taken-mark" aria-hidden="true">✓</span>}

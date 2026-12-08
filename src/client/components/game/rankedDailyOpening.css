@@ -178,7 +178,8 @@ dialog:has(.daily-rule-cards) header { gap: .2rem; padding-bottom: .55rem; }
 /* DAILY SHELF POPOVER PADDING: roomier inner spacing */
 .daily-shelf .ring-counter-item .ring-counter-popover{padding:.7rem 1rem .8rem}
 /* DAILY SHELF NAMES: no plate, black outline keeps text readable on art */
-.daily-shelf .ring-counter-name{background:none;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 0 3px #000}
+.daily-shelf .ring-counter-name{background:none !important;box-shadow:none !important;border:0 !important;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 0 3px #000}
+.daily-shelf .ring-counter-name::before,.daily-shelf .ring-counter-name::after{content:none !important}
 /* READY CARD: framed finish screen with art (Sam, 2026-12-08) */
 .daily-ready-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:.5rem;width:min(92%,380px);margin:auto;padding:0 0 1.1rem;overflow:hidden;border-radius:3px;text-align:center}
 .daily-ready-card>img{width:100%;aspect-ratio:16/9;object-fit:cover;border-bottom:1px solid var(--float-edge)}
