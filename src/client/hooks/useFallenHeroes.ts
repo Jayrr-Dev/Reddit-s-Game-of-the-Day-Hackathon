@@ -1,3 +1,5 @@
+import { TYRELL_ID } from '../../shared/game/tyrell';
+import { TYRELL_DEFEAT_MS } from '../content/tyrellDefeatMotion';
 // ===================================================================
 // USE FALLEN HEROES
 // The engine removes a hero the moment it dies, so it would just vanish.
@@ -68,7 +70,7 @@ const newlyFallen = (
 
 /** How long one hero's death plays. */
 const deathMsOf = (unit: HeroUnit): number =>
-  isBoss(unit) ? BOSS_DEATH_MS : HERO_DEATH_MS;
+  isBoss(unit) ? BOSS_DEATH_MS : unit.heroId === TYRELL_ID ? TYRELL_DEFEAT_MS : HERO_DEATH_MS;
 
 /**
  * DEATH HANDOFF

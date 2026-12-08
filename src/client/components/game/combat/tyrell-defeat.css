@@ -1,0 +1,9 @@
+.tyrell-defeat { position: relative; width:100%; height:100%; display:grid; place-items:end center; container-type:size; transform-origin:center bottom; overflow:visible; pointer-events:none; }
+.tyrell-defeat-square { position: relative; width:min(100cqw,100cqh); aspect-ratio:1; animation:tyrell-defeat-fade var(--tyrell-fade) var(--tyrell-fade-start) ease-out both; }
+.tyrell-defeat-neutral,.tyrell-defeat-cel { position:absolute; inset:0; width:100%; height:100%; }
+.tyrell-defeat-neutral { visibility:hidden; object-fit:contain; object-position:center bottom; }
+.tyrell-defeat-cel { background-repeat:no-repeat; background-size:300% 200%; }
+.tyrell-defeat-dust { position:absolute; left:45%; bottom:4.7%; width:40%; height:8%; border-radius:50%; background:radial-gradient(ellipse,#b9a17c66,transparent 69%); animation:tyrell-defeat-dust 285ms var(--tyrell-impact) ease-out both; }
+@keyframes tyrell-defeat-fade { from { opacity: 1; } to { opacity: 0; } }
+@keyframes tyrell-defeat-dust { from { opacity: .73; transform:scale(.5,.34); } to { opacity: 0; transform:scale(1.2,1.1); } }
+@media (prefers-reduced-motion:reduce) { .tyrell-defeat-square { animation:none; } .tyrell-defeat-dust { display:none; } }

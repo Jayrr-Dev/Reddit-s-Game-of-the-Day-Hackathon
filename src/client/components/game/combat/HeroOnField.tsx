@@ -83,6 +83,7 @@ import { PickMark } from './PickMark';
 import { MagicCircle } from '../fx/MagicCircle';
 import { RioSkySeals } from './RioTwinMagic';
 import { preloadRioDefeat, RioDefeat } from './RioDefeat';
+import { preloadTyrellDefeat, TyrellDefeat } from './TyrellDefeat';
 import { TYRELL_ID } from '../../../../shared/game/tyrell';
 import { TYRELL_IDLE_HEAD_Y, TYRELL_IDLE_SOLE_Y, TYRELL_LEGACY_DISPLAY_SCALE, tyrellClipOf } from '../../../content/tyrellMotion';
 import { RIO_INTRO_SCREECH_DURATION_MS, RIO_PROUD_CRY } from '../../../content/rioIntroCue';
@@ -404,6 +405,7 @@ const HeroAfflictions = ({ unit, size, secondPhase = false, burnHitId, dying = f
 };
 const DyingHero = ({ unit, field, burnHitId, compactBurn }: DeathProps) => {
   const size = drawSizeOf(unit);
+  const tyrell = unit.heroId === TYRELL_ID;
   return (
     <div
       className="pointer-events-none absolute"
@@ -412,11 +414,13 @@ const DyingHero = ({ unit, field, burnHitId, compactBurn }: DeathProps) => {
     >
       <div className="relative h-full w-full [container-type:size]">
         <div
-          className="absolute bottom-0 left-1/2 -translate-x-1/2 origin-bottom animate-hero-death"
+          className={'absolute bottom-0 left-1/2 -translate-x-1/2 origin-bottom' + (tyrell ? '' : ' animate-hero-death')}
           style={bodyStyleOf(unit, size)}
         >
           <SpriteBurn stacks={unit.statuses.burn} hitId={burnHitId} compact={compactBurn}>
-            {'artusPriest' in unit && unit.artusPriest === true ? <HighPriestLeoFigure /> : <HeroFigure heroId={unit.heroId} size={size} mood="wince" />}
+            {tyrell ? <TyrellDefeat scale={unitHeightOf(TYRELL_ID) ? 1 : TYRELL_LEGACY_DISPLAY_SCALE} />
+              : 'artusPriest' in unit && unit.artusPriest === true ? <HighPriestLeoFigure />
+                : <HeroFigure heroId={unit.heroId} size={size} mood="wince" />}
           </SpriteBurn>
           <HeroAfflictions unit={unit} size={size} burnHitId={burnHitId} compactBurn={compactBurn} dying />
         </div>
@@ -671,7 +675,10 @@ export const HeroOnField = memo(function HeroOnField({
   onTap,
   onHover,
 }: HeroOnFieldProps) {
-  useEffect(() => { if (unit.heroId === 'grandGriffon') void preloadRioDefeat(); }, [unit.heroId]);
+  useEffect(() => {
+    if (unit.heroId === 'grandGriffon') void preloadRioDefeat();
+    if (unit.heroId === TYRELL_ID) preloadTyrellDefeat();
+  }, [unit.heroId]);
   const [arrivalDelay] = useState(() => marchDelayMs(unit));
   const [rioStormCry, setRioStormCry] = useState<'ready' | 'playing' | 'spent'>('ready');
   const startsRioStorm = unit.heroId === 'grandGriffon' && !entering && !entranceAction &&
