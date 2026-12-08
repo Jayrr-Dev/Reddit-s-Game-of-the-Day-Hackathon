@@ -2684,7 +2684,7 @@ void test('Curse cards use controlled effects instead of direct damage', () => {
     );
   for (const id of curses)
     assert.ok(
-      getCard(id).lastingAfflictionDamagePercent || getCard(id).effects.some(effect => effect.kind === 'hex' || effect.kind === 'poison' || effect.kind === 'bleed' || effect.kind === 'reap' || effect.kind === 'consumeHex' || effect.kind === 'disrupt' || effect.kind === 'weaken' || effect.kind === 'vex' || effect.kind === 'enfeeble' || effect.kind === 'pin' ||
+      getCard(id).lastingAfflictionDamagePercent || getCard(id).effects.some(effect => effect.kind === 'hex' || effect.kind === 'poison' || effect.kind === 'bleed' || effect.kind === 'reap' || effect.kind === 'consumeHex' || effect.kind === 'randomCurses' || effect.kind === 'disrupt' || effect.kind === 'weaken' || effect.kind === 'vex' || effect.kind === 'enfeeble' || effect.kind === 'pin' ||
         (effect.kind === 'displacement' && (effect.disrupt ?? 0) > 0)),
       `${id} has no curse effect`
     );
@@ -3485,11 +3485,28 @@ void test('a card hit for 0 (all Armor) lays none of its on-hit effects', () => 
   assert.ok((landed?.statuses.bleed ?? 0) > 0);
 });
 
-void test('Doom is Legendary: 3 energy, Hex 33', () => {
+void test('Doom casts 33 random curses without bursting Hex for existing curses', () => {
   const doom = getCard('doom');
   assert.equal(doom.rarity, 'legendary');
   assert.equal(doom.cost, 3);
-  assert.ok(doom.effects.some((e) => e.kind === 'hex' && e.amount === 33));
+  assert.deepEqual(doom.effects, [{ kind: 'randomCurses', target: 'one', amount: 33 }]);
+  const state = fightWith(['doom']);
+  const target = { ...state.heroes[0]!, hp: 9999, maxHp: 9999, disruptedOutput: 1,
+    statuses: { ...state.heroes[0]!.statuses, hex: 1, enfeeble: 1, vex: 1, pin: 1, weaken: 1, malaise: 1 } };
+  const opening = { ...state, heroes: [target] };
+  const result = playCard(opening, 0, target.uid);
+  assert.notEqual(result.rng, opening.rng);
+  assert.equal(result.heroes[0]?.hp, target.hp);
+  assert.ok(result.heroes[0]!.statuses.hex > 1);
+  assert.ok(result.heroes[0]!.statuses.vex > 1);
+  const freshVex = { ...target, statuses: { ...target.statuses, vex: 0 } };
+  const fresh = playCard({ ...opening, heroes: [freshVex] }, 0, target.uid);
+  assert.ok(fresh.heroes[0]!.hp < target.hp);
+  assert.ok(fresh.heroes[0]!.statuses.vex > 1);
+  const shielded = { ...freshVex, statuses: { ...freshVex.statuses, invincible: 10 } };
+  const oneBurst = playCard({ ...opening, heroes: [shielded] }, 0, target.uid).heroes[0]!;
+  assert.equal(oneBurst.invincibleBlocks, 1);
+  assert.equal(oneBurst.statuses.invincible, 9);
 });
 
 // --- RESERVE ENERGY ---

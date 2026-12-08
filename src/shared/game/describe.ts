@@ -740,6 +740,8 @@ export const describeCardEffect = (
       return `${SUMMON_INFO.label} ${effect.count}`;
     case 'repair':
       return `Repair ${effect.amount}`;
+    case 'randomCurses':
+      return 'Cast ' + effect.amount + ' Random Curses';
     case 'random':
       return `Random ${effect.amount}`;
     case 'draw':

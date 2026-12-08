@@ -252,6 +252,9 @@ import { isCardDisabled } from './cardAvailability.ts';
 import { combineWorldCurseRules, mergeWorldCurseStats, worldCurseRules, type WorldCurseId } from './worldCurses.ts';
 import { pandoraTrade, type PandoraRunEffect } from './pandora.ts';
 
+/** The curses Doom rolls from, one stack (or one Disrupt) per roll. */
+const DOOM_CURSES = ['hex', 'vex', 'enfeeble', 'weaken', 'pin', 'malaise', 'disrupt'] as const;
+
 // --- SETUP ---
 export type CombatSetup = {
   storyCurioFight?: Combatant['storyCurioFight'];
@@ -2184,6 +2187,36 @@ const applyCardEffect = (
     case 'hex':
       return updateHeroes(state, standaloneAfflictionTargets(state, effect.target === 'random' ? 'one' : effect.target, targetUid, cardDef, play), unit =>
         haloWardsCurses(unit) ? unit : applyHex(unit, afflictionAmount(effect.amount, state.player, 'hex', unit), state.player));
+    case 'randomCurses': {
+      // DOOM: roll one curse at a time from the pool. A curse the target
+      // already carries only stacks; only a newly landed curse bursts Hex.
+      let rng = state.rng;
+      const targets = resolveTargets(state, effect.target, targetUid, cardDef.type);
+      const heroes = state.heroes.map(unit => {
+        if (!targets.includes(unit.uid) || haloWardsCurses(unit)) return unit;
+        let target = unit;
+        for (let i = 0; i < effect.amount && target.hp > 0; i += 1) {
+          const [curse, next] = pickOne(rng, DOOM_CURSES);
+          rng = next;
+          const before = curse === 'disrupt' ? target.disruptedOutput ?? 0 : target.statuses[curse];
+          const hadHex = target.statuses.hex > 0;
+          if (curse === 'disrupt') {
+            const amount = 1 + (state.player.legacyCombatSkills ? 0 : disruptBonusOf(state.player.skillPicks));
+            target = breachEnemyWard(markDisrupt({ ...target, disruptedOutput: before + amount }), amount, state);
+          } else if (curse === 'enfeeble') {
+            target = enfeebleTimes(target, 1 + scornBonus(state.player, curse), stackedBuffTurnsOf(state.player.skillPicks));
+          } else {
+            const amount = curse === 'pin' || curse === 'malaise' ? 1 : afflictionAmount(1, state.player, curse, target);
+            target = addStatus(target, curse, amount);
+            if (curse === 'pin' && target.taxiarch) target = withAloft({ ...target, taxiarch: { ...target.taxiarch, wings: 0 } }, 0);
+          }
+          const after = curse === 'disrupt' ? target.disruptedOutput ?? 0 : target.statuses[curse];
+          if (hadHex && before === 0 && after > 0) target = hexBurst(target, state.player);
+        }
+        return target;
+      });
+      return { ...state, heroes, rng };
+    }
     case 'consumeHex': {
       // CONSUME HEX: every Hex stack on the targets is removed and returned to the villain as HP.
       const targets = new Set(resolveTargets(state, effect.target, targetUid, cardDef.type));

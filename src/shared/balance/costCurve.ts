@@ -293,6 +293,14 @@ const priceHostile = (
       return (config.prices.movePerRow + hexTriggerBonus(config)) * (effect.target === 'all' ? area : 2);
     case 'consumeHex':
       return battle.hexOnTarget * config.prices.heal;
+    case 'randomCurses': {
+      // DOOM: each roll picks one of 7 curses, so each curse gets about amount / 7
+      // rolls. Hex keeps its stacking curve; the rest price per single stack.
+      const share = effect.amount / 7;
+      const perRoll = vexValue(config, 1) + weakenValue(config, 1) + enfeebleValue(config, 1, STACKING_BUFF_TURNS)
+        + config.prices.malaisePerTurn + config.prices.pinPerTurn + config.prices.disruptPerStack;
+      return (priceHex(config, share) + share * perRoll + hexTriggerBonus(config)) * area;
+    }
     case 'reap':
       return effect.multiplier * (effect.consumeBleed ? battle.bleedOnTarget : battle.hexOnTarget);
     case 'amplify': {

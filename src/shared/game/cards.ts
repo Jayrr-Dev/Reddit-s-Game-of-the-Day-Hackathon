@@ -716,7 +716,7 @@ export const CARDS = {
     ...RAMPAGES,
     costReductionPerKill: 1,
   }),
-  doom: card('Doom', 'curse', 3, 'legendary', [hex(33)], REMOVES),
+  doom: card('Doom', 'curse', 3, 'legendary', [{ kind: 'randomCurses', amount: 33, target: 'one' }], REMOVES),
   berserker: card(
     'Berserker',
     'buff',

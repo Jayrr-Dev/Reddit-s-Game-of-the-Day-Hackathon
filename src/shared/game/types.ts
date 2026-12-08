@@ -352,6 +352,8 @@ export type BaseCardEffect =
   | { kind: 'vex'; amount: number; target: CardTarget }
   /** Strip every Hex stack from the target and heal the caster for that many HP. */
   | { kind: 'consumeHex'; target: CardTarget }
+  /** Doom: rolls `amount` single curses from the enemy curse pool onto the selected target. */
+  | { kind: 'randomCurses'; amount: number; target: 'one' }
   /** The next `amount` movements this turn cost 0 (see Rush). */
   | { kind: 'move'; amount: number }
   | { kind: 'rush'; amount: number }
@@ -473,7 +475,7 @@ export type CardKeyword =
  */
 export type ImbuableEffect = Exclude<
   BaseCardEffect,
-  { kind: 'pull' | 'push' | 'displacement' | 'shuffle' | 'amplify' | 'charge' | 'backStep' | 'momentum' | 'place' | 'repair' | 'killLowerHp' | 'removePoison' | 'turnAccuracy' | 'accelerate' | 'consumeHex' }
+  { kind: 'pull' | 'push' | 'displacement' | 'shuffle' | 'amplify' | 'charge' | 'backStep' | 'momentum' | 'place' | 'repair' | 'killLowerHp' | 'removePoison' | 'turnAccuracy' | 'accelerate' | 'consumeHex' | 'randomCurses' }
 >;
 /** What an imbue grants a card: a keyword, an effect, or a paired cost and damage tradeoff. */
 export type ImbueGift =
