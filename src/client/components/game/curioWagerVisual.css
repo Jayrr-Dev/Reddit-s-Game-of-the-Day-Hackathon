@@ -1,0 +1,74 @@
+.curio-wager-prop {
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  padding-block: .25rem .5rem;
+  perspective: 500px;
+  pointer-events: none;
+}
+.curio-wager-coin {
+  position: relative;
+  width: 92px;
+  height: 92px;
+  transform-style: preserve-3d;
+  transform: rotateY(var(--curio-wager-angle));
+}
+.curio-wager-face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 3px;
+  border: 3px double #efd090;
+  border-radius: 50%;
+  background: radial-gradient(circle at 42% 25%, #946333, #372219);
+  color: #ffe2a7;
+  box-shadow: inset 0 0 0 4px #76512d, 0 6px 14px #0008;
+  backface-visibility: hidden;
+  font-size: 11px;
+  font-weight: 700;
+}
+.curio-wager-face:nth-child(2) { transform: rotateY(180deg); }
+.curio-wager-face svg { width: 36px; height: 36px; }
+.curio-wager-wheel { position: relative; width: 136px; height: 136px; }
+.curio-wager-dial { width: 100%; height: 100%; filter: drop-shadow(0 5px 6px #0009); transform: rotate(var(--curio-wager-angle)); }
+.curio-wager-pointer { position: absolute; left: calc(50% - 10px); top: -4px; width: 20px; height: 20px; }
+.curio-wager-prop[data-moving] .curio-wager-coin {
+  animation: curio-coin-flip var(--curio-wager-time) cubic-bezier(.16,.65,.34,1) both;
+}
+.curio-wager-prop[data-moving] .curio-wager-dial {
+  animation: curio-wheel-spin var(--curio-wager-time) cubic-bezier(.12,.66,.29,1) both;
+}
+@keyframes curio-coin-flip {
+  from { transform: translateY(0) rotateY(0); }
+  44% { transform: translateY(-16px) rotateY(440deg); }
+  to { transform: translateY(0) rotateY(calc(1080deg + var(--curio-wager-angle))); }
+}
+@keyframes curio-wheel-spin {
+  from { transform: rotate(0); }
+  to { transform: rotate(calc(1440deg + var(--curio-wager-angle))); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .curio-wager-prop[data-moving] :is(.curio-wager-coin, .curio-wager-dial) { animation: none; }
+}
+
+.curio-cups-board { width: min(100%, 290px); height: 96px; position: relative; margin-inline: auto; }
+.curio-cup { width: 62px; position: absolute; top: 26px; transform: translateX(-50%); transition: left 500ms ease-in-out; z-index: 1; }
+.curio-cup svg { width: 100%; display: block; filter: drop-shadow(0 4px 4px #0009); }
+.curio-cup svg[data-raised] { transform: translateY(-22px); }
+.curio-cup svg[data-arc="up"] { animation: curio-cup-up 500ms ease-in-out; z-index: 2; }
+.curio-cup svg[data-arc="down"] { animation: curio-cup-down 500ms ease-in-out; }
+.curio-cup-ball { width: 14px; height: 14px; position: absolute; top: 66px; z-index: 2;
+  transform: translateX(-50%); border-radius: 50%; background: radial-gradient(circle at 40% 32%, #fff5c8, #d8a96c 48%, #6e4229);
+  box-shadow: 0 2px 5px #0009; }
+.curio-cup-picks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; gap: 4px; }
+.curio-cup-picks button { min-width: 0; }
+.curio-cup-picks .encounter-choice-icon { display: none; }
+.curio-cups-instruction { text-align: center; margin: .15rem 0; }
+@keyframes curio-cup-up { 50% { transform: translateY(-18px); } }
+@keyframes curio-cup-down { 50% { transform: translateY(13px); } }
+@media (prefers-reduced-motion: reduce) {
+  .curio-cup { transition: none; }
+  .curio-cup svg[data-arc] { animation: none; }
+}

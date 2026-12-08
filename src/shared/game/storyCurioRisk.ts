@@ -5,7 +5,7 @@ type RiskResult = { kind: 'none' } | { kind: 'gold'; amount: number } |
   { kind: 'loseHp'; maxHpPercent: number; nonlethal?: true } | { kind: 'curse'; family: WorldCurseType } |
   { kind: 'heal'; amount: number } | { kind: 'card' | 'cardOffer'; group: StoryCurioFilteredCardGroup; withoutEligible?: string };
 export type CurioRiskOutcome = { weight: number; narration: string; result: RiskResult };
-export type CurioRisk = { kind: 'curioRisk'; outcomes: readonly CurioRiskOutcome[] };
+export type CurioRisk = { kind: 'curioRisk'; visual?: 'coin' | 'wheel'; outcomes: readonly CurioRiskOutcome[] };
 
 export function curioRiskWeightTotal(risk: CurioRisk) {
   return risk.outcomes.reduce((total, { weight }) => total + weight, 0);

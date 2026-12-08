@@ -32,6 +32,7 @@ import { curioSkillGenerationPool, isCurioSkillCard } from './storyCurioSkillCar
 import { eligibleStoryCurioCardRewards, isStoryCurioAttackCard, pickStoryCurioCardRewards, storyCurioFilteredCardFilter, type StoryCurioCardFilter } from './storyCurioCardRewards.ts';
 import { curioAlbumSelectedCopies, isCurioAlbumTransferAction, type CurioAlbumTransferAction } from './storyCurioAlbumTransfer.ts';
 import { prepareCurioAlbumDeckRemoval, prepareCurioDeckDestruction, type CurioDeckCopy } from './storyCurioDeckOperations.ts';
+import { CUPS_PRIZE, CUPS_STAKE, CUP_NAMES, THREE_CUPS_ID } from './storyCurioLuck.ts';
 import { storyCurioFor, storyCurioChoices, storyCurioHpCost, type StoryCurioChoice } from './storyCurios.ts';
 import { dailyEventChoices, rollDailyExploreEvent, type DailyEventChoice, type DailyExploreOdds } from './dailyExploreEvents.ts';
 import { isCityBuildingRoom } from './bossCity.ts';
@@ -160,7 +161,7 @@ type CurioDraftScene = { room: number; options: readonly string[] };
 /** Where a Challenge, Gauntlet or Siege win goes after its card pick: back to the lane's stop. */
 type TrialReturn = { camp: CampPhase; visit?: Extract<RunAction, { type: 'areaCamp' }> };
 type CampPhase = { kind: 'area-camp'; explored: number; event?: RoomEvent & { result?: string; cardOffer?: CardId }; visited?: readonly number[]; matchGirlScene?: { result?: string; card?: 'finalMatch' }; shinigamiScene?: 'offer' | 'stolen' | 'traded'; storyCurio?: StoryCurioScene; curioDraft?: CurioDraftScene };
-export type StoryCurioScene = { id: string; holyRelicReveal?: { choice: 0 | 1 | 2; hp: number; curse: WorldCurseId }; equipmentReveal?: { choice: 0 | 1 | 2; offers: readonly string[] }; chain?: StoryCurioChainRef; result?: { choice: 0 | 1 | 2; hp: number; gold: number; orderedCopies?: number; scornRanks?: number; maxHpGrowth?: number; maxHpLost?: number; riskNarration?: string; riskCardOffer?: CardId; offeringCards?: readonly CardId[]; equipment?: string; relic?: StoryCurioRelicId; goldWager?: { stake: number; gross: number }; openingRush?: { amount: number; turns: number }; openingGuard?: { amount: number; fights: number; revive?: true }; blessed?: true; lethalRevive?: true; worldItem?: CurioWorldItemGrant; timedModifier?: ResolvedTimedModifier; artifact?: StoryCurioArtifactId; card?: CardId; curse?: WorldCurseId } };
+export type StoryCurioScene = { id: string; cupsStarted?: true; holyRelicReveal?: { choice: 0 | 1 | 2; hp: number; curse: WorldCurseId }; equipmentReveal?: { choice: 0 | 1 | 2; offers: readonly string[] }; chain?: StoryCurioChainRef; result?: { choice: 0 | 1 | 2; hp: number; gold: number; orderedCopies?: number; scornRanks?: number; maxHpGrowth?: number; maxHpLost?: number; riskNarration?: string; wagerFace?: number; riskCardOffer?: CardId; offeringCards?: readonly CardId[]; equipment?: string; relic?: StoryCurioRelicId; goldWager?: { stake: number; gross: number }; openingRush?: { amount: number; turns: number }; openingGuard?: { amount: number; fights: number; revive?: true }; blessed?: true; lethalRevive?: true; worldItem?: CurioWorldItemGrant; timedModifier?: ResolvedTimedModifier; artifact?: StoryCurioArtifactId; card?: CardId; curse?: WorldCurseId } };
 /** An item an event hands over, shown on its screen: equipment by catalog id, or a World Item by item id. */
 export type FoundItem = { kind: 'equipment'; id: string } | { kind: 'worldItem'; id: ItemId };
 type RestPhase = { kind: 'rest-site'; style: RestSiteStyle; questApproach?: 'explore' | 'drink'; resume?: CampPhase; returned?: number; outcome?: { title: string; detail: string; cardOffer?: CardId; equipmentOffer?: string; found?: FoundItem } };
@@ -445,7 +446,7 @@ export type RunAction =
   | { type: 'restSite'; choice: 'stash'; indices: number[]; finishVisit?: true }
   | { type: 'roomReward'; take: boolean }
   | { type: 'matchGirlChoice'; choice: MatchGirlChoice }
-  | { type: 'storyCurioChoice'; choice: 0 | 1 | 2 | 'leave' | 'continue' | 'takeRiskCard'; deckCopies?: readonly CurioDeckCopy[]; offeredCard?: CardId; curioEquipmentOfferIndex?: CurioEquipmentOfferIndex; curioRewardClass?: StarterName; curioImbueIndex?: number; curioEquipmentCopy?: string; confirmRetreat?: true; confirmSkillReshape?: number }
+  | { type: 'storyCurioChoice'; choice: 0 | 1 | 2 | 'leave' | 'continue' | 'takeRiskCard' | 'startCups'; deckCopies?: readonly CurioDeckCopy[]; offeredCard?: CardId; curioEquipmentOfferIndex?: CurioEquipmentOfferIndex; curioRewardClass?: StarterName; curioImbueIndex?: number; curioEquipmentCopy?: string; confirmRetreat?: true; confirmSkillReshape?: number }
   | { type: 'shinigamiChoice'; choice: 'handApple' | 'steal' | 'leave' | 'continue' }
   | PlayCardAction
   | SkipWaitAction
@@ -2549,10 +2550,17 @@ function prepareMirrorDeck(state: RunState, eventId: string, option: StoryCurioC
   };
 }
 
+/** For the animation and settlement, pick the destination before the guess and never reroll it. */
+export function storyCurioCupPosition(state: RunState): number | undefined {
+  if (state.phase.kind !== 'area-camp' || state.phase.storyCurio?.id !== THREE_CUPS_ID ||
+      !state.phase.storyCurio.cupsStarted) return undefined;
+  return nextInt(stopSeed(rewardSeedKey(state), 'story-curio-cups:' + state.attempt, state.stop), 3)[0];
+}
+
 /** Resolve exactly one logged choice. Exiting grants nothing. */
 export function resolveStoryCurio(
   state: RunState,
-  choice: 0 | 1 | 2 | 'leave' | 'continue' | 'takeRiskCard',
+  choice: 0 | 1 | 2 | 'leave' | 'continue' | 'takeRiskCard' | 'startCups',
   lookup: typeof storyCurioFor = storyCurioFor,
   deckCopies?: readonly CurioDeckCopy[],
   offeredCard?: CardId,
@@ -2582,6 +2590,28 @@ export function resolveStoryCurio(
     return choice === 'continue' ? (state.hp <= 0 ? finishRun(state) : { ...state, phase: back }) : state;
   }
   if (choice === 'continue' || choice === 'takeRiskCard') return state;
+  if (choice === 'startCups' || storyCurio.id === THREE_CUPS_ID && typeof choice === 'number') {
+    const cups = lookup(storyCurio.id);
+    if (storyCurio.id !== THREE_CUPS_ID || !cups || !storyCurioChoices(cups, state.conquestVersion ?? 0).length ||
+        state.hp <= 0 || deckCopies || offeredCard !== undefined || curioEquipmentOfferIndex !== undefined ||
+        curioRewardClass !== undefined || curioImbueIndex !== undefined || curioEquipmentCopy !== undefined ||
+        confirmRetreat || confirmSkillReshape !== undefined) return state;
+    if (choice === 'startCups') {
+      if (storyCurio.cupsStarted || sinCurioGold(state) < CUPS_STAKE) return state;
+      return { ...state, sinCurioSpent: (state.sinCurioSpent ?? 0) + CUPS_STAKE,
+        phase: { ...back, storyCurio: { ...storyCurio, cupsStarted: true } } };
+    }
+    const face = storyCurioCupPosition(state);
+    if (face === undefined) return state;
+    const gross = face === choice ? CUPS_PRIZE : 0;
+    const riskNarration = gross ? 'The ball rolls out. You followed the right cup.'
+      : 'The cup is empty. The ball was under the ' + CUP_NAMES[face]!.toLowerCase() + ' cup.';
+    return { ...state, ...(gross && { storyCurioGold: (state.storyCurioGold ?? 0) + gross }),
+      phase: { ...back, storyCurio: { ...storyCurio, result: {
+        choice, hp: 0, gold: gross - CUPS_STAKE, wagerFace: face,
+        goldWager: { stake: CUPS_STAKE, gross }, riskNarration,
+      } } } };
+  }
   if (storyCurio.holyRelicReveal) {
     if (choice === 'leave') return { ...state, phase: back };
     const { holyRelicReveal: reveal, ...scene } = storyCurio;
@@ -2613,7 +2643,7 @@ export function resolveStoryCurio(
   if (event?.id === 'epic-threefold-reach-weights-of-the-uncondemned' && state.area && state.area.site.name !== event.siteName) return state;
   if (event?.siteMap && state.area?.site.map !== event.siteMap && state.area?.site.name !== event.siteMap) return state;
   const option = event && storyCurioChoices(event, state.conquestVersion ?? 0)[choice];
-  if (!option || option.effect.kind === 'albumTransfer' || !canChooseStoryCurio(state, option)) return state;
+  if (!option || option.effect.kind === 'cupPick' || option.effect.kind === 'albumTransfer' || !canChooseStoryCurio(state, option)) return state;
   if (option.effect.kind === 'corruptedKey') {
     if (storyCurio.id !== CORRUPTED_KEY_CURIO_ID || chain || state.corruptedKey ||
         (state.conquestVersion ?? 0) < FIERY_CORRUPTION_CONQUEST_VERSION ||
@@ -2735,7 +2765,7 @@ export function resolveStoryCurio(
   if (effect.kind === 'openingGuard' && (!openingGuardLedger || openingGuardLedger === state.storyCurioModifiers || !openingGuardLedger.grantedSources.includes(storyCurio.id))) return state;
   const openingGuard = effect.kind === 'openingGuard' ? { amount: effect.amount, fights: effect.fights, ...(effect.revive && { revive: effect.revive }) } : undefined;
   const risk = effect.kind === 'curioRisk' ? pickCurioRiskOutcome(effect, nextInt(
-    stopSeed(rewardSeedKey(state), 'story-curio-risk-v52:' + state.attempt + ':' + storyCurio.id + ':' + choice, state.stop), curioRiskWeightTotal(effect),
+    stopSeed(rewardSeedKey(state), 'story-curio-risk-v52:' + state.attempt + ':' + storyCurio.id + ':' + (effect.visual === 'coin' ? 0 : choice), state.stop), curioRiskWeightTotal(effect),
   )[0]) : undefined;
   const rolled = risk?.result;
   const riskCard = rolled?.kind === 'card' || rolled?.kind === 'cardOffer' ? pickStoryCurioCardRewards(
@@ -2826,7 +2856,8 @@ export function resolveStoryCurio(
     ...(openingGuardLedger && { storyCurioModifiers: openingGuardLedger }),
     ...(effect.kind === 'bless' && { shrineBlessedFights: Math.max(state.shrineBlessedFights ?? 0, SHRINE_BLESSED_FIGHTS) }),
     phase: { ...back, storyCurio: { ...storyCurio, result: { choice, hp: hp - state.hp, gold: gold - goldCost, ...(curse && { curse }),
-       ...(effect.kind === 'lethalRevive' && { lethalRevive: true }), ...(ordered && { orderedCopies: ordered.length }), ...(scornRanks > 0 && { scornRanks }), ...(maxHpGrowth && { maxHpGrowth }), ...(maxHpCost && { maxHpLost: maxHpCost }), ...(artifact && { artifact }), ...(curioEquipment && { equipment: curioEquipment.id }), ...(worldItem && { worldItem }), ...(effect.kind === 'runRelic' && { relic: effect.relic }), ...(stake && { goldWager: stake }), ...(risk && { riskNarration: emptyRiskNarration ?? risk.narration }), ...(salvage?.miss && { riskNarration: salvage.miss }), ...(riskCardOffer && { riskCardOffer }), ...(offeringCards && { offeringCards }), ...(openingGuard && { openingGuard }), ...(openingRush && { openingRush }), ...(timedModifier && { timedModifier }), ...(effect.kind === 'bless' && { blessed: true }), ...(rewardCard && { card: rewardCard }) } } } };
+       ...(effect.kind === 'lethalRevive' && { lethalRevive: true }), ...(ordered && { orderedCopies: ordered.length }), ...(scornRanks > 0 && { scornRanks }), ...(maxHpGrowth && { maxHpGrowth }), ...(maxHpCost && { maxHpLost: maxHpCost }), ...(artifact && { artifact }), ...(curioEquipment && { equipment: curioEquipment.id }), ...(worldItem && { worldItem }), ...(effect.kind === 'runRelic' && { relic: effect.relic }), ...(stake && { goldWager: stake }), ...(risk && { riskNarration: emptyRiskNarration ?? risk.narration,
+      ...(effect.kind === 'curioRisk' && effect.visual && { wagerFace: effect.outcomes.indexOf(risk) }) }), ...(salvage?.miss && { riskNarration: salvage.miss }), ...(riskCardOffer && { riskCardOffer }), ...(offeringCards && { offeringCards }), ...(openingGuard && { openingGuard }), ...(openingRush && { openingRush }), ...(timedModifier && { timedModifier }), ...(effect.kind === 'bless' && { blessed: true }), ...(rewardCard && { card: rewardCard }) } } } };
 }
 
 function resolveShinigami(state: RunState, choice: 'handApple' | 'steal' | 'leave' | 'continue'): RunState {
@@ -3793,7 +3824,7 @@ export const isRunAction = (value: unknown): value is RunAction => {
             : value.choice === 'rest' || value.choice === 'explore' || value.choice === 'continue' || value.choice === 'drink' || value.choice === 'takeCard' || value.choice === 'leaveCard' || value.choice === 'takeItem' || value.choice === 'leaveItem');
     case 'curioAlbumTransfer': return isCurioAlbumTransferAction(value);
     case 'storyCurioChoice':
-      return 'choice' in value && (value.choice === 0 || value.choice === 1 || value.choice === 2 || value.choice === 'leave' || value.choice === 'continue' || value.choice === 'takeRiskCard') &&
+      return 'choice' in value && (value.choice === 0 || value.choice === 1 || value.choice === 2 || value.choice === 'leave' || value.choice === 'continue' || value.choice === 'takeRiskCard' || value.choice === 'startCups') &&
         (!('confirmSkillReshape' in value) || (typeof value.choice === 'number' && isIndex(value.confirmSkillReshape) &&
           value.confirmSkillReshape > 0 && !('confirmRetreat' in value) && !('deckCopies' in value) &&
           !('offeredCard' in value) && !('curioEquipmentCopy' in value) && !('curioEquipmentOfferIndex' in value) &&
