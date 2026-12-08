@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { cellsOf, rowsOf } from './battlefield.ts';
+import { targetsFor } from './combat.ts';
+import { buildAreaBattles, conquestStops, isConquestVersion, type ConquestVersion } from './conquestAreas.ts';
+import { canMove, move } from './movement.ts';
+import { RIO_DIVE_CONQUEST_VERSION } from './rioDive.ts';
+import { RIO_DISTANT_OPENING_CONQUEST_VERSION } from './rioOpening.ts';
+import { beginAreaBattle, createRun } from './run.ts';
+
+const day = '2026-12-08';
+const stopNumber = 4;
+
+function startGiltgateRio(version: ConquestVersion, dailyKey = day, ranked = false) {
+  const stop = conquestStops(dailyKey, stopNumber, 0, version).find(candidate => candidate.site?.name === 'Giltgate')!;
+  const site = stop.site!;
+  const battles = buildAreaBattles(site, dailyKey, stopNumber, stop.optionIndex ?? 0, version);
+  const index = battles.findIndex(battle => battle.finish === 'location-boss');
+  const wave = battles[index]!.waves.findIndex(entry => entry.heroIds.includes('grandGriffon'));
+  assert.ok(wave >= 0);
+  const start = createRun(dailyKey, undefined, 0, 0, [], undefined, 1, undefined, false, version);
+  const result = beginAreaBattle({ ...start, stop: stopNumber, ...(ranked && { rankedDaily: { deck: ['backhand'] } }) },
+    { site, stop, battles, battle: index, wave, separateBossWave: true });
+  assert.equal(result.phase.kind, 'combat');
+  return result.phase.combat;
+}
+
+void test('solo Rio opens grounded on Horizon, needing two normal Charges to reach melee distance', () => {
+  const combat = startGiltgateRio(RIO_DISTANT_OPENING_CONQUEST_VERSION);
+  const [rio] = combat.heroes;
+  assert.equal(rio?.heroId, 'grandGriffon');
+  assert.equal(rio.statuses.aloft, 0);
+  assert.equal(rio.row, 'horizon');
+  assert.deepEqual(rowsOf(rio), ['horizon']);
+  assert.deepEqual(cellsOf(rio).map(cell => cell.row), ['horizon', 'horizon']);
+  const opening = { ...combat, energy: 12 };
+  assert.deepEqual(targetsFor(opening, 'backhand'), []);
+  assert.ok(canMove(opening, 'charge'));
+  const nearing = move(opening, 'charge');
+  assert.equal(nearing.heroes[0]?.row, 'back');
+  assert.deepEqual(rowsOf(nearing.heroes[0]!), ['back', 'horizon']);
+  assert.deepEqual(targetsFor(nearing, 'backhand'), []);
+  assert.ok(canMove(nearing, 'charge'));
+  const melee = move(nearing, 'charge');
+  assert.equal(melee.heroes[0]?.row, 'front');
+  assert.deepEqual(rowsOf(melee.heroes[0]!), ['front', 'back']);
+  assert.deepEqual(targetsFor(melee, 'backhand').map(unit => unit.uid), [rio.uid]);
+  assert.equal(melee.travelRows, 2);
+});
+
+void test('opening distance version preserves the previous signed fight and already-published Daily', () => {
+  assert.ok(isConquestVersion(RIO_DIVE_CONQUEST_VERSION));
+  assert.ok(isConquestVersion(RIO_DISTANT_OPENING_CONQUEST_VERSION));
+  const legacy = startGiltgateRio(RIO_DIVE_CONQUEST_VERSION);
+  const fresh = startGiltgateRio(RIO_DISTANT_OPENING_CONQUEST_VERSION);
+  assert.equal(legacy.heroes[0]?.row, 'front');
+  assert.equal(legacy.heroes[0]?.hp, fresh.heroes[0]?.hp);
+  assert.equal(legacy.heroes[0]?.might, fresh.heroes[0]?.might);
+  assert.equal(startGiltgateRio(RIO_DISTANT_OPENING_CONQUEST_VERSION, day, true).heroes[0]?.row, 'front');
+  assert.equal(startGiltgateRio(RIO_DISTANT_OPENING_CONQUEST_VERSION, '2026-12-09', true).heroes[0]?.row, 'horizon');
+});

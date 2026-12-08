@@ -319,11 +319,20 @@ void test('Back Step is offered but locked while a boss reaches back', () => {
   assert.equal(canMove(state, 'backStep'), false);
 });
 
-void test('Grand Griffon Rio is the only unit in his training scenario', () => {
+void test('Grand Griffon Rio starts alone on the farthest line in his training scenario', () => {
   const scenario = SANDBOX_SCENARIOS.find(({ id }) => id === 'grandGriffon')!;
-  const { heroes } = createSandboxWith(5, scenario.heroIds, scenario.startsInPlace);
-  assert.deepEqual(heroes.map(({ heroId }) => heroId), ['grandGriffon']);
-  assert.deepEqual(cellNamesOf(heroes[0]!), ['front:1', 'front:1.5', 'back:1', 'back:1.5']);
+  const previous = FEATURES.threeRowField;
+  try {
+    for (const threeRows of [true, false]) {
+      FEATURES.threeRowField = threeRows;
+      const { heroes } = createSandboxWith(5, scenario.heroIds, scenario.startsInPlace);
+      const far = threeRows ? 'horizon' : 'back';
+      assert.deepEqual(heroes.map(({ heroId }) => heroId), ['grandGriffon']);
+      assert.deepEqual(cellNamesOf(heroes[0]!), [far + ':1', far + ':1.5']);
+    }
+  } finally {
+    FEATURES.threeRowField = previous;
+  }
 });
 
 void test('Grand Griffon Rio holds the centre column, front and back', () => {

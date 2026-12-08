@@ -6,7 +6,7 @@ import { YULAEL_ASCENT, YULAEL_BACKSTEP, YULAEL_BOSS_ID, YULAEL_CHARGE, YULAEL_D
 import { stagIronAvalancheMove, stagLockMove, STAG_CLAMP, stagClampMove, STAG_IRON_AVALANCHE, STAG_LOCK, STAG_SLAM, STAG_SWEEP, STAG_WINDUP, WINTERFALL_BOSS_ID } from './winterfallStag.ts';
 import { HELLS_DOMAIN, HELLS_DOMAIN_START_BURN, RUTHLESS_SUN, ruthlessSunBurn } from './kemor.ts';
 import { tunedMoves, tunedRegionFor } from './regionalEncounterBalance.ts';
-import { assignRangedHome, canHoldBackline, isPinned } from './battlefield.ts';
+import { aloftApproachOf, aloftDistance, assignRangedHome, canHoldBackline, isAloft, isPinned } from './battlefield.ts';
 import { movesForHeroPhase, spendsBolt } from './heroPhases.ts';
 import { equipmentPrintedEffects } from './equipmentRules.ts';
 import { equipmentValue } from './equipmentCatalog.ts';
@@ -2077,7 +2077,9 @@ const describeHeroEffect = (
       const hoverText = effect.hits > 1 ? String(perHit * effect.hits) : undefined;
       const hitChance = player ? heroAttackHitChance(unit, effect, player) : 1;
       const diveRule = unit.rioHorizonDive && effect.damagePerHorizonPercent
-        ? '\n+' + effect.damagePerHorizonPercent + '% base damage per Horizon. Strongest at Horizon 3.' : '';
+        ? (player || isAloft(unit) ? '\nDistance from player: ' + Math.min(3, aloftDistance(unit.statuses.aloft, aloftApproachOf(unit))) : '') +
+          '\n+' + effect.damagePerHorizonPercent + '% base damage per step of distance (max 3).'
+        : '';
       return markDisruptedIntent({
         kind: effect.damageKind ?? ATTACK_INTENT[type],
         text,

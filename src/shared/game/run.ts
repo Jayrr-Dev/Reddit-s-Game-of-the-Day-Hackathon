@@ -43,6 +43,7 @@ import { legendaryGiftDrawPenalty, legendaryGiftTollOf, legendaryTollStats, isRe
 import { ENERGY_ACCURACY_CONQUEST_VERSION, GILDED_BANDS_CONQUEST_VERSION, REGIONAL_MOVES_CONQUEST_VERSION } from './conquestAreas.ts';
 import { tunedRegionFor } from './regionalEncounterBalance.ts';
 import { hasRioHorizonDive } from './rioDive.ts';
+import { hasRioDistantOpening } from './rioOpening.ts';
 import { GUARD_EXPANSION_CARD_IDS, hasRunGuardExpansion, isGuardExpansionCard, type GuardExpansionRun } from './guardExpansionAvailability.ts';
 import { ALL_CARD_IDS, CAMPAIGN_CARD_REGIONS, NEW_STORY_UTILITY_CARD_IDS, isCardId, isCardInPlay } from './cards.ts';
 import { CAMPAIGN_REGION_NAMES } from './regionBalance.ts';
@@ -788,6 +789,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     // Defensive Maneuvers ships with the Guard expansion; old signed combat keeps its own rules.
     defensiveManeuvers: hasRunGuardExpansion(state),
     rioHorizonDive: hasRioHorizonDive(state),
+    rioDistantStart: battle.finish === 'location-boss' && first.heroIds.length === 1 && first.heroIds[0] === 'grandGriffon' && hasRioDistantOpening(state),
     legacyCardTuning: !state.currentEndlessCardTuning && (state.conquestVersion ?? 0) < CARD_TUNING_CONQUEST_VERSION,
     legacyScytheEbb: !state.currentEndlessScytheEbb && (state.conquestVersion ?? 0) < SCYTHE_EBB_CONQUEST_VERSION,
     legacyAngelHeart: !state.currentEndlessAngelHeart && (state.conquestVersion ?? 0) < ANGEL_HEART_TUNING_CONQUEST_VERSION,

@@ -908,6 +908,8 @@ export type HeroUnit = Combatant & {
   /** Replay only: older signed Ballistas still pull on Winch Back. */
   legacySiegePull?: true;
   rioHorizonDive?: true;
+  /** Rio’s scoped distant opening: clip his trailing footprint at the grounded edge. */
+  rioDistantStart?: true;
   approvedSignatureCombos?: true;
   /** Conquest v126+: Snare Hones the Ranger itself. */
   rangerRework?: true;

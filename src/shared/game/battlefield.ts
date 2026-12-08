@@ -250,14 +250,18 @@ export const canReach = (
 /** One battlefield cell. */
 export type Cell = { row: HeroRow; col: number };
 
+/** Rio's Horizon perch has no trailing ground cell until he moves into the field. */
+const rioAtOuterEdge = (unit: Pick<HeroUnit, 'row' | 'rioDistantStart'>): boolean =>
+  unit.rioDistantStart === true && rowDepth(unit.row) === lastRowDepth();
+
 /** Every cell a hero fills where it stands: its row, plus any back reach. */
 export const cellsOf = (
-  unit: Pick<HeroUnit, 'heroId' | 'row' | 'col' | 'isFieldObject' | 'ruthlessSun'>
+  unit: Pick<HeroUnit, 'heroId' | 'row' | 'col' | 'isFieldObject' | 'ruthlessSun' | 'rioDistantStart'>
 ): Cell[] => unit.isFieldObject
   ? spanOf(unit.col, 1).filter(col => col >= 0 && col < BATTLEFIELD_COLUMNS).map(col => ({ row: unit.row, col }))
   : [
   ...spanOf(unit.col, sizeOf(unit)).map((col) => ({ row: unit.row, col })),
-  ...backColsOf(unit)
+  ...(rioAtOuterEdge(unit) ? [] : backColsOf(unit))
     .flatMap((offset) => spanOf(unit.col + offset, 1))
     .map((col) => ({
       row: reachRowOf(unit),
@@ -301,8 +305,8 @@ export const heroesPiercedPast = (
 };
 
 /** The rows a hero stands in: its own, plus the one behind for a deep one. */
-export const rowsOf = (unit: Pick<HeroUnit, 'heroId' | 'row'>): HeroRow[] =>
-  isDeep(unit) ? [unit.row, reachRowOf(unit)] : [unit.row];
+export const rowsOf = (unit: Pick<HeroUnit, 'heroId' | 'row' | 'rioDistantStart'>): HeroRow[] =>
+  isDeep(unit) && !rioAtOuterEdge(unit) ? [unit.row, reachRowOf(unit)] : [unit.row];
 
 /** How many battlefield cells a hero fills. */
 export const cellCountOf = (unit: Pick<HeroUnit, 'heroId' | 'isFieldObject'> & { col?: number }): number =>
@@ -405,7 +409,13 @@ const placeHero = (
   const size = sizeOf(unit);
   // An obstacle is built where it stands: the Frontline, whatever the formation.
   if (isObstacle(unit)) entryRows = activeRows();
-  // A deep hero only ever stands in the front row (reaching back too).
+  // Rio’s solo opening is the one deep boss placement at the outer edge; it uses only that row.
+  if (unit.rioDistantStart) {
+    const far = activeRows()[lastRowDepth()]!;
+    const col = firstOpenColumn(placed, far, size, undefined, true);
+    if (col !== null) return { ...unit, row: far, col };
+  }
+  // Other deep heroes start in the front row (reaching back too).
   if (backCols?.length) {
     const col = firstOpenColumn(placed, 'front', size, backCols);
     return { ...unit, row: 'front', col: col ?? 0 };

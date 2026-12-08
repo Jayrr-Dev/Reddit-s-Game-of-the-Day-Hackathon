@@ -2023,7 +2023,8 @@ void test('Rio’s Heavenly Dive uses Horizon before landing and the intent show
     const intent = describeHeroIntent(griffonOf(start), start.heroes, 0, start.player);
     assert.equal(intent.name, 'Heavenly Dive');
     assert.equal(intent.intents[0]?.text, String(expected));
-    assert.match(intent.intents[0]?.label ?? '', /Horizon 3/);
+    assert.match(intent.intents[0]?.label ?? '', new RegExp('Distance from player: ' + (3 - approach)));
+    assert.doesNotMatch(intent.intents[0]?.label ?? '', /Horizon/);
     const after = endTurn(start);
     assert.equal(start.player.hp - after.player.hp, expected);
     assert.equal(griffonOf(after).statuses.aloft, 0);
