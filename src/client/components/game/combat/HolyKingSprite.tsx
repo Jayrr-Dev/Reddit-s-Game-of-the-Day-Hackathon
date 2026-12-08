@@ -2,7 +2,7 @@ import { useEffect, useSyncExternalStore, type CSSProperties } from 'react';
 import type { HeroAction } from '../../../content/heroLooks';
 import { HERO_ATTACK_MS } from '../../../hooks/useHeroTurn';
 import { MagicCircle } from '../fx/MagicCircle';
-import { ARTUS_EXECUTION_NAME, ARTUS_EXECUTION_WINDUP_MS, ARTUS_EXECUTION_WINDUP_NAME } from '../../../content/artusExecutionMotion';
+import { ARTUS_EXECUTION_NAME, ARTUS_EXECUTION_STRIKE_MS, ARTUS_EXECUTION_WINDUP_MS, ARTUS_EXECUTION_WINDUP_NAME } from '../../../content/artusExecutionMotion';
 import { isImageLoaded, loadFullImage, subscribeToImageLoads } from '../../../lib/imagePlaceholders';
 import idle from '../../../assets/heroes/holy-king-arturus-idle.webp';
 import overhead from '../../../assets/heroes/holy-king-arturus-overhead.webp';
@@ -48,7 +48,7 @@ export function HolyKingSprite({ action, executionReady = false }: { action?: He
     <div className="arturus-sprite" data-arturus-pose={poseReady ? pose : undefined} data-arturus-move={pose ? action?.moveName : undefined} style={{
       '--arturus-idle': `url("${idle}")`,
       '--arturus-windup-time': ARTUS_EXECUTION_WINDUP_MS + 'ms',
-      '--arturus-pose-time': `${HERO_ATTACK_MS}ms`,
+      '--arturus-pose-time': `${pose === 'execution-strike' ? ARTUS_EXECUTION_STRIKE_MS : HERO_ATTACK_MS}ms`,
       ...(poseReady && atlas && { '--arturus-atlas': `url("${atlas}")` }),
     } as CSSProperties}>
       {poseReady && <div key={pose + ':' + (action?.moveName ?? '')} className="arturus-sprite-frames" />}

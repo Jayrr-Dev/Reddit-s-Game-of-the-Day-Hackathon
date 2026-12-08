@@ -46,6 +46,20 @@
   82%, 100% { background-position-x: 100%; }
 }
 
+.arturus-execution-flash {
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 50% 56%, #fffdf1 0%, #fff5cf 45%, #fff9e5 90%);
+  animation: arturus-execution-flash 250ms ease-out both;
+}
+@keyframes arturus-execution-flash {
+  0% { opacity: .72; }
+  30% { opacity: .32; }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arturus-execution-flash { display: none; }
+}
+
 .arturus-execution-notice {
   position: absolute;
   z-index: 2;

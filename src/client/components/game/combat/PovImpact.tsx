@@ -20,12 +20,13 @@
 // mounted when its blow lands and leaves with its pop.
 // ===================================================================
 
-import { memo, useEffect, useLayoutEffect, useRef, type CSSProperties, type RefObject } from 'react';
+import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { APOSTLES_SPEARS_PER_VOLLEY, HEAVEN_GATES_PROJECTILE_COUNT, gateLaunchMs } from '../../../../shared/game/heavenGates';
 import type { PlayerHitPop } from '../../../hooks/useHitPops';
 import { popScale } from '../../../lib/popSize';
 import { prefersReducedMotion } from '../../../lib/motion';
-import { playHeavenGateCue } from '../../../lib/gameAudio';
+import { ARTUS_EXECUTION_IMPACT_MS } from '../../../content/artusExecutionMotion';
+import { playHeavenGateCue, playSound } from '../../../lib/gameAudio';
 import { heavenGateAim } from '../../../lib/heavenGateAim';
 import { seeded, spread } from '../../../lib/seeded';
 import { PoisonEffect } from './PoisonEffect';
@@ -102,17 +103,44 @@ const hitPlace = (pop: PlayerHitPop): CSSProperties => {
 
 
 // --- SUBCOMPONENTS ---
+/** The execution still hits the ground on a whiff, without faking a player hit. */
+function ArtusGroundImpact({ outOfReach, shakeRef }: {
+  outOfReach: boolean; shakeRef: RefObject<HTMLElement | null>;
+}) {
+  const [struck, setStruck] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setStruck(true);
+      if (shakeRef.current?.closest('[inert]')) return;
+      playSound('barrelExplosion', .70, .78);
+      if (!prefersReducedMotion())
+        shakeElement(shakeRef.current, 1.22, { pixelsPerScale: 10, durationMs: 330 });
+    }, ARTUS_EXECUTION_IMPACT_MS);
+    return () => window.clearTimeout(timer);
+  }, [shakeRef]);
+  if (!struck) return null;
+  return <>
+    <span data-arturus-execution-flash="" className="arturus-execution-flash" />
+    <span data-arturus-execution-ground="" className="absolute left-1/2 top-[56%] w-[66%] -translate-1/2 drop-shadow-[0_0_10px_#fff3be]"
+      style={{ rotate: '-33deg' }}>
+      <Slice white halfThickness={3.7} className="origin-left animate-impact-slash" />
+    </span>
+    {outOfReach && <span className="absolute left-1/2 top-[63%] -translate-x-1/2 whitespace-nowrap text-base font-bold text-white [text-shadow:0_2px_4px_black,0_0_5px_black]">Out of reach</span>}
+  </>;
+}
+
 /** One blow's mark, by the kind of attack that struck it. */
 const Mark = ({ pop }: { pop: PlayerHitPop }) => {
   if (pop.tick === 'hex') return null;
   const seed = seedOf(pop);
   const style = hitPlace(pop);
-  if (pop.bossImpact?.visual === 'royalWhiteSlash') return (
+  if (pop.bossImpact?.visual === 'royalWhiteSlash') return <>
+    <span data-arturus-execution-flash="" className="arturus-execution-flash" />
     <span className="absolute w-[88%] -translate-1/2 drop-shadow-[0_0_12px_#fff3be]" data-arturus-execution-slash=""
       style={{ ...style, rotate: '-48deg' }}>
       <Slice white halfThickness={4.8} className="origin-left animate-impact-slash" />
     </span>
-  );
+  </>;
   if (pop.heavenGate || pop.skyChargeBeat !== undefined) return (
     <span className="absolute size-[clamp(224px,44cqw,410px)] -translate-1/2" style={style}
       data-heaven-hit={pop.heavenGate?.index} data-skybreak-hit={pop.skyChargeBeat}>
@@ -235,6 +263,7 @@ export const PovImpact = ({
   raptureBeat,
   raptureClosing = false,
   rioBoltImpact,
+  artusGroundImpact,
 }: {
   hits: readonly PlayerHitPop[];
   burnStacks: number;
@@ -242,6 +271,7 @@ export const PovImpact = ({
   raptureBeat?: number | undefined;
   raptureClosing?: boolean;
   rioBoltImpact?: string | undefined;
+  artusGroundImpact?: { key: string; outOfReach: boolean } | undefined;
 }) => {
   const raptureFiring = raptureBeat !== undefined && raptureBeat >= 0;
   useLayoutEffect(() => {
@@ -305,6 +335,8 @@ export const PovImpact = ({
       {raptureFiring && <div className="rapture-screen-light" data-rapture-screen-light data-closing={raptureClosing || undefined} />}
       {gateVolley && <div key={`${gateVolley.seed}:${gateVolley.sealOffset ?? 0}`} className="heaven-volley-pressure" data-heaven-volley-pressure
         style={{ animationDuration: gateLaunchMs((apostles ? APOSTLES_SPEARS_PER_VOLLEY : HEAVEN_GATES_PROJECTILE_COUNT) - 1, apostles) + 810 + 'ms' }} />}
+      {artusGroundImpact && <ArtusGroundImpact key={artusGroundImpact.key}
+        outOfReach={artusGroundImpact.outOfReach} shakeRef={shakeRef} />}
       {damage.map(pop => <PovDamageOverlay key={pop.id} pop={pop} />)}
       <PovLightningEdges hits={hits} rioBoltImpact={rioBoltImpact} />
       <PovBurning stage={burnStacks > 0 ? effectTierOf(burnStacks) : undefined} />

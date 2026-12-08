@@ -44,7 +44,7 @@ import { mammothApproachOf } from '../components/game/combat/mammothMotion';
 import { RIO_THUNDERCRY } from '../../shared/game/rioThundercry';
 import { RIO_THUNDERCRY_DURATION_MS, rioThundercryHold, type RioThundercryPhase } from '../content/rioThundercryMotion';
 import { RIO_PROUD_CRY } from '../content/rioIntroCue';
-import { ARTUS_EXECUTION_NAME, ARTUS_EXECUTION_WINDUP_NAME, ARTUS_EXECUTION_WINDUP_MS } from '../content/artusExecutionMotion';
+import { ARTUS_EXECUTION_BEAT_MS, ARTUS_EXECUTION_NAME, ARTUS_EXECUTION_WINDUP_NAME, ARTUS_EXECUTION_WINDUP_MS } from '../content/artusExecutionMotion';
 import { RIO_BOLT_IMPACT_MS, RIO_BOLT_TRAVEL_MS, RIO_CHARGE_APPROACH_MS, RIO_CHARGE_RECOVERY_MS, RIO_CIRCLES_OPEN_MS, type RioCharge } from '../lib/rioTwinMotion';
 
 // --- TYPES ---
@@ -150,7 +150,7 @@ const beatMs = (steps: readonly Beat[], index: number): number => {
   // Leave enough time for the Ashfall landing cue and hit before the next actor.
   if (step.move?.name === KEMOR_MOVES.land) return Math.max(HERO_ATTACK_MS, KEMOR_ASHFALL_LAND_MS + 180);
   if (step.move?.name === ARTUS_EXECUTION_WINDUP_NAME) return ARTUS_EXECUTION_WINDUP_MS;
-  if (step.move?.name === ARTUS_EXECUTION_NAME && !step.isCharge) return HERO_ATTACK_MS;
+  if (step.move?.name === ARTUS_EXECUTION_NAME && !step.isCharge) return ARTUS_EXECUTION_BEAT_MS;
   if (step.mammothCharge) return MAMMOTH_CHARGE_MS;
   if (step.colossusChargeBeat === 'advance') return COLOSSUS_CHARGE_MS;
   const actor = step.state.heroes.find((unit) => unit.uid === step.actorUid);
@@ -510,6 +510,11 @@ export const useHeroTurn = (
     attackType: step?.attackType ?? null,
     thunderTalons: step?.move?.name === 'Thunder Talons' && step.attackType === 'melee' && !step.rioAttackHit,
     knockbackElement: step?.move?.element ?? (step?.move?.effects.some(effect => effect.kind === 'attack' && effect.element === 'ice') ? 'ice' : undefined),
+    // The sword hits the arena even if the player takes no damage.
+    artusGroundImpact: playback && step?.move?.name === ARTUS_EXECUTION_NAME && !step.isCharge &&
+      step.state.player.damageTaken <= (previous?.state ?? combat).player.damageTaken &&
+      step.state.player.guard >= (previous?.state ?? combat).player.guard
+      ? { key: `${step.state.turn}:${playback.index}`, outOfReach: step.attackType === null } : undefined,
     bossImpact: step?.skyChargeBeat === 2 ? { sound: 'tempestSkyBreaker', gain: .91 } as Cue : bossImpactOf(step),
     /** The beat on screen, when its move has a sound of its own to start. */
     cueBeat: isMikhaelDescent || beatCueOf(step) ? step : undefined,
