@@ -230,6 +230,7 @@ const Equipment = ({
 }: Pick<SheetProps, 'character' | 'onEquip' | 'equipmentBelt'>) => {
   const [selected, setSelected] = useState<number | 'amulet'>(0);
   const [inspected, setInspected] = useState<{ id: string; anchor: HTMLElement }>();
+  const [beltHelp, setBeltHelp] = useState<HTMLElement>();
   const inspectedItem = character.inventory.find(item => item.id === inspected?.id);
   const dismissInfo = () => setInspected(undefined);
   const { rings, amulet } = character.equipment;
@@ -340,11 +341,19 @@ const Equipment = ({
         </div>
       </section>
       <section className="cs-paper cs-inventory cs-loadout-case" aria-label="Equipment Belt">
-        <h3>Equipment Belt <span className="cs-inventory-count">{unworn.length}/{BELT_SLOTS}</span></h3>
+        <h3>
+          Equipment Belt
+          <span className="cs-belt-heading-actions">
+            <span className="cs-inventory-count">{unworn.length}/{BELT_SLOTS}</span>
+            <button type="button" className="cs-item-info" aria-label="About Equipment Belt"
+              aria-haspopup="dialog" aria-expanded={!!beltHelp}
+              onClick={event => setBeltHelp(beltHelp ? undefined : event.currentTarget)}>i</button>
+          </span>
+        </h3>
+        {beltHelp && <ItemInfoPopover title="About Equipment Belt" anchor={beltHelp} onDismiss={() => setBeltHelp(undefined)}>
+          <p>See Inventory to equip items.</p>
+        </ItemInfoPopover>}
         <div className="cs-compartment">
-          {!unworn.length && (
-            <p className="cs-bag-empty">Move a ring or amulet to the belt in Inventory to equip it here.</p>
-          )}
           {unworn.length > 0 && <div className="cs-inventory-list" tabIndex={0} role="region" aria-label="Belt equipment">
           {unworn.map((item) => {
             const destination = item.slot === 'ring' ? nearestRingSlot(item.id) : undefined;

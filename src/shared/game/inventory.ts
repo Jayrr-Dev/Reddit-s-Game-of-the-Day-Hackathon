@@ -111,6 +111,54 @@ export function equipmentBeltOf(character: CharacterState, belt?: BagLayout['bel
 /** A stack's key is unique across kinds, since two kinds may share an id. */
 export const stackKey = (slot: Pick<InventorySlot, 'kind' | 'id'>) => `${slot.kind}:${slot.id}`;
 
+/** Place newly unworn gear before normal bag reconciliation. */
+export function layoutAfterEquipmentChange(owner: InventoryOwner, saved: BagLayout, previous: CharacterState): BagLayout {
+  const before = [...previous.equipment.rings, previous.equipment.amulet];
+  const after = [...owner.character.equipment.rings, owner.character.equipment.amulet];
+  const worn = new Set(after);
+  const owned = new Set(owner.character.inventory.map(item => item.id));
+  const removed = before.flatMap((id, i) => id && !worn.has(id) && owned.has(id)
+    ? [{ key: stackKey({ kind: 'jewelry', id }), replacement: after[i] }]
+    : []);
+  if (!removed.length) return saved;
+
+  const isRemoved = new Set(removed.map(item => item.key));
+  const visible = new Set(backpackStacks(owner).map(stackKey));
+  const belt = Array.from({ length: BELT_SLOTS }, (_, i) => saved.belt[i] ?? null);
+  const backpack = [...saved.backpack];
+  // Reserve exact swaps first, even when the belt was full.
+  const swaps = new Map<string, number>();
+  for (const { key, replacement } of removed) {
+    if (!replacement || before.includes(replacement)) continue;
+    const index = belt.indexOf(stackKey({ kind: 'jewelry', id: replacement }));
+    if (index >= 0) swaps.set(key, index);
+  }
+  for (const { key } of removed) {
+    const index = swaps.get(key);
+    if (index !== undefined) belt[index] = key;
+  }
+  for (const { key } of removed) {
+    if (swaps.has(key)) continue;
+    // An equipped item's remembered cell is visually empty and can be used.
+    const index = belt.findIndex(cell => cell === key || cell === null || (!visible.has(cell) && !isRemoved.has(cell)));
+    if (index >= 0) belt[index] = key;
+  }
+  const onBelt = new Set(belt.filter(cell => cell !== null && isRemoved.has(cell)));
+  // A previously reserved cell must not leave a duplicate of the returned item.
+  const seen = new Set<string>();
+  return {
+    ...saved,
+    belt: belt.map((cell, index) => {
+      if (!cell || !onBelt.has(cell)) return cell;
+      const exact = swaps.get(cell);
+      if ((exact !== undefined && exact !== index) || seen.has(cell)) return null;
+      seen.add(cell);
+      return cell;
+    }),
+    backpack: backpack.map(cell => cell && onBelt.has(cell) ? null : cell),
+  };
+}
+
 /** New stacks get the first free belt cell. Neither an old stack nor a quantity change is new loot. */
 export function reconcileInventoryLayout(owner: InventoryOwner, saved?: BagLayout): BagLayout {
   const all = inventoryStacks(owner);

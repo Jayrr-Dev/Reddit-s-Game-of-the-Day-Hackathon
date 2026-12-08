@@ -996,6 +996,7 @@ img.cs-jewelry { background: var(--color-parchment); border-radius: 4px; padding
   font-size: clamp(1rem, 1.9cqw, 1.28rem); color: var(--color-on-parchment);
   letter-spacing: 0; font-variant: normal;
 }
+.cs-belt-heading-actions { display: inline-flex; align-items: center; gap: .38rem; }
 .cs-loadout-case .cs-inventory-count, .cs-loadout-case small, .cs-loadout-case .cs-bag-empty {
   color: var(--faded-ink); line-height: 1.25;
 }

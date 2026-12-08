@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createCharacter } from './character.ts';
-import { backpackStacks, equipmentBeltOf, inventoryOf, inventoryStacks, reconcileInventoryLayout, stackKey } from './inventory.ts';
+import { backpackStacks, equipmentBeltOf, inventoryOf, inventoryStacks, layoutAfterEquipmentChange, reconcileInventoryLayout, stackKey } from './inventory.ts';
 import { startingBag } from './items.ts';
 
 void test('the inventory lists consumables and owned jewelry, and no unowned cards', () => {
@@ -100,4 +100,40 @@ void test('loot over a full belt and backpack goes into overflow, and stays ther
   const later = reconcileInventoryLayout({ character: removed, bag: {} }, after);
   assert.equal(later.belt[0], null, 'old overflow stack does not jump into newly freed belt slot');
   assert.equal(later.backpack[16], keys[20]);
+});
+
+void test('equipping a belt amulet swaps the old amulet into the same cell on a full belt', async () => {
+  const { equipItem } = await import('./character.ts');
+  const base = createCharacter();
+  const spare = { ...base.inventory.find(item => item.slot === 'amulet')!, id: 'spare-amulet' };
+  const owned = { ...base, inventory: [...base.inventory, spare] };
+  const previous = equipItem(owned, 'amulet', 'travelers-amulet');
+  const character = equipItem(previous, 'amulet', spare.id);
+  const bag = { ...startingBag(), 'metatrons-apple': 1, 'pandoras-box': 1 };
+  const layout = {
+    belt: ['item:tome-of-regret', 'item:metatrons-apple', 'jewelry:spare-amulet', 'item:pandoras-box'],
+    backpack: ['jewelry:travelers-amulet'],
+  };
+  const after = reconcileInventoryLayout({ character, bag }, layoutAfterEquipmentChange({ character, bag }, layout, previous));
+  assert.deepEqual(after.belt, ['item:tome-of-regret', 'item:metatrons-apple', 'jewelry:travelers-amulet', 'item:pandoras-box']);
+  assert.ok(!after.backpack.includes('jewelry:travelers-amulet'));
+  assert.deepEqual(equipmentBeltOf(character, after.belt).map(item => item.id), ['travelers-amulet']);
+});
+
+void test('unequipped gear uses a free belt cell before its old backpack cell, but cannot displace packed items', async () => {
+  const { equipItem } = await import('./character.ts');
+  const previous = createCharacter();
+  const character = equipItem(previous, 'ring', null);
+  const bag = { ...startingBag(), 'metatrons-apple': 1, 'pandoras-box': 1 };
+  const owner = { character, bag };
+  const base = { belt: ['item:tome-of-regret', null, 'item:metatrons-apple', null], backpack: ['jewelry:iron-ring'] };
+  const after = reconcileInventoryLayout(owner, layoutAfterEquipmentChange(owner, base, previous));
+  assert.deepEqual(after.belt, ['item:tome-of-regret', 'jewelry:iron-ring', 'item:metatrons-apple', 'item:pandoras-box']);
+  assert.ok(!after.backpack.includes('jewelry:iron-ring'));
+  const full = { belt: [...base.belt], backpack: [...base.backpack] };
+  full.belt[1] = 'jewelry:travelers-amulet';
+  full.belt[3] = 'item:pandoras-box';
+  const fallback = reconcileInventoryLayout(owner, layoutAfterEquipmentChange(owner, full, previous));
+  assert.deepEqual(fallback.belt, full.belt);
+  assert.equal(fallback.backpack[0], 'jewelry:iron-ring');
 });
