@@ -3,7 +3,7 @@ import type { AreaSite } from './conquestAreas.ts';
 
 type CityArenaRow = readonly [string, HeroId, string, string, 'stone' | 'highland' | 'civic', number];
 export const CITY_BOSS_ARENAS = [
-  ["Giltgate","grandGriffon","city-boss-giltgate-battlements","Giltgate Battlements","civic",50],
+  ["Giltgate","grandGriffon","city-boss-giltgate-watchtower","Giltgate Watchtower","civic",50],
   ["Starvault","angelknightYulael","city-boss-starvault-sky-court","Starvault Sky Court","highland",50],
   ["Vesper Gate","dragonRiderCaptain","city-boss-vesper-gate-roost","Vesper Gate Roost","highland",50],
   ["Basilica Ward","holyKing","city-boss-basilica-ward-coronation-square","Coronation Square","civic",48],
