@@ -16,7 +16,7 @@ import type { Sound } from '../lib/gameAudio';
 
 // --- TYPES ---
 /** One sound and how loud to play it (0..1). */
-export type Cue = { sound: Sound; gain: number; rate?: number; impactDelayMs?: number; visual?: 'royalWhiteSlash' };
+export type Cue = { sound: Sound; gain: number; rate?: number; impactDelayMs?: number; visual?: 'royalWhiteSlash'; impactLayer?: { sound: Sound; gain: number; rate?: number } };
 export type MoveMoment = 'charge' | 'start' | 'impact';
 type MoveCues = Partial<Record<MoveMoment, Cue>>;
 
@@ -46,7 +46,8 @@ const BOSS_MOVE_CUES: Partial<Record<HeroId, Record<string, MoveCues>>> = {
   },
   holyKing: {
     [ARTUS_EXECUTION_WINDUP_NAME]: { start: { sound: 'armorUp', gain: .72 } },
-    [ARTUS_EXECUTION_NAME]: { impact: { sound: 'bladeHit', gain: .99, rate: .91, impactDelayMs: ARTUS_EXECUTION_IMPACT_MS, visual: 'royalWhiteSlash' } },
+    [ARTUS_EXECUTION_NAME]: { impact: { sound: 'bladeHit', gain: .99, rate: .91, impactDelayMs: ARTUS_EXECUTION_IMPACT_MS, visual: 'royalWhiteSlash',
+      impactLayer: { sound: 'barrelExplosion', gain: .76, rate: .68 } } },
   },
   grandGriffon: {
     'Heavenly Dive': {

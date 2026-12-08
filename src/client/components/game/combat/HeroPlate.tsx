@@ -11,6 +11,7 @@ import { memo, useLayoutEffect, useRef, useState } from 'react';
 import {
   ARRIVING_MOVE,
   describeHeroIntent,
+  hasSignatureIntent,
   OUT_OF_RANGE_INFO, CLOSE_QUARTERS_INFO, LEGACY_OUT_OF_RANGE_DESCRIPTION,
   type MoveIntent,
   type IntentKind,
@@ -68,11 +69,11 @@ function isAttackIntent(kind: IntentKind) {
 const intentValue = (kind: IntentKind, value: string) => isAttackIntent(kind) || kind === 'guard' ? value : '';
 
 /** Use the old intent badge fill as the icon and text color. */
-function intentFill(kind: IntentKind, signature: boolean) {
+function intentFill(kind: IntentKind) {
   if (isAttackIntent(kind)) return '#f08080';
   if (kind === 'heal') return 'var(--color-heal)';
   if (kind === 'guard') return 'var(--color-guard)';
-  return signature ? 'var(--color-accent)' : undefined;
+  return undefined;
 }
 /**
  * The popover under an intent chip: each effect in its battlefield
@@ -81,29 +82,31 @@ function intentFill(kind: IntentKind, signature: boolean) {
  */
 const IntentPopoverBody = ({ move }: { move: MoveIntent }) => (
   <ul className="intent-popover">
-    {move.intents.map((intent, index) => <MoveEffect key={index} intent={intent} />)}
+    {move.intents.map((intent, index) => <MoveEffect key={index} intent={intent} signature={hasSignatureIntent(move)} />)}
   </ul>
 );
 
 /**
- * One unframed chip per move. Each effect keeps its original intent color.
+ * One unframed chip per move. Ordinary effects keep their intent colors.
  */
 const MoveChip = ({ move, legacy, kemorHover }: { move: MoveIntent; legacy?: boolean; kemorHover?: boolean }) => {
   const penalty = move.intents.find(intent => intent.rangePenalty)?.rangePenalty;
   const info = penalty === 'close' ? CLOSE_QUARTERS_INFO : OUT_OF_RANGE_INFO;
   const [lead, ...rest] = move.intents;
   if (!lead) return null;
+  const signature = hasSignatureIntent(move);
   const attack = (
     <Chip
       {...INTENT_LOOK[lead.kind]}
       shape="plain"
+      signature={signature}
       icon={kemorHover && lead.kind === 'soar' ? <svg className="kemor-hover-icon" viewBox="0 0 20 20" role="img"
                 aria-label="Hover. Charge to reach him in melee. Ranged and magic attacks face 25% evasion.">
                 <title>Hover: Charge to reach him in melee. Ranged and magic attacks face 25% evasion.</title>
                 <path d="M10 2l1.2 2.8L14 6l-2.8 1.2L10 10 8.8 7.2 6 6l2.8-1.2L10 2Z" fill="currentColor" />
                 <path d="M2 11c3 0 4.5 3 8 3s5-3 8-3M5 15c2 .3 2.8 2 5 2s3-1.7 5-2" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
               </svg> : undefined}
-      fill={intentFill(lead.kind, move.isSignature)}
+      fill={intentFill(lead.kind)}
       disrupted={lead.disrupted}
       text={lead.showValue ? lead.text : intentValue(lead.kind, lead.text)}
       hoverText={isAttackIntent(lead.kind) ? lead.hoverText : undefined}
@@ -111,11 +114,12 @@ const MoveChip = ({ move, legacy, kemorHover }: { move: MoveIntent; legacy?: boo
         glyph: INTENT_LOOK[intent.kind].glyph,
         text: intent.showValue ? intent.text : intentValue(intent.kind, intent.text),
         hoverText: isAttackIntent(intent.kind) ? intent.hoverText : undefined,
-        fill: intentFill(intent.kind, false) ?? toneVarOf(INTENT_LOOK[intent.kind]),
+        fill: intentFill(intent.kind) ?? toneVarOf(INTENT_LOOK[intent.kind]),
         disrupted: intent.disrupted,
       }))}
       info={{
         title: move.name,
+        signatureTitle: signature,
         description: move.intents.map(intent => intent.label).join('\n'),
         body: <IntentPopoverBody move={move} />,
       }}

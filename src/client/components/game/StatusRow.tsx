@@ -136,7 +136,7 @@ const TURN_VALUE_STATUSES: ReadonlySet<StatusId> = new Set([
   'cloak', 'hitLimit', 'malaise', 'pin', 'sharpshooter', 'vex', 'weaken',
 ]);
 const MAX_DRAWN_TURNS = 9;
-const EXTRA_PLAYER_STATUSES: readonly StatusId[] = ['pin', 'fatigue', 'fatigueAll', 'strained'];
+const EXTRA_PLAYER_STATUSES: readonly StatusId[] = ['fatigue', 'fatigueAll', 'strained'];
 const isTieredStatus = (id: StatusId): id is TieredStatus =>
   id === 'protection' || id === 'enfeeble' || id === 'instinct' || id === 'empower';
 /**
@@ -183,6 +183,7 @@ const STATUS_ORDER: readonly StatusId[] = [
   'vex',
   'enfeeble',
   'malaise',
+  'pin',
   'hitLimit',
 ];
 
@@ -405,7 +406,7 @@ const statusChipsOf = (
         : owner === 'player' && (id === 'weaken' || isTieredStatus(id))
         ? `${id === 'instinct' ? '+' : '-'}${Math.round(100 * (id === 'weaken' ? 1 - WEAKEN_DAMAGE_FACTOR : id === 'protection' ? protectionCut(amount) : tierCut(amount)))}%`
         : id === 'momentum' ? 'x' + Math.round(momentumMultiplierOf(combatant) * 100) / 100
-        : TURN_VALUE_STATUSES.has(id) && id !== 'vex' ? '' : chipText(id, amount),
+        : TURN_VALUE_STATUSES.has(id) && id !== 'vex' && !(id === 'pin' && enemy) ? '' : chipText(id, amount),
       title: flight ? flight.title : id === 'sharpshooter' ? 'Attack Bonus'
         : id === 'momentum' && combatant.stackedMomentum === 2 ? 'Momentum 2' : stacked?.label ?? STATUS_INFO[id].label,
       description: flight ? flight.description : id === 'sharpshooter' ? sharpshooterLines(total).join('\n')

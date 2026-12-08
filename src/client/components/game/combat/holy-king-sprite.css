@@ -50,11 +50,11 @@
   position: absolute;
   z-index: 2;
   top: 20%;
-  left: 57%;
-  color: #fff3bb;
-  -webkit-text-stroke: 1px #291708;
-  font: 900 clamp(1.15rem, 4cqh, 2.6rem)/1 system-ui, sans-serif;
-  text-shadow: 0 2px 4px #291708;
+  left: 50%;
+  color: #ff404c;
+  -webkit-text-stroke: 1.5px #29090e;
+  font: 900 clamp(1.65rem, 6cqh, 3.6rem)/1 system-ui, sans-serif;
+  text-shadow: 0 2px 5px #29090e;
   animation: arturus-notice 900ms ease-out both;
 }
 @keyframes arturus-notice {
@@ -64,13 +64,13 @@
 }
 .arturus-sprite[data-arturus-pose="execution-held"] { background-image: none; }
 .arturus-sprite[data-arturus-pose="execution-held"] .arturus-sprite-frames {
-  display: block; animation: none; background-position-x: calc(200% / 3);
+  display: block; animation: none; background-position-x: 100%;
 }
 @media (prefers-reduced-motion: no-preference) {
   .arturus-sprite[data-arturus-pose="execution-windup"] .arturus-sprite-frames {
-    animation: arturus-execution-windup 1200ms steps(1, end) both;
+    animation: arturus-execution-windup var(--arturus-windup-time, 1200ms) steps(1, end) both;
   }
-  .arturus-sprite[data-arturus-pose="execution-strike"] .arturus-sprite-frames { animation-name: arturus-attack; }
+  .arturus-sprite[data-arturus-pose="execution-strike"] .arturus-sprite-frames { animation-name: arturus-execution-strike; }
 }
 @media (prefers-reduced-motion: reduce) {
   .arturus-execution-notice { animation: arturus-notice-still 900ms steps(1, end) both; }
@@ -81,6 +81,52 @@
 }
 @keyframes arturus-execution-windup {
   from { background-position-x: 0%; }
-  55% { background-position-x: calc(100% / 3); }
-  75%, to { background-position-x: calc(200% / 3); }
+  26% { background-position-x: calc(100% / 3); }
+  53% { background-position-x: calc(200% / 3); }
+  75%, to { background-position-x: 100%; }
+}
+
+@keyframes arturus-execution-strike {
+  from { background-position-x: 0%; }
+  20% { background-position-x: calc(100% / 3); }
+  42.857%, 69% { background-position-x: calc(200% / 3); }
+  78%, to { background-position-x: 100%; }
+}
+
+/* The held rune sits on the floor; sword energy follows the registered raise cels. */
+.arturus-execution-circle {
+  position: absolute; left: 50%; bottom: 0; width: min(145%, 260px); aspect-ratio: 1;
+  transform: translate(-50%, 47%); pointer-events: none;
+  opacity: .84; animation: arturus-consecrate 340ms ease-out both;
+}
+@keyframes arturus-consecrate {
+  from { opacity: 0; transform: translate(-50%, 47%) scale(.66); }
+  to { opacity: .84; transform: translate(-50%, 47%) scale(1); }
+}
+.arturus-execution-blade {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  overflow: visible; pointer-events: none;
+}
+.arturus-execution-blade g { opacity: 0; }
+.arturus-execution-blade path { fill: none; stroke: #fffdf8; stroke-linecap: round; }
+.arturus-execution-blade-glow { stroke-width: 19; opacity: .58; filter: blur(9px); }
+.arturus-execution-blade-current { stroke-width: 5; stroke-dasharray: 22 10 5 8; animation: arturus-blade-current 620ms linear infinite;
+  filter: drop-shadow(0 0 3px #fff5b9); }
+@keyframes arturus-blade-current { to { stroke-dashoffset: -45; } }
+.arturus-sprite[data-arturus-pose="execution-held"] [data-arturus-blade-cel="3"] { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .arturus-sprite[data-arturus-pose="execution-windup"] [data-arturus-blade-cel] {
+    animation: var(--arturus-blade-cel-animation) var(--arturus-windup-time, 1200ms) steps(1, end) both;
+  }
+  [data-arturus-blade-cel="0"] { --arturus-blade-cel-animation: arturus-blade-windup-0; }
+  [data-arturus-blade-cel="1"] { --arturus-blade-cel-animation: arturus-blade-windup-1; }
+  [data-arturus-blade-cel="2"] { --arturus-blade-cel-animation: arturus-blade-windup-2; }
+  [data-arturus-blade-cel="3"] { --arturus-blade-cel-animation: arturus-blade-windup-3; }
+}
+@keyframes arturus-blade-windup-0 { from { opacity: 1; } 26%, to { opacity: 0; } }
+@keyframes arturus-blade-windup-1 { from { opacity: 0; } 26% { opacity: 1; } 53%, to { opacity: 0; } }
+@keyframes arturus-blade-windup-2 { from { opacity: 0; } 53% { opacity: 1; } 75%, to { opacity: 0; } }
+@keyframes arturus-blade-windup-3 { from { opacity: 0; } 75%, to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .arturus-execution-circle, .arturus-execution-blade-current { animation: none; }
 }

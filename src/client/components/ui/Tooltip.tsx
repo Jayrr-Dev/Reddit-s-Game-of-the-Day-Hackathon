@@ -57,6 +57,8 @@ export type TooltipContent = {
   flavorTone?: 'gold' | undefined;
   /** The title's icon and colour; a glossary word finds its own. */
   look?: Look;
+  /** Signature move titles use the same gold shimmer as the intent. */
+  signatureTitle?: boolean;
   /**
    * Formatted content drawn in place of `description` (an intent's
    * coloured effect lines); `description` still names it for screen readers.
@@ -101,13 +103,16 @@ const placementFor = (trigger: Element, title: string, isPopover: boolean, gap: 
 export const TooltipTitle = ({
   title,
   look,
+  signature,
   size = 'default',
 }: {
   title: string;
   look: Look | undefined;
+  signature?: boolean | undefined;
   size?: TooltipSize;
 }) => (
   <p
+    data-signature-ink={signature || undefined}
     className={`flex items-center gap-1 ${TITLE_SIZE[size]} font-bold ${look?.toneClass ?? 'text-ink'}`}
   >
     {look && <Glyph name={look.glyph} className="size-3.5 shrink-0" />}
@@ -191,6 +196,7 @@ const TooltipLabel = ({
       <TooltipTitle
         title={content.title}
         look={content.look ?? lookOfTerm(content.title)}
+        signature={content.signatureTitle}
         size={placement.size}
       />
       {content.body ? (

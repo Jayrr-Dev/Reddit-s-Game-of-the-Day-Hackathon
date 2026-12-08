@@ -1378,6 +1378,8 @@ export const CombatView = ({
         if (isArmorBlock(pop)) playArmorCling();
         if (pop.bossImpact) {
           playSound(pop.bossImpact.sound, pop.bossImpact.rate ?? 1, impactGain(pop.bossImpact.gain, pop.isCritical));
+          const layer = pop.bossImpact.impactLayer;
+          if (layer) playSound(layer.sound, layer.rate ?? 1, layer.gain);
         } else if (pop.amount > 0) {
           playCombatImpact(pop.source, pop.element, pop.edge, impactGain(pop.raptureBeat !== undefined ? .58 : .98, pop.isCritical),
             pop.edge !== 'sharp' && pop.amount >= 12, pop.amount <= 4);

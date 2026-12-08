@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { TYRELL_MOVES } from '../../shared/game/tyrell.ts';
-import { nextTyrellFootworkSide, tyrellClipMs, tyrellClipOf, tyrellFootworkKeyframes, tyrellFramePosition, type TyrellFootworkSide } from './tyrellMotion.ts';
+import { nextTyrellFootworkSide, TYRELL_PARRY_MS, tyrellClipMs, tyrellClipOf, tyrellFootworkKeyframes, tyrellFramePosition,
+  tyrellParryClips, tyrellParryKeyframes, type TyrellFootworkSide } from './tyrellMotion.ts';
 
 void test('all authored Tyrell reactions end at a held pose and impact only on frame boundaries', () => {
   for (const move of Object.values(TYRELL_MOVES)) {
@@ -36,4 +37,24 @@ void test('Tyrell steps to alternating flanks and recovers to the same anchor wi
     assert.ok(frames.slice(1, -1).every(frame => frame.transform === (side === -1 ? 'translateX(-18%)' : 'translateX(18%)')));
   }
   assert.deepEqual(sides, [-1, 1, -1, 1]);
+});
+
+void test('Tyrell alternates high and low poses only on confirmed parry counter increments', () => {
+  assert.deepEqual(tyrellParryClips(0, 0), []);
+  assert.deepEqual(tyrellParryClips(1, 1), []);
+  assert.deepEqual(tyrellParryClips(2, 0), []);
+  assert.deepEqual(tyrellParryClips(0, 1), ['parry-high']);
+  assert.deepEqual(tyrellParryClips(1, 2), ['parry-low']);
+  assert.deepEqual(tyrellParryClips(2, 5), ['parry-high', 'parry-low', 'parry-high']);
+});
+
+void test('batched parries play each three-cel reaction in order, then reveal the base figure', () => {
+  const frames = tyrellParryKeyframes(['high.webp', 'low.webp']);
+  assert.equal(TYRELL_PARRY_MS, 220);
+  assert.deepEqual(frames.slice(0, -1).map(frame => frame.backgroundPosition),
+    ['0% 0%', '50% 0%', '100% 0%', '0% 0%', '50% 0%', '100% 0%']);
+  assert.deepEqual(frames.slice(0, -1).map(frame => frame.backgroundImage),
+    [...Array(3).fill('url("high.webp")'), ...Array(3).fill('url("low.webp")')]);
+  assert.equal(frames[3]?.offset, .5);
+  assert.deepEqual(frames.at(-1), { offset: 1, opacity: 0 });
 });

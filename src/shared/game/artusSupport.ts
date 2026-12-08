@@ -8,6 +8,11 @@ export const ARTUS_MIDLINE_ENDLESS_VERSION = 59;
 export const hasArtusMidline = (run: { dailyKey: string; conquestVersion?: number | undefined; rankedDaily?: unknown; currentEndlessArtusMidline?: true }): boolean =>
   (run.currentEndlessArtusMidline === true || (run.conquestVersion ?? 0) >= ARTUS_MIDLINE_CONQUEST_VERSION) &&
     (!run.rankedDaily || (isDailyKey(run.dailyKey) && run.dailyKey >= '2026-12-09'));
+export const ARTUS_EARLY_LEO_CONQUEST_VERSION = 198;
+export const ARTUS_EARLY_LEO_ENDLESS_VERSION = 60;
+export const hasArtusEarlyLeo = (run: { dailyKey: string; conquestVersion?: number | undefined; rankedDaily?: unknown; currentEndlessArtusEarlyLeo?: true }): boolean =>
+  (run.currentEndlessArtusEarlyLeo === true || (run.conquestVersion ?? 0) >= ARTUS_EARLY_LEO_CONQUEST_VERSION) &&
+    (!run.rankedDaily || (isDailyKey(run.dailyKey) && run.dailyKey >= '2026-12-09'));
 export const ARTUS_HP_FACTOR = .8;
 export const ARTUS_RECOVERY_TURNS = 5;
 export const hasArtusSupport = (run: { dailyKey: string; conquestVersion?: number | undefined; rankedDaily?: unknown; currentEndlessArtusSupport?: true }): boolean =>
@@ -38,14 +43,29 @@ export const ARTUS_CLOSE = move('Royal Advance', { kind: 'advanceSelf', lines: 1
 export const ARTUS_CALL_PRIEST = move('Call High Priest Leo', { kind: 'summon', heroId: 'priest', count: 1, onceAt: { row: 'horizon', col: 1 }, artusPriest: true }, guard(.14), brace(2));
 export const ARTUS_PRIEST_NAME = 'High Priest Leo';
 const aid = (aid: Extract<HeroEffect, {kind: 'artusPriestAid'}>['aid'], amount: number): HeroEffect => ({ kind: 'artusPriestAid', aid, amount });
-export const ARTUS_PRIEST_MOVES = [
+const LEO_BARRIER = move('Godly Barrier', aid('selfInvincible', 3));
+const LEGACY_LEO_BARRIER = move('Sanctuary', aid('invincible', 1), aid('selfInvincible', 2));
+const LEO_BIND = move('Sanctified Bind', { kind: 'pin', amount: 2 });
+const LEGACY_LEO_BIND = move('Sanctified Bind', { kind: 'pin', amount: 1 });
+const ARTUS_PRIEST_MOVES = [
   move('Royal Benediction', aid('heal', 4), aid('cleanse', 1)),
-  move('Sanctuary', aid('invincible', 1), aid('selfInvincible', 2)),
+  LEO_BARRIER,
   move('Absolution', aid('cleanse', 1), aid('guard', 7)),
   move('Word of Frailty', { kind: 'weaken', amount: 1 }),
   move('Silencing Prayer', { kind: 'disrupt', amount: 1 }),
-  move('Sanctified Bind', { kind: 'pin', amount: 1 }),
+  LEO_BIND,
 ] as const;
+export function artusPriestMoveOf(priest: HeroUnit, king: HeroUnit): { move: HeroMove; index: number } {
+  const index = priest.moveIndex;
+  const move = ARTUS_PRIEST_MOVES[index % ARTUS_PRIEST_MOVES.length]!;
+  if (king.artusEarlyLeo) {
+    // Refill just before the last layer breaks, then resume the interrupted rotation.
+    if (priest.statuses.invincible === 1 && move !== LEO_BARRIER)
+      return { move: LEO_BARRIER, index: index - 1 };
+    return { move, index };
+  }
+  return { move: move === LEO_BIND ? LEGACY_LEO_BIND : move === LEO_BARRIER ? LEGACY_LEO_BARRIER : move, index };
+}
 export const ARTUS_BACK_STEP = move('Royal Back Step', { kind: 'retreatSelf', lines: 1, fullDistance: true }, guard(.12), brace(2));
 export const ARTUS_RETURN_CHARGE = move('Royal Charge', { kind: 'advanceSelf', lines: 1 }, guard(.12), brace(2));
 export const ARTUS_SOLO_DEFEND = move('Royal Bastion', guard(.14), brace(2), { kind: 'armor', amount: 5, cap: true });

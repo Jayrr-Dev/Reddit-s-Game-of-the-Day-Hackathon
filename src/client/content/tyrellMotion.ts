@@ -33,6 +33,32 @@ export function tyrellClipOf(move?: string): TyrellClip | undefined {
 
 export const tyrellClipMs = (clip: TyrellClip): number => clip.holds.reduce((sum, ms) => sum + ms, 0);
 
+// --- PARRY ---
+const PARRY_CEL_HOLDS_MS = [65, 80, 75] as const;
+export const TYRELL_PARRY_MS = PARRY_CEL_HOLDS_MS.reduce<number>((sum, ms) => sum + ms, 0);
+export type TyrellParryClip = 'parry-high' | 'parry-low';
+
+/** Only new confirmed counters get a reaction; each blocked blow advances the alternation. */
+export function tyrellParryClips(previous: number, current: number): TyrellParryClip[] {
+  return Array.from({ length: Math.max(0, current - previous) }, (_, index) =>
+    (previous + index) % 2 === 0 ? 'parry-high' : 'parry-low');
+}
+
+/** Start at contact, then hold each deflection/recovery cel without blending atlas tiles. */
+export function tyrellParryKeyframes(sources: readonly string[]): Keyframe[] {
+  const total = sources.length * TYRELL_PARRY_MS;
+  let elapsed = 0;
+  return [
+    ...sources.flatMap(src => PARRY_CEL_HOLDS_MS.map((hold, cel) => {
+      const offset = elapsed / total;
+      elapsed += hold;
+      return { offset, opacity: 1, backgroundImage: 'url("' + src + '")',
+        backgroundPosition: tyrellFramePosition(cel, 1), easing: 'steps(1, end)' };
+    })),
+    { offset: 1, opacity: 0 },
+  ];
+}
+
 export type TyrellFootworkSide = -1 | 1;
 
 /** Count attack clips, not their individual playback beats or hits. */

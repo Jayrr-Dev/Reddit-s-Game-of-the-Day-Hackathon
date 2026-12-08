@@ -7,7 +7,7 @@
 import { SIEGE_COMMAND_CONQUEST_VERSION } from '../constants/battleTrials.ts';
 import { OFFICER_TITLES, REGION_NICKNAMES } from '../constants/unitNicknames.ts';
 import { CAMPAIGN_REGION_NAMES } from './regionBalance.ts';
-import { getHero, type HeroId } from './heroes.ts';
+import { getHero, heroTierOf, type HeroId } from './heroes.ts';
 import { hashSeed, pickOne } from './rng.ts';
 
 // --- TYPES ---
@@ -33,8 +33,8 @@ export const regionalTypeLine = (heroId: HeroId, region: number): string => {
 };
 
 /** The type line a named unit shows; units named before region lines show their bare role. */
-export const unitTypeLine = (unit: { heroId: HeroId; nicknameType?: string | undefined }): string =>
-  unit.nicknameType ?? unitRoleOf(unit.heroId);
+export const unitTypeLine = (unit: { heroId: HeroId; nicknameType?: string | undefined; artusPriest?: true }): string =>
+  unit.artusPriest && heroTierOf(unit) === 'officer' ? 'Officer' : unit.nicknameType ?? unitRoleOf(unit.heroId);
 
 /** Names the Officers and Elites of a freshly spawned wave; older runs and other fights are untouched. */
 export function withUnitNicknames<T extends NamedUnit>(units: readonly T[], version: number, region: number, seedKey: string): T[] {

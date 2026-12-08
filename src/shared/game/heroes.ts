@@ -778,6 +778,10 @@ export const getCatalogHero = (id: HeroId): HeroDef => {
 export const getHero = (id: HeroId): HeroDef =>
   applyUnitOverride(getCatalogHero(id), getUnitOverrides()[id]);
 
+/** Encounter-specific named units can reuse a base kit without inheriting its rank. */
+export const heroTierOf = (unit: { heroId: HeroId; artusPriest?: true }): HeroTier =>
+  unit.artusPriest && unit.heroId === 'priest' ? 'officer' : getHero(unit.heroId).tier;
+
 // --- UNIT TYPES ---
 /** The order unit type sections appear in. */
 export const UNIT_TYPES: readonly UnitType[] = ['angel', 'dragon', 'beast', 'human', 'demiHuman', 'demon', 'sin'];

@@ -793,6 +793,7 @@ export const HeroOnField = memo(function HeroOnField({
     artusExecutionReady={'artusExecutionReady' in unit && unit.artusExecutionReady === true}
     yulaelAwakened={!!unit.yulaelAwakened}
     angelParryActive={(unit.yulaelParryTurns ?? 0) > 0 || !!(unit.yulaelConcentrateKit && unit.statuses.parry)}
+    tyrellParryBlocks={unit.heroId === TYRELL_ID ? unit.parryBlocks : undefined}
     action={rioStormCry === 'playing' && startsRioStorm ? rioStormCryAction : action ?? entranceAction}
     directHitId={lastHitId}
     mood={mood}
@@ -916,13 +917,10 @@ export const HeroOnField = memo(function HeroOnField({
                         {isKemor
                           ? <div ref={flinchRef} className="relative h-full w-full" data-kemor-hit-recoil="" data-enemy-flinch={lastHitId ?? undefined}>{figure}</div>
                           : isRio ? <div className="rio-hover-body size-full" data-rio-hovering={rioHovering || undefined}>{figure}</div> : figure}
-                        {/* Keep the shield independent of both the Sun phase and recoil. */}
-                        {isKemor && <div className="kemor-sun-rig">
-                          <KemorHexShield stacks={unit.statuses.invincible} blocks={unit.invincibleBlocks ?? 0} />
-                        </div>}
-                        {unit.yulaelConcentrateKit && <div className="kemor-sun-rig">
-                          <KemorHexShield tone="blue" stacks={unit.statuses.invincible} blocks={unit.invincibleBlocks ?? 0} />
-                        </div>}
+                        {/* All Invincible units use the same hex mesh; Kemor keeps his red variant. */}
+                        <div className="kemor-sun-rig">
+                          <KemorHexShield {...(!isKemor && { tone: 'blue' as const })} stacks={unit.statuses.invincible} blocks={unit.invincibleBlocks ?? 0} />
+                        </div>
                         {unit.heroId === 'kemor' && unit.ruthlessSun !== undefined && <KemorSunEffect
                           phase={unit.ruthlessSun} releasePower={unit.ruthlessSunPower ?? (unit.ruthlessSun === 1 ? 1 : unit.ruthlessSun === 2 ? 2 : 3)}
                           move={action?.moveName} launching={action?.moveName === RUTHLESS_SUN && action.isCharging === true} />}

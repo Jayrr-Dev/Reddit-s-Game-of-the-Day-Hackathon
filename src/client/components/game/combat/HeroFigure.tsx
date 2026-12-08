@@ -95,6 +95,8 @@ export type HeroFigureProps = {
   rioHovering?: boolean;
   rioIntroducing?: boolean;
   angelParryActive?: boolean;
+  /** Cumulative real parries shown on the battlefield, not available Parry stacks. */
+  tyrellParryBlocks?: number | undefined;
   yulaelAwakened?: boolean;
   artusExecutionReady?: boolean;
   /** The attack playing right now, if any. */
@@ -1756,7 +1758,9 @@ const BaseHeroFigure = (props: HeroFigureProps) => {
   const src = regionalSpriteOf(props.heroId);
   if (src && props.heroId === TYRELL_ID) {
     const localScale = unitHeightOf(TYRELL_ID) ? 1 : TYRELL_LEGACY_DISPLAY_SCALE;
-    return <div className="size-full origin-bottom" style={{ scale: localScale }} data-tyrell-size={localScale}><TyrellFigure idle={src} action={props.action} /></div>;
+    return <div className="size-full origin-bottom" style={{ scale: localScale }} data-tyrell-size={localScale}>
+      <TyrellFigure idle={src} action={props.action} parryBlocks={props.tyrellParryBlocks} />
+    </div>;
   }
   if (src && props.heroId === 'winterfallStag') return <WinterfallStagFigure src={src} action={props.action} />;
   return src

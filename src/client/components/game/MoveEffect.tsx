@@ -23,14 +23,16 @@ export const WithNumbers = ({ text }: { text: string }) =>
 
 // --- COMPONENT ---
 /** One effect line: icon and coloured headline, then muted details. */
-export const MoveEffect = ({ intent }: { intent: Intent }) => {
+export const MoveEffect = ({ intent, signature }: { intent: Intent; signature?: boolean }) => {
   const { glyph, toneClass } = INTENT_LOOK[intent.kind];
   const tone = intent.disrupted ? 'text-hp' : toneClass;
   const [headline = '', ...details] = intent.label.split('\n');
   return (
     <li className="unit-move-effect" data-intent-disrupted={intent.disrupted}>
-      <Glyph name={glyph} className={'size-4 ' + tone} />
-      <span className={'font-semibold ' + tone}><WithNumbers text={headline} /></span>
+      <span className="inline-flex" data-signature-ink={signature || undefined}>
+        <Glyph name={glyph} className={'size-4 ' + (signature ? '' : tone)} />
+      </span>
+      <span className={'font-semibold ' + (signature ? '' : tone)} data-signature-ink={signature || undefined}><WithNumbers text={headline} /></span>
       {details.length > 0 && <div className="unit-move-detail"><RichText text={details.join('\n')} /></div>}
       {intent.hitChance !== undefined && <div className="unit-move-detail">{Math.min(99, Math.round(intent.hitChance * 100))}% hit chance</div>}
     </li>

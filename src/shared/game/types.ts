@@ -936,6 +936,7 @@ export type HeroUnit = Combatant & {
   tyrellSwordsman?: true;
   tyrellAttackProgress?: number;
   artusPriest?: true;
+  artusEarlyLeo?: true;
   artusTookOver?: true;
   artusPinTurn?: number;
   artusExecutionPinTurn?: number | undefined;

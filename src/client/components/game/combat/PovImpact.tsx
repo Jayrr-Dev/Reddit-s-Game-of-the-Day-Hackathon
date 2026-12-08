@@ -287,6 +287,11 @@ export const PovImpact = ({
   }, [newestGate, shakeRef]);
 
   useEffect(() => {
+    if (newest?.bossImpact?.visual === 'royalWhiteSlash') {
+      if (!prefersReducedMotion() && (newest.amount > 0 || newest.blocked > 0))
+        shakeElement(shakeRef.current, 1.65, { pixelsPerScale: 11, durationMs: 480 });
+      return;
+    }
     if (!raptureFiring && newest && !newest.heavenGate && newest.raptureBeat === undefined && !isBlockedOnly(newest) && newest.tick !== 'burn')
       shakeElement(shakeRef.current, sizeOf(newest));
   }, [newest, raptureFiring, shakeRef]);

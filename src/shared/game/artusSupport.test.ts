@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { activeRows, heavyOf } from './battlefield.ts';
-import { combatOutcome, endTurn, endTurnSteps, plannedHeroMove, removeFallen, startCombat } from './combat.ts';
-import { hasArtusMidline, ARTUS_MIDLINE_CONQUEST_VERSION, ARTUS_MIDLINE_ENDLESS_VERSION, ARTUS_CALL_PRIEST, ARTUS_SUPPORT_CONQUEST_VERSION, artusRecoveryHeal, tyrellOf } from './artusSupport.ts';
+import { combatOutcome, endTurn, endTurnSteps, plannedHeroMove, playCard, removeFallen, startCombat } from './combat.ts';
+import { hasArtusEarlyLeo, ARTUS_EARLY_LEO_CONQUEST_VERSION, ARTUS_EARLY_LEO_ENDLESS_VERSION, hasArtusMidline, ARTUS_MIDLINE_CONQUEST_VERSION, ARTUS_MIDLINE_ENDLESS_VERSION, ARTUS_CALL_PRIEST, ARTUS_SUPPORT_CONQUEST_VERSION, artusRecoveryHeal, tyrellOf } from './artusSupport.ts';
+import { getHero, heroTierOf } from './heroes.ts';
+import { unitTypeLine } from './unitNicknames.ts';
 import { describeHeroIntent } from './describe.ts';
 import { buildAreaBattles, conquestStops, isConquestVersion } from './conquestAreas.ts';
 import { isEndlessBattleVersion } from './endless.ts';
@@ -10,7 +12,7 @@ import { createSandboxWith } from './sandbox.ts';
 import type { CombatState, HeroUnit } from './types.ts';
 import { TYRELL_ID } from './tyrell.ts';
 
-const fight = () => startCombat({ heroIds: ['holyKing'], hp: 4000, maxHp: 4000, deck: ['backhand'], seed: 71, might: 1, formation: 'home', artusSupport: true, artusMidline: true });
+const fight = (artusEarlyLeo = true) => startCombat({ heroIds: ['holyKing'], hp: 4000, maxHp: 4000, deck: ['backhand'], seed: 71, might: 1, formation: 'home', artusSupport: true, artusMidline: true, artusEarlyLeo });
 const artus = (s: CombatState) => s.heroes.find(h => h.heroId === 'holyKing')!;
 const leo = (s: CombatState) => s.heroes.find(h => h.artusPriest)!;
 const change = (s: CombatState, uid: number, fn: (h: HeroUnit) => HeroUnit): CombatState => ({ ...s, heroes: s.heroes.map(h => h.uid === uid ? fn(h) : h) });
@@ -58,12 +60,13 @@ test('support actions only defend and issue named orders; Rally stacks permanent
 });
 test('Royal Recovery heals 5% on cast and four times after, without another action', () => {
   let state = endTurn(fight());
-  state = change(state, artus(state).uid, hero => ({ ...hero, hp: 1, moveIndex: 3 }));
+  const aboveHalf = Math.floor(artus(state).maxHp / 2) + 1;
+  state = change(state, artus(state).uid, hero => ({ ...hero, hp: aboveHalf, moveIndex: 3 }));
   const heal = artusRecoveryHeal(artus(state));
   assert.equal(moveName(state), 'Royal Recovery');
   for (let turn = 1; turn <= 5; turn++) {
     state = endTurn(state);
-    assert.equal(artus(state).hp, 1 + heal * turn);
+    assert.equal(artus(state).hp, aboveHalf + heal * turn);
     assert.equal(artus(state).artusRecovery, turn < 5 ? 5 - turn : undefined);
   }
 });
@@ -83,7 +86,7 @@ test('after Tyrell falls Artus uses Rage Charge once, then attacks, and takes hi
   assert.equal(artus(moved).row, 'front');
   assert.equal(artus(moved).statuses.might, 3);
 });
-test('quarter-HP Artus calls Leo once: fragile Backline healer, never attacks, retreats without kill credit', () => {
+test('Artus calls Leo once: fragile Backline healer, never attacks, retreats without kill credit', () => {
   let state = endTurn(startSolo());
   state = change(state, artus(state).uid, hero => ({ ...hero, hp: Math.floor(hero.maxHp / 4) }));
   assert.equal(moveName(state), ARTUS_CALL_PRIEST.name);
@@ -100,7 +103,15 @@ test('quarter-HP Artus calls Leo once: fragile Backline healer, never attacks, r
   state = steps.at(-1)!.state;
   assert.ok(artus(state).hp > before);
   state = endTurn(state);
-  assert.equal(leo(state).statuses.invincible, 2);
+  assert.equal(leo(state).statuses.invincible, 3);
+  const lastLayer = change(state, leo(state).uid, unit => ({ ...unit, statuses: { ...unit.statuses, invincible: 1 } }));
+  assert.equal(moveName(lastLayer, leo(lastLayer)), 'Godly Barrier');
+  const doubled = describeHeroIntent(leo(lastLayer), lastLayer.heroes, 0, lastLayer.player, lastLayer.fieldObjects, { ...lastLayer, turn: 3 });
+  assert.deepEqual(doubled.moves.map(move => move.name), ['Godly Barrier', 'Absolution']);
+  const spent = endTurnSteps(lastLayer).find(beat => beat.move?.name === 'Godly Barrier')!;
+  assert.equal(leo(spent.state).statuses.invincible, 3);
+  assert.equal(leo(spent.state).moveIndex, leo(lastLayer).moveIndex);
+  assert.equal(moveName(spent.state, leo(spent.state)), 'Absolution');
   const dead = removeFallen(change(state, artus(state).uid, h => ({ ...h, hp: 0 })));
   assert.equal(combatOutcome(dead), 'won');
   assert.equal(dead.slain, state.slain + 1);
@@ -134,7 +145,10 @@ test("Leo's landed Pin queues one two-turn King's Execution, even after Pin expi
   state = endTurn(state);
   state = change(state, leo(state).uid, hero => ({ ...hero, moveIndex: 5 }));
   const binding = endTurnSteps(state).find(beat => beat.move?.name === 'Sanctified Bind')!;
-  assert.ok(binding.state.player.statuses.pin > 0);
+  const intent = describeHeroIntent(leo(state), state.heroes, 0, state.player, state.fieldObjects, state);
+  assert.equal(intent.name, 'Sanctified Bind');
+  assert.equal(intent.intents[0]?.text, '2');
+  assert.equal(binding.state.player.statuses.pin, 2);
   assert.equal(leo(binding.state).artusPinTurn, state.turn);
   state = endTurn(state);
   assert.equal(moveName(state), 'Execution Windup');
@@ -172,4 +186,57 @@ test('the Midline is a stable support home, not immunity to being displaced or p
   assert.equal(hasArtusMidline({ dailyKey: '2026-12-09', conquestVersion: 196 }), false);
   assert.equal(hasArtusMidline({ dailyKey: '2026-12-08', conquestVersion: 197, rankedDaily: true }), false);
   assert.equal(hasArtusMidline({ dailyKey: '2026-12-09', conquestVersion: 197, rankedDaily: true }), true);
+});
+
+test('at half HP, new Artus calls Leo once without waiting for Tyrell to fall', () => {
+  const initial = fight();
+  const half = (s: CombatState, above = 0) => change(s, artus(s).uid, unit => ({ ...unit, hp: Math.floor(unit.maxHp / 2) + above }));
+  assert.equal(moveName(half(initial)), "Call the King's Hand");
+  const opened = endTurn(initial);
+  assert.notEqual(moveName(half(opened, 1)), ARTUS_CALL_PRIEST.name);
+  assert.equal(moveName(half(opened)), ARTUS_CALL_PRIEST.name);
+  const reinforced = endTurn(half(opened));
+  assert.ok(tyrellOf(artus(reinforced), reinforced.heroes)?.hp);
+  assert.equal(artus(reinforced).row, 'back');
+  assert.equal(leo(reinforced).row, 'horizon');
+  assert.equal(heroTierOf(leo(reinforced)), 'officer');
+  assert.equal(unitTypeLine(leo(reinforced)), 'Officer');
+  assert.equal(heroTierOf({ heroId: 'priest' }), getHero('priest').tier);
+  assert.equal(unitTypeLine({ heroId: 'priest' }), 'Priest');
+  const withoutLeo = removeFallen(change(reinforced, leo(reinforced).uid, unit => ({ ...unit, hp: 0 })));
+  assert.notEqual(moveName(half(withoutLeo)), ARTUS_CALL_PRIEST.name);
+  const withoutTyrell = removeFallen(change(reinforced, tyrellOf(artus(reinforced), reinforced.heroes)!.uid, unit => ({ ...unit, hp: 0 })));
+  assert.equal(moveName(withoutTyrell), 'Rage Charge');
+  const old = half(endTurn(fight(false)));
+  assert.notEqual(moveName(old), ARTUS_CALL_PRIEST.name);
+  const oldSolo = endTurn(removeFallen(change(old, tyrellOf(artus(old), old.heroes)!.uid, unit => ({ ...unit, hp: 0 }))));
+  assert.notEqual(moveName(oldSolo), ARTUS_CALL_PRIEST.name);
+  const oldQuarter = change(oldSolo, artus(oldSolo).uid, unit => ({ ...unit, hp: Math.floor(unit.maxHp / 4) }));
+  assert.equal(moveName(oldQuarter), ARTUS_CALL_PRIEST.name);
+  const oldReinforced = endTurn(oldQuarter);
+  const oldSanctuary = change(oldReinforced, leo(oldReinforced).uid, unit => ({ ...unit, moveIndex: 1 }));
+  assert.equal(moveName(oldSanctuary, leo(oldSanctuary)), 'Sanctuary');
+  const oldShielded = endTurn(oldSanctuary);
+  assert.equal(artus(oldShielded).statuses.invincible, 1);
+  assert.equal(leo(oldShielded).statuses.invincible, 2);
+  const oldBinding = change(oldReinforced, leo(oldReinforced).uid, unit => ({ ...unit, moveIndex: 5 }));
+  const oldIntent = describeHeroIntent(leo(oldBinding), oldBinding.heroes, 0, oldBinding.player, oldBinding.fieldObjects, oldBinding);
+  assert.equal(oldIntent.intents[0]?.text, '1');
+  assert.equal(endTurnSteps(oldBinding).find(beat => beat.move?.name === 'Sanctified Bind')?.state.player.statuses.pin, 1);
+  assert.ok(isConquestVersion(197) && isConquestVersion(ARTUS_EARLY_LEO_CONQUEST_VERSION));
+  assert.ok(isEndlessBattleVersion(59) && isEndlessBattleVersion(ARTUS_EARLY_LEO_ENDLESS_VERSION));
+  assert.equal(hasArtusEarlyLeo({ dailyKey: '2026-12-09', conquestVersion: 197 }), false);
+  assert.equal(hasArtusEarlyLeo({ dailyKey: '2026-12-08', conquestVersion: 198, rankedDaily: true }), false);
+  assert.equal(hasArtusEarlyLeo({ dailyKey: '2026-12-09', conquestVersion: 198, rankedDaily: true }), true);
+});
+
+test('player Pin lands on regular enemies and King Artus despite his Heavy 2', () => {
+  for (const heroId of ['squire', 'holyKing'] as const) {
+    const state = startCombat({ heroIds: [heroId], hp: 4000, maxHp: 4000, deck: ['groundedBolt'], seed: 71,
+      might: 1, formation: 'home', artusSupport: true, artusMidline: true });
+    const hero = state.heroes[0]!;
+    if (heroId === 'holyKing') assert.equal(heavyOf(hero), 2);
+    const spent = playCard({ ...state, hand: ['groundedBolt'], energy: 5 }, 0, hero.uid);
+    assert.equal(spent.heroes.find(enemy => enemy.uid === hero.uid)?.statuses.pin, 1, heroId);
+  }
 });

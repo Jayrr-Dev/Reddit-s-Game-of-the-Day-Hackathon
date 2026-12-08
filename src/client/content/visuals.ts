@@ -169,6 +169,7 @@ export const INTENT_LOOK: Record<IntentKind, Look> = {
   cloak: STATUS_LOOK.cloak,
   guard: { glyph: 'shield', toneClass: 'text-guard' },
   buff: STATUS_LOOK.wrath,
+  brace: STATUS_LOOK.brace,
   hone: STATUS_LOOK.hone,
   heal: { glyph: 'heart', toneClass: 'text-heal' },
   dispel: { glyph: 'dispelSeal', toneClass: 'text-magic' },

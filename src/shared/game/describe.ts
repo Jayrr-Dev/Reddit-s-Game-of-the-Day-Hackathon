@@ -1990,6 +1990,7 @@ export type IntentKind =
   | 'stun'
   | 'cloak'
   | 'guard'
+  | 'brace'
   | 'buff'
   | 'hone'
   | 'protect'
@@ -2063,7 +2064,7 @@ const describeHeroEffect = (
     case 'stagSpendArmor':
       return { kind: 'buff', text: '½', label: 'Blunt damage starts at 17 + twice current effective Armor, then Iron Might applies. Spend half of current effective Armor (keeps ' + Math.floor(armorOf(unit) / 2) + ', rounded down).' };
     case 'brace':
-      return { kind: 'buff', text: String(power), label: unit.heroId === YULAEL_BOSS_ID && power > 0 ? `Keeps her Guard for ${power === 1 ? 'one extra turn' : power + ' extra turns'}.` : 'Brace ' + power };
+      return { kind: 'brace', text: String(power), label: unit.heroId === YULAEL_BOSS_ID && power > 0 ? `Keeps her Guard for ${power === 1 ? 'one extra turn' : power + ' extra turns'}.` : 'Brace ' + power };
     case 'inertiaGather': {
       const amount = inertiaGuardGain(unit);
       return { kind: 'guard', text: String(amount), label: 'Gain ' + amount + ' Guard (twice the most HP lost in one player turn).\nShatter next turn.' };
@@ -2281,7 +2282,9 @@ const describeHeroEffect = (
       return {
         kind: 'summon',
         text: `${effect.count}`,
-        label: `Summons ${effect.count} ${(effect.artusPriest ? ARTUS_PRIEST_NAME : getHero(effect.heroId).name)}${effect.count > 1 ? 's' : ''}${effect.onceAt ? ' (once per fight)' : ''}`,
+        label: effect.artusPriest
+          ? `Summons ${ARTUS_PRIEST_NAME}, a Backline Officer, once at ${unit.artusEarlyLeo ? '50%' : '25%'} HP or less.`
+          : `Summons ${effect.count} ${getHero(effect.heroId).name}${effect.count > 1 ? 's' : ''}${effect.onceAt ? ' (once per fight)' : ''}`,
       };
     case 'detonate':
       return {
@@ -2336,8 +2339,13 @@ const ADVANCE_INTENT: Intent = {
 export type MoveIntent = {
   name: string;
   isSignature: boolean;
+  /** Highlights staged signature moves without changing their combat/showcase cues. */
+  signatureAppearance?: true;
   intents: Intent[];
 };
+
+/** A signature keeps the same presentation through setup, windup and impact. */
+export const hasSignatureIntent = (move: MoveIntent): boolean => move.isSignature || move.signatureAppearance === true;
 
 /** The chips for one move: one per effect, in order. */
 /**
@@ -2363,9 +2371,13 @@ const describeMove = (
     ? "Raises his sword. King's Execution hits the Frontline next turn for 50% of his missing HP. Move back to avoid it."
     : approvedRosterWindup(unit.heroId, heroMove.name);
   const traitNote = newRosterTraitNote(unit, heroMove.name);
+  const signatureAppearance = heroMove.signatureCombo !== undefined || heroMove.name === RUTHLESS_SUN ||
+    (unit.heroId === WINTERFALL_BOSS_ID && heroMove.name === STAG_WINDUP) ||
+    (unit.heroId === 'holyKing' && (heroMove.name === ARTUS_EXECUTION_WINDUP.name || heroMove.name === ARTUS_EXECUTION.name));
   return {
     name: heroMove.name,
     isSignature: heroMove.isSignature ?? false,
+    ...(signatureAppearance && { signatureAppearance: true as const }),
     intents: [
       ...(windup ? [{ kind: 'hold' as const, text: '', label: windup }] : []),
       ...(traitNote ? [{ kind: 'hold' as const, text: '', label: traitNote }] : []),
@@ -2500,7 +2512,7 @@ export const describeHeroMoveList = (heroId: HeroId, might?: number, region?: nu
   const ready = { unifiedAloft: true as const, ...createHeroUnit(heroId, 0, might ?? 1, false, false, false, false, tunedRegionFor(region)), trainingSniper: true as const, mountedTactics: true as const, boltReloads: true as const, paladinKit: true as const, ...(heroId === YULAEL_BOSS_ID && { yulaelBleedKit: true as const, yulaelConcentrateKit: true as const, yulaelStrikeTuning: true as const }),
     ...(region !== undefined && { regionalMoveRegion: region }), ...(heroId === 'grandGriffon' && { rioHorizonDive: true as const, rioAirKit: true as const, rioAloftLightning: true as const, rioMidlineFlight: true as const, rioThundercry: true as const, rioLingeringLightning: true as const, rioWatchtowerKit: true as const, rioReducedDive: true as const, rioMidlinePhase: true as const }) };
   const home = hero.archetype === 'sniper' ? assignRangedHome(ready, 0) : ready;
-  const unit: HeroUnit = { ...home, row: home.rangedHomeRow ?? hero.row, col: 0, ...(heroId === TYRELL_ID && { tyrellSwordsman: true as const }) };
+  const unit: HeroUnit = { ...home, row: home.rangedHomeRow ?? hero.row, col: 0, ...(heroId === 'holyKing' && { artusEarlyLeo: true as const }), ...(heroId === TYRELL_ID && { tyrellSwordsman: true as const }) };
   const moveList = heroId === 'holyKing' ? [ARTUS_CALL, ...ARTUS_ORDERS, ARTUS_TAKEOVER, ARTUS_CALL_PRIEST, ARTUS_CLOSE, ARTUS_SOLO_DEFEND, ARTUS_BACK_STEP, ARTUS_RETURN_CHARGE, ARTUS_EXECUTION_WINDUP, ARTUS_EXECUTION,
     ...movesForHeroPhase(unit, hero).filter(move => move.effects.some(effect => effect.kind === 'attack'))] : movesForHeroPhase(unit, hero);
   const firstPhase = (unit.rioAirKit ? [...moveList, rioTwinSkies, rioMidlineLightning, RIO_THUNDERCRY_MOVE] : moveList).flatMap((heroMove) => {

@@ -287,7 +287,7 @@ export const SANDBOX_SCENARIOS: readonly SandboxScenario[] = [
   {
     id: 'holyKing',
     name: 'Holy King Arturus',
-    blurb: "Arturus calls the King's Hand to the Frontline and rallies him from the Midline.",
+    blurb: "Arturus calls the King's Hand to the Frontline and rallies him from the Midline. At half HP, he calls High Priest Leo.",
     heroIds: ['holyKing'],
     startsInPlace: true,
   },
@@ -651,6 +651,7 @@ const sandboxSetup = (
     tyrellSwordsman: true,
     artusSupport: true,
     artusMidline: true,
+    artusEarlyLeo: true,
     boltReloads: true,
     siegeCloseKnockback: true,
     approvedSignatureCombos: true,

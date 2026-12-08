@@ -8,7 +8,7 @@
 // ===================================================================
 
 import { useReducer, type ReactNode } from 'react';
-import { describeHeroMoveList } from '../../../shared/game/describe';
+import { describeHeroMoveList, hasSignatureIntent } from '../../../shared/game/describe';
 import { getHero, type HeroId } from '../../../shared/game/heroes';
 import { regionalSpriteOf } from '../../content/regionalSprites';
 import type { HeroAction } from '../../content/heroLooks';
@@ -35,18 +35,19 @@ const UNIT_INFO_LABELS: Readonly<Record<UnitInfoTab, string>> = {
 /** One unit's moves, in the order it cycles them, each with its effects. */
 const UnitMoveList = ({ heroId, might, region }: { heroId: HeroId; might: number | undefined; region: number | undefined }) => (
   <ol className="unit-move-list">
-    {describeHeroMoveList(heroId, might, region).map((move, index) => (
-      <li key={index} data-signature={move.isSignature || undefined}>
+    {describeHeroMoveList(heroId, might, region).map((move, index) => {
+      const signature = hasSignatureIntent(move);
+      return <li key={index} data-signature={signature || undefined}>
         <span className="unit-move-name">
           <span className="unit-move-step">{index + 1}</span>
-          {move.name}
-          {move.isSignature && <span className="unit-move-tag">Signature</span>}
+          <span data-signature-ink={signature || undefined}>{move.name}</span>
+          {signature && <span className="unit-move-tag">Signature</span>}
         </span>
         <ul>
-          {move.intents.map((intent, i) => <MoveEffect key={i} intent={intent} />)}
+          {move.intents.map((intent, i) => <MoveEffect key={i} intent={intent} signature={signature} />)}
         </ul>
-      </li>
-    ))}
+      </li>;
+    })}
   </ol>
 );
 

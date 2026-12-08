@@ -31,6 +31,8 @@ export type ChipProps = {
    */
   fill?: string | undefined;
   disrupted?: boolean | undefined;
+  /** The entire unframed move uses signature gold rather than the effects' colors. */
+  signature?: boolean;
   /**
    * More icon + value pairs drawn inside the same badge, after the
    * first (an intent's secondary effects: one move, one arrow).
@@ -172,6 +174,7 @@ const Badge = ({
   shape = 'arrow',
   fill,
   disrupted,
+  signature,
   extras = [],
   icon,
   turnsLeft,
@@ -184,7 +187,8 @@ const Badge = ({
         <span key={index} className="battlefield-intent-part"
           data-intent-shield={part.glyph === 'shield' || undefined}
           data-intent-disrupted={part.disrupted || undefined}
-          style={{ color: part.disrupted ? 'var(--color-intent-disrupted)' : leadFillOf(part.fill, part.glyph, toneClass) }}>
+          data-signature-ink={signature || undefined}
+          style={signature ? undefined : { color: part.disrupted ? 'var(--color-intent-disrupted)' : leadFillOf(part.fill, part.glyph, toneClass) }}>
           <BadgeContent glyph={part.glyph} text={part.text} hoverText={part.hoverText} iconClass="" />
         </span>
       ))}
