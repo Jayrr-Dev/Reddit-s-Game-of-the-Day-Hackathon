@@ -32,6 +32,7 @@ import { useSpellAtmosphere } from '../../hooks/useSpellAtmosphere';
 import { useMapAudio, type createBattleMusicContinuity } from '../../lib/mapAudio';
 import { bossMusicLeadOf } from '../../lib/bossBattleMusic';
 import { enemyGainCues } from '../../lib/enemyGainCues';
+import type { BattleTerrain } from './combat/Backdrop';
 import { bossArenaOf, type BossArena } from '../../content/bossArenas';
 import { type HeroAction } from "../../content/heroLooks";
 import { fallenWithDeathVoice } from '../../../shared/game/deathVoices';
@@ -218,6 +219,7 @@ export type CombatViewProps = {
   runQuests?: readonly QuestProgressRow[] | undefined;
   runStats?: RunStats | undefined;
   trainingArenaOverride?: BossArena | null | undefined;
+  cityBackdrop?: BattleTerrain | undefined;
   trainingSettings?: TrainingSettings | undefined;
   /** Silences this fight's music while the training menu previews a theme. */
   musicMuted?: boolean | undefined;
@@ -447,6 +449,7 @@ export const CombatView = ({
   runStats,
   runQuests,
   trainingArenaOverride,
+  cityBackdrop,
   trainingSettings,
   musicMuted = false,
   musicContinuity,
@@ -1464,6 +1467,7 @@ export const CombatView = ({
             terrainIndex={terrainIndex}
             ambushRegion={ambushRegion}
             bossArena={bossArena}
+            cityBackdrop={cityBackdrop}
             skyChargeBeat={heroTurn.skyChargeBeat}
             judgmentBeat={raptureBeat}
             judgmentClosing={heroTurn.judgmentClosing && heroTurn.judgmentBeat !== -1}

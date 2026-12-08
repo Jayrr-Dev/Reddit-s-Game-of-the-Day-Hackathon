@@ -23,7 +23,7 @@ import { FIELD_ATTR, HERO_UID_ATTR } from '../../../hooks/useCardDrag';
 import { playSound } from '../../../lib/gameAudio';
 import './wavePresentation.css';
 import { cssVars, depthStyle } from '../../../lib/cssVars';
-import { Backdrop } from './Backdrop';
+import { type BattleTerrain, Backdrop } from './Backdrop';
 import { CorruptedSunBackdrop } from './CorruptedSunBackdrop';
 import { KemorBackdrop } from './KemorBackdrop';
 import { hasKemorReleasedSun } from '../../../../shared/game/kemor';
@@ -63,6 +63,7 @@ export type BattlefieldViewProps = {
   terrainIndex: number;
   ambushRegion?: number | undefined;
   bossArena?: BossArena | undefined;
+  cityBackdrop?: BattleTerrain | undefined;
   skyChargeBeat?: HeroAction['skyChargeBeat'];
   skyTorn?: boolean;
   judgmentBeat?: number | undefined;
@@ -172,6 +173,7 @@ export const BattlefieldView = memo(function BattlefieldView({
   terrainIndex,
   ambushRegion,
   bossArena,
+  cityBackdrop,
   skyChargeBeat,
   skyTorn,
   judgmentBeat,
@@ -260,7 +262,7 @@ export const BattlefieldView = memo(function BattlefieldView({
   const kemorStorm = heroes.some(unit => unit.heroId === 'kemor' && unit.hp > 0 &&
     ((unit.hellsDomainBurn ?? 0) > 0 || unit.ruthlessSun !== undefined));
   const backdrop = bossArena?.motion === 'kemor' ? <KemorBackdrop revealed={heroes.some(unit => unit.heroId === 'kemor' && hasKemorReleasedSun(unit))}
-    domainBurn={heroes.find(unit => unit.heroId === 'kemor' && unit.hp > 0)?.hellsDomainBurn ?? 0} /> : <Backdrop terrainIndex={terrainIndex} ambushRegion={ambushRegion} bossArena={bossArena} depths={ROW_DEPTH} hasHorizon={activeRows().includes('horizon')} skyChargeBeat={skyChargeBeat} skyTorn={skyTorn}
+    domainBurn={heroes.find(unit => unit.heroId === 'kemor' && unit.hp > 0)?.hellsDomainBurn ?? 0} /> : <Backdrop terrainIndex={terrainIndex} ambushRegion={ambushRegion} bossArena={bossArena} cityBackdrop={cityBackdrop} depths={ROW_DEPTH} hasHorizon={activeRows().includes('horizon')} skyChargeBeat={skyChargeBeat} skyTorn={skyTorn}
             judgmentBeat={judgmentBeat} judgmentClosing={judgmentClosing} />;
 
   return (

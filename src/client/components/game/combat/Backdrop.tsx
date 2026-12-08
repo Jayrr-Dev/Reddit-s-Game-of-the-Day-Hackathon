@@ -75,6 +75,12 @@ export const MAP_NAMES = scenes.map(([, , , name]) => name);
 /** The scene index for a map name, or -1 when the map has no scene. */
 export const mapIndexOf = (name: string | undefined) => name === undefined ? -1 : MAP_NAMES.findIndex(known => sameMapName(known, name));
 
+export type BattleTerrain = Readonly<{ image: string; vanishingX: number; horizon: number }>;
+export function battlefieldTerrainOf(name: string | undefined): BattleTerrain | undefined {
+  const entry = scenes[mapIndexOf(name)];
+  return entry && { image: entry[0], vanishingX: entry[1], horizon: entry[2] };
+}
+
 /** Start practice in the elven forest so the new maps can be tested together. */
 export const PRACTICE_TERRAIN_START = scenes.findIndex(([image]) => image === elvenForest);
 
@@ -92,6 +98,7 @@ type BackdropProps = {
   terrainIndex: number;
   ambushRegion?: number | undefined;
   bossArena?: BossArena | undefined;
+  cityBackdrop?: BattleTerrain | undefined;
   depths: Record<HeroRow, number>;
   hasHorizon: boolean;
   skyChargeBeat?: -1 | 0 | 1 | 2 | undefined;
@@ -101,9 +108,10 @@ type BackdropProps = {
 };
 
 /** Feather each stretch of ground into the one behind it as the camera moves. */
-export const Backdrop = memo(function Backdrop({ terrainIndex, ambushRegion, bossArena, depths, hasHorizon, skyChargeBeat, skyTorn, judgmentBeat, judgmentClosing }: BackdropProps) {
-  const [scene, vanishingX, horizon] = bossArena
-    ? [bossArena.image, bossArena.vanishingX, bossArena.horizon]
+export const Backdrop = memo(function Backdrop({ terrainIndex, ambushRegion, bossArena, cityBackdrop, depths, hasHorizon, skyChargeBeat, skyTorn, judgmentBeat, judgmentClosing }: BackdropProps) {
+  const featuredTerrain = bossArena ?? cityBackdrop;
+  const [scene, vanishingX, horizon] = featuredTerrain
+    ? [featuredTerrain.image, featuredTerrain.vanishingX, featuredTerrain.horizon]
     : scenes[terrainIndex % scenes.length] ?? scenes[0];
   const night = ambushRegion === undefined ? undefined : AMBUSH_PALETTES[ambushRegion] ?? 'lowlands';
   const rows = activeRows();

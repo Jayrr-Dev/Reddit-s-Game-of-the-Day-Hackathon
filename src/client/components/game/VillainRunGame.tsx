@@ -13,6 +13,7 @@ import { BATTLE_TRIAL_NAMES } from '../../../shared/constants/battleTrials';
 import { isAmbushFight, rewardRerollsLeft, runReducer, sinCurioGold } from '../../../shared/game/run';
 import { HELL_RELICS_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
 import { fightArenaOf } from '../../content/bossArenas';
+import { cityBattleBackdropOf } from '../../content/cityBattleBackdrops';
 import { playBattleStart, playBossSpoilsMusic, playSound } from '../../lib/gameAudio';
 import { createBattleMusicContinuity } from '../../lib/mapAudio';
 import { isBossSpoils } from '../../lib/bossSpoils';
@@ -173,6 +174,7 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, resp
           runQuests={activeRunQuestlines(run)} runStats={run.stats}
           deck={run.deck}
           terrainIndex={mapIndex}
+          cityBackdrop={endless ? undefined : cityBattleBackdropOf(run)}
           {...(isAmbushFight(area) && { ambushRegion: regionIndexOf(run.stop) })}
           {...(respiteActive && { respiteActive: true })}
           {...(area && { trainingArenaOverride: arena ?? null })}
@@ -350,8 +352,8 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
   const eventArt = run.phase.kind === 'grave' ? herGraveArt : run.phase.kind === 'altar' ? darkAltarArt : undefined;
   const landscape = useProgressiveImage(eventArt ?? '');
   const rewardMap = run.area ? MAP_IMAGES[mapIndexOf(run.area?.site.map)] : undefined;
-  // Spoils sit on the stage the fight was fought on: a boss arena, else the area's own map art.
-  const spoilsArt = run.phase.kind === 'reward' ? fightArenaOf(run, endless)?.image ?? rewardMap ?? regionArt.src : undefined;
+  // Spoils keep the backdrop of the fight, with bespoke boss stages taking priority.
+  const spoilsArt = run.phase.kind === 'reward' ? fightArenaOf(run, endless)?.image ?? (endless ? undefined : cityBattleBackdropOf(run)?.image) ?? rewardMap ?? regionArt.src : undefined;
 
   function actWithExplorationFade(action: RunAction) {
     if (explorationFade.busy) return;
