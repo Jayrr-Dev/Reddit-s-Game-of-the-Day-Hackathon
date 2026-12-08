@@ -6,16 +6,14 @@
 // useRankedDailyFlow; the server checks every pick when the run starts.
 // ===================================================================
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { rankedDailyModeName } from '../../../shared/game/features';
-import { RANKED_DAILY_DRAFT_ROUNDS, RANKED_DAILY_LEAD, RANKED_DAILY_DECKSET_TITLES, RANKED_DAILY_RULES, rankedDailyChoices, rankedDailyClass, type RankedDailyOffer, type RankedDailyStart } from '../../../shared/game/rankedDaily';
-import { useCarryBag } from '../../hooks/useCarryBag';
+import { RANKED_DAILY_DRAFT_ROUNDS, RANKED_DAILY_LEAD, RANKED_DAILY_DECKSET_TITLES, RANKED_DAILY_RULES, rankedDailyChoices, rankedDailyClass, rankedDailyRegion, type RankedDailyOffer, type RankedDailyStart } from '../../../shared/game/rankedDaily';
 import { useRankedDailyFlow, type RankedDailyStep } from '../../hooks/useRankedDailyFlow';
 import { playCardStash } from '../../lib/acquisitionAudio';
 import { Button } from '../ui/Button';
 import { ModalDialog } from '../ui/ModalDialog';
 import { CardView } from './CardView';
-import { CarryBagDialog } from './CarryBagDialog';
 import { PileDialog } from './combat/PileDialog';
 import { DECK_PREVIEW_PLAYER } from './ScenarioPicker';
 import { Glyph } from '../ui/Glyph';
@@ -29,6 +27,9 @@ import ruleArtCards from '../../assets/terrain/event-card-cache.webp';
 import ruleArtAltar from '../../assets/terrain/event-dark-altar.webp';
 import ruleArtGates from '../../assets/terrain/castle-gates.webp';
 import './endlessDraft.css';
+import { regionName } from '../../../shared/game/kingdom';
+import { campaignRegionBoss } from '../../../shared/game/conquestAreas';
+import { getHero } from '../../../shared/game/heroes';
 import { decksetShortName } from '../../../shared/game/sandboxDecks';
 import './rankedDailyOpening.css';
 
@@ -102,12 +103,29 @@ function StepBody({ day, flow }: { day: string; flow: ReturnType<typeof useRanke
 }
 
 // --- COMPONENT ---
+// --- READY CARD ---
+/** The finished-deck screen: a framed card with art, the pick count and the Begin / Bring a Card buttons. */
+function ReadyCard({ day, title, picks, children }: { day: string; title: string; picks: number; children: ReactNode }) {
+  const region = rankedDailyRegion(day);
+  // What today's run holds: the same for every player on the post.
+  const facts: [string, string][] = [
+    ['Region', regionName(region)], ['Region Boss', getHero(campaignRegionBoss(region)).name],
+    ['Class', rankedDailyClass(day)], ['Fights', '10, one city'],
+  ];
+  return <section className="daily-ready-card fantasy-float" aria-labelledby="ranked-daily-title">
+    <FantasyOrnament />
+    <img src={ruleArtGates} alt="" />
+    <h1 id="ranked-daily-title" className="!text-ink">{title}</h1>
+    <p className="daily-ready-sub">{picks} / {RANKED_DAILY_DRAFT_ROUNDS} picks · the gates are open</p>
+    <dl className="daily-ready-facts">{facts.map(([term, value]) => <div key={term}><dt>{term}</dt><dd>{value}</dd></div>)}</dl>
+    <div className="daily-ready-actions">{children}</div>
+  </section>;
+}
+
 /** Runs the opening steps, then Begin; Back leaves without spending the day's attempt. */
-export function RankedDailyDraftView({ day, accountId, starting, isRanked, onBack, onBegin }: RankedDailyDraftProps) {
+export function RankedDailyDraftView({ day, starting, isRanked, onBack, onBegin }: RankedDailyDraftProps) {
   const starter = rankedDailyClass(day);
   const flow = useRankedDailyFlow(day);
-  const bag = useCarryBag(accountId, flow.drafted);
-  const [showBag, setShowBag] = useState(false);
   const [showDrafted, setShowDrafted] = useState(false);
   // The rules open once on entry; the Rules button brings them back.
   const [showRules, setShowRules] = useState(true);
@@ -118,18 +136,23 @@ export function RankedDailyDraftView({ day, accountId, starting, isRanked, onBac
   const primaryLabel = isComplete ? (starting ? 'Starting…' : 'Begin ' + rankedDailyModeName()) : PRIMARY_LABELS[step];
   /** Begin sends the whole opening to the server; any other step moves on. */
   const onPrimary = () => {
-    if (isComplete) onBegin(flow.startRequest(starter, bag.selected.map(card => card.id)));
+    if (isComplete) onBegin(flow.startRequest(starter, []));
     else { if (step === 'draft') playCardStash(); flow.advance(); }
   };
   const title = step === 'draft' && flow.offer ? themeTitle(flow.offer) : STEP_TITLES[step];
 
+  const actions = <>
+      {primaryLabel && <Button variant="menuPrimary" disabled={starting || !flow.canAdvance} onClick={onPrimary}>{primaryLabel}</Button>}
+      {/* Back only on the first (deckset) step (Sam, 2026-12-08); after that the steps only go forward. */}
+      {step === 'decksets' && <Button variant="menu" disabled={starting} onClick={onBack}>Back</Button>}
+    </>;
   return <main className="run-results results-layout endless-draft daily-draft" aria-labelledby="ranked-daily-title">
-    <header>
+    {!isComplete && <header>
       <h1 id="ranked-daily-title" className="text-center !text-ink">{title}</h1>
       {isDrafting && <p className="draft-progress font-display text-base font-bold text-accent" aria-live="polite">
         {flow.picks.length} / {RANKED_DAILY_DRAFT_ROUNDS} picks
       </p>}
-    </header>
+    </header>}
     {/* Drafted cards: a bare deck icon + count in the top-right corner (Sam, 2026-12-08). */}
     {isDrafting && <button type="button" className="daily-drafted-button" aria-haspopup="dialog" disabled={flow.drafted.length === 0}
           aria-label={'View drafted cards (' + flow.drafted.length + ')'} title="Drafted cards" onClick={() => setShowDrafted(true)}>
@@ -141,15 +164,8 @@ export function RankedDailyDraftView({ day, accountId, starting, isRanked, onBac
     {step === 'decksets' && <button type="button" className="daily-rules-button" aria-haspopup="dialog" aria-label="Rules" title="Rules" onClick={() => setShowRules(true)}>?</button>}
     {step === 'decksets' && showRules && <RulesDialog onClose={() => setShowRules(false)} />}
     <StepBody day={day} flow={flow} />
-    <div className="results-actions draft-primary daily-actions-row">
-      {primaryLabel && <Button variant="menuPrimary" disabled={starting || !flow.canAdvance} onClick={onPrimary}>{primaryLabel}</Button>}
-      {isComplete && <Button variant="menu" disabled={starting} aria-haspopup="dialog" onClick={() => setShowBag(true)}>
-        Bring a Card{bag.selected.length > 0 ? ' (' + bag.selected.length + '/' + bag.capacity + ')' : ''}</Button>}
-      {/* Back only on the first (deckset) step (Sam, 2026-12-08); after that the steps only go forward. */}
-      {step === 'decksets' && <Button variant="menu" disabled={starting} onClick={onBack}>Back</Button>}
-    </div>
-    {showBag && <CarryBagDialog cards={bag.cards} starter={flow.drafted} capacity={bag.capacity} selected={bag.selected}
-      onPack={bag.pack} onRemove={bag.remove} onClose={() => setShowBag(false)} />}
+    {isComplete ? <ReadyCard day={day} title={title ?? ''} picks={flow.picks.length}>{actions}</ReadyCard>
+      : <div className="results-actions draft-primary daily-actions-row">{actions}</div>}
     {showDrafted && <PileDialog pile="deck" cards={flow.drafted} showCardPower={false} preserveOrder titleOverride="Drafted cards"
       attacker={DECK_PREVIEW_PLAYER} usesSpent={{}} killsThisTurn={0} focusCloseOnOpen onClose={() => setShowDrafted(false)} />}
   </main>;

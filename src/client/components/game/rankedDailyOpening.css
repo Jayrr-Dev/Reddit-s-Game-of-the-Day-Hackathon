@@ -179,3 +179,12 @@ dialog:has(.daily-rule-cards) header { gap: .2rem; padding-bottom: .55rem; }
 .daily-shelf .ring-counter-item .ring-counter-popover{padding:.7rem 1rem .8rem}
 /* DAILY SHELF NAMES: no plate, black outline keeps text readable on art */
 .daily-shelf .ring-counter-name{background:none;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 0 3px #000}
+/* READY CARD: framed finish screen with art (Sam, 2026-12-08) */
+.daily-ready-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:.5rem;width:min(92%,380px);margin:auto;padding:0 0 1.1rem;overflow:hidden;border-radius:3px;text-align:center}
+.daily-ready-card>img{width:100%;aspect-ratio:16/9;object-fit:cover;border-bottom:1px solid var(--float-edge)}
+.daily-ready-card h1{margin:.35rem 0 0;font:800 1.45rem var(--font-display)}
+.daily-ready-sub{margin:0;color:var(--color-accent);font:700 .9rem var(--font-display)}
+.daily-ready-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem;padding:.4rem 1rem 0}
+.daily-ready-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem .9rem;width:100%;margin:.2rem 0 0;padding:.5rem 1.1rem;border-block:1px solid var(--float-edge);text-align:left}
+.daily-ready-facts dt{color:var(--color-ink-muted);font:700 .62rem var(--font-display);letter-spacing:.06em;text-transform:uppercase}
+.daily-ready-facts dd{margin:0;color:var(--color-ink);font:700 .85rem var(--font-display)}
