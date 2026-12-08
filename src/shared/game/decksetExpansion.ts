@@ -57,7 +57,7 @@ export function createDecksetExpansion(define: Define) {
     // Back Step and Charge (or free Charges via Rush) share one card only at Rare or higher.
     recoilCut: define('Recoil Cut', 'melee', 0, 'common', [{ kind: 'damage', amount: 5, hits: 1, target: 'one' }, { kind: 'backStep' }], { edge: 'sharp' }),
     feintAndSlip: define('Feint and Slip', 'melee', 1, 'common', [{ kind: 'damage', amount: 7, hits: 1, target: 'one' }, { kind: 'backStep' }, { kind: 'draw', amount: 1 }], { edge: 'sharp' }),
-    returningEdge: define('Returning Edge', 'melee', 2, 'rare', [{ kind: 'damage', amount: 10, hits: 1, target: 'one' }, { kind: 'backStep' }, { kind: 'guard', amount: 6 }], { edge: 'sharp' }),
+    returningEdge: define('Returning Edge', 'melee', 2, 'rare', [{ kind: 'damage', amount: 10, hits: 1, target: 'one' }, { kind: 'backStep' }, { kind: 'buff', buff: 'parry', amount: 2 }], { edge: 'sharp' }),
     ebbAndFlow: define('Ebb and Flow', 'melee', 2, 'epic', [{ kind: 'backStep' }, { kind: 'rush', amount: 2 }, { kind: 'damage', amount: 12, hits: 1, target: 'one' }], { edge: 'sharp', momentumBonus: { kind: 'draw', amount: 2 } }),
     hookblade: define('Hookblade', 'melee', 1, 'common', [{ kind: 'pull', rows: 1 }, { kind: 'damage', amount: 7, hits: 1, target: 'one' }], { edge: 'sharp' }),
     lowLunge: define('Low Lunge', 'melee', 1, 'common', [{ kind: 'damage', amount: 11, hits: 1, target: 'one' }], { keywords: ['charge'], edge: 'sharp' }),
