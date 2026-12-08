@@ -413,3 +413,10 @@ void test('Save traits locks spent nodes until a respec, and restores', () => {
   assert.deepEqual(restoreCharacter(JSON.parse(JSON.stringify(c))).savedTraitNodes, { vigor: [1, first] });
   assert.ok(isRunAction({ type: 'saveTraits' }));
 });
+
+void test('any ring can be equipped in any slot before beating a region champion (Sam, 2026-12-08)', () => {
+  const base = createCharacter({ bossWins: 0, rareSlots: [] });
+  const c: CharacterState = { ...base, inventory: [...base.inventory, { id: 'blood-band', name: 'Blood Band', slot: 'ring' }] };
+  assert.equal(equipItem(c, 'ring', 'blood-band', 0).equipment.rings[0], 'blood-band');
+  assert.equal(equipItem(c, 'ring', 'blood-band', 4).equipment.rings[4], 'blood-band');
+});

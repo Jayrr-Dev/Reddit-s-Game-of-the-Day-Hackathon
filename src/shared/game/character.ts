@@ -49,8 +49,8 @@ export const isRingIndex = (n: unknown): n is number =>
   typeof n === 'number' && Number.isInteger(n) && n >= 0 && n < RING_SLOT_COUNT;
 export type RingProgress = { bossWins: number; rareSlots: number[] };
 export const trainingRingProgress = (): RingProgress => ({ bossWins: RING_SLOT_COUNT, rareSlots: [] });
-export const ringSlotUnlocked = (character: CharacterState, index: number): boolean =>
-  isRingIndex(index) && character.ringProgress.bossWins > index;
+/** All five ring slots are open from the start (Sam, 2026-12-08: "let me equip stuff whenever"). */
+export const ringSlotUnlocked = (_character: CharacterState, index: number): boolean => isRingIndex(index);
 export const IRON_RING_RESERVE = 1;
 export const TRAVELERS_AMULET_DRAW = 1;
 export const ringSlotAccepts = (character: CharacterState, index: number, itemId: string) =>
