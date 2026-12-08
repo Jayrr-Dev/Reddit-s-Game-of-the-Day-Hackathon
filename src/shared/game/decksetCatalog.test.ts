@@ -291,8 +291,8 @@ void test('every deckset meets rarity minimums and tracks its live playtest powe
     const center = scores.filter(x => x >= 120 && x <= 180).length;
     if (id === 'movementSet') assert.match(getCard('ironAdvance').name, /Demonlord/);
     const weak = pool.filter(card => scoreDecksetCard(card).percent <= 75);
-    // Keep exact playtest specs without hiding their scores in the UI.
-    const standouts = pool.filter(card => card !== 'watchtowerVolley' && card !== 'sunspike' && card !== 'cycloneCleave' && card !== 'returnToTheWound' && scoreDecksetCard(card).percent >= 200);
+    // Keep exact playtest specs without hiding their scores in the UI (Shieldlash Bash 100% is Sam's spec).
+    const standouts = pool.filter(card => card !== 'watchtowerVolley' && card !== 'sunspike' && card !== 'cycloneCleave' && card !== 'returnToTheWound' && card !== 'shieldlash' && scoreDecksetCard(card).percent >= 200);
     // Hit and Run replaces the Ranger set’s only weak card in the current playtest.
     const spread = persistentHexSpread[id];
     if (spread) {
