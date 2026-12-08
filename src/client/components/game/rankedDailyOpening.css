@@ -175,3 +175,5 @@ dialog:has(.daily-rule-cards) header { gap: .2rem; padding-bottom: .55rem; }
 .daily-shelf .ring-counter-item:first-child .ring-counter-popover,
 .daily-shelf .ring-counter-item:last-child .ring-counter-popover,
 .daily-shelf .ring-counter-item:nth-child(n) .ring-counter-popover{left:50%;right:auto;top:auto;bottom:calc(100% + .34rem);transform:translateX(-50%)}
+/* DAILY SHELF POPOVER PADDING: roomier inner spacing */
+.daily-shelf .ring-counter-item .ring-counter-popover{padding:.7rem 1rem .8rem}
