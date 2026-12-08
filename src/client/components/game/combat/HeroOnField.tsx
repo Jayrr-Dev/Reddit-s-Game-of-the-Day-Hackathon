@@ -85,7 +85,7 @@ import { RioSkySeals } from './RioTwinMagic';
 import { TYRELL_ID } from '../../../../shared/game/tyrell';
 import { TYRELL_IDLE_HEAD_Y, TYRELL_IDLE_SOLE_Y, TYRELL_LEGACY_DISPLAY_SCALE, tyrellClipOf } from '../../../content/tyrellMotion';
 import { rioPoseOf } from '../../../content/rioMotion';
-import { RIO_TWIN_LIGHTNING, RIO_TWIN_SKIES } from '../../../../shared/game/rioAir';
+import { rioLightningCanFire, RIO_TWIN_LIGHTNING, RIO_TWIN_SKIES } from '../../../../shared/game/rioAir';
 
 // --- TYPES ---
 export type HeroOnFieldProps = {
@@ -814,7 +814,8 @@ export const HeroOnField = memo(function HeroOnField({
             >
               {isRio && <RioSkySeals skies={rioSkyCharge && isAloft(unit)} aloft={isAloft(unit)}
                 summoning={isAloft(unit) && action?.moveName === RIO_TWIN_LIGHTNING}
-                lightning={(unit.rioTwinLightning?.turns ?? 0) > 0 && (!unit.rioAloftLightning || isAloft(unit))}
+                lightning={rioLightningCanFire(unit)}
+                lightningSky={isAloft(unit) || !!unit.rioLingeringLightning}
                 strike={action?.rioCharge?.side} />}
               {slothInertiaCharging && (
                 <div className="sloth-inertia-backdrop" aria-hidden="true">

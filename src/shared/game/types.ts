@@ -919,6 +919,7 @@ export type HeroUnit = Combatant & {
   lightningAspect?: true;
   rioThundercry?: true;
   rioAloftLightning?: true;
+  rioLingeringLightning?: true;
   reveredSovereign?: true;
   rioLightningReady?: true;
   rioTwinSkiesUsed?: true;

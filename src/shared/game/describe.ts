@@ -1,5 +1,5 @@
 import { RIO_THUNDERCRY, RIO_THUNDERCRY_MOVE } from './rioThundercry.ts';
-import { RIO_LIGHTNING_SHOCK, RIO_LIGHTNING_TURNS, RIO_TWIN_SKIES, rioTwinLightning, rioTwinSkies } from './rioAir.ts';
+import { RIO_LIGHTNING_LINGER_TURNS, RIO_LIGHTNING_SHOCK, RIO_LIGHTNING_TURNS, rioLightningCanFire, RIO_TWIN_SKIES, rioTwinLightning, rioTwinSkies } from './rioAir.ts';
 import { newRosterTraitNote } from './newRosterComboEffects.ts';
 import { approvedRosterWindup, isApprovedRosterReload } from './approvedRoster.ts';
 import { documentedSignatureMoves } from './existingSignatureCombos.ts';
@@ -2205,6 +2205,7 @@ const describeHeroEffect = (
     case 'angelParry':
       return { kind: 'buff', text: String(YULAEL_PARRY_TURNS), showValue: true, label: `For ${YULAEL_PARRY_TURNS} turns: +${Math.round(100 * YULAEL_PARRY_DODGE)}% chance to dodge. If she dodges your attack, you take its damage instead. Once per fight.` };
     case 'rioTwinLightning':
+      if (unit.rioLingeringLightning) return { kind: 'buff', text: String(RIO_LIGHTNING_LINGER_TURNS), showValue: true, label: 'Casts only while airborne. The circles last for the next 3 turns, even after landing. Each landed hit applies Shock ' + RIO_LIGHTNING_SHOCK + ', alternating left then right.' };
       if (unit.rioAloftLightning) return { kind: 'buff', text: '', label: 'Creates two circles while airborne. Each landed hit applies Shock ' + RIO_LIGHTNING_SHOCK + ', starting on the left. The circles vanish on landing.' };
       return { kind: 'buff', text: String(RIO_LIGHTNING_TURNS), showValue: true, label: 'For the next two turns Rio attacks: each landed hit fires one bolt that applies Shock ' + RIO_LIGHTNING_SHOCK + '. Each attack starts on the left, then alternates.' };
     case 'soar':
@@ -2440,7 +2441,7 @@ export const describeHeroIntent = (
       : planned.map(({ move, fieldTargetUid }) => fieldTargetUid === undefined
         ? (() => {
             const intent = describeMove(actor, move, debuffBonus, player);
-            return actor.rioTwinLightning && move.effects.some(effect => effect.kind === 'attack')
+            return rioLightningCanFire(actor) && move.effects.some(effect => effect.kind === 'attack')
               ? { ...intent, intents: [...intent.intents, { kind: 'shock', text: String(RIO_LIGHTNING_SHOCK),
                 label: 'Twin Lightning: each landed hit applies Shock ' + RIO_LIGHTNING_SHOCK + '. Each attack starts on the left.' } satisfies Intent] }
               : intent;
@@ -2472,7 +2473,7 @@ const SECOND_PHASE_PREFIX = 'Phase 2 · ';
 export const describeHeroMoveList = (heroId: HeroId, might?: number, region?: number): MoveIntent[] => {
   const hero = getHero(heroId);
   const ready = { ...createHeroUnit(heroId, 0, might ?? 1, false, false, false, false, tunedRegionFor(region)), trainingSniper: true as const, mountedTactics: true as const, boltReloads: true as const, paladinKit: true as const, ...(heroId === YULAEL_BOSS_ID && { yulaelBleedKit: true as const, yulaelConcentrateKit: true as const, yulaelStrikeTuning: true as const }),
-    ...(region !== undefined && { regionalMoveRegion: region }), ...(heroId === 'grandGriffon' && { rioHorizonDive: true as const, rioAirKit: true as const, rioAloftLightning: true as const, rioMidlineFlight: true as const, rioThundercry: true as const }) };
+    ...(region !== undefined && { regionalMoveRegion: region }), ...(heroId === 'grandGriffon' && { rioHorizonDive: true as const, rioAirKit: true as const, rioAloftLightning: true as const, rioMidlineFlight: true as const, rioThundercry: true as const, rioLingeringLightning: true as const }) };
   const home = hero.archetype === 'sniper' ? assignRangedHome(ready, 0) : ready;
   const unit: HeroUnit = { ...home, row: home.rangedHomeRow ?? hero.row, col: 0 };
   const moveList = movesForHeroPhase(unit, hero);

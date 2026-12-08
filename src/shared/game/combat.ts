@@ -1,7 +1,7 @@
 import { TYRELL_ID, TYRELL_MOVES, isTyrellClosingAttack } from './tyrell.ts';
 import { RIO_THUNDERCRY_MOVE } from './rioThundercry.ts';
 import { lightningAspectGuard } from './lightningAspect.ts';
-import { RIO_LIGHTNING_SHOCK, RIO_LIGHTNING_TURNS, RIO_TWIN_LIGHTNING, RIO_TWIN_SKIES, rioTwinLightning, rioTwinSkies, type RioAirCue } from './rioAir.ts';
+import { RIO_LIGHTNING_LINGER_TURNS, RIO_LIGHTNING_SHOCK, RIO_LIGHTNING_TURNS, rioLightningAfterTurn, rioLightningCanFire, RIO_TWIN_LIGHTNING, RIO_TWIN_SKIES, rioTwinLightning, rioTwinSkies, type RioAirCue } from './rioAir.ts';
 import { LEGACY_STEADY_GROWTH, STEADY_GROWTH } from '../constants/tierGrowth.ts';
 import { godlyBossPassiveOf } from './godlyBlessing.ts';
 import { REVERED_SOVEREIGN_PERIOD } from './reveredSovereign.ts';
@@ -282,6 +282,7 @@ export type CombatSetup = {
   lightningAspect?: boolean;
   rioThundercry?: boolean;
   rioAloftLightning?: boolean;
+  rioLingeringLightning?: boolean;
   reveredSovereign?: boolean;
   approvedSignatureCombos?: boolean;
   rangerRework?: boolean;
@@ -493,7 +494,7 @@ export const startCombat = (setup: CombatSetup): CombatState => {
     heroes: formUp(
       setup.heroIds.map((id, index) =>
         withPinnedHome(assignRangedHome({ ...(setup.legacyStagArmorBreak && id === WINTERFALL_BOSS_ID && { legacyStagArmorBreak: true as const }), ...(setup.legacyArmorBreak && { legacyArmorBreak: true as const }), ...(setup.legacyHalfArmorRecovery && { legacyHalfArmorRecovery: true as const }), ...(setup.legacyFrostPenalty && { legacyFrostPenalty: true as const }), ...(setup.legacyWideUnits && { legacyWideUnits: true as const }), ...withRegionObstacleHp(createHeroUnit(id, index + 1, setup.might, false, setup.legacyInquisitor, setup.legacyFormation, setup.legacyUnitStats, setup.tunedRegion, setup.legacyOfficerScale, setup.legacyTierGrowth, setup.legacyOfficerGrowth, setup.legacySteadyGrowth), setup.regionalMoveRegion), ...(setup.regionalMoveRegion !== undefined && { regionalMoveRegion: setup.regionalMoveRegion }),
-          ...(setup.mountedTactics && { mountedTactics: true as const }), ...(setup.boltReloads && { boltReloads: true as const }), ...(setup.siegeCloseKnockback && { siegeCloseKnockback: true as const }), ...(setup.legacySiegePull && { legacySiegePull: true as const }), ...(setup.rioChargeApproach && id === 'grandGriffon' && { rioChargeApproach: true as const }), ...(setup.rioHorizonDive && id === 'grandGriffon' && { rioHorizonDive: true as const }), ...(setup.rioDistantStart && id === 'grandGriffon' && { rioDistantStart: true as const }), ...(setup.rioMidlineAirStart && id === 'grandGriffon' && { rioMidlineAirStart: true as const }), ...(setup.rioMidlineFlight && id === 'grandGriffon' && { rioMidlineFlight: true as const }), ...(setup.rioAirKit && id === 'grandGriffon' && { rioAirKit: true as const }), ...(setup.lightningAspect && id === 'grandGriffon' && { lightningAspect: true as const }), ...(setup.rioThundercry && id === 'grandGriffon' && { rioThundercry: true as const }), ...(setup.rioAloftLightning && id === 'grandGriffon' && { rioAloftLightning: true as const }), ...(setup.reveredSovereign && id === 'holyKing' && { reveredSovereign: true as const }), ...(setup.approvedSignatureCombos && { approvedSignatureCombos: true as const }), ...(setup.rangerRework && id === 'lysa' && { rangerRework: true as const }), ...(setup.paladinKit && id === 'valen' && { paladinKit: true as const }), ...(setup.yulaelBleedKit && id === YULAEL_BOSS_ID && { yulaelBleedKit: true as const }), ...(setup.yulaelConcentrateKit && id === YULAEL_BOSS_ID && { yulaelConcentrateKit: true as const }), ...(setup.yulaelStrikeTuning && id === YULAEL_BOSS_ID && { yulaelStrikeTuning: true as const }), ...(setup.yulaelLastStand && id === YULAEL_BOSS_ID && { yulaelLastStand: true as const }), ...(setup.legacyRangerSwift && id === 'lysa' && { legacyRangerSwift: true as const }), ...(setup.trainingSniper && getHero(id).archetype === 'sniper' && { trainingSniper: true as const }) }, setup.seed), setup.homeRows?.[index])
+          ...(setup.mountedTactics && { mountedTactics: true as const }), ...(setup.boltReloads && { boltReloads: true as const }), ...(setup.siegeCloseKnockback && { siegeCloseKnockback: true as const }), ...(setup.legacySiegePull && { legacySiegePull: true as const }), ...(setup.rioChargeApproach && id === 'grandGriffon' && { rioChargeApproach: true as const }), ...(setup.rioHorizonDive && id === 'grandGriffon' && { rioHorizonDive: true as const }), ...(setup.rioDistantStart && id === 'grandGriffon' && { rioDistantStart: true as const }), ...(setup.rioMidlineAirStart && id === 'grandGriffon' && { rioMidlineAirStart: true as const }), ...(setup.rioMidlineFlight && id === 'grandGriffon' && { rioMidlineFlight: true as const }), ...(setup.rioAirKit && id === 'grandGriffon' && { rioAirKit: true as const }), ...(setup.lightningAspect && id === 'grandGriffon' && { lightningAspect: true as const }), ...(setup.rioThundercry && id === 'grandGriffon' && { rioThundercry: true as const }), ...(setup.rioAloftLightning && id === 'grandGriffon' && { rioAloftLightning: true as const }), ...(setup.rioLingeringLightning && id === 'grandGriffon' && { rioLingeringLightning: true as const }), ...(setup.reveredSovereign && id === 'holyKing' && { reveredSovereign: true as const }), ...(setup.approvedSignatureCombos && { approvedSignatureCombos: true as const }), ...(setup.rangerRework && id === 'lysa' && { rangerRework: true as const }), ...(setup.paladinKit && id === 'valen' && { paladinKit: true as const }), ...(setup.yulaelBleedKit && id === YULAEL_BOSS_ID && { yulaelBleedKit: true as const }), ...(setup.yulaelConcentrateKit && id === YULAEL_BOSS_ID && { yulaelConcentrateKit: true as const }), ...(setup.yulaelStrikeTuning && id === YULAEL_BOSS_ID && { yulaelStrikeTuning: true as const }), ...(setup.yulaelLastStand && id === YULAEL_BOSS_ID && { yulaelLastStand: true as const }), ...(setup.legacyRangerSwift && id === 'lysa' && { legacyRangerSwift: true as const }), ...(setup.trainingSniper && getHero(id).archetype === 'sniper' && { trainingSniper: true as const }) }, setup.seed), setup.homeRows?.[index])
       ),
       setup.formation,
       [],
@@ -4373,7 +4374,7 @@ const applyHeroEffect = (
       return heroShoots(state, actor, effect, attackBlock, forecast, undefined, recordPulse, recordRio, twinSkies);
     case 'rioTwinLightning':
       return updateHeroes(state, [actor.uid], unit => ({ ...unit, rioTwinLightningUsed: true,
-        rioTwinLightning: { turns: RIO_LIGHTNING_TURNS, castTurn: state.turn } }));
+        rioTwinLightning: { turns: unit.rioLingeringLightning ? RIO_LIGHTNING_LINGER_TURNS : RIO_LIGHTNING_TURNS, castTurn: state.turn } }));
     case 'stoneSleep':
       return updateHeroes(state, [actor.uid], unit => ({
         ...addFixedGuard(unit, power),
@@ -4865,8 +4866,8 @@ const heroShoots = (
     }
     recordPulse?.(current);
     recordRio?.(current);
-    const circles = current.heroes.find(unit => unit.uid === actor.uid && unit.hp > 0)?.rioTwinLightning;
-    if (hasLanded && circles && (!actor.rioAloftLightning || isAloft(actor)) && !isDefeated(current.player)) {
+    const attackerWithSeals = current.heroes.find(unit => unit.uid === actor.uid && unit.hp > 0);
+    if (hasLanded && attackerWithSeals && rioLightningCanFire(attackerWithSeals) && !isDefeated(current.player)) {
       const side: 'left' | 'right' = boltSide;
       boltSide = side === 'left' ? 'right' : 'left';
       current = afflictVillain(current, 'shock', RIO_LIGHTNING_SHOCK, 0, forecast, true, actor);
@@ -4880,7 +4881,7 @@ const heroShoots = (
 const withAloft = (unit: HeroUnit, aloft: number): HeroUnit => ({
   ...unit,
   approachedAloft: 0,
-  ...(!aloft && unit.rioAloftLightning && { rioTwinLightning: undefined }),
+  ...(!aloft && unit.rioAloftLightning && !unit.rioLingeringLightning && { rioTwinLightning: undefined }),
   statuses: { ...unit.statuses, aloft },
 });
 
@@ -5004,8 +5005,8 @@ const heroActs = (
       ...(judgment && { finalJudgmentCast: true, raptureReady: false }),
       ...(isLast && unit.rioAirKit && { rioLightningReady: true as const }),
       ...(name === RIO_TWIN_SKIES && { rioTwinSkiesUsed: true as const }),
-      ...(isLast && hasAttack && !unit.rioAloftLightning && unit.rioTwinLightning && unit.rioTwinLightning.castTurn < state.turn && {
-        rioTwinLightning: unit.rioTwinLightning.turns <= 1 ? undefined : { ...unit.rioTwinLightning, turns: unit.rioTwinLightning.turns - 1 },
+      ...(isLast && unit.rioTwinLightning && (unit.rioLingeringLightning || (hasAttack && !unit.rioAloftLightning)) && {
+        rioTwinLightning: rioLightningAfterTurn(unit, state.turn),
       }),
       moveIndex: planned ? planned.index + 1 : unit.moveIndex,
       ...(planned?.yulaelCombo && { yulaelCombo: planned.yulaelCombo, yulaelScrambledMove: undefined }),
@@ -5070,7 +5071,8 @@ function hitBlockingBarrel(state: CombatState, actor: HeroUnit, plan: PlannedMov
     ...(isLast ? endOfTurnUpkeep(settled, state.player.legacyRushNightshade) : settled),
     ...(isLast && unit.disruptedOutput && { disruptedOutput: 0 }),
     ...(isLast && unit.rioAirKit && { rioLightningReady: true as const }),
-    ...(isLast && !unit.rioAloftLightning && unit.rioTwinLightning && { rioTwinLightning: unit.rioTwinLightning.turns <= 1
+    ...(isLast && unit.rioLingeringLightning && unit.rioTwinLightning && { rioTwinLightning: rioLightningAfterTurn(unit, state.turn) }),
+    ...(isLast && !unit.rioLingeringLightning && !unit.rioAloftLightning && unit.rioTwinLightning && { rioTwinLightning: unit.rioTwinLightning.turns <= 1
       ? undefined : { ...unit.rioTwinLightning, turns: unit.rioTwinLightning.turns - 1 } }),
     moveIndex: plan.index + 1,
     };
@@ -5670,6 +5672,7 @@ const resolveTurnSteps = (raw: CombatState, forecast = false): TurnStep[] => {
         return {
           ...rest,
           ...(unit.frozenTurns && { frozenTurns: unit.frozenTurns - 1 }),
+          ...(unit.rioLingeringLightning && unit.rioTwinLightning && { rioTwinLightning: rioLightningAfterTurn(unit, current.turn) }),
           ...(stunTurns && stunTurns > 1 && { stunTurns: stunTurns - 1 }),
           ...(unit.yulaelFocusTurns === 1 && { yulaelFocusTurns: undefined, yulaelCombo: { recent: 'sky' as const } }),
           ...(inertiaReady && (stunned ? { moveIndex: unit.moveIndex + 1 } : { inertiaReady })),
@@ -5737,7 +5740,7 @@ const resolveTurnSteps = (raw: CombatState, forecast = false): TurnStep[] => {
         (skyCharge || judgment || taxiarchStorm || tyrellDouble) && !forecast ? beat => impacts.push(beat) : undefined,
         beat => { beforeRetreat = beat; },
         bowling || colossusCharge || tyrellClosing ? beat => { afterComboAdvance = beat; } : undefined,
-        !forecast && (rioSkies || (actor.rioTwinLightning && (!actor.rioAloftLightning || isAloft(actor)) && attackType && planned?.fieldTargetUid === undefined))
+        !forecast && (rioSkies || (rioLightningCanFire(actor) && attackType && planned?.fieldTargetUid === undefined))
           ? (state, cue) => rioBeats.push({ state, ...(cue && { cue }) }) : undefined);
       // A combo setup (Pin Set, Inertia Shatter) holds its line so the follow-up Charge has room.
       const setsUpCombo = planned?.move.bowlingCombo === 'setup';

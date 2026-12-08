@@ -140,7 +140,7 @@ export function RioFigure({ action, aloft, hovering, introducing }: {
     {introducing && <div className="rio-entrance-cels" aria-hidden="true">
       <div className="rio-entrance-art" style={{ filter: rioFeatherFilter }}>
         <img className={imgClass + ' rio-entrance-cel rio-entrance-cel--open'} src={rioAirborneIdle} alt="" draggable={false} />
-        <div className="rio-entrance-cel rio-entrance-cel--land" style={{ backgroundImage: 'url("' + chargeAtlas + '")' }} />
+        <div className="rio-entrance-cel rio-entrance-cel--land" style={{ backgroundImage: 'url("' + expandedTakeoff + '")' }} />
       </div>
     </div>}
   </div>;

@@ -42,12 +42,10 @@
   container-type: size;
 }
 .rio-lightning-seals[data-rio-drifting-seals-for] > .rio-lightning-seal {
-  top: 30%;
-  width: min(22%, 24cqh, 110px);
+  width: min(17.6%, 19.2cqh, 88px);
   animation: rio-seal-open 320ms ease-out both, rio-lightning-float 5.6s ease-in-out infinite;
 }
-.rio-lightning-seals[data-rio-drifting-seals-for] > [data-side='left'] { left: 25%; }
-.rio-lightning-seals[data-rio-drifting-seals-for] > [data-side='right'] { left: 75%; animation-delay: 0ms, -2.5s; }
+.rio-lightning-seals[data-rio-drifting-seals-for] > [data-side='right'] { animation-delay: 0ms, -2.5s; }
 @keyframes rio-lightning-float {
   0%, 100% { transform: translateY(-1.25cqh); }
   50% { transform: translateY(1.25cqh); }
@@ -79,13 +77,12 @@
 .rio-sky-seal[data-charging='true'] { opacity: 1; filter: brightness(1.32); }
 .dueling-table:has([data-rio-twin-bolt='left'][data-rio-bolt-active]) [data-rio-lightning-origin='left'],
 .dueling-table:has([data-rio-twin-bolt='right'][data-rio-bolt-active]) [data-rio-lightning-origin='right'] { filter: brightness(1.3); }
-[data-rio-seals-aloft] > div {
+[data-rio-seals-aloft]:not([data-rio-drifting-seals-for]) > div {
   width: min(34%, 110px);
   animation: rio-seal-open 320ms ease-out both, rio-sky-hover 3000ms 320ms ease-in-out infinite;
 }
-[data-rio-seals-aloft] > [data-side='right'] { animation-direction: normal, reverse; }
+[data-rio-seals-aloft]:not([data-rio-drifting-seals-for]) > [data-side='right'] { animation-direction: normal, reverse; }
 [data-rio-seals-aloft] > .rio-sky-seal { top: 27%; }
-[data-rio-seals-aloft] > .rio-lightning-seal { top: 46%; }
 @keyframes rio-sky-hover { 0%, 100% { transform: translateY(-3%); } 50% { transform: translateY(3%); } }
 @keyframes rio-seal-open {
   from { scale: .6; opacity: 0; }

@@ -46,7 +46,7 @@ import { hasRioHorizonDive } from './rioDive.ts';
 import { hasRioChargeApproach } from './rioOpening.ts';
 import { hasRioThundercry } from './rioThundercry.ts';
 import { hasLightningAspect } from './lightningAspect.ts';
-import { hasRioAirKit, hasRioAloftLightning } from './rioAir.ts';
+import { hasLingeringRioLightning, hasRioAirKit, hasRioAloftLightning } from './rioAir.ts';
 import { hasReveredSovereign } from './reveredSovereign.ts';
 import { hasRioDistantOpening, hasRioMidlineAirOpening, hasRioMidlineFlight } from './rioOpening.ts';
 import { GUARD_EXPANSION_CARD_IDS, hasRunGuardExpansion, isGuardExpansionCard, type GuardExpansionRun } from './guardExpansionAvailability.ts';
@@ -271,6 +271,7 @@ export type RunState = {
   currentEndlessGuardExpansion?: true;
   currentEndlessRioDive?: true;
   currentEndlessRioAir?: true;
+  currentEndlessRioLingeringLightning?: true;
   currentEndlessLightningAspect?: true;
   currentEndlessRioThundercry?: true;
   currentEndlessRioAloftLightning?: true;
@@ -802,6 +803,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     rioThundercry: hasRioThundercry(state),
     rioChargeApproach: hasRioChargeApproach(state),
     rioAloftLightning: hasRioAloftLightning(state),
+    rioLingeringLightning: hasLingeringRioLightning(state),
     reveredSovereign: hasReveredSovereign(state),
     rioHorizonDive: hasRioHorizonDive(state),
     rioMidlineFlight: hasRioMidlineFlight(state),
@@ -950,6 +952,7 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
     rioThundercry: hasRioThundercry(state),
     rioChargeApproach: hasRioChargeApproach(state),
     rioAloftLightning: hasRioAloftLightning(state),
+    rioLingeringLightning: hasLingeringRioLightning(state),
     reveredSovereign: hasReveredSovereign(state),
     rioHorizonDive: hasRioHorizonDive(state),
     legacyCardTuning: !state.currentEndlessCardTuning && (state.conquestVersion ?? 0) < CARD_TUNING_CONQUEST_VERSION,

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
-import { FIELD_ATTR, HERO_UID_ATTR, type Point } from '../../../hooks/useCardDrag';
+import { FIELD_ATTR, HERO_ANCHOR_ATTR, HERO_UID_ATTR, type Point } from '../../../hooks/useCardDrag';
 import { playSound } from '../../../lib/gameAudio';
 import { RIO_BOLT_TRAVEL_MS, rioBoltPath, type RioBolt, type RioSide } from '../../../lib/rioTwinMotion';
 import { MagicCircle } from '../fx/MagicCircle';
@@ -13,31 +13,47 @@ const RIO_RING_FADE_MS = 640;
 const RIO_RING_REFORM_MS = 170;
 const sealSeed = (side: RioSide): number => side === 'left' ? 421 : 422;
 
-function RioLightningSeals({ aloft }: { aloft: boolean }) {
+type SealAnchors = { field: Element; uid: string; x: number; y: number; spread: number };
+const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
+
+function RioLightningSeals({ sky, aloft }: { sky: boolean; aloft: boolean }) {
   const marker = useRef<HTMLSpanElement>(null);
-  const [target, setTarget] = useState<{ field: Element; uid: string }>();
+  const airborneAtReveal = useRef(aloft);
+  const [target, setTarget] = useState<SealAnchors>();
   useLayoutEffect(() => {
-    if (!aloft) { setTarget(undefined); return; }
+    if (!sky) { setTarget(undefined); return; }
     const field = marker.current?.closest('[' + FIELD_ATTR + ']');
     const uid = marker.current?.closest('[' + HERO_UID_ATTR + ']')?.getAttribute(HERO_UID_ATTR);
-    if (field && uid) setTarget({ field, uid });
-  }, [aloft]);
-  const seals = <div className="rio-lightning-seals" data-rio-lightning-seals="" data-rio-seals-aloft={aloft || undefined}
-    data-rio-drifting-seals-for={aloft ? target?.uid : undefined} aria-hidden="true">
-    {SIDES.map(side => <div key={side} className="rio-lightning-seal" data-side={side} data-rio-lightning-origin={side}>
+    if (!field || uid === null || uid === undefined) return;
+    const f = field.getBoundingClientRect();
+    const actor = marker.current?.closest('[' + HERO_ANCHOR_ATTR + ']')?.getBoundingClientRect();
+    const placed = airborneAtReveal.current && actor && f.width > 0 && f.height > 0;
+    // Cast creates fixed points in arena space. Diving must not move the anchors.
+    // A reload while grounded has no live airborne frame to measure, so restore a safe sky pair.
+    const x = placed ? (actor.left + actor.width * .5 - f.left) / f.width : .5;
+    const y = placed ? (actor.top + actor.height * .34 - f.top) / f.height : .30;
+    const spread = placed ? clamp(actor.width * .56 / f.width, .135, .24) : .18;
+    setTarget({ field, uid, x: clamp(x, spread + .105, .895 - spread), y: clamp(y, .12, .83), spread });
+  }, [sky]);
+  const seals = <div className="rio-lightning-seals" data-rio-lightning-seals="" data-rio-seals-aloft={sky || undefined}
+    data-rio-drifting-seals-for={sky ? target?.uid : undefined} aria-hidden="true">
+    {SIDES.map(side => <div key={side} className="rio-lightning-seal" data-side={side} data-rio-lightning-origin={side}
+      style={sky && target ? {
+        left: 100 * (target.x + target.spread * (side === 'left' ? -1 : 1)) + '%', top: 100 * target.y + '%',
+      } : undefined}>
       <div className="rio-lightning-seal__spin"><MagicCircle complexity="large" seed={sealSeed(side)} color="#ffd44d" isSpinning={false} /></div>
     </div>)}
   </div>;
   return <>
     <span hidden ref={marker} />
-    {aloft && target ? createPortal(seals, target.field) : seals}
+    {sky ? target ? createPortal(seals, target.field) : null : seals}
   </>;
 }
 
 const RIO_LIGHTNING_SUMMON_MS = 270;
 
 /** The cast starts inside Rio's silhouette, not at either seal's eventual sky anchor. */
-function RioLightningCast({ aloft, summoning }: { aloft: boolean; summoning: boolean }) {
+function RioLightningCast({ aloft, sky, summoning }: { aloft: boolean; sky: boolean; summoning: boolean }) {
   const [revealed, setRevealed] = useState(!summoning);
   const screeched = useRef(false);
   useLayoutEffect(() => {
@@ -49,17 +65,19 @@ function RioLightningCast({ aloft, summoning }: { aloft: boolean; summoning: boo
     const timer = window.setTimeout(() => setRevealed(true), RIO_LIGHTNING_SUMMON_MS);
     return () => window.clearTimeout(timer);
   }, [revealed]);
-  return revealed ? <RioLightningSeals aloft={aloft} /> : <div data-rio-lightning-summon-pulse="" aria-hidden="true" />;
+  return revealed ? <RioLightningSeals sky={sky} aloft={aloft} /> : <div data-rio-lightning-summon-pulse="" aria-hidden="true" />;
 }
 /** Independent from Rio's pose so his pass through either circle doesn't pull it along. */
-export const RioSkySeals = ({ skies, lightning, aloft, strike, summoning = false }: { skies: boolean; lightning: boolean; aloft: boolean; summoning?: boolean; strike?: RioSide | undefined }) => (
+export const RioSkySeals = ({ skies, lightning, lightningSky, aloft, strike, summoning = false }: {
+  skies: boolean; lightning: boolean; lightningSky: boolean; aloft: boolean; summoning?: boolean; strike?: RioSide | undefined;
+}) => (
   <>
     {skies && <div className="rio-sky-seals" data-rio-sky-seals="" data-rio-seals-aloft={aloft || undefined} aria-hidden="true">
       {SIDES.map((side, index) => <div key={side} className="rio-sky-seal" data-side={side} data-charging={strike === side || undefined}>
         <MagicCircle complexity="large" seed={419 + index} color="#ffe6a2" spinSpeed={.6} />
       </div>)}
     </div>}
-    {lightning && <RioLightningCast aloft={aloft} summoning={summoning} />}
+    {lightning && <RioLightningCast sky={lightningSky} aloft={aloft} summoning={summoning} />}
   </>
 );
 
