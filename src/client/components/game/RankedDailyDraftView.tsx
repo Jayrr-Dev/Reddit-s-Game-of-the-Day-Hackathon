@@ -29,6 +29,7 @@ import ruleArtCards from '../../assets/terrain/event-card-cache.webp';
 import ruleArtAltar from '../../assets/terrain/event-dark-altar.webp';
 import ruleArtGates from '../../assets/terrain/castle-gates.webp';
 import './endlessDraft.css';
+import { decksetShortName } from '../../../shared/game/sandboxDecks';
 import './rankedDailyOpening.css';
 
 // --- TYPES ---
@@ -43,7 +44,7 @@ type RankedDailyDraftProps = {
 // --- HELPERS ---
 /** "Pyromancer and Frostwarden" style heading for the kept decksets. */
 const themeTitle = (offer: RankedDailyOffer): string =>
-  offer.decksets.map(id => RANKED_DAILY_DECKSET_TITLES[id]).join(' and ');
+  offer.decksets.map(id => RANKED_DAILY_DECKSET_TITLES[id] ?? decksetShortName(id)).join(' and ');
 
 /** Heading for the non-draft steps. */
 const STEP_TITLES: Partial<Record<RankedDailyStep, string>> = {

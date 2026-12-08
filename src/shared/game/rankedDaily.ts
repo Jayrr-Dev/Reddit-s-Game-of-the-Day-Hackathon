@@ -52,12 +52,10 @@ export const RANKED_DAILY_RULES: readonly string[] = [
 ];
 
 // --- DECKSET TITLES ---
-/** Daily Run names for the decksets: an archetype, not the generic "Sharp" label (Sam, 2026-12-08). */
-export const RANKED_DAILY_DECKSET_TITLES: Readonly<Record<FeaturedDecksetId, string>> = {
-  archerSet: 'Sharpshooter', rangerSet: 'Wildstalker', meleeSet: 'Blademaster', bluntSet: 'Warbreaker',
-  rogueSet: 'Cutthroat', assassinSet: 'Nightblade', magicSet: 'Archmage', cursedSet: 'Hexweaver',
-  guardSet: 'Bulwark', movementSet: 'Duelist', imbueSet: 'Runesmith', otherSet: 'Tactician',
-  fireSet: 'Pyromancer', frostSet: 'Frostwarden', lightningSet: 'Stormcaller', healingSet: 'Lightbringer',
+/** Daily Run archetype names for some decksets (Sam's list, 2026-12-08); the rest keep their deckset name. */
+export const RANKED_DAILY_DECKSET_TITLES: Readonly<Partial<Record<FeaturedDecksetId, string>>> = {
+  meleeSet: 'Blademaster', lightningSet: 'Stormcaller', fireSet: 'Pyromancer', healingSet: 'Priest',
+  bluntSet: 'Warlord', magicSet: 'Archmage', cursedSet: 'Hexweaver', guardSet: 'Bulwark',
 };
 
 // --- DAILY CLASS ---
