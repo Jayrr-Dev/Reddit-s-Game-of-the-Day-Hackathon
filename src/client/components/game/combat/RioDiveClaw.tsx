@@ -27,7 +27,7 @@ export function RioDiveClaw({ impactMs }: { impactMs: number }) {
           <stop offset="1" stopColor="#f66c35" stopOpacity="0" />
         </linearGradient>
       </defs>
-      <g transform="translate(100 55) rotate(28)">
+      <g transform="translate(198 150) rotate(28) scale(.72)">
         <g className="rio-dive-claw__smear" fill="#ff8a42" stroke="#ffb654" strokeWidth="9" filter={`url(#${smear})`}>
           {TALON_CUTS.map(cut => <path key={cut} d={cut} />)}
         </g>

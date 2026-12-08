@@ -36,9 +36,9 @@ export function RioDiveMotion() {
     const run = (element: Element, frames: Keyframe[], easing = 'linear') =>
       element.animate(frames, { duration: END_MS, fill: 'both', easing });
     const travel = run(box, [
-      at(0, { scale: '.88', translate: '0 -11%', easing: CUE_EASE }),
-      at(92, { scale: '.98', translate: '0 -8%', easing: CUE_EASE }),
-      at(168, { scale: String(1 + (peak - 1) * .43), translate: '0 -5%', easing: 'cubic-bezier(.25,.65,.5,1)' }),
+      at(0, { scale: '.52', translate: '0 -65%', easing: CUE_EASE }),
+      at(92, { scale: '.75', translate: '0 -42%', easing: CUE_EASE }),
+      at(168, { scale: String(1 + (peak - 1) * .43), translate: '0 -18%', easing: 'cubic-bezier(.25,.65,.5,1)' }),
       at(CONTACT_MS, { scale: String(peak), translate: '0 0' }),
       at(CONTACT_MS + 56, { scale: String(peak), translate: '0 0', easing: 'cubic-bezier(.14,.68,.36,1)' }),
       at(438, { scale: '1', translate: '0 0' }),

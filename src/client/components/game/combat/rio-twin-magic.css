@@ -10,11 +10,8 @@
   animation: rio-seal-open 320ms ease-out both;
 }
 .rio-sky-seal { top: 39%; opacity: .78; }
-.rio-lightning-seal { top: 67%; opacity: .9; }
 .rio-sky-seal[data-side='left'] { left: 9%; }
 .rio-sky-seal[data-side='right'] { left: 91%; }
-.rio-lightning-seal[data-side='left'] { left: 17%; }
-.rio-lightning-seal[data-side='right'] { left: 83%; }
 [data-rio-lightning-summon-pulse] {
   position: absolute;
   left: 56%;
@@ -36,16 +33,33 @@
 }
 @keyframes rio-lightning-breath-reduced { 0%, 100% { opacity: 0; } 42% { opacity: .55; } }
 
-/* The airborne pair keeps steady L/R sky anchors. Only the tiny bob moves its origin. */
-.rio-lightning-seals[data-rio-drifting-seals-for] {
+/* Independent field overlays: the seal and name bob together, but only art spins. */
+.rio-lightning-seals {
   z-index: var(--combat-layer-figures, 8);
   container-type: size;
 }
-.rio-lightning-seals[data-rio-drifting-seals-for] > .rio-lightning-seal {
+.rio-lightning-seals > .rio-lightning-seal {
   width: min(17.6%, 19.2cqh, 88px);
+  aspect-ratio: 1;
+  opacity: .9;
   animation: rio-seal-open 320ms ease-out both, rio-lightning-float 5.6s ease-in-out infinite;
 }
-.rio-lightning-seals[data-rio-drifting-seals-for] > [data-side='right'] { animation-delay: 0ms, -2.5s; }
+.rio-lightning-seals > [data-side='right'] { animation-delay: 0ms, -2.5s; }
+.rio-lightning-seal__label {
+  position: absolute;
+  inset-block-end: calc(100% + 5px);
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: rgb(22 15 11 / .77);
+  color: #fff0b9;
+  font-size: clamp(9px, 2cqh, 12px);
+  font-weight: 700;
+  line-height: 1.15;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px #000;
+}
 @keyframes rio-lightning-float {
   0%, 100% { transform: translateY(-1.25cqh); }
   50% { transform: translateY(1.25cqh); }

@@ -712,6 +712,10 @@ export const HeroOnField = memo(function HeroOnField({
   const isMikhael = unit.heroId === 'archangelMikhael';
   const isKemor = unit.heroId === 'kemor';
   const isRio = unit.heroId === 'grandGriffon';
+  // The attack beat is still logically Aloft until its follow-up resolves.
+  // Use the landing plane for the clip and let the authored animation handle descent.
+  const rioDiving = isRio && rioPoseOf(action) === 'charge';
+  const visualUnit = rioDiving ? { ...unit, statuses: { ...unit.statuses, aloft: 0 } } : unit;
   const rioThundercry = isRio && !!action?.rioThundercry;
   const rioHovering = rioShouldHover(unit, !!(entrance || entranceAction || isArriving || beforeDeath || rioPoseOf(action) === 'charge'));
   const rioSkyCharge = isRio && action?.moveName === RIO_TWIN_SKIES;
@@ -721,7 +725,7 @@ export const HeroOnField = memo(function HeroOnField({
   // moving there does not grant the combat effects of Aloft.
   const kemorHover = isKemorHovering(unit) || (action?.moveName === RUTHLESS_SUN && unit.ruthlessSun === 3);
   const kemorAirLane = unit.heroId === 'kemor' && unit.row !== 'front' && !kemorHover;
-  const slot = boxStyle(kemorHover ? { ...unit, row: 'front' } : unit, formation, kemorHover ? rowDepth(unit.row) : undefined);
+  const slot = boxStyle(kemorHover ? { ...unit, row: 'front' } : visualUnit, formation, kemorHover ? rowDepth(unit.row) : undefined);
   const { feet } = rowPerspective(unit.row);
   const secondPhase = unit.phase === 2 && hero.secondPhase?.visual === 'cervielBladeVolley';
   const mood = moodOf({
@@ -767,15 +771,15 @@ export const HeroOnField = memo(function HeroOnField({
       onPointerLeave={event => { if (event.pointerType === 'mouse') onHover(null); }}
       {...{ [HERO_UID_ATTR]: unit.uid, [HERO_ROW_ATTR]: unit.row }}
       data-row-label={rowLabel(combatRowOf(unit))}
-      data-ground-plane-actor={usesAirRows(unit) ? undefined : true}
+      data-ground-plane-actor={usesAirRows(visualUnit) ? undefined : true}
       data-kemor-air-lane={kemorAirLane ? '' : undefined}
       data-kemor-hover={kemorHover ? '' : undefined}
       aria-label={`${unit.nickname ? unit.nickname + ' (' + hero.name + ')' : hero.name}, ${unit.hp} of ${unit.maxHp} HP, ${rowLabel(combatRowOf(unit))}`}
       className={`${beforeDeath || seeThrough ? 'pointer-events-none' : 'pointer-events-auto'} field-hero-slot absolute ${AIM_CLASS[aim]} ${seeThrough ? 'opacity-30' : ''} ${action && !authoredAttack && unit.heroId !== 'kemor' && unit.heroId !== 'mammothRider' && unit.heroId !== 'bard' && unit.heroId !== 'holyKing' && !hasGlacierClip(unit.heroId, action.style) && !hasPaintedRegionalPose(unit.heroId, action) ? (LIFT_ACTION_CLASS[action.style] ?? '') : ''}`}
       style={slot}
-      data-aloft={isAloft(unit) ? unit.statuses.aloft : undefined}
+      data-aloft={isAloft(visualUnit) ? visualUnit.statuses.aloft : undefined}
       data-mikhael-horizon={isMikhael && isAloft(unit) ? aloftDistance(unit.statuses.aloft, aloftApproachOf(unit)) : undefined}
-      data-aloft-approached={isAloft(unit) ? aloftApproachOf(unit) || undefined : undefined}
+      data-aloft-approached={isAloft(visualUnit) ? aloftApproachOf(visualUnit) || undefined : undefined}
       data-cloaked={unit.statuses.cloak > 0 ? '' : undefined}
       data-acting={action ? '' : undefined}
       data-entrance-move={entranceAction?.moveName}
@@ -788,6 +792,7 @@ export const HeroOnField = memo(function HeroOnField({
           climbs, the shadow stays on its spot and shrinks. */}
       <div
         className="unit-stage relative h-full w-full [container-type:size]"
+          data-rio-diving={rioDiving || undefined}
         data-boss-intro={entrance ? bossIntroIdOf(unit.heroId) : undefined}
       >
         {!isMikhael && !kemorAirLane && !isRio && (
@@ -812,8 +817,7 @@ export const HeroOnField = memo(function HeroOnField({
             >
               {isRio && <RioSkySeals skies={rioSkyCharge && isAloft(unit)} aloft={isAloft(unit)}
                 summoning={isAloft(unit) && action?.moveName === RIO_TWIN_LIGHTNING}
-                lightning={rioLightningCanFire(unit)}
-                lightningSky={isAloft(unit) || !!unit.rioLingeringLightning}
+                lightningCastTurn={rioLightningCanFire(unit) ? unit.rioTwinLightning?.castTurn : undefined}
                 strike={action?.rioCharge?.side} />}
               {slothInertiaCharging && (
                 <div className="sloth-inertia-backdrop" aria-hidden="true">
