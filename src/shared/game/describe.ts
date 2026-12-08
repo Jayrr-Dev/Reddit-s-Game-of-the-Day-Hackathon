@@ -1234,6 +1234,7 @@ export const rowLabel = (row: HeroRow): string => ROW_INFO[row].label;
  * row, fitted to the rows in play (preferredRow).
  */
 export const preferredPositionLabel = (heroId: HeroId, region?: number): string => {
+  if (heroId === 'holyKing') return 'Backline';
   if (usesHybridFormation({ heroId })) return 'Hybrid (Frontline / Midline)';
   if (region !== undefined && canHoldBackline(heroId, region)) return 'Midline / Backline';
   const unit = assignRangedHome({ ...createHeroUnit(heroId, 0, 1), trainingSniper: true,
