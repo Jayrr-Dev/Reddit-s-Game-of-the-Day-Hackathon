@@ -23,6 +23,7 @@ import { PileDialog } from './combat/PileDialog';
 import { DECK_PREVIEW_PLAYER } from './ScenarioPicker';
 import { Glyph } from '../ui/Glyph';
 import { RichText } from '../ui/RichText';
+import { FantasyOrnament } from '../ui/FantasyOrnament';
 import { BoonSideStage, BoonStage, DecksetStage, GearStage } from './RankedDailyOpening';
 import ruleArtStar from '../../assets/terrain/event-star-fragment.webp';
 import ruleArtSeed from '../../assets/terrain/event-druid-seed.webp';
@@ -65,11 +66,11 @@ const RULE_ART: readonly string[] = [ruleArtStar, ruleArtSeed, ruleArtHearth, ru
 
 /** The mode's rules in a modal: a lead line, then one small framed card per rule with its painting on top. */
 function RulesDialog({ onClose }: { onClose: () => void }) {
-  return <ModalDialog title={rankedDailyModeName() + ' Rules'} onDismiss={onClose}
+  return <ModalDialog title={rankedDailyModeName() + ' Rules'} header={RANKED_DAILY_LEAD} onDismiss={onClose}
     actions={<Button variant="menuPrimary" className="col-span-2" autoFocus onClick={onClose}>OK</Button>}>
-    <p className="mb-2 font-display text-ink">{RANKED_DAILY_LEAD}</p>
     <ul className="daily-rule-cards">
-      {RANKED_DAILY_RULES.map((rule, index) => <li key={rule} className="daily-rule-card" data-rule={index}>
+      {RANKED_DAILY_RULES.map((rule, index) => <li key={rule} className="daily-rule-card fantasy-float">
+        <FantasyOrnament />
         {RULE_ART[index] && <img src={RULE_ART[index]} alt="" aria-hidden />}
         <p className="daily-rule-text"><RichText text={rule} /></p>
       </li>)}
