@@ -14,6 +14,7 @@ import {
   isDailyKey,
 } from '../../shared/utils/dailyKey';
 import { redisKeys } from './redisKeys';
+import { applyEndlessRunName } from './modeName';
 import { getTopScores } from './leaderboard';
 import { pinScorePrompt } from './scoreComments';
 import { buildPodiumText } from '../../shared/utils/scoreComment';
@@ -33,6 +34,7 @@ export type DailyPostResult = {
  */
 const pinYesterdaysPodium = async (postId: `t3_${string}`, dailyKey: string): Promise<void> => {
   try {
+    await applyEndlessRunName();
     const yesterday = shiftDailyKey(dailyKey, -1);
     const [dailyRun, story] = await Promise.all([getTopScores(yesterday, 'dailyRun'), getTopScores(yesterday)]);
     await pinScorePrompt(postId, buildPodiumText(yesterday, { dailyRun, story }));

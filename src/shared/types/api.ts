@@ -40,6 +40,8 @@ export type StreakSummary = {
 export type InitResponse = {
   localPreview?: true;
   conquestEnabled?: boolean;
+  /** Admin override for FEATURES.endlessRunName (player-facing mode name). */
+  endlessRunName?: boolean;
   accountId?: string;
   appVersion?: string;
   lifetimeWins?: number;

@@ -67,6 +67,8 @@ export type IntroViewProps = {
   conquestEnabled: boolean;
   publicStoryEnabled: boolean;
   onConquestChange: (enabled: boolean) => void;
+  endlessRunName: boolean;
+  onEndlessNameChange: (enabled: boolean) => void;
   onStart: () => void;
   onEndless?: () => void;
   /** Opens the target-dummy practice fight (testing aid). */
@@ -206,6 +208,8 @@ export const IntroView = ({
   conquestEnabled,
   publicStoryEnabled,
   onConquestChange,
+  endlessRunName,
+  onEndlessNameChange,
   onStart,
   onEndless,
   onPractice,
@@ -321,7 +325,7 @@ export const IntroView = ({
         <span className="home-player-gold"><GoldCoins /> <span>{playerTotals.gold.toLocaleString()} Gold</span></span>
       </aside>}
       {sheet === 'shop' && <Suspense fallback={<MenuPanel title="Shop" onClose={closeSheet}><p role="status">Opening the shop…</p></MenuPanel>}><MetatronShop onClose={closeSheet} /></Suspense>}
-      {sheet === 'dev' && isAdmin && <Suspense fallback={<MenuPanel title="Developer tools" onClose={closeSheet}><p role="status">Loading developer tools…</p></MenuPanel>}><DevPanel onClose={closeSheet} conquestEnabled={publicStoryEnabled} onConquestChange={onConquestChange} {...(onEnterPlayerView && { onEnterPlayerView })} /></Suspense>}
+      {sheet === 'dev' && isAdmin && <Suspense fallback={<MenuPanel title="Developer tools" onClose={closeSheet}><p role="status">Loading developer tools…</p></MenuPanel>}><DevPanel onClose={closeSheet} conquestEnabled={publicStoryEnabled} onConquestChange={onConquestChange} endlessRunName={endlessRunName} onEndlessNameChange={onEndlessNameChange} {...(onEnterPlayerView && { onEnterPlayerView })} /></Suspense>}
       {sheet === 'rules' && (
         <MenuPanel title="Combat Rules" backLabel="Back to How to Play" onClose={() => setSheet('tutorial')} wide>
           <CombatRulesSlides />

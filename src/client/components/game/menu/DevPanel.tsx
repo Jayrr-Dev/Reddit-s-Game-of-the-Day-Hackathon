@@ -28,6 +28,8 @@ type DevPanelProps = {
   onEnterPlayerView?: () => void;
   conquestEnabled: boolean;
   onConquestChange: (enabled: boolean) => void;
+  endlessRunName: boolean;
+  onEndlessNameChange: (enabled: boolean) => void;
 };
 
 // --- CONSTANTS ---
@@ -62,24 +64,25 @@ const FlagRow = ({ label, checked, disabled, onToggle }: FlagRowProps) => (
 
 // --- COMPONENT ---
 /** Renders the Dev sheet with its tabs; onClose returns to the menu. */
-export const DevPanel = ({ onClose, conquestEnabled, onConquestChange, onEnterPlayerView }: DevPanelProps) => {
+export const DevPanel = ({ onClose, conquestEnabled, onConquestChange, endlessRunName, onEndlessNameChange, onEnterPlayerView }: DevPanelProps) => {
   const [tab, setTab] = useState<DevTab>('sounds');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
   /** Save first so the checkbox always shows the confirmed state. */
-  const toggleConquest = async (enabled: boolean) => {
+  const saveFlag = async (save: () => Promise<void>) => {
     setSaving(true);
     setError('');
     try {
-      const flags = await apiClient.saveFeatureFlags({ conquestEnabled: enabled });
-      onConquestChange(flags.conquestEnabled);
+      await save();
     } catch {
       setError('Could not save. Try again.');
     } finally {
       setSaving(false);
     }
   };
+  const toggleConquest = (enabled: boolean) => saveFlag(async () => onConquestChange((await apiClient.saveFeatureFlags({ conquestEnabled: enabled })).conquestEnabled));
+  const toggleEndlessName = (enabled: boolean) => saveFlag(async () => onEndlessNameChange((await apiClient.saveEndlessName({ endlessRunName: enabled })).endlessRunName));
   return (
     <MenuPanel title="Developer tools" onClose={onClose} hideTitle wide roomy inlineBack>
       <div className="flex w-full shrink-0 items-start gap-2 sm:items-center">
@@ -88,13 +91,11 @@ export const DevPanel = ({ onClose, conquestEnabled, onConquestChange, onEnterPl
       </div>
       <div key={tab} className="training-entries w-full" role="tabpanel" aria-label={DEV_TAB_LABELS[tab]}>
         {tab === 'flags' ? <div className="col-span-full flex w-full flex-col gap-2">
-          {[{ id: 'conquest', label: 'Enable Story Mode for all players', checked: conquestEnabled, onToggle: toggleConquest }]
+          {[{ id: 'conquest', label: 'Enable Story Mode for all players', checked: conquestEnabled, onToggle: toggleConquest },
+            { id: 'endlessName', label: 'Rename Daily Run to Endless Run', checked: endlessRunName, onToggle: toggleEndlessName },
+            // Player View: ticking it switches this tab to normal player rules; the Dev shortcut returns to Admin View.
+            ...(onEnterPlayerView ? [{ id: 'playerView', label: 'Player View (normal player rules in this tab)', checked: false, onToggle: (on: boolean) => { if (on) onEnterPlayerView(); } }] : [])]
             .map((flag) => <FlagRow key={flag.id} {...flag} disabled={saving} />)}
-          {onEnterPlayerView && <div className="flex w-full items-center justify-between gap-3 rounded border border-edge px-3 py-2 text-sm text-ink">
-            <span>Use normal player rules in this tab. The Dev shortcut returns you to Admin View.</span>
-            <button type="button" className="shrink-0 rounded border border-accent/50 px-3 py-1.5 text-accent hover:bg-accent/10"
-              disabled={saving} onClick={onEnterPlayerView}>Enter Player View</button>
-          </div>}
           {error && <p role="alert" className="text-xs text-ink">{error}</p>}
         </div> : DEV_TAB_VIEWS[tab]()}
       </div>

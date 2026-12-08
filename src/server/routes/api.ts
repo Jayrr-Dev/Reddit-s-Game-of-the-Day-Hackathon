@@ -4,7 +4,8 @@
 // input, delegates to core/ modules, and returns a typed response.
 // ===================================================================
 
-import { canAccessStoryMode, DEFAULT_CONQUEST_ENABLED, isConquestFlag, isPlayerViewRequest, PLAYER_VIEW_HEADER } from '../../shared/game/features';
+import { canAccessStoryMode, DEFAULT_CONQUEST_ENABLED, isConquestFlag, isEndlessNameFlag, isPlayerViewRequest, PLAYER_VIEW_HEADER } from '../../shared/game/features';
+import { applyEndlessRunName, saveEndlessRunName } from '../core/modeName';
 import { isPlayerBuild } from '../../shared/game/playerBuild';
 import { getBuild, writePlayerBuild } from '../core/playerBuild';
 import { readDefeatedSins } from '../../shared/game/secretEncounters';
@@ -275,6 +276,14 @@ api.post('/admin/feature-flags', async c => {
   return c.json({ conquestEnabled: flags.conquestEnabled });
 });
 
+api.post('/admin/endless-name', async c => {
+  if (!(await hasAdminTools(c))) return jsonError(c, 403, 'Admins only');
+  const flags: unknown = await c.req.json().catch(() => null);
+  if (!isEndlessNameFlag(flags)) return jsonError(c, 400, 'Invalid feature flag');
+  await saveEndlessRunName(flags.endlessRunName);
+  return c.json({ endlessRunName: flags.endlessRunName });
+});
+
 // --- GET /api/init ---
 // Everything the game needs on first paint: day, player, best score, streak.
 api.get('/init', async (c) => {
@@ -284,12 +293,13 @@ api.get('/init', async (c) => {
   try {
     const dailyKey = getCurrentPostDailyKey();
     const username = (await reddit.getCurrentUsername()) ?? null;
-    const [bestScoreToday, streak, startedRanked, progress, allowConquest] = await Promise.all([
+    const [bestScoreToday, streak, startedRanked, progress, allowConquest, endlessRunName] = await Promise.all([
       username ? getBestScore(dailyKey, username) : null,
       userId ? getStreak(userId, getDailyKey()) : { current: 0, best: 0 },
       userId ? hasStartedRankedRun(dailyKey, userId) : false,
       userId ? readPlayerProgress(userId) : { wins: 0, xpStartWins: 0, bonusXp: 0, gold: 0 },
       conquestEnabled(),
+      applyEndlessRunName(),
     ]);
 
     return c.json<InitResponse>({
@@ -305,6 +315,7 @@ api.get('/init', async (c) => {
       hasStartedRankedRun: startedRanked,
       isAdmin: isAdminUsername(username),
       conquestEnabled: allowConquest,
+      endlessRunName,
       // The middleware already loaded them for this request.
       unitOverrides: getUnitOverrides(),
     });

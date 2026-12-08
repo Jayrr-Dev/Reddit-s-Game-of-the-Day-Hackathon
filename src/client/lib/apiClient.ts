@@ -5,7 +5,7 @@ import { isPlayerViewEnabled, playerViewRequest } from './playerView';
 // call these instead of fetch so URLs and response types live in one place.
 // ===================================================================
 
-import type { ConquestFlag } from '../../shared/game/features';
+import type { ConquestFlag, EndlessNameFlag } from '../../shared/game/features';
 import type { AppleQuestStage } from '../../shared/game/ringShop';
 import type { ShopApple } from '../../shared/game/items';
 import type {
@@ -101,6 +101,7 @@ export const apiClient = {
   claimBossRecovery: (payload: { runId: string; cardId: import('../../shared/game/cards').CardId | null }) =>
     postJson<{ cardId: import('../../shared/game/cards').CardId | null }>('/api/run/recovery', payload),
   saveFeatureFlags: (flags: ConquestFlag) => postJson<ConquestFlag>('/api/admin/feature-flags', flags),
+  saveEndlessName: (flags: EndlessNameFlag) => postJson<EndlessNameFlag>('/api/admin/endless-name', flags),
   saveUnitStats: (payload: SaveUnitStatsRequest) =>
     postJson<SaveUnitStatsResponse>('/api/admin/unit-stats', payload),
 };

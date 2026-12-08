@@ -47,6 +47,13 @@ export const isConquestFlag = (value: unknown): value is ConquestFlag =>
   typeof value === 'object' && value !== null &&
   'conquestEnabled' in value && typeof value.conquestEnabled === 'boolean';
 
+export type EndlessNameFlag = { endlessRunName: boolean };
+
+/** Validates the mode-name checkbox payload at the API boundary. */
+export const isEndlessNameFlag = (value: unknown): value is EndlessNameFlag =>
+  typeof value === 'object' && value !== null &&
+  'endlessRunName' in value && typeof value.endlessRunName === 'boolean';
+
 // --- WHAT EACH FLAG GATES ---
 /** True while Longrange (keyword and passive) is in play. */
 export const isLongRangeOn = (): boolean => FEATURES.threeRowField;

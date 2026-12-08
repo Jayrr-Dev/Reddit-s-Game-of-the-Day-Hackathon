@@ -12,7 +12,7 @@ import { showToast } from '@devvit/web/client';
 import { HELL_RETURN_CONQUEST_VERSION } from '../../shared/game/conquestAreas';
 import { bossRecoveryDeck } from '../../shared/game/bossRecovery';
 import type { LocalRecoveryBaseline } from '../../shared/game/runSave';
-import { canAccessStoryMode, DEFAULT_CONQUEST_ENABLED } from '../../shared/game/features';
+import { canAccessStoryMode, DEFAULT_CONQUEST_ENABLED, FEATURES } from '../../shared/game/features';
 import { canChooseRegion, regionOfRun } from '../../shared/game/regionRoutes';
 import { canOpenHexBox, isRunOver, type RunAction } from '../../shared/game/run';
 import type { FinishRunResponse, InitResponse, StartRunResponse } from '../../shared/types/api';
@@ -80,6 +80,9 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
   const mapScope = mapExpansionScope(data.accountId, data.dailyKey, run.attempt, profile?.id);
   const [publicStoryEnabled, setPublicStoryEnabled] = useState(data.conquestEnabled ?? DEFAULT_CONQUEST_ENABLED);
   const conquestEnabled = canAccessStoryMode(publicStoryEnabled, data.isAdmin);
+  // Mode name: the server's stored choice wins; FEATURES is set during render so every label below reads it.
+  const [endlessRunName, setEndlessRunName] = useState(data.endlessRunName ?? FEATURES.endlessRunName);
+  FEATURES.endlessRunName = endlessRunName;
   const showHellReturn = !!profile?.id && (run.conquestVersion ?? 0) >= HELL_RETURN_CONQUEST_VERSION &&
     run.phase.kind === 'fallen' && !run.earnedNextStashBoon && (run.phase.battlefield?.combat.player.hp ?? run.hp) <= 0;
   const mayRecover = !!profile?.id && !run.earnedNextStashBoon && (!!bossRecoveryDeck(run) || !!run.sealedHexCards?.length);
@@ -237,6 +240,8 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
         conquestEnabled={conquestEnabled}
         publicStoryEnabled={publicStoryEnabled}
         onConquestChange={setPublicStoryEnabled}
+        endlessRunName={endlessRunName}
+        onEndlessNameChange={setEndlessRunName}
         onStart={() => void handleStart()}
         onEndless={() => setEndlessOpen(true)}
         onPractice={() => setIsPracticing(true)}

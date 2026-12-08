@@ -49,6 +49,8 @@ export const redisKeys = {
   playerUnlocks: (userId: string) => `profile:unlocks:v1:${userId}`,
   /** Boolean string: public Story Mode access. Admin access is independent. */
   conquestEnabled: () => 'features:v3:conquest-enabled',
+  /** Boolean string: show "Endless Run" (true) or "Daily Run" (false) to players. */
+  endlessRunName: () => 'features:v1:endless-run-name',
   /** String (JSON): admin unit stat overrides, hero id -> changed stats. */
   unitOverrides: () => 'balance:v1:unit-overrides',
 } as const;

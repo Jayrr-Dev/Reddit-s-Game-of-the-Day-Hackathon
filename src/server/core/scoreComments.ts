@@ -14,6 +14,7 @@ import {
   type ScoreCommentSummary,
 } from '../../shared/utils/scoreComment';
 import { redisKeys } from './redisKeys';
+import { applyEndlessRunName } from './modeName';
 
 // --- TYPES ---
 /** Reddit ids: t3_ is a post, t1_ is a comment. */
@@ -83,6 +84,7 @@ export const postScoreComment = async (
   message: string
 ): Promise<string> => {
   const parentId = message ? postId : await ensureScorePrompt(postId);
+  await applyEndlessRunName();
   const comment = await reddit.submitComment({
     id: parentId,
     text: buildScoreComment(summary, message),
