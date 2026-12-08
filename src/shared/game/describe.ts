@@ -1606,7 +1606,7 @@ export const describeCardRules = (
   imbues: readonly Imbue[] = [],
   liveX?: number,
 ): string[] => {
-  const cardDef = cardForCombat(cardId, attacker?.legacyEnergyAccuracy, attacker?.legacyCardTuning, attacker?.legacyScytheEbb, attacker?.legacyAngelHeart);
+  const cardDef = cardForCombat(cardId, attacker?.legacyEnergyAccuracy, attacker?.legacyCardTuning, attacker?.legacyScytheEbb, attacker?.legacyAngelHeart, attacker?.legacyWhisperblade);
   // Imbued damage reads inside the card's own Damage number (8 -> 13).
   const gifts = imbuedEffects(imbues);
   const { own } = foldImbuedDamage(equipmentPrintedEffects(cardDef, attacker), gifts, cardHasKeyword(cardId, imbues, 'extraHit'));
@@ -1816,7 +1816,7 @@ const describeCardFace = (
   repeatRemaining?: number,
   liveX?: number,
 ): string[] => {
-  const cardDef = cardForCombat(cardId, attacker?.legacyEnergyAccuracy, attacker?.legacyCardTuning, attacker?.legacyScytheEbb, attacker?.legacyAngelHeart);
+  const cardDef = cardForCombat(cardId, attacker?.legacyEnergyAccuracy, attacker?.legacyCardTuning, attacker?.legacyScytheEbb, attacker?.legacyAngelHeart, attacker?.legacyWhisperblade);
   const placement = placeEffectOf(cardDef);
   if (placement) {
     const item = FIELD_OBJECTS[placement.object];
@@ -1899,7 +1899,7 @@ export type CardDamagePenalty = {
 
 /** Explain the modifiers already used by an aimed card preview; no combat changes. */
 export function describeCardDamagePenalties(cardId: CardId, attacker?: Combatant, target?: HeroUnit, imbues: readonly Imbue[] = []): CardDamagePenalty[] {
-  const card = cardForCombat(cardId, attacker?.legacyEnergyAccuracy, attacker?.legacyCardTuning, attacker?.legacyScytheEbb, attacker?.legacyAngelHeart);
+  const card = cardForCombat(cardId, attacker?.legacyEnergyAccuracy, attacker?.legacyCardTuning, attacker?.legacyScytheEbb, attacker?.legacyAngelHeart, attacker?.legacyWhisperblade);
   const penalties: CardDamagePenalty[] = [];
   const add = (kind: CardDamagePenalty['kind'], label: string, multiplier: number) => {
     const percent = Math.round((1 - multiplier) * 100);

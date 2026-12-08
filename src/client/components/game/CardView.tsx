@@ -843,7 +843,7 @@ export const CardView = ({
   selected,
   label,
 }: CardViewProps) => {
-  const cardDef = cardForCombat(cardId, attacker?.legacyEnergyAccuracy, attacker?.legacyCardTuning, attacker?.legacyScytheEbb, attacker?.legacyAngelHeart);
+  const cardDef = cardForCombat(cardId, attacker?.legacyEnergyAccuracy, attacker?.legacyCardTuning, attacker?.legacyScytheEbb, attacker?.legacyAngelHeart, attacker?.legacyWhisperblade);
   const catalogDisabled = isCardDisabled(cardId, attacker?.legacyStoryPolish);
   const typeLook = CARD_LOOK[cardDef.type];
   const deckset = cardDecksetBadgeOf(cardId);

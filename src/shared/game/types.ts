@@ -180,6 +180,7 @@ export type Combatant = {
   legacyCardTuning?: true;
   legacyScytheEbb?: true;
   legacyAngelHeart?: true;
+  legacyWhisperblade?: true;
   /** Runs issued before v140: potion and food cards discard at end of turn. */
   legacyUnheldConsumables?: true;
   /** Local Illusion Training only; never set by a run or replay. */

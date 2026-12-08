@@ -1524,8 +1524,13 @@ void test('Whisperblade sets up Bleed and draws a follow-up at zero Energy', () 
   const played = playCard(fight, 0, fight.heroes[0]!.uid);
   assert.equal(played.energy, 0);
   assert.equal(played.heroes[0]?.statuses.bleed, 3);
-  assert.deepEqual(played.hand, ['backhand', 'whisperblade']);
+  assert.deepEqual(played.hand, ['backhand']);
+  assert.ok(played.discardPile.includes('whisperblade'));
+  assert.ok(!describeCard('whisperblade').includes('Return 1'));
   assert.equal(repeatsRemaining(played, 'whisperblade'), 0);
+  const previous = { ...fight, player: { ...fight.player, legacyWhisperblade: true as const } };
+  assert.ok(describeCard('whisperblade', previous.player).includes('Return 1'));
+  assert.deepEqual(playCard(previous, 0, previous.heroes[0]!.uid).hand, ['backhand', 'whisperblade']);
 });
 
 void test('Blood Burst consumes Bleed for one heavy hit and stays within blade range', () => {

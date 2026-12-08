@@ -836,7 +836,7 @@ export const CARDS = {
   sunderSigil: card('Calamity', 'curse', 2, 'epic', [{ kind: 'hex', amount: 3, target: 'random', hits: 3 }], { lastingTurns: 3 }),
   rampartRend: card('Rampart Rend', 'melee', 4, 'epic', [hit(17), knockback(1), guard(8)], BLUNT),
 
-  whisperblade: card('Whisperblade', 'melee', 0, 'common', [hit(1), bleed(3), draw(1)], { ...SHARP, keywords: ['penetrate'], repeatAfterPlay: { name: 'Return', count: 1 } }),
+  whisperblade: card('Whisperblade', 'melee', 0, 'common', [hit(1), bleed(3), draw(1)], { ...SHARP, keywords: ['penetrate'] }),
 
   cutpursesBreath: card("Cutpurse's Breath", 'utility', 0, 'uncommon', [energy(2)], { ...ONE_USE, uses: 2 }),
   crimsonSever: card('Blood Burst', 'melee', 2, 'epic', [{ kind: 'reap', multiplier: 2, consumeBleed: true }], { ...SHARP, repeatAfterPlay: { name: 'Return', count: 1 } }),
@@ -1004,8 +1004,9 @@ export const hitsPerPlay = (cardDef: CardDef): number =>
 export const getCard = (id: CardId): CardDef => CARDS[id];
 
 /** Preserve card definitions already issued in older action logs. */
-export function cardForCombat(id: CardId, previousRules?: boolean, legacyCardTuning?: boolean, legacyScytheEbb?: boolean, legacyAngelHeart?: boolean): CardDef {
+export function cardForCombat(id: CardId, previousRules?: boolean, legacyCardTuning?: boolean, legacyScytheEbb?: boolean, legacyAngelHeart?: boolean, legacyWhisperblade?: boolean): CardDef {
   const definition = getCard(id);
+  if (id === 'whisperblade' && legacyWhisperblade) return { ...definition, repeatAfterPlay: { name: 'Return', count: 1 } };
   if (id === 'pilgrimStep' && legacyAngelHeart) return { ...definition, uses: 3, effects: [{ kind: 'heal', amount: 10, percentMaxHp: true }] };
   if (id === 'ebbAndFlow' && legacyScytheEbb) {
     return { ...definition, effects: [{ kind: 'backStep' }, { kind: 'rush', amount: 2 }, hit(12)] };
