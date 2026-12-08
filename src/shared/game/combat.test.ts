@@ -4772,3 +4772,25 @@ void test('play history credits a card with the damage it dealt', () => {
   assert.ok(struck.damageTaken > target.damageTaken);
   assert.equal(record.damage, struck.damageTaken - target.damageTaken + Math.max(0, target.guard - struck.guard));
 });
+
+void test('Charge closes on an Aloft Rio and reduces Heavenly Dive without granting Melee reach', () => {
+  const old = griffonAloft();
+  const rio = { ...griffonOf(old), rioChargeApproach: true as const, rioHorizonDive: true as const };
+  const ready = { ...old, heroes: [rio], energy: 10, hand: ['backhand' as const] };
+  const dive = (state: CombatState) => Number(describeHeroIntent(griffonOf(state), state.heroes, 0, state.player).intents[0]?.text);
+  assert.equal(dive(ready), 85);
+  for (const approach of [move, moveFree]) {
+    const near = approach(ready, 'charge');
+    assert.equal(griffonOf(near).statuses.aloft, 3);
+    assert.equal(griffonOf(near).row, rio.row);
+    assert.equal(near.travelRows, (ready.travelRows ?? 0) + 1);
+    assert.equal(dive(near), 68);
+    assert.equal(canPlayCard(near, 0), false);
+    const close = approach(near, 'charge');
+    assert.equal(dive(close), 51);
+    assert.equal(close.player.hp - endTurn(close).player.hp, 51);
+    assert.equal(canMove(close, 'charge'), false, 'stop at Distance 1');
+    assert.equal(dive(moveFree(close, 'backStep')), 68);
+  }
+  assert.equal(canMove({ ...ready, player: { ...ready.player, statuses: { ...ready.player.statuses, pin: 1 } } }, 'charge'), false);
+});

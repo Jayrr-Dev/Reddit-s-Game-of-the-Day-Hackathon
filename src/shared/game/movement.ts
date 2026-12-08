@@ -21,7 +21,7 @@ import { appendCombatHistory, recordEffects } from './combatHistory.ts';
 import { chargeGuardOf, iFramesOf, lightFeetRanksOf, movementDiscountOf, movementGuardOf } from './skills.ts';
 import { addGuard, thawAfterPlayerAction, revealActionCloak } from './combatant.ts';
 import { hasFrontlineTrap, isTrap, summonTravel, summonsFitFormation, moveAroundFieldObjects, nearestSummonDepth, shiftSummonsWithFormation } from './fieldObjects.ts';
-import { activeRows, aloftApproachOf, fallBack, isAloft, isDeep, rowDepth, stepForward } from './battlefield.ts';
+import { activeRows, aloftApproachOf, aloftDistance, fallBack, isAloft, isDeep, rowDepth, stepForward } from './battlefield.ts';
 import { canPlayCard, canPlayCardOnSelf, canReleaseWaitPlay, combatOutcome, waitSkipCost } from './combat.ts';
 import {
   BACK_STEP_COST,
@@ -67,11 +67,15 @@ const changesRows = (
 const canApproachMikhael = (unit: HeroUnit) =>
   unit.heroId === 'archangelMikhael' && isAloft(unit) && activeRows().includes('horizon');
 
+const canApproachRio = (unit: HeroUnit) =>
+  unit.heroId === 'grandGriffon' && !!unit.rioChargeApproach && isAloft(unit);
+
 const withAloftApproach = (heroes: HeroUnit[], steps: number) =>
   heroes.map(unit => {
-    if (!canApproachMikhael(unit)) return unit;
+    if (!canApproachMikhael(unit) && !canApproachRio(unit)) return unit;
     const current = aloftApproachOf(unit);
-    const approachedAloft = Math.max(0, current + steps);
+    const cap = canApproachRio(unit) ? Math.max(current, unit.statuses.aloft - 1) : Infinity;
+    const approachedAloft = Math.max(0, Math.min(cap, current + steps));
     return approachedAloft === current ? unit : { ...unit, approachedAloft };
   });
 
@@ -91,7 +95,8 @@ export const MOVEMENTS: Record<MovementId, MovementDef> = {
     fitsFormation: (heroes) =>
       heroes.every(unit => isAloft(unit) || unit.row !== 'front') &&
       (changesRows(heroes, stepForward(heroes, CHARGE_ROWS)) ||
-        heroes.some(canApproachMikhael)),
+        heroes.some(unit => canApproachMikhael(unit) ||
+          (canApproachRio(unit) && aloftDistance(unit.statuses.aloft, aloftApproachOf(unit)) > 1))),
     reshape: (heroes, extraRows = 0) =>
       withAloftApproach(stepForward(heroes, CHARGE_ROWS + extraRows), CHARGE_ROWS + extraRows),
     grants: { status: 'momentum', amount: 1 },
@@ -105,7 +110,7 @@ export const MOVEMENTS: Record<MovementId, MovementDef> = {
     fitsFormation: (heroes) =>
       hasRoomToFallBack(heroes) ||
       heroes.some(unit => !isAloft(unit) && unit.row === 'front' && isDeep(unit)) ||
-      heroes.some(unit => canApproachMikhael(unit) && aloftApproachOf(unit) > 0),
+      heroes.some(unit => (canApproachMikhael(unit) || canApproachRio(unit)) && aloftApproachOf(unit) > 0),
     reshape: (heroes, extraRows = 0) =>
       withAloftApproach(fallBack(heroes, BACK_STEP_ROWS + extraRows, undefined, true), -(BACK_STEP_ROWS + extraRows)),
   },

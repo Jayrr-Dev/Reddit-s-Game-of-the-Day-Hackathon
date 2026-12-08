@@ -630,6 +630,7 @@ const sandboxSetup = (
     defensiveManeuvers: true,
     rioAirKit: true,
     lightningAspect: true,
+    rioChargeApproach: true,
     rioHorizonDive: true,
     rioAloftLightning: true,
     rioMidlineFlight: true,

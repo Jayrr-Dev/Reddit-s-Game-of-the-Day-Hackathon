@@ -909,6 +909,8 @@ export type HeroUnit = Combatant & {
   /** Replay only: older signed Ballistas still pull on Winch Back. */
   legacySiegePull?: true;
   rioHorizonDive?: true;
+  /** Allow ordinary Charge to close distance while Rio remains Aloft. */
+  rioChargeApproach?: true;
   /** Rio’s scoped distant opening: clip his trailing footprint at the grounded edge. */
   rioDistantStart?: true;
   rioMidlineAirStart?: true;

@@ -43,6 +43,7 @@ import { legendaryGiftDrawPenalty, legendaryGiftTollOf, legendaryTollStats, isRe
 import { ENERGY_ACCURACY_CONQUEST_VERSION, GILDED_BANDS_CONQUEST_VERSION, REGIONAL_MOVES_CONQUEST_VERSION } from './conquestAreas.ts';
 import { tunedRegionFor } from './regionalEncounterBalance.ts';
 import { hasRioHorizonDive } from './rioDive.ts';
+import { hasRioChargeApproach } from './rioOpening.ts';
 import { hasLightningAspect } from './lightningAspect.ts';
 import { hasRioAirKit, hasRioAloftLightning } from './rioAir.ts';
 import { hasReveredSovereign } from './reveredSovereign.ts';
@@ -796,6 +797,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     defensiveManeuvers: hasRunGuardExpansion(state),
     rioAirKit: hasRioAirKit(state),
     lightningAspect: hasLightningAspect(state),
+    rioChargeApproach: hasRioChargeApproach(state),
     rioAloftLightning: hasRioAloftLightning(state),
     reveredSovereign: hasReveredSovereign(state),
     rioHorizonDive: hasRioHorizonDive(state),
@@ -942,6 +944,7 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
     defensiveManeuvers: hasRunGuardExpansion(state),
     rioAirKit: hasRioAirKit(state),
     lightningAspect: hasLightningAspect(state),
+    rioChargeApproach: hasRioChargeApproach(state),
     rioAloftLightning: hasRioAloftLightning(state),
     reveredSovereign: hasReveredSovereign(state),
     rioHorizonDive: hasRioHorizonDive(state),
