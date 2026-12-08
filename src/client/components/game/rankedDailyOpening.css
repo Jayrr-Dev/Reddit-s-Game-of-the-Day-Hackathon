@@ -166,3 +166,6 @@ dialog:has(.daily-rule-cards) header { gap: .2rem; padding-bottom: .55rem; }
 .daily-deckset-tile .training-deckset-keywords { --keyword-row: 1.2rem; --keyword-gap: .25rem; }
 .daily-deckset-tile .training-keyword-chip { font-size: .6rem; padding: 0 .38rem; gap: .18rem; }
 .daily-deckset-tile .training-keyword-chip .training-keyword-icon { width: .7rem; height: .7rem; }
+/* Drafted-cards button: top-right corner, bare icon, no background or border (Sam, 2026-12-08). */
+.daily-draft > .daily-drafted-button { position: absolute; top: 12px; right: 14px; margin: 0; padding: 0; border: 0; background: none; font: 800 1rem var(--font-display); gap: .3rem; }
+.daily-draft > .daily-drafted-button > svg { width: 1.6rem; height: 1.6rem; }

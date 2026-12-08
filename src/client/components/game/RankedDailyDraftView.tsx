@@ -128,12 +128,13 @@ export function RankedDailyDraftView({ day, accountId, starting, isRanked, onBac
       <h1 id="ranked-daily-title" className="text-center !text-ink">{title}</h1>
       {isDrafting && <p className="draft-progress font-display text-base font-bold text-accent" aria-live="polite">
         {flow.picks.length} / {RANKED_DAILY_DRAFT_ROUNDS} picks
-        <button type="button" className="daily-drafted-button" aria-haspopup="dialog" disabled={flow.drafted.length === 0}
-          aria-label={'View drafted cards (' + flow.drafted.length + ')'} title="Drafted cards" onClick={() => setShowDrafted(true)}>
-          <Glyph name="deck" className="size-4" />{flow.drafted.length}
-        </button>
       </p>}
     </header>
+    {/* Drafted cards: a bare deck icon + count in the top-right corner (Sam, 2026-12-08). */}
+    {isDrafting && <button type="button" className="daily-drafted-button" aria-haspopup="dialog" disabled={flow.drafted.length === 0}
+          aria-label={'View drafted cards (' + flow.drafted.length + ')'} title="Drafted cards" onClick={() => setShowDrafted(true)}>
+          <Glyph name="deck" className="size-4" />{flow.drafted.length}
+        </button>}
     {/* Ranked or practice, on the same line as the rules "?" (Sam, 2026-12-08). */}
     <p className="daily-run-kind" data-ranked={isRanked || undefined}>{isRanked ? 'Ranked Run' : 'Practice Run'}</p>
     {/* Rules live behind a "?" in the top-right corner (Sam, 2026-12-08). */}
