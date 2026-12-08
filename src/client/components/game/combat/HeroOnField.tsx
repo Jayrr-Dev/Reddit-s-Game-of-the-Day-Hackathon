@@ -1,4 +1,3 @@
-import { rosterVillainLine } from '../../../../shared/game/newRosterComboEffects';
 import { isKemorHovering, kemorIdleStance, RUTHLESS_SUN } from '../../../../shared/game/kemor';
 // ===================================================================
 // HERO ON FIELD
@@ -84,7 +83,7 @@ import { MagicCircle } from '../fx/MagicCircle';
 import { RioSkySeals } from './RioTwinMagic';
 import { TYRELL_ID } from '../../../../shared/game/tyrell';
 import { TYRELL_IDLE_HEAD_Y, TYRELL_IDLE_SOLE_Y, TYRELL_LEGACY_DISPLAY_SCALE, tyrellClipOf } from '../../../content/tyrellMotion';
-import { rioPoseOf } from '../../../content/rioMotion';
+import { rioPoseOf, rioShouldHover } from '../../../content/rioMotion';
 import { rioLightningCanFire, RIO_TWIN_LIGHTNING, RIO_TWIN_SKIES } from '../../../../shared/game/rioAir';
 
 // --- TYPES ---
@@ -714,8 +713,7 @@ export const HeroOnField = memo(function HeroOnField({
   const isKemor = unit.heroId === 'kemor';
   const isRio = unit.heroId === 'grandGriffon';
   const rioThundercry = isRio && !!action?.rioThundercry;
-  const rioHovering = isRio && rosterVillainLine({ travelRows }) === 1 &&
-    !isAloft(unit) && !entrance && (!action || rioThundercry) && !entranceAction && !isArriving && !beforeDeath;
+  const rioHovering = rioShouldHover(unit, !!(entrance || entranceAction || isArriving || beforeDeath || rioPoseOf(action) === 'charge'));
   const rioSkyCharge = isRio && action?.moveName === RIO_TWIN_SKIES;
   const rioTwinMagic = rioSkyCharge || (isRio && action?.moveName === RIO_TWIN_LIGHTNING);
   const authoredAttack = rioThundercry || rioTwinMagic || (isRio && !!rioPoseOf(action)) || (unit.heroId === TYRELL_ID && !!tyrellClipOf(action?.moveName));

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { RIO_POSES, rioPoseOf } from './rioMotion.ts';
+import { createHeroUnit } from '../../shared/game/combat.ts';
+import { RIO_POSES, rioPoseOf, rioShouldHover } from './rioMotion.ts';
 
 void test('authored Rio sprite poses map to live moves without overriding the idle or Twin Skies', () => {
   assert.equal(rioPoseOf(), undefined);
@@ -19,4 +20,15 @@ void test('authored Rio sprite poses map to live moves without overriding the id
     assert.ok(frames.length > 1 && frames.length <= 9);
     assert.ok(frames.reduce<number>((total, duration) => total + duration, 0) <= 560);
   }
+});
+
+void test('Rio hovers only in his own Midline without changing real Aloft or cinematic poses', () => {
+  const rio = createHeroUnit('grandGriffon', 1, 1);
+  const midline = { ...rio, row: 'back' as const };
+  assert.equal(rioShouldHover(midline), true);
+  assert.equal(rioShouldHover({ ...midline, row: 'front' }), false);
+  assert.equal(rioShouldHover({ ...midline, row: 'horizon' }), false);
+  assert.equal(rioShouldHover({ ...midline, statuses: { ...midline.statuses, aloft: 3 } }), false);
+  assert.equal(rioShouldHover(midline, true), false);
+  assert.equal(rioShouldHover({ ...midline, heroId: 'squire' }), false);
 });

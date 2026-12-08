@@ -1,3 +1,4 @@
+import type { HeroUnit } from '../../shared/game/types';
 import type { HeroAction } from './heroLooks';
 import { RIO_THUNDER_TALONS_HOLDS } from './rioThunderTalons.ts';
 
@@ -20,4 +21,9 @@ export function rioPoseOf(action?: Pick<HeroAction, 'moveName' | 'isCharging' | 
     case 'Heavenly Dive': return action.isCharging ? undefined : 'charge';
     case 'Smite': return 'smite';
   }
+}
+
+/** Midline is Rio’s rendered battle row, not the player’s cumulative movement. */
+export function rioShouldHover(unit: Pick<HeroUnit, 'heroId' | 'row' | 'statuses'>, staging = false): boolean {
+  return unit.heroId === 'grandGriffon' && unit.row === 'back' && unit.statuses.aloft <= 0 && !staging;
 }
