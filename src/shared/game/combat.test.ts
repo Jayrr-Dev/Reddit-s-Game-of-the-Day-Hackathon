@@ -3662,6 +3662,16 @@ void test('Knockback deals a separate 25% damage per row actually moved', () => 
   }
 });
 
+void test('A blocked Knockback hit still knocks the target back', () => {
+  const battle = knockbackFight('ruin');
+  const target = battle.heroes[0]!;
+  // Invincible blocks the whole hit: no HP or Guard lost, but the shove still lands.
+  const shielded = { ...battle, heroes: [addStatus(target, 'invincible', 1)] };
+  const after = playCard(shielded, 0, target.uid);
+  assert.equal(after.heroes[0]?.hp, 500, 'the hit is blocked');
+  assert.equal(after.heroes[0]?.row, 'horizon', 'the Knockback still moves it');
+});
+
 void test('Push moves like Knockback, but adds no hit or impact damage', () => {
   const card = getCard('ruin');
   const original = card.effects;

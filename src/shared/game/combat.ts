@@ -2978,7 +2978,9 @@ const cardBeats = (
     const landedTargets = new Set<number>();
     const travelsWithPiercing = (rider: CardEffect) => isAfflictionEffect(rider) && 'target' in rider && rider.target === 'one' && !(rider.kind === 'frost' && rider.fieldWide);
     const isRelentless = afflictsThroughBlocksOf(current.player.skillPicks);
-    const ridesBlock = (effect: CardEffect) => isRelentless && hasConnected && isAfflictionEffect(effect);
+    // A BLOCKED HIT STILL SHOVES (Sam): Knockback/Push only needs the hit to connect;
+    // a block stops the damage, not the movement.
+    const ridesBlock = (effect: CardEffect) => hasConnected && (effect.kind === 'push' || (isRelentless && isAfflictionEffect(effect)));
     const apply = (effect: CardEffect, target = aimed, source = cardDef) => {
       if (isDefeated(current.player) || (allied && effect.kind !== 'damage' && effect.kind !== 'push' && effect.kind !== 'repair' && !isSelfEffect(effect))) return;
       const before = current;
