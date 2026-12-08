@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { cellsOf, rowsOf } from './battlefield.ts';
-import { endTurn, targetsFor } from './combat.ts';
+import { cellsOf, combatRowOf, rowsOf } from './battlefield.ts';
+import { endTurn, plannedHeroMove, targetsFor } from './combat.ts';
 import { buildAreaBattles, conquestStops, isConquestVersion, type ConquestVersion } from './conquestAreas.ts';
 import { canMove, move } from './movement.ts';
-import { RIO_AIR_CONQUEST_VERSION } from './rioAir.ts';
+import { RIO_AIR_CONQUEST_VERSION, RIO_TWIN_LIGHTNING } from './rioAir.ts';
 import { RIO_DIVE_CONQUEST_VERSION } from './rioDive.ts';
-import { RIO_DISTANT_OPENING_CONQUEST_VERSION, RIO_FRONTLINE_OPENING_CONQUEST_VERSION } from './rioOpening.ts';
+import { RIO_DISTANT_OPENING_CONQUEST_VERSION, RIO_FRONTLINE_OPENING_CONQUEST_VERSION, RIO_MIDLINE_AIR_OPENING_CONQUEST_VERSION } from './rioOpening.ts';
 import { beginAreaBattle, createRun } from './run.ts';
 
 const day = '2026-12-08';
@@ -68,7 +68,7 @@ void test('new Rio kit reaches the real Giltgate Story fight and preserves older
   assert.equal(startGiltgateRio(RIO_AIR_CONQUEST_VERSION, '2026-12-09', true).heroes[0]?.rioAirKit, true);
 });
 
-void test('new Giltgate fights start Rio grounded on Frontline and old replay spacing stays unchanged', () => {
+void test('v182 Giltgate fights start Rio grounded on Frontline and old replay spacing stays unchanged', () => {
   const fresh = startGiltgateRio(RIO_FRONTLINE_OPENING_CONQUEST_VERSION);
   const [rio] = fresh.heroes;
   assert.ok(isConquestVersion(RIO_FRONTLINE_OPENING_CONQUEST_VERSION));
@@ -82,4 +82,24 @@ void test('new Giltgate fights start Rio grounded on Frontline and old replay sp
   assert.equal(startGiltgateRio(RIO_FRONTLINE_OPENING_CONQUEST_VERSION, '2026-12-09', true).heroes[0]?.row, 'front');
   assert.equal(startGiltgateRio(RIO_FRONTLINE_OPENING_CONQUEST_VERSION, day, true).heroes[0]?.rioAloftLightning, undefined);
   assert.ok(endTurn({ ...fresh, heroes: [{ ...rio, moveIndex: 1 }] }).heroes[0]!.statuses.aloft > 0);
+});
+
+void test('v184 Giltgate opens airborne in the effective Midline and queues the true airborne follow-up', () => {
+  const fresh = startGiltgateRio(RIO_MIDLINE_AIR_OPENING_CONQUEST_VERSION);
+  const [rio] = fresh.heroes;
+  assert.ok(isConquestVersion(RIO_MIDLINE_AIR_OPENING_CONQUEST_VERSION));
+  assert.equal(rio?.row, 'back');
+  assert.equal(combatRowOf(rio), 'back');
+  assert.equal(rio.statuses.aloft, 3);
+  assert.equal(rio.approachedAloft, 1);
+  assert.deepEqual(targetsFor(fresh, 'backhand'), []);
+  assert.equal(plannedHeroMove(rio, fresh.heroes, fresh.fieldObjects, fresh)?.move.name, RIO_TWIN_LIGHTNING);
+  const cast = endTurn(fresh);
+  assert.equal(combatRowOf(cast.heroes[0]!), 'back');
+  assert.ok(cast.heroes[0]?.rioTwinLightning);
+  assert.equal(plannedHeroMove(cast.heroes[0]!, cast.heroes, cast.fieldObjects, cast)?.move.name, 'Heavenly Dive');
+  assert.equal(endTurn(cast).heroes[0]?.statuses.aloft, 0);
+  const ranked = startGiltgateRio(RIO_MIDLINE_AIR_OPENING_CONQUEST_VERSION, day, true).heroes[0]!;
+  assert.equal(ranked.row, 'front');
+  assert.equal(ranked.statuses.aloft, 0);
 });

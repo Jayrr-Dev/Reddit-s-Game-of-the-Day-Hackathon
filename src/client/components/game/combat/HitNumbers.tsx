@@ -148,6 +148,7 @@ export const HitLine = ({
   sizeBoost?: number;
 }) => {
   const isGuardedWhole = amount === 0 && blocked > 0;
+  const damageIcon = affliction ?? (element === 'lightning' && amount > 0 ? 'shock' : undefined);
   const fontSize = popFontPx(amount, typical);
   const elementalTone = toneOverride ?? (element ? toneVarOf(ELEMENT_LOOK[element]) : undefined);
   const tone = elementalTone ?? toneOf(source);
@@ -171,8 +172,8 @@ export const HitLine = ({
   const damageFontSize = fontSize * DAMAGE_NUMBER_SCALE * (isCritical ? CRITICAL_NUMBER_SCALE : 1) * sizeBoost;
   return (
     <div className="flex items-center gap-1 animate-hit-pop">
-      {affliction && <span data-affliction-damage-icon={affliction} className={`${STATUS_LOOK[affliction].toneClass} shrink-0 drop-shadow-[0_1px_2px_black]`} style={{ fontSize: damageFontSize }}>
-        <Glyph name={STATUS_LOOK[affliction].glyph} className="size-[.75em]" />
+      {damageIcon && <span data-affliction-damage-icon={damageIcon} className={`${STATUS_LOOK[damageIcon].toneClass} shrink-0 drop-shadow-[0_1px_2px_black]`} style={{ fontSize: damageFontSize }}>
+        <Glyph name={STATUS_LOOK[damageIcon].glyph} className="size-[.75em]" />
       </span>}
       <span
         data-impact-element={element}

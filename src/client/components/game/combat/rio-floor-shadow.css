@@ -1,0 +1,30 @@
+.rio-floor-shadow-anchor {
+  position: absolute;
+  container-type: size;
+  pointer-events: none;
+  transition: left 460ms cubic-bezier(.25,.68,.35,1), bottom 460ms cubic-bezier(.25,.68,.35,1), width 460ms ease-out, height 460ms ease-out;
+}
+.rio-floor-shadow-rest {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  translate: -50% 0;
+  container-type: size;
+}
+.rio-floor-shadow {
+  position: absolute;
+  left: 50%;
+  /* Rio's standing cels use the 501/512 toe line on a fitted square. */
+  bottom: min(2.1484375cqw, 2.1484375cqh);
+  aspect-ratio: 7 / 1;
+  min-height: 4px;
+  max-height: 20px;
+  translate: -50% 50%;
+  --aloft-height: 1;
+  --unit-lift: 0;
+  transition: scale 260ms ease-out, opacity 260ms ease-out;
+}
+.rio-floor-shadow[data-rio-shadow-aloft] { --unit-lift: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .rio-floor-shadow-anchor, .rio-floor-shadow { transition: none; }
+}

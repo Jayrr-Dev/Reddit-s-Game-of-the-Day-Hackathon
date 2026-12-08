@@ -1641,7 +1641,7 @@ export const CombatView = ({
       {heroTurn.bossImpact?.sound === 'griffonDive' && heroTurn.attackType === 'melee' &&
         <RioDiveClaw key={combat.turn + ':' + (heroTurn.cueBeat?.actorUid ?? 'rio')} impactMs={incomingImpactDelay} />}
       <PovImpact hits={playerHits} burnStacks={combat.player.statuses.burn} shakeRef={viewRef}
-        raptureBeat={heroTurn.judgmentBeat} raptureClosing={heroTurn.judgmentClosing} />
+        raptureBeat={heroTurn.judgmentBeat} raptureClosing={heroTurn.judgmentClosing} rioBoltImpact={heroTurn.rioBoltImpact} />
       {(isAnimating || isShooting) && <div className="absolute inset-0 z-50" />}
       {tutorialCue && !isAnimating && !isShooting && !isPaused && !isSettingsOpen && !showCharacter && !openPile && !drag && (
         <TutorialSpotlight {...(controls.heldIndex !== null && controls.autoAimUids.length > 0

@@ -10,7 +10,9 @@
 import type { CSSProperties } from 'react';
 import type { HeroUnit } from '../../../../shared/game/types';
 import { groundShadowOf, isBoss } from '../../../content/heroLooks';
-import { isObstacle } from '../../../../shared/game/battlefield';
+import { activeRows, combatRowOf, isAloft, isObstacle } from '../../../../shared/game/battlefield';
+import { rowGroundBottom } from './rowPerspective';
+import './rio-floor-shadow.css';
 
 // --- TYPES ---
 export type GroundShadowProps = {
@@ -74,6 +76,21 @@ export const GroundShadow = ({
       </div>
     </div>
   );
+};
+
+/** Rio's single shadow projects onto the same grounded lane used by his planted sprite. */
+export const RioFloorShadow = ({ unit, slot, restStyle }: { unit: HeroUnit; slot: CSSProperties; restStyle: CSSProperties }) => {
+  const aloft = isAloft(unit);
+  const lane = combatRowOf(unit);
+  if (aloft && lane === activeRows().at(-1)) return null;
+  return <div aria-hidden="true" className="rio-floor-shadow-anchor" style={{
+    left: slot.left, width: slot.width, height: slot.height, bottom: rowGroundBottom(unit.row),
+  }}>
+    <div className="rio-floor-shadow-rest" style={restStyle}>
+      <div data-rio-floor-shadow="" data-rio-shadow-aloft={aloft || undefined} data-rio-shadow-lane={lane}
+        className="ground-shadow rio-floor-shadow" style={shadowVars(unit)} />
+    </div>
+  </div>;
 };
 
 /** Project an airborne boss's shadow onto the actual floor, independently of its body. */

@@ -77,7 +77,8 @@ export const PovDamageOverlay = memo(function PovDamageOverlay({ pop }: { pop: P
   if (!fraction && !guarded) return null;
   const { type, ink } = inkOf(pop);
   const depth = Math.min(1, fraction / .36);
-  const peak = guarded ? .20 : .19 + .66 * Math.sqrt(depth);
+  const regularPeak = .19 + .66 * Math.sqrt(depth);
+  const peak = guarded ? .20 : type === 'lightning' ? Math.max(.52, regularPeak) : regularPeak;
   const { opening, flecks } = brushOf(pop.id * 23 + 7, depth);
   return <div className="pov-damage-wash" aria-hidden="true" data-damage-overlay={type}
     data-hp-loss-fraction={fraction} style={{

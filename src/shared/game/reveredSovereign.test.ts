@@ -42,7 +42,7 @@ void test('Revered Sovereign does not stack, bypass stun, or persist after the K
 
 void test('only new Story runs add the royal escort, and Arturus gains his trait in Training', () => {
   const day = '2026-12-08', stop = 4;
-  assert.equal(LATEST_CONQUEST_VERSION, REVERED_SOVEREIGN_CONQUEST_VERSION);
+  assert.ok(LATEST_CONQUEST_VERSION >= REVERED_SOVEREIGN_CONQUEST_VERSION);
   assert.ok(isConquestVersion(182) && isConquestVersion(183));
   for (const version of [182, 183] as const) {
     const location = conquestStops(day, stop, 0, version).find(x => x.site?.cityBoss === 'holyKing')!;

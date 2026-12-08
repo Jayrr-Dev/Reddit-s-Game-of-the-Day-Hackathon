@@ -60,7 +60,7 @@ import { artSoleOffsetShare, bodyHeightShare, heightInchesOf, unitHeightOf, unit
 import { frostTintStyleOf } from '../../../content/frostTint';
 import { moodOf } from '../../../lib/heroMood';
 import { seeded } from '../../../lib/seeded';
-import { GroundShadow, MikhaelFloorShadow } from './GroundShadow';
+import { GroundShadow, MikhaelFloorShadow, RioFloorShadow } from './GroundShadow';
 import { SpriteBurn, UnitBurn } from './BurnEffect';
 import { ShockAura } from './ShockAura';
 import { DisruptCircle } from './DisruptCircle';
@@ -236,6 +236,7 @@ const AIM_CLASS: Record<AimState, string> = {
 /** Keep winged and flight-capable actors on the full-depth air rows. */
 function usesAirRows(unit: HeroUnit) {
   if (isAloft(unit) || unit.taxiarchStar) return true;
+  if (unit.heroId === 'grandGriffon') return false; // A planted Rio uses the projected floor on half-ground maps.
   const type = unitTypeOf(unit.heroId);
   if (type === 'angel' || type === 'dragon') return true;
   const def = getHero(unit.heroId);
@@ -752,6 +753,7 @@ export const HeroOnField = memo(function HeroOnField({
           (unit.row === 'horizon' ? 9 : unit.row === 'back' ? 3 : 0)} />
     )}
     {kemorAirLane && <MikhaelFloorShadow unit={unit} slot={slot} top={unit.row === 'horizon' ? 59 : 66} />}
+    {isRio && <RioFloorShadow unit={unit} slot={slot} restStyle={bodyStyle} />}
     <button
       type="button"
       onClick={() => onTap(unit.uid)}
@@ -784,7 +786,7 @@ export const HeroOnField = memo(function HeroOnField({
         className="unit-stage relative h-full w-full [container-type:size]"
         data-boss-intro={entrance ? bossIntroIdOf(unit.heroId) : undefined}
       >
-        {!isMikhael && !kemorAirLane && (
+        {!isMikhael && !kemorAirLane && !isRio && (
           <GroundShadow unit={unit} restStyle={bodyStyle} marchDelayMs={formationDelay ?? arrivalDelay} timedMarch={formationDelay !== undefined} />
         )}
         {/* ENTERS ONCE, WHEN THE HERO FIRST APPEARS: A WAVE MARCHES IN, A
@@ -795,7 +797,7 @@ export const HeroOnField = memo(function HeroOnField({
             arrivesStill ? undefined : { animationDelay: `${formationDelay ?? arrivalDelay}ms` }
           }
         >
-          {entrance && <BossLanding effect={entrance.effect} />}
+          {entrance && !(isRio && isAloft(unit)) && <BossLanding effect={entrance.effect} />}
           <div
             className={`absolute bottom-0 left-1/2 -translate-x-1/2 ${action && !authoredAttack && unit.heroId !== 'kemor' && unit.heroId !== 'mammothRider' && unit.heroId !== 'bard' && unit.heroId !== 'holyKing' && !hasGlacierClip(unit.heroId, action.style) && !hasPaintedRegionalPose(unit.heroId, action) && action.skyChargeBeat === undefined && !bowlingRoll && !(unit.heroId === 'shieldmaiden' && action.style === 'melee') && !(unit.heroId === 'archangelMikhael' && unit.phase !== 2) ? bodyActionClass(action) : ''}`}
             style={bodyStyle}

@@ -100,14 +100,7 @@ export function PlayerHealthBar({ hp, maxHp, guard, hexDamage, incomingDamage, b
         <strong className="table-hp-payment-amount">-{amount}</strong>
       </span>;
     })}
-    {shocks.filter(shock => !shock.isQuiet).map(shock => {
-      const span = shock.shockSpan;
-      const anchor = span ? (span.start + span.end) / 2 : percent;
-      return <span key={shock.id} className="table-player-health-shock-strike"
-        style={{ left: 'clamp(8px, ' + anchor + '%, 100% - 8px)' }} aria-hidden="true">
-        <span className="table-player-health-shock-number">-{shock.amount}</span>
-      </span>;
-    })}
+
     {/* The anchor stays mounted at 0 Guard so the first gain from 0 still pops. */}
     <span className="table-guard-count">
       <GuardGainPops guard={guard} />

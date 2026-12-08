@@ -494,6 +494,8 @@ export const useHeroTurn = (
     strikes: step?.tyrellPlayback ? (step.attackType ? 1 : 0) : step?.rioAttackHit ? 1 : step?.rioAirCue ? 0 : step?.stormBeat !== undefined ? 1 : step?.judgmentBeat !== undefined ? (step.judgmentBeat < 0 ? 0 : 1) : step?.skyChargeBeat !== undefined ? (step.skyChargeBeat < 0 ? 0 : 1) : step?.heavenVolley && step.heavenVolley.index >= 0 ? 1 : strikesOf(step?.move ?? null),
     rioBolt: playback && step?.rioBoltLaunch && step.rioAirCue?.kind === 'bolt' && step.actorUid !== null
       ? { uid: step.actorUid, side: step.rioAirCue.side, key: `${step.state.turn}:${playback.index}` } : undefined,
+    rioBoltImpact: playback && step?.rioAirCue?.kind === 'bolt' && !step.rioBoltLaunch
+      ? `${step.state.turn}:${playback.index}` : undefined,
     heavenVolley: step?.heavenVolley,
     skyChargeBeat: step?.skyChargeBeat,
     judgmentBeat: step?.judgmentBeat,

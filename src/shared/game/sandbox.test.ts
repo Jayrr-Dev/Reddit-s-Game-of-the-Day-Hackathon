@@ -29,7 +29,7 @@ void test('admin training adds a fresh hand copy without changing the draw or or
 import { FEATURES } from './features.ts';
 import { trainingTurnDamage } from './combatHistory.ts';
 import { characterBonuses, createCharacter } from './character.ts';
-import { canPush, cellsOf, fallBack, isAnchored, sizeOf } from './battlefield.ts';
+import { canPush, cellsOf, combatRowOf, fallBack, isAnchored, sizeOf } from './battlefield.ts';
 import {
   SANDBOX_SCENARIOS,
   createSandbox,
@@ -319,7 +319,7 @@ void test('Back Step is offered but locked while a boss reaches back', () => {
   assert.equal(canMove(state, 'backStep'), false);
 });
 
-void test('Grand Griffon Rio starts alone and grounded on the Frontline in his training scenario', () => {
+void test('Grand Griffon Rio starts alone and airborne in the Midline in his training scenario', () => {
   const scenario = SANDBOX_SCENARIOS.find(({ id }) => id === 'grandGriffon')!;
   const previous = FEATURES.threeRowField;
   try {
@@ -327,9 +327,11 @@ void test('Grand Griffon Rio starts alone and grounded on the Frontline in his t
       FEATURES.threeRowField = threeRows;
       const { heroes } = createSandboxWith(5, scenario.heroIds, scenario.startsInPlace);
       assert.deepEqual(heroes.map(({ heroId }) => heroId), ['grandGriffon']);
-      assert.equal(heroes[0]?.row, 'front');
-      assert.equal(heroes[0]?.statuses.aloft, 0);
-      assert.deepEqual(cellNamesOf(heroes[0]!), ['front:1', 'front:1.5', 'back:1', 'back:1.5']);
+      const rio = heroes[0]!;
+      assert.equal(rio.row, 'back');
+      assert.equal(combatRowOf(rio), 'back');
+      assert.equal(rio.statuses.aloft, 3);
+      assert.deepEqual(cellNamesOf(rio), threeRows ? ['back:1', 'back:1.5', 'horizon:1', 'horizon:1.5'] : ['back:1', 'back:1.5']);
     }
   } finally {
     FEATURES.threeRowField = previous;

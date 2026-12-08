@@ -224,12 +224,14 @@ export const PovImpact = ({
   shakeRef,
   raptureBeat,
   raptureClosing = false,
+  rioBoltImpact,
 }: {
   hits: readonly PlayerHitPop[];
   burnStacks: number;
   shakeRef: RefObject<HTMLElement | null>;
   raptureBeat?: number | undefined;
   raptureClosing?: boolean;
+  rioBoltImpact?: string | undefined;
 }) => {
   const raptureFiring = raptureBeat !== undefined && raptureBeat >= 0;
   useLayoutEffect(() => {
@@ -289,6 +291,7 @@ export const PovImpact = ({
       {gateVolley && <div key={`${gateVolley.seed}:${gateVolley.sealOffset ?? 0}`} className="heaven-volley-pressure" data-heaven-volley-pressure
         style={{ animationDuration: gateLaunchMs((apostles ? APOSTLES_SPEARS_PER_VOLLEY : HEAVEN_GATES_PROJECTILE_COUNT) - 1, apostles) + 810 + 'ms' }} />}
       {damage.map(pop => <PovDamageOverlay key={pop.id} pop={pop} />)}
+      {rioBoltImpact && <div key={rioBoltImpact} className="pov-lightning-contact" data-rio-lightning-contact="" />}
       <PovBurning stage={burnStacks > 0 ? effectTierOf(burnStacks) : undefined} />
       {burnFlare && <PovBurn key={burnFlare.id} id={burnFlare.id} strength={Math.min(2.2, Math.max(burnStacks > 0 ? .3 + effectTierOf(burnStacks) * .32 : .3, (burnFlare.hpLossFraction ?? 0) * 7))} />}
       {poisonFlare && <PoisonEffect key={poisonFlare.id} screen />}
@@ -306,7 +309,8 @@ export const PovImpact = ({
       {landed.map((pop) => (
         <PovHit key={pop.id} pop={pop} />
       ))}
-      {hits.filter(pop => pop.kind === 'frostShatter').map(pop => <HitNumber key={pop.id} pop={pop} />)}
+      {hits.filter(pop => pop.kind === 'frostShatter' || (pop.kind === 'shockBurst' && pop.amount > 0 && !pop.isQuiet))
+        .map(pop => <HitNumber key={pop.id} pop={pop} />)}
     </div>
   );
 };

@@ -251,12 +251,12 @@ export const canReach = (
 export type Cell = { row: HeroRow; col: number };
 
 /** Rio's Horizon perch has no trailing ground cell until he moves into the field. */
-const rioAtOuterEdge = (unit: Pick<HeroUnit, 'row' | 'rioDistantStart'>): boolean =>
-  unit.rioDistantStart === true && rowDepth(unit.row) === lastRowDepth();
+const rioAtOuterEdge = (unit: Pick<HeroUnit, 'row' | 'rioDistantStart' | 'rioMidlineAirStart'>): boolean =>
+  (unit.rioDistantStart === true || unit.rioMidlineAirStart === true) && rowDepth(unit.row) === lastRowDepth();
 
 /** Every cell a hero fills where it stands: its row, plus any back reach. */
 export const cellsOf = (
-  unit: Pick<HeroUnit, 'heroId' | 'row' | 'col' | 'isFieldObject' | 'ruthlessSun' | 'rioDistantStart'>
+  unit: Pick<HeroUnit, 'heroId' | 'row' | 'col' | 'isFieldObject' | 'ruthlessSun' | 'rioDistantStart' | 'rioMidlineAirStart'>
 ): Cell[] => unit.isFieldObject
   ? spanOf(unit.col, 1).filter(col => col >= 0 && col < BATTLEFIELD_COLUMNS).map(col => ({ row: unit.row, col }))
   : [
@@ -305,7 +305,7 @@ export const heroesPiercedPast = (
 };
 
 /** The rows a hero stands in: its own, plus the one behind for a deep one. */
-export const rowsOf = (unit: Pick<HeroUnit, 'heroId' | 'row' | 'rioDistantStart'>): HeroRow[] =>
+export const rowsOf = (unit: Pick<HeroUnit, 'heroId' | 'row' | 'rioDistantStart' | 'rioMidlineAirStart'>): HeroRow[] =>
   isDeep(unit) && !rioAtOuterEdge(unit) ? [unit.row, reachRowOf(unit)] : [unit.row];
 
 /** How many battlefield cells a hero fills. */
@@ -410,7 +410,11 @@ const placeHero = (
   // An obstacle is built where it stands: the Frontline, whatever the formation.
   if (isObstacle(unit)) entryRows = activeRows();
   // Rio’s solo opening is the one deep boss placement at the outer edge; it uses only that row.
-  if (unit.rioDistantStart) {
+  if (unit.rioMidlineAirStart && rowDepth('back') < lastRowDepth()) {
+    const col = firstOpenColumn(placed, 'back', size, undefined, true);
+    if (col !== null) return { ...unit, row: 'back', col };
+  }
+  if (unit.rioDistantStart || unit.rioMidlineAirStart) {
     const far = activeRows()[lastRowDepth()]!;
     const col = firstOpenColumn(placed, far, size, undefined, true);
     if (col !== null) return { ...unit, row: far, col };
