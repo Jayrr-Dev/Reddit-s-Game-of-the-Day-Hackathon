@@ -8,6 +8,7 @@ import { useContext, useState, type CSSProperties, type PointerEvent, type React
 import { stackKey, type InventoryOwner, type InventorySlot } from '../../../../shared/game/inventory';
 import type { BagArea } from '../../../../shared/game/bagLayout';
 import { Button } from '../../ui/Button';
+import { Glyph } from '../../ui/Glyph';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { HEX_BOX, PANDORA_BOX_ITEM } from '../../../../shared/game/items';
 import { HexBoxOpener } from '../hexBoxOpener';
@@ -120,7 +121,10 @@ export const InventoryPanel = ({ owner, onOpenBox, ...handlers }: PanelProps) =>
             <button type="button" onClick={actions.clear}>Clear</button>
             {actions.selected && <button type="button" className="inv-trash-action" aria-haspopup="dialog"
               title={actions.selected.isTrashable ? 'Trash selected item' : 'This item cannot be trashed'}
-              disabled={!actions.selected.isTrashable} onClick={actions.tapTrash}>Trash</button>}
+              disabled={!actions.selected.isTrashable} onClick={actions.tapTrash}>
+              <Glyph name="trash" aria-hidden="true" />
+              Trash
+            </button>}
           </div>
           {used > actions.capacity && <p className="inv-bag-hint">Extra stacks are in overflow rows.</p>}
         </div>

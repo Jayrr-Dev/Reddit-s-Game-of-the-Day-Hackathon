@@ -110,11 +110,22 @@
 }
 
 .inv-actions .inv-trash-action {
-  color: #81212a;
-  background: transparent;
-  border-color: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  white-space: nowrap;
+  color: #fff;
+  background: #963437;
+  border-color: #6f2529;
 }
-.inv-actions .inv-trash-action:not(:disabled):hover { text-decoration: underline; }
+.inv-trash-action > svg {
+  width: 0.8rem;
+  height: 0.8rem;
+  flex-shrink: 0;
+}
+.inv-actions .inv-trash-action:not(:disabled):hover { background: #7e292d; }
+.inv-actions .inv-trash-action:focus-visible { outline: 2px solid #522020; outline-offset: 2px; }
 .inv-actions .inv-trash-action:disabled { opacity: 0.55; }
 
 /* --- SQUARES --- */
