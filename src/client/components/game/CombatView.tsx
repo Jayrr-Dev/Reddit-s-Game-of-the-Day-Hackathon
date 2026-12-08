@@ -592,8 +592,11 @@ export const CombatView = ({
   const apostlesSeed = apostlesVolley?.seed ?? apostlesGate?.seed;
   const trainingTogglesDisabled = heroTurn.isPlaying || cardHits.isPlaying;
   const { autoEnd, bossIntros, battleMusic, controls: settingInputs } = useGameSettings(false, trainingSettings && {
-    immortal: { ...trainingSettings.immortal, disabled: trainingTogglesDisabled },
-    infiniteEnergy: { ...trainingSettings.infiniteEnergy, disabled: trainingTogglesDisabled },
+    ...(trainingSettings.immortal && { immortal: { ...trainingSettings.immortal, disabled: trainingTogglesDisabled } }),
+    ...(trainingSettings.infiniteEnergy && { infiniteEnergy: { ...trainingSettings.infiniteEnergy, disabled: trainingTogglesDisabled } }),
+    ...(trainingSettings.aloftHeight && {
+      aloftHeight: { ...trainingSettings.aloftHeight, disabled: trainingSettings.aloftHeight.disabled || trainingTogglesDisabled },
+    }),
   });
   const bossMusicId = bossMusicLeadOf(combat.heroes, combat.fallen);
   const previousCombat = useRef(combat);

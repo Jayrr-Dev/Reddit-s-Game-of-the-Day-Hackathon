@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { pullHero } from './battlefield.ts';
+import { battleDistanceOf, pullHero } from './battlefield.ts';
 import { endTurn, endTurnSteps, plannedHeroMove } from './combat.ts';
 import { isConquestVersion } from './conquestAreas.ts';
 import { describeHeroMoveList } from './describe.ts';
@@ -39,7 +39,7 @@ void test('Twin Lightning lasts a full three enemy turns after casting, includin
 
 void test('grounded forced landing preserves an existing pair but cannot cast or refresh it', () => {
   const fight = endTurn(endTurn(endTurn(training())));
-  const pulled = pullHero(fight.heroes, fight.heroes[0]!.uid, 3, true)[0]!;
+  const pulled = pullHero(fight.heroes, fight.heroes[0]!.uid, battleDistanceOf(fight.heroes[0]!), true)[0]!;
   assert.equal(pulled.statuses.aloft, 0);
   assert.equal(pulled.rioTwinLightning?.turns, 3);
   const recovery = endTurnSteps({ ...fight, heroes: [{ ...pulled, stunTurns: 1 }] });

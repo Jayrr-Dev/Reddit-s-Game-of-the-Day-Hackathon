@@ -3,6 +3,7 @@ import { MapSoundtrackCredits } from '../components/game/menu/MapSoundtrackCredi
 import { getVolume, setVolume, subscribeVolume, playDraw, type AudioChannel } from '../lib/gameAudio';
 import { MUSIC_TRACKS } from '../lib/mapAudio';
 import { useIsAdmin } from '../lib/adminRole';
+import { MAX_ALOFT_HEIGHT } from '../../shared/game/battlefield';
 
 function VolumeControl({channel, label}: {channel: AudioChannel; label: string}) {
   const volume = useSyncExternalStore(subscribeVolume, () => getVolume(channel));
@@ -65,7 +66,13 @@ function loadIntroMusic() {
 
 export type TrainingToggle = { checked: boolean; onChange: (enabled: boolean) => void; disabled?: boolean };
 
-export type TrainingSettings = { immortal: TrainingToggle; infiniteEnergy: TrainingToggle };
+export type TrainingSettings = {
+  immortal?: TrainingToggle;
+  infiniteEnergy?: TrainingToggle;
+  aloftHeight?: { value: number; onChange: (height: number) => void; disabled?: boolean };
+};
+
+const ALOFT_HEIGHTS = Array.from({ length: MAX_ALOFT_HEIGHT }, (_, index) => index + 1);
 
 export function useGameSettings(showIntroMusic = false, training?: TrainingSettings) {
   const isAdmin = useIsAdmin();
@@ -93,11 +100,21 @@ export function useGameSettings(showIntroMusic = false, training?: TrainingSetti
     {isAdmin && training && ([
       ['Immortal (no damage)', training.immortal],
       ['Infinite energy', training.infiniteEnergy],
-    ] as const).map(([label, toggle]) => <label className="flex items-center gap-2 py-1 text-xs text-ink" key={label}>
+    ] as const).map(([label, toggle]) => toggle && <label className="flex items-center gap-2 py-1 text-xs text-ink" key={label}>
       <input type="checkbox" checked={toggle.checked} disabled={toggle.disabled}
         onChange={event => toggle.onChange(event.currentTarget.checked)} />
       {label}
     </label>)}
+    {training?.aloftHeight && <SettingsSection title="Illusion Training">
+      <label className="flex items-center justify-between gap-2 text-xs text-ink">
+        Aloft height
+        <select aria-label="Aloft height" value={training.aloftHeight.value} disabled={training.aloftHeight.disabled}
+          onChange={event => training.aloftHeight?.onChange(Number(event.currentTarget.value))}
+          className="min-w-14 rounded border border-accent/35 bg-surface-sunken px-2 py-1 text-xs text-ink disabled:opacity-50">
+          {ALOFT_HEIGHTS.map(height => <option key={height} value={height}>{height}</option>)}
+        </select>
+      </label>
+    </SettingsSection>}
     <div className="grid w-full gap-2">
     <VolumeControl channel="music" label="Music" />
     <VolumeControl channel="sfx" label="SFX" />

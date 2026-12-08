@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ENERGY_PER_TURN, CARDS_PER_TURN, ROW_LABEL, OUT_OF_RANGE_DAMAGE_FACTOR, CLOSE_QUARTERS_RANGE_DAMAGE_FACTOR, CHARGE_COST, BACK_STEP_COST, MOVEMENT_STREAK_COST } from '../../../shared/game/rules';
+import { DEFAULT_ALOFT_HEIGHT, MAX_ALOFT_HEIGHT, rowDepth } from '../../../shared/game/battlefield';
 import { KEYWORD_INFO } from '../../../shared/game/describe';
 import { COMBAT_STATUS_SECTIONS, type ReferenceEntry } from '../../../shared/game/combatStatusReference';
 import { STATUS_LOOK } from '../../content/visuals';
@@ -29,6 +30,7 @@ type Lesson = {
 
 /** Healing Potion's printed run uses, so the Read a card example matches the card. */
 const potionUses = getCard('healingPotion').uses ?? 1;
+const laneDistanceLabel = (lane: keyof typeof ROW_LABEL) => ROW_LABEL[lane] + ' · Distance ' + (rowDepth(lane) + 1);
 
 const SLIDES: readonly Lesson[] = [
   {
@@ -56,10 +58,11 @@ const SLIDES: readonly Lesson[] = [
   {
     title: 'Targeting', headline: 'Reach depends on your card type', art: forestArt,
     labels: [
-      [ROW_LABEL.front, `Melee normally hits only this nearest row. Range attacks to or from it deal ${Math.round((1 - CLOSE_QUARTERS_RANGE_DAMAGE_FACTOR) * 100)}% less damage.`],
-      [ROW_LABEL.back, 'Range, Magic, and Curse can target enemies on the middle row.'],
-      [ROW_LABEL.horizon, `Your Range attacks take no distance penalty. Enemy Range attacks from the farthest row deal ${Math.round((1 - OUT_OF_RANGE_DAMAGE_FACTOR) * 100)}% less damage. Magic has no distance penalty.`],
-      ['Special cases', 'Aloft starts at Horizon 3. Pull lowers the number; at 0 the unit lands. Melee attacks cannot hit it in the air. Untargetable blocks direct targeting. Individual card effects can override normal reach.'],
+      [laneDistanceLabel('front'), `Melee normally hits only this nearest row. Range attacks to or from it deal ${Math.round((1 - CLOSE_QUARTERS_RANGE_DAMAGE_FACTOR) * 100)}% less damage.`],
+      [laneDistanceLabel('back'), 'Range, Magic, and Curse can target enemies on the middle row.'],
+      [laneDistanceLabel('horizon'), `Your Range attacks take no distance penalty. Enemy Range attacks from the farthest row deal ${Math.round((1 - OUT_OF_RANGE_DAMAGE_FACTOR) * 100)}% less damage. Magic has no distance penalty.`],
+      ['Aloft', `Adds its altitude (1–${MAX_ALOFT_HEIGHT}, usually ${DEFAULT_ALOFT_HEIGHT}) to its lane distance. Charge closes the gap without landing it. Melee cannot normally reach a flying enemy.`],
+      ['Special cases', 'Untargetable blocks direct targeting. Individual cards can override normal reach.'],
     ],
     example: `If ${getCard('backhand').name} cannot reach, use a spell or Charge when the Frontline is clear.`,
     cards: ['backhand','arrowShot','arcaneBolt'],
@@ -67,7 +70,7 @@ const SLIDES: readonly Lesson[] = [
   {
     title: 'Movement', headline: 'Charge in or make space', art: movementArt,
     labels: [
-      ['Charge', 'If the Frontline is empty and the field can shift, close one row. Gain Momentum for your next Melee card this turn.'],
+      ['Charge', 'Close the distance when there is room, even against airborne enemies. Gain Momentum for your next Melee card this turn.'],
       ['Backstep', 'Fall back one row if there is room.'],
       ['Movement streak', `Charge (${CHARGE_COST} energy) and Backstep (${BACK_STEP_COST} energy) cost +${MOVEMENT_STREAK_COST} more for each move in a row. Card moves do not count. A full turn without either button resets it.`],
       ['Rush and Momentum', 'Rush makes paid movements free and carries over until used. Momentum boosts the next Melee card by 50%; it is not an extra move.'],
@@ -147,7 +150,7 @@ export const CombatRulesSlides = () => {
         </div> : <>
         <div className="combat-rules-art">
           <ProgressiveImg src={slide.art} alt="" aria-hidden="true" />
-          {slide.title === 'Targeting' && <ol className="combat-rules-row-map" aria-label="Battlefield rows, farthest to nearest"><li>{ROW_LABEL.horizon}</li><li>{ROW_LABEL.back}</li><li>{ROW_LABEL.front}</li></ol>}
+          {slide.title === 'Targeting' && <ol className="combat-rules-row-map" aria-label="Battlefield rows, farthest to nearest"><li>{laneDistanceLabel('horizon')}</li><li>{laneDistanceLabel('back')}</li><li>{laneDistanceLabel('front')}</li></ol>}
           {slide.cards && slide.title !== 'Targeting' && <div className="combat-rules-cards" aria-hidden="true" inert>
             {slide.cards.map(id => <CardView key={id} cardId={id} size="fan" />)}
           </div>}

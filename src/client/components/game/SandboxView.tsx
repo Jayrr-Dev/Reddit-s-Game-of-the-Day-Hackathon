@@ -20,6 +20,7 @@ import { useThemePreview } from '../../hooks/useThemePreview';
 import { useProgressiveImage } from '../../hooks/useProgressiveImage';
 import { useUnlocks } from '../../hooks/useUnlocks';
 import { canRollDummies } from '../../../shared/game/sandbox';
+import { DEFAULT_ALOFT_HEIGHT } from '../../../shared/game/battlefield';
 import { dummyHeroes, isMapUnlocked, type UnlockAccess } from '../../../shared/game/unlocks';
 
 // --- PRACTICE TERRAIN ---
@@ -56,11 +57,17 @@ export const SandboxView = ({ onExit, atlasVisit, onVisitCleared }: { onExit: ()
   const {
     combat, pendingHorde, character, round, retry, leaveFight, retries, deckId, deck, activeCustomId,
     customDecks, saveCustomDeck, pickCustomDeck, act, respec, reshuffle, summon, pickDeck, grantCard, immortal, setImmortal, infiniteEnergy, setInfiniteEnergy,
+    setAloftHeight,
   } = useSandbox(access);
   const visit = access === null ? atlasVisit : undefined;
-  const trainingSettings = access === null ? {
-    immortal: { checked: immortal, onChange: setImmortal },
-    infiniteEnergy: { checked: infiniteEnergy, onChange: setInfiniteEnergy },
+  const trainingSettings: TrainingSettings | undefined = access === null || (combat && !visit) ? {
+    ...(access === null && {
+      immortal: { checked: immortal, onChange: setImmortal },
+      infiniteEnergy: { checked: infiniteEnergy, onChange: setInfiniteEnergy },
+    }),
+    ...(combat && !visit && {
+      aloftHeight: { value: combat.unifiedAloftHeight ?? DEFAULT_ALOFT_HEIGHT, disabled: !!pendingHorde, onChange: setAloftHeight },
+    }),
   } : undefined;
   const [selectedMap, setSelectedMap] = useState<number | null>(() => {
     const index = visit ? mapIndexOf(visit.map) : -1;

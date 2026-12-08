@@ -749,7 +749,7 @@ export type HeroEffect =
    * Flies up out of reach (Aloft) and ends the hero's turn. Its next
    * move, a turn later, is made from the sky and brings it back down.
    */
-  | { kind: 'soar' }
+  | { kind: 'soar'; airRow?: HeroRow; height?: number }
   /**
    * Knocks the villain back `lines` lines: every hero ends up that much
    * farther, as with a Back Step (and nobody walks in that turn).
@@ -916,6 +916,10 @@ export type HeroUnit = Combatant & {
   rioMidlineAirStart?: true;
   rioMidlineFlight?: true;
   rioAirKit?: true;
+  unifiedAloft?: true;
+  aloftHeight?: number;
+  aloftFlightHeight?: number | undefined;
+  aloftBaseRow?: HeroRow | undefined;
   lightningAspect?: true;
   rioThundercry?: true;
   rioAloftLightning?: true;
@@ -1067,6 +1071,8 @@ export type TrainingDamageLog = {
 };
 
 export type CombatState = {
+  /** Current battle flight-height setting (Training may change it live). */
+  unifiedAloftHeight?: number;
   lysaHunt?: { ownerUid: number; throughTurn: number; cleanseCount: number };
   storyCurioMovementWindow?: StoryCurioMovementWindow;
   storyCurioRushTurnsOpened?: number;

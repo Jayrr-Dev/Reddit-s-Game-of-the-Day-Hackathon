@@ -1,3 +1,4 @@
+import { hasUnifiedAloft } from './unifiedAloft.ts';
 import { rankedDailyBoonStats } from './rankedDailyBoons.ts';
 import { rankedDailyRewardExclusions, isAtRunStart, isDailyCity, isFinalRegion, isOneRegionDaily, isRankedDailyDeck, isRankedDailyDeckShape, rankedDailyXp, shrinkToRegionOne, type RankedDaily } from './rankedDailyRules.ts';
 import { SINGLE_CELL_UNITS_CONQUEST_VERSION } from '../constants/singleCellUnits.ts';
@@ -272,6 +273,7 @@ export type RunState = {
   currentEndlessRioDive?: true;
   currentEndlessRioAir?: true;
   currentEndlessRioLingeringLightning?: true;
+  currentEndlessUnifiedAloft?: true;
   currentEndlessLightningAspect?: true;
   currentEndlessRioThundercry?: true;
   currentEndlessRioAloftLightning?: true;
@@ -798,6 +800,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     legacyDodgeRoll: !state.currentEndlessParryRoll && (state.conquestVersion ?? 0) < PARRY_ROLL_CONQUEST_VERSION,
     // Defensive Maneuvers ships with the Guard expansion; old signed combat keeps its own rules.
     defensiveManeuvers: hasRunGuardExpansion(state),
+    unifiedAloft: hasUnifiedAloft(state),
     rioAirKit: hasRioAirKit(state),
     lightningAspect: hasLightningAspect(state),
     rioThundercry: hasRioThundercry(state),
@@ -947,6 +950,7 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
     legacyDodgeRoll: !state.currentEndlessParryRoll && (state.conquestVersion ?? 0) < PARRY_ROLL_CONQUEST_VERSION,
     // Defensive Maneuvers ships with the Guard expansion; old signed combat keeps its own rules.
     defensiveManeuvers: hasRunGuardExpansion(state),
+    unifiedAloft: hasUnifiedAloft(state),
     rioAirKit: hasRioAirKit(state),
     lightningAspect: hasLightningAspect(state),
     rioThundercry: hasRioThundercry(state),

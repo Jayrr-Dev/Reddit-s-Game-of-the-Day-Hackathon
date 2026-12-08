@@ -123,7 +123,7 @@ const summon = (heroId: SummonId | 'zeruelRedSun' | 'zeruelBlueSun', count: numb
 const knockBack = (lines: number): HeroEffect => ({ kind: 'knockBack', lines });
 
 /** Flies up out of reach; the next move dives back down. */
-const soar = (): HeroEffect => ({ kind: 'soar' });
+const soar = (airRow?: HeroRow): HeroEffect => ({ kind: 'soar', ...(airRow && { airRow }) });
 /** Sets off the villain's Shock at once (Smite). */
 const detonate = (): HeroEffect => ({ kind: 'detonate' });
 
@@ -654,7 +654,7 @@ const BASE_HEROES = {
    */
   grandGriffon: hero('Grand Griffon Rio', 'boss', 320, 275, 8, BOSS_COLUMN, [
     move('Triple Slice', strike(6, 3)),
-    signature(move('Heavenly Drive', soar())),
+    signature(move('Heavenly Drive', soar('back'))),
     signature(move('Heavenly Dive', { ...strike(34), damagePerHorizonPercent: 50 })),
     // LIGHTNING: it lays Shock, and its own triple hits set it off
     move('Thunder Talons', {

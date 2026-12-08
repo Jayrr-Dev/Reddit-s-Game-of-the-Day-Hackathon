@@ -16,7 +16,7 @@ import {
   createSandbox,
   createSandboxWith,
   type DummyPractice,
-  grantTrainingCard, stepSandbox, retryTrainingFight, setTrainingImmortal, setTrainingInfiniteEnergy, syncTrainingSkills,
+  grantTrainingCard, stepSandbox, retryTrainingFight, setTrainingAloftHeight, setTrainingImmortal, setTrainingInfiniteEnergy, syncTrainingSkills,
 } from '../../shared/game/sandbox';
 import type { CardId } from '../../shared/game/cards';
 import { activeTrainingCards, isFeaturedDeckset, restoreTrainingDecks, saveTrainingDeck, type TrainingDeckSelection, type SandboxDeckId } from '../../shared/game/sandboxDecks';
@@ -59,6 +59,7 @@ type SandboxEvent =
   | { type: 'nextHorde' }
   | { type: 'immortal'; enabled: boolean }
   | { type: 'infiniteEnergy'; enabled: boolean }
+  | { type: 'aloftHeight'; height: number }
   | { type: 'leaveFight' }
   | { type: 'respec' }
   | { type: 'reshuffle'; seed: number }
@@ -108,6 +109,12 @@ const reduce = (state: SandboxState, event: SandboxEvent): SandboxState => {
     return { ...state, access: nextAccess, deck: sourceCards(state, nextAccess), immortal, infiniteEnergy,
       combat: state.combat && applyFlags(state.combat), opening: state.opening && applyFlags(state.opening) };
   }
+  if (event.type === 'aloftHeight') {
+    if (!state.combat || state.pendingHorde || state.combat.player.hp <= 0) return state;
+    const combat = setTrainingAloftHeight(state.combat, event.height);
+    if (combat === state.combat) return state;
+    return { ...state, combat, opening: state.opening && setTrainingAloftHeight(state.opening, event.height) };
+  }
   if (event.type === 'grantCard') {
     if (!state.combat || state.pendingHorde || access !== null) return state;
     const sequence = state.grantedCards ?? 0;
@@ -150,7 +157,9 @@ const reduce = (state: SandboxState, event: SandboxEvent): SandboxState => {
     const blessings = lineup.map(unit => unit.godlyBlessing ?? 0);
     const combat = createSandboxWith(event.seed, heroes, false, trainingSource(selection, access), character.traits, character.equipment, character.traitNodes, character.skillPicks, undefined, state.dummyPractice, undefined, blessings);
     const fight = setTrainingInfiniteEnergy(setTrainingImmortal(combat, state.immortal), state.infiniteEnergy);
-    return { ...state, ...selection, deck: chosen, combat: fight, opening: fight, pendingHorde: null, round: round + 1 };
+    const height = state.combat.unifiedAloftHeight;
+    const next = height === undefined ? fight : setTrainingAloftHeight(fight, height);
+    return { ...state, ...selection, deck: chosen, combat: next, opening: next, pendingHorde: null, round: round + 1 };
   }
   const credited = character.highestVigor ?? character.traits.vigor;
   if (event.type === 'respec') {
@@ -276,6 +285,7 @@ export const useSandbox = (access: UnlockAccess) => {
   const respec = useCallback(() => send({ type: 'respec' }), []);
   const setImmortal = useCallback((enabled: boolean) => send({ type: 'immortal', enabled }), []);
   const setInfiniteEnergy = useCallback((enabled: boolean) => send({ type: 'infiniteEnergy', enabled }), []);
-  return { ...state, setImmortal, setInfiniteEnergy, retry, leaveFight, respec, act, reshuffle, summon, pickDeck, pickCustomDeck, saveCustomDeck, grantCard } as const;
+  const setAloftHeight = useCallback((height: number) => send({ type: 'aloftHeight', height }), []);
+  return { ...state, setImmortal, setInfiniteEnergy, setAloftHeight, retry, leaveFight, respec, act, reshuffle, summon, pickDeck, pickCustomDeck, saveCustomDeck, grantCard } as const;
 };
 

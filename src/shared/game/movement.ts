@@ -21,7 +21,7 @@ import { appendCombatHistory, recordEffects } from './combatHistory.ts';
 import { chargeGuardOf, iFramesOf, lightFeetRanksOf, movementDiscountOf, movementGuardOf } from './skills.ts';
 import { addGuard, thawAfterPlayerAction, revealActionCloak } from './combatant.ts';
 import { hasFrontlineTrap, isTrap, summonTravel, summonsFitFormation, moveAroundFieldObjects, nearestSummonDepth, shiftSummonsWithFormation } from './fieldObjects.ts';
-import { activeRows, aloftApproachOf, aloftDistance, fallBack, isAloft, isDeep, rowDepth, stepForward } from './battlefield.ts';
+import { activeRows, aloftApproachOf, aloftDistance, battleDistanceOf, fallBack, maxAloftDistanceOf, shiftUnifiedAloft, isAloft, isDeep, rowDepth, stepForward } from './battlefield.ts';
 import { canPlayCard, canPlayCardOnSelf, canReleaseWaitPlay, combatOutcome, waitSkipCost } from './combat.ts';
 import {
   BACK_STEP_COST,
@@ -64,17 +64,18 @@ const changesRows = (
   return prior && (unit.row !== prior.row || aloftApproachOf(unit) !== aloftApproachOf(prior));
 });
 
-const canApproachMikhael = (unit: HeroUnit) =>
-  unit.heroId === 'archangelMikhael' && isAloft(unit) && activeRows().includes('horizon');
+const canApproachMikhaelLegacy = (unit: HeroUnit) =>
+  !unit.unifiedAloft && unit.heroId === 'archangelMikhael' && isAloft(unit) && activeRows().includes('horizon');
 
-const canApproachRio = (unit: HeroUnit) =>
-  unit.heroId === 'grandGriffon' && !!unit.rioChargeApproach && isAloft(unit);
+const canApproachRioLegacy = (unit: HeroUnit) =>
+  !unit.unifiedAloft && unit.heroId === 'grandGriffon' && !!unit.rioChargeApproach && isAloft(unit);
 
 const withAloftApproach = (heroes: HeroUnit[], steps: number) =>
   heroes.map(unit => {
-    if (!canApproachMikhael(unit) && !canApproachRio(unit)) return unit;
+    if (unit.unifiedAloft) return shiftUnifiedAloft(unit, steps);
+    if (!canApproachMikhaelLegacy(unit) && !canApproachRioLegacy(unit)) return unit;
     const current = aloftApproachOf(unit);
-    const cap = canApproachRio(unit) ? Math.max(current, unit.statuses.aloft - 1) : Infinity;
+    const cap = canApproachRioLegacy(unit) ? Math.max(current, unit.statuses.aloft - 1) : Infinity;
     const approachedAloft = Math.max(0, Math.min(cap, current + steps));
     return approachedAloft === current ? unit : { ...unit, approachedAloft };
   });
@@ -95,8 +96,8 @@ export const MOVEMENTS: Record<MovementId, MovementDef> = {
     fitsFormation: (heroes) =>
       heroes.every(unit => isAloft(unit) || unit.row !== 'front') &&
       (changesRows(heroes, stepForward(heroes, CHARGE_ROWS)) ||
-        heroes.some(unit => canApproachMikhael(unit) ||
-          (canApproachRio(unit) && aloftDistance(unit.statuses.aloft, aloftApproachOf(unit)) > 1))),
+        heroes.some(unit => (unit.unifiedAloft && isAloft(unit) && battleDistanceOf(unit) > 1) || canApproachMikhaelLegacy(unit) ||
+          (canApproachRioLegacy(unit) && aloftDistance(unit.statuses.aloft, aloftApproachOf(unit)) > 1))),
     reshape: (heroes, extraRows = 0) =>
       withAloftApproach(stepForward(heroes, CHARGE_ROWS + extraRows), CHARGE_ROWS + extraRows),
     grants: { status: 'momentum', amount: 1 },
@@ -110,7 +111,8 @@ export const MOVEMENTS: Record<MovementId, MovementDef> = {
     fitsFormation: (heroes) =>
       hasRoomToFallBack(heroes) ||
       heroes.some(unit => !isAloft(unit) && unit.row === 'front' && isDeep(unit)) ||
-      heroes.some(unit => (canApproachMikhael(unit) || canApproachRio(unit)) && aloftApproachOf(unit) > 0),
+      heroes.some(unit => (unit.unifiedAloft && isAloft(unit) && battleDistanceOf(unit) < maxAloftDistanceOf(unit)) ||
+        ((canApproachMikhaelLegacy(unit) || canApproachRioLegacy(unit)) && aloftApproachOf(unit) > 0)),
     reshape: (heroes, extraRows = 0) =>
       withAloftApproach(fallBack(heroes, BACK_STEP_ROWS + extraRows, undefined, true), -(BACK_STEP_ROWS + extraRows)),
   },
@@ -246,7 +248,7 @@ function formationTravel(state: CombatState, heroes: readonly HeroUnit[]) {
     ...heroes.map(unit => {
       const prior = previous.get(unit.uid);
       if (!prior) return 0;
-      return isAloft(unit)
+      return unit.unifiedAloft ? Math.abs(battleDistanceOf(unit) - battleDistanceOf(prior)) : isAloft(unit)
         ? Math.abs(aloftApproachOf(unit) - aloftApproachOf(prior))
         : Math.abs(rowDepth(unit.row) - rowDepth(prior.row));
     })

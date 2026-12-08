@@ -18,7 +18,7 @@ import { REGIONAL_SCENARIOS } from './regionalScenarios.ts';
 import { TRAINING_LINEUP_SCENARIOS } from './trainingLineups.ts';
 import { BOSS_SUPPORT_SCENARIOS, TERRAIN_SCENARIOS } from './bossSupportLineups.ts';
 import { CONQUEST_SCENARIOS } from './conquestScenarios.ts';
-import { activeRows, advanceHeroes, cellCountOf, isAnchored, sizeOf } from './battlefield.ts';
+import { activeRows, advanceHeroes, cellCountOf, clampAloftHeight, isAnchored, shiftUnifiedAloft, sizeOf } from './battlefield.ts';
 import { buildStats, CURRENT_TRAIT_BOARD, syncCharacterCombat, type CharacterState, type Equipment, type TraitNodes, type Traits } from './character.ts';
 import { createHeroUnit, drawCards, combatOutcome, handCapacity, endTurn, passivesOf, playCard, skipWait, startCombat, startPlayerTurn } from './combat.ts';
 import { CHAMPION_IDS, ELITE_IDS, getHero, GRUNT_IDS, HEROES, UNIT_TYPE_LABELS, UNIT_TYPES, heroArchetypeOf, unitTypeOf, type HeroId } from './heroes.ts';
@@ -629,6 +629,7 @@ const sandboxSetup = (
     trainingSniper: true,
     defensiveManeuvers: true,
     rioAirKit: true,
+    unifiedAloft: true,
     lightningAspect: true,
     rioThundercry: true,
     rioChargeApproach: true,
@@ -826,6 +827,14 @@ export const syncTrainingSkills = (combat: CombatState, character: CharacterStat
   if (character.skillPicks?.length) player.skillPicks = character.skillPicks;
   else delete player.skillPicks;
   return { ...combat, player };
+};
+
+/** Experiment with altitude without restarting Training or changing the Aloft status clock. */
+export const setTrainingAloftHeight = (combat: CombatState, height: number): CombatState => {
+  if (combat.unifiedAloftHeight === undefined) return combat;
+  const aloftHeight = clampAloftHeight(height);
+  return { ...combat, unifiedAloftHeight: aloftHeight, heroes: combat.heroes.map(unit => unit.unifiedAloft
+    ? shiftUnifiedAloft({ ...unit, aloftHeight, aloftFlightHeight: undefined }, 0) : unit) };
 };
 
 /** Replay the selected encounter and exact deck with the current training build. */

@@ -231,9 +231,35 @@ export const aloftApproachOf = (unit: Pick<HeroUnit, 'approachedAloft'>): number
 export const aloftDistance = (aloft: number, approach = 0): number =>
   aloft > 0 ? Math.max(1, aloft - approach) : 0;
 
-/** Flight starts at farthest range and retains a legal footprint for landing. */
-export const combatRowOf = (unit: Pick<HeroUnit, 'row' | 'statuses' | 'approachedAloft'>): HeroRow =>
-  isAloft(unit) ? activeRows()[Math.max(0, lastRowDepth() - aloftApproachOf(unit))] ?? unit.row : unit.row;
+export const DEFAULT_ALOFT_HEIGHT = 2;
+export const MAX_ALOFT_HEIGHT = 5;
+export const clampAloftHeight = (height: number): number =>
+  Number.isFinite(height) ? Math.max(1, Math.min(MAX_ALOFT_HEIGHT, Math.round(height))) : DEFAULT_ALOFT_HEIGHT;
+export const aloftHeightOf = (unit: Pick<HeroUnit, 'aloftHeight' | 'aloftFlightHeight'>): number =>
+  clampAloftHeight(unit.aloftFlightHeight ?? unit.aloftHeight ?? DEFAULT_ALOFT_HEIGHT);
+
+type DistanceUnit = Pick<HeroUnit, 'row' | 'statuses' | 'approachedAloft' | 'unifiedAloft' | 'aloftHeight' | 'aloftFlightHeight' | 'aloftBaseRow'>;
+const baseAirDepth = (unit: DistanceUnit): number => Math.min(lastRowDepth(), rowDepth(unit.aloftBaseRow ?? unit.row));
+export const maxAloftDistanceOf = (unit: DistanceUnit): number => activeRows().length + aloftHeightOf(unit);
+
+/** Ground distance is row + 1. Current Aloft adds its height, then approach closes that span. */
+export const battleDistanceOf = (unit: DistanceUnit): number =>
+  !isAloft(unit) ? rowDepth(unit.row) + 1 : unit.unifiedAloft
+    ? Math.max(1, Math.min(maxAloftDistanceOf(unit), baseAirDepth(unit) + 1 + aloftHeightOf(unit) - aloftApproachOf(unit)))
+    : aloftDistance(unit.statuses.aloft, aloftApproachOf(unit));
+
+/** Relative moves collapse the distance without editing the airborne status or landing seat. */
+export const shiftUnifiedAloft = (unit: HeroUnit, steps: number): HeroUnit => {
+  if (!unit.unifiedAloft || !isAloft(unit)) return unit;
+  const distance = Math.max(1, Math.min(maxAloftDistanceOf(unit), battleDistanceOf(unit) - steps));
+  const approachedAloft = baseAirDepth(unit) + 1 + aloftHeightOf(unit) - distance;
+  return aloftApproachOf(unit) === approachedAloft ? unit : { ...unit, approachedAloft };
+};
+
+/** Air has its own visual lane without moving the ground seat used for landing. */
+export const combatRowOf = (unit: DistanceUnit): HeroRow =>
+  !isAloft(unit) ? unit.row : activeRows()[Math.max(0, Math.min(lastRowDepth(),
+    (unit.unifiedAloft ? baseAirDepth(unit) : lastRowDepth()) - aloftApproachOf(unit)))] ?? unit.row;
 
 /**
  * True when a card of `type` can reach `unit`: anyone on the ground, and
@@ -966,7 +992,7 @@ export const displacementDestinations = (heroes: readonly HeroUnit[], unit: Hero
 
 /** Place a flying unit on the ground using the normal flight landing seats. */
 const landAloftUnit = (heroes: HeroUnit[], unit: HeroUnit, row: HeroRow): HeroUnit[] => {
-  const land = { ...unit, row, approachedAloft: 0, ...(unit.rioAloftLightning && !unit.rioLingeringLightning && { rioTwinLightning: undefined }), statuses: { ...unit.statuses, aloft: 0 } };
+  const land = { ...unit, row, approachedAloft: 0, ...(unit.unifiedAloft && { aloftBaseRow: undefined, aloftFlightHeight: undefined }), ...(unit.rioAloftLightning && !unit.rioLingeringLightning && { rioTwinLightning: undefined }), statuses: { ...unit.statuses, aloft: 0 } };
   if (row === unit.row) return heroes.map(hero => hero.uid === unit.uid ? land : hero);
   const seats = seatInRow(heroes, unit, row, true);
   const reserve = seats ? null : reserveColumn(heroes, unit, row, true);
@@ -983,7 +1009,7 @@ export const canPull = (heroes: readonly HeroUnit[], unit: HeroUnit) => {
   if (isImmovable(unit)) return false;
   const horizon = combatRowOf(unit);
   if (isAloft(unit))
-    return aloftDistance(unit.statuses.aloft, aloftApproachOf(unit)) > 1 || unit.row === horizon ||
+    return battleDistanceOf(unit) > 1 || unit.row === horizon ||
       seatInRow(heroes, unit, horizon, true) !== null || reserveColumn(heroes, unit, horizon, true) !== null;
   return hasRoomIn(heroes, unit, rowShifted(unit.row, -1));
 };
@@ -1073,11 +1099,11 @@ const moveRowsUpTo = (
     if (direction === -1 && unit && isAloft(unit)) {
       if (!canPull(field, unit)) break;
       const next = unit.statuses.aloft - 1;
-      field = aloftDistance(unit.statuses.aloft, aloftApproachOf(unit)) === 1
+      field = battleDistanceOf(unit) === 1
         ? landAloftUnit(field, unit, combatRowOf(unit))
-        : field.map(hero => hero.uid === uid ? {
+        : field.map(hero => hero.uid !== uid ? hero : unit.unifiedAloft ? shiftUnifiedAloft(hero, 1) : {
           ...hero, statuses: { ...hero.statuses, aloft: next },
-        } : hero);
+        });
       continue;
     }
     const moved = moveRows(field, uid, direction, false, true);

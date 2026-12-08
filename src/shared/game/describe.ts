@@ -8,7 +8,7 @@ import { YULAEL_ASCENT, YULAEL_BACKSTEP, YULAEL_BOSS_ID, YULAEL_CHARGE, YULAEL_D
 import { stagIronAvalancheMove, stagLockMove, STAG_CLAMP, stagClampMove, STAG_IRON_AVALANCHE, STAG_LOCK, STAG_SLAM, STAG_SWEEP, STAG_WINDUP, WINTERFALL_BOSS_ID } from './winterfallStag.ts';
 import { HELLS_DOMAIN, HELLS_DOMAIN_START_BURN, RUTHLESS_SUN, ruthlessSunBurn } from './kemor.ts';
 import { tunedMoves, tunedRegionFor } from './regionalEncounterBalance.ts';
-import { aloftApproachOf, aloftDistance, assignRangedHome, canHoldBackline, isAloft, isPinned } from './battlefield.ts';
+import { aloftHeightOf, assignRangedHome, battleDistanceOf, canHoldBackline, clampAloftHeight, isAloft, isPinned, maxAloftDistanceOf } from './battlefield.ts';
 import { movesForHeroPhase, spendsBolt } from './heroPhases.ts';
 import { equipmentPrintedEffects } from './equipmentRules.ts';
 import { equipmentValue } from './equipmentCatalog.ts';
@@ -2085,8 +2085,8 @@ const describeHeroEffect = (
       const hoverText = effect.hits > 1 ? String(perHit * effect.hits) : undefined;
       const hitChance = player ? heroAttackHitChance(unit, effect, player) : 1;
       const diveRule = unit.rioHorizonDive && effect.damagePerHorizonPercent
-        ? (player || isAloft(unit) ? '\nDistance from player: ' + Math.min(3, aloftDistance(unit.statuses.aloft, aloftApproachOf(unit))) : '') +
-          '\n+' + effect.damagePerHorizonPercent + '% base damage per step of distance (max 3).'
+        ? (player || isAloft(unit) ? '\nDistance from player: ' + (isAloft(unit) ? unit.unifiedAloft ? battleDistanceOf(unit) : Math.min(3, battleDistanceOf(unit)) : 0) : '') +
+          '\n+' + effect.damagePerHorizonPercent + '% base damage per step of distance (max ' + (unit.unifiedAloft ? maxAloftDistanceOf(unit) : 3) + ').'
         : '';
       return markDisruptedIntent({
         kind: effect.damageKind ?? ATTACK_INTENT[type],
@@ -2209,6 +2209,11 @@ const describeHeroEffect = (
       if (unit.rioAloftLightning) return { kind: 'buff', text: '', label: 'Creates two circles while airborne. Each landed hit applies Shock ' + RIO_LIGHTNING_SHOCK + ', starting on the left. The circles vanish on landing.' };
       return { kind: 'buff', text: String(RIO_LIGHTNING_TURNS), showValue: true, label: 'For the next two turns Rio attacks: each landed hit fires one bolt that applies Shock ' + RIO_LIGHTNING_SHOCK + '. Each attack starts on the left, then alternates.' };
     case 'soar':
+      if (unit.unifiedAloft) {
+        const height = effect.height === undefined ? aloftHeightOf(unit) : clampAloftHeight(effect.height);
+        return { kind: 'soar', text: String(height), showValue: true,
+          label: 'Aloft ' + height + ': adds ' + height + ' to the lane distance. Charge and Pull close the gap. Only Pull can ground it at distance 1.' };
+      }
       return {
         kind: 'soar',
         text: '',
@@ -2472,7 +2477,7 @@ const SECOND_PHASE_PREFIX = 'Phase 2 · ';
  */
 export const describeHeroMoveList = (heroId: HeroId, might?: number, region?: number): MoveIntent[] => {
   const hero = getHero(heroId);
-  const ready = { ...createHeroUnit(heroId, 0, might ?? 1, false, false, false, false, tunedRegionFor(region)), trainingSniper: true as const, mountedTactics: true as const, boltReloads: true as const, paladinKit: true as const, ...(heroId === YULAEL_BOSS_ID && { yulaelBleedKit: true as const, yulaelConcentrateKit: true as const, yulaelStrikeTuning: true as const }),
+  const ready = { unifiedAloft: true as const, ...createHeroUnit(heroId, 0, might ?? 1, false, false, false, false, tunedRegionFor(region)), trainingSniper: true as const, mountedTactics: true as const, boltReloads: true as const, paladinKit: true as const, ...(heroId === YULAEL_BOSS_ID && { yulaelBleedKit: true as const, yulaelConcentrateKit: true as const, yulaelStrikeTuning: true as const }),
     ...(region !== undefined && { regionalMoveRegion: region }), ...(heroId === 'grandGriffon' && { rioHorizonDive: true as const, rioAirKit: true as const, rioAloftLightning: true as const, rioMidlineFlight: true as const, rioThundercry: true as const, rioLingeringLightning: true as const }) };
   const home = hero.archetype === 'sniper' ? assignRangedHome(ready, 0) : ready;
   const unit: HeroUnit = { ...home, row: home.rangedHomeRow ?? hero.row, col: 0 };

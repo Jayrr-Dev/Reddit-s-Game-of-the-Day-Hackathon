@@ -35,6 +35,7 @@ import {
   PASSIVE_INFO,
   describeStackedStatus,
   STATUS_INFO,
+  rowLabel,
 } from '../../../shared/game/describe';
 import {
   incomingAfflictionDamage,
@@ -46,13 +47,14 @@ import {
   protectionCut,
 } from '../../../shared/game/combatant';
 import {
+  ALOFT_EVASION,
   WEAKEN_DAMAGE_FACTOR,
   SHOCK_BURST_FACTOR,
   TIERED_MAX_TIER,
   DIVINE_PROTECTION_TIER,
   STATUS_IS_AFFLICTION,
 } from '../../../shared/game/rules';
-import { aloftDistance } from '../../../shared/game/battlefield';
+import { aloftDistance, aloftHeightOf, battleDistanceOf, combatRowOf } from '../../../shared/game/battlefield';
 import { nextHellsDomainBurn } from '../../../shared/game/kemor';
 import type {
   Combatant,
@@ -198,6 +200,20 @@ const chipText = (id: StatusId, value: number): string => {
   return String(value);
 };
 
+/** For issued older battles, keep the original Horizon readout. */
+function flightChipOf(stacks: number, enemy?: HeroUnit) {
+  const evasion = `**Melee** can't normally reach it.\nEvades **${Math.round(ALOFT_EVASION * 100)}%** of **Range** and **Magic** hits.`;
+  if (!enemy?.unifiedAloft) {
+    const horizon = aloftDistance(stacks, Number(enemy?.approachedAloft ?? 0));
+    return { text: String(horizon), title: 'Horizon ' + horizon,
+      description: 'Aloft. Pull ' + horizon + ' to bring it down.\n' + evasion };
+  }
+  const height = aloftHeightOf(enemy);
+  const distance = battleDistanceOf(enemy);
+  return { text: String(distance), title: `Aloft ${height} · Distance ${distance}`,
+    description: `${rowLabel(combatRowOf(enemy))} · Aloft adds **${height}** distance.\nCharge closes the gap but does not land it. ${distance === 1 ? '**Pull** to bring it down.' : '**Pull** brings it closer; at Distance 1 it lands on the next Pull.'}\n` + evasion };
+}
+
 /** A boss's passives as gold chips (always on, so they come first). */
 const passiveChipsOf = (passives: readonly PassiveId[], combatant: HeroUnit): StatusChip[] =>
   passives.map((id) => ({
@@ -338,7 +354,8 @@ const statusChipsOf = (
   splashed: number | null,
   owner?: 'player',
   timedBuffs: readonly TimedBuff[] = [],
-  source?: Combatant
+  source?: Combatant,
+  enemy?: HeroUnit,
 ): StatusChip[] => {
   const guard: StatusChip[] =
     owner !== 'player' && combatant.guard > 0
@@ -363,8 +380,7 @@ const statusChipsOf = (
       id === 'weaken' || id === 'reflex' || isTieredStatus(id);
     const once = oneUseAmount(id, total, timedBuffs);
     const amount = total;
-    const approach = 'approachedAloft' in combatant ? Number(combatant.approachedAloft ?? 0) : 0;
-    const horizon = id === 'aloft' ? aloftDistance(total, approach) : 0;
+    const flight = id === 'aloft' ? flightChipOf(total, enemy) : undefined;
     const timedTurns = id === 'protection' ? combatant.cardProtectionTurns ?? 0
       : id === 'enfeeble' ? combatant.enfeebleTurns ?? 0
       : id === 'instinct' ? combatant.instinctTurns ?? 0
@@ -383,15 +399,15 @@ const statusChipsOf = (
       ...(isTieredStatus(id) && { tier: { kind: id, rank: id === 'protection' && amount === DIVINE_PROTECTION_TIER ? amount : Math.min(amount, TIERED_MAX_TIER) } }),
       isDebuff: STATUS_IS_AFFLICTION[id],
       ...STATUS_LOOK[id],
-      text: id === 'aloft' ? String(horizon) : id === 'reflex' ? `+${Math.round(reflexDodgeOf(combatant) * 100)}%`
+      text: flight ? flight.text : id === 'reflex' ? `+${Math.round(reflexDodgeOf(combatant) * 100)}%`
         : id === 'empower' ? `+${empowerPercent(amount)}%`
         : owner === 'player' && (id === 'weaken' || isTieredStatus(id))
         ? `${id === 'instinct' ? '+' : '-'}${Math.round(100 * (id === 'weaken' ? 1 - WEAKEN_DAMAGE_FACTOR : id === 'protection' ? protectionCut(amount) : tierCut(amount)))}%`
         : id === 'momentum' ? 'x' + Math.round(momentumMultiplierOf(combatant) * 100) / 100
         : TURN_VALUE_STATUSES.has(id) && id !== 'vex' ? '' : chipText(id, amount),
-      title: id === 'aloft' ? 'Horizon ' + horizon : id === 'sharpshooter' ? 'Attack Bonus'
+      title: flight ? flight.title : id === 'sharpshooter' ? 'Attack Bonus'
         : id === 'momentum' && combatant.stackedMomentum === 2 ? 'Momentum 2' : stacked?.label ?? STATUS_INFO[id].label,
-      description: id === 'aloft' ? 'Aloft. Pull ' + horizon + ' to bring it down.\n' + STATUS_INFO.aloft.description.split('\n').slice(2).join('\n') : id === 'sharpshooter' ? sharpshooterLines(total).join('\n')
+      description: flight ? flight.description : id === 'sharpshooter' ? sharpshooterLines(total).join('\n')
         : id === 'retaliate' && combatant.retaliateModifiers?.length
           ? [STATUS_INFO.retaliate.description, ...combatant.retaliateModifiers.map(mod => {
             const duration = mod.turnsLeft ?? (mod.untilNextTurn ? 1 : undefined);
@@ -647,7 +663,7 @@ export const EnemyStatuses = ({
     ...(combatant.summonTaunt ? [{ key: 'taunt' as const, glyph: 'taunt' as const, toneClass: 'text-hp',
       text: String(combatant.summonTaunt.turns), title: 'Taunt', isDebuff: true,
       description: 'Melee attacks target the summon that cast **Taunt**.' }] : []),
-    ...statusChipsOf(shownUnit, splashed, undefined, [], source),
+    ...statusChipsOf(shownUnit, splashed, undefined, [], source, shownUnit),
     ...godlyBlessingChipOf(combatant),
   ];
   return <>

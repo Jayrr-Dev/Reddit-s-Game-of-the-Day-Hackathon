@@ -32,7 +32,7 @@ import type { LegendaryGiftToll } from './hellArtifacts.ts';
 //                bursts, Burn and Poison tick, refill energy, draw).
 // ===================================================================
 
-import { aloftApproachOf, aloftDistance, assignRangedHome, sizeOf, withPinnedHome } from './battlefield.ts';
+import { assignRangedHome, battleDistanceOf, clampAloftHeight, DEFAULT_ALOFT_HEIGHT, sizeOf, withPinnedHome } from './battlefield.ts';
 import { usesSniperTactics } from './sniperTactics.ts';
 import { crackHalo, evadeTaxiarchWings, haloWardsCurses, settleTaxiarch, taxiarchBlessing, taxiarchCardHit, taxiarchInterrupt, taxiarchMagicFactor, taxiarchMoves, taxiarchPlayerLine, TAXIARCH_SLING, TAXIARCH_STORM, TAXIARCH_STRIDE, FALLING_STAR } from './mikhaelCampaign.ts';
 import { ASHFALL_DAMAGE_PER_LANE, hasKemorReleasedSun, HELLS_DOMAIN, isKemorHovering, KEMOR_MOVES, nextHellsDomainBurn, queuesEarlyRuthlessSun, ruthlessSunMove, RUTHLESS_SUN, RUTHLESS_SUN_HOVER_EVASION, RUTHLESS_SUN_HP, RUTHLESS_SUN_HOLD_TURNS, ruthlessSunPower, ruthlessSunWard, sunWardRemaining } from './kemor.ts';
@@ -279,6 +279,8 @@ export type CombatSetup = {
   rioMidlineAirStart?: boolean;
   rioMidlineFlight?: boolean;
   rioAirKit?: boolean;
+  unifiedAloft?: boolean;
+  unifiedAloftHeight?: number;
   lightningAspect?: boolean;
   rioThundercry?: boolean;
   rioAloftLightning?: boolean;
@@ -479,7 +481,9 @@ export const startCombat = (setup: CombatSetup): CombatState => {
   const stats = ids.reduce<ReturnType<typeof mergeWorldCurseStats>>((merged, id) => mergeWorldCurseStats(merged, id), setup.borrowedStats);
   const previous = rules ? setup.worldCursePreviousWave : undefined;
   const flags = previous?.worldCurseFlags;
+  const unifiedAloftHeight = setup.unifiedAloft ? clampAloftHeight(setup.unifiedAloftHeight ?? DEFAULT_ALOFT_HEIGHT) : undefined;
   const initial: CombatState = {
+    ...(unifiedAloftHeight !== undefined && { unifiedAloftHeight }),
     ...(setup.worldCursePreviousWave?.kilnWitnessSummoned && { kilnWitnessSummoned: true as const }),
     ...(setup.worldCursePreviousWave?.sedgeSaintSummoned && { sedgeSaintSummoned: true as const }),
     ...(setup.albumUtilitySlots && { albumUtilitySlots: setup.albumUtilitySlots }),
@@ -494,7 +498,7 @@ export const startCombat = (setup: CombatSetup): CombatState => {
     heroes: formUp(
       setup.heroIds.map((id, index) =>
         withPinnedHome(assignRangedHome({ ...(setup.legacyStagArmorBreak && id === WINTERFALL_BOSS_ID && { legacyStagArmorBreak: true as const }), ...(setup.legacyArmorBreak && { legacyArmorBreak: true as const }), ...(setup.legacyHalfArmorRecovery && { legacyHalfArmorRecovery: true as const }), ...(setup.legacyFrostPenalty && { legacyFrostPenalty: true as const }), ...(setup.legacyWideUnits && { legacyWideUnits: true as const }), ...withRegionObstacleHp(createHeroUnit(id, index + 1, setup.might, false, setup.legacyInquisitor, setup.legacyFormation, setup.legacyUnitStats, setup.tunedRegion, setup.legacyOfficerScale, setup.legacyTierGrowth, setup.legacyOfficerGrowth, setup.legacySteadyGrowth), setup.regionalMoveRegion), ...(setup.regionalMoveRegion !== undefined && { regionalMoveRegion: setup.regionalMoveRegion }),
-          ...(setup.mountedTactics && { mountedTactics: true as const }), ...(setup.boltReloads && { boltReloads: true as const }), ...(setup.siegeCloseKnockback && { siegeCloseKnockback: true as const }), ...(setup.legacySiegePull && { legacySiegePull: true as const }), ...(setup.rioChargeApproach && id === 'grandGriffon' && { rioChargeApproach: true as const }), ...(setup.rioHorizonDive && id === 'grandGriffon' && { rioHorizonDive: true as const }), ...(setup.rioDistantStart && id === 'grandGriffon' && { rioDistantStart: true as const }), ...(setup.rioMidlineAirStart && id === 'grandGriffon' && { rioMidlineAirStart: true as const }), ...(setup.rioMidlineFlight && id === 'grandGriffon' && { rioMidlineFlight: true as const }), ...(setup.rioAirKit && id === 'grandGriffon' && { rioAirKit: true as const }), ...(setup.lightningAspect && id === 'grandGriffon' && { lightningAspect: true as const }), ...(setup.rioThundercry && id === 'grandGriffon' && { rioThundercry: true as const }), ...(setup.rioAloftLightning && id === 'grandGriffon' && { rioAloftLightning: true as const }), ...(setup.rioLingeringLightning && id === 'grandGriffon' && { rioLingeringLightning: true as const }), ...(setup.reveredSovereign && id === 'holyKing' && { reveredSovereign: true as const }), ...(setup.approvedSignatureCombos && { approvedSignatureCombos: true as const }), ...(setup.rangerRework && id === 'lysa' && { rangerRework: true as const }), ...(setup.paladinKit && id === 'valen' && { paladinKit: true as const }), ...(setup.yulaelBleedKit && id === YULAEL_BOSS_ID && { yulaelBleedKit: true as const }), ...(setup.yulaelConcentrateKit && id === YULAEL_BOSS_ID && { yulaelConcentrateKit: true as const }), ...(setup.yulaelStrikeTuning && id === YULAEL_BOSS_ID && { yulaelStrikeTuning: true as const }), ...(setup.yulaelLastStand && id === YULAEL_BOSS_ID && { yulaelLastStand: true as const }), ...(setup.legacyRangerSwift && id === 'lysa' && { legacyRangerSwift: true as const }), ...(setup.trainingSniper && getHero(id).archetype === 'sniper' && { trainingSniper: true as const }) }, setup.seed), setup.homeRows?.[index])
+          ...(setup.mountedTactics && { mountedTactics: true as const }), ...(setup.boltReloads && { boltReloads: true as const }), ...(setup.siegeCloseKnockback && { siegeCloseKnockback: true as const }), ...(setup.legacySiegePull && { legacySiegePull: true as const }), ...(setup.rioChargeApproach && id === 'grandGriffon' && { rioChargeApproach: true as const }), ...(setup.rioHorizonDive && id === 'grandGriffon' && { rioHorizonDive: true as const }), ...(setup.rioDistantStart && id === 'grandGriffon' && { rioDistantStart: true as const }), ...(setup.rioMidlineAirStart && id === 'grandGriffon' && { rioMidlineAirStart: true as const }), ...(setup.rioMidlineFlight && id === 'grandGriffon' && { rioMidlineFlight: true as const }), ...(setup.rioAirKit && id === 'grandGriffon' && { rioAirKit: true as const }), ...(unifiedAloftHeight !== undefined && { unifiedAloft: true as const, aloftHeight: unifiedAloftHeight }), ...(setup.lightningAspect && id === 'grandGriffon' && { lightningAspect: true as const }), ...(setup.rioThundercry && id === 'grandGriffon' && { rioThundercry: true as const }), ...(setup.rioAloftLightning && id === 'grandGriffon' && { rioAloftLightning: true as const }), ...(setup.rioLingeringLightning && id === 'grandGriffon' && { rioLingeringLightning: true as const }), ...(setup.reveredSovereign && id === 'holyKing' && { reveredSovereign: true as const }), ...(setup.approvedSignatureCombos && { approvedSignatureCombos: true as const }), ...(setup.rangerRework && id === 'lysa' && { rangerRework: true as const }), ...(setup.paladinKit && id === 'valen' && { paladinKit: true as const }), ...(setup.yulaelBleedKit && id === YULAEL_BOSS_ID && { yulaelBleedKit: true as const }), ...(setup.yulaelConcentrateKit && id === YULAEL_BOSS_ID && { yulaelConcentrateKit: true as const }), ...(setup.yulaelStrikeTuning && id === YULAEL_BOSS_ID && { yulaelStrikeTuning: true as const }), ...(setup.yulaelLastStand && id === YULAEL_BOSS_ID && { yulaelLastStand: true as const }), ...(setup.legacyRangerSwift && id === 'lysa' && { legacyRangerSwift: true as const }), ...(setup.trainingSniper && getHero(id).archetype === 'sniper' && { trainingSniper: true as const }) }, setup.seed), setup.homeRows?.[index])
       ),
       setup.formation,
       [],
@@ -1082,8 +1086,8 @@ export const heroAttackOf = (
     return { type: effect.type, perHit: amount, original };
   }
   const base = effect.fixedDamage ? effect.amount : scaleByMight(effect.amount, unit.might);
-  const horizonBonus = unit.rioHorizonDive && effect.damagePerHorizonPercent
-    ? Math.min(3, aloftDistance(unit.statuses.aloft, aloftApproachOf(unit))) * effect.damagePerHorizonPercent
+  const horizonBonus = unit.rioHorizonDive && effect.damagePerHorizonPercent && isAloft(unit)
+    ? (unit.unifiedAloft ? battleDistanceOf(unit) : Math.min(3, battleDistanceOf(unit))) * effect.damagePerHorizonPercent
     : 0;
   const perHit = attackDamage(
     horizonBonus ? Math.round(base * (100 + horizonBonus) / 100) : base, unit, heroDamageBuffType(unit, effect.type), false, 1, undefined, effect.damageKind ? undefined : effect.element, debuffBonus
@@ -4255,6 +4259,7 @@ const summonHeroes = (
     ...(state.player.legacyHalfArmorRecovery && { legacyHalfArmorRecovery: true as const }),
     ...(summoner.legacyWideUnits && { legacyWideUnits: true as const }),
     ...createHeroUnit(effect.heroId, state.nextUid + index, summonMight, false, summoner.legacyInquisitor, summoner.legacyFormation, summoner.legacyUnitStats, groveSapling ? VEILED_WILDS_REGION : undefined, false, summoner.legacyTierGrowth, summoner.legacyOfficerGrowth, summoner.legacySteadyGrowth),
+    ...(state.unifiedAloftHeight !== undefined && { unifiedAloft: true as const, aloftHeight: state.unifiedAloftHeight }),
     ...(groveSapling && { regionalMoveRegion: VEILED_WILDS_REGION }),
     row,
     col,
@@ -4300,6 +4305,7 @@ const reviveFallen = (state: CombatState): CombatState => {
     ...(state.player.legacyHalfArmorRecovery && { legacyHalfArmorRecovery: true as const }),
       ...(ghost.legacyWideUnits && { legacyWideUnits: true as const }),
       ...createHeroUnit(ghost.heroId, nextUid, ghost.might, true, ghost.legacyInquisitor, ghost.legacyFormation, ghost.legacyUnitStats, ghost.tunedRegion, ghost.legacyOfficerScale, ghost.legacyTierGrowth, ghost.legacyOfficerGrowth, ghost.legacySteadyGrowth),
+      ...(state.unifiedAloftHeight !== undefined && { unifiedAloft: true as const, aloftHeight: state.unifiedAloftHeight }),
       row: ghost.row,
       col: ghost.col,
       ...(ghost.regionalMoveRegion !== undefined && { regionalMoveRegion: ghost.regionalMoveRegion }),
@@ -4544,6 +4550,8 @@ const applyHeroEffect = (
       return updateHeroes(state, [actor.uid], unit => {
         const flying = withAloft(unit.heroId === YULAEL_BOSS_ID
           ? repositionYulael(fieldWithObjects(state), unit, 'takeoff') : unit, ALOFT_HORIZON_LEVEL);
+        if (unit.unifiedAloft) return { ...flying, aloftBaseRow: effect.airRow,
+          aloftFlightHeight: effect.height === undefined ? undefined : clampAloftHeight(effect.height) };
         return unit.rioMidlineFlight ? { ...flying, approachedAloft: activeRows().length - 1 - rowDepth('back') } : flying;
       });
     case 'advanceSelf': {
@@ -4881,6 +4889,7 @@ const heroShoots = (
 const withAloft = (unit: HeroUnit, aloft: number): HeroUnit => ({
   ...unit,
   approachedAloft: 0,
+  ...(unit.unifiedAloft && { aloftBaseRow: undefined, aloftFlightHeight: undefined }),
   ...(!aloft && unit.rioAloftLightning && !unit.rioLingeringLightning && { rioTwinLightning: undefined }),
   statuses: { ...unit.statuses, aloft },
 });
@@ -5034,6 +5043,7 @@ const heroActs = (
       ...(settled.player.legacyArmorBreak && { legacyArmorBreak: true as const }),
       ...(settled.player.legacyHalfArmorRecovery && { legacyHalfArmorRecovery: true as const }),
       ...createHeroUnit('zeruelRedSun', settled.nextUid, actor.might, true),
+      ...(state.unifiedAloftHeight !== undefined && { unifiedAloft: true as const, aloftHeight: state.unifiedAloftHeight }),
       row: 'horizon', col: actor.col === 1 ? 2 : 1, taxiarchStar: { ownerUid: uid },
     }],
   } : armed;
