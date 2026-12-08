@@ -195,7 +195,7 @@ export function rollSinCurioStock(merchant: SinCurioScene, gold: number, seed: R
   if (worldStock?.tomes) stockTome(result, stockSeed, merchant === 'envy');
   if (merchant === 'pride' && !worldStock?.fewerWares) result.push(...rollPrideMovementStock(seed, excludedCards));
   if (merchant === 'lust' && worldStock?.statusAmulets && !worldStock.fewerWares) result.push(...rollLustAmuletStock(stockSeed));
-  if (merchant === 'sloth' && worldStock?.vitalGear) result.push(...rollSlothSanctumStock(stockSeed));
+  if (merchant === 'sloth' && worldStock?.vitalGear && !worldStock.fewerWares) result.push(...rollSlothSanctumStock(stockSeed));
   return result;
 }
 

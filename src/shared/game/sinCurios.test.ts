@@ -351,3 +351,11 @@ void test('fewer wares cuts 5 offers from Envy, Pride, Lust and roadside Sloth',
   const after = count(true);
   for (const shop of Object.keys(before) as (keyof typeof before)[]) assert.equal(after[shop], before[shop] - 5, shop);
 });
+
+void test('fewer wares caps every Sin shop at 5 offers', () => {
+  const seed = hashSeed('five-max');
+  const stock = { statusAmulets: true, vitalGear: true, tomes: true, fewerWares: true };
+  for (const sin of ['greed', 'gluttony', 'envy', 'sloth', 'pride', 'lust'] as const)
+    assert.ok(rollSinCurioStock(sin, 0, seed, true, true, [], stock).length <= 5, sin);
+  assert.ok(rollRoamingSlothStock(0, seed, [], stock).length <= 5, 'roadside sloth');
+});
