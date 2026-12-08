@@ -1,8 +1,8 @@
 // ===================================================================
 // RANKED DAILY FLOW
 // The Daily Run's opening steps in order (Sam, 2026-12-08):
-// class -> decksets -> picks 1-5 -> Curse or Blessing -> amulet -> rings
-// -> picks 6-10 -> Begin (the Sin artifact screen follows in the run).
+// class -> decksets -> picks 1-5 -> Curse or Blessing -> picks 6-10
+// -> amulet -> rings -> Begin (the Sin artifact screen follows in the run).
 // ===================================================================
 
 import { useState } from 'react';
@@ -48,13 +48,13 @@ export function useRankedDailyFlow(day: string) {
     setChosenSlots(chosenSlots.filter(item => item !== slot));
   };
 
-  /** Adds the chosen card; after the 5th pick the boon step opens, after the 10th the deck is done. */
+  /** Adds the chosen card; after the 5th pick the boon step opens, after the 10th the amulet step opens. */
   const pickCard = (index: number | null) => {
     if (index === null) return;
     const next = [...picks, index];
     setPicks(next);
     setSelected(null);
-    if (next.length === RANKED_DAILY_DRAFT_ROUNDS) setStep('complete');
+    if (next.length === RANKED_DAILY_DRAFT_ROUNDS) setStep('amulet');
     else if (next.length === RANKED_DAILY_BOON_AFTER_PICK) setStep('boonSide');
   };
 
@@ -72,9 +72,9 @@ export function useRankedDailyFlow(day: string) {
       const kept = rankedDailyChosenDecksets(day, { refreshes, chosen: chosenSlots });
       if (kept) { setDecksets(kept); setStep('draft'); }
     } else if (step === 'draft') pickCard(selected);
-    else if (step === 'boon') setStep('amulet');
+    else if (step === 'boon') setStep('draft');
     else if (step === 'amulet') setStep('rings');
-    else if (step === 'rings') setStep('draft');
+    else if (step === 'rings') setStep('complete');
   };
 
   /** The start request for the server, once every step is done. */
