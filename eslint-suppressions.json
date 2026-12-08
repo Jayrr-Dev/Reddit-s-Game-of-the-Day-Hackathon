@@ -1,0 +1,57 @@
+{
+  "src/client/components/game/CardInspection.tsx": {
+    "react-hooks/refs": {
+      "count": 4
+    }
+  },
+  "src/client/components/game/CombatView.tsx": {
+    "react-hooks/immutability": {
+      "count": 1
+    }
+  },
+  "src/client/components/game/ProfileView.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/client/components/game/StarterPicker.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/client/components/game/combat/BattlefieldView.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/client/components/game/combat/CardPlayHistory.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/client/components/game/combat/HeavenGatesLayer.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/client/components/game/combat/PovBurn.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/client/components/game/menu/RingCounter.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/client/components/game/menu/SettingsDialog.tsx": {
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "src/client/hooks/useBossEntrance.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  }
+}

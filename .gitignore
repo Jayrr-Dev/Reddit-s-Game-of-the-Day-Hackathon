@@ -1,0 +1,7 @@
+node_modules
+.DS_Store
+dist
+.env
+# Local preview output
+/preview.stdout.log
+/preview.stderr.log
