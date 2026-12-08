@@ -1,3 +1,4 @@
+import { isRioSealUid } from '../../shared/game/rioAir';
 // ===================================================================
 // USE COMBAT CONTROLS
 // Controls for a fight. Two ways to play a card, both safe in the feed:
@@ -573,7 +574,8 @@ export const useCombatControls = (
 
   /** Plays the card at the heroes the game picks (see autoTargets). */
   const autoPlay = (handIndex: number, cardId: CardId) => {
-    const uids = autoTargets(combat, handIndex, pickedUids);
+    const selectedSeal = chosenUid !== null && isRioSealUid(chosenUid) && targetsFor(combat, cardId, handIndex).some(unit => unit.uid === chosenUid);
+    const uids = selectedSeal && !pickedUids.length ? [chosenUid] : autoTargets(combat, handIndex, pickedUids);
     if (uids.length === 0) return release();
     if (uids.length > 1) return fireAfterHold(handIndex, cardId, uids);
     release();

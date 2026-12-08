@@ -927,8 +927,9 @@ export type HeroUnit = Combatant & {
   reveredSovereign?: true;
   rioLightningReady?: true;
   rioTwinSkiesUsed?: true;
+  rioWatchtowerKit?: true;
   rioTwinLightningUsed?: true;
-  rioTwinLightning?: { turns: number; castTurn: number } | undefined;
+  rioTwinLightning?: { turns: number; castTurn: number; broken?: readonly ('left' | 'right')[] } | undefined;
   approvedSignatureCombos?: true;
   /** Conquest v126+: Snare Hones the Ranger itself. */
   rangerRework?: true;

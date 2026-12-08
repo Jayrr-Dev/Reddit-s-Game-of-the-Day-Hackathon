@@ -20,7 +20,7 @@ import { rioAttackDepth, rioCelSoleOffset } from '../../../content/rioAttackDept
 import { RioTakeoffMotion } from './RioTakeoffMotion';
 import { preloadRioThundercry, RioThundercryMotion } from './RioThundercryMotion';
 import { preloadRioScreech, RioScreechMotion } from './RioScreechMotion';
-import { RIO_INTRO_SCREECH } from '../../../content/rioIntroCue';
+import { RIO_INTRO_SCREECH, RIO_PROUD_CRY } from '../../../content/rioIntroCue';
 
 const atlases = { attack: attackAtlas, talons: talonsAtlas, charge: chargeAtlas, takeoff: takeoffAtlas, smite: smiteAtlas };
 const imgClass = 'pointer-events-none size-full select-none object-contain object-bottom';
@@ -133,6 +133,15 @@ export function RioFigure({ action, aloft, hovering, introducing }: {
   if (pose && ready.has(pose)) {
     return <RioPosePlayback key={action?.playbackBeat ?? pose} pose={pose} aloft={!!aloft} moveName={action?.moveName} />;
   }
+  if (action?.moveName === RIO_PROUD_CRY) {
+    const airborne = Boolean(aloft || hovering);
+    return <div className="rio-proud-cry relative size-full" aria-hidden="true">
+      <div className="rio-proud-cry__idle size-full">
+        {airborne ? <RioFlightFigure expanded={expandedReady} /> : <img className={imgClass} src={rioIdle} draggable={false} alt="" />}
+      </div>
+      <RioScreechMotion key={action.playbackBeat} airborne={airborne} proud />
+    </div>;
+  }
   if (!introducing && (aloft || hovering) && action?.moveName !== RIO_INTRO_SCREECH) return <RioFlightFigure expanded={expandedReady} />;
   return <div className="rio-ground-figure relative size-full" aria-hidden="true">
     <img data-rio-ground-idle="" className={imgClass} src={rioIdle} draggable={false} alt="" />
@@ -140,7 +149,6 @@ export function RioFigure({ action, aloft, hovering, introducing }: {
     {introducing && <div className="rio-entrance-cels" aria-hidden="true">
       <div className="rio-entrance-art" style={{ filter: rioFeatherFilter }}>
         <img className={imgClass + ' rio-entrance-cel rio-entrance-cel--open'} src={rioAirborneIdle} alt="" draggable={false} />
-        <div className="rio-entrance-cel rio-entrance-cel--land" style={{ backgroundImage: 'url("' + expandedTakeoff + '")' }} />
       </div>
     </div>}
   </div>;

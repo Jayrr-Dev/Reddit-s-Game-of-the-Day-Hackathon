@@ -83,8 +83,9 @@ import { MagicCircle } from '../fx/MagicCircle';
 import { RioSkySeals } from './RioTwinMagic';
 import { TYRELL_ID } from '../../../../shared/game/tyrell';
 import { TYRELL_IDLE_HEAD_Y, TYRELL_IDLE_SOLE_Y, TYRELL_LEGACY_DISPLAY_SCALE, tyrellClipOf } from '../../../content/tyrellMotion';
+import { RIO_PROUD_CRY } from '../../../content/rioIntroCue';
 import { rioPoseOf, rioShouldHover } from '../../../content/rioMotion';
-import { rioLightningCanFire, RIO_TWIN_LIGHTNING, RIO_TWIN_SKIES } from '../../../../shared/game/rioAir';
+import { rioLightningIsActive, RIO_TWIN_LIGHTNING, RIO_TWIN_SKIES } from '../../../../shared/game/rioAir';
 
 // --- TYPES ---
 export type HeroOnFieldProps = {
@@ -94,6 +95,7 @@ export type HeroOnFieldProps = {
   isFocused: boolean;
   showName: boolean;
   aim: AimState;
+  aimOf?: ((uid: number) => AimState) | undefined;
   /** Set while a held Target card has picked this hero. */
   pickMarker: PickMarker | null;
   /** How this hero's move animates while it plays; null when idle. */
@@ -637,6 +639,7 @@ export const HeroOnField = memo(function HeroOnField({
   isFocused,
   showName,
   aim,
+  aimOf,
   pickMarker,
   action,
   entering = false,
@@ -720,7 +723,7 @@ export const HeroOnField = memo(function HeroOnField({
   const rioHovering = rioShouldHover(unit, !!(entrance || entranceAction || isArriving || beforeDeath || rioPoseOf(action) === 'charge'));
   const rioSkyCharge = isRio && action?.moveName === RIO_TWIN_SKIES;
   const rioTwinMagic = rioSkyCharge || (isRio && action?.moveName === RIO_TWIN_LIGHTNING);
-  const authoredAttack = rioThundercry || rioTwinMagic || (isRio && !!rioPoseOf(action)) || (unit.heroId === TYRELL_ID && !!tyrellClipOf(action?.moveName));
+  const authoredAttack = rioThundercry || rioTwinMagic || (isRio && action?.moveName === RIO_PROUD_CRY) || (isRio && !!rioPoseOf(action)) || (unit.heroId === TYRELL_ID && !!tyrellClipOf(action?.moveName));
   // Eclipse Basin's rear lanes project into the sky. This is visual only:
   // moving there does not grant the combat effects of Aloft.
   const kemorHover = isKemorHovering(unit) || (action?.moveName === RUTHLESS_SUN && unit.ruthlessSun === 3);
@@ -817,7 +820,8 @@ export const HeroOnField = memo(function HeroOnField({
             >
               {isRio && <RioSkySeals skies={rioSkyCharge && isAloft(unit)} aloft={isAloft(unit)}
                 summoning={isAloft(unit) && action?.moveName === RIO_TWIN_LIGHTNING}
-                lightningCastTurn={rioLightningCanFire(unit) ? unit.rioTwinLightning?.castTurn : undefined}
+                lightningCastTurn={rioLightningIsActive(unit) ? unit.rioTwinLightning?.castTurn : undefined}
+                lightningTargets={unit.rioWatchtowerKit ? { ownerUid: unit.uid, broken: unit.rioTwinLightning?.broken, onTap, aimOf } : undefined}
                 strike={action?.rioCharge?.side} />}
               {slothInertiaCharging && (
                 <div className="sloth-inertia-backdrop" aria-hidden="true">

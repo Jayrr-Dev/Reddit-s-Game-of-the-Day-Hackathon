@@ -1,3 +1,4 @@
+import { hasRioWatchtowerKit } from './rioAir.ts';
 import { hasUnifiedAloft } from './unifiedAloft.ts';
 import { rankedDailyBoonStats } from './rankedDailyBoons.ts';
 import { rankedDailyRewardExclusions, isAtRunStart, isDailyCity, isFinalRegion, isOneRegionDaily, isRankedDailyDeck, isRankedDailyDeckShape, rankedDailyXp, shrinkToRegionOne, type RankedDaily } from './rankedDailyRules.ts';
@@ -274,6 +275,7 @@ export type RunState = {
   currentEndlessRioAir?: true;
   currentEndlessRioLingeringLightning?: true;
   currentEndlessUnifiedAloft?: true;
+  currentEndlessRioWatchtowerKit?: true;
   currentEndlessLightningAspect?: true;
   currentEndlessRioThundercry?: true;
   currentEndlessRioAloftLightning?: true;
@@ -801,6 +803,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     // Defensive Maneuvers ships with the Guard expansion; old signed combat keeps its own rules.
     defensiveManeuvers: hasRunGuardExpansion(state),
     unifiedAloft: hasUnifiedAloft(state),
+    rioWatchtowerKit: hasRioWatchtowerKit(state),
     rioAirKit: hasRioAirKit(state),
     lightningAspect: hasLightningAspect(state),
     rioThundercry: hasRioThundercry(state),
@@ -951,6 +954,7 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
     // Defensive Maneuvers ships with the Guard expansion; old signed combat keeps its own rules.
     defensiveManeuvers: hasRunGuardExpansion(state),
     unifiedAloft: hasUnifiedAloft(state),
+    rioWatchtowerKit: hasRioWatchtowerKit(state),
     rioAirKit: hasRioAirKit(state),
     lightningAspect: hasLightningAspect(state),
     rioThundercry: hasRioThundercry(state),

@@ -72,7 +72,33 @@
 [data-side='right'] > .rio-lightning-seal__spin { animation-direction: reverse; }
 @keyframes rio-ring-turn { to { transform: rotate(1turn); } }
 [data-rio-seal-charging] .rio-lightning-seal__spin { filter: brightness(1.46) drop-shadow(0 0 6px #ffd866); }
-[data-rio-seal-spent] .rio-lightning-seal__spin { opacity: 0; transition: none; }
+.rio-lightning-seal__target {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 0;
+  background: transparent;
+  pointer-events: auto;
+  cursor: crosshair;
+}
+.rio-lightning-seal__target:hover, .rio-lightning-seal__target:focus-visible,
+.rio-lightning-seal__target:is([data-rio-seal-aim='legal'], [data-rio-seal-aim='locked']) {
+  outline: 2px solid #fff2a9;
+  outline-offset: 2px;
+  box-shadow: 0 0 13px #ffd965a0;
+}
+.rio-lightning-seal[data-rio-seal-broken] {
+  pointer-events: none;
+  animation: rio-seal-break 260ms ease-out both;
+}
+@keyframes rio-seal-break {
+  0% { scale: 1; opacity: 1; filter: brightness(2); }
+  40% { scale: 1.22; opacity: .8; }
+  100% { scale: .6; opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rio-lightning-seal[data-rio-seal-broken] { animation: none !important; opacity: 0; }
+}
 .rio-lightning-ring-echo {
   position: fixed;
   translate: -50% -50%;

@@ -19,7 +19,6 @@
 }
 .rio-ground-figure:has(.rio-entrance-cels) {
   --rio-touchdown: calc(var(--landing-ms, 760) * 1ms);
-  --rio-wing-fold: 406ms;
 }
 .rio-ground-figure:has(.rio-entrance-cels) > [data-rio-ground-idle] {
   visibility: hidden;
@@ -48,33 +47,6 @@
   height: auto;
   aspect-ratio: 1;
   background-repeat: no-repeat;
-}
-.rio-entrance-cel--open {
-  animation: rio-enter-hide calc(var(--rio-touchdown) - var(--rio-wing-fold)) steps(1, end) forwards;
-}
-.rio-entrance-cel--land {
-  visibility: hidden;
-  background-size: 400% 300%;
-  animation: rio-enter-fold var(--rio-wing-fold) steps(1, end) calc(var(--rio-touchdown) - var(--rio-wing-fold)) forwards;
-}
-@keyframes rio-enter-hide {
-  from { visibility: visible; }
-  to { visibility: hidden; }
-}
-/* Play the hand-authored takeoff poses in landing order, ending on the exact idle cel. */
-@keyframes rio-enter-fold {
-  0% { visibility: visible; background-position: 100% 100%; }
-  8.6% { background-position: 66.666667% 100%; }
-  16.7% { background-position: 33.333333% 100%; }
-  24.9% { background-position: 0% 100%; }
-  33% { background-position: 100% 50%; }
-  41.1% { background-position: 66.666667% 50%; }
-  49.3% { background-position: 33.333333% 50%; }
-  61.5% { background-position: 100% 0%; }
-  74.1% { background-position: 66.666667% 0%; }
-  83.3% { background-position: 33.333333% 0%; }
-  92.1% { background-position: 0% 0%; }
-  100% { visibility: hidden; background-position: 0% 0%; }
 }
 @keyframes rio-enter-neutral {
   from { visibility: hidden; }
@@ -110,6 +82,9 @@
 .unit-stage[data-boss-intro='crashLanding'] .rio-ground-figure:has([data-rio-intro-screech]) > [data-rio-ground-idle] {
   opacity: 0;
 }
+
+/* Keep the matching idle visible until the Proud Cry atlas is playing. */
+.rio-proud-cry:has([data-rio-intro-screech]) > .rio-proud-cry__idle { opacity: 0; }
 
 /* Cosmetic body lift only. The lane marker, targeting and grounded shadow stay put. */
 .rio-hover-body { translate: 0 0; transition: translate 180ms ease-out; }

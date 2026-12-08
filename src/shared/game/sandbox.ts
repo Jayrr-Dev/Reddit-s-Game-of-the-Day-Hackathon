@@ -636,6 +636,7 @@ const sandboxSetup = (
     rioHorizonDive: true,
     rioAloftLightning: true,
     rioLingeringLightning: true,
+    rioWatchtowerKit: true,
     rioMidlineFlight: true,
     reveredSovereign: true,
     boltReloads: true,

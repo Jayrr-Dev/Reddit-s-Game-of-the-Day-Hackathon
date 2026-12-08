@@ -1,5 +1,5 @@
 import { RIO_THUNDERCRY, RIO_THUNDERCRY_MOVE } from './rioThundercry.ts';
-import { RIO_LIGHTNING_LINGER_TURNS, RIO_LIGHTNING_SHOCK, RIO_LIGHTNING_TURNS, rioLightningCanFire, RIO_TWIN_SKIES, rioTwinLightning, rioTwinSkies } from './rioAir.ts';
+import { RIO_LIGHTNING_LINGER_TURNS, RIO_LIGHTNING_SHOCK, RIO_LIGHTNING_TURNS, rioIntactSeals, RIO_TWIN_SKIES, rioTwinLightning, rioTwinSkies } from './rioAir.ts';
 import { newRosterTraitNote } from './newRosterComboEffects.ts';
 import { approvedRosterWindup, isApprovedRosterReload } from './approvedRoster.ts';
 import { documentedSignatureMoves } from './existingSignatureCombos.ts';
@@ -2446,9 +2446,12 @@ export const describeHeroIntent = (
       : planned.map(({ move, fieldTargetUid }) => fieldTargetUid === undefined
         ? (() => {
             const intent = describeMove(actor, move, debuffBonus, player);
-            return rioLightningCanFire(actor) && move.effects.some(effect => effect.kind === 'attack')
+            const seals = rioIntactSeals(actor);
+            return seals.length > 0 && move.effects.some(effect => effect.kind === 'attack')
               ? { ...intent, intents: [...intent.intents, { kind: 'shock', text: String(RIO_LIGHTNING_SHOCK),
-                label: 'Twin Lightning: each landed hit applies Shock ' + RIO_LIGHTNING_SHOCK + '. Each attack starts on the left.' } satisfies Intent] }
+                label: seals.length === 1
+                  ? 'Twin Lightning: the ' + seals[0] + ' seal applies Shock ' + RIO_LIGHTNING_SHOCK + ' on the first hit that lands.'
+                  : 'Twin Lightning: each landed hit applies Shock ' + RIO_LIGHTNING_SHOCK + ', alternating left and right.' } satisfies Intent] }
               : intent;
           })()
         : { name: move.name, isSignature: false, intents: move.effects.flatMap(effect => {
@@ -2478,7 +2481,7 @@ const SECOND_PHASE_PREFIX = 'Phase 2 · ';
 export const describeHeroMoveList = (heroId: HeroId, might?: number, region?: number): MoveIntent[] => {
   const hero = getHero(heroId);
   const ready = { unifiedAloft: true as const, ...createHeroUnit(heroId, 0, might ?? 1, false, false, false, false, tunedRegionFor(region)), trainingSniper: true as const, mountedTactics: true as const, boltReloads: true as const, paladinKit: true as const, ...(heroId === YULAEL_BOSS_ID && { yulaelBleedKit: true as const, yulaelConcentrateKit: true as const, yulaelStrikeTuning: true as const }),
-    ...(region !== undefined && { regionalMoveRegion: region }), ...(heroId === 'grandGriffon' && { rioHorizonDive: true as const, rioAirKit: true as const, rioAloftLightning: true as const, rioMidlineFlight: true as const, rioThundercry: true as const, rioLingeringLightning: true as const }) };
+    ...(region !== undefined && { regionalMoveRegion: region }), ...(heroId === 'grandGriffon' && { rioHorizonDive: true as const, rioAirKit: true as const, rioAloftLightning: true as const, rioMidlineFlight: true as const, rioThundercry: true as const, rioLingeringLightning: true as const, rioWatchtowerKit: true as const }) };
   const home = hero.archetype === 'sniper' ? assignRangedHome(ready, 0) : ready;
   const unit: HeroUnit = { ...home, row: home.rangedHomeRow ?? hero.row, col: 0 };
   const moveList = movesForHeroPhase(unit, hero);

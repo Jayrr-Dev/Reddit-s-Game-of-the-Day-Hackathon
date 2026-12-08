@@ -1,4 +1,5 @@
 /** Timeline shared by the cinematic and the final line of Rio’s existing voice. */
+export const RIO_PROUD_CRY = 'Proud Cry';
 export const RIO_INTRO_SCREECH = 'Rio Intro Screech';
 export const RIO_INTRO_VOICE_MS = 450;
 export const RIO_INTRO_LAST_LINE_MS = 6500;

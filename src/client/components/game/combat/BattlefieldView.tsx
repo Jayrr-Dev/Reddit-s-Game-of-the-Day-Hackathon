@@ -322,7 +322,7 @@ export const BattlefieldView = memo(function BattlefieldView({
               compactBurn={heroes.length + ghosts.length >= DENSE_FIRE_TARGETS}
               isFocused={!isDying && unit.uid === focusUid}
               showName={!isDying && unit.uid === nameUid}
-              aim={isDying || beforeDeath ? 'idle' : aimOf(unit.uid)}
+              aim={isDying || beforeDeath ? 'idle' : aimOf(unit.uid)} aimOf={aimOf}
               pickMarker={isDying ? null : pickMarkerOf(unit.uid)}
               entering={bossEntrance.entering?.uid === unit.uid}
               entranceAction={bossEntrance.entering?.uid === unit.uid ? bossEntrance.action : null}

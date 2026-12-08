@@ -42,7 +42,8 @@ import { hexVolleyWaves, laysHex, type HexHit } from '../lib/hexVolley';
 import type { CardId } from '../../shared/game/cards';
 import { mammothApproachOf } from '../components/game/combat/mammothMotion';
 import { RIO_THUNDERCRY } from '../../shared/game/rioThundercry';
-import { rioThundercryHold, type RioThundercryPhase } from '../content/rioThundercryMotion';
+import { RIO_THUNDERCRY_DURATION_MS, rioThundercryHold, type RioThundercryPhase } from '../content/rioThundercryMotion';
+import { RIO_PROUD_CRY } from '../content/rioIntroCue';
 import { RIO_BOLT_IMPACT_MS, RIO_BOLT_TRAVEL_MS, RIO_CHARGE_APPROACH_MS, RIO_CHARGE_RECOVERY_MS, RIO_CIRCLES_OPEN_MS, type RioCharge } from '../lib/rioTwinMotion';
 
 // --- TYPES ---
@@ -155,6 +156,7 @@ const beatMs = (steps: readonly Beat[], index: number): number => {
     return yulaelAttackMs(step.move?.name);
   }
   if (step.isCharge) return SIGNATURE_CHARGE_MS;
+  if (actor?.heroId === 'grandGriffon' && step.move?.name === RIO_PROUD_CRY) return RIO_THUNDERCRY_DURATION_MS;
   // Keep the landing/contact visible before a follow-up Lightning launch starts.
   // This changes playback only; the existing hit, sound and impact remain at 260 ms.
   if (actor?.heroId === 'grandGriffon' && (step.move?.name === 'Heavenly Dive' ||

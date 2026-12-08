@@ -11,6 +11,7 @@ import { LEGACY_DWARF_CANNON_MOVES } from './regionUnits.ts';
 import { reworkedRangerMoves } from './rangerRework.ts';
 import { paladinMovesFor } from './paladinOfficer.ts';
 import { yulaelMovesFor } from './angelknightYulael.ts';
+import { rioWatchtowerMoves } from './rioAir.ts';
 
 /** A boss can cross a phase gate once, at zero HP by default. */
 export function enterHeroSecondPhase(unit: HeroUnit, definition: HeroDef): HeroUnit {
@@ -26,7 +27,7 @@ export function movesForHeroPhase(unit: HeroUnit, definition: HeroDef) {
   if (unit.heroId === 'dwarfCannon' && unit.legacyFormation) return LEGACY_DWARF_CANNON_MOVES;
   const moves = unit.phase === 2 && definition.secondPhase ? definition.secondPhase.moves
     : regionalMovesOf(unit.heroId, definition, unit.regionalMoveRegion, unit.mountedTactics === true);
-  const tuned = tunedMoves(unit.tunedRegion, unit.heroId, yulaelMovesFor(unit, paladinMovesFor(unit, moves)), !unit.legacyOfficerScale, !unit.legacyTierGrowth, !unit.legacyOfficerGrowth, unit.legacySteadyGrowth ? LEGACY_STEADY_GROWTH : STEADY_GROWTH);
+  const tuned = tunedMoves(unit.tunedRegion, unit.heroId, yulaelMovesFor(unit, paladinMovesFor(unit, rioWatchtowerMoves(unit, moves))), !unit.legacyOfficerScale, !unit.legacyTierGrowth, !unit.legacyOfficerGrowth, unit.legacySteadyGrowth ? LEGACY_STEADY_GROWTH : STEADY_GROWTH);
   const changed = isSiegeHero(unit.heroId) && (unit.heroId === 'ballista' && unit.legacySiegePull ||
     (!unit.legacySiegePull && tuned.some(move => move.effects.some(effect => effect.kind === 'pullPlayer'))));
   const sieged = changed ? tuned.map(move => siegePullRules(unit.heroId, move, unit.legacySiegePull)) : tuned;
