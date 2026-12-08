@@ -1,0 +1,112 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - import "./scripts/local-preview" without a file extension (vite.local.config.ts:5:30). Add the file extension
+  - import "../src/shared/game/laterRegionBalance" without a file extension (scripts/local-preview.ts:1:39). Add the file extension
+  - import "../src/shared/game/endless" without a file extension (scripts/local-preview.ts:2:40). Add the file extension
+  - import "../src/shared/game/shinigami" without a file extension (scripts/local-preview.ts:3:39). Add the file extension
+  - import "../src/shared/game/equipmentCatalog" without a file extension (scripts/local-preview.ts:4:37). Add the file extension
+  - import "../src/shared/game/conquestAreas" without a file extension (scripts/local-preview.ts:5:1230). Add the file extension
+  - import "../src/shared/game/capacityUpgrades" without a file extension (scripts/local-preview.ts:6:73). Add the file extension
+  - import "../src/shared/game/capacityQuests" without a file extension (scripts/local-preview.ts:7:36). Add the file extension
+  - import "../src/shared/game/endless" without a file extension (scripts/local-preview.ts:8:45). Add the file extension
+  - import "../src/shared/game/endlessPayout" without a file extension (scripts/local-preview.ts:9:150). Add the file extension
+  - import "../src/shared/game/features" without a file extension (scripts/local-preview.ts:15:119). Add the file extension
+  - import "../src/shared/game/playerBuild" without a file extension (scripts/local-preview.ts:16:45). Add the file extension
+  - import "../src/shared/game/skillRespec" without a file extension (scripts/local-preview.ts:17:53). Add the file extension
+  - import "../src/shared/game/conquestAreas" without a file extension (scripts/local-preview.ts:18:539). Add the file extension
+  - import "../src/shared/game/character" without a file extension (scripts/local-preview.ts:19:38). Add the file extension
+  - import "../src/shared/game/hexBox" without a file extension (scripts/local-preview.ts:20:103). Add the file extension
+  - import "../src/shared/game/storyCurioWorldItems" without a file extension (scripts/local-preview.ts:21:45). Add the file extension
+  - import "../src/shared/game/items" without a file extension (scripts/local-preview.ts:22:76). Add the file extension
+  - import "../src/shared/game/bossRecovery" without a file extension (scripts/local-preview.ts:23:117). Add the file extension
+  - import "../src/shared/game/cardAvailability" without a file extension (scripts/local-preview.ts:24:30). Add the file extension
+  - import "../src/shared/game/cards" without a file extension (scripts/local-preview.ts:25:26). Add the file extension
+  - import "../src/shared/game/ringShop" without a file extension (scripts/local-preview.ts:26:334). Add the file extension
+  - import "../src/shared/game/activeQuestlines" without a file extension (scripts/local-preview.ts:27:42). Add the file extension
+  - import "../src/shared/game/carryCards" without a file extension (scripts/local-preview.ts:28:60). Add the file extension
+  - import "../src/shared/game/run" without a file extension (scripts/local-preview.ts:29:119). Add the file extension
+  - import "../src/shared/game/battleJewelry" without a file extension (scripts/local-preview.ts:30:58). Add the file extension
+  - import "../src/shared/game/gold" without a file extension (scripts/local-preview.ts:31:37). Add the file extension
+  - import "../src/shared/game/lifetimeStats" without a file extension (scripts/local-preview.ts:32:68). Add the file extension
+  - import "../src/shared/game/unlocks" without a file extension (scripts/local-preview.ts:33:31). Add the file extension
+  - import "../src/shared/utils/dailyKey" without a file extension (scripts/local-preview.ts:35:29). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+11:23:45 AM [vite] Internal server error: Failed to resolve import "./content/maps" from "src/client/ice-knockback-review.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: C:/Users/Main/villain-run-ice-shatter/src/client/ice-knockback-review.tsx:7:27
+  5  |  import { mountApp } from "./lib/mountApp";
+  6  |  import { CombatView } from "./components/game/CombatView";
+  7  |  import { mapIndexOf } from "./content/maps";
+     |                              ^
+  8  |  var _jsxFileName = "C:/Users/Main/villain-run-ice-shatter/src/client/ice-knockback-review.tsx";
+  9  |  import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime";
+      at TransformPluginContext._formatLog (file:///C:/Users/Main/Documents/Projects/villain-run/.claude/worktrees/affectionate-roentgen-7e7b06/node_modules/vite/dist/node/chunks/node.js:8811:39)
+      at TransformPluginContext.error (file:///C:/Users/Main/Documents/Projects/villain-run/.claude/worktrees/affectionate-roentgen-7e7b06/node_modules/vite/dist/node/chunks/node.js:8808:14)
+      at resolveId (file:///C:/Users/Main/Documents/Projects/villain-run/.claude/worktrees/affectionate-roentgen-7e7b06/node_modules/vite/dist/node/chunks/node.js:27769:18)
+      at async file:///C:/Users/Main/Documents/Projects/villain-run/.claude/worktrees/affectionate-roentgen-7e7b06/node_modules/vite/dist/node/chunks/node.js:27868:23
+      at async Promise.all (index 6)
+      at async TransformPluginContext.transform (file:///C:/Users/Main/Documents/Projects/villain-run/.claude/worktrees/affectionate-roentgen-7e7b06/node_modules/vite/dist/node/chunks/node.js:27841:4)
+      at async EnvironmentPluginContainer.transform (file:///C:/Users/Main/Documents/Projects/villain-run/.claude/worktrees/affectionate-roentgen-7e7b06/node_modules/vite/dist/node/chunks/node.js:8581:14)
+      at async loadAndTransform (file:///C:/Users/Main/Documents/Projects/villain-run/.claude/worktrees/affectionate-roentgen-7e7b06/node_modules/vite/dist/node/chunks/node.js:19126:26)
+11:23:45 AM [vite] (client) Pre-transform error: Failed to resolve import "./content/maps" from "src/client/ice-knockback-review.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: C:/Users/Main/villain-run-ice-shatter/src/client/ice-knockback-review.tsx:7:27
+  5  |  import { mountApp } from "./lib/mountApp";
+  6  |  import { CombatView } from "./components/game/CombatView";
+  7  |  import { mapIndexOf } from "./content/maps";
+     |                              ^
+  8  |  var _jsxFileName = "C:/Users/Main/villain-run-ice-shatter/src/client/ice-knockback-review.tsx";
+  9  |  import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime";
+11:23:45 AM [vite] (client) Pre-transform error: Failed to resolve import "./content/maps" from "src/client/ice-knockback-review.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: C:/Users/Main/villain-run-ice-shatter/src/client/ice-knockback-review.tsx:7:27
+  5  |  import { mountApp } from "./lib/mountApp";
+  6  |  import { CombatView } from "./components/game/CombatView";
+  7  |  import { mapIndexOf } from "./content/maps";
+     |                              ^
+  8  |  var _jsxFileName = "C:/Users/Main/villain-run-ice-shatter/src/client/ice-knockback-review.tsx";
+  9  |  import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime";
+11:23:57 AM [vite] (client) [Unhandled error] TypeError: Cannot read properties of undefined (reading 'keywords')
+ > hasKeyword ../shared/game/cards.ts:992:12
+    990 |  /** True when the card is printed with `keyword` (and it is in play). */
+    991 |  export const hasKeyword = (id: CardId, keyword: CardKeyword): boolean =>
+    992 |    CARDS[id].keywords.includes(keyword) && isKeywordOn(keyword);
+        |              ^
+    993 |  
+    994 |  /**
+ > cardHasKeyword ../shared/game/imbue.ts:146:2
+ > startsInHand ../shared/game/combat.ts:373:42
+ > orderCurioOpeningDraw ../shared/game/storyCurioDrawOrder.ts:17:27
+ > startCombat ../shared/game/combat.ts:377:34
+ > ice-knockback-review.tsx:12:18
+ > mountStateImpl ../../../Documents/Projects/villain-run/.claude/worktrees/affectionate-roentgen-7e7b06/node_modules/react-dom/cjs/react-dom-client.development.js:8650:23
+ > mountState ../../../Documents/Projects/villain-run/.claude/worktrees/affectionate-roentgen-7e7b06/node_modules/react-dom/cjs/react-dom-client.development.js:8671:21
+ > Object.useState ../../../Documents/Projects/villain-run/.claude/worktrees/affectionate-roentgen-7e7b06/node_modules/react-dom/cjs/react-dom-client.development.js:28913:17
+
+11:23:57 AM [vite] (client) [console.warn] An error occurred in the <Review> component.
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://react.dev/link/error-boundaries to learn more about error boundaries.
+
+11:23:57 AM [vite] (client) [Unhandled error] TypeError: Cannot read properties of undefined (reading 'keywords')
+ > hasKeyword ../shared/game/cards.ts:992:12
+    990 |  /** True when the card is printed with `keyword` (and it is in play). */
+    991 |  export const hasKeyword = (id: CardId, keyword: CardKeyword): boolean =>
+    992 |    CARDS[id].keywords.includes(keyword) && isKeywordOn(keyword);
+        |              ^
+    993 |  
+    994 |  /**
+ > cardHasKeyword ../shared/game/imbue.ts:146:2
+ > startsInHand ../shared/game/combat.ts:373:42
+ > orderCurioOpeningDraw ../shared/game/storyCurioDrawOrder.ts:17:27
+ > startCombat ../shared/game/combat.ts:377:34
+ > ice-knockback-review.tsx:12:18
+ > mountStateImpl ../../../Documents/Projects/villain-run/.claude/worktrees/affectionate-roentgen-7e7b06/node_modules/react-dom/cjs/react-dom-client.development.js:8650:23
+ > mountState ../../../Documents/Projects/villain-run/.claude/worktrees/affectionate-roentgen-7e7b06/node_modules/react-dom/cjs/react-dom-client.development.js:8671:21
+ > Object.useState ../../../Documents/Projects/villain-run/.claude/worktrees/affectionate-roentgen-7e7b06/node_modules/react-dom/cjs/react-dom-client.development.js:28913:17
+
+11:23:57 AM [vite] (client) [console.warn] An error occurred in the <Review> component.
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://react.dev/link/error-boundaries to learn more about error boundaries.
+
+11:24:58 AM [vite] (client) [console.error] You are calling ReactDOMClient.createRoot() on a container that has already been passed to createRoot() before. Instead, call root.render() on the existing root instead if you want to update it.

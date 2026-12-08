@@ -1,0 +1,22 @@
+
+  VITE v8.4.1  ready in 4866 ms
+
+  ➜  Local:   http://127.0.0.1:5290/
+  ➜  press h + enter to show help
+11:21:36 AM [vite] (client) [optimizer] scanning dependencies...
+11:21:42 AM [vite] (client) [optimizer] bundling dependencies...
+11:22:20 AM [vite] (client) hmr update /components/game/combat/PlayerIceCrack.tsx, /index.css
+11:22:20 AM [vite] (client) hmr update /components/game/CombatView.tsx, /index.css
+11:22:20 AM [vite] (client) hmr update /components/game/CombatView.tsx, /index.css
+11:23:44 AM [vite] (client) page reload ice-knockback-review.tsx
+11:23:54 AM [vite] (client) page reload ice-knockback-review.tsx
+11:24:32 AM [vite] (client) hmr update /ice-knockback-review.tsx, /index.css
+11:24:57 AM [vite] (client) hmr update /ice-knockback-review.tsx, /index.css
+11:24:58 AM [vite] (client) hmr invalidate /ice-knockback-review.tsx No exports
+11:24:58 AM [vite] (client) page reload ice-knockback-review.tsx
+11:25:28 AM [vite] (client) hmr update /components/game/CombatView.tsx, /index.css
+11:25:28 AM [vite] (client) hmr update /components/game/CombatView.tsx, /index.css
+11:25:28 AM [vite] (client) hmr update /index.css
+11:25:51 AM [vite] (client) hmr update /ice-knockback-review.tsx, /index.css
+11:26:06 AM [vite] (client) hmr update /ice-knockback-review.tsx, /index.css
+11:26:29 AM [vite] (client) page reload ice-knockback-review.html
