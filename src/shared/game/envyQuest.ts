@@ -23,7 +23,8 @@ export const envyQuestCount = (run: RunState) =>
 /** Reveal the quest only at a service visit that meets its hidden condition. */
 export function envyQuestVisit(run: RunState): EnvyVisit | undefined {
   const { area, phase, envyQuest } = run;
-  if (!area || (run.conquestVersion ?? 0) < TOME_SHOPS_CONQUEST_VERSION || envyQuest?.completed) return;
+  // The Daily city keeps its buildings but has no questlines (Sam, 2026-12-08).
+  if (!area || run.rankedDaily?.city || (run.conquestVersion ?? 0) < TOME_SHOPS_CONQUEST_VERSION || envyQuest?.completed) return;
   if (phase.kind !== 'sin-curio' && !(phase.kind === 'rest-site' && phase.style === 'inn')) return;
   if (phase.kind === 'sin-curio' && (phase.blacksmith?.revealed || phase.blacksmith?.applied)) return;
   const room = (phase.kind === 'rest-site' ? phase.resume?.visited : phase.visited)?.at(-1) ?? area.restRoom ?? 'main';

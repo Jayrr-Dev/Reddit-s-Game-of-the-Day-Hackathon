@@ -22,6 +22,8 @@ export type RankedDaily = {
    * runs started before the one-region Daily, which keep the full campaign.
    */
   region?: number;
+  /** One expanded city at the region's capital instead of the whole region (Sam, 2026-12-08). */
+  city?: true;
 };
 
 // --- CONSTANTS ---
@@ -66,7 +68,10 @@ export const isOneRegionDaily = (run: { rankedDaily?: RankedDaily | undefined })
 
 /** The stop a run begins at: its region's first stop in a one-region Daily, else stop 1. */
 export const runStartStop = (run: { rankedDaily?: RankedDaily | undefined }): number =>
-  (run.rankedDaily?.region ?? 0) * STOPS_PER_REGION + 1;
+  (run.rankedDaily?.region ?? 0) * STOPS_PER_REGION + (run.rankedDaily?.city ? STOPS_PER_REGION : 1);
+
+/** True for a Daily that is one expanded city (capital stop only). */
+export const isDailyCity = (run: { rankedDaily?: RankedDaily | undefined }): boolean => run.rankedDaily?.city === true;
 
 /** True while the run stands at its first stop (where the deck and gift are chosen). */
 export const isAtRunStart = (run: { stop: number; rankedDaily?: RankedDaily | undefined }): boolean =>

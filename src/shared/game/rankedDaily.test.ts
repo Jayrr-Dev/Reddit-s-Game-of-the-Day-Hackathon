@@ -97,3 +97,21 @@ void test('one-region enemies shrink to Region 1 power on the locked growth curv
   assert.equal(shrinkToRegionOne(boss, 0, 'boss'), boss);
   assert.equal(shrinkToRegionOne(boss, 2, 'grunt').maxHp, Math.round(1000 / 1.78));
 });
+
+void test('a Daily city starts at the capital: streets, a city boss in the middle, the Region Boss last', () => {
+  const deck = rankedDailyDeck(DAY, 'Warrior', firstPicks(), LATEST_CONQUEST_VERSION)!;
+  for (const region of [0, 4, 8]) {
+    const run = rankedDailyRun(DAY, { id: 'city', wins: 0, rankedDaily: { deck, region, city: true }, conquestVersion: LATEST_CONQUEST_VERSION });
+    assert.equal(run.stop, (region + 1) * STOPS_PER_REGION);
+    const ready = runReducer(run, { type: 'starterDeck', name: 'Warrior', cards: deck });
+    const entered = runReducer(ready, { type: 'chooseStop', option: 0 });
+    const finishes = entered.area?.battles.map(battle => battle.finish) ?? [];
+    assert.equal(finishes.at(-1), 'region-boss', 'region ' + region);
+    const battles = entered.area!.battles;
+    const gate = battles.findIndex(battle => battle.street === 'gate');
+    assert.equal(finishes[gate - 1], 'location-boss', 'the city boss guards the gate in region ' + region);
+    assert.equal(battles.filter(battle => battle.grassland).length, 2);
+    assert.equal(battles.length, 10, 'twice a boss city\'s 5 fights');
+    assert.equal(isFinalRegion(entered), true);
+  }
+});

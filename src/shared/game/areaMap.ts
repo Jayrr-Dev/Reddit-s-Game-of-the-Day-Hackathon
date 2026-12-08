@@ -2,7 +2,7 @@ import { areaApproaches, type AreaApproach, type AreaBattle, type AreaSite } fro
 import type { RoomEvent } from './conquestAreas.ts';
 import { BATTLE_TRIAL_NAMES, type BattleTrial } from '../constants/battleTrials.ts';
 import { approachTrialOf } from './battleTrials.ts';
-import { isStreetCity } from './bossCity.ts';
+import { bossCityLayout, isStreetCity } from './bossCity.ts';
 import { REGIONAL_INN_ROOM, REGIONAL_SMITH_ROOM } from './mapShops.ts';
 import { BOSS_CITY_LANES, BOSS_CITY_ROWS, CITY_STREET_LABELS } from '../constants/bossCity.ts';
 
@@ -47,6 +47,8 @@ export function areaVisitedRooms(explored: number, visited?: readonly number[]):
   return visited ?? Array.from({ length: explored }, (_, i) => i);
 }
 
+/** Open-field fights before a long city's gates (the Daily city). */
+const GRASSLAND_LABEL = 'Grasslands';
 const BATTLE_LABEL = { elite: 'Encounter', 'location-boss': 'City Boss', 'region-boss': 'Guardian Angel', 'dragon-boss': 'Dragon', 'secret-boss': 'Secret Boss', 'endless-boss': 'Champion' };
 
 /** Run details that name a v96 city entry route after its trial. */
@@ -100,7 +102,7 @@ function cityBuildingPin(room: number): Pick<AreaMapNode, 'label' | 'kind'> {
 }
 /** Every stop of a tall boss city, already laid out bottom (grass) to top (boss and exit). */
 function streetCityMapNodes(site: AreaSite, battles: readonly AreaBattle[], trialSeed?: ApproachTrialSeed): AreaMapNode[] {
-  const rows = BOSS_CITY_ROWS;
+  const { rows } = bossCityLayout(battles);
   const last = battles.length - 1;
   const approaches = areaApproaches(site).flatMap((wave, index): AreaMapNode[] => {
     const approach: AreaApproach = index === 0 ? 0 : 1;
@@ -114,7 +116,7 @@ function streetCityMapNodes(site: AreaSite, battles: readonly AreaBattle[], tria
   const streets = battles.slice(1, last).flatMap((battle, offset): AreaMapNode[] => {
     const index = offset + 1;
     const y = rows.lastStreet + (last - 1 - index) * rows.section;
-    return [{ id: 'battle-' + index, label: battle.street ? CITY_STREET_LABELS[battle.street] : BATTLE_LABEL[battle.finish], kind: 'battle', battle: index, x: 50, y },
+    return [{ id: 'battle-' + index, label: battle.street ? CITY_STREET_LABELS[battle.street] : battle.grassland ? GRASSLAND_LABEL : BATTLE_LABEL[battle.finish], kind: 'battle', battle: index, x: 50, y },
       ...Array.from({ length: battle.rooms }, (_, lane): AreaMapNode => {
         const x = BOSS_CITY_LANES.street[lane] ?? 50;
         const building = battle.buildings?.[lane];
@@ -130,8 +132,8 @@ function streetCityMapNodes(site: AreaSite, battles: readonly AreaBattle[], tria
 }
 
 /** A street Curio's guard fight stands on its street's fight row, beside the main fight. */
-export function placeStreetGuards(nodes: readonly AreaMapNode[]): AreaMapNode[] {
-  return nodes.map(node => node.kind === 'skirmish' ? { ...node, y: node.y + BOSS_CITY_ROWS.curioRise } : node);
+export function placeStreetGuards(nodes: readonly AreaMapNode[], curioRise: number = BOSS_CITY_ROWS.curioRise): AreaMapNode[] {
+  return nodes.map(node => node.kind === 'skirmish' ? { ...node, y: node.y + curioRise } : node);
 }
 
 // --- ENCOUNTER LOOKUP ---

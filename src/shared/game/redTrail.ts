@@ -20,7 +20,7 @@ export const redTrailCurseCount = (run: RunState) => 1 + new Set(run.artifacts?.
 
 export function redTrailVisit(run: RunState): RedTrailVisit | undefined {
   const { phase, redTrail } = run;
-  if ((run.conquestVersion ?? 0) < RED_TRAIL_CONQUEST_VERSION || !run.area || redTrail?.key ||
+  if ((run.conquestVersion ?? 0) < RED_TRAIL_CONQUEST_VERSION || !run.area || run.rankedDaily?.city || redTrail?.key ||
       (worldCurseFor(run.pandoraEffect)?.family !== 'Conquest' && worldCurseFor(run.matchGirlCurse)?.family !== 'Conquest') ||
       !((phase.kind === 'rest-site' && phase.style === 'inn') ||
         (phase.kind === 'sin-curio' && !phase.blacksmith))) return;

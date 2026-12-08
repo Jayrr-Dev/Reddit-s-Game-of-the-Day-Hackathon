@@ -185,7 +185,7 @@ export const capacityOfferChance = (place: 'inn' | 'drink' | 'chapel', unfinishe
 
 /** Resolve turn-ins first; only offering a new quest is affected by open quests. */
 export function capacityQuestVisit(run: RunState) {
-  if ((run.conquestVersion ?? 0) < WORLD_CAPACITY_CONQUEST_VERSION || !run.area || !run.startingCapacity) return;
+  if ((run.conquestVersion ?? 0) < WORLD_CAPACITY_CONQUEST_VERSION || !run.area || !run.startingCapacity || run.rankedDaily?.city) return;
   const { phase, area } = run;
   const inn = phase.kind === 'rest-site' && phase.style === 'inn' && !phase.outcome;
   const chapel = shrineVisit(run) !== undefined && run.shrineExplored === shrineVisit(run);

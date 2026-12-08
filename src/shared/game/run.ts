@@ -1,4 +1,4 @@
-import { isAtRunStart, isFinalRegion, isOneRegionDaily, isRankedDailyDeck, isRankedDailyDeckShape, rankedDailyXp, shrinkToRegionOne, type RankedDaily } from './rankedDailyRules.ts';
+import { isAtRunStart, isDailyCity, isFinalRegion, isOneRegionDaily, isRankedDailyDeck, isRankedDailyDeckShape, rankedDailyXp, shrinkToRegionOne, type RankedDaily } from './rankedDailyRules.ts';
 import { SINGLE_CELL_UNITS_CONQUEST_VERSION } from '../constants/singleCellUnits.ts';
 import { PALADIN_OFFICER_CONQUEST_VERSION } from '../constants/paladinOfficer.ts';
 import { OFFICER_CURVE_CONQUEST_VERSION } from '../constants/officerCurve.ts';
@@ -811,7 +811,7 @@ function godlyLegendaryPrize(state: RunState, area: AreaProgress, deck: readonly
 /** Enters the chosen stop: starts a fight, or opens the grave or altar. */
 const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunState => {
   if (stop.site) {
-    const route = buildAreaBattles(stop.site, state.dailyKey, state.stop, stop.optionIndex ?? 0, state.conquestVersion, approach, state.character.level);
+    const route = buildAreaBattles(stop.site, state.dailyKey, state.stop, stop.optionIndex ?? 0, state.conquestVersion, approach, state.character.level, isDailyCity(state));
     const battles = stop.site.secretBoss === 'previousLordOfWrath' && state.redTrail?.key
       ? route.filter(battle => battle.finish === 'secret-boss') : route;
     return beginAreaBattle(state, { site: stop.site, stop, battles, battle: 0, wave: 0, ...(approach !== undefined && { approach }) });

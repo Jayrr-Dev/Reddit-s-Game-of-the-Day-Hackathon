@@ -263,7 +263,7 @@ export type AreaSite = { name: string; map: string; flavour: string; kind: 'fiel
 export type Wave = { name: string; heroIds: readonly HeroId[]; might?: number; homeRows?: readonly (HomeRow | undefined)[] };
 /** A line a wave can pin a defender to (the Frontline needs no pin). */
 export type HomeRow = 'back' | 'horizon';
-export type AreaBattle = { waves: readonly Wave[]; finish: 'elite' | 'location-boss' | 'region-boss' | 'dragon-boss' | 'endless-boss' | 'secret-boss'; rooms: number; secrets: number; villageStage?: 'approach' | 'patrol'; trial?: BattleTrial; street?: CityStreetKind;
+export type AreaBattle = { waves: readonly Wave[]; finish: 'elite' | 'location-boss' | 'region-boss' | 'dragon-boss' | 'endless-boss' | 'secret-boss'; rooms: number; secrets: number; villageStage?: 'approach' | 'patrol'; trial?: BattleTrial; street?: CityStreetKind; /** An open-field fight before a long city's gates. */ grassland?: true;
   /** Service room numbers (Inn, Blacksmith, Shop) that stand in for this fight's Curio rooms, in lane order. */
   buildings?: readonly number[] };
 
@@ -457,8 +457,9 @@ function tunedBossWaves(region: number, version: ConquestVersion, battles: AreaB
 }
 
 /** Builds a site's ordered sequence once; all its battles use the same map. */
-export function buildAreaBattles(site: AreaSite, dailyKey: string, stop: number, option: number, version: ConquestVersion = CONQUEST_VERSION, approach?: AreaApproach, playerLevel?: number): AreaBattle[] {
+export function buildAreaBattles(site: AreaSite, dailyKey: string, stop: number, option: number, version: ConquestVersion = CONQUEST_VERSION, approach?: AreaApproach, playerLevel?: number, dailyCity = false): AreaBattle[] {
   const index = regionIndexOf(stop);
+  if (dailyCity && site.kind === 'capital' && version >= STORY_POLISH_CONQUEST_VERSION) return buildDailyCityBattles(site, dailyKey, stop, option, version, approach);
   if (version >= 4 && site.kind === 'secret') return tunedBossWaves(index, version, buildSecretBattles(index, version >= DAWNFIRE_PRIDE_CONQUEST_VERSION, version < GILDED_BANDS_CONQUEST_VERSION));
   if (version >= 4) {
     if (version >= STORY_POLISH_CONQUEST_VERSION) {
@@ -714,6 +715,35 @@ function buildBossCityBattles(site: AreaSite, dailyKey: string, stop: number, op
     ? withCapitalElites(battle, region, version, stopSeed(dailyKey, 'capital-elites:' + site.name + ':' + option + ':' + index, stop))
     : battle);
   return tunedBossWaves(region, version, [...fights, boss!]);
+}
+
+// --- DAILY CITY (Sam, 2026-12-08) ---
+/** Open-field fights between the approach and the gates of the Daily city. */
+const DAILY_CITY_GRASS_FIGHTS = 2;
+/** Street-plan copies: the Daily city is twice as long as a boss city. */
+const DAILY_CITY_STREET_SETS = 2;
+
+/**
+ * The Daily Run's one expanded city, twice a boss city's length: the approach,
+ * open grasslands, the guarded city's boss holding the gates, the City Gate,
+ * two sets of streets, then the Region Boss. Enemy power is shrunk to
+ * Region 1 when units spawn (rankedDailyRules.ts).
+ */
+function buildDailyCityBattles(site: AreaSite, dailyKey: string, stop: number, option: number, version: ConquestVersion, approach?: AreaApproach): AreaBattle[] {
+  const city = buildBossCityBattles(site, dailyKey, stop, option, version, approach);
+  const [opening, gate] = city;
+  const regionBoss = city[city.length - 1]!;
+  // Each street set reseeds the plan (a new option) so its fights differ.
+  const inner = Array.from({ length: DAILY_CITY_STREET_SETS }, (_, set) =>
+    (set === 0 ? city : buildBossCityBattles(site, dailyKey, stop, option + 1000 * set, version, approach))
+      .filter(battle => battle.street !== undefined && battle.street !== 'gate')).flat();
+  const grass = Array.from({ length: DAILY_CITY_GRASS_FIGHTS }, (_, index): AreaBattle => {
+    const field = buildShortStoryBattles(site, dailyKey, stop, option + 2000 + index, version, approach)[0]!;
+    return { ...field, finish: 'elite', grassland: true, rooms: Math.max(1, field.rooms) };
+  });
+  const guarded = conquestStops(dailyKey, stop - 1, undefined, version).map(entry => entry.site).find(entry => entry?.cityBoss);
+  const cityBoss = guarded && buildAreaBattles(guarded, dailyKey, stop - 1, 0, version).at(-1);
+  return [opening!, ...grass, ...(cityBoss ? [cityBoss] : []), gate!, ...inner, regionBoss];
 }
 
 /** v159 capitals (Sam): each non-boss fight's first wave gains Elites, up to the 6-unit cap. */

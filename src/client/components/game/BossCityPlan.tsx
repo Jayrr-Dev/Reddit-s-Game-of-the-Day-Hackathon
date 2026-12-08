@@ -9,8 +9,8 @@ import './bossCityPlan.css';
 
 // --- GROUND ---
 /** Grass outside the walls and the crenellated city wall with the gate gap at the centre. */
-export function BossCityGround({ yUnit }: { yUnit: number }) {
-  const wallY = BOSS_CITY_ROWS.wall * yUnit;
+export function BossCityGround({ yUnit, wall = BOSS_CITY_ROWS.wall }: { yUnit: number; wall?: number }) {
+  const wallY = wall * yUnit;
   const bottom = 100 * yUnit;
   const gateHalfWidth = 52;
   // Merlons every 40 units along the wall, skipping the gate opening.

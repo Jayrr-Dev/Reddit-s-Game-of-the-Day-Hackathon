@@ -13,13 +13,12 @@ import { isActiveCard } from './cardAvailability.ts';
 import { hashSeed, nextInt, pickDistinct } from './rng.ts';
 import { createRun, optionsFor, type RunState } from './run.ts';
 import { CAMPAIGN_LENGTH } from './conquestAreas.ts';
-import { STOPS_PER_REGION } from './rules.ts';
 import type { RingProgress } from './character.ts';
 import { isStarterName, starterDeck, type StarterName } from './starters.ts';
 import { isCarrySelection } from './carryCards.ts';
 import { isUniqueCard } from './unique.ts';
 import type { RunProfile } from '../types/api.ts';
-import { RANKED_DAILY_DRAFT_ROUNDS, RANKED_DAILY_SEED_KEY, isRankedDailyDeckShape, type RankedDaily } from './rankedDailyRules.ts';
+import { runStartStop, RANKED_DAILY_DRAFT_ROUNDS, RANKED_DAILY_SEED_KEY, isRankedDailyDeckShape, type RankedDaily } from './rankedDailyRules.ts';
 
 export * from './rankedDailyRules.ts';
 
@@ -141,10 +140,11 @@ export function rankedDailyRun(dailyKey: string, profile: RankedDailyProfile, ri
   const run = createRun(dailyKey, ringProgress, attempt, 0, [], undefined, 1, profile.carriedCards, false, profile.conquestVersion,
     0, false, 0, [], localMaps, true, RANKED_DAILY_SEED_KEY, 0);
   const { region } = profile.rankedDaily;
-  const ranked: RunState = { ...run, rankedDaily: { deck: [...profile.rankedDaily.deck], ...(region !== undefined && { region }) } };
+  const { city } = profile.rankedDaily;
+  const ranked: RunState = { ...run, rankedDaily: { deck: [...profile.rankedDaily.deck], ...(region !== undefined && { region }), ...(city && { city }) } };
   if (region === undefined) return ranked;
-  // ONE REGION: begin at the region's first stop with that stop's route.
-  const stop = region * STOPS_PER_REGION + 1;
+  // ONE REGION / CITY: begin at the region's first stop, or straight at its capital.
+  const stop = runStartStop(ranked);
   return { ...ranked, stop, phase: { kind: 'route', options: optionsFor({ ...ranked, stop }, stop) } };
 }
 
@@ -160,7 +160,8 @@ const isCampaignRegion = (value: unknown): value is number =>
 export function readRankedDaily(value: unknown): RankedDaily | undefined {
   if (!value || typeof value !== 'object' || !('deck' in value) || !isRankedDailyDeckShape(value.deck)) return undefined;
   const region = 'region' in value ? value.region : undefined;
-  return { deck: value.deck, ...(isCampaignRegion(region) && { region }) };
+  const city = 'city' in value && value.city === true;
+  return { deck: value.deck, ...(isCampaignRegion(region) && { region }), ...(city && { city: true as const }) };
 }
 
 // --- START REQUEST ---

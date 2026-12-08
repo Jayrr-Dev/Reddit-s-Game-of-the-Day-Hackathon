@@ -7,7 +7,7 @@
 // so the Wall and Barricade fights sit among the regular city side fights.
 // The battle list itself marks a street city (AreaBattle.street), so the map and the
 // run reducer read the same source of truth.
-import { BOSS_CITY_CONQUEST_VERSION, BOSS_CITY_ROWS, CITY_GATE_BUILDINGS_CONQUEST_VERSION, CITY_STREET_LABELS, STREET_ROOMS, WALL_BREACH_GARRISON_CONQUEST_VERSION, WALL_BREACH_SIEGE_ENGINES, type CityStreetKind } from '../constants/bossCity.ts';
+import { BOSS_CITY_BOARD_SCREENS, BOSS_CITY_CONQUEST_VERSION, BOSS_CITY_ROWS, CITY_GATE_BUILDINGS_CONQUEST_VERSION, CITY_STREET_LABELS, STREET_ROOMS, WALL_BREACH_GARRISON_CONQUEST_VERSION, WALL_BREACH_SIEGE_ENGINES, type CityStreetKind } from '../constants/bossCity.ts';
 import { APPROVED_ROSTER_CONQUEST_VERSION, buildBranchSkirmish, hasAreaApproaches, isLastRegion, type AreaBattle, type AreaSite, type Wave } from './conquestAreas.ts';
 import { siegeEngineOf, sideFight, wallBreachGarrison } from './battleTrials.ts';
 import { GATE_SIEGE_CONQUEST_VERSION } from '../constants/cityObstacles.ts';
@@ -26,6 +26,38 @@ export function isExpandedBossCity(site: AreaSite, stop: number, version: number
 /** True when a battle list was built as an expanded boss city (it has street fights). */
 export function isStreetCity(battles: readonly AreaBattle[]): boolean {
   return battles.some(battle => battle.street !== undefined);
+}
+
+// --- BOARD LAYOUT ---
+/** Row heights (percent of the board) and the board's height in screens. */
+export type BossCityLayout = { screens: number; rows: { [Row in keyof typeof BOSS_CITY_ROWS]: number } };
+
+/** Middle fights the standard boss city has between its approach and its boss (Gate + 2 streets). */
+const STANDARD_MIDDLE_FIGHTS = 3;
+
+/**
+ * The board for a city's fight list. The standard city returns BOSS_CITY_ROWS
+ * unchanged; a longer one (the Daily city) grows the board by one section per
+ * extra fight and rescales every row, so each section keeps its height on
+ * screen. WHY rescale: rows are percents of the whole board.
+ */
+export function bossCityLayout(battles: readonly AreaBattle[]): BossCityLayout {
+  const middle = Math.max(STANDARD_MIDDLE_FIGHTS, battles.length - 2);
+  if (middle === STANDARD_MIDDLE_FIGHTS) return { screens: BOSS_CITY_BOARD_SCREENS, rows: BOSS_CITY_ROWS };
+  const base = BOSS_CITY_ROWS;
+  // Board units of the standard 100-unit board: fights stack one section apart.
+  const gateIndex = Math.max(1, battles.findIndex(battle => battle.street === 'gate'));
+  const gateY = base.lastStreet + (middle - gateIndex) * base.section;
+  const lowest = base.lastStreet + (middle - 1) * base.section;
+  const standardLowest = base.lastStreet + (STANDARD_MIDDLE_FIGHTS - 1) * base.section;
+  const below = (row: number) => lowest + row - standardLowest;
+  const total = below(100);
+  const scale = 100 / total;
+  const rows = { exit: base.exit, bossCurios: base.bossCurios, boss: base.boss, respiteGap: base.respiteGap, lastStreet: base.lastStreet,
+    section: base.section, curioRise: base.curioRise, wall: gateY + base.wall - standardLowest,
+    approachCurios: below(base.approachCurios), approach: below(base.approach), entry: below(base.entry) };
+  const scaled = Object.fromEntries(Object.entries(rows).map(([key, value]) => [key, value * scale])) as BossCityLayout['rows'];
+  return { screens: BOSS_CITY_BOARD_SCREENS / scale, rows: scaled };
 }
 
 // --- STREET PLAN ---
@@ -111,7 +143,7 @@ export type BossCityLink = { from: Point; to: Point; viaY?: number };
 
 // --- MAP PASSAGES ---
 /** The passages of a boss city, from the entrance on the grass up through the streets to the exit. */
-export function bossCityLinks(nodes: readonly AreaMapNode[], entryY: number, exit: Point): BossCityLink[] {
+export function bossCityLinks(nodes: readonly AreaMapNode[], entryY: number, exit: Point, wallY: number = BOSS_CITY_ROWS.wall): BossCityLink[] {
   const fights = nodes.filter(node => node.kind === 'battle' && node.approach === undefined).sort((a, b) => a.battle - b.battle);
   const boss = fights.at(-1);
   const respite = boss && nodes.find(node => node.id === 'boss-rest-' + boss.battle);
@@ -122,7 +154,7 @@ export function bossCityLinks(nodes: readonly AreaMapNode[], entryY: number, exi
     links.push({ from: { x: 50, y: entryY }, to: route });
     const curio = nodes.find(node => node.kind === 'curio' && node.approach === route.approach);
     if (curio) links.push({ from: route, to: curio });
-    if (curio && gate) links.push({ from: curio, to: gate, viaY: BOSS_CITY_ROWS.wall + 2 });
+    if (curio && gate) links.push({ from: curio, to: gate, viaY: wallY + 2 });
   });
   // STREETS: each fight opens its Curios (a guarded one through its side fight) and the next fight.
   fights.forEach((fight, index) => {

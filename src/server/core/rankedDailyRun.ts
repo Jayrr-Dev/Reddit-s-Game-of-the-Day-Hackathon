@@ -28,7 +28,7 @@ export async function startRankedDaily(userId: string, day: string, input: Ranke
   const deck = rankedDailyDeck(day, input.starter, input.picks, LATEST_CONQUEST_VERSION);
   if (!deck) return { status: 400, error: 'Those picks are not in today\'s draft.' };
   const base: RunProfile = { id: randomUUID(), wins: 0, xpStartWins: 0, bonusXp: 0, storyStarter: input.starter, cardRules: 1,
-    progressionVersion: 2, conquestVersion: LATEST_CONQUEST_VERSION, vigorVersion: 1, spoilsFive: true, rankedDaily: { deck, region: rankedDailyRegion(day) } };
+    progressionVersion: 2, conquestVersion: LATEST_CONQUEST_VERSION, vigorVersion: 1, spoilsFive: true, rankedDaily: { deck, region: rankedDailyRegion(day), city: true } };
   const profile = input.bringCards.length ? await bindRunItems(userId, day, base, undefined, input.bringCards, deck, true) : base;
   if (!profile) return { status: 400, error: 'One or more packed cards are unavailable. Pick again.' };
   if (!input.bringCards.length) await redis.set(redisKeys.runBaseline(userId, day, profile.id), JSON.stringify(profile));
