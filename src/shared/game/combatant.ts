@@ -84,6 +84,7 @@ export const NO_STATUSES: Statuses = {
   surge: 0,
   hone: 0,
   reinforce: 0,
+  fortify: 0,
   sharpshooter: 0,
   berserker: 0,
   bane: 0,
@@ -1158,13 +1159,17 @@ const restrictGuardReceived = (target: Combatant, amount: number): number => {
 export const addFixedGuard = <T extends Combatant>(target: T, amount: number): T =>
   addResolvedGuard(target, restrictGuardReceived(target, amount));
 
-/** Apply an amount already scaled by guardAmount. */
-export const addResolvedGuard = <T extends Combatant>(
-  target: T,
-  amount: number
-): T => ({
+/** Fortify ranks are a single charge, with the strongest pending rank winning. */
+export const fortifyMultiplier = (rank: number): number => rank >= 3 ? 2 : rank === 2 ? 1.75 : rank === 1 ? 1.5 : 1;
+
+export const fortifiedGuardAmount = (target: Combatant, amount: number): number =>
+  amount > 0 && target.statuses.fortify > 0 ? Math.floor(amount * fortifyMultiplier(target.statuses.fortify)) : amount;
+
+/** Apply resolved Guard, spending Fortify only for a positive gain. */
+export const addResolvedGuard = <T extends Combatant>(target: T, amount: number): T => ({
   ...target,
-  guard: target.guard + amount,
+  guard: target.guard + fortifiedGuardAmount(target, amount),
+  ...(amount > 0 && target.statuses.fortify > 0 && { statuses: { ...target.statuses, fortify: 0 } }),
 });
 
 /** Grant a non-card amount without replaying ordinary Guard bonuses. */
@@ -1186,7 +1191,9 @@ export const addStatus = <T extends Combatant>(
   statuses: {
     ...target.statuses,
     [status]:
-      status === 'instinct' || status === 'empower'
+      status === 'fortify'
+        ? Math.min(3, Math.max(target.statuses.fortify ?? 0, Math.floor(amount)))
+        : status === 'instinct' || status === 'empower'
         ? Math.min(TIERED_MAX_TIER, (target.statuses[status] ?? 0) + amount)
         : status === 'reflex' && amount > 0
           ? 1

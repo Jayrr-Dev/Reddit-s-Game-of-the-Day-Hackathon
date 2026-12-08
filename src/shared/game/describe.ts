@@ -33,6 +33,8 @@ import {
   attackDamage,
   buffedAttackDamage,
   guardAmount,
+  fortifiedGuardAmount,
+  fortifyMultiplier,
   protectionCut,
   tierCut,
   protectedAmount,
@@ -324,6 +326,13 @@ function parryDescription(amount: string): string {
 }
 
 /** Use the Parry amount printed on the card ("Parry 2") rather than N. */
+export function describeFortifyRule(line: string): StatusInfo | undefined {
+  const match = /^Fortify ([123])$/.exec(line);
+  if (!match) return undefined;
+  const rank = Number(match[1]);
+  return { label: 'Fortify ' + rank, description: 'Your next Guard gain is **' + fortifyMultiplier(rank) + '×** as large, rounded down. Then Fortify is spent.' };
+}
+
 export function describeParryRule(line: string): StatusInfo | undefined {
   const amount = /\bParry\b\D*?(\d+)\b/.exec(line)?.[1];
   if (amount === undefined) return;
@@ -443,6 +452,10 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
     label: 'Brace',
     description:
       "Keeps Guard for an extra turn per stack.",
+  },
+  fortify: {
+    label: 'Fortify',
+    description: 'Multiply your next Guard gain: **1.5×** at rank 1, **1.75×** at rank 2, or **2×** at rank 3. Rounded down. Keeps only the highest rank, then expires on use.',
   },
   reinforce: {
     label: 'Reinforce',
@@ -705,7 +718,7 @@ export const describeCardEffect = (
     }
     case 'guard': {
       const amount = attacker
-        ? guardAmount(effect.amount, attacker, guardRepeats)
+        ? fortifiedGuardAmount(attacker, guardAmount(effect.amount, attacker, guardRepeats))
         : effect.amount;
       return `Guard ${amount}`;
     }
@@ -1616,7 +1629,7 @@ export const describeCardRules = (
   imbues: readonly Imbue[] = [],
   liveX?: number,
 ): string[] => {
-  const cardDef = cardForCombat(cardId, attacker?.legacyEnergyAccuracy, attacker?.legacyCardTuning, attacker?.legacyScytheEbb, attacker?.legacyAngelHeart, attacker?.legacyWhisperblade, attacker?.legacyFollowUp, attacker?.legacyBash, attacker?.legacyThinCut, attacker?.legacyRushNightshade, attacker?.legacyVeilbreaker);
+  const cardDef = cardForCombat(cardId, attacker?.legacyEnergyAccuracy, attacker?.legacyCardTuning, attacker?.legacyScytheEbb, attacker?.legacyAngelHeart, attacker?.legacyWhisperblade, attacker?.legacyFollowUp, attacker?.legacyBash, attacker?.legacyThinCut, attacker?.legacyRushNightshade, attacker?.legacyVeilbreaker, attacker?.legacyRuinShelter);
   // Imbued damage reads inside the card's own Damage number (8 -> 13).
   const gifts = imbuedEffects(imbues);
   const { own } = foldImbuedDamage(equipmentPrintedEffects(cardDef, attacker), gifts, cardHasKeyword(cardId, imbues, 'extraHit'));
@@ -1707,7 +1720,7 @@ export const describeCardRules = (
     if (effect.kind === 'imbue' && effect.gift.kind === 'damageTrade') return describeImbueGift(effect.gift, cardDef).split('\n');
     // LIVE TOTAL: Protection Barrier prints Guard per Channel outside a fight, the scaled total inside one.
     if (effect.kind === 'guard' && effect.perActiveChannel)
-      return ['Guard ' + (liveX === undefined ? effect.amount : attacker ? guardAmount(liveX * effect.amount, attacker, guardRepeats) : liveX * effect.amount), '↳ Per Active Channel'];
+      return ['Guard ' + (liveX === undefined ? effect.amount : attacker ? fortifiedGuardAmount(attacker, guardAmount(liveX * effect.amount, attacker, guardRepeats)) : liveX * effect.amount), '↳ Per Active Channel'];
     // LIVE X: in a fight, Dark Surge shows the Energy your active Channels pay right now.
     if (effect.kind === 'energy' && effect.perActiveChannel) return [liveX === undefined ? 'Energy X' : 'Energy ' + liveX * effect.amount, '↳ Per Active Channel'];
     if (effect.kind === 'burn' && effect.recastBurn)
@@ -1835,7 +1848,7 @@ const describeCardFace = (
   repeatRemaining?: number,
   liveX?: number,
 ): string[] => {
-  const cardDef = cardForCombat(cardId, attacker?.legacyEnergyAccuracy, attacker?.legacyCardTuning, attacker?.legacyScytheEbb, attacker?.legacyAngelHeart, attacker?.legacyWhisperblade, attacker?.legacyFollowUp, attacker?.legacyBash, attacker?.legacyThinCut, attacker?.legacyRushNightshade, attacker?.legacyVeilbreaker);
+  const cardDef = cardForCombat(cardId, attacker?.legacyEnergyAccuracy, attacker?.legacyCardTuning, attacker?.legacyScytheEbb, attacker?.legacyAngelHeart, attacker?.legacyWhisperblade, attacker?.legacyFollowUp, attacker?.legacyBash, attacker?.legacyThinCut, attacker?.legacyRushNightshade, attacker?.legacyVeilbreaker, attacker?.legacyRuinShelter);
   const placement = placeEffectOf(cardDef);
   if (placement) {
     const item = FIELD_OBJECTS[placement.object];
@@ -1918,7 +1931,7 @@ export type CardDamagePenalty = {
 
 /** Explain the modifiers already used by an aimed card preview; no combat changes. */
 export function describeCardDamagePenalties(cardId: CardId, attacker?: Combatant, target?: HeroUnit, imbues: readonly Imbue[] = []): CardDamagePenalty[] {
-  const card = cardForCombat(cardId, attacker?.legacyEnergyAccuracy, attacker?.legacyCardTuning, attacker?.legacyScytheEbb, attacker?.legacyAngelHeart, attacker?.legacyWhisperblade, attacker?.legacyFollowUp, attacker?.legacyBash, attacker?.legacyThinCut, attacker?.legacyRushNightshade, attacker?.legacyVeilbreaker);
+  const card = cardForCombat(cardId, attacker?.legacyEnergyAccuracy, attacker?.legacyCardTuning, attacker?.legacyScytheEbb, attacker?.legacyAngelHeart, attacker?.legacyWhisperblade, attacker?.legacyFollowUp, attacker?.legacyBash, attacker?.legacyThinCut, attacker?.legacyRushNightshade, attacker?.legacyVeilbreaker, attacker?.legacyRuinShelter);
   const penalties: CardDamagePenalty[] = [];
   const add = (kind: CardDamagePenalty['kind'], label: string, multiplier: number) => {
     const percent = Math.round((1 - multiplier) * 100);
@@ -2498,4 +2511,5 @@ export const COUNTED_RULE_DESCRIBERS: Readonly<Record<string, (line: string) => 
   Strained: describeStrainedRule,
   Fatigue: describeFatigueRule,
   Parry: describeParryRule,
+  Fortify: describeFortifyRule,
 };

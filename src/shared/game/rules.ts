@@ -260,6 +260,7 @@ export const STATUS_IS_AFFLICTION: Record<StatusId, boolean> = {
   surge: false,
   hone: false,
   reinforce: false,
+  fortify: false,
   sharpshooter: false,
   berserker: false,
   bane: false,

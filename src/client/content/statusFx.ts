@@ -204,6 +204,11 @@ export const STATUS_FX: Record<FxKind, FxSpec> = {
     ],
     hasGlow: true,
   },
+  fortify: {
+    layers: [{ shape: 'shield', motion: 'flash', count: 1, size: 56 },
+      { shape: 'chevron', motion: 'rise', count: 2, size: 16 }],
+    hasGlow: true,
+  },
   /** Reinforce (+Guard from cards): the shield flashes, boosted up. */
   reinforce: {
     layers: [

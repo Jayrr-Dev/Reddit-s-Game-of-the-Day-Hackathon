@@ -203,6 +203,9 @@ const priceBuff = (
     case 'surge':
     case 'hone':
       return fightBuffValue(config, amount, config.buffHitsLeft[buff]);
+    case 'fortify':
+      // Estimate one boosted Guard gain worth about one turn of incoming damage.
+      return config.battle.incomingPerTurn * (amount >= 3 ? 1 : amount === 2 ? .75 : amount === 1 ? .5 : 0);
     case 'reinforce':
       return amount * config.prices.reinforcedGuardCards;
     case 'bane':

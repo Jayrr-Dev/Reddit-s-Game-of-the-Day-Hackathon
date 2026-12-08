@@ -351,7 +351,7 @@ export function playHammerBurst(gain = .5) {
 const isDefensiveSpell = (card: ReturnType<typeof getCard>): boolean =>
   !card.effects.some(effect => effect.kind === 'damage') &&
   card.effects.some(effect => effect.kind === 'guard' || effect.kind === 'protect' || (effect.kind === 'buff' && DEFENSIVE_BUFFS.has(effect.buff)));
-const DEFENSIVE_BUFFS: ReadonlySet<string> = new Set(['invincible', 'reflect', 'thorns', 'brace', 'reinforce', 'armor']);
+const DEFENSIVE_BUFFS: ReadonlySet<string> = new Set(['invincible', 'reflect', 'thorns', 'brace', 'reinforce', 'fortify', 'armor']);
 
 export function playSound(name: Sound, rate = 1, gain = 1, onFinished?: () => void) {
   if (!volumes.sfx || document.hidden) { onFinished?.(); return; }

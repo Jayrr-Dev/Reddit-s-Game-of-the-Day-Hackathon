@@ -21,6 +21,7 @@ const GAIN_STYLES = {
   surge: 'magic',
   hone: 'red',
   reinforce: 'green',
+  fortify: 'green',
   brace: 'green',
   sharpshooter: 'red',
   berserker: 'red',

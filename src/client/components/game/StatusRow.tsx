@@ -153,6 +153,7 @@ const STATUS_ORDER: readonly StatusId[] = [
   'thorns',
   'retaliate',
   'reinforce',
+  'fortify',
   'brace',
   'cloak',
   // ATTACK

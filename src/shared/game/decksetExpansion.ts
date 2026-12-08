@@ -184,7 +184,7 @@ export function createDecksetExpansion(define: Define) {
     keepTheGate: define('Keep the Gate', 'defend', 3, 'rare', [{ kind: 'guard', amount: 13 }, { kind: 'brace', amount: 3 }], { keywords: ['remove'] }),
     guardbreakerStance: define('Guardbreaker Stance', 'defend', 3, 'rare', [{ kind: 'guard', amount: 14 }, { kind: 'protect' }], { keywords: ['remove'] }),
     pillarHold: define('Pillar Hold', 'defend', 3, 'rare', [{ kind: 'guard', amount: 20 }, { kind: 'buff', buff: 'reflect', amount: 3 }], { keywords: ['remove'] }),
-    ruinShelter: define('Ruin Shelter', 'defend', 2, 'epic', [{ kind: 'guard', amount: 16 }, { kind: 'buff', buff: 'reflect', amount: 1 }]),
+    ruinShelter: define('Ruin Shelter', 'defend', 2, 'epic', [{ kind: 'guard', amount: 16 }, { kind: 'buff', buff: 'fortify', amount: 1 }]),
     wardplateRetort: define('Wardplate Retort', 'melee', 3, 'epic', [{ kind: 'guard', amount: 10 }, { kind: 'damage', amount: 0, hits: 1, target: 'all', bash: 2 }, { kind: 'push', rows: 2, target: 'all' }], { edge: 'blunt' }),
   };
   const movementSet = {
