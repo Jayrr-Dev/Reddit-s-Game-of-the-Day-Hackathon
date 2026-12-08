@@ -245,7 +245,7 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
 
   if (endlessOpen && endlessRun) return <Suspense fallback={<Screen>Loading {dailyModeName()}…</Screen>}><EndlessView key={data.dailyKey} data={data} onStreak={setStreak}
     rings={run.character.ringProgress} onBack={() => { setEndlessOpen(false); void refresh(); }} /></Suspense>;
-  if (rankedDraftOpen) return <RankedDailyDraftView day={data.dailyKey} accountId={data.accountId} starting={isStarting}
+  if (rankedDraftOpen) return <RankedDailyDraftView day={data.dailyKey} accountId={data.accountId} starting={isStarting} isRanked={!hasRanked}
     onBack={() => setRankedDraftOpen(false)} onBegin={start => void handleRankedDaily(start)} />;
   if (conquestEnabled && choosing) return <StarterPicker accountId={data.accountId} starting={isStarting} onBack={()=>setChoosing(false)} onConfirm={(build, bringCard) => void handleStart(build, bringCard)} />;
   if (isPracticing)

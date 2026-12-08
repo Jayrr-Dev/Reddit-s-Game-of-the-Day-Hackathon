@@ -37,6 +37,8 @@ type RankedDailyDraftProps = {
   day: string;
   accountId: string | undefined;
   starting: boolean;
+  /** True when this run will be today's ranked one; false for a practice replay. */
+  isRanked: boolean;
   onBack: () => void;
   onBegin: (start: RankedDailyStart) => void;
 };
@@ -101,7 +103,7 @@ function StepBody({ day, flow }: { day: string; flow: ReturnType<typeof useRanke
 
 // --- COMPONENT ---
 /** Runs the opening steps, then Begin; Back leaves without spending the day's attempt. */
-export function RankedDailyDraftView({ day, accountId, starting, onBack, onBegin }: RankedDailyDraftProps) {
+export function RankedDailyDraftView({ day, accountId, starting, isRanked, onBack, onBegin }: RankedDailyDraftProps) {
   const starter = rankedDailyClass(day);
   const flow = useRankedDailyFlow(day);
   const bag = useCarryBag(accountId, flow.drafted);
@@ -132,6 +134,8 @@ export function RankedDailyDraftView({ day, accountId, starting, onBack, onBegin
         </button>
       </p>}
     </header>
+    {/* Ranked or practice, on the same line as the rules "?" (Sam, 2026-12-08). */}
+    <p className="daily-run-kind" data-ranked={isRanked || undefined}>{isRanked ? 'Ranked Run' : 'Practice Run'}</p>
     {/* Rules live behind a "?" in the top-right corner (Sam, 2026-12-08). */}
     {step === 'decksets' && <button type="button" className="daily-rules-button" aria-haspopup="dialog" aria-label="Rules" title="Rules" onClick={() => setShowRules(true)}>?</button>}
     {step === 'decksets' && showRules && <RulesDialog onClose={() => setShowRules(false)} />}

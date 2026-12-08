@@ -153,3 +153,6 @@
 .daily-pick-row .daily-deckset-tile .training-deckset-splash { flex: none; height: clamp(86px, 19.2vh, 144px); }
 /* Rules dialog: the lead sits right under the title (Sam, 2026-12-08). */
 dialog:has(.daily-rule-cards) header { gap: .2rem; padding-bottom: .55rem; }
+/* RANKED / PRACTICE label: top-left, level with the rules "?". */
+.daily-run-kind { position: absolute; top: 12px; left: 16px; margin: 0; height: 32px; display: flex; align-items: center; color: var(--color-ink-muted); font: 800 .85rem var(--font-display); letter-spacing: .06em; text-transform: uppercase; }
+.daily-run-kind[data-ranked] { color: var(--color-accent); }
