@@ -180,6 +180,8 @@ export type Combatant = {
   legacyDodgeRoll?: true;
   /** The new Movement skill, replacing the old Skirmisher projectile bonus. */
   defensiveManeuvers?: true;
+  /** Voluntary movement sheds one Shock stack. */
+  shockShedOnMove?: true;
   legacyCardTuning?: true;
   legacyScytheEbb?: true;
   legacyAngelHeart?: true;

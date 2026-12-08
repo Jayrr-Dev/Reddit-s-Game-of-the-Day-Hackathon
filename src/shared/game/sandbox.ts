@@ -628,6 +628,7 @@ const sandboxSetup = (
     seed,
     trainingSniper: true,
     defensiveManeuvers: true,
+    shockShedOnMove: true,
     rioAirKit: true,
     unifiedAloft: true,
     lightningAspect: true,

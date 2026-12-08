@@ -1,3 +1,4 @@
+import { hasMovementShockShed } from './movementShock.ts';
 import { hasRioMidlinePhase, hasRioWatchtowerKit } from './rioAir.ts';
 import { hasUnifiedAloft } from './unifiedAloft.ts';
 import { rankedDailyBoonStats } from './rankedDailyBoons.ts';
@@ -278,6 +279,7 @@ export type RunState = {
   currentEndlessRioWatchtowerKit?: true;
   currentEndlessReducedRioDive?: true;
   currentEndlessRioMidlinePhase?: true;
+  currentEndlessMovementShockShed?: true;
   currentEndlessLightningAspect?: true;
   currentEndlessRioThundercry?: true;
   currentEndlessRioAloftLightning?: true;
@@ -804,6 +806,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     legacyDodgeRoll: !state.currentEndlessParryRoll && (state.conquestVersion ?? 0) < PARRY_ROLL_CONQUEST_VERSION,
     // Defensive Maneuvers ships with the Guard expansion; old signed combat keeps its own rules.
     defensiveManeuvers: hasRunGuardExpansion(state),
+    shockShedOnMove: hasMovementShockShed(state),
     unifiedAloft: hasUnifiedAloft(state),
     rioWatchtowerKit: hasRioWatchtowerKit(state),
     rioReducedDive: hasReducedRioDive(state),
@@ -957,6 +960,7 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
     legacyDodgeRoll: !state.currentEndlessParryRoll && (state.conquestVersion ?? 0) < PARRY_ROLL_CONQUEST_VERSION,
     // Defensive Maneuvers ships with the Guard expansion; old signed combat keeps its own rules.
     defensiveManeuvers: hasRunGuardExpansion(state),
+    shockShedOnMove: hasMovementShockShed(state),
     unifiedAloft: hasUnifiedAloft(state),
     rioWatchtowerKit: hasRioWatchtowerKit(state),
     rioReducedDive: hasReducedRioDive(state),

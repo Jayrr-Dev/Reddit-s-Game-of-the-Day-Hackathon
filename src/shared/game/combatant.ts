@@ -1058,6 +1058,10 @@ const clearSpentStatus = <T extends Combatant>(
   ...(id === 'retaliate' ? { retaliateModifiers: trimRetaliateModifiers(unit, value) } : {}),
 });
 
+/** Voluntary movement sheds one stack without triggering a Shock event. */
+export const shedShockOnMovement = (unit: Combatant): Combatant =>
+  unit.shockShedOnMove && unit.statuses.shock > 0 ? clearSpentStatus(unit, 'shock', unit.statuses.shock - 1) : unit;
+
 /** Clear all active Afflictions, leaving boons and Guard untouched. */
 export const consumeAllAfflictions = <T extends Combatant>(unit: T): T =>
   (Object.keys(STATUS_IS_AFFLICTION) as StatusId[]).reduce((current, id) =>

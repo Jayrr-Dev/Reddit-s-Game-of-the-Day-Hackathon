@@ -19,7 +19,7 @@ import { equipmentValue } from './equipmentCatalog.ts';
 import { taxiarchPlayerLine } from './mikhaelCampaign.ts';
 import { appendCombatHistory, recordEffects } from './combatHistory.ts';
 import { chargeGuardOf, iFramesOf, lightFeetRanksOf, movementDiscountOf, movementGuardOf } from './skills.ts';
-import { addGuard, thawAfterPlayerAction, revealActionCloak } from './combatant.ts';
+import { addGuard, thawAfterPlayerAction, revealActionCloak, shedShockOnMovement } from './combatant.ts';
 import { hasFrontlineTrap, isTrap, summonTravel, summonsFitFormation, moveAroundFieldObjects, nearestSummonDepth, shiftSummonsWithFormation } from './fieldObjects.ts';
 import { activeRows, aloftApproachOf, aloftDistance, battleDistanceOf, fallBack, maxAloftDistanceOf, shiftUnifiedAloft, isAloft, isDeep, rowDepth, stepForward } from './battlefield.ts';
 import { canPlayCard, canPlayCardOnSelf, canReleaseWaitPlay, combatOutcome, waitSkipCost } from './combat.ts';
@@ -275,6 +275,7 @@ const shiftFormation = (state: CombatState, moveId: MovementId, extraRows = 0) =
   const { heroes, fieldObjects } = moved;
   const distance = Math.max(formationTravel(state, heroes), summonTravel(state, moved));
   const tactical = state.heroes.some(unit => unit.taxiarch);
+  const player = distance > 0 ? shedShockOnMovement(state.player) : state.player;
   const travelRows =
     (state.travelRows ?? 0) + (moveId === 'charge' ? distance : -distance);
   // RUINS: Charging carries the villain past broken Walls and Gates, so their ruins are gone.
@@ -287,8 +288,8 @@ const shiftFormation = (state: CombatState, moveId: MovementId, extraRows = 0) =
     ...(state.player.worldCurse?.marchPercent && { worldCurseFlags: { ...state.worldCurseFlags, movedTurn: state.turn } }),
     ...(tactical && { taxiarchLine: Math.max(0, Math.min(2, taxiarchPlayerLine(state) + (moveId === 'backStep' ? BACK_STEP_ROWS + extraRows : extraRows ? -Math.max(1, distance) : -1))) }),
     player: {
-      ...state.player,
-      statuses: { ...state.player.statuses, move: 0 },
+      ...player,
+      statuses: { ...player.statuses, move: 0 },
     },
   };
 };
