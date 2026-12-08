@@ -161,7 +161,9 @@ export function bossCityLinks(nodes: readonly AreaMapNode[], entryY: number, exi
     links.push({ from: { x: 50, y: entryY }, to: route });
     const curio = nodes.find(node => node.kind === 'curio' && node.approach === route.approach);
     if (curio) links.push({ from: route, to: curio });
-    if (curio && gate) links.push({ from: curio, to: gate, viaY: wallY + 2 });
+    // A long (Daily) city's first fight stands on the grass below the wall: turn in at its own row, so the
+    // road never climbs to the wall and back down through the grass rooms.
+    if (curio && gate) links.push({ from: curio, to: gate, viaY: Math.max(wallY + 2, gate.y) });
   });
   // STREETS: each fight opens its Curios (a guarded one through its side fight) and the next fight.
   fights.forEach((fight, index) => {
