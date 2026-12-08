@@ -743,7 +743,7 @@ export type HeroEffect =
    * when that spot is free.
    */
   | { kind: 'artusOrder'; buff: 'might' | 'invincible' | 'move' | 'cleanse' | 'guard'; amount: number }
-  | { kind: 'artusPriestAid'; aid: 'heal' | 'cleanse' | 'invincible' | 'guard' | 'selfInvincible'; amount: number }
+  | { kind: 'artusPriestAid'; aid: 'heal' | 'cleanse' | 'invincible' | 'guard' | 'selfInvincible' | 'reflect' | 'thorns'; amount: number }
   | { kind: 'artusRecovery' }
   | { kind: 'artusTakeover' }
   | { kind: 'revive' }
@@ -937,6 +937,7 @@ export type HeroUnit = Combatant & {
   tyrellAttackProgress?: number;
   artusPriest?: true;
   artusEarlyLeo?: true;
+  artusLeoWards?: true;
   artusTookOver?: true;
   artusPinTurn?: number;
   artusExecutionPinTurn?: number | undefined;

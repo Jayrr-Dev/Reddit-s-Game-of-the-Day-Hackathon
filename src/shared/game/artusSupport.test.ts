@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { activeRows, heavyOf } from './battlefield.ts';
 import { combatOutcome, endTurn, endTurnSteps, plannedHeroMove, playCard, removeFallen, startCombat } from './combat.ts';
-import { hasArtusEarlyLeo, ARTUS_EARLY_LEO_CONQUEST_VERSION, ARTUS_EARLY_LEO_ENDLESS_VERSION, hasArtusMidline, ARTUS_MIDLINE_CONQUEST_VERSION, ARTUS_MIDLINE_ENDLESS_VERSION, ARTUS_CALL_PRIEST, ARTUS_SUPPORT_CONQUEST_VERSION, artusRecoveryHeal, tyrellOf } from './artusSupport.ts';
+import { ARTUS_LEO_WARDS_CONQUEST_VERSION, ARTUS_LEO_WARDS_ENDLESS_VERSION, hasArtusLeoWards, hasArtusEarlyLeo, ARTUS_EARLY_LEO_CONQUEST_VERSION, ARTUS_EARLY_LEO_ENDLESS_VERSION, hasArtusMidline, ARTUS_MIDLINE_CONQUEST_VERSION, ARTUS_MIDLINE_ENDLESS_VERSION, ARTUS_CALL_PRIEST, ARTUS_SUPPORT_CONQUEST_VERSION, artusRecoveryHeal, tyrellOf } from './artusSupport.ts';
 import { getHero, heroTierOf } from './heroes.ts';
 import { unitTypeLine } from './unitNicknames.ts';
 import { describeHeroIntent } from './describe.ts';
@@ -22,6 +22,46 @@ const startSolo = () => {
   const tyrell = tyrellOf(artus(opened), opened.heroes)!;
   return removeFallen(change(opened, tyrell.uid, h => ({ ...h, hp: 0 })));
 };
+test('Leo casts visible, capped Reflect and Thorns on Arturus, never on himself', () => {
+  let state = endTurn(startSolo());
+  state = change(state, artus(state).uid, hero => ({ ...hero, hp: Math.floor(hero.maxHp / 3) }));
+  state = endTurn(state);
+  const old = change(state, leo(state).uid, priest => ({ ...priest, moveIndex: 2 }));
+  assert.equal(moveName(old, leo(old)), 'Absolution');
+  state = change(state, artus(state).uid, king => ({ ...king, artusLeoWards: true }));
+  for (const [index, name, kind, stacks] of [
+    [2, 'Mirror Benediction', 'reflect', 1], [3, 'Crown of Briars', 'thorns', 3],
+    [2, 'Mirror Benediction', 'reflect', 1], [3, 'Crown of Briars', 'thorns', 3],
+  ] as const) {
+    state = change(state, leo(state).uid, priest => ({ ...priest, moveIndex: index }));
+    const intent = describeHeroIntent(leo(state), state.heroes, 0, state.player, state.fieldObjects, state);
+    assert.equal(intent.moves[0]?.name, name);
+    assert.equal(intent.moves[0]?.intents[0]?.kind, kind);
+    const cast = endTurnSteps(state).find(beat => beat.move?.name === name)!;
+    assert.equal(cast.attackType, null);
+    assert.equal(artus(cast.state).statuses[kind], stacks);
+    assert.equal(leo(cast.state).statuses[kind], 0);
+    state = cast.state;
+  }
+  state = change(state, artus(state).uid, king => ({ ...king, row: 'front', hp: 75, guard: 0,
+    statuses: { ...king.statuses, armor: 0, invincible: 0, parry: 0 } }));
+  const armed = { ...state, travelRows: 0, hand: ['flurry' as const], energy: 3 };
+  const hit = playCard(armed, 0, artus(armed).uid);
+  assert.equal(artus(hit).statuses.reflect, 0);
+  assert.equal(artus(hit).statuses.thorns, 3);
+  assert.equal(armed.player.hp - hit.player.hp, Math.round((artus(armed).hp - artus(hit).hp) * .5) + 9);
+});
+
+test('Leo wards do not change older saves or an already-issued ranked day', () => {
+  const version = ARTUS_LEO_WARDS_CONQUEST_VERSION;
+  assert.equal(hasArtusLeoWards({ dailyKey: '2026-12-09', conquestVersion: version - 1 }), false);
+  assert.equal(hasArtusLeoWards({ dailyKey: '2026-12-08', conquestVersion: version, rankedDaily: true }), false);
+  assert.equal(hasArtusLeoWards({ dailyKey: '2026-12-09', conquestVersion: version, rankedDaily: true }), true);
+  assert.ok(isConquestVersion(ARTUS_EARLY_LEO_CONQUEST_VERSION) && isConquestVersion(version));
+  assert.ok(isEndlessBattleVersion(ARTUS_EARLY_LEO_ENDLESS_VERSION) && isEndlessBattleVersion(ARTUS_LEO_WARDS_ENDLESS_VERSION));
+  assert.equal(createSandboxWith(7, ['holyKing'], true).heroes[0]?.artusLeoWards, true);
+});
+
 test('Artus begins at 80% of old HP in Midline and summons Heavy 1 Tyrell once on the Frontline', () => {
   const current = fight();
   const old = startCombat({ heroIds: ['holyKing'], hp: 4000, maxHp: 4000, deck: ['backhand'], seed: 71, might: 1, formation: 'home' });

@@ -652,6 +652,7 @@ const sandboxSetup = (
     artusSupport: true,
     artusMidline: true,
     artusEarlyLeo: true,
+    artusLeoWards: true,
     boltReloads: true,
     siegeCloseKnockback: true,
     approvedSignatureCombos: true,

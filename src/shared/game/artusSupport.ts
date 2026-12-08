@@ -13,6 +13,11 @@ export const ARTUS_EARLY_LEO_ENDLESS_VERSION = 60;
 export const hasArtusEarlyLeo = (run: { dailyKey: string; conquestVersion?: number | undefined; rankedDaily?: unknown; currentEndlessArtusEarlyLeo?: true }): boolean =>
   (run.currentEndlessArtusEarlyLeo === true || (run.conquestVersion ?? 0) >= ARTUS_EARLY_LEO_CONQUEST_VERSION) &&
     (!run.rankedDaily || (isDailyKey(run.dailyKey) && run.dailyKey >= '2026-12-09'));
+export const ARTUS_LEO_WARDS_CONQUEST_VERSION = 199;
+export const ARTUS_LEO_WARDS_ENDLESS_VERSION = 61;
+export const hasArtusLeoWards = (run: { dailyKey: string; conquestVersion?: number | undefined; rankedDaily?: unknown; currentEndlessArtusLeoWards?: true }): boolean =>
+  (run.currentEndlessArtusLeoWards === true || (run.conquestVersion ?? 0) >= ARTUS_LEO_WARDS_CONQUEST_VERSION) &&
+    (!run.rankedDaily || (isDailyKey(run.dailyKey) && run.dailyKey >= '2026-12-09'));
 export const ARTUS_HP_FACTOR = .8;
 export const ARTUS_RECOVERY_TURNS = 5;
 export const hasArtusSupport = (run: { dailyKey: string; conquestVersion?: number | undefined; rankedDaily?: unknown; currentEndlessArtusSupport?: true }): boolean =>
@@ -55,9 +60,16 @@ const ARTUS_PRIEST_MOVES = [
   move('Silencing Prayer', { kind: 'disrupt', amount: 1 }),
   LEO_BIND,
 ] as const;
+const LEO_WARD_ROTATION = [
+  ARTUS_PRIEST_MOVES[0], LEO_BARRIER,
+  move('Mirror Benediction', aid('reflect', 1)),
+  move('Crown of Briars', aid('thorns', 3)),
+  ARTUS_PRIEST_MOVES[2], LEO_BIND, ARTUS_PRIEST_MOVES[3], ARTUS_PRIEST_MOVES[4],
+] as const;
 export function artusPriestMoveOf(priest: HeroUnit, king: HeroUnit): { move: HeroMove; index: number } {
   const index = priest.moveIndex;
-  const move = ARTUS_PRIEST_MOVES[index % ARTUS_PRIEST_MOVES.length]!;
+  const rotation = king.artusLeoWards ? LEO_WARD_ROTATION : ARTUS_PRIEST_MOVES;
+  const move = rotation[index % rotation.length]!;
   if (king.artusEarlyLeo) {
     // Refill just before the last layer breaks, then resume the interrupted rotation.
     if (priest.statuses.invincible === 1 && move !== LEO_BARRIER)

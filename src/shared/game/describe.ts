@@ -2004,6 +2004,8 @@ export type IntentKind =
   | 'pullPlayer'
   | 'knockBack'
   | 'retreatSelf'
+  | 'reflect'
+  | 'thorns'
   | 'reload'
   | 'hold'
   | 'advance';
@@ -2270,6 +2272,12 @@ const describeHeroEffect = (
     }
     case 'artusPriestAid': {
       const amount = heroOutput(unit, effect.amount).amount;
+      if (effect.aid === 'reflect' || effect.aid === 'thorns') return {
+        kind: effect.aid, text: String(amount), showValue: true,
+        label: effect.aid === 'reflect'
+          ? `Arturus gains Reflect ${amount}. Returns 50% of landed attack damage to the attacker. One charge per attack.`
+          : `Arturus gains Thorns ${amount}. Returns ${amount} damage per landed or Parried hit for the fight.`,
+      };
       const verb = { heal: '% max HP healed', cleanse: ' Cleanse', invincible: ' Invincibility', guard: ' Guard', selfInvincible: ' Invincibility' }[effect.aid];
       return { kind: effect.aid === 'heal' ? 'heal' : effect.aid === 'guard' ? 'guard' : 'buff', text: String(amount), showValue: true,
         label: `${amount}${verb} for ${effect.aid === 'selfInvincible' ? ARTUS_PRIEST_NAME : 'Arturus'}.` };
