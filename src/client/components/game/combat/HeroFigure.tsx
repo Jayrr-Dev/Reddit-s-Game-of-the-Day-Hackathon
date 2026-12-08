@@ -75,6 +75,8 @@ import { prefersReducedMotion } from '../../../lib/motion';
 import yulaelLastStandAtlas from '../../../assets/heroes/regions/angelknight-yulael-last-stand.webp';
 import yulaelFlightAtlas from '../../../assets/heroes/regions/angelknight-yulael-flight.webp';
 import wyvernFlightAtlas from '../../../assets/heroes/regions/wyvern-flight-atlas.webp';
+import rioAirborneIdle from '../../../assets/heroes/rio-airborne-idle.webp';
+import rioAirborneStill from '../../../assets/heroes/rio-airborne-still.webp';
 
 // --- TYPES ---
 export type HeroFigureProps = {
@@ -1726,6 +1728,12 @@ const RegionalSprite = ({ src, props }: { src: string; props: HeroFigureProps })
 
 /** Default rendering outside explicitly keyed payoff moves. */
 const BaseHeroFigure = (props: HeroFigureProps) => {
+  if (props.heroId === 'grandGriffon' && props.aloft && !props.action) return (
+    <picture className="pointer-events-none block size-full" data-rio-airborne-idle="" aria-hidden="true">
+      <source media="(prefers-reduced-motion: reduce)" srcSet={rioAirborneStill} />
+      <img className="size-full select-none object-contain object-bottom" alt="" draggable={false} src={rioAirborneIdle} />
+    </picture>
+  );
   if (props.heroId === 'colossus') return <ColossusFigure attacking={props.action?.style === 'melee'} charging={props.action?.colossusCharging === true} />;
   if (props.heroId === 'bard') return <div className="relative size-full"><BardSprite action={props.action} /></div>;
   if (props.heroId === 'squire') return <div className="relative size-full"><SquireSprite action={props.action} /></div>;
