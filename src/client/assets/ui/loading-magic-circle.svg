@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100">
+<!-- Small in-game Magic Circle, seed 19, exported for the pre-JavaScript loader. -->
+<path d="M46 0A46 46 0 1 0 -46 0A46 46 0 1 0 46 0" fill="none" stroke="#f2cd8c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M40 0A40 40 0 1 0 -40 0A40 40 0 1 0 40 0" fill="none" stroke="#f2cd8c" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M0 -40L0 -46M23.51 -32.36L27.04 -37.21M38.04 -12.36L43.75 -14.21M38.04 12.36L43.75 14.21M23.51 32.36L27.04 37.21M0 40L0 46M-23.51 32.36L-27.04 37.21M-38.04 12.36L-43.75 14.21M-38.04 -12.36L-43.75 -14.21M-23.51 -32.36L-27.04 -37.21" fill="none" stroke="#f2cd8c" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M0 -39L22.92 31.55L-37.09 -12.05L37.09 -12.05L-22.92 31.55L0 -39" fill="none" stroke="#f2cd8c" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M15 0A15 15 0 1 0 -15 0A15 15 0 1 0 15 0" fill="none" stroke="#f2cd8c" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+</svg>

@@ -7,7 +7,7 @@ export const branchNames = [
   'Movement',
   'Melee',
   'Range',
-  'Utility and Buffs',
+  'Utility',
   'Afflictions',
 ] as const;
 export type SkillPick = {

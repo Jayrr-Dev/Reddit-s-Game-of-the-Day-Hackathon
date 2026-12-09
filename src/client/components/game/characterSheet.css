@@ -207,7 +207,8 @@
 .cs-skill-respec-bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: .4rem; margin-top: 0.4rem; }
 .cs-skill-respec-bar > .cs-skill-points { grid-column: 2; white-space: nowrap; font-size: clamp(.9rem, 4.2cqw, 1.15rem); }
 .cs-skill-respec-bar > .cs-skill-save { grid-column: 1; grid-row: 1; justify-self: end; }
-.cs-skill-respec-bar > .cs-respec:not(.cs-skill-save) { grid-column: 3; grid-row: 1; justify-self: end; }
+/* Keep Respec above the skill detail overlay (layer 2). */
+.cs-skill-respec-bar > .cs-respec:not(.cs-skill-save) { grid-column: 3; grid-row: 1; justify-self: end; position: relative; z-index: 3; }
 .cs-skill-tree {
   padding: 0.5rem;
   color: var(--color-on-parchment);
@@ -972,10 +973,7 @@ img.cs-jewelry { background: var(--color-parchment); border-radius: 4px; padding
   font: 800 .88rem/1 Georgia, serif; cursor: pointer;
 }
 .cs-equipment .cs-item-info:hover, .inv-info:hover { background: #654321; }
-.cs-collection { display: grid; gap: .65rem; align-items: start; }
-@container character-frame (min-width: 42rem) {
-  .cs-collection { grid-template-columns: auto minmax(0, 1fr); }
-}
+.cs-collection, .cs-equipment-page { display: grid; gap: .65rem; align-items: start; }
 /* The Equipment cases share the Backpack paper and tile palette. */
 .cs-body[data-page='equipment'] { padding-inline: 0; }
 .cs-equipment {
@@ -1063,4 +1061,105 @@ img.cs-jewelry { background: var(--color-parchment); border-radius: 4px; padding
 .inv-cell .inv-info { top: .1rem; right: .1rem; }
 @container character-frame (max-width: 40rem) {
   .cs-equipment { grid-template-columns: minmax(0, 1fr); align-items: start; }
+}
+
+
+/* Full-height Trait art with the stat bars on their own readable plate. */
+.cs-player-stats--splash {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-height: 14rem;
+  overflow: hidden;
+  border-color: #a57a4b;
+  color: #f7e1b8;
+  background: #2a1a12;
+}
+.cs-player-stats--splash::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  content: '';
+  background:
+    linear-gradient(180deg, #21140bdc 0%, transparent 30%, transparent 46%, #1c100cdb 100%),
+    var(--trait-splash) 50% 42% / cover no-repeat;
+}
+.cs-player-stats--splash .cs-player-stats-head { margin-bottom: .5rem; flex: 0 0 auto; position: relative; z-index: 1; }
+.cs-player-stats--splash h3 { text-shadow: 0 2px 4px #201208; }
+.cs-player-stats--splash .cs-player-stats-list {
+  display: flex;
+  flex-direction: column;
+  max-height: none;
+  min-height: 0;
+  overflow: auto;
+}
+.cs-player-stats--splash .cs-stat-groups { margin-top: auto; padding: .15rem; }
+.cs-player-stats--splash .cs-stat-group {
+  border-color: #bd915cb0;
+  background: #23160feb;
+  padding: .4rem .5rem .48rem;
+}
+.cs-player-stats--splash [data-group="blunt"] { --stat-accent: #a5a2ac; }
+.cs-player-stats--splash [data-group="sharp"] { --stat-accent: #bb757d; }
+.cs-player-stats--splash [data-group="arrow"] { --stat-accent: #90b59b; }
+.cs-player-stats--splash [data-group="bolt"] { --stat-accent: #a3a1a7; }
+.cs-player-stats--splash [data-group="accuracy"] { --stat-accent: #7dc5ef; }
+.cs-player-stats--splash [data-group="magic"] { --stat-accent: #b29be4; }
+.cs-player-stats--splash [data-group="elemental"] { --stat-accent: #e5c665; }
+.cs-player-stats--splash [data-group="curses"] { --stat-accent: #bd96cc; }
+.cs-player-stats--splash [data-group="status-effects"] { --stat-accent: #aaa7b0; }
+.cs-player-stats--splash [data-group="hp"] { --stat-accent: #e39796; }
+.cs-player-stats--splash [data-group="guard"] { --stat-accent: #98b9d3; }
+.cs-player-stats--splash [data-group="healing"] { --stat-accent: #98bf94; }
+.cs-player-stats--splash [data-group="energy"] { --stat-accent: #e4c574; }
+.cs-player-stats--splash [data-group="cards"] { --stat-accent: #90c1b9; }
+.cs-player-stats--splash .cs-stat-group[data-group] h4 { color: var(--stat-accent, #ebc890); }
+.cs-player-stats--splash .cs-stat-group dl { row-gap: .3rem; }
+.cs-player-stats--splash dl > .stat-ink[data-stat] {
+  grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+  color: #ffe9c7;
+  border-top-color: rgb(170 128 82 / 22%);
+  padding-top: .35rem;
+  row-gap: .15rem;
+}
+.cs-stat-row-icon {
+  grid-area: 1 / 1 / 3 / 2;
+  place-self: center;
+  display: grid;
+  color: var(--stat-icon-ink, var(--stat-accent, #ebc890));
+}
+.cs-stat-row-icon:is([data-icon="battleAxe"], [data-icon="traitHammer"]) { --stat-icon-ink: #919197; }
+.cs-stat-row-icon:is([data-icon="sword"], [data-icon="traitDagger"]) { --stat-icon-ink: #b95c65; }
+[data-reward="cursePotencyPercent"] .cs-stat-row-icon { --stat-icon-ink: #ac78c8; }
+[data-reward="retainEnergy"] .cs-stat-row-icon { --stat-icon-ink: #a9adb7; }
+[data-reward="startingEnergy"] .cs-stat-row-icon { --stat-icon-ink: #f5d24f; }
+.cs-stat-row-icon svg { width: 1.35rem; height: 1.35rem; }
+.cs-stat-meter { grid-column: 2 / -1; display: block; padding-bottom: .18rem; }
+.cs-stat-track {
+  display: block;
+  height: .59rem;
+  overflow: hidden;
+  border: 1px solid #b68b52;
+  border-radius: .18rem;
+  background: #160e0c;
+}
+.cs-stat-track > span {
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(90deg, transparent 0 7px, #2516087a 7px 9px), linear-gradient(#ffe0a4, #bf823f 64%, #7c4b27);
+}
+[data-stat="hp"] .cs-stat-track > span {
+  background: repeating-linear-gradient(90deg, transparent 0 7px, #310f157a 7px 9px), linear-gradient(#f2a893, #9d454c 64%, #682836);
+}
+[data-stat="guard"] .cs-stat-track > span {
+  background: repeating-linear-gradient(90deg, transparent 0 7px, #12243b7a 7px 9px), linear-gradient(#b5d9ec, #5887aa 64%, #2b4b65);
+}
+@container character-frame (width < 38rem) or (height < 30rem) {
+  .cs-body[data-page='traits'] .cs-player-stats--splash .cs-stat-groups { margin-top: clamp(6rem, 40cqw, 11rem); }
+  .cs-body[data-page='traits'] .cs-player-stats--splash::before {
+    background-position: center, center top;
+    background-size: auto, 100% auto;
+  }
+  .cs-body[data-page='traits'] .cs-player-stats--splash .cs-player-stats-list { max-height: none; }
 }

@@ -35,6 +35,22 @@ function demoBoard(id: CardId, row: 'front' | 'horizon' | 'back'): CombatState {
   };
 }
 
+void test('Rift Hook pulls and deals damage without drawing, even with Momentum', () => {
+  const id = 'riftHook';
+  const card = getCard(id);
+  assert.deepEqual(card.effects, [
+    { kind: 'pull', rows: 2 },
+    { kind: 'damage', amount: 13, hits: 1, target: 'one' },
+  ]);
+  assert.equal(card.momentumBonus, undefined);
+  assert.doesNotMatch(describeCard(id).join(' '), /draw|momentum/i);
+  const state = demoBoard(id, 'front');
+  const aim = state.heroes[0]!.uid;
+  const played = playCard(state, 0, aim, [aim]);
+  assert.notEqual(played, state);
+  assert.deepEqual(played.drawPile, state.drawPile);
+});
+
 void test('all new set cards have distinct names, rules text, and a playable combat setup', () => {
   const names = new Set<string>();
   for (const id of DECKSET_EXPANSION_CARD_IDS) {

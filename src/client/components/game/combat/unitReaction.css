@@ -1,0 +1,8 @@
+@keyframes unit-reaction-cel {
+  0%, 99.99% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes unit-reaction-fade {
+  0%, 25% { opacity: 1; }
+  100% { opacity: 0; }
+}

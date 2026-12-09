@@ -69,7 +69,7 @@ import { WorldMapExitDialog } from './WorldMapExitDialog';
 import { RunHud } from './RunHud';
 import { GoldAmount } from './GoldAmount';
 import { MAP_VISITS_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
-import { combatBattleTitle } from '../../lib/combatBattleTitle';
+import { combatWaveProgress, combatWaveProgressLabel } from '../../lib/combatBattleTitle';
 import { endlessClearedWaves, endlessWaveNumber } from '../../../shared/game/endless';
 import { battleRewardMultiplier } from '../../../shared/game/battleTiers';
 import { XP_PER_VICTORY } from '../../../shared/game/rules';
@@ -101,6 +101,12 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, resp
   const [blessingReceipt, setBlessingReceipt] = useState<ShrineReceipt>();
   const [redTrailReveal, setRedTrailReveal] = useState(false);
   const musicContinuity = useMemo(() => createBattleMusicContinuity(), [run.attempt, run.stop, run.area?.battle]);
+
+  const capacityQuest = capacityQuestVisit(run);
+  const capacityScene = capacityQuest &&
+    <CapacityQuestScene quest={capacityQuest} onChoose={accept => onAction({ type: 'capacityQuest', accept })} />;
+  // Present completed inn quests on arrival, before optional conversations.
+  if (capacityQuest?.place === 'inn' && capacityQuest.stage === 'turnIn') return capacityScene;
 
   const visit = redTrailVisit(run);
   if (visit || (redTrailReveal && run.redTrail?.key && (phase.kind === 'rest-site' || phase.kind === 'sin-curio'))) {
@@ -134,8 +140,7 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, resp
       if (granted) setBlessingReceipt(granted);
       onAction(action);
     } : undefined}/>;
-  const capacityQuest = capacityQuestVisit(run);
-  if (capacityQuest) return <CapacityQuestScene quest={capacityQuest} onChoose={accept => onAction({ type: 'capacityQuest', accept })} />;
+  if (capacityScene) return capacityScene;
   switch (phase.kind) {
     case 'sin-curio':
       return <SinCurio run={run} onAction={onAction} />;
@@ -148,10 +153,13 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, resp
       const battle = area?.battles[area.battle];
       const regionTitle = 'Wave ' + run.stop + ' · ' + regionOfRun(run);
       const storyResets = (run.conquestVersion ?? 0) >= MAP_VISITS_CONQUEST_VERSION && battle?.finish === 'elite' && area?.site.kind !== 'secret';
-      const battleTitle = area && battle ? combatBattleTitle(battle, area.battle, area.battles.length, area.wave, storyResets) : regionTitle;
+      const kemorDuel = area?.curioAmbush?.duel === 'kemor';
+      const waveProgress = area && battle && !kemorDuel && phase.combat.surviveUntilTurn === undefined && !endless
+        ? combatWaveProgress(battle, area.battle, area.battles.length, area.wave, storyResets)
+        : undefined;
+      const battleTitle = waveProgress ? combatWaveProgressLabel(waveProgress) : regionTitle;
       const mapIndex = area ? mapIndexOf(area.site.map)
         : routeLocation(run.stop, phase.stop.optionIndex ?? 0, phase.stop.kind, chosenRegion(run)).terrain;
-      const kemorDuel = area?.curioAmbush?.duel === 'kemor';
       const campaignLocation = campaignLocationOf(run.stop, area);
       const arena = fightArenaOf(run, endless);
       const dailyArtifact = dailyPandoraArtifact(run.dailyPandoraPower);
@@ -165,6 +173,7 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, resp
           reinforcementWave={!!area && (area.wave > 0 || (area.waveBase ?? 0) > 0)}
           hasFollowingWave={!!(battle && area && area.wave + 1 < battle.waves.length)}
           waveLabel={battle && area ? 'Wave ' + (area.wave + 1) + '/' + battle.waves.length : undefined}
+          waveProgress={waveProgress}
           wavePending={area?.wavePending === true || !!area?.respite}
           artifacts={run.artifacts}
           curioArtifacts={runCurioArtifacts(run)}
@@ -253,7 +262,7 @@ export const StoryDefeat = ({ run, onContinue }: { run: RunState; onContinue: ()
   const lastFight: RunState = { ...run, phase: { ...run.phase.battlefield, kind: 'combat' } };
   return <div className="relative h-full w-full overflow-hidden">
     <div className="h-full" inert><PhaseBody run={lastFight} onAction={() => {}} /></div>
-    <DeathScreen onContinue={onContinue} buttonLabel="View results" />
+    <DeathScreen onContinue={onContinue} buttonLabel="View results" showSplash />
   </div>;
 };
 

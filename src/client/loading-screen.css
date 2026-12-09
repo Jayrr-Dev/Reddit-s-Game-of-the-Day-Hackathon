@@ -1,0 +1,72 @@
+body:has(#root > .game-boot) {
+  margin: 0;
+}
+/* Shared between the HTML bootstrap and React's pending startup state. */
+.game-boot {
+  display: grid;
+  align-content: end;
+  justify-content: center;
+  justify-items: center;
+  gap: .38rem;
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 1rem 1rem clamp(2rem, 8vh, 5rem);
+  text-align: center;
+  color: #f2dabb;
+  font: 1rem Georgia, serif;
+  position: relative;
+  isolation: isolate;
+  background: #16101b;
+}
+.game-boot::before,
+.game-boot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.game-boot::before {
+  z-index: -2;
+  /* The tiny copy paints before the high-priority full-size splash finishes. */
+  background-image: url('./assets/ui/loading-kemor-splash.webp'), url('data:image/webp;base64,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');
+  background-position: 62% center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  filter: url('./assets/ui/wraith-run-crisp.svg?no-inline#sharpen')
+    saturate(1.22) contrast(1.12) brightness(1.05);
+}
+.game-boot::after {
+  z-index: -1;
+  background: linear-gradient(180deg, transparent 48%, #140d192b 63%, #140d19e0);
+}
+.game-boot strong {
+  color: #efc77b;
+  font-size: clamp(1.6rem, 7vw, 3rem);
+  line-height: 1.1;
+  text-shadow: 0 2px 8px #160d17;
+}
+.game-boot-circle {
+  width: clamp(3.3rem, 12vmin, 4.25rem);
+  aspect-ratio: 1;
+  margin-bottom: .35rem;
+  background: url('./assets/ui/loading-magic-circle.svg') center / contain no-repeat;
+  filter: drop-shadow(0 0 .35rem #eeb7619e);
+  animation: game-boot-circle-spin 8s linear infinite;
+}
+@keyframes game-boot-circle-spin {
+  to { transform: rotate(1turn); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-boot-circle { animation: none; }
+}
+
+@media (min-width: 780px) and (min-aspect-ratio: 4/3) {
+  .game-boot {
+    justify-content: end;
+    padding-right: clamp(2rem, 9vw, 11rem);
+  }
+  .game-boot::before {
+    background-position: center;
+  }
+}

@@ -629,7 +629,7 @@ void test('Quick Nock keeps its hit, grants Hone 1 and returns to hand once', ()
   assert.equal(fired.heroes[0]?.hp, 95);
   assert.equal(fired.player.statuses.hone, 1);
   assert.ok(fired.hand.includes('quickNock'));
-  assert.ok(describeCard('quickNock').includes('Repeat 1'));
+  assert.ok(describeCard('quickNock').includes('Reload 1'));
   assert.ok(!playCard(fired, 0, target.uid).hand.includes('quickNock'));
 });
 
@@ -638,7 +638,7 @@ void test('Hit and Run deals three in Close Quarters, grants Rush 1 and repeats 
   const ready = loadHand([id]);
   const target = ready.heroes[0]!;
   assert.equal(getCard(id).name, 'Hit and Run');
-  assert.deepEqual(describeCard(id), ['Damage 6', 'Rush 1', 'Repeat 1']);
+  assert.deepEqual(describeCard(id), ['Damage 6', 'Rush 1', 'Reload 1']);
   const first = playCard(ready, 0, target.uid);
   assert.equal(first.heroes[0]?.hp, 97);
   assert.equal(first.heroes[0]?.statuses.frost, 0);
@@ -656,7 +656,7 @@ void test('Watchtower Volley gains Rush 1 and can be replayed once for one Energ
   assert.equal(fired.player.statuses.rush, 1);
   assert.equal(fired.energy, ready.energy - 1);
   assert.deepEqual(fired.hand, [id]);
-  assert.ok(describeCard(id).includes('Repeat 1'));
+  assert.ok(describeCard(id).includes('Reload 1'));
   assert.ok(!describeCard(id).some(line => line.includes('Repeat Cost')));
   const repeated = playCard(fired, 0, target.uid);
   assert.equal(repeated.energy, fired.energy - 1);
@@ -903,7 +903,7 @@ void test('Chaos Barrage pays once and rolls six separate, replayable combat eff
   assert.equal(card.cost, 1);
   assert.equal(card.type, 'range');
   assert.equal(card.projectile, 'arrow');
-  assert.deepEqual(describeCard(id), ['Damage 2', 'Random 3', 'Hit 6', 'Repeat 2']);
+  assert.deepEqual(describeCard(id), ['Damage 2', 'Random 3', 'Hit 6', 'Reload 2']);
   assert.match(GLOSSARY.Random!.description, /Does not roll card modifiers like Wait/);
   const ready = loadHand([id]);
   const steps = playCardSteps(ready, 0, 0);
@@ -912,7 +912,7 @@ void test('Chaos Barrage pays once and rolls six separate, replayable combat eff
   const target = ready.heroes[0]!;
   assert.equal(steps[0]!.heroes[0]!.hp, target.hp - cardHitOn(target, 2, card));
   const old = { ...ready, player: { ...ready.player, legacyCardTuning: true as const } };
-  assert.deepEqual(describeCard(id, old.player), ['Damage 3', 'Random 3', 'Hit 6', 'Repeat 2']);
+  assert.deepEqual(describeCard(id, old.player), ['Damage 3', 'Random 3', 'Hit 6', 'Reload 2']);
   assert.equal(playCardSteps(old, 0, 0)[0]!.heroes[0]!.hp, target.hp - 3);
   for (let i = 0; i < 12; i += 2) {
     const before = i === 0 ? ready : steps[i - 1]!;
@@ -951,8 +951,8 @@ void test('Chaos Barrage returns twice in the same slot and costs 1 Energy on ea
   for (let cast = 1; cast <= 3; cast++) {
     assert.ok(canPlayCard(state, state.hand.indexOf(id)));
     const remaining = repeatsRemaining(state, id);
-    const printed = describeCard(id, undefined, undefined, 0, [], remaining).filter(line => line.startsWith('Repeat'));
-    assert.deepEqual(printed, cast < 3 ? ['Repeat ' + (3 - cast)] : []);
+    const printed = describeCard(id, undefined, undefined, 0, [], remaining).filter(line => line.startsWith('Reload'));
+    assert.deepEqual(printed, cast < 3 ? ['Reload ' + (3 - cast)] : []);
     const next = playCard(state, state.hand.indexOf(id), 0);
     assert.equal(next.energy, state.energy - 1);
     if (cast <= 2) {
@@ -1640,9 +1640,9 @@ void test('Reload returns each physical copy only once and each play still pays 
   const reloaded = playCard(state, 0, uid);
   assert.equal(reloaded.energy, 3);
   assert.equal(reloaded.hand.length, 2);
-  assert.equal(reloaded.copies?.hand[1], firstCopy);
+  assert.equal(reloaded.copies?.hand[0], firstCopy);
   assert.equal(repeatsRemaining(reloaded, 'barbedVolley', firstCopy), 0);
-  const spent = playCard(reloaded, 1, uid);
+  const spent = playCard(reloaded, 0, uid);
   assert.equal(spent.energy, 2);
   assert.equal(spent.hand.length, 1);
   assert.deepEqual(spent.discardPile, ['barbedVolley']);
@@ -1689,4 +1689,18 @@ void test('runs issued before Conquest v141 keep Channel waxes on Magic spells o
   assert.equal(canImbueOnto(channel, 'strike'), true);
   assert.equal(canImbueOnto(channel, 'strike', [], { anyCardChannel: false }), false);
   assert.equal(canImbueOnto(channel, 'chaosBolt', [], { anyCardChannel: false }), true);
+});
+
+void test('Reload uses the same hand slot and counter on formerly Reload and Repeat cards', () => {
+  for (const id of ['rookVolley', 'quickNock', 'watchtowerVolley'] as const) {
+    const ready = loadHand(['backhand', id, 'darkCloak']);
+    assert.equal(getCard(id).repeatAfterPlay?.name, 'Reload');
+    const first = playCard(ready, 1, ready.heroes[0]!.uid);
+    assert.deepEqual(first.hand, ['backhand', id, 'darkCloak']);
+    assert.equal(repeatsRemaining(first, id), 0);
+    assert.ok(!describeCard(id, undefined, undefined, 0, [], 0).some(line => line.startsWith('Reload')));
+    const second = playCard(first, 1, ready.heroes[0]!.uid);
+    assert.deepEqual(second.hand, ['backhand', 'darkCloak']);
+    assert.equal(ready.energy - second.energy, 2);
+  }
 });

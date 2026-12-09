@@ -10,6 +10,8 @@
 
 import {
   CLEANSE_INFO,
+  BASH_INFO,
+  CURSE_ROLL_INFO,
   ACCELERATE_INFO,
   DISPEL_INFO,
   DISPLACEMENT_INFO,
@@ -74,6 +76,8 @@ const GLOSSARY_LOOK: ReadonlyMap<string, Look> = new Map([
   ...byLabel(PASSIVE_INFO, PASSIVE_LOOK),
   [IMBUE_INFO.label, { glyph: 'cards', toneClass: 'text-imbue' }],
   [CLEANSE_INFO.label, INTENT_LOOK.cleanse],
+  [BASH_INFO.label, { glyph: 'bashImpact', toneClass: 'text-ink' }],
+  [CURSE_ROLL_INFO.label, STATUS_LOOK.hex],
   [DISPEL_INFO.label, INTENT_LOOK.dispel],
   [ACCELERATE_INFO.label, { glyph: 'hourglass', toneClass: 'text-magic' }],
   [DISRUPT_INFO.label, INTENT_LOOK.disrupt],
@@ -88,7 +92,6 @@ const GLOSSARY_LOOK: ReadonlyMap<string, Look> = new Map([
   ['Destroy', { glyph: 'rippedCard', toneClass: 'text-blood' }],
   ['Stun', INTENT_LOOK.stun],
   ['Return', { glyph: 'cardReturn', toneClass: 'text-hex' }],
-  ['Repeat', { glyph: 'cardReturn', toneClass: 'text-hex' }],
   ['Reload', { glyph: 'quiver', toneClass: 'text-range' }],
   ['Devour', { glyph: 'heartbeat', toneClass: 'text-hex' }],
   ['Accuracy', { glyph: 'buffUp', toneClass: 'text-heal' }],
@@ -114,7 +117,7 @@ const GLOSSARY_LOOK: ReadonlyMap<string, Look> = new Map([
 
 /** The look of a glossary word, if it is one. */
 export const lookOfTerm = (term: string): Look | undefined =>
-  GLOSSARY_LOOK.get(term);
+  GLOSSARY_LOOK.get(term) ?? (/^Curse \d+$/.test(term) ? STATUS_LOOK.hex : undefined);
 
 const RULE_LOOKS = [...GLOSSARY_LOOK].sort(([left], [right]) => right.length - left.length);
 

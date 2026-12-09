@@ -4,7 +4,7 @@ import { ROW_LABEL } from '../../../shared/game/rules';
 import type { MovementId } from '../../../shared/game/types';
 import duelArt from '../../assets/table/melee.webp';
 import pileArt from '../../assets/table/imbue.webp';
-import movementArt from '../../assets/table/back-step.webp';
+import movementArt from '../../assets/table/back-step-clean.webp';
 import poisonArt from '../../assets/table/range.webp';
 
 // --- CARD NAMES ---

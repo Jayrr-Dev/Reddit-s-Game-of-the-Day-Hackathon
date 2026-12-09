@@ -98,7 +98,7 @@ export const SIN_SERVICES: Readonly<Record<SinServiceId, SinService>> = {
   },
   tradeSame: {
     id: 'tradeSame', merchant: 'greed', label: 'A Fair Exchange', price: 40, target: 'card', usesPerVisit: 1,
-    detail: 'Every card owes me rent. Hand 1 over for a random class card of the same rarity.',
+    detail: 'Trade 1 card for a random card of the same rarity from your class.',
   },
   tradeUp: {
     id: 'tradeUp', merchant: 'greed', label: 'Trading Up', price: 120, target: 'card', usesPerVisit: 1,

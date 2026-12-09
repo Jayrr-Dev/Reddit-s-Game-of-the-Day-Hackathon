@@ -69,7 +69,7 @@ export function laneGuard(site: AreaSite, battles: readonly AreaBattle[], battle
   if (isSharedCorridorRoom(room) && !(route && guardsDirectLane(room, seed, route))) return undefined;
   const rng = stopSeed(seed.dailyKey, 'lane-guard-v1:' + seed.attempt + ':' + site.name + ':' + battleIndex + ':' + room, seed.stop);
   // BATTLE TRIALS: a separate seeded roll, so lanes that stay Skirmishes keep the exact v85 fight.
-  return sideFight(seed.stop, seed.rulesVersion ?? seed.version ?? 0, rng, () => buildBranchSkirmish(rng, seed.stop, room, true, false));
+  return sideFight(seed.stop, seed.rulesVersion ?? seed.version ?? 0, rng, () => buildBranchSkirmish(rng, seed.stop, room, true, false), false, seed.shortTrials);
 }
 
 // --- MAP NODES ---

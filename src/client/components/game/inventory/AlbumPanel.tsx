@@ -8,10 +8,10 @@ import { PageNav } from '../../ui/PageNav';
 import { CardView } from '../CardView';
 import './album.css';
 
-/** Cards per Hell Coffin page: two rows of three on phones, one row of six when wide. */
+/** Cards per Coffin page: two rows of three on phones, one row of six when wide. */
 const ALBUM_PAGE_SIZE = 6;
-/* HELL COFFIN HELP RULES: short bullet lines for the "About the Hell Coffin" dialog. Bold term first, plain rule after. */
-const CoffinName = () => <span className="text-hex">Hell Coffin</span>;
+/* HELL COFFIN HELP RULES: short bullet lines for the "About the Coffin" dialog. Bold term first, plain rule after. */
+const CoffinName = () => <span className="text-hex">Coffin</span>;
 const ALBUM_RULES = [
   { term: '2 copies', text: 'of each card max (1 if Unique).' },
   { term: 'Bring a Card', text: <>packs <CoffinName /> cards into the Campaign.</> },
@@ -31,12 +31,12 @@ export function AlbumPanel({ cards }: { cards: readonly CarryCard[] }) {
   const pageCards = cards.slice(shownPage * ALBUM_PAGE_SIZE, (shownPage + 1) * ALBUM_PAGE_SIZE);
   const selected = cards.find(card => card.id === selectedId);
 
-  return <section className="cs-paper album-panel" aria-label="Hell Coffin">
+  return <section className="cs-paper album-panel" aria-label="Coffin">
     <div className="album-heading">
-      <h3>Hell Coffin <span className="cs-inventory-count">{cards.length}</span></h3>
-      <button className="album-info" type="button" title="About the Hell Coffin" aria-label="About the Hell Coffin"
+      <h3>Coffin <span className="cs-inventory-count">{cards.length}</span></h3>
+      <button className="album-info" type="button" title="About the Coffin" aria-label="About the Coffin"
         aria-haspopup="dialog" onClick={() => setInfoOpen(true)}>i</button>
-      <PageNav className="album-pagination" label="Hell Coffin pages" page={shownPage} pageCount={pageCount} onPage={setPage} />
+      <PageNav className="album-pagination" label="Coffin pages" page={shownPage} pageCount={pageCount} onPage={setPage} />
     </div>
     <div className="cs-compartment">
       <div className="album-slots">
@@ -45,9 +45,9 @@ export function AlbumPanel({ cards }: { cards: readonly CarryCard[] }) {
             selected={selected?.id === card.id} onClick={() => setSelectedId(previous => previous === card.id ? undefined : card.id)} />
         </div>)}
       </div>
-      {cards.length === 0 && <p className="album-empty">No cards in your Hell Coffin yet.</p>}
+      {cards.length === 0 && <p className="album-empty">No cards in your Coffin yet.</p>}
     </div>
-    {infoOpen && <ModalDialog title="Hell Coffin" onDismiss={() => setInfoOpen(false)}
+    {infoOpen && <ModalDialog title="Coffin" onDismiss={() => setInfoOpen(false)}
       actions={<Button variant="menu" className="col-span-2" onClick={() => setInfoOpen(false)}>Done</Button>}>
       <ul className="album-help-rules grid list-disc gap-1.5 pl-5 text-left">
         {ALBUM_RULES.map(rule => <li key={rule.term}><strong className="text-ink">{rule.term}</strong> {rule.text}</li>)}

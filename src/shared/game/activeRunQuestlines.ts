@@ -6,13 +6,14 @@ import { SIN_QUEST_DRAFTS } from './sinQuests.ts';
 
 /** Who handed out a quest: a capacity host, a Sin, or Metatron. */
 export type QuestGiverId = 'stash' | 'backpack' | 'carry' | 'envy' | 'wrath' | 'metatron';
-export type QuestProgressRow = { id: string; title: string; objective: string; current: number; target: number; giver?: QuestGiverId };
+export type QuestProgressRow = { id: string; title: string; objective: string; current: number; target: number; giver?: QuestGiverId; turnInHint?: string };
 
 export function activeRunQuestlines(run: RunState): QuestProgressRow[] {
   const rows: QuestProgressRow[] = [];
   for (const { item, title } of CAPACITY_QUESTS) {
     const progress = capacityQuestProgress(run, item);
-    if (progress && item.tier > capacityTierInRun(run, item.upgrade)) rows.push({ id: item.id, title, giver: item.upgrade, ...progress });
+    if (progress && item.tier > capacityTierInRun(run, item.upgrade)) rows.push({ id: item.id, title, giver: item.upgrade, ...progress,
+    ...(item.upgrade === 'stash' && progress.current >= progress.target && { turnInHint: 'Visit any inn.' }) });
   }
   if (run.envyQuest?.acceptedWith && !run.envyQuest.completed) {
     const { title, objective } = SIN_QUEST_DRAFTS.envy[0];

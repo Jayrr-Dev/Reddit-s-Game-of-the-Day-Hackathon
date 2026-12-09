@@ -6,20 +6,23 @@
 import { useState } from 'react';
 import { ItemInfoPopover } from '../../ui/ItemInfoPopover';
 import { RichText } from '../../ui/RichText';
-import { BAG_SWAP_RULES, BAG_SWAP_RULES_TITLE } from '../../../content/bagSwapRules';
+import { BAG_AREA_HELP } from '../../../content/bagSwapRules';
 
 /** Info button plus its popover; the copy lives in content/bagSwapRules.ts. */
-export const BeltRulesInfo = () => {
+export const BagRulesInfo = ({ area }: { area: keyof typeof BAG_AREA_HELP }) => {
+  const { title, rules } = BAG_AREA_HELP[area];
   const [anchor, setAnchor] = useState<HTMLButtonElement>();
   return <>
-    <button type="button" className="inv-info inv-belt-info" aria-haspopup="dialog" aria-expanded={!!anchor}
-      aria-label={BAG_SWAP_RULES_TITLE} title={BAG_SWAP_RULES_TITLE}
+    <button type="button" className="inv-info inv-bag-rules-trigger" aria-haspopup="dialog" aria-expanded={!!anchor}
+      aria-label={title + ' info'} title={title + ' info'}
       onPointerDown={event => event.stopPropagation()}
       onClick={event => { const target = event.currentTarget; setAnchor(current => current ? undefined : target); }}>i</button>
-    {anchor && <ItemInfoPopover anchor={anchor} title={BAG_SWAP_RULES_TITLE} onDismiss={() => setAnchor(undefined)}>
+    {anchor && <ItemInfoPopover anchor={anchor} title={title} onDismiss={() => setAnchor(undefined)}>
       <div className="item-info-popover-copy inv-belt-rules">
-        <strong>{BAG_SWAP_RULES_TITLE}</strong>
-        {BAG_SWAP_RULES.map(rule => <p key={rule}><RichText text={rule} /></p>)}
+        <strong>{title}</strong>
+        <ul>
+          {rules.map(rule => <li key={rule}><RichText text={rule} /></li>)}
+        </ul>
       </div>
     </ItemInfoPopover>}
   </>;

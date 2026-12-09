@@ -14,7 +14,7 @@ import { getRequestListener } from '@hono/node-server';
 import { getConnInfo } from '@hono/node-server/conninfo';
 import { Hono, type Context } from 'hono';
 import type { Plugin } from 'vite';
-import { canAccessStoryMode, DEFAULT_CONQUEST_ENABLED, isConquestFlag, isPlayerViewRequest, PLAYER_VIEW_HEADER } from '../src/shared/game/features';
+import { canAccessStoryMode, DEFAULT_CONQUEST_ENABLED, FEATURES, isConquestFlag, isEndlessRunFlag, isPlayerViewRequest, PLAYER_VIEW_HEADER } from '../src/shared/game/features';
 import { defaultBuild, isPlayerBuild, profileRun } from '../src/shared/game/playerBuild';
 import { allowsSkillEdits, priceNewProfilePurchases, respecBuildSkills } from '../src/shared/game/skillRespec';
 import { CLASS_SPOILS_CONQUEST_VERSION, CRIMSON_BLEED_CONQUEST_VERSION, HYBRID_FORMATION_CONQUEST_VERSION, MOMENTUM_STACK_CONQUEST_VERSION, HELL_DOUBLE_POOL_CONQUEST_VERSION, CONQUEST_VERSION, ELEMENTAL_HIT_CONQUEST_VERSION, GREED_REWARDS_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, LOCAL_BRANCH_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, LOCAL_TACTICS_CONQUEST_VERSION, LOCAL_VILLAGE_CONQUEST_VERSION, OUTDOOR_ROUTE_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION } from '../src/shared/game/conquestAreas';
@@ -66,6 +66,7 @@ export function localPreview(): Plugin {
   const api = new Hono().basePath('/api');
   const day = getDailyKey();
   let conquestEnabled = DEFAULT_CONQUEST_ENABLED;
+  let endlessRun = FEATURES.endlessRun;
   const isAdmin = process.env.VILLAIN_RUN_PREVIEW_PLAYER !== '1';
   const hasAdminTools = (c: Context) => isAdmin && !isPlayerViewRequest(c.req.header(PLAYER_VIEW_HEADER));
   const skillFixture = process.env.VILLAIN_RUN_PREVIEW_SKILLS === '1';
@@ -117,6 +118,7 @@ export function localPreview(): Plugin {
     accountId: ACCOUNT,
     localPreview: true,
     conquestEnabled,
+    endlessRun,
     postId: ACCOUNT,
     dailyKey: day,
     username: 'Local Preview',
@@ -188,6 +190,13 @@ export function localPreview(): Plugin {
     if (!isConquestFlag(flags)) return c.json({ status: 'error', message: 'Invalid feature flag' }, 400);
     conquestEnabled = flags.conquestEnabled;
     return c.json({ conquestEnabled });
+  });
+  api.post('/admin/endless-run', async c => {
+    if (!hasAdminTools(c)) return c.json({ status: 'error', message: 'Admins only' }, 403);
+    const flags: unknown = await c.req.json().catch(() => null);
+    if (!isEndlessRunFlag(flags)) return c.json({ status: 'error', message: 'Invalid feature flag' }, 400);
+    endlessRun = flags.endlessRun;
+    return c.json({ endlessRun });
   });
   api.post('/endless/start', async c => {
     const input: unknown = await c.req.json().catch(() => null);

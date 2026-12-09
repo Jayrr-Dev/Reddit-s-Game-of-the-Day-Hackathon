@@ -14,7 +14,7 @@ export const hexBoxActionDigest = (actions: readonly RunAction[]) =>
   createHash('sha256').update(JSON.stringify(actions)).digest('hex');
 
 /**
- * Reserve the Hell Coffin copy and spend the actual item in the same transaction as the signed replay position.
+ * Reserve the Coffin copy and spend the actual item in the same transaction as the signed replay position.
  * A run may open any number of boxes; each new approval must come after every earlier seal is logged.
  */
 export async function payHexBox(userId: string, day: string, runId: string, cardId: CardId, approval: HexBoxApproval, actions?: readonly RunAction[]): Promise<HexBoxResponse | undefined> {

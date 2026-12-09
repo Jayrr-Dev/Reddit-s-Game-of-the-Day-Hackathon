@@ -169,9 +169,8 @@
 }
 /* Unknown stops draw their own silver circle; drop the default pin disc behind it. */
 .local-area-pin[data-visit='unknown'] .local-area-pin-icon { background: none; border-color: transparent; box-shadow: none; }
-.map-visit-legend { display: flex; flex-wrap: wrap; gap: .35rem .7rem; }
-.map-visit-legend span, .region-boss-label { display: inline-flex; align-items: center; gap: .26rem; }
-.map-visit-legend svg, .region-boss-label svg { width: 1rem; height: 1rem; flex: none; }
+.region-boss-label { display: inline-flex; align-items: center; gap: .26rem; }
+.region-boss-label svg { width: 1rem; height: 1rem; flex: none; }
 .local-area-pin {
   display: grid;
   justify-items: center;
@@ -413,3 +412,17 @@
 .chamber-path[data-open] .local-area-passage-floor { stroke: #6fb4f2; }
 .chamber-path[data-open] .local-area-passage-guide { stroke: #e6f3ff; opacity: .9; }
 .chamber-path[data-open] .local-area-passage-wall { stroke: #1f4f86; }
+
+/* Same map info card, with explicit node choices and an in-card Back button. */
+.map-visit-legend { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .32rem; }
+.map-visit-legend .map-node-choice { display: flex; align-items: center; justify-content: flex-start; gap: .35rem; min-width: 0; min-height: 40px; padding: .15rem .42rem; font-size: .75rem; letter-spacing: 0; white-space: nowrap; }
+.map-node-legend-header { display: flex; align-items: center; gap: .25rem; min-height: 1.8rem; margin-bottom: .36rem; }
+.map-node-legend-header strong { display: inline-flex; align-items: center; gap: .34rem; line-height: 1.15; margin: 0; }
+.map-node-legend :is(svg,img) { width: 1rem; height: 1rem; flex: none; object-fit: contain; }
+.map-node-back { display: inline-grid; place-items: center; flex: 0 0 24px; width: 24px; height: 34px; padding: 0; border: 0; border-radius: .25rem; background: transparent; color: #f5dfb6; cursor: pointer; }
+.map-node-back:hover { color: #fff2d4; background: #f5dfb614; }
+.map-node-legend button:focus-visible { outline: 2px solid #f5c77e; outline-offset: 1px; }
+.map-node-description { color: #f5dfb6; font: .83rem/1.45 var(--font-body); }
+.map-node-description p { margin: .22rem 0 .1rem; }
+.map-node-wave-count { display: block; margin: .35rem 0 0; text-align: right; }
+.local-area-new-wave-count { display: block; margin: 0 0 .28rem; font-size: .71rem; color: #bdadbc; }

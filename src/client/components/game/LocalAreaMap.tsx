@@ -1,7 +1,7 @@
 import { locationDisplayName } from '../../lib/locationDisplayName';
 import { eventIllustration } from './menu/eventIllustrations';
 import { fightStartLabel } from '../../../shared/game/battleTrials';
-import { BATTLE_TRIAL_WAVES, type BattleTrial } from '../../../shared/constants/battleTrials';
+import { BATTLE_TRIAL_WAVES, SIEGE_BALLISTA_FINALE_CONQUEST_VERSION, battleTrialWaveCount, type BattleTrial } from '../../../shared/constants/battleTrials';
 import { CAMPAIGN_REGION_NAMES } from '../../../shared/game/regionBalance';
 import { isSharedServiceRoom, REGIONAL_INN_ROOM, REGIONAL_SMITH_ROOM } from '../../../shared/game/mapShops';
 import { createPortal } from 'react-dom';
@@ -73,7 +73,8 @@ import { BOSS_REST_LABEL, MAP_VISIT_LABELS, MAP_VISITS_CONQUEST_VERSION, storyFi
 import { battleNeedsRest, bossRestOpensFirst, CAMPFIRE_ROOM } from '../../../shared/game/restSites';
 import { pinVisitKind, visitKind } from '../../../shared/game/mapVisitKind';
 import { MapVisitIcon } from './MapVisitIcon';
-import { isUnknownStop, UNKNOWN_STOP_CLUE, UNKNOWN_STOP_LABEL, UNKNOWN_STOPS_CONQUEST_VERSION } from '../../../shared/game/unknownStops';
+import { MapNodeLegend } from './MapNodeLegend';
+import { isUnknownStop, UNKNOWN_STOP_CLUE, UNKNOWN_STOP_LABEL } from '../../../shared/game/unknownStops';
 import type { UnknownStopKind } from '../../../shared/constants/unknownStops';
 import { routeSoFar } from '../../../shared/game/routeSoFar';
 import { pointKey } from '../../../shared/game/nextStops';
@@ -304,7 +305,7 @@ const TRIAL_ART = {
 const TRIAL_PREVIEW = {
   challenge: { difficulty: 'Moderate', info: 'Defeat an Officer or Elite. Win better cards and gear.', flavor: 'A captain bars the trail and dares you to pass.' },
   gauntlet: { difficulty: 'Hard', info: 'Defeat a commander in the final wave. Win better cards and gear.', flavor: 'Squad after squad holds the road.' },
-  siege: { difficulty: 'Very Hard', info: 'An Elite leads wave 5. Defeat the commanders and siege engine in the final wave for the best non-boss rewards.', flavor: 'The garrison has dug in for a long fight.' },
+  siege: { difficulty: 'Very Hard', info: 'Defeat the garrison and break the siege line for the best non-boss rewards.', flavor: 'The garrison has dug in for a long fight.' },
 } satisfies Record<BattleTrial, { difficulty: string; info: string; flavor: string }>;
 
 function nodeTrial(node: AreaMapNode, battle: AreaBattle | undefined) {
@@ -421,9 +422,11 @@ export function LocalAreaMap({ paletteRegion, site, battles, heading = locationD
   const detailIsFight = detailNode?.kind === 'battle' || detailNode?.kind === 'skirmish';
   const detailIsBoss = detailNode && visitKind(detailNode, battles) === 'boss';
   const detailTrialBattle = detailNode?.skirmish ?? (detailNode?.approach === undefined ? detailBattle : undefined);
-  const detailWaves = detailTrial ? (detailTrialBattle?.trial === detailTrial ? detailTrialBattle.waves.length : BATTLE_TRIAL_WAVES[detailTrial])
+  const detailWaves = detailTrial ? (detailTrialBattle?.trial === detailTrial ? detailTrialBattle.waves.length : battleTrialWaveCount(detailTrial, branchSeed?.rulesVersion ?? branchSeed?.version ?? 0, branchSeed?.shortTrials))
     : detailIsBoss || (detailNode?.kind === 'battle' && detailNode.approach === undefined)
       ? detailBattle?.waves.length ?? 1 : 1;
+  const newTrialWaves = detailTrial ? BATTLE_TRIAL_WAVES[detailTrial] : undefined;
+  const usesOlderWaveCount = newTrialWaves !== undefined && detailWaves > newTrialWaves;
   const detailDifficulty = detailIsBoss ? 'Boss' : detailTrialPreview?.difficulty
     ?? (detailWaves > 10 ? 'Very Hard' : detailWaves > 5 ? 'Hard' : 'Standard');
   const pendingCurio = clearedBranchRoom !== undefined && !interaction?.visited.includes(clearedBranchRoom);
@@ -510,7 +513,6 @@ export function LocalAreaMap({ paletteRegion, site, battles, heading = locationD
       node !== currentNode && !travelledTo(node) && !['Visited', 'Defeated'].includes(status(node));
   };
   const detailHidden = detailNode !== undefined && isHiddenStop(detailNode);
-  const showsUnknownStops = (branchSeed?.rulesVersion ?? branchSeed?.version ?? 0) >= UNKNOWN_STOPS_CONQUEST_VERSION;
   const checkpoints = route ? Array.from({ length: route.battle + 1 }, (_, battle) => {
     const fight = encounterNode(nodes, battle, route.approach);
     const visits = battle === route.battle ? route.visited : route.travelledRooms?.[battle] ?? [];
@@ -598,12 +600,7 @@ export function LocalAreaMap({ paletteRegion, site, battles, heading = locationD
       {!village && <AtlasSettings className="local-area-settings" view={mapHandoff} />}
     </header>}
       {helpAnchor && <ItemInfoPopover anchor={helpAnchor} title="Map information" onDismiss={() => setHelpAnchor(undefined)}>
-        <div className="item-info-popover-copy local-area-popover-content">
-          <div className="map-visit-legend">
-            {(Object.keys(MAP_VISIT_LABELS) as MapVisitKind[]).filter(kind => kind !== 'unknown' || showsUnknownStops).map(kind =>
-              <span key={kind}><MapVisitIcon kind={kind}/><strong>{MAP_VISIT_LABELS[kind]}</strong></span>)}
-          </div>
-        </div>
+        <MapNodeLegend />
       </ItemInfoPopover>}
     <div className="local-area-chart" data-tall={streetCity || undefined}>
       <TallBoard screens={screens} focusY={currentNode?.y ?? cityLayout?.rows.approach ?? BOSS_CITY_ROWS.approach}>
@@ -700,9 +697,14 @@ export function LocalAreaMap({ paletteRegion, site, battles, heading = locationD
               : 'Rest to recover 33% max HP, explore, or open your stash.'}</p>
           : detailIsFight ? status(detailNode) === 'Defeated' ? <p>All is quiet again.</p>
             : <MapStopCopy
-              info={<><span className="local-area-fight-waves">{detailPatrol && detailPatrol.format + ' · '}{detailWaves} {detailWaves === 1 ? 'wave' : 'waves'}</span>
+              info={<><span className="local-area-fight-waves">{detailPatrol && detailPatrol.format + ' · '}{detailWaves} {detailWaves === 1 ? 'wave' : 'waves'}{usesOlderWaveCount ? ' in this run' : ''}</span>
+                {usesOlderWaveCount && <small className="local-area-new-wave-count">New runs: {newTrialWaves} waves</small>}
                 {detailIsBoss ? <>Rest at a {BOSS_REST_LABEL} before the boss.</>
-                  : detailTrialPreview?.info ?? (village && detailNode.battle > 0 && !interaction
+                  : detailTrial === 'siege' && detailWaves === BATTLE_TRIAL_WAVES.siege
+                    ? branchSeed?.shortTrials || (branchSeed?.rulesVersion ?? branchSeed?.version ?? 0) >= SIEGE_BALLISTA_FINALE_CONQUEST_VERSION
+                      ? 'An Elite leads wave 3. After a regular fight in wave 4, face an Officer and Ballistas.'
+                      : 'Face two commanders in wave 4, then break the siege line in the final wave.'
+                    : detailTrialPreview?.info ?? (village && detailNode.battle > 0 && !interaction
                     ? 'Clear Gate Watch to unlock this fight.' : 'Defeat every enemy to clear the encounter.')}</>}
               flavor={detailTrialPreview?.flavor ?? (detailIsBoss ? undefined : skirmishClue)} />
           : classified && detailNode.kind === 'building' && (detailNode.room === 1 || detailNode.room === REGIONAL_SMITH_ROOM) ? <MapStopCopy info="Buy Imbues or pay to reforge a card." flavor="The forge never cools, and the smith never asks whose blood is on your blade." />

@@ -51,7 +51,7 @@ export function AreaCamp({ run, onAction, mapToolbar }: { run: RunState; onActio
     travelledRooms: area.travelledRooms,
     onVisit: room => onAction(exploreRoom(room, (run.conquestVersion ?? 0) >= MILE_MARKER_DRAFT_CONQUEST_VERSION)),
   }} specialCurio={trail ? { id: trail.stageId, room: KEMOR_QUEST_ROOM, label: trail.label } : lift ? { id: lift.stageId, room: FORGE_LIFT_ROOM, label: FORGE_LIFT_NAME } : undefined} roomEvent={event} roomCard={roomCard} onRoomCardChoice={take => onAction({type:'roomReward',take})} passage={{ label: continuing, kind: area.battle + 1 < area.battles.length ? 'next' : 'exit',
-    onProceed: () => onAction({ type: 'areaCamp', choice: 'continue', shopMap:true }) }} branchSeed={{ dailyKey: run.dailyKey, stop: run.stop, attempt: run.attempt, version: area.branchRules ?? run.conquestVersion, rulesVersion: run.conquestVersion }} currentRoom={areaVisitedRooms(explored, phase.visited).at(-1)}>
+    onProceed: () => onAction({ type: 'areaCamp', choice: 'continue', shopMap:true }) }} branchSeed={{ dailyKey: run.dailyKey, stop: run.stop, attempt: run.attempt, version: area.branchRules ?? run.conquestVersion, rulesVersion: run.conquestVersion, shortTrials: run.shortBattleTrials }} currentRoom={areaVisitedRooms(explored, phase.visited).at(-1)}>
     {run.localMaps && !area.branchRules && (run.conquestVersion ?? 0) < 7 && <small className="local-area-fork-hint">
       New skirmish routes start at the next area. This area's saved paths stay fixed.
     </small>}

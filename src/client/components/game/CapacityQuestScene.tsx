@@ -10,7 +10,7 @@ import { WorldItemArt } from './WorldItemArt';
 const TURN_IN_DIALOGUE = {
   stash: "All that lovely ash. You let go beautifully, darling. Here's your chest. Keep what matters by the fire.",
   backpack: "Now that's a haul. You've earned the room. Here. Those seams will hold.",
-  carry: 'Shh, listen. The portraits are whispering your name. Here. Take more of your Hell Coffin with you.',
+  carry: 'Shh, listen. The portraits are whispering your name. Here. Take more of your Coffin with you.',
 } as const;
 
 export function CapacityQuestScene({ quest, onChoose }: {

@@ -7,7 +7,7 @@
 
 import { useState } from 'react';
 import {
-  RANKED_DAILY_BOON_AFTER_PICK, RANKED_DAILY_DECKSET_REFRESHES, RANKED_DAILY_DECKSET_SLOTS, RANKED_DAILY_DRAFT_ROUNDS,
+  RANKED_DAILY_BOON_AFTER_PICK, RANKED_DAILY_DECKSET_REFRESHES, RANKED_DAILY_DECKSET_MAX, RANKED_DAILY_DRAFT_ROUNDS,
   RANKED_DAILY_RINGS_KEPT, rankedDailyBoonOffers, rankedDailyChosenDecksets, rankedDailyDrafted, rankedDailyGearOffer, rankedDailyOffers,
   type RankedDailyBoonKind, type RankedDailyStart,
 } from '../../shared/game/rankedDaily';
@@ -86,7 +86,7 @@ export function useRankedDailyFlow(day: string) {
 
   return {
     step, refreshOrder, chosenSlots, decksets, picks, drafted, offer, selected, setSelected, gear, boonOffers, boonPick, amulet, rings, canAdvance,
-    toggleSlot: (slot: number) => setChosenSlots(toggleIndex(chosenSlots, slot, RANKED_DAILY_DECKSET_SLOTS)),
+    toggleSlot: (slot: number) => setChosenSlots(current => toggleIndex(current, slot, RANKED_DAILY_DECKSET_MAX)),
     refreshSlot, pickCard, chooseSide, setBoonPick, advance, startRequest,
     toggleAmulet: (index: number) => setAmulet(toggleIndex(amulet, index, 1)),
     toggleRing: (index: number) => setRings(toggleIndex(rings, index, RANKED_DAILY_RINGS_KEPT)),

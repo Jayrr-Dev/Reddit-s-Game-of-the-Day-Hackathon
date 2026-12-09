@@ -662,9 +662,9 @@ const nearestDepth = (heroes: readonly HeroUnit[]): number =>
  * be out of Melee reach for good). Walls, Gates and Blockages never
  * move: they stay put when the villain Back Steps or is knocked back.
  */
-const fieldMovers = (heroes: readonly HeroUnit[], obstaclesMove = false): HeroUnit[] => {
+const fieldMovers = (heroes: readonly HeroUnit[], obstaclesMove = false, includePinned = false): HeroUnit[] => {
   const grounded = heroes.filter(unit => !unit.isFieldObject && !isAloft(unit) && !isObstacle(unit));
-  const unanchored = grounded.filter(unit => !isAnchored(unit) && !isPinned(unit));
+  const unanchored = grounded.filter(unit => !isAnchored(unit) && (includePinned || !isPinned(unit)));
   const movers = unanchored.length > 0 ? unanchored : grounded;
   // KNOCKBACK (Sam, 2026-12-08): the villain is thrown back but the Wall stays where it was built,
   // so on this relative field it falls back too instead of following the villain.
@@ -1193,6 +1193,8 @@ export const fallBack = (
   voluntary = false,
   /** The villain was knocked back: Walls, Gates and Blockages stay put in the world, so they fall back too. */
   obstaclesMove = false,
+  /** During a player Backstep, pinned foes stay put in world space and get farther away. */
+  includePinned = false,
 ): HeroUnit[] => {
   let field = [...heroes];
   if (knockbackTargets) {
@@ -1204,7 +1206,7 @@ export const fallBack = (
   }
   for (let step = 0; step < rows; step += 1) {
     // Anchored heroes hold their line; the rest slide around them.
-    const movers = new Set(fieldMovers(field, obstaclesMove).map((unit) => unit.uid));
+    const movers = new Set(fieldMovers(field, obstaclesMove, includePinned).map((unit) => unit.uid));
     const farthestFirst = field
       .filter((unit) => movers.has(unit.uid))
       .sort((a, b) => rowDepth(b.row) - rowDepth(a.row));
@@ -1229,6 +1231,7 @@ const isSingleTarget = (effect: CardDef['effects'][number]): boolean =>
   (effect.kind === 'displacement' && effect.target === 'one') ||
   ((effect.kind === 'damage' ||
     effect.kind === 'hex' ||
+    effect.kind === 'randomCurses' ||
     effect.kind === 'poison' ||
     effect.kind === 'burn' ||
     effect.kind === 'frost' ||

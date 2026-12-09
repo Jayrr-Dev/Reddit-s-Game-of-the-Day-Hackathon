@@ -58,12 +58,55 @@
 .trait-path-labels > :last-child { color: #294d62; }
 .trait-spiral-chart[data-two-paths=vigor] polyline[data-arm=left] { stroke: #aa6766; }
 .trait-spiral-chart[data-two-paths=vigor] polyline[data-arm=right] { stroke: #577689; }
-.trait-spiral-chart[data-two-paths=strength] { --branch-ink: #793d33; }
-.trait-spiral-chart[data-two-paths=dexterity] { --branch-ink: #385c45; }
-.trait-spiral-chart[data-two-paths=intelligence] { --branch-ink: #684581; }
-.trait-spiral-chart[data-two-paths=scorn] { --branch-ink: #6b3b66; }
-.trait-spiral-chart[data-two-paths]:not([data-two-paths=vigor]) .trait-path-labels > span { color: var(--branch-ink); }
-.trait-spiral-chart[data-two-paths]:not([data-two-paths=vigor]) polyline { stroke: var(--branch-ink); }
+
+.trait-spiral-chart[data-two-paths=dexterity] { --arrow-ink: #385c45; --bolt-ink: #252628; }
+.trait-spiral-chart[data-two-paths=dexterity] .trait-path-labels > :first-child { color: var(--arrow-ink); }
+.trait-spiral-chart[data-two-paths=dexterity] .trait-path-labels > :last-child { color: var(--bolt-ink); }
+.trait-spiral-chart[data-two-paths=dexterity] polyline[data-arm=left] { stroke: var(--arrow-ink); }
+.trait-spiral-chart[data-two-paths=dexterity] polyline[data-arm=right] { stroke: var(--bolt-ink); }
+.trait-spiral-chart[data-two-paths=dexterity] .trait-spiral-node[data-reward^=bolt] .stat-ink { --stat-ink: var(--bolt-ink); }
+.trait-spiral-chart[data-two-paths=dexterity] .trait-spiral-node[data-reward=accuracyPercent] .stat-ink { --stat-ink: #275f8e; }
+
+.trait-spiral-chart[data-two-paths=intelligence] {
+  --magic-ink: #5d38a7;
+  --elemental-ink: #dca622;
+}
+.trait-spiral-chart[data-two-paths=intelligence] .trait-path-labels > :first-child { color: var(--magic-ink); }
+.trait-spiral-chart[data-two-paths=intelligence] .trait-path-labels > :last-child { color: #795104; }
+.trait-spiral-chart[data-two-paths=intelligence] polyline[data-arm=left] { stroke: var(--magic-ink); }
+.trait-spiral-chart[data-two-paths=intelligence] polyline[data-arm=right] { stroke: #a4710c; }
+.trait-spiral-chart[data-two-paths=intelligence] [data-arm=left] .stat-ink { --stat-ink: var(--magic-ink); }
+.trait-spiral-chart[data-two-paths=intelligence] [data-arm=right] .stat-ink { --stat-ink: var(--elemental-ink); }
+.trait-spiral-chart[data-two-paths=intelligence] [data-arm=right] .trait-spiral-disc[data-kind] { color: #432d06; }
+.trait-spiral-chart[data-two-paths=scorn] { --status-ink: #242326; --curse-ink: #6b3b66; }
+.trait-spiral-chart[data-two-paths=scorn] .trait-path-labels > :first-child { color: var(--status-ink); }
+.trait-spiral-chart[data-two-paths=scorn] .trait-path-labels > :last-child { color: var(--curse-ink); }
+.trait-spiral-chart[data-two-paths=scorn] polyline[data-arm=left] { stroke: var(--status-ink); }
+.trait-spiral-chart[data-two-paths=scorn] polyline[data-arm=right] { stroke: var(--curse-ink); }
+.trait-spiral-chart[data-two-paths=scorn] [data-arm=left] .stat-ink { --stat-ink: var(--status-ink); }
+.trait-spiral-chart .trait-spiral-node[data-reward=cursePotencyPercent] .stat-ink { --stat-ink: #442259; }
+.trait-spiral-chart .trait-spiral-node[data-reward=retainEnergy] .stat-ink { --stat-ink: #5c6068; }
+.trait-spiral-chart .trait-spiral-node[data-reward=startingEnergy] .stat-ink { --stat-ink: #ac8000; background-color: #f5d24f; color: #584300; }
+.trait-spiral-chart[data-two-paths]:not([data-two-paths=vigor], [data-two-paths=strength], [data-two-paths=dexterity], [data-two-paths=intelligence], [data-two-paths=scorn]) .trait-path-labels > span { color: var(--branch-ink); }
+.trait-spiral-chart .trait-spiral-node[data-reward=cursePotencyPercent] .stat-ink { --stat-ink: #442259; }
+.trait-spiral-chart .trait-spiral-node[data-reward=retainEnergy] .stat-ink { --stat-ink: #5c6068; }
+.trait-spiral-chart .trait-spiral-node[data-reward=startingEnergy] .stat-ink { --stat-ink: #ac8000; background-color: #f5d24f; color: #584300; }
+.trait-spiral-chart[data-two-paths]:not([data-two-paths=vigor], [data-two-paths=strength], [data-two-paths=dexterity], [data-two-paths=intelligence], [data-two-paths=scorn]) polyline { stroke: var(--branch-ink); }
+/* Strength: charcoal Blunt, burgundy Sharp. Keep flat/percent fills and earned states. */
+.trait-spiral-chart[data-two-paths=strength] {
+  --blunt-ink: #3c3d41;
+  --sharp-ink: #70252e;
+}
+.trait-spiral-chart[data-two-paths=strength] .trait-path-labels > :first-child {
+  color: var(--blunt-ink);
+}
+.trait-spiral-chart[data-two-paths=strength] .trait-path-labels > :last-child {
+  color: var(--sharp-ink);
+}
+.trait-spiral-chart[data-two-paths=strength] polyline[data-arm=left] { stroke: var(--blunt-ink); }
+.trait-spiral-chart[data-two-paths=strength] polyline[data-arm=right] { stroke: var(--sharp-ink); }
+.trait-spiral-chart[data-two-paths=strength] .trait-spiral-node[data-arm=left] .stat-ink[data-stat=melee] { --stat-ink: var(--blunt-ink); }
+.trait-spiral-chart[data-two-paths=strength] .trait-spiral-node[data-arm=right] .stat-ink[data-stat=melee] { --stat-ink: var(--sharp-ink); }
 .trait-endurance-labels {
   position: absolute; inset: 0; pointer-events: none;
   font: 800 clamp(.68rem, 3.3cqw, 1rem)/1.2 var(--font-display);

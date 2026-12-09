@@ -50,7 +50,7 @@ export function pendingHexSeal(actions: readonly RunAction[], approvals: readonl
 /** The nth box of a run (from 0). The first keeps the original receipt id so older saves still release. */
 export const hexBoxReceipt = (runId: string, n = 0) => 'hex-box:' + runId + (n ? ':' + (n + 1) : '');
 
-/** Hold a Hell Coffin slot for the nth sealed card until the run ends. */
+/** Hold a Coffin slot for the nth sealed card until the run ends. */
 export function reserveHexCard(wallet: ShopWallet, runId: string, cardId: CardId, n = 0): ShopWallet | undefined {
   const id = hexBoxReceipt(runId, n);
   if (wallet.carry?.[id] || Object.hasOwn(wallet.unreadCarry ?? {}, id) || albumIsFull(wallet.carry, cardId)) return;

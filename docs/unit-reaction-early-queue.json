@@ -1,0 +1,91 @@
+{
+  "gildedLowlands": {
+    "existingHit": [
+      "squire",
+      "shieldmaiden",
+      "rogue",
+      "archer",
+      "townCrossbowman",
+      "bard"
+    ],
+    "existingDeath": [
+      "grandGriffon",
+      "greed"
+    ],
+    "installed": [
+      "gildedHalberdier",
+      "gildedArbalist",
+      "hedgeWizard",
+      "priest",
+      "grandangelCambiel",
+      "holyKing"
+    ],
+    "generating": [],
+    "pending": [],
+    "installedDeath": [
+      "squire",
+      "shieldmaiden",
+      "rogue",
+      "archer",
+      "townCrossbowman",
+      "bard"
+    ],
+    "installedHit": [
+      "grandGriffon",
+      "greed"
+    ],
+    "notes": [
+      "Grand Griffon Rio: newly drawn hit poses are grounded only. Preserve existing airborne action art and bespoke defeat.",
+      "All six existing authored facial flinches stay in use; their new assets are death-only."
+    ]
+  },
+  "glacierMarch": {
+    "existingHit": [],
+    "existingDeath": [
+      "sloth"
+    ],
+    "installed": [
+      "glacierWarden",
+      "frostbornSpearman",
+      "frostTrapper",
+      "rimeWitch",
+      "snowRanger",
+      "mammothRider",
+      "ragnaFrostmantle",
+      "frostTrebuchet",
+      "hearthPriest",
+      "harpoonWhaler",
+      "grandangelGeonosis",
+      "winterfallStag"
+    ],
+    "generating": [],
+    "pending": [],
+    "installedHit": [
+      "sloth"
+    ]
+  },
+  "veiledWilds": {
+    "existingHit": [],
+    "existingDeath": [
+      "envy"
+    ],
+    "installed": [
+      "entSapling",
+      "groveWarden",
+      "elfArcher",
+      "elfBladedancer",
+      "druid",
+      "thornCaller",
+      "thornpodBombard",
+      "ivoryWerewolf",
+      "wolfCentaur",
+      "grandangelRaziel",
+      "mageBorneAzula"
+    ],
+    "generating": [],
+    "pending": [],
+    "installedHit": [
+      "envy"
+    ]
+  }
+}

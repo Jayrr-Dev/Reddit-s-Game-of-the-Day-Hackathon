@@ -74,11 +74,23 @@ type SessionProps = {
 };
 
 // --- SESSION ---
+/** Booting again in the same tab should not replay an acknowledged defeat. */
+const tabHas = (key: string): boolean => {
+  try { return window.sessionStorage.getItem(key) === '1'; } catch { return false; }
+};
+const flagTab = (key: string) => {
+  try { window.sessionStorage.setItem(key, '1'); } catch { /* Session state still works. */ }
+};
+
 /** One visit to the post: title screen, any number of runs, results. */
 const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlayerView }: SessionProps) => {
   const story = useRun(data.dailyKey, data.accountId, data.localPreview === true);
   const daily = useRun(data.dailyKey, data.accountId, data.localPreview === true, 'rankedDaily');
-  const [playingDaily, setPlayingDaily] = useState(false);
+  const dailyDefeatKey = 'villain-run:defeat-viewed:' + daily.profile?.id;
+  const dailyFallenKey = 'villain-run:daily-fallen:' + daily.profile?.id;
+  const resumeDailyResults = !!daily.profile?.rankedDaily && daily.run.phase.kind === 'fallen' &&
+    (tabHas(dailyDefeatKey) || tabHas(dailyFallenKey)) && !tabHas('villain-run:results-closed:' + daily.profile.id);
+  const [playingDaily, setPlayingDaily] = useState(() => resumeDailyResults);
   const { run, actions, hasProgress, act, profile } = playingDaily ? daily : story;
   const canResumeDaily = !!daily.profile?.rankedDaily && daily.hasProgress && !isRunOver(daily.run);
   const { entries, dailyRunEntries, refresh } = useLeaderboard();
@@ -89,12 +101,15 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
   const conquestEnabled = canAccessStoryMode(publicStoryEnabled, data.isAdmin);
   // Endless Run on/off: the server's stored choice wins over the build default.
   const [endlessRun, setEndlessRun] = useState(data.endlessRun ?? FEATURES.endlessRun);
-  const showHellReturn = !!profile?.id && (run.conquestVersion ?? 0) >= HELL_RETURN_CONQUEST_VERSION &&
+  const showHellReturn = !playingDaily && !!profile?.id && (run.conquestVersion ?? 0) >= HELL_RETURN_CONQUEST_VERSION &&
     run.phase.kind === 'fallen' && !run.earnedNextStashBoon && (run.phase.battlefield?.combat.player.hp ?? run.hp) <= 0;
-  const mayRecover = !!profile?.id && !run.earnedNextStashBoon && (!!bossRecoveryDeck(run) || !!run.sealedHexCards?.length);
-  const mustSaveRetreat = !!profile?.id && !!run.earnedNextStashBoon;
-  const resultsKey = 'villain-run:results-closed:' + profile?.id;
+  const mayRecover = !playingDaily && !!profile?.id && !run.earnedNextStashBoon && (!!bossRecoveryDeck(run) || !!run.sealedHexCards?.length);
+  const mustSaveRetreat = !playingDaily && !!profile?.id && !!run.earnedNextStashBoon;
+  const resultScope = profile?.id ?? JSON.stringify([data.accountId, playingDaily, run.dailyKey, run.attempt]);
+  const resultsKey = 'villain-run:results-closed:' + resultScope;
+  const defeatKey = 'villain-run:defeat-viewed:' + resultScope;
   const [isPlaying, setIsPlaying] = useState(() => {
+    if (resumeDailyResults || (run.phase.kind === 'fallen' && tabHas(defeatKey) && !tabHas(resultsKey))) return true;
     if (!conquestEnabled || !hasProgress) return false;
     if (!isRunOver(run)) return !!readMapHandoff(mapScope);
     if (mustSaveRetreat) return true;
@@ -126,9 +141,12 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
   // The day's ranked attempt is spent once the server has started it (here or on another device).
   const [hasRanked, setHasRanked] = useState(data.hasStartedRankedRun);
   const [openDevOnReturn, setOpenDevOnReturn] = useState(false);
-  const [viewedDefeat, setViewedDefeat] = useState(false);
+  const [viewedDefeat, setViewedDefeat] = useState<string>();
   const [mindStoneEntry, setMindStoneEntry] = useState<string>();
   const isFallen = run.phase.kind === 'fallen';
+  useEffect(() => {
+    if (playingDaily && isPlaying && isFallen && daily.profile?.id) flagTab(dailyFallenKey);
+  }, [daily.profile?.id, dailyFallenKey, isPlaying, playingDaily, isFallen]);
   const isFinished = isRunOver(run);
   const canResume = conquestEnabled && story.hasProgress && !isRunOver(story.run);
   const canBindOldPrep = !!data.accountId && canResume && !story.profile && isAtRunStart(story.run) &&
@@ -195,7 +213,7 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
       return;
     }
     setIsStarting(true);
-    setViewedDefeat(false);
+    setViewedDefeat(undefined);
     try {
       if (resetCurrent || !canResume || canBindOldPrep) {
         const started = await startRun(undefined, bringCards, build?.selected ?? story.run.rewardStarter);
@@ -226,7 +244,7 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
       if (!started.profile) throw new Error('Could not start the Daily Run. Try again.');
       daily.restart(started.profile);
       setPlayingDaily(true);
-      setViewedDefeat(false);
+      setViewedDefeat(undefined);
       playSound('conquestStart', 1, .7);
       dailySubmission.reset();
       setRankedDraftOpen(false);
@@ -283,7 +301,7 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
         {...(rankedDailyOn() && !!data.accountId && { rankedDaily: { played: hasRanked, resuming: canResumeDaily, onOpen: () => {
           if (!canResumeDaily) { setRankedDraftOpen(true); return; }
           setPlayingDaily(true);
-          setViewedDefeat(false);
+          setViewedDefeat(undefined);
           setIsPlaying(true);
         } } })}
         onPractice={() => setIsPracticing(true)}
@@ -312,12 +330,16 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
     return <MikhaelEnding gold={gold} bossLoot={run.phase.bossLoot} hasMindStone={hasMindStone}
       onContinue={hasMindStone ? () => setMindStoneEntry(stoneKey) : finish} />;
   }
-  if (run.phase.kind === 'fallen' && run.phase.battlefield && !viewedDefeat)
-    return <StoryDefeat run={run} onContinue={() => setViewedDefeat(true)} />;
+  if (run.phase.kind === 'fallen' && run.phase.battlefield && viewedDefeat !== defeatKey && !tabHas(defeatKey))
+    return <StoryDefeat run={run} onContinue={() => {
+      flagTab(defeatKey);
+      setViewedDefeat(defeatKey);
+    }} />;
   if (isFinished) {
     return (
       <ResultsView
         stats={run.stats}
+        daily={playingDaily}
         // Gold earned counts what was later spent, so shopping never lowers the tally.
         spoils={{ goldEarned: sinCurioGold(run) + (run.sinCurioSpent ?? 0), deckSize: run.deck.length }}
         stashRetreat={mustSaveRetreat}
@@ -334,7 +356,7 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
         }}
         onBackToMenu={() => {
           if (mustSaveRetreat && submission.status !== 'saved') { showToast('Save this retreat before leaving.'); return; }
-          try { if (mayRecover || showHellReturn) window.sessionStorage.setItem(resultsKey, '1'); } catch { /* optional */ }
+          if (isFallen || mayRecover || showHellReturn) flagTab(resultsKey);
           setIsPlaying(false);
         }}
       />
@@ -360,7 +382,13 @@ export const GameScreen = () => {
     if (isReady) journeys.appReady();
   }, [isReady]);
 
-  if (state.status === 'loading') return <Screen>Gathering the horde…</Screen>;
+  if (state.status === 'loading') return (
+    <div className="game-boot" role="status">
+      <span className="game-boot-circle" aria-hidden="true" />
+      <strong>Villain Run</strong>
+      <span>Conquering Heaven.</span>
+    </div>
+  );
   if (state.status === 'error')
     return <Screen>Something went wrong: {state.message}</Screen>;
   const admin = state.data.isAdmin;

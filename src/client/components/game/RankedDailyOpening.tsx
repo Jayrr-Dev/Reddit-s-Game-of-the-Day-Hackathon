@@ -1,6 +1,6 @@
 // ===================================================================
 // RANKED DAILY OPENING STAGES
-// The Daily Run's non-card steps (Sam, 2026-12-08): pick 1 to 3 of 3
+// The Daily Run's non-card steps (Sam, 2026-12-08): pick 1 or 2 of 3
 // decksets (2 refreshes shared by all slots), take a Curse or a Blessing after the 5th
 // pick, then 1 of 3 amulets and 2 of 5 rings. Every tile reuses the
 // Training deckset tile (framed art, icon, description, "i" info button).
@@ -11,7 +11,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode }
 import { equipmentItem } from '../../../shared/game/equipmentCatalog';
 import type { BorrowedStat } from '../../../shared/game/borrowedPowers';
 import {
-  RANKED_DAILY_DECKSET_REFRESHES, RANKED_DAILY_DECKSET_SLOTS, rankedDailyDecksetSlots,
+  RANKED_DAILY_DECKSET_MAX, RANKED_DAILY_DECKSET_REFRESHES, RANKED_DAILY_DECKSET_SLOTS, rankedDailyDecksetSlots,
   type RankedDailyBoon, type RankedDailyBoonKind,
 } from '../../../shared/game/rankedDaily';
 import { decksetShortName, namedDeckset, sandboxDeckCards } from '../../../shared/game/sandboxDecks';
@@ -87,7 +87,7 @@ export function DecksetStage({ day, refreshOrder, chosen, onToggle, onRefresh, o
   // One pool for every slot (Sam, 2026-12-08: "share the refresh count").
   const refreshesLeft = RANKED_DAILY_DECKSET_REFRESHES - refreshOrder.length;
   return <>
-    <TileRow count={RANKED_DAILY_DECKSET_SLOTS} label="Choose 1 to 3 decksets">
+    <TileRow count={RANKED_DAILY_DECKSET_SLOTS} label={`Choose 1 to ${RANKED_DAILY_DECKSET_MAX} decksets`}>
       {slots.map((id, slot) => <div key={slot} className="contents" onMouseEnter={() => onHover?.(id)} onMouseLeave={() => onHover?.(undefined)}><DecksetTile id={id} refreshesLeft={refreshesLeft} isChosen={chosen.includes(slot)}
         onToggle={() => onToggle(slot)} onRefresh={() => onRefresh(slot)} onView={(name, cards) => setViewed({ name, cards })} /></div>)}
     </TileRow>

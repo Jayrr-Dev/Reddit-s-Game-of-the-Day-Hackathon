@@ -202,3 +202,32 @@ dialog:has(.daily-rule-cards) header { gap: .2rem; padding-bottom: .55rem; }
 .daily-ready-card .daily-ready-art>.encounter-image{width:100%;height:100%;object-fit:cover}
 .daily-ready-card .daily-ready-art{position:relative;inset:auto}
 .daily-ready-card .daily-ready-art .boss-respite-art__portrait{left:50%;top:auto;bottom:2%;width:46%;height:92%}
+
+/* Expanded Daily Run: scale the deckset step, not the phone or short embed. */
+@media (min-width: 920px) and (min-height: 680px) {
+  .daily-draft[data-stage="decksets"] {
+    --daily-deckset-width: min(92%, clamp(740px, 52vw, 990px));
+    gap: clamp(16px, 2.4vh, 24px);
+  }
+  .daily-draft[data-stage="decksets"] .daily-pick-row.training-entries:has(.daily-deckset-tile) {
+    width: var(--daily-deckset-width);
+    gap: clamp(10px, 1.15vw, 20px);
+  }
+  .daily-draft[data-stage="decksets"] #ranked-daily-title { font-size: clamp(1.45rem, 2.1vw, 2rem); }
+  .daily-draft[data-stage="decksets"] .daily-deckset-tile .training-deckset-splash {
+    --daily-art: clamp(165px, 26vh, 270px);
+  }
+  .daily-draft[data-stage="decksets"] .daily-deckset-tile > .training-entry { padding-bottom: 3.25rem; }
+  .daily-draft[data-stage="decksets"] .daily-deckset-tile .training-entry-copy { padding: .75rem 1rem .85rem; gap: .4rem; }
+  .daily-draft[data-stage="decksets"] .training-entry-copy > span:first-child { font-size: 1.15rem; }
+  .daily-draft[data-stage="decksets"] .training-entry-copy > span:nth-child(2) { font-size: .88rem; }
+  .daily-draft[data-stage="decksets"] .training-deckset-keywords { --keyword-row: 1.45rem; --keyword-gap: .35rem; }
+  .daily-draft[data-stage="decksets"] .training-keyword-chip { font-size: .72rem; padding-inline: .48rem; }
+  .daily-draft[data-stage="decksets"] .daily-refresh { min-height: 42px; font-size: 1rem; }
+  .daily-draft[data-stage="decksets"] .daily-actions-row {
+    width: var(--daily-deckset-width);
+    grid-auto-columns: minmax(0, 1fr);
+    max-width: 38rem;
+  }
+  .daily-draft[data-stage="decksets"] .daily-actions-row button { min-height: 46px; font-size: 1.03rem; }
+}

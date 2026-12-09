@@ -7,13 +7,11 @@
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
     />
     <title>Villain Run</title>
-    <style>
-      .game-boot { display: grid; place-content: center; gap: .4rem; min-height: 100vh; text-align: center; background: #16101b; color: #f2dabb; font: 1rem Georgia, serif; }
-      .game-boot strong { color: #efc77b; font-size: clamp(1.6rem, 7vw, 3rem); }
-    </style>
+    <link rel="preload" as="image" href="./assets/ui/loading-kemor-splash.webp" type="image/webp" fetchpriority="high" />
+    <link rel="stylesheet" href="./loading-screen.css" />
   </head>
   <body class="h-full">
-    <div id="root" class="h-full"><div class="game-boot" role="status"><strong>Villain Run</strong><span>Gathering the horde.</span></div></div>
+    <div id="root" class="h-full"><div class="game-boot" role="status"><span class="game-boot-circle" aria-hidden="true"></span><strong>Villain Run</strong><span>Conquering Heaven.</span></div></div>
     <script type="module" src="game.tsx"></script>
   </body>
 </html>

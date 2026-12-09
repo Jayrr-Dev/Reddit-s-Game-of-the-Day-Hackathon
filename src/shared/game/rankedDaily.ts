@@ -46,7 +46,7 @@ export const rankedDailyRulesFor = (day: string): readonly string[] => [
   'Only your **first run** ranks.',
   'Same seed for everyone.',
   hasRankedDailyGrowthBonus(day) ? 'Level 1\nTriple XP\nDouble SP' : 'Level 1. Double XP.',
-  'Pick decksets, draft 10 cards.',
+  `Pick 1 to ${RANKED_DAILY_DECKSET_MAX} decksets, draft 10 cards.`,
   'Pick 5: Curse or Blessing, plus gear.',
   'One city, gates to Region Boss.',
 ];
@@ -66,12 +66,14 @@ export const rankedDailyClass = (dailyKey: string): StarterName =>
 // --- TYPES ---
 /** One draft round: 3 cards from the chosen decksets, plus 2 Generalized cards. */
 export type RankedDailyOffer = { decksets: readonly FeaturedDecksetId[]; theme: readonly CardId[]; general: readonly CardId[]; guardExpansion?: true };
-/** The slots refreshed, in order (one shared pool), and the slots the player kept (1 to 3). */
+/** The slots refreshed, in order (one shared pool), and the slots the player kept. */
 export type RankedDailyDecksetChoice = { refreshOrder: readonly number[]; chosen: readonly number[] };
 
 // --- DECKSET OFFER ---
 /** Deckset slots on the first screen (Sam, 2026-12-08). */
 export const RANKED_DAILY_DECKSET_SLOTS = 3;
+/** How many of the offered decksets can feed the same draft. */
+export const RANKED_DAILY_DECKSET_MAX = 2;
 /** Refreshes for the whole deckset screen, shared by all slots (Sam, 2026-12-08: "share the refresh count"). */
 export const RANKED_DAILY_DECKSET_REFRESHES = 2;
 
@@ -99,7 +101,7 @@ export function rankedDailyDecksetSlots(dailyKey: string, refreshOrder: readonly
 export function rankedDailyChosenDecksets(dailyKey: string, choice: RankedDailyDecksetChoice): FeaturedDecksetId[] | undefined {
   const { refreshOrder, chosen } = choice;
   const slots = rankedDailyDecksetSlots(dailyKey, refreshOrder);
-  if (!slots || chosen.length < 1 || chosen.length > RANKED_DAILY_DECKSET_SLOTS || new Set(chosen).size !== chosen.length) return undefined;
+  if (!slots || chosen.length < 1 || chosen.length > RANKED_DAILY_DECKSET_MAX || new Set(chosen).size !== chosen.length) return undefined;
   const decksets = [...chosen].sort((a, b) => a - b).map(slot => slots[slot]);
   return decksets.every(id => id !== undefined) ? decksets.flatMap(id => id ? [id] : []) : undefined;
 }

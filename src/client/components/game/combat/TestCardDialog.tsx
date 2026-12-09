@@ -5,7 +5,7 @@
 // Search, deck and rarity filters narrow the shelves.
 // ===================================================================
 
-import { useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react';
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { isCardDisabled } from '../../../../shared/game/cardAvailability';
 import { getCard, type CardId } from '../../../../shared/game/cards';
 import {
@@ -63,33 +63,95 @@ function useModalDialog(focus: RefObject<HTMLInputElement | null>) {
   return dialog;
 }
 
+// Observe the light, fixed-height slots, not the card faces. With the same top
+// and bottom edge, a row mounts together while CSS still decides its column count.
+type WatchCardSlot = (node: HTMLLIElement, setNear: (near: boolean) => void) => () => void;
+
+function useCardWindow(scroller: RefObject<HTMLDivElement | null>): WatchCardSlot {
+  const slots = useRef(new Map<Element, (near: boolean) => void>());
+  const observer = useRef<IntersectionObserver | undefined>(undefined);
+  useEffect(() => {
+    const root = scroller.current;
+    if (!root) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      for (const setNear of slots.current.values()) setNear(true);
+      return;
+    }
+    const windowing = new IntersectionObserver(entries => {
+      for (const entry of entries) slots.current.get(entry.target)?.(entry.isIntersecting);
+    }, { root, rootMargin: '180px 0px' });
+    observer.current = windowing;
+    for (const node of slots.current.keys()) windowing.observe(node);
+    return () => {
+      windowing.disconnect();
+      observer.current = undefined;
+    };
+  }, [scroller]);
+  return useCallback((node, setNear) => {
+    slots.current.set(node, setNear);
+    observer.current?.observe(node);
+    return () => {
+      observer.current?.unobserve(node);
+      slots.current.delete(node);
+    };
+  }, []);
+}
+
 // --- HELPERS ---
 /** Counts unique cards across shelves (a recent card also sits on its deck shelf). */
 const uniqueCardCount = (shelves: readonly TestCardShelf[]): number =>
   new Set(shelves.flatMap(shelf => shelf.bands.flatMap(band => band.cards))).size;
 
 // --- COMPONENTS ---
+const CardSlot = memo(function CardSlot({ id, full, onPick, watch }: {
+  id: CardId; full: boolean; onPick: (card: CardId) => void; watch: WatchCardSlot;
+}) {
+  const [near, setNear] = useState(() => typeof IntersectionObserver === 'undefined');
+  const [focused, setFocused] = useState(false);
+  const placeholder = useRef<HTMLButtonElement | null>(null);
+  const slot = useRef<HTMLLIElement | null>(null);
+  const mounted = near || focused;
+  const setSlot = useCallback((node: HTMLLIElement | null) => {
+    slot.current = node;
+    if (node) return watch(node, setNear);
+  }, [watch]);
+  useLayoutEffect(() => {
+    if (mounted && document.activeElement === placeholder.current) {
+      slot.current?.querySelector<HTMLButtonElement>('.card-face')?.focus({ preventScroll: true });
+    }
+  }, [mounted]);
+  const available = !isCardDisabled(id);
+  const label = available ? 'Add ' + getCard(id).name : getCard(id).name + ', disabled';
+  const disabled = full || !available;
+  const pick = () => { if (!disabled) onPick(id); };
+  return <li ref={setSlot} onFocus={() => setFocused(true)} onBlur={event => {
+    if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
+  }}>
+    {/* Keep keyboard browsing sequential, even beyond the mounted window. Leave
+        the slot button in place until focus can transfer to the new face. */}
+    <button ref={placeholder} type="button" className="test-card-slot-placeholder" aria-label={label}
+      disabled={disabled} tabIndex={mounted ? -1 : undefined} data-card-mounted={mounted || undefined}
+      aria-hidden={mounted || undefined} onFocus={() => setFocused(true)} onClick={pick} />
+    {mounted && <CardView cardId={id} size="offer" isDisabled={disabled} label={label} onClick={pick} />}
+  </li>;
+});
 /** One rarity band: an optional heading and a grid of pickable cards. */
-const BandGrid = ({ band, full, onPick }: { band: TestCardBand; full: boolean; onPick: (card: CardId) => void }) =>
+const BandGrid = ({ band, full, onPick, watch }: { band: TestCardBand; full: boolean; onPick: (card: CardId) => void; watch: WatchCardSlot }) =>
   <div className="test-card-band">
     {band.rarity && <h4 className="test-card-rarity">
       <RarityGem gemClass={RARITY_GEM[band.rarity] ?? ''} className="test-card-gem" />
       {RARITY_LABEL[band.rarity]} <span>{band.cards.length}</span></h4>}
     <ul className="test-card-grid">
-      {band.cards.map(id => <li key={id}>
-        <CardView cardId={id} size="offer" isDisabled={full || isCardDisabled(id)}
-          label={isCardDisabled(id) ? getCard(id).name + ', disabled' : 'Add ' + getCard(id).name}
-          onClick={() => onPick(id)} />
-      </li>)}
+      {band.cards.map(id => <CardSlot key={id} id={id} full={full} onPick={onPick} watch={watch} />)}
     </ul>
   </div>;
 
 /** One deck shelf: its name, card count and rarity bands. */
-const ShelfView = ({ shelf, full, onPick }: { shelf: TestCardShelf; full: boolean; onPick: (card: CardId) => void }) => {
+const ShelfView = ({ shelf, full, onPick, watch }: { shelf: TestCardShelf; full: boolean; onPick: (card: CardId) => void; watch: WatchCardSlot }) => {
   const count = shelf.bands.reduce((total, band) => total + band.cards.length, 0);
   return <section className="test-card-shelf" aria-label={shelf.name}>
     <h3>{shelf.name} <span>{count}</span></h3>
-    {shelf.bands.map(band => <BandGrid key={band.rarity ?? 'recent'} band={band} full={full} onPick={onPick} />)}
+    {shelf.bands.map(band => <BandGrid key={band.rarity ?? 'recent'} band={band} full={full} onPick={onPick} watch={watch} />)}
   </section>;
 };
 
@@ -115,6 +177,8 @@ export function TestCardDialog({ handCount, handLimit, onPick, onClose }: TestCa
   const dialog = useModalDialog(input);
   const title = useId();
   const filters = useTestCardShelves();
+  const scroller = useRef<HTMLDivElement>(null);
+  const watch = useCardWindow(scroller);
   const full = handCount >= handLimit;
   const count = uniqueCardCount(filters.shelves);
   return <dialog ref={dialog} className="test-card-dialog fantasy-modal" aria-labelledby={title}
@@ -126,8 +190,8 @@ export function TestCardDialog({ handCount, handLimit, onPick, onClose }: TestCa
       <button type="button" className="test-card-close" aria-label="Close card picker" onClick={onClose}><Glyph name="close" className="size-4" /></button>
     </header>
     <FilterBar filters={filters} input={input} />
-    <div className="test-card-shelves">
-      {filters.shelves.map(shelf => <ShelfView key={shelf.id} shelf={shelf} full={full} onPick={onPick} />)}
+    <div className="test-card-shelves" ref={scroller}>
+      {filters.shelves.map(shelf => <ShelfView key={shelf.id} shelf={shelf} full={full} onPick={onPick} watch={watch} />)}
       {!filters.shelves.length && <p className="test-card-empty">No cards match your filters.</p>}
     </div>
   </dialog>;

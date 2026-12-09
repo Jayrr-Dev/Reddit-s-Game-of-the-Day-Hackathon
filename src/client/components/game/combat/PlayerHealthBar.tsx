@@ -1,29 +1,32 @@
-import { useState, type CSSProperties } from 'react';
+import { useLayoutEffect, useState, type CSSProperties } from 'react';
 import { Tooltip } from '../../ui/Tooltip';
 import { healthOutcomeOf, type PlayerHitPop } from '../../../hooks/useHitPops';
 import { STATUS_INFO } from '../../../../shared/game/describe';
 import { HealthOutcomeLabel } from './HitNumbers';
 import { BleedBurst } from './BleedBurst';
 import { GuardGainPops } from './GuardGainPops';
-import { isLowHealth } from './playerHealth';
+import { HEAL_FILL_MS, HEAL_PREVIEW_MS, isLowHealth, nextHealFill } from './playerHealth';
 
-type PlayerHealthProps = { hp: number; maxHp: number; guard: number; hexDamage: number; incomingDamage: number; burnDamage: number; lethal: boolean; hits: readonly PlayerHitPop[]; frost?: number };
+export type HealthRecoveryPreview = { amount: number; when: 'onPlay' | 'nextTurn' };
 
-/** Remember only the current gain; taking damage or changing max HP clears it. */
+type PlayerHealthProps = { recoveryPreview?: HealthRecoveryPreview | undefined; hp: number; maxHp: number; guard: number; hexDamage: number; incomingDamage: number; burnDamage: number; lethal: boolean; hits: readonly PlayerHitPop[]; frost?: number };
+
+/** Sync the animation before paint without delaying live meter labels. */
 function useHealFill(hp: number, maxHp: number) {
-  const [previous, setPrevious] = useState({ hp, maxHp, healFrom: hp, serial: 0 });
-  if (previous.hp !== hp || previous.maxHp !== maxHp) {
-    const healFrom = hp > previous.hp && maxHp === previous.maxHp ? previous.hp : hp;
-    setPrevious({ hp, maxHp, healFrom, serial: previous.serial + 1 });
-  }
-  return previous;
+  const [fill, setFill] = useState({ hp, maxHp, fromHp: hp, startedAt: 0, serial: 0 });
+  useLayoutEffect(() => {
+    const now = performance.now();
+    setFill(previous => nextHealFill(previous, hp, maxHp, now));
+  }, [hp, maxHp]);
+  return fill;
 }
 
 /** Preview Burn in orange, incoming hits in light red, and Hex in purple. */
-export function PlayerHealthBar({ hp, maxHp, guard, hexDamage, incomingDamage, burnDamage, lethal, hits, frost = 0 }: PlayerHealthProps) {
+export function PlayerHealthBar({ hp, maxHp, guard, hexDamage, incomingDamage, burnDamage, lethal, hits, frost = 0, recoveryPreview }: PlayerHealthProps) {
   const heal = useHealFill(hp, maxHp);
-  const healStart = heal.healFrom / Math.max(1, maxHp) * 100;
+  const healStart = Math.max(0, Math.min(100, heal.fromHp / Math.max(1, maxHp) * 100));
   const percent = Math.max(0, Math.min(100, hp / Math.max(1, maxHp) * 100));
+  const showingHeal = heal.hp === hp && heal.maxHp === maxHp && percent > healStart;
   const guardPercent = Math.max(0, Math.min(100, guard / Math.max(1, maxHp) * 100));
   // Group forecast damage by effect, including Hex triggered by upcoming enemy moves.
   const pendingBurn = Math.max(0, Math.min(hp, burnDamage));
@@ -34,8 +37,13 @@ export function PlayerHealthBar({ hp, maxHp, guard, hexDamage, incomingDamage, b
   const burnStart = afterBurn / Math.max(1, maxHp) * 100;
   const attackStart = afterAttacks / Math.max(1, maxHp) * 100;
   const hexStart = (afterAttacks - pendingHex) / Math.max(1, maxHp) * 100;
+  const forecast = Math.max(0, Math.min(maxHp - hp, recoveryPreview?.amount ?? 0));
+  const recoveryLabel = forecast || recoveryPreview?.when === 'onPlay'
+    ? '+' + forecast + ' HP ' + (recoveryPreview?.when === 'onPlay' ? 'on play' : 'next turn')
+    : undefined;
   const healthText = [
     `${hp} of ${maxHp} HP`,
+    recoveryLabel && (recoveryPreview?.when === 'nextTurn' ? forecast + ' HP scheduled next turn if the fight continues' : recoveryLabel),
     guard > 0 && `${guard} Guard`,
     frost > 0 && `${frost} Frost`,
     pendingBurn > 0 && `${pendingBurn} pending Burn damage`,
@@ -53,10 +61,13 @@ export function PlayerHealthBar({ hp, maxHp, guard, hexDamage, incomingDamage, b
       const word = healthOutcomeOf(hit);
       return word && <HealthOutcomeLabel key={hit.id} word={word} style={{ left: '75%', top: 0 }} slot={hit.labelSlot} />;
     })}
+    {recoveryLabel && <span className="table-player-recovery-label" aria-hidden="true">{recoveryLabel}</span>}
     <div className="table-player-health" data-low-health={lowHealth || undefined} data-lethal={lethal || undefined} role="meter" aria-label="Player health"
-      aria-valuemin={0} aria-valuenow={hp} aria-valuemax={maxHp} aria-valuetext={healthText}>
+      aria-valuemin={0} aria-valuenow={hp} aria-valuemax={maxHp} aria-valuetext={healthText}
+      style={{ '--heal-hold': HEAL_PREVIEW_MS + 'ms', '--heal-fill-duration': HEAL_FILL_MS + 'ms' } as CSSProperties}>
       <span className="table-player-health-trail" style={{ width: percent + '%' }} aria-hidden="true" />
-      <span className="table-player-health-fill" style={{ width: percent + '%' }} aria-hidden="true" />
+      <span key={showingHeal ? 'fill-' + heal.serial : 'steady'} className="table-player-health-fill" data-heal-fill={showingHeal || undefined}
+        style={{ width: percent + '%', ...(showingHeal && { '--heal-clip-start': ((percent - healStart) / percent) * 100 + '%' }) } as CSSProperties} aria-hidden="true" />
       {guardPercent > 0 && (
         <span className="table-player-health-guard" data-overflow={guard > maxHp || undefined}
           style={{ width: guardPercent + '%' }} aria-hidden="true" />
@@ -70,7 +81,9 @@ export function PlayerHealthBar({ hp, maxHp, guard, hexDamage, incomingDamage, b
       {pendingHex > 0 && (
         <span className="table-player-health-hex" style={{ left: hexStart + '%', width: (attackStart - hexStart) + '%' }} aria-hidden="true" />
       )}
-      {heal.hp === hp && percent > healStart && (
+      {forecast > 0 && <span className="table-player-health-forecast" data-recovery={recoveryPreview?.when}
+        style={{ left: percent + '%', width: forecast / Math.max(1, maxHp) * 100 + '%' }} aria-hidden="true" />}
+      {showingHeal && (
         <span key={heal.serial} className="table-player-health-heal"
           style={{ left: healStart + '%', width: (percent - healStart) + '%' }} aria-hidden="true" />
       )}

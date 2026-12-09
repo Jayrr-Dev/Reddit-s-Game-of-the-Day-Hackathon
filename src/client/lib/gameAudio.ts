@@ -225,13 +225,13 @@ export const playUnitDeath = (heroId: HeroId) => {
 const FIRE_CUES = { crash: ['fireCrashA', 'fireCrashB'], burnTick: ['burnTickA', 'burnTickB', 'burnTickC', 'burnTickD'] } as const satisfies Record<string, readonly Sound[]>;
 const FIRE_VOICES = new Set<Sound>(['meteorExplosion', 'magicFire', ...Object.values(FIRE_CUES).flat()]);
 const STACKABLE_COMBAT_CUES = new Set<Sound>([
-  'swordSlashA', 'swordSlashB', 'swordKatana', 'swordParry', 'parryBlock', 'bladeHit', 'blunt', 'bluntImpact', 'arrow', 'swiftArrow', 'siegeArrow', 'arrowHit', 'shotMiss',
+  'swordSlashA', 'swordSlashB', 'swordKatana', 'swordParry', 'bladeHit', 'blunt', 'bluntImpact', 'arrow', 'swiftArrow', 'siegeArrow', 'arrowHit', 'shotMiss',
   'arcane', 'magicArcaneHit', 'magicIce', 'magicIceHit', 'frostShatter', 'magicLightning', 'magicLightningHit', 'stormThunderClap',
   'shock', 'shockBurst', 'poison', 'bleedBite', 'hexTrigger', 'guard', 'enemyGuard', 'invincibleBlock', 'invincibleBreak', 'pushSlide',
 ]);
 // Keep the barrel's long tail out of the turn, UI and combat cue voice budgets.
-type VoiceGroup = 'gate' | 'fire' | 'combat' | 'tail' | 'other';
-const VOICE_LIMIT: Record<VoiceGroup, number> = { gate: 10, fire: 12, combat: 12, tail: 12, other: 5 };
+type VoiceGroup = 'gate' | 'fire' | 'combat' | 'parry' | 'tail' | 'other';
+const VOICE_LIMIT: Record<VoiceGroup, number> = { gate: 10, fire: 12, combat: 12, parry: 3, tail: 12, other: 5 };
 const REPEAT_CUE_GAP_MS = 90;
 type Voice = { gain: number; group: VoiceGroup; isMeteor: boolean };
 const voices = new Map<HTMLAudioElement, Voice>();
@@ -244,7 +244,7 @@ function updateVoiceVolumes() {
   // Keep the newest impact audible over the decaying tails of earlier meteors.
   const leadMeteor = [...voices.values()].findLast(voice => voice.isMeteor);
   for (const [sound, voice] of voices) {
-    const headroom = voice.group === 'other' || voice.group === 'tail' ? 1 : voice === leadMeteor ? Math.max(.9, battleHeadroom) : battleHeadroom;
+    const headroom = voice.group === 'other' || voice.group === 'tail' ? 1 : voice === leadMeteor || voice.group === 'parry' ? Math.max(.9, battleHeadroom) : battleHeadroom;
     sound.volume = Math.min(1, volume * voice.gain * headroom);
   }
 }
@@ -358,7 +358,7 @@ export function playSound(name: Sound, rate = 1, gain = 1, onFinished?: () => vo
   if (!volumes.sfx || document.hidden) { onFinished?.(); return; }
   const now = performance.now();
   const gate = name === 'gateLaunch' || name === 'gateImpact' || name === 'mikhaelSpearImpact';
-  const group = name === 'barrelExplosion' ? 'tail' : gate ? 'gate' : FIRE_VOICES.has(name) ? 'fire'
+  const group = name === 'parryBlock' ? 'parry' : name === 'barrelExplosion' ? 'tail' : gate ? 'gate' : FIRE_VOICES.has(name) ? 'fire'
     : STACKABLE_COMBAT_CUES.has(name) ? 'combat' : 'other';
   if (group === 'other') {
     if (now - (lastCue.get(name) ?? -Infinity) < REPEAT_CUE_GAP_MS) { onFinished?.(); return; }

@@ -325,9 +325,9 @@ export function describeFatigueRule(line: string): StatusInfo | undefined {
 
 // --- PARRY ---
 /** Parry copy for an amount (Sam's wording); the glossary passes the placeholder N. */
-function parryDescription(amount: string): string {
+export function parryDescription(amount: string, decays = true): string {
   const attacks = amount === '1' ? 'Physical Attack' : 'Physical Attacks';
-  return 'Block **' + amount + '** ' + attacks + ' (Melee or Range).\nAdd **1** **Fatigue** per attack blocked. An enemy gains **1** **Pin** instead.';
+  return 'Block **' + amount + '** ' + attacks + ' (Melee or Range).\nAdd **1** **Fatigue** per attack blocked.' + (decays ? '\nLose **1** unused Parry after the opposing side acts.' : '');
 }
 
 /** Use the Parry amount printed on the card ("Parry 2") rather than N. */
@@ -407,7 +407,7 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   },
   shock: {
     label: 'Shock',
-    description: `Deals **${SHOCK_BURST_FACTOR}×** damage of its stacks\nBursts on the **3rd** hit or **Shock** applied\nOn burst, removes half its stacks\nOn burst, sets off all other **Shocks**`,
+    description: `Deals **${SHOCK_BURST_FACTOR}×** damage of its stacks\nBursts after **3** landed attacks or **Shock** applications in a turn\nOn burst, removes half its stacks\nOn burst, sets off all other **Shocks**`,
   },
   poison: {
     label: 'Poison',
@@ -579,8 +579,9 @@ const CURSE_KEYWORDS: ReadonlySet<string> = new Set([
   'Disrupt',
 ]);
 
-/** True for a tooltip title naming a curse ("Hex", "Hex 2", "Hex ALL 4"). */
+/** True for a curse effect, not the standalone card-type label "Curse". */
 export const isCurseKeyword = (title: string): boolean =>
+  /^Curse \d+$/.test(title) ||
   [...CURSE_KEYWORDS].some((label) => title === label || title.startsWith(label + ' '));
 
 /** What each boss passive is called and does (always on). */
@@ -766,7 +767,7 @@ export const describeCardEffect = (
     case 'repair':
       return `Repair ${effect.amount}`;
     case 'randomCurses':
-      return 'Cast ' + effect.amount + ' Random Curses';
+      return 'Curse ' + effect.amount;
     case 'random':
       return `Random ${effect.amount}`;
     case 'draw':
@@ -815,7 +816,6 @@ const amplifyLabel = (factor: number, label: string): string =>
 const ON_DEATH_INFO: StatusInfo = { label: 'On Death', description: 'Activates when this unit is defeated or this object is destroyed.' };
 const INTERCEPT_INFO: StatusInfo = { label: 'Intercept', description: 'Takes ranged hits aimed at you when it is in the shot’s path. Does not stop Magic.' };
 const TRIGGER_INFO: StatusInfo = { label: 'Trigger', description: 'Loses 1 per landed hit and 1 at the end of your turn. Activates at 0.' };
-const REPEAT_INFO: StatusInfo = { label: 'Repeat', description: 'Returns this card to your hand after play so you can pay to play it again. The number is the remaining repeats this fight.' };
 const RETURN_INFO: StatusInfo = { label: 'Return', description: 'Comes back to your hand after it resolves.' };
 const TRAP_INFO: StatusInfo = {
   label: 'Trap',
@@ -1046,6 +1046,17 @@ export function describePullRule(line: string): StatusInfo | undefined {
   return { ...PULL_INFO, description: pullDescription(distance) };
 }
 
+/** Curse N applies independently rolled curses to the chosen enemy. */
+const randomCurseCopy = (count: string) =>
+  'Apply **' + count + '** random ' + (count === '1' ? 'curse' : 'curses') + ' to one enemy. Rolls can repeat.';
+
+export const CURSE_ROLL_INFO: StatusInfo = { label: 'Curse', description: randomCurseCopy('N') };
+
+export function describeCurseRule(line: string): StatusInfo | undefined {
+  const count = /^Curse (\d+)$/.exec(line)?.[1];
+  return count ? { label: line, description: randomCurseCopy(count) } : undefined;
+}
+
 /** Random N rolls the effect, not just its target. */
 export const RANDOM_INFO: StatusInfo = {
   label: 'Random',
@@ -1159,7 +1170,7 @@ export function describeDisruptRule(line: string): StatusInfo | undefined {
 // --- RELOAD ---
 /** One plain sentence: the card comes back after you play it, N more times this fight. */
 const reloadDescription = (amount: string): string =>
-  'Comes back to your hand after you play it, **' + amount + '** more ' + (amount === '1' ? 'time' : 'times') + ' this fight';
+  'Returns to the same slot in your hand **' + amount + '** more ' + (amount === '1' ? 'time' : 'times') + ' this fight. Pay its cost again to replay it.';
 
 export const RELOAD_INFO: StatusInfo = {
   label: 'Reload',
@@ -1301,6 +1312,23 @@ const statusGroupOf = (id: StatusId | 'guard'): StatusGroup => {
   return BANE_AFFLICTIONS.has(id) ? 'affliction' : 'debuff';
 };
 
+/** Footer group for actual status terms, including the ranked titles on cards and intents. */
+const STATUS_FOOTER_ENTRIES = (Object.entries(STATUS_INFO) as [StatusId | 'guard', StatusInfo][])
+  .sort(([, left], [, right]) => right.label.length - left.label.length);
+
+export type StatusTooltipCategory = 'Stacking Buff' | 'Elemental' | 'Status Effect' | 'Curse';
+export function statusTooltipCategory(title: string): StatusTooltipCategory | undefined {
+  const status = STATUS_FOOTER_ENTRIES.find(([, { label }]) =>
+    title === label || title.startsWith(label + ' ') || title.startsWith(label + ':'));
+  if (isCurseKeyword(title)) return 'Curse';
+  if (!status) return undefined;
+  const [id] = status;
+  const group = statusGroupOf(id);
+  if (group === 'elemental') return 'Elemental';
+  if (group === 'buff' && Object.hasOwn(STACKED_STATUS_NAMES, id)) return 'Stacking Buff';
+  return group === 'affliction' ? 'Status Effect' : undefined;
+}
+
 /** A glossary entry tagged with its library tab (statuses: their group). */
 export type GlossaryEntry = StatusInfo & {
   category: GlossaryCategory;
@@ -1399,6 +1427,7 @@ export const GLOSSARY: Readonly<Record<string, GlossaryEntry>> =
         TURN_INFO,
         HIT_INFO,
         RANDOM_INFO,
+        CURSE_ROLL_INFO,
         TARGET_INFO,
         { label: 'Charge', description: CHARGE_MOVE_COPY },
         { label: 'Movement', description: 'Movement cards, and the basic Charge and Backstep actions.\n' + MOVE_BUTTON_COST_COPY },
@@ -1414,7 +1443,6 @@ export const GLOSSARY: Readonly<Record<string, GlossaryEntry>> =
         TRAP_INFO,
         { label: 'Keen', description: 'The imbued card deals this much more **Damage** per hit.' },
         RETURN_INFO,
-        REPEAT_INFO,
         RELOAD_INFO,
         CONSUME_INFO,
         INTERCEPT_INFO,
@@ -1880,12 +1908,7 @@ const describeCardFace = (
   if (cardDef.repeatAfterPlay) {
     const remaining = repeatRemaining ?? cardDef.repeatAfterPlay.count;
     const { name } = cardDef.repeatAfterPlay;
-    // 'Repeat Cost' cards print as plain Repeat N, the repeats left (Sam, 2026-12-06).
-    if (name === 'Repeat Cost') {
-      if (remaining > 0) lines.push(REPEAT_INFO.label + ' ' + remaining);
-    } else if (name !== 'Repeat' || remaining > 0) {
-      lines.push(name + ' ' + remaining);
-    }
+    if (name !== 'Reload' || remaining > 0) lines.push(name + ' ' + remaining);
   }
   const tailKeywords = ['unique', 'remove'] as const;
   const hasWaitRemoval = cardDef.waitTurns && tailKeywords.every(keyword => cardDef.keywords.includes(keyword));
@@ -2575,6 +2598,7 @@ export const COUNTED_RULE_DESCRIBERS: Readonly<Record<string, (line: string) => 
   Hit: describeHitRule,
   Guard: describeGuardRule,
   Bash: describeBashRule,
+  Curse: describeCurseRule,
   Heal: describeHealRule,
   Burn: describeBurnRule,
   Pin: describePinRule,

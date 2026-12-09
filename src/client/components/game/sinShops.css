@@ -27,6 +27,17 @@
 }
 .sin-shop .ring-counter-shelf { inset: auto var(--shelf-end) var(--shelf-bottom) var(--shelf-start); }
 .sin-shop .ring-counter-stock { row-gap: .55rem; }
+/* Shared visual slot: artwork centers align, regardless of names or icon size. */
+.sin-shop-offer-display {
+  display: grid; place-items: center; flex: 1 0 auto; align-self: stretch; min-width: 0;
+}
+.sin-shop-offer-icon {
+  display: grid; justify-items: center; position: relative; width: 100%; padding-block: 1.15rem;
+}
+.sin-shop-offer-icon > .ring-counter-name {
+  position: absolute; inset-inline: 0; bottom: calc(100% - 1.03rem);
+  width: fit-content; margin-inline: auto;
+}
 .sin-shop .sin-shop-leave { display: flex; position: relative; z-index: 3; pointer-events: auto; width: fit-content; min-width: 8.5rem; min-height: 44px; margin: .75rem auto 0; padding-inline: 1.4rem; gap: .55rem; cursor: pointer; }
 .sin-shop .sin-shop-leave > svg { width: 1.1rem; height: 1.1rem; flex: none; }
 .sin-shop [data-shelf-exit] .ring-counter-readout { position: static; margin-top: .3rem; }
@@ -45,6 +56,23 @@
 .sin-shop .ring-counter-item:is(:nth-child(5n + 4), :nth-child(5n + 5)) .ring-counter-popover {
   left: auto; right: 0; transform: none;
 }
+/* The jewelry inspection is the frame; the shop zoom is only its modal host. */
+.sin-shop .card-zoom:has(> [data-sin-shop-inspect][data-jewelry]) {
+  width: min(22rem, calc(100vw - 2rem));
+  min-width: 0;
+  outline: none;
+}
+.sin-shop .card-zoom > .ring-counter-popover[data-jewelry] {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  transform: none;
+}
+.sin-shop .card-zoom > .ring-counter-popover[data-jewelry] .equipment-library-item { min-width: 0; }
+
 .sin-shop-imbue {
   position: absolute; z-index: 5; pointer-events: auto; overflow: auto; margin-inline: auto;
   inset: auto 0 .85rem; width: min(34rem, calc(100% - 1.6rem)); max-height: calc(100% - 5.65rem);
@@ -137,37 +165,37 @@
 .sin-shop[data-readable-stock] .ring-counter-shelf { inset:auto clamp(.6rem,6%,4rem) 6% auto; width:min(31rem,calc(100% - 1.2rem)); }
 .sin-shop[data-readable-stock] .ring-counter-stock { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.45rem; }
 .sin-shop[data-readable-stock] .ring-counter-item { width:auto; min-width:0; gap:.45rem; }
-.sin-shop[data-readable-stock] .ring-counter-item > .card-face { zoom:1.14; pointer-events:auto; }
+.sin-shop[data-readable-stock] .sin-shop-offer-display > .card-face { zoom:1.14; pointer-events:auto; }
 .sin-shop[data-readable-stock]:not([data-merchant="forge"]) .ring-counter-item > .ring-counter-price { width:min(90%,6.5rem); min-height:44px; }
 @media (max-width:480px) {
   .sin-shop[data-readable-stock] .ring-counter-shelf { inset:auto .55rem 6%; width:auto; }
-  .sin-shop[data-readable-stock] .ring-counter-item > .card-face { zoom:.84; }
+  .sin-shop[data-readable-stock] .sin-shop-offer-display > .card-face { zoom:.84; }
 }
 @media (max-width:330px) {
-  .sin-shop[data-readable-stock] .ring-counter-item > .card-face { zoom:.72; }
+  .sin-shop[data-readable-stock] .sin-shop-offer-display > .card-face { zoom:.72; }
 }
 /* FACE-UP CARD OFFERS: the regular five-column shelf shows real card faces,
    shrunk with zoom so two rows still fit under the shop painting. */
-.sin-shop:not([data-readable-stock]) .ring-counter-item > .card-face { zoom:.85; pointer-events:auto; }
+.sin-shop:not([data-readable-stock]) .sin-shop-offer-display > .card-face { zoom:.85; pointer-events:auto; }
 /* TWO-ROW STOCK ON WIDE EMBEDS: ten offers at .85 pushed the top row under the shop's name plaque (Sam, 2026-12-08). */
 @container (width > 760px) and (aspect-ratio > 1/1) {
-  .sin-shop:has(.ring-counter-item:nth-child(6)):not([data-readable-stock]) .ring-counter-item > .card-face { zoom:.7; }
+  .sin-shop:has(.ring-counter-item:nth-child(6)):not([data-readable-stock]) .sin-shop-offer-display > .card-face { zoom:.7; }
 }
 @container (width <= 760px) or (aspect-ratio <= 1/1) {
-  .sin-shop:not([data-readable-stock]) .ring-counter-item > .card-face { zoom:.66; }
+  .sin-shop:not([data-readable-stock]) .sin-shop-offer-display > .card-face { zoom:.66; }
 }
 @container (width <= 420px) {
-  .sin-shop:not([data-readable-stock]) .ring-counter-item > .card-face { zoom:.56; }
+  .sin-shop:not([data-readable-stock]) .sin-shop-offer-display > .card-face { zoom:.56; }
 }
 @media (max-height: 540px) and (min-aspect-ratio: 4/3) {
-  .sin-shop:not([data-readable-stock]) .ring-counter-item > .card-face { zoom:.62; }
+  .sin-shop:not([data-readable-stock]) .sin-shop-offer-display > .card-face { zoom:.62; }
 }
 /* TWO-ROW STOCK ON SHORT EMBEDS: Envy and Pride stack ten offers; below ~380px tall the
    rows shrink so the top row stays under the name plate instead of running into it. */
 @container (height < 380px) {
   .sin-shop:has(.ring-counter-item:nth-child(6)) .ring-counter-shelf { bottom: .4rem; }
   .sin-shop:has(.ring-counter-item:nth-child(6)) .ring-counter-stock { row-gap: .2rem; }
-  .sin-shop:has(.ring-counter-item:nth-child(6)):not([data-readable-stock]) .ring-counter-item > .card-face { zoom:.46; }
+  .sin-shop:has(.ring-counter-item:nth-child(6)):not([data-readable-stock]) .sin-shop-offer-display > .card-face { zoom:.46; }
   .sin-shop:has(.ring-counter-item:nth-child(6)) .ring-counter-disc { width: min(100%, 2.4rem); }
 }
 .sin-shop[data-merchant='forge'] { --shop-floor:#251b17; --shop-edge:#49342a; --shelf-start:5%; --shelf-end:50%; --shelf-bottom:9%; }
@@ -207,6 +235,11 @@
   }
   .sin-shop .sin-room-art[data-sin-region] {
     --sin-floor: max(21cqh, calc(var(--sin-floor-depth) * max(100cqh, var(--sin-cover-depth))));
+  }
+  /* The upper-third guide crosses the center of the actual wares, not the vendor. */
+  .sin-shop[data-merchant='gluttony'] .ring-counter-shelf {
+    top: max(3.75rem, calc(100% / 3 - var(--gluttony-stock-art-center, 3.25rem)));
+    bottom: auto;
   }
   .sin-shop .ring-counter-disc { width: min(100%, clamp(2.2rem, 11cqw, 4.5rem), 12cqh); }
   .sin-shop .ring-counter-name { font-size: clamp(.58rem, 1.55cqw, .75rem); }
@@ -274,4 +307,26 @@
 .sin-shop:has(> .sin-shop-plaque) > .sin-shop-greeting {
   top: max(calc(var(--shop-voice-y) - 2.2rem), var(--shop-plate-clear));
   transform: none;
+}
+
+/* Keep the button width set by its gold price; swap only the visible label. */
+.sin-shop button.ring-counter-price { position: relative; }
+.sin-shop-price-cost { display: inline-flex; align-items: center; gap: .22rem; }
+.sin-shop-price-label {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  visibility: hidden;
+  color: #fff;
+  font-weight: 900;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 2.5px #000;
+}
+.sin-shop button.ring-counter-price:enabled:focus-visible .sin-shop-price-cost { visibility: hidden; }
+.sin-shop button.ring-counter-price:enabled:focus-visible .sin-shop-price-label { visibility: visible; }
+@media (hover: hover) {
+  .sin-shop button.ring-counter-price:enabled:hover .sin-shop-price-cost { visibility: hidden; }
+  .sin-shop button.ring-counter-price:enabled:hover .sin-shop-price-label { visibility: visible; }
 }

@@ -139,12 +139,18 @@ export function SinShop({ merchant, title, art, offers, gold, smith, smithName, 
   }, [smith, speechBeat, speechStepMs]);
 
   useLayoutEffect(() => {
-    if ((!smith && (merchant !== 'sloth' || !roaming)) || !sceneRef.current || !stockRef.current) return;
+    if ((!smith && merchant !== 'gluttony' && (merchant !== 'sloth' || !roaming)) || !sceneRef.current || !stockRef.current) return;
     const scene = sceneRef.current;
     const stock = stockRef.current;
     const update = () => {
       const sceneBounds = scene.getBoundingClientRect();
       const stockBounds = stock.getBoundingClientRect();
+      if (merchant === 'gluttony') {
+        const art = stock.querySelector('.sin-shop-offer-display')?.getBoundingClientRect();
+        if (art) scene.style.setProperty('--gluttony-stock-art-center', (art.top - stockBounds.top + art.height / 2) + 'px');
+        else scene.style.removeProperty('--gluttony-stock-art-center');
+        return;
+      }
       if (smith) {
         scene.style.setProperty('--gar-stock-center', (stockBounds.left - sceneBounds.left + stockBounds.width / 2) + 'px');
         scene.style.setProperty('--gar-stock-top', (stockBounds.top - sceneBounds.top) + 'px');
@@ -161,6 +167,7 @@ export function SinShop({ merchant, title, art, offers, gold, smith, smithName, 
       scene.style.removeProperty('--sloth-stock-depth');
       scene.style.removeProperty('--gar-stock-center');
       scene.style.removeProperty('--gar-stock-top');
+      scene.style.removeProperty('--gluttony-stock-art-center');
     };
   }, [merchant, roaming, smith, children]);
   const detailsId = useId();
@@ -227,15 +234,21 @@ export function SinShop({ merchant, title, art, offers, gold, smith, smithName, 
               // Every plain card offer shows its real face; mystery boxes, jewelry and world items keep their icons.
               const faceUp = card;
               return <li key={index} className="ring-counter-item" data-rarity={offer.rarity} data-box={box || undefined}>
-                {!faceUp && <span className="ring-counter-name" title={offer.name}>
-                  {legendary ? <span key={offer.id} className="legendary-shimmer">{offer.name}</span> : offer.name}
-                </span>}
-                {faceUp ? <CardView cardId={offer.id} label={'Inspect ' + offer.name} onClick={() => setSelected(inspecting ? undefined : index)} /> : <button type="button" className="ring-counter-disc" data-card={card || undefined} data-sin-shop-inspect
-                  aria-label={'Inspect ' + offer.name} aria-expanded={inspecting} aria-controls={inspecting ? detailsId : undefined}
-                  onClick={() => setSelected(inspecting ? undefined : index)}>
-                  {legendary && <span key={offer.id} className="ring-counter-rim-gleam" aria-hidden="true" />}
-                  {offer.kind === 'item' ? <ShopJewelryArt offer={offer}/> : offer.kind === 'world' ? <WorldItemArt item={getItem(offer.id)} className="shop-item-art"/> : <MysteryChest/>}
-                </button>}
+                <div className="sin-shop-offer-display">
+                  {faceUp ? (
+                    <CardView cardId={offer.id} label={'Inspect ' + offer.name} onClick={() => setSelected(inspecting ? undefined : index)} />
+                  ) : <div className="sin-shop-offer-icon">
+                    <span className="ring-counter-name" title={offer.name}>
+                      {legendary ? <span key={offer.id} className="legendary-shimmer">{offer.name}</span> : offer.name}
+                    </span>
+                    <button type="button" className="ring-counter-disc" data-card={card || undefined} data-sin-shop-inspect
+                      aria-label={'Inspect ' + offer.name} aria-expanded={inspecting} aria-controls={inspecting ? detailsId : undefined}
+                      onClick={() => setSelected(inspecting ? undefined : index)}>
+                      {legendary && <span key={offer.id} className="ring-counter-rim-gleam" aria-hidden="true" />}
+                      {offer.kind === 'item' ? <ShopJewelryArt offer={offer}/> : offer.kind === 'world' ? <WorldItemArt item={getItem(offer.id)} className="shop-item-art"/> : <MysteryChest/>}
+                    </button>
+                  </div>}
+                </div>
                 {inspecting && (offer.kind !== 'card' || offer.mystery) && <ZoomDialog label={offer.name} onClose={() => setSelected(undefined)}>{offer.kind === 'item' ? (
                   <div className="ring-counter-popover fantasy-float" id={detailsId} data-sin-shop-inspect data-jewelry>
                     <JewelryInfo id={offer.id} name={offer.name} slot={offer.slot} givenRarity={offer.rarity}/>
@@ -255,7 +268,8 @@ export function SinShop({ merchant, title, art, offers, gold, smith, smithName, 
                   <button type="button" className="ring-counter-price" disabled={!canBuy?.(offer)}
                     aria-label={(box ? 'Open ' : 'Buy ') + offer.name + ' for ' + offer.price + ' Gold'}
                     onClick={() => { setSelected(undefined); onBuy?.(index); }}>
-                    <GoldCoins/> {offer.price}
+                    <span className="sin-shop-price-cost" aria-hidden="true"><GoldCoins/> {offer.price}</span>
+                    <span className="sin-shop-price-label" aria-hidden="true">{box ? 'Open' : 'Buy'}</span>
                   </button>}
               </li>;
             })}

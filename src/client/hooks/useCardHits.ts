@@ -143,7 +143,7 @@ export const useCardHits = (
       const slot = action.handIndex;
       const card = combat.hand[slot];
       const copy = combat.copies?.hand[slot];
-      const keepRepeatInHand = !!final && card !== undefined && getCard(card).repeatAfterPlay?.name === 'Repeat'
+      const keepRepeatInHand = !!final && card !== undefined && getCard(card).repeatAfterPlay?.name === 'Reload'
         && final.hand[slot] === card && final.copies?.hand[slot] === copy
         && repeatsRemaining(final, card, copy) === repeatsRemaining(combat, card, copy) - 1;
       if (final && newCryobombs((raw.at(-1) ?? combat).fieldExplosions, final.fieldExplosions).length) raw.push(final);

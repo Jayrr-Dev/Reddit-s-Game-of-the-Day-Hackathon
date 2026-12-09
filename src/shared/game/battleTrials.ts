@@ -7,7 +7,7 @@
 // ===================================================================
 import {
   BATTLE_TRIAL_FIRST_STOP, BATTLE_TRIAL_LANE_PERCENT, BATTLE_TRIAL_NAMES, BATTLE_TRIALS, BATTLE_TRIALS_CONQUEST_VERSION,
-  CHALLENGE_OFFICER_SUPPORT_WEIGHTS, CITY_TRIAL_PERCENT, CITY_TRIALS_CONQUEST_VERSION, FIRST_AREA_TRIALS_CONQUEST_VERSION, SIEGE_COMMAND_CONQUEST_VERSION, SIEGE_ELITE_WAVE, SIEGE_ENGINE_CONQUEST_VERSION, SIEGE_SECOND_OFFICER_PERCENT, TRIAL_COMMANDER_SUPPORT, type BattleTrial,
+  CHALLENGE_OFFICER_SUPPORT_WEIGHTS, CITY_TRIAL_PERCENT, CITY_TRIALS_CONQUEST_VERSION, FIRST_AREA_TRIALS_CONQUEST_VERSION, SIEGE_COMMAND_CONQUEST_VERSION, SIEGE_ELITE_WAVE, SIEGE_ENGINE_CONQUEST_VERSION, SIEGE_SECOND_OFFICER_PERCENT, SHORT_GAUNTLET_CONQUEST_VERSION, SHORT_SIEGE_CONQUEST_VERSION, SIEGE_BALLISTA_FINALE_CONQUEST_VERSION, TRIAL_COMMANDER_SUPPORT, type BattleTrial,
 } from '../constants/battleTrials.ts';
 import { REGIONAL_LINEUPS, regionalWave, type AreaBattle, type Wave } from './conquestAreas.ts';
 import { CITY_OBSTACLES_CONQUEST_VERSION } from '../constants/cityObstacles.ts';
@@ -154,6 +154,88 @@ const STRONGER_TIER: Readonly<Record<RegionalScenarioTier, RegionalScenarioTier>
 /** A city Challenge Officer always brings at least one guard (weights for 1 or 2). */
 const STRONGER_CHALLENGE_SUPPORT_WEIGHTS = [0, 55, 45] as const;
 
+// --- SHORT TRIALS ---
+const isTrialMelee = (id: HeroId): boolean => {
+  const { archetype } = getHero(id);
+  return archetype === 'tank' || archetype === 'fighter' || archetype === 'assassin';
+};
+
+/** Prefer distinct units; repeat only once a region's eligible pool is exhausted. */
+function trialTroops(pool: readonly HeroId[], count: number, seed: RngState): HeroId[] {
+  const picks: HeroId[] = [];
+  for (let i = 0; i < count; i++) {
+    const remaining = pool.filter(id => !picks.includes(id));
+    picks.push(pickOne(seed + i * 7919, remaining.length ? remaining : pool)[0]);
+  }
+  return picks;
+}
+
+function shortTrialOpeningWaves(trial: 'gauntlet' | 'siege', region: number, rng: RngState, city: boolean): Wave[] {
+  const troops = rosterOfTier(region, 'grunt', false, true);
+  const melee = troops.filter(isTrialMelee);
+  const support = troops.filter(id => !isTrialMelee(id));
+  const count = (seed: RngState) => city ? 2 + nextInt(seed, 2)[0] : 1 + nextInt(seed, 3)[0];
+  const rank = leaderRank(region, rng + 17, false, true);
+  const [leader] = commanderOf(region, rank, rng + 47, false, true);
+  const makeWave = (heroIds: readonly HeroId[]): Wave => ({ name: BATTLE_TRIAL_NAMES[trial], heroIds, might: 1 });
+  return [
+    makeWave([...trialTroops(melee, count(rng + 71), rng + 107), ...trialTroops(support, 1, rng + 127)]),
+    makeWave([...trialTroops(melee, 1, rng + 157), ...trialTroops(support, count(rng + 181), rng + 199)]),
+    makeWave([leader!, ...trialTroops(isTrialMelee(leader!) ? support : melee, count(rng + 211), rng + 241)]),
+  ];
+}
+
+
+/** The new Siege starts like a Gauntlet, then escalates to officers and engines. */
+function shortSiegeWaves(region: number, rng: RngState, city: boolean): Wave[] {
+  const engine = siegeEngineOf(region, true);
+  const officer = pickOne(rng + 271, officersOf(region, true))[0];
+  const elite = pickOne(rng + 307, rosterOfTier(region, 'elite', false, true).filter(id => id !== engine))[0];
+  const troops = rosterOfTier(region, 'grunt', false, true);
+  const support = troops.filter(id => !isTrialMelee(id));
+  const front = troops.filter(id => getHero(id).row === 'front' && isTrialMelee(id));
+  const escort = trialTroops(support, 1 + nextInt(rng + 331, 3)[0], rng + 353);
+  const makeWave = (heroIds: readonly HeroId[]): Wave => ({ name: 'Siege', heroIds, might: 1 });
+  const finale = nextInt(rng + 379, 3)[0];
+  let defenders: HeroId[];
+  switch (finale) {
+    case 0:
+      defenders = [...trialTroops(front, 2, rng + 401), officer, ...Array<HeroId>(1 + nextInt(rng + 421, 2)[0]).fill(engine)];
+      break;
+    case 1:
+      defenders = ['wall', engine, engine, engine];
+      break;
+    default: {
+      const cover: HeroId[] = nextInt(rng + 463, 2)[0] === 0 ? ['wall'] : ['blockage', 'blockage', 'blockage'];
+      defenders = [...cover, officer, engine, engine];
+    }
+  }
+  return [
+    ...shortTrialOpeningWaves('siege', region, rng, city),
+    makeWave([officer, elite, ...escort]),
+    makeWave(defenders),
+  ];
+}
+
+/** Put a normal breather between the Elite and the Officer's Ballistas. */
+function ballistaSiegeWaves(region: number, rng: RngState, city: boolean): Wave[] {
+  const opening = shortTrialOpeningWaves('siege', region, rng, city);
+  const elite = pickOne(rng + 307, rosterOfTier(region, 'elite', false, true))[0];
+  const officer = pickOne(rng + 271, officersOf(region, true))[0];
+  const troops = rosterOfTier(region, 'grunt', false, true);
+  const melee = troops.filter(isTrialMelee);
+  const support = troops.filter(id => !isTrialMelee(id));
+  const makeWave = (heroIds: readonly HeroId[]): Wave => ({ name: 'Siege', heroIds, might: 1 });
+  const cover: HeroId[] = nextInt(rng + 379, 3)[0] === 0 ? ['wall'] : [];
+  return [
+    opening[0]!,
+    opening[1]!,
+    makeWave([elite, ...trialTroops(isTrialMelee(elite) ? support : melee, 1 + nextInt(rng + 211, 3)[0], rng + 241)]),
+    makeWave([...trialTroops(melee, 1, rng + 401), ...trialTroops(support, 1, rng + 421)]),
+    makeWave([...cover, officer, 'ballista', 'ballista']),
+  ];
+}
+
 /** Builds the seeded waves of one trial at a stop; `stronger` is the city version (bigger packs, guarded Officers). */
 export function buildTrialBattle(trial: BattleTrial, stop: number, rng: RngState, version = 0, stronger = false): AreaBattle {
   const region = regionIndexOf(stop);
@@ -162,7 +244,13 @@ export function buildTrialBattle(trial: BattleTrial, stop: number, rng: RngState
   const supportWeights = stronger ? STRONGER_CHALLENGE_SUPPORT_WEIGHTS : CHALLENGE_OFFICER_SUPPORT_WEIGHTS;
   const name = BATTLE_TRIAL_NAMES[trial];
   const used = new Set<string>();
-  const waves = TRIAL_PLANS[trial].map((plan, index): Wave => {
+  const waves = trial === 'siege' && version >= SIEGE_BALLISTA_FINALE_CONQUEST_VERSION
+    ? ballistaSiegeWaves(region, rng, stronger)
+    : trial === 'siege' && version >= SHORT_SIEGE_CONQUEST_VERSION
+    ? shortSiegeWaves(region, rng, stronger)
+    : trial === 'gauntlet' && version >= SHORT_GAUNTLET_CONQUEST_VERSION
+    ? shortTrialOpeningWaves('gauntlet', region, rng, stronger)
+    : TRIAL_PLANS[trial].map((plan, index): Wave => {
     const seed = rng + 15485863 * (index + 1);
     if (plan === 'leader') {
       const rank = leaderRank(region, seed, siegeLeads, approvedRoster);
@@ -176,6 +264,19 @@ export function buildTrialBattle(trial: BattleTrial, stop: number, rng: RngState
     return scenarioWave(name, region, stronger ? STRONGER_TIER[plan] : plan, seed, used);
   });
   return { finish: 'elite', rooms: 0, secrets: 0, trial, waves };
+}
+
+/** Adopt current wave rules at an explicit replay boundary. Keep waves which
+ * already spawned, and retain map obstacles and the rest of the encounter. */
+export function shortenBattleTrial(battle: AreaBattle, stop: number, rng: RngState, city: boolean, keep = 0): AreaBattle {
+  const { trial, waves } = battle;
+  if (trial !== 'gauntlet' && trial !== 'siege') return battle;
+  const cap = trial === 'gauntlet' ? 3 : 5;
+  if (keep >= waves.length || (trial === 'gauntlet' && waves.length <= cap)) return battle;
+  const planned = buildTrialBattle(trial, stop, rng, SIEGE_BALLISTA_FINALE_CONQUEST_VERSION, city).waves;
+  // Respect a wave already in combat even if this old run is beyond the cap.
+  const shortened = [...waves.slice(0, keep), ...planned.slice(keep)];
+  return { ...battle, waves: shortened };
 }
 
 // --- LANE ROLL ---
@@ -194,14 +295,15 @@ function cityTrialOf(rng: RngState): BattleTrial {
 const isCityTrialRun = (city: boolean, version: number) => city && version >= CITY_TRIALS_CONQUEST_VERSION;
 
 /** A side fight after the first area: a seeded Challenge, Gauntlet or Siege, else the given Skirmish. Cities from v96 always roll a stronger trial. */
-export function sideFight(stop: number, version: number, rng: RngState, skirmish: () => AreaBattle, city = false): AreaBattle {
+export function sideFight(stop: number, version: number, rng: RngState, skirmish: () => AreaBattle, city = false, shortTrials = false): AreaBattle {
   if (isCityTrialRun(city, version)) {
-    const fight = buildTrialBattle(cityTrialOf(rng + TRIAL_ROLL_OFFSET), stop, rng, version, true);
+    const trial = cityTrialOf(rng + TRIAL_ROLL_OFFSET);
+    const fight = buildTrialBattle(trial, stop, rng, shortTrials && trial !== 'challenge' ? Math.max(version, SIEGE_BALLISTA_FINALE_CONQUEST_VERSION) : version, true);
     // CITY OBSTACLES (v97): Walls, Gates and Blockages guard city fights.
     return version >= CITY_OBSTACLES_CONQUEST_VERSION ? withCityObstacles(fight, rng + OBSTACLE_ROLL_OFFSET, regionIndexOf(stop)) : fight;
   }
   const trial = laneTrialOf(stop, version, rng + TRIAL_ROLL_OFFSET);
-  return trial ? buildTrialBattle(trial, stop, rng, version) : skirmish();
+  return trial ? buildTrialBattle(trial, stop, rng, shortTrials && trial !== 'challenge' ? Math.max(version, SIEGE_BALLISTA_FINALE_CONQUEST_VERSION) : version) : skirmish();
 }
 
 /** The trial a city entry route rolls (v96+), seeded by site and route so the map and the fight agree. */

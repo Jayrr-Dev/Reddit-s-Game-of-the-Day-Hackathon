@@ -41,7 +41,7 @@ export function QuestLibrary() {
       <summary>Metatron’s quest rules</summary>
       <ul>
         <li>Gold spent and Apples collected carry across runs. Free purchases do not roll for offers.</li>
-        <li>Turn in the Apples at Metatron’s shop. Each reward is granted once to the Hell Coffin and stays hidden from players until claimed.</li>
+        <li>Turn in the Apples at Metatron’s shop. Each reward is granted once to the Coffin and stays hidden from players until claimed.</li>
       </ul>
     </details> : <details className="dev-quest-rules" open>
       <summary>Shared quest rules</summary>

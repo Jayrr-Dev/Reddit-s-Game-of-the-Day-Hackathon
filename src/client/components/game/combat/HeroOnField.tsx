@@ -83,6 +83,7 @@ import { EnemyHealthShield } from './EnemyHealthShield';
 import { PickMark } from './PickMark';
 import { MagicCircle } from '../fx/MagicCircle';
 import { RioSkySeals } from './RioTwinMagic';
+import { UnitReactionDeath, UnitReactionImage, useUnitReactions } from './UnitReaction';
 import { preloadRioDefeat, RioDefeat } from './RioDefeat';
 import { preloadTyrellDefeat, TyrellDefeat } from './TyrellDefeat';
 import { TYRELL_ID } from '../../../../shared/game/tyrell';
@@ -386,7 +387,7 @@ const EMBERS: readonly (readonly [number, number, number])[] = [
  * then it slumps and burns away while embers rise. No uid, so nothing
  * can target or tap it.
  */
-type DeathProps = { compactBurn: boolean; unit: HeroUnit; field: readonly HeroUnit[]; burnHitId: number | null };
+type DeathProps = { compactBurn: boolean; unit: HeroUnit; field: readonly HeroUnit[]; burnHitId: number | null; reactionFrames?: readonly string[] | undefined };
 
 const HeroAfflictions = ({ unit, size, secondPhase = false, burnHitId, dying = false, compactBurn = false }: {
   unit: HeroUnit; size: HeroSize; secondPhase?: boolean; burnHitId: number | null; dying?: boolean; compactBurn?: boolean;
@@ -404,7 +405,7 @@ const HeroAfflictions = ({ unit, size, secondPhase = false, burnHitId, dying = f
     </div>
   </div>;
 };
-const DyingHero = ({ unit, field, burnHitId, compactBurn }: DeathProps) => {
+const DyingHero = ({ unit, field, burnHitId, compactBurn, reactionFrames }: DeathProps) => {
   const size = drawSizeOf(unit);
   const tyrell = unit.heroId === TYRELL_ID;
   return (
@@ -415,12 +416,12 @@ const DyingHero = ({ unit, field, burnHitId, compactBurn }: DeathProps) => {
     >
       <div className="relative h-full w-full [container-type:size]">
         <div
-          className={'absolute bottom-0 left-1/2 -translate-x-1/2 origin-bottom' + (tyrell ? '' : ' animate-hero-death')}
+          className={'absolute bottom-0 left-1/2 -translate-x-1/2 origin-bottom' + (tyrell || reactionFrames ? '' : ' animate-hero-death')}
           style={bodyStyleOf(unit, size)}
         >
           <SpriteBurn stacks={unit.statuses.burn} hitId={burnHitId} compact={compactBurn}>
             {tyrell ? <TyrellDefeat scale={unitHeightOf(TYRELL_ID) ? 1 : TYRELL_LEGACY_DISPLAY_SCALE} />
-              : 'artusPriest' in unit && unit.artusPriest === true ? <HighPriestLeoFigure />
+              : reactionFrames ? <UnitReactionDeath frames={reactionFrames} /> : 'artusPriest' in unit && unit.artusPriest === true ? <HighPriestLeoFigure />
                 : <HeroFigure heroId={unit.heroId} size={size} mood="wince" />}
           </SpriteBurn>
           <HeroAfflictions unit={unit} size={size} burnHitId={burnHitId} compactBurn={compactBurn} dying />
@@ -492,7 +493,7 @@ const ReturningSin = ({ unit, field }: Pick<DeathProps, 'unit' | 'field'>) => {
   </div>;
 };
 
-const BossDeath = ({ unit, field, burnHitId, compactBurn }: DeathProps) => {
+const BossDeath = ({ unit, field, burnHitId, compactBurn, reactionFrames }: DeathProps) => {
   const size = drawSizeOf(unit);
   return (
     <div
@@ -503,11 +504,11 @@ const BossDeath = ({ unit, field, burnHitId, compactBurn }: DeathProps) => {
     >
       <div className="relative h-full w-full [container-type:size]">
         <div
-          className="absolute bottom-0 left-1/2 -translate-x-1/2 origin-bottom animate-boss-death"
+          className={'absolute bottom-0 left-1/2 -translate-x-1/2 origin-bottom' + (reactionFrames ? '' : ' animate-boss-death')}
           style={bodyStyleOf(unit, size)}
         >
           <SpriteBurn stacks={unit.statuses.burn} hitId={burnHitId} compact={compactBurn}>
-            <HeroFigure heroId={unit.heroId} size={size} mood="fierce" />
+            {reactionFrames ? <UnitReactionDeath frames={reactionFrames} boss /> : <HeroFigure heroId={unit.heroId} size={size} mood="fierce" />}
           </SpriteBurn>
           <HeroAfflictions unit={unit} size={size} burnHitId={burnHitId} compactBurn={compactBurn}
             secondPhase={unit.phase === 2 && getHero(unit.heroId).secondPhase?.visual === 'cervielBladeVolley'} dying />
@@ -693,6 +694,9 @@ export const HeroOnField = memo(function HeroOnField({
     const timer = window.setTimeout(() => setRioStormCry('spent'), duration);
     return () => window.clearTimeout(timer);
   }, [rioStormCry]);
+  const reactionId = 'artusPriest' in unit && unit.artusPriest === true ? 'highPriestLeo' : unit.heroId;
+  const readyForAuthoredHit = unit.heroId !== 'kemor' && (unit.heroId !== 'grandGriffon' || (!isAloft(unit) && !rioShouldHover(unit) && !action && !entranceAction && !entering));
+  const { hitFrame, hasHit, deathFrames } = useUnitReactions(reactionId, readyForAuthoredHit ? lastHitId : null);
   const flinchRef = useReplayOnHit<HTMLDivElement>(lastHitId);
   useLayoutEffect(() => {
     const art = flinchRef.current;
@@ -757,7 +761,7 @@ export const HeroOnField = memo(function HeroOnField({
         </div>
       </div>;
     if (unit.secretRetreat) return <ReturningSin unit={unit} field={formation} />;
-    return isBoss(unit) ? <BossDeath unit={unit} field={formation} burnHitId={burnHitId} compactBurn={compactBurn} /> : <DyingHero unit={unit} field={formation} burnHitId={burnHitId} compactBurn={compactBurn} />;
+    return isBoss(unit) ? <BossDeath unit={unit} field={formation} burnHitId={burnHitId} compactBurn={compactBurn} reactionFrames={deathFrames} /> : <DyingHero unit={unit} field={formation} burnHitId={burnHitId} compactBurn={compactBurn} reactionFrames={deathFrames} />;
   }
   const hero = getHero(unit.heroId);
   const entrance = entering ? bossIntroOf(unit.heroId) : null;
@@ -800,9 +804,10 @@ export const HeroOnField = memo(function HeroOnField({
     hp: unit.hp,
     maxHp: unit.maxHp,
   });
+  const reactionFrame = !isStill && !entering ? hitFrame : undefined;
   const figure = (
   <SpriteBurn stacks={unit.statuses.burn} hitId={burnHitId} compact={compactBurn}>
-  {'artusPriest' in unit && unit.artusPriest === true ? <HighPriestLeoFigure move={action?.moveName} /> : secondPhase ? <CervielSecondPhase action={action} uid={unit.uid} /> : <HeroFigure
+  <div className={'size-full' + (reactionFrame ? ' invisible' : '')}>{'artusPriest' in unit && unit.artusPriest === true ? <HighPriestLeoFigure move={action?.moveName} /> : secondPhase ? <CervielSecondPhase action={action} uid={unit.uid} /> : <HeroFigure
     heroId={unit.heroId}
     size={size}
     phase={unit.phase}
@@ -818,7 +823,8 @@ export const HeroOnField = memo(function HeroOnField({
     mood={mood}
     kemorSun={unit.heroId === 'kemor' && unit.ruthlessSun !== undefined ? { phase: unit.ruthlessSun, ward: unit.statuses.invincible, power: unit.ruthlessSunPower } : undefined}
     kemorStance={unit.heroId === 'kemor' && !unit.stunTurns ? kemorIdleStance(unit.moveIndex) : undefined}
-  />}
+  />}</div>
+  {reactionFrame && <UnitReactionImage src={reactionFrame} />}
   </SpriteBurn>
   );
   return (
@@ -919,7 +925,7 @@ export const HeroOnField = memo(function HeroOnField({
                       ref={isKemor ? undefined : flinchRef}
                       key={secondPhase ? 'cerviel-phase-two' : 'body'}
                       // Obstacles take hits without a recoil: stone and timber stand still.
-                      data-enemy-flinch={isKemor || isStill ? undefined : lastHitId ?? undefined}
+                      data-enemy-flinch={isKemor || isStill || (hasHit && readyForAuthoredHit && !entering) ? undefined : lastHitId ?? undefined}
                       className={`h-full w-full ${unit.statuses.cloak > 0 ? 'opacity-45' : ''}`}
                     >
                       {/* FROST: the sprite turns bluer per stack (FrostTintFilter) */}

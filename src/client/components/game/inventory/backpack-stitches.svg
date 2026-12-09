@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40" fill="none" stroke-linecap="round">
+ <defs><path id="thread" d="M2.7 5.4 5.4 2.7m4.5 0h3.7m4.3 0h3.7m4.3 0h3.7m5 0 2.7 2.7M2.7 10v3.7m0 4.3v3.7m0 4.3v3.7m34.6-19.7v3.7m0 4.3v3.7m0 4.3v3.7M2.7 34.6l2.7 2.7m4.5 0h3.7m4.3 0h3.7m4.3 0h3.7m5 0 2.7-2.7"/></defs>
+ <use href="#thread" transform="translate(0 .55)" stroke="#4f3827" stroke-opacity=".87" stroke-width="2.2"/>
+ <use href="#thread" stroke="#f5dfb3" stroke-width="1.7"/>
+</svg>

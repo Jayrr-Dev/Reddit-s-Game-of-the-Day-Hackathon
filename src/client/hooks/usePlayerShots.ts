@@ -124,6 +124,16 @@ const randomFireTarget = (combat: CombatState, first?: CombatState): number[] =>
 const curseShotPlanOf = (combat: CombatState, action: PlayCardAction, cardId: CardId): ShotPlan | null => {
   const { effects } = getCard(cardId);
   const aimed = action.targetUids ?? [action.targetUid ?? -1];
+  // Doom now rolls random curses, but it still uses its original authored swarm.
+  // Route it before the fixed-curse filter, which cannot see randomCurses.
+  if (cardId === 'doom') return doomSwarmPlan(action.handIndex, aimed);
+  const randomCurses = effects.find(effect => effect.kind === 'randomCurses');
+  if (randomCurses && randomCurses.amount > 0) {
+    const hits = Math.min(DOOM_SWARM_SIZE, randomCurses.amount);
+    return { kind: 'hex', handIndex: action.handIndex, targetUids: aimed, hits,
+      waveStaggerMs: DOOM_SWARM_GAP_MS, flightMs: DOOM_SWARM_FLIGHT_MS, fanRoute: hits > 1,
+      landsAfterMs: (hits - 1) * DOOM_SWARM_GAP_MS + DOOM_SWARM_FLIGHT_MS };
+  }
   // Reap calls purple lightning, like its card art, down on its target.
   const reapEffect = effects.find((effect) => effect.kind === 'reap');
   if (reapEffect) {
@@ -145,7 +155,6 @@ const curseShotPlanOf = (combat: CombatState, action: PlayCardAction, cardId: Ca
   // A Hex card that shoves (Force Push, Divergence) sends a purple pressure wave instead.
   if (hex && effects.some((effect) => effect.kind === 'push'))
     return { kind: 'hexWave', handIndex: action.handIndex, targetUids, hits: 1 };
-  if (cardId === 'doom') return doomSwarmPlan(action.handIndex, targetUids);
   const kinds = curses.map((effect) => effect.kind as BansheeCurse);
   // How much each curse sends sizes its banshee (Doom's Hex 33 is huge).
   const curseAmounts = curses.map((effect) => ('amount' in effect ? effect.amount : 1));

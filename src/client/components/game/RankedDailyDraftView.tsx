@@ -1,6 +1,6 @@
 // ===================================================================
 // RANKED DAILY DRAFT
-// The Daily Run's opening: class, 1 to 3 decksets, 10 draft rounds (3
+// The Daily Run's opening: class, 1 to 2 decksets, 10 draft rounds (3
 // cards from the kept decksets plus 2 Generalized cards) with a Curse or
 // Blessing and starting gear after the 5th pick. Steps live in
 // useRankedDailyFlow; the server checks every pick when the run starts.
@@ -11,7 +11,7 @@ import { getVolume, playSound, subscribeVolume } from '../../lib/gameAudio';
 import { DECKSET_THEMES, PRIDE_THEME_URL, useMapAudio } from '../../lib/mapAudio';
 import type { FeaturedDecksetId } from '../../../shared/game/decksetCatalog';
 import { rankedDailyModeName } from '../../../shared/game/features';
-import { RANKED_DAILY_DRAFT_ROUNDS, RANKED_DAILY_LEAD, RANKED_DAILY_DECKSET_TITLES, rankedDailyRulesFor, rankedDailyChoices, rankedDailyClass, type RankedDailyOffer, type RankedDailyStart } from '../../../shared/game/rankedDaily';
+import { RANKED_DAILY_DRAFT_ROUNDS, RANKED_DAILY_LEAD, RANKED_DAILY_DECKSET_MAX, RANKED_DAILY_DECKSET_TITLES, rankedDailyRulesFor, rankedDailyChoices, rankedDailyClass, type RankedDailyOffer, type RankedDailyStart } from '../../../shared/game/rankedDaily';
 import { useRankedDailyFlow, type RankedDailyStep } from '../../hooks/useRankedDailyFlow';
 import { playCardStash, playRarityReveal } from '../../lib/acquisitionAudio';
 import { getCard } from '../../../shared/game/cards';
@@ -58,7 +58,7 @@ const themeTitle = (offer: RankedDailyOffer): string =>
 
 /** Heading for the non-draft steps. */
 const STEP_TITLES: Partial<Record<RankedDailyStep, string>> = {
-  decksets: 'Choose 1 to 3 Decksets to draft from', boonSide: 'Curse or Blessing?', boon: 'Choose one', amulet: 'Choose 1 Amulet',
+  decksets: `Choose 1 to ${RANKED_DAILY_DECKSET_MAX} Decksets to draft from`, boonSide: 'Curse or Blessing?', boon: 'Choose one', amulet: 'Choose 1 Amulet',
   rings: 'Choose 2 Rings', complete: 'Deck ready',
 };
 

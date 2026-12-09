@@ -4,7 +4,7 @@ import { runTomesLeft } from '../../../shared/game/runTomes';
 import { storyPandoraArtifact } from '../../../shared/game/pandoraArtifacts';
 import { runCurioArtifacts } from '../../../shared/game/storyCurioArtifacts';
 import { activeRunCurses } from '../../../shared/game/runCurses';
-import { STORY_POLISH_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, VACANT_CITY_BOSSES_CONQUEST_VERSION, type ConquestVersion } from '../../../shared/game/conquestAreas';
+import { STORY_POLISH_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, LATEST_CONQUEST_VERSION, VACANT_CITY_BOSSES_CONQUEST_VERSION, type ConquestVersion } from '../../../shared/game/conquestAreas';
 import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { hashSeed, nextFloat } from '../../../shared/game/rng';
 import { buildAreaBattles, conquestStops, hasAreaApproaches, CONQUEST_VERSION, type AreaApproach, isCampaignArchangelRegion, PURGATORY_ARENA_LORE, PURGATORY_ARENA_TITLE } from '../../../shared/game/conquestAreas';
@@ -106,7 +106,7 @@ export function ConquestMap({
   const exploring = viewRegion !== undefined;
   const stop = exploring ? viewRegion * STOPS_PER_REGION + 1 : runStop;
   const viewRoute = exploring ? undefined : route;
-  const mapVersion = exploring ? runControls?.run.conquestVersion ?? STORY_POLISH_CONQUEST_VERSION
+  const mapVersion = !runControls ? LATEST_CONQUEST_VERSION : exploring ? runControls.run.conquestVersion ?? STORY_POLISH_CONQUEST_VERSION
     : runControls?.run.conquestVersion ?? VACANT_CITY_BOSSES_CONQUEST_VERSION;
   const options = exploring ? conquestStops(worldSeed, stop, viewRoute, mapVersion) : runOptions;
   const map = useRef<HTMLDivElement>(null);
@@ -368,7 +368,7 @@ export function ConquestMap({
           ? runControls.run.conquestVersion === undefined || runControls.run.conquestVersion < LOCAL_ROUTE_CONQUEST_VERSION
             ? LOCAL_ROUTE_CONQUEST_VERSION : runControls.run.conquestVersion
           : runControls.run.conquestVersion
-        : mapVersion), rulesVersion: runControls && !exploring ? runControls.run.conquestVersion : mapVersion } })}
+        : mapVersion), rulesVersion: runControls && !exploring ? runControls.run.conquestVersion : mapVersion, shortTrials: runControls?.run.shortBattleTrials } })}
     mapHandoff={mapHandoff} branching={branching}
     {...(canTravel && branching && { onApproach: (approach: AreaApproach) => onChoose(active.option, approach) })}
     {...(canTravel && !branching && { passage: { label: 'Enter area', kind: 'enter', onProceed: () => {

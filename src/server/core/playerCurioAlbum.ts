@@ -66,5 +66,5 @@ export async function commitCurioAlbumTransfer(
       }
     }
   }
-  throw new Error('Could not commit the Hell Coffin transfer. Try again.');
+  throw new Error('Could not commit the Coffin transfer. Try again.');
 }

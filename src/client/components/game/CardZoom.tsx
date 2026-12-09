@@ -22,8 +22,8 @@ export function ZoomDialog({ label, onClose, children }: { label: string; onClos
 
 // CARD ZOOM
 /** Enlarge the printed card without replacing its rules or tooltips. */
-export function CardZoom({ id, onClose }: { id: CardId; onClose: () => void }) {
+export function CardZoom({ id, onClose, usesSpent = 0 }: { id: CardId; onClose: () => void; usesSpent?: number }) {
   return <ZoomDialog label={getCard(id).name + ' enlarged'} onClose={onClose}>
-    <div className="card-zoom-face"><CardView cardId={id} isPreview /></div>
+    <div className="card-zoom-face"><CardView cardId={id} usesSpent={usesSpent} isPreview /></div>
   </ZoomDialog>;
 }

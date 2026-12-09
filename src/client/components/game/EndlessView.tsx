@@ -15,7 +15,7 @@ import { STARTER_THEMES, useMapAudio } from '../../lib/mapAudio';
 import { useGameSettings } from '../../hooks/useGameSettings';
 import type { StarterName } from '../../../shared/game/starters';
 import { draftPickProgress, draftRefreshesLeft, endlessDraftSize, isSavedEndlessDraft, pendingDraftPandora, pendingDraftPower, draftPandoraAt, draftStarterCards, type EndlessDraft } from '../../../shared/game/endlessDraft';
-import { isRunAction, isRunOver, type RunAction, type RunState } from '../../../shared/game/run';
+import { canAdoptLastingRecycle, isRunAction, isRunOver, type RunAction, type RunState } from '../../../shared/game/run';
 import { endlessDraftMove, isEndlessDraftMove, readEndlessXpCap, type EndlessDraftMove, type EndlessPayout, type EndlessRewardStart } from '../../../shared/game/endlessPayout';
 import { MAX_RUN_ACTIONS } from '../../../shared/game/rules';
 import { Button } from '../ui/Button';
@@ -65,7 +65,8 @@ function restore(day: string, key: string): Session {
       const rewardXpCap = 'rewardXpCap' in value ? readEndlessXpCap(value.rewardXpCap) : undefined;
       const draftMoves = 'draftMoves' in value && Array.isArray(value.draftMoves) && value.draftMoves.every(isEndlessDraftMove) ? value.draftMoves : undefined;
       const profile = 'profile' in value ? restoreEndlessProfile(value.profile) : undefined;
-      const initial = createEndless(day, deck, battleVersion, profile, draft?.starter);
+      const restored = createEndless(day, deck, battleVersion, profile, draft?.starter);
+      const initial: RunState = rewardRunId ? restored : { ...restored, localUnsignedEndless: true };
       const prepared = deck ? withDraftBorrowedPowers(initial, day, draft) : initial;
       return { day, run: actions.reduce(reduceEndless, prepared), actions, best, started, draft,
         ...(rewardRunId && { rewardRunId }), ...(rewardXpCap !== undefined && { rewardXpCap }), ...(draftMoves && { draftMoves }), ...(lastDraftNumber && { lastDraftNumber }), ...(battleVersion && { battleVersion }), ...(profile && { profile }) };
@@ -106,7 +107,8 @@ function update(session: Session, event: Event): Session {
   if (event.type === 'begin') {
     if (started || !draft || draft.cards.length !== endlessDraftSize(draft) || pendingDraftPandora(draft) || pendingDraftPower(draft)) return session;
     const battleVersion = session.rewardRunId ? session.battleVersion ?? 6 : draft.guardExpansion ? ENDLESS_BATTLE_VERSION : draft.wildImbues ? CAPSTONE_COST_ENDLESS_VERSION : PRE_WILD_IMBUE_ENDLESS_VERSION;
-    const run = createEndless(session.day, draft.cards, battleVersion, event.profile, draft.starter);
+    const fresh = createEndless(session.day, draft.cards, battleVersion, event.profile, draft.starter);
+    const run: RunState = session.rewardRunId ? fresh : { ...fresh, localUnsignedEndless: true };
     return { ...session, run: withDraftBorrowedPowers(run, session.day, draft), actions: [], started: true,
       battleVersion, profile: event.profile };
   }
@@ -191,6 +193,10 @@ export function EndlessView({ data, rings, onBack, onStreak }: { data: InitRespo
   useEffect(() => {
     try { localStorage.setItem(key, JSON.stringify({ actions, best, started, draft, battleVersion, profile, lastDraftNumber, rewardRunId, rewardXpCap, draftMoves })); } catch { /* Play on without saving. */ }
   }, [key, actions, best, started, draft, battleVersion, profile, lastDraftNumber, rewardRunId, rewardXpCap, draftMoves]);
+  const needsLastingRecycle = started && !rewardRunId && canAdoptLastingRecycle(run);
+  useEffect(() => {
+    if (needsLastingRecycle) send({ type: 'act', action: { type: 'lastingRecycle' } });
+  }, [needsLastingRecycle]);
   const act = useCallback((action: RunAction) => send({ type: 'act', action }), []);
   const openMenu = () => setPage('menu');
   /** Read the saved build so the draft uses the actual equipped amulet. */

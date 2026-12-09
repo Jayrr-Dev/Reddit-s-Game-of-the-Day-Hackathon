@@ -45,9 +45,9 @@ export type MovementDef = {
   /** Energy it costs with no streak running. */
   baseCost: number;
   /** It is offered only while the heroes stand like this. */
-  fitsFormation: (heroes: readonly HeroUnit[]) => boolean;
+  fitsFormation: (heroes: readonly HeroUnit[], pinHoldsFormation?: boolean) => boolean;
   /** How the heroes' places change when the villain moves. */
-  reshape: (heroes: HeroUnit[], extraRows?: number) => HeroUnit[];
+  reshape: (heroes: HeroUnit[], extraRows?: number, pinHoldsFormation?: boolean) => HeroUnit[];
   /**
    * The bonus for a successful move. Backstep's Reflex comes from Light Feet (skillGrant).
    */
@@ -81,8 +81,8 @@ const withAloftApproach = (heroes: HeroUnit[], steps: number) =>
   });
 
 /** True when a Back Step would move anyone (someone has room behind). */
-const hasRoomToFallBack = (heroes: readonly HeroUnit[]): boolean =>
-  changesRows(heroes, fallBack(heroes, BACK_STEP_ROWS, undefined, true));
+const hasRoomToFallBack = (heroes: readonly HeroUnit[], pinHoldsFormation?: boolean): boolean =>
+  changesRows(heroes, fallBack(heroes, BACK_STEP_ROWS, undefined, true, false, pinHoldsFormation));
 
 // --- REGISTRY ---
 export const MOVEMENTS: Record<MovementId, MovementDef> = {
@@ -108,13 +108,13 @@ export const MOVEMENTS: Record<MovementId, MovementDef> = {
    */
   backStep: {
     baseCost: BACK_STEP_COST,
-    fitsFormation: (heroes) =>
-      hasRoomToFallBack(heroes) ||
+    fitsFormation: (heroes, pinHoldsFormation) =>
+      hasRoomToFallBack(heroes, pinHoldsFormation) ||
       heroes.some(unit => !isAloft(unit) && unit.row === 'front' && isDeep(unit)) ||
       heroes.some(unit => (unit.unifiedAloft && isAloft(unit) && battleDistanceOf(unit) < maxAloftDistanceOf(unit)) ||
         ((canApproachMikhaelLegacy(unit) || canApproachRioLegacy(unit)) && aloftApproachOf(unit) > 0)),
-    reshape: (heroes, extraRows = 0) =>
-      withAloftApproach(fallBack(heroes, BACK_STEP_ROWS + extraRows, undefined, true), -(BACK_STEP_ROWS + extraRows)),
+    reshape: (heroes, extraRows = 0, pinHoldsFormation) =>
+      withAloftApproach(fallBack(heroes, BACK_STEP_ROWS + extraRows, undefined, true, false, pinHoldsFormation), -(BACK_STEP_ROWS + extraRows)),
   },
 };
 
@@ -125,7 +125,7 @@ const BLOCKED_BY_FOOTPRINT: Record<MovementId, string> = {
 };
 
 /** Why the villain can't move while Pinned. */
-export const PINNED_REASON = 'Pinned: You cannot move. Pull and knockback can still move you.';
+export const PINNED_REASON = 'Pinned: You cannot move.';
 
 /** Every movement id, in the order they are offered. */
 export const MOVEMENT_IDS = Object.keys(MOVEMENTS) as MovementId[];
@@ -184,9 +184,9 @@ const isFormationFor = (state: CombatState, move: MovementId): boolean => {
   const summonDepth = nearestSummonDepth(state);
   if (move === 'charge' && summonDepth === 0) return false;
   if (state.heroes.some(unit => unit.taxiarch)) {
-    return move === 'backStep' ? taxiarchPlayerLine(state) < 2 : taxiarchPlayerLine(state) > 0 || MOVEMENTS[move].fitsFormation(state.heroes);
+    return move === 'backStep' ? taxiarchPlayerLine(state) < 2 : taxiarchPlayerLine(state) > 0 || MOVEMENTS[move].fitsFormation(state.heroes, state.player.pinHoldsFormation);
   }
-  return state.heroes.length > 0 && (MOVEMENTS[move].fitsFormation(state.heroes) ||
+  return state.heroes.length > 0 && (MOVEMENTS[move].fitsFormation(state.heroes, state.player.pinHoldsFormation) ||
     (move === 'backStep' && summonDepth === 0));
 };
 
@@ -260,7 +260,7 @@ function reshapeForPlayerMove(state: CombatState, moveId: MovementId, extra = 0)
   const summonDepth = nearestSummonDepth(state);
   if (moveId === 'charge' && summonDepth === 0) return state;
   const limit = moveId === 'charge' ? Math.min(extra, summonDepth - CHARGE_ROWS) : extra;
-  const reshape = (field: HeroUnit[]) => MOVEMENTS[moveId].reshape(field, limit);
+  const reshape = (field: HeroUnit[]) => MOVEMENTS[moveId].reshape(field, limit, state.player.pinHoldsFormation);
   if (!state.fieldObjects?.some(object => !isTrap(object.kind))) return { ...state, heroes: reshape(state.heroes) };
   const heroes = reshape(state.heroes);
   const delta = moveId === 'charge'

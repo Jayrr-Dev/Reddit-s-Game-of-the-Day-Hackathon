@@ -14,6 +14,7 @@ export type GlyphName =
   | 'bow'
   | 'swirl'
   | 'shield'
+  | 'bashImpact'
   | 'skull'
   | 'flame'
   | 'heart'
@@ -70,6 +71,15 @@ export type GlyphName =
   | 'potion'
   | 'plus'
   | 'targeting'
+  | 'targetReticle'
+  | 'statusEffect'
+  | 'statusStacks'
+  | 'curseStacks'
+  | 'cursePotency'
+  | 'elementalStacks'
+  | 'traitHammer'
+  | 'traitDagger'
+  | 'crossbow'
   | 'flask'
   | 'crackedShield'
   | 'heartbeat'
@@ -136,6 +146,58 @@ export const Glyph = ({ name, className = 'size-4' }: GlyphProps) => name === 'g
     <path d="M32 22C22 16 9 18 4 28c8-1 12 2 14 6-6 0-9 4-9 8 7-3 13-2 18 2Z" />
     <path d="M32 22c10-6 23-4 28 6-8-1-12 2-14 6 6 0 9 4 9 8-7-3-13-2-18 2Z" />
     <path d="M32 20 37 34 32 56 27 34Z" />
+  </svg>
+) : name === 'bashImpact' ? (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true" data-glyph="bashImpact" fill="currentColor">
+    <path d="M2.25 5 10.25 2l6.9 5.1-1.8 7.2c-1.1 3.7-4.5 6.5-9.5 7.9-3.25-3.5-4.65-7.15-4.05-11.2L2.25 5Z" />
+    <path d="m16.85 4.85 3-3.05 1.65 1.7-3.6 2.35Zm2.15 3.3 4.4.3v2.4l-4.7-.6Zm-.95 4.45 3.6 2-1.3 2.05-3.1-2.7Z" />
+  </svg>
+) : name === 'crossbow' ? (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true" data-glyph="crossbow" fill="none">
+    <path d="M2.2 12.8C3.9 7.8 7.2 7 12 7s8.1.8 9.8 5.8" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
+    <path d="m2.4 12.6 9.6 2.7 9.6-2.7" stroke="currentColor" strokeWidth="1.45" strokeLinejoin="round" />
+    <path d="M12 4.1v16" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+    <path d="m12 1.5-2.8 4.8h5.6L12 1.5Zm-1.8 16.6h3.6v3.4a1 1 0 0 1-1 1h-1.6a1 1 0 0 1-1-1v-3.4Z" fill="currentColor" />
+  </svg>
+) : name === 'traitHammer' ? (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true" data-glyph={name} fill="currentColor">
+    <g transform="rotate(40 12 12)">
+      <path d="M10.3 9h3.4v11.3a1.7 1.7 0 0 1-3.4 0V9Z" />
+      <path d="M4 6l1-1h14l1 1v4l-1 1H5l-1-1V6Z" />
+    </g>
+  </svg>
+) : name === 'traitDagger' ? (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true" data-glyph={name} fill="currentColor">
+    <path d="M8.3 13.2C11.8 5.5 17.3 2.4 22.5 2.1C18.3 5 19.2 10.4 11.8 16.7L8.3 13.2ZM7 11.7l6.3 6.3-1.6 1.6-6.3-6.3L7 11.7ZM6.8 15.1l2.6 2.6-5 5-2.6-2.6 5-5Z" />
+  </svg>
+) : name === 'statusStacks' || name === 'curseStacks' || name === 'elementalStacks' ? (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true" data-glyph={name} fill="currentColor">
+    {name === 'statusStacks' ? <path d="M12 2c-1.5 2.7-4.2 4.7-4.2 7.5a4.2 4.2 0 0 0 8.4 0c0-2.8-2.7-4.8-4.2-7.5Z" />
+      : name === 'curseStacks' ? <path d="M15.5 2.2a6 6 0 1 0 3.2 8.6 5.6 5.6 0 0 1-3.2-8.6Z" />
+      : <path d="m13.5 1-6 7h4l-1 6 6-8h-4l1-5Z" />}
+    <path d="m4 13.5 8 3 8-3m-16 4 8 3 8-3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+) : name === 'cursePotency' ? (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true" data-glyph={name} fill="none">
+    <g stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M8.2 3.4a9.4 9.4 0 0 0 0 17.2m7.6 0a9.4 9.4 0 0 0 0-17.2" />
+      <path d="m6.2 12 1.4-1.4m10.2 1.4-1.4 1.4" />
+    </g>
+    <path fill="currentColor" d="m12 5.5 3.5 6.5-3.5 6.5L8.5 12 12 5.5Zm0 4.4-1.1 2.1 1.1 2.1 1.1-2.1L12 9.9Z" fillRule="evenodd" />
+    <path fill="currentColor" d="m12 1 1.6 1.6L12 4.2l-1.6-1.6L12 1Zm0 18.8 1.6 1.6L12 23l-1.6-1.6 1.6-1.6Z" />
+  </svg>
+) : name === 'statusEffect' ? (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true" data-glyph="statusEffect" fill="none">
+    <path d="M12 2c-1.8 3.4-5 5.9-5 9a5 5 0 0 0 10 0c0-3.1-3.2-5.6-5-9Z" fill="currentColor" />
+    <path d="M5 16.8c-1.3.4-2 1-2 1.7 0 1.5 4 2.8 9 2.8s9-1.3 9-2.8c0-.7-.7-1.3-2-1.7" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+  </svg>
+) : name === 'targetReticle' ? (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true" data-glyph="targetReticle" fill="none">
+    <g stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
+      <circle cx="12" cy="12" r="7" />
+      <path d="M12 2v5m0 10v5M2 12h5m10 0h5" />
+    </g>
+    <circle cx="12" cy="12" r="1.55" fill="currentColor" />
   </svg>
 ) : name === 'deck' ? (
   // DECK: a squared stack of three cards, the top one filled (no arrows; 'cards' is the deck-switch mark).

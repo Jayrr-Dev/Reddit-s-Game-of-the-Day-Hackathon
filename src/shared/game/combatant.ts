@@ -230,9 +230,10 @@ export const disruptedHitCount = (hits: number, attacker: Combatant & { disrupte
 // balance tools (playerPower.ts) read traits exactly the way combat does.
 type TraitStats = ReturnType<typeof characterBonuses>;
 
-/** Extra affliction stacks a stat block adds: Curses use Curse Flat, other afflictions Status Flat. */
-export const afflictionFlatOf = (stats: TraitStats, status: StatusId): number =>
-  stats.afflictionFlat + (isCurseStatus(status) ? stats.curseFlat : stats.statusFlat);
+/** Extra stacks for curses, elemental afflictions, or other statuses. */
+export const afflictionFlatOf = (stats: TraitStats, status: StatusId, separateElemental = true): number =>
+  stats.afflictionFlat + (isCurseStatus(status) ? stats.curseFlat :
+    separateElemental && ELEMENTAL_AFFLICTIONS.has(status) ? stats.elementalStackBonus : stats.statusFlat);
 
 /** Affliction damage percent a stat block adds, split the same way. */
 export const afflictionPercentOf = (stats: TraitStats, status?: StatusId): number =>
@@ -264,7 +265,7 @@ export const directHitBonusOf = (stats: TraitStats, type?: CardType, element?: M
 
 export const scornBonus = (attacker: Combatant, status: StatusId): number => {
   if (!STATUS_IS_AFFLICTION[status] || !(attacker.traits || attacker.borrowedStats || attacker.equipment)) return 0;
-  return afflictionFlatOf(combatantBonuses(attacker), status);
+  return afflictionFlatOf(combatantBonuses(attacker), status, !!(attacker.specificArms && attacker.arcaneCharge));
 };
 
 export const offensiveBonus = (attacker: Combatant, type?: CardType, edge?: MeleeEdge, projectile?: RangedProjectile) => {
@@ -608,6 +609,10 @@ export const spendInvincible = <T extends Combatant>(target: T): T => ({
 });
 
 // --- PARRY ---
+/** Decay is not a block and has no Fatigue or Pin cost. */
+export const decayParry = <T extends Combatant>(unit: T): T =>
+  unit.statuses.parry > 0 ? { ...unit, statuses: { ...unit.statuses, parry: unit.statuses.parry - 1 } } : unit;
+
 /** Parry turns aside a physical hit: anything but Penetrate, Magic or Curses. */
 export const canParry = (target: Combatant, amount: number, type: CardType, bypass: boolean | 'penetrate'): boolean =>
   bypass !== 'penetrate' && amount > 0 && target.hp > 0 && target.statuses.parry > 0 && PHYSICAL_TYPES.has(type);
@@ -639,6 +644,7 @@ export const takeHit = <T extends Combatant>(
   bypass: boolean | 'penetrate' = false,
   weapon?: 'blunt' | 'gun',
   source?: Combatant,
+  countDamageShock?: () => boolean,
 ): T => {
   // Invincible blocks Piercing, but Penetrate goes through without spending a stack.
   if (bypass !== 'penetrate' && amount > 0 && target.statuses.invincible > 0)
@@ -664,8 +670,11 @@ export const takeHit = <T extends Combatant>(
     };
   };
   // Resolve mitigation with the original Armor. Only real HP or Guard damage wears it in the new rules.
-  const landed = (hit: T): T => target.hp > 0 && (hit.damageTaken > target.damageTaken || hit.guard < target.guard)
-    ? countShockEvent(wearsArmor && !legacy ? wear(hit) : hit, source) : hit;
+  const landed = (hit: T): T => {
+    if (target.hp <= 0 || (hit.damageTaken <= target.damageTaken && hit.guard >= target.guard)) return hit;
+    const wornHit = wearsArmor && !legacy ? wear(hit) : hit;
+    return wornHit.statuses.shock > 0 && (countDamageShock?.() ?? true) ? countShockEvent(wornHit, source) : wornHit;
+  };
   const worn = wearsArmor && legacy ? wear(target) : target;
   // PIERCING: past Protection, Armor and Guard, straight to HP.
   if (bypass) return landed(loseHp(worn, frostDamageReceivedPercent(target) ? protectedAmount(target, amount, true) : amount, false, bypass === 'penetrate'));
@@ -742,7 +751,7 @@ export const burstShock = <T extends Combatant>(
   };
 };
 
-/** An application and a landed damage hit each count once, regardless of the amount. */
+/** Count one Shock application or qualifying attack event, regardless of the amount. */
 const countShockEvent = <T extends Combatant>(target: T, source?: Combatant): T => {
   if (target.statuses.shock <= 0) return target;
   const count = (target.shockHits ?? 0) + 1;

@@ -6,6 +6,7 @@ export const BASE_STASH_CAPACITY = 2;
 export const BASE_CARRY_CAPACITY = 4;
 const STASH_CAPACITY_BY_TIER = [BASE_STASH_CAPACITY, 4, 8, 16] as const;
 export const MAX_CAPACITY_TIER = 3;
+export const MAX_BACKPACK_SLOTS = BACKPACK_SLOTS + BACKPACK_COLUMNS * MAX_CAPACITY_TIER;
 export const MAX_STASH_CAPACITY = STASH_CAPACITY_BY_TIER[MAX_CAPACITY_TIER];
 
 export type CapacityUpgrade = Extract<ItemDef, { kind: 'capacity' }>;

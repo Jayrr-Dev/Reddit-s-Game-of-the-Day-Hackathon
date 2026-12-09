@@ -20,7 +20,7 @@ export function createDecksetExpansion(define: Define) {
     trueshotPractice: define('Trueshot Practice', 'range', 2, 'common', [{ kind: 'damage', amount: 13, hits: 1, target: 'one' }, { kind: 'push', rows: 1 }]),
     blackwindShaft: define('Blackwind Shaft', 'range', 2, 'common', [{ kind: 'buff', buff: 'hone', amount: 3, duration: 'turn' }, { kind: 'damage', amount: 9, hits: 1, target: 'one' }], { keywords: ['piercing'], pierceCount: 1 }),
     huntersPoint: define('Hunter\'s Point', 'range', 1, 'common', [{ kind: 'damage', amount: 11, hits: 1, target: 'one' }, { kind: 'pin', amount: 2, target: 'one' }]),
-    watchtowerVolley: define('Watchtower Volley', 'range', 1, 'uncommon', [{ kind: 'buff', buff: 'hone', amount: 2, duration: 'turn' }, { kind: 'damage', amount: 11, hits: 1, target: 'one' }, { kind: 'rush', amount: 1 }], { repeatAfterPlay: { name: 'Repeat Cost', count: 1 } }),
+    watchtowerVolley: define('Watchtower Volley', 'range', 1, 'uncommon', [{ kind: 'buff', buff: 'hone', amount: 2, duration: 'turn' }, { kind: 'damage', amount: 11, hits: 1, target: 'one' }, { kind: 'rush', amount: 1 }], { repeatAfterPlay: { name: 'Reload', count: 1 } }),
     glassEye: define('Glass Eye', 'range', 3, 'uncommon', [{ kind: 'damage', amount: 18, hits: 1, target: 'one' }], { keywords: ['piercing'], pierceCount: 2 }),
     gallowsLongbow: define('Gallows Longbow', 'range', 2, 'uncommon', [{ kind: 'damage', amount: 7, hits: 1, target: 'one' }, { kind: 'push', rows: 2 }], { keywords: ['piercing'], pierceCount: 1 }),
     bodkinLine: define('Bodkin Line', 'range', 3, 'uncommon', [{ kind: 'buff', buff: 'hone', amount: 3, duration: 'turn' }, { kind: 'damage', amount: 10, hits: 1, target: 'one' }], { keywords: ['piercing'], pierceCount: 1 }),
@@ -36,7 +36,7 @@ export function createDecksetExpansion(define: Define) {
   };
   const rangerSet = {
     brambleSkip: define('Bramble Skip', 'range', 1, 'common', [{ kind: 'damage', amount: 4, hits: 1, target: 'one' }, { kind: 'backStep' }], { targets: 2 }),
-    quickNock: define('Quick Nock', 'range', 1, 'common', [{ kind: 'damage', amount: 10, hits: 1, target: 'one' }, { kind: 'buff', buff: 'hone', amount: 1, duration: 'turn' }], { repeatAfterPlay: { name: 'Repeat', count: 1 } }),
+    quickNock: define('Quick Nock', 'range', 1, 'common', [{ kind: 'damage', amount: 10, hits: 1, target: 'one' }, { kind: 'buff', buff: 'hone', amount: 1, duration: 'turn' }], { repeatAfterPlay: { name: 'Reload', count: 1 } }),
     crowdScatter: define('Crowd Scatter', 'range', 1, 'common', [{ kind: 'damage', amount: 7, hits: 1, target: 'random' }], { targets: 2 }),
     brushline: define('Brushline', 'range', 2, 'common', [{ kind: 'damage', amount: 7, hits: 1, target: 'all' }]),
     rookVolley: define('Rook Volley', 'range', 1, 'uncommon', [{ kind: 'damage', amount: 11, hits: 1, target: 'one' }], { repeatAfterPlay: { name: 'Reload', count: 1 } }),
@@ -70,7 +70,7 @@ export function createDecksetExpansion(define: Define) {
     ashlineCut: define('Ashline Cut', 'melee', 1, 'common', [{ kind: 'damage', amount: 11, hits: 1, target: 'one' }, { kind: 'backStep' }], { edge: 'sharp' }),
     redHeel: define('Red Heel', 'melee', 2, 'common', [{ kind: 'damage', amount: 5, hits: 3, target: 'one' }, { kind: 'backStep' }], { edge: 'sharp', momentumBonus: { kind: 'guard', amount: 5 } }),
     harrowstep: define('Harrowstep', 'melee', 2, 'common', [{ kind: 'damage', amount: 11, hits: 1, target: 'one' }, { kind: 'buff', buff: 'parry', amount: 1 }], { keywords: ['charge'], edge: 'sharp' }),
-    riftHook: define('Rift Hook', 'melee', 2, 'uncommon', [{ kind: 'pull', rows: 2 }, { kind: 'damage', amount: 13, hits: 1, target: 'one' }], { edge: 'sharp', momentumBonus: { kind: 'draw', amount: 1 } }),
+    riftHook: define('Rift Hook', 'melee', 2, 'uncommon', [{ kind: 'pull', rows: 2 }, { kind: 'damage', amount: 13, hits: 1, target: 'one' }], { edge: 'sharp' }),
     bladeRecoil: define('Blade Recoil', 'melee', 2, 'uncommon', [{ kind: 'damage', amount: 8, hits: 1, target: 'one' }, { kind: 'guard', amount: 8 }], { keywords: ['charge'], edge: 'sharp' }),
     throatward: define('Throatward', 'melee', 2, 'uncommon', [{ kind: 'damage', amount: 5, hits: 2, target: 'all' }], { edge: 'sharp', momentumBonus: { kind: 'guard', amount: 7 } }),
     // Sam, 2026-12-06: Dispel first, then Charge 2 in, then the hit.

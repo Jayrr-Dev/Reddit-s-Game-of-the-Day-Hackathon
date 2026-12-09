@@ -258,7 +258,7 @@ void test('Conquest v124 runs need half the Destroyed cards; older runs keep the
   const half: RunState = { ...initial(), conquestVersion: HALF_DESTROY_QUESTS_CONQUEST_VERSION,
     capacityQuestStarted: { 'wayfarer-cache': 0 }, capacityCardsDestroyed: 5 };
   assert.deepEqual(activeRunQuestlines(half), [{
-    id: 'wayfarer-cache', title: 'A Place to Rest', giver: 'stash', objective: 'Destroy 5 cards in one run.', current: 5, target: 5,
+    id: 'wayfarer-cache', title: 'A Place to Rest', giver: 'stash', objective: 'Destroy 5 cards in one run.', current: 5, target: 5, turnInHint: 'Visit any inn.',
   }]);
   const older: RunState = { ...half, conquestVersion: HALF_SKILL_POINTS_CONQUEST_VERSION };
   assert.equal(activeRunQuestlines(older)[0]?.target, 10);
@@ -280,4 +280,23 @@ void test('every capacity offer greets, introduces the host, asks for the real o
     assert.ok(reason.includes(quest.item.name), quest.item.id + ' names its reward');
     assert.ok(reason.includes(numberIn(quest.item.summary)!), quest.item.id + ' states the reward size');
   }
+});
+
+void test('Wick offers a completed stash quest on arrival and claiming leaves the inn action available', () => {
+  const inn: RunState = { ...initial(), conquestVersion: LATEST_CONQUEST_VERSION, stop: 3,
+    capacityQuestStarted: { 'wayfarer-cache': 0 }, capacityCardsDestroyed: 4,
+    phase: { kind: 'rest-site', style: 'inn' } };
+  assert.notEqual(capacityQuestVisit(inn)?.stage, 'turnIn');
+  const ready = { ...inn, capacityCardsDestroyed: 5 };
+  assert.equal(activeRunQuestlines(ready).find(quest => quest.id === 'wayfarer-cache')?.turnInHint, 'Visit any inn.');
+  assert.equal(capacityQuestVisit(ready)?.stage, 'turnIn');
+  const claim = { type: 'capacityQuest', accept: true } as const;
+  const claimed = runReducer(ready, claim);
+  assert.deepEqual(claimed.phase, inn.phase);
+  assert.deepEqual(capacityQuestDrops(runReducer(claimed, claim)), [
+    { id: 'capacity:wayfarer-cache', item: 'wayfarer-cache' },
+  ]);
+  assert.ok(!activeRunQuestlines(claimed).some(quest => quest.id === 'wayfarer-cache'));
+  const rested = runReducer(claimed, { type: 'restSite', choice: 'rest' });
+  assert.equal(rested.phase.kind === 'rest-site' && rested.phase.outcome?.title, 'Rested');
 });

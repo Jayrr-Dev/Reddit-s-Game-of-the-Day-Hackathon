@@ -635,7 +635,7 @@ for (const id of nodeIds) healingCurve.push(healingCurve[id - 1]! + (healingRewa
 const startingEnergyCurve = Array.from({ length: TRAIT_CAP + 1 }, (_, rank) => enduranceTips.filter(id => id <= rank).length);
 const baseStats = {
   maxHp: PLAYER_MAX_HP, shieldPercent: 0, meleePercent: 0, meleeFlat: 0, bluntPercent: 0, bluntFlat: 0, sharpPercent: 0, sharpFlat: 0, rangePercent: 0,
-  rangeFlat: 0, arrowFlat: 0, arrowPercent: 0, boltFlat: 0, boltPercent: 0, accuracyPercent: 0, magicPercent: 0, magicFlat: 0, elementalPercent: 0, afflictionFlat: 0,
+  rangeFlat: 0, arrowFlat: 0, arrowPercent: 0, boltFlat: 0, boltPercent: 0, accuracyPercent: 0, magicPercent: 0, magicFlat: 0, elementalPercent: 0, elementalStackBonus: 0, afflictionFlat: 0,
   afflictionDamagePercent: 0, statusDamagePercent: 0, statusFlat: 0, curseDamagePercent: 0, curseFlat: 0, cursePotencyPercent: 0, shieldFlat: 0, healingPercent: 0, startingEnergy: 3, retainEnergy: RESERVE_ENERGY_SLOTS,
   cardsPerTurn: CARDS_PER_TURN, handSize: 0, maxEnergy: 5,
 };
@@ -889,6 +889,20 @@ const balancedCurves = new Map<string, [StatKey, number[]][]>();
 function traitRewardCurves(trait: TraitId, legacyVigor: boolean, legacy: boolean, legacyRetainNodes: boolean, legacyEnduranceDraw: boolean, balanced: boolean, arcane: boolean, edgeArms: ArmSplit = false): [StatKey, number[]][] {
   const previous = trait === 'vigor' && !legacyVigor ? expandedVigorCurves(legacy) : rewardCurves(trait, legacy, legacyRetainNodes, legacyEnduranceDraw);
   const totals = balanced && !legacy && ((arcane && arcaneTotals[trait]) || balancedTotals[trait]);
+  if (trait === 'endurance' && balanced && !legacy && edgeArms === 'all') {
+    // The star opens the paths. Move its flat Guard to the first two
+    // Guard nodes, leaving the cap and saved node IDs unchanged.
+    const recipients = new Set(traitNodeArms(trait).left.slice(0, 2));
+    return previous.map(([key, curve]) => {
+      const amount = curve[1]! - curve[0]!;
+      if (key !== 'shieldFlat' || amount !== recipients.size) return [key, curve];
+      let restored = 0;
+      return [key, curve.map((value, rank) => {
+        if (recipients.has(rank)) restored += 1;
+        return rank === 0 ? value : value - amount + restored;
+      })];
+    });
+  }
   if (!totals) return previous;
   const cacheKey = trait + (arcane && arcaneTotals[trait] ? ':arcane' : '') + (edgeArms === 'all' ? ':specific' : edgeArms ? ':edge' : '');
   const cached = balancedCurves.get(cacheKey);
@@ -909,7 +923,69 @@ function traitRewardCurves(trait: TraitId, legacyVigor: boolean, legacy: boolean
       return [key, pooled.map((value, rank) => (total += ownerOf(rank) === index ? value - pooled[rank - 1]! : 0))];
     });
   });
-  const result = mergeCurves(newCurves);
+  const result = mergeCurves(newCurves).map(([key, curve]): [StatKey, number[]] => {
+    if (edgeArms !== 'all') return [key, curve];
+    // These starting stars open both paths; their bonus goes to regular
+    // nodes that already grant the same stat on the matching branch.
+    const arm = (trait === 'strength' && key === 'sharpFlat') ||
+      (trait === 'scorn' && key === 'curseDamagePercent') ? 'right' :
+      (trait === 'intelligence' && (key === 'magicPercent' || key === 'magicFlat')) ||
+      (trait === 'vigor' && key === 'maxHp') ? 'left' : undefined;
+    const amount = curve[1]! - curve[0]!;
+    if (!arm || amount <= 0) return [key, curve];
+    const eligible = traitNodeArms(trait)[arm]
+      .filter(id => traitNodeWeight(trait, id) === 1 && curve[id]! > curve[id - 1]!);
+    // Spread Vigor's points across the whole HP path instead of frontloading them.
+    const recipients = trait === 'vigor' && amount > 1 && eligible.length >= amount
+      ? Array.from({ length: amount }, (_, i) => eligible[Math.round(i * (eligible.length - 1) / (amount - 1))]!)
+      : eligible.slice(0, amount);
+    if (!recipients.length) return [key, curve];
+    const payouts = new Map(recipients.sort((a, b) => a - b).map((id, i) => [
+      id, Math.floor(amount / recipients.length) + (i < amount % recipients.length ? 1 : 0),
+    ]));
+    let shifted = 0;
+    return [key, curve.map((value, rank) => {
+      shifted += payouts.get(rank) ?? 0;
+      return rank === 0 ? value : value - amount + shifted;
+    })];
+  });
+  if (trait === 'intelligence' && edgeArms === 'all' && arcane) {
+    const { left, right } = traitNodeArms('intelligence');
+    const milestone = (id: number) => (traitNodeWeight('intelligence', id) ?? 0) > 1;
+    // Every segment keeps the same totals, but its milestone and ordinary
+    // nodes pay different stats. The star remains an unlock with no payout.
+    const separateRewards = (key: StatKey, path: readonly number[], atMilestone: boolean) => {
+      const entry = result.find(([stat]) => stat === key);
+      if (!entry) return;
+      const curve = entry[1];
+      const payouts = new Map<number, number>();
+      const segment: number[] = [];
+      for (const id of path) {
+        segment.push(id);
+        if (!milestone(id)) continue;
+        const destinations = segment.filter(node => milestone(node) === atMilestone);
+        const total = segment.reduce((sum, node) => sum + curve[node]! - curve[node - 1]!, 0);
+        destinations.forEach((node, i) => payouts.set(node,
+          Math.round(total * (i + 1) / destinations.length) - Math.round(total * i / destinations.length)));
+        segment.length = 0;
+      }
+      let total = 0;
+      entry[1] = curve.map((_, id) => (total += payouts.get(id) ?? 0));
+    };
+    const flat = result.find(([stat]) => stat === 'magicFlat');
+    if (flat) {
+      const elementalNodes = new Set(right);
+      const original = flat[1];
+      let magic = 0;
+      let stacks = 0;
+      flat[1] = original.map((value, id) => (magic += id > 0 && !elementalNodes.has(id) ? value - original[id - 1]! : 0));
+      result.push(['elementalStackBonus', original.map((_, id) =>
+        (stacks += elementalNodes.has(id) && milestone(id) ? 1 : 0))]);
+    }
+    separateRewards('magicFlat', left, true);
+    separateRewards('magicPercent', left, false);
+    separateRewards('elementalPercent', right, false);
+  }
   balancedCurves.set(cacheKey, result);
   return result;
 }

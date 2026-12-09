@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createSandboxWith } from './sandbox.ts';
 import { canMove, move, moveFromCard } from './movement.ts';
-import { hasMovementShockShed } from './movementShock.ts';
+import { hasAttackShock, hasMovementShockShed } from './movementShock.ts';
 
 test('each voluntary Charge or Back Step sheds exactly one Shock without firing it', () => {
   const fight = createSandboxWith(7, ['squire'], true);
@@ -34,4 +34,13 @@ test('blocked moves do not shed Shock and old combat keeps its issued rules', ()
   assert.equal(hasMovementShockShed({ dailyKey: '2026-12-09', conquestVersion: 193 }), false);
   assert.equal(hasMovementShockShed({ dailyKey: '2026-12-09', conquestVersion: 194 }), true);
   assert.equal(hasMovementShockShed({ dailyKey: '2026-12-09', currentEndlessMovementShockShed: true, rankedDaily: true }), true);
+});
+
+test('attack-based Shock protects old saves and starts on the Dec 10 ranked Daily', () => {
+  assert.equal(hasAttackShock({ dailyKey: '2026-12-09', conquestVersion: 201 }), false);
+  assert.equal(hasAttackShock({ dailyKey: '2026-12-09', conquestVersion: 202 }), true);
+  assert.equal(hasAttackShock({ dailyKey: '2026-12-09', conquestVersion: 202, rankedDaily: true }), false);
+  assert.equal(hasAttackShock({ dailyKey: '2026-12-10', conquestVersion: 201, rankedDaily: true }), false);
+  assert.equal(hasAttackShock({ dailyKey: '2026-12-10', conquestVersion: 202, rankedDaily: true }), true);
+  assert.equal(hasAttackShock({ dailyKey: 'endless', currentEndlessAttackShock: true }), true);
 });

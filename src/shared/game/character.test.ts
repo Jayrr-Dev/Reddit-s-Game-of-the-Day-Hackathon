@@ -64,6 +64,7 @@ void test('full traits keep every endpoint after the 1-1-1-5 arm payout', () => 
     magicPercent: 100,
     magicFlat: 0,
     elementalPercent: 100,
+    elementalStackBonus: 0,
     afflictionFlat: 0,
     afflictionDamagePercent: 0,
     statusFlat: 10,

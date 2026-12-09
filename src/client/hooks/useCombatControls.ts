@@ -180,7 +180,7 @@ export const useCombatControls = (
       const id = combat.hand[action.handIndex];
       const copy = combat.copies?.hand[action.handIndex];
       const returns = id ? repeatsRemaining(combat, id, copy) : 0;
-      repeatAim.current = id && returns > 0 && getCard(id).repeatAfterPlay?.name === 'Repeat' && !getCard(id).waitTurns
+      repeatAim.current = id && returns > 0 && getCard(id).repeatAfterPlay?.name === 'Reload' && !getCard(id).waitTurns
         ? { id, slot: action.handIndex, copy, turn: combat.turn, returns: returns - 1, uid: action.targetUid }
         : undefined;
     } else if (action.type === 'endTurn') repeatAim.current = undefined;

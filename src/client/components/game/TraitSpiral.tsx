@@ -20,13 +20,13 @@ type Props = {
 };
 const INKS: Record<Stat['key'], string> = {
   healingPercent: 'heal', cardsPerTurn: 'draw', handSize: 'draw', maxHp: 'hp', shieldPercent: 'guard', shieldFlat: 'guard', meleePercent: 'melee', meleeFlat: 'melee', bluntPercent: 'melee', bluntFlat: 'melee', sharpPercent: 'melee', sharpFlat: 'melee',
-  rangePercent: 'range', rangeFlat: 'range', arrowFlat: 'range', arrowPercent: 'range', boltFlat: 'range', boltPercent: 'range', accuracyPercent: 'range', magicPercent: 'magic', magicFlat: 'magic', elementalPercent: 'magic',
+  rangePercent: 'range', rangeFlat: 'range', arrowFlat: 'range', arrowPercent: 'range', boltFlat: 'range', boltPercent: 'range', accuracyPercent: 'range', magicPercent: 'magic', magicFlat: 'magic', elementalPercent: 'magic', elementalStackBonus: 'magic',
   afflictionDamagePercent: 'status', afflictionFlat: 'status', statusFlat: 'status', statusDamagePercent: 'status', curseFlat: 'magic', curseDamagePercent: 'magic', cursePotencyPercent: 'magic', startingEnergy: 'energy', retainEnergy: 'energy', maxEnergy: 'energy',
 };
 const ICONS: Record<Stat['key'], GlyphName | 'spark'> = {
-  healingPercent: 'heartbeat', cardsPerTurn: 'cards', handSize: 'cards', maxHp: 'heart', shieldPercent: 'aegis', shieldFlat: 'shield', meleePercent: 'battleAxe', meleeFlat: 'sword', bluntPercent: 'battleAxe', bluntFlat: 'battleAxe', sharpPercent: 'sword', sharpFlat: 'sword',
-  rangePercent: 'bow', rangeFlat: 'arrowhead', arrowFlat: 'arrowhead', arrowPercent: 'bow', boltFlat: 'targeting', boltPercent: 'targeting', accuracyPercent: 'accuracyEye', magicPercent: 'swirl', magicFlat: 'spark', elementalPercent: 'bolt',
-  afflictionDamagePercent: 'skull', afflictionFlat: 'drop', statusFlat: 'drop', statusDamagePercent: 'skull', curseFlat: 'swirl', curseDamagePercent: 'skull', cursePotencyPercent: 'swirl', startingEnergy: 'bolt', retainEnergy: 'hourglass', maxEnergy: 'flask',
+  healingPercent: 'heartbeat', cardsPerTurn: 'cards', handSize: 'cards', maxHp: 'heart', shieldPercent: 'aegis', shieldFlat: 'shield', meleePercent: 'battleAxe', meleeFlat: 'sword', bluntPercent: 'battleAxe', bluntFlat: 'traitHammer', sharpPercent: 'sword', sharpFlat: 'traitDagger',
+  rangePercent: 'bow', rangeFlat: 'arrowhead', arrowFlat: 'arrowhead', arrowPercent: 'bow', boltFlat: 'crossbow', boltPercent: 'crossbow', accuracyPercent: 'targetReticle', magicPercent: 'swirl', magicFlat: 'spark', elementalPercent: 'bolt', elementalStackBonus: 'elementalStacks',
+  afflictionDamagePercent: 'skull', afflictionFlat: 'drop', statusFlat: 'statusStacks', statusDamagePercent: 'statusEffect', curseFlat: 'curseStacks', curseDamagePercent: 'skull', cursePotencyPercent: 'swirl', startingEnergy: 'bolt', retainEnergy: 'hourglass', maxEnergy: 'flask',
 };
 
 function StatIcon({ stat }: { stat: Stat['key'] }) {

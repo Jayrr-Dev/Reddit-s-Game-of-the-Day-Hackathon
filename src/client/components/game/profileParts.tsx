@@ -1,7 +1,7 @@
 // --- PROFILE PARTS ---
 // Pieces of the Profile tab shared by the menu's Profile page and the
 // character sheet opened mid-battle, so both read the same.
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import portrait from '../../assets/table/portrait.webp';
 import { Glyph, type GlyphName } from '../ui/Glyph';
 import type { LifetimeStats } from '../../../shared/game/lifetimeStats';
@@ -15,6 +15,7 @@ import { QUEST_GIVERS } from '../../content/questGivers';
 import { getCard, type CardId } from '../../../shared/game/cards';
 import { stackDeck } from '../../../shared/game/deckBuilder';
 import { CardView } from './CardView';
+import { CardZoom } from './CardZoom';
 import { ProfileCurses } from './ProfileCurses';
 import type { RunCurseView } from '../../../shared/game/runCurses';
 
@@ -119,7 +120,18 @@ export function ProfileQuestlines({ quests, items, runQuests = [] }: {
         <dt className="profile-quest-objective"><strong>{quest.title}</strong>
           {giver && <span className="profile-quest-giver-name">From {giver.name}</span>}
           <small>{quest.objective}</small></dt>
-        <dd>{count} / {quest.target}{count >= quest.target && <small>Ready to turn in</small>}</dd>
+        <dd className="profile-quest-progress">
+          <span>{count} / {quest.target}</span>
+          {quest.target > 0 && (quest.target <= 10
+            ? <span className="profile-quest-notches" aria-hidden="true">
+                {Array.from({ length: quest.target }, (_, index) =>
+                  <span key={index} data-earned={index < count} />)}
+              </span>
+            : <span className="profile-quest-track" aria-hidden="true">
+                <span style={{ width: count / quest.target * 100 + '%' }} />
+              </span>)}
+          {count >= quest.target && <small>{'turnInHint' in quest ? quest.turnInHint ?? 'Ready to turn in' : 'Ready to turn in'}</small>}
+        </dd>
       </div>;
     })}</dl>}
   </section>;
@@ -135,20 +147,22 @@ export const ProfileDeck = ({ title, note, cards, usesSpent, children, compact =
   compact?: boolean;
   /** Controls between the note and the cards (the starter picker). */
   children?: ReactNode;
-}) => (
-  <section className="profile-decks">
+}) => {
+  const [inspected, setInspected] = useState<CardId>();
+  return <section className="profile-decks">
     <h2>{title}</h2>
     <p>{note}</p>
     {children}
     <div className={`profile-decklist${compact ? ' profile-decklist--compact' : ''}`}>
       {stackDeck(cards).map(({ id, count }) => (
         <div key={id} className="profile-deck-card" role={compact ? 'group' : 'img'} aria-label={`${getCard(id).name} x${count}`}>
-          {compact ? <CardView cardId={id} size="offer" usesSpent={usesSpent?.[id] ?? 0} isPreview /> : (
+          {compact ? <CardView cardId={id} size="offer" usesSpent={usesSpent?.[id] ?? 0} label={`Inspect ${getCard(id).name}`} onClick={() => setInspected(id)} /> : (
             <div inert aria-hidden="true"><CardView cardId={id} size="offer" /></div>
           )}
           <b className="profile-deck-count">x{count}</b>
         </div>
       ))}
     </div>
-  </section>
-);
+    {inspected && <CardZoom id={inspected} usesSpent={usesSpent?.[inspected] ?? 0} onClose={() => setInspected(undefined)} />}
+  </section>;
+};

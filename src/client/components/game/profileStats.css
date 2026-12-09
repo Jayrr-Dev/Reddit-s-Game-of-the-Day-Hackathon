@@ -33,3 +33,29 @@
 .profile-curse-duration { color:#e8c286; font-size:.74rem; font-weight:750; white-space:nowrap; }
 .profile-curse-effects { margin:.12rem 0 0; padding:0; list-style:none; font-size:.8rem; color:#a9d99b; }
 .profile-curse-effects li[data-drawback] { color:#f0a58f; }
+
+.profile-quest-progress {
+  display: grid;
+  justify-items: end;
+  gap: .25rem;
+  text-align: right;
+}
+.profile-quest-notches {
+  display: flex;
+  justify-content: flex-end;
+  gap: .16rem;
+  max-width: 100%;
+}
+.profile-quest-notches > span,
+.profile-quest-track {
+  display: block;
+  height: .38rem;
+  border: 1px solid #a78255;
+  border-radius: .14rem;
+  background: #21150f;
+}
+.profile-quest-notches > span { width: clamp(.32rem, 1.45vw, 1.08rem); }
+.profile-quest-notches > span[data-earned="true"],
+.profile-quest-track > span { background: linear-gradient(#f3d38d, #a37541); }
+.profile-quest-track { width: clamp(2.9rem, 10vw, 7.2rem); overflow: hidden; }
+.profile-quest-track > span { display: block; height: 100%; }

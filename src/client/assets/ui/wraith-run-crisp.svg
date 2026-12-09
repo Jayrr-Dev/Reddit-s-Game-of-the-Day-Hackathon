@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <filter id="sharpen" color-interpolation-filters="sRGB">
+    <feConvolveMatrix order="3" kernelMatrix="0 -.16 0 -.16 1.64 -.16 0 -.16 0" preserveAlpha="true"/>
+  </filter>
+</svg>

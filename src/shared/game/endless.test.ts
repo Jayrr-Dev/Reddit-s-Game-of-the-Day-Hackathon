@@ -376,7 +376,9 @@ void test('Endless snapshots the profile level and allocated traits without repl
   const run = createEndless('test', deck, ENDLESS_BATTLE_VERSION, profile);
   assert.equal(run.character.level, 12);
   assert.equal(run.character.ringProgress.bossWins, 2);
-  assert.ok(run.maxHp > 66);
+  assert.equal(run.character.traits.vigor, 1);
+  // The starting star no longer grants HP on the current board.
+  assert.equal(run.maxHp, 66);
   assert.deepEqual(run.deck, deck);
   assert.deepEqual(createEndless('test', deck, ENDLESS_BATTLE_VERSION, restoreEndlessProfile(JSON.parse(JSON.stringify(profile)))), run);
 });
@@ -417,14 +419,14 @@ void test('a fresh Endless run fills HP after replaying Vigor edits without chan
   assert.equal(fresh.phase.kind, 'combat');
   assert.equal(old.phase.combat.player.hp, 66);
   assert.equal(old.maxHp, 76);
-  assert.equal(fresh.phase.combat.player.hp, 71);
+  assert.equal(fresh.phase.combat.player.hp, 66);
   assert.equal(fresh.hp, fresh.maxHp);
-  assert.equal(fresh.maxHp, 71);
+  assert.equal(fresh.maxHp, 66);
   const { legacyRetainNodes, ...oldCharacter } = old.character;
   assert.equal(legacyRetainNodes, true);
   const { legacyVigor, ...currentBoard } = oldCharacter;
   assert.equal(legacyVigor, true);
-  assert.deepEqual(fresh.character, { ...currentBoard, ...CURRENT_TRAIT_BOARD, fivePointCapstones: true, highestVigorHp: 71 });
+  assert.deepEqual(fresh.character, { ...currentBoard, ...CURRENT_TRAIT_BOARD, fivePointCapstones: true, highestVigorHp: 66 });
   const paid = applyBorrowedPower(fresh, { rarity: 'rare', benefit: { kind: 'stat', stat: 'startingEnergy', amount: 1 },
     price: { kind: 'blood', percent: 20 }, seed: 123 });
   assert.equal(paid.phase.kind, 'combat');

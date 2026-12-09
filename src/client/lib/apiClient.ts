@@ -63,7 +63,7 @@ const postJson = <TResponse>(path: string, payload?: unknown) =>
     body: JSON.stringify(payload ?? {}),
   });
 
-/** Include the current test shop visit when opening the normal Hell Coffin. */
+/** Include the current test shop visit when opening the normal Coffin. */
 function albumProfilePath(accountId: string): string {
   if (isPlayerViewEnabled()) return '/api/profile';
   let visit: string | null = null;

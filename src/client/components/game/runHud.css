@@ -30,6 +30,8 @@
  .run-hud-metric-glyph { width: 22px; height: 22px; flex:none; }
 .run-hud-score { color:#f1ce8b; }
 .run-hud-score small { font-size: .66rem; }
+/* Give Gold and Score their own space; leave the profile/HP pair untouched. */
+.run-hud-vitals > :is(.run-hud-gold, .run-hud-score) { margin-inline-start: clamp(2px, calc(4vw - 11px), 6px); }
 @media(max-width: 510px) {
   .run-hud { padding-inline: .32rem; gap:.2rem; }
   .run-hud-deck { min-width: 36px; }

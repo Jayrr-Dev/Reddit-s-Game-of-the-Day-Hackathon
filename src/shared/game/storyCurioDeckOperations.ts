@@ -60,7 +60,7 @@ export function prepareCurioDeckDestruction(
   };
 }
 
-/** A transfer is not a destruction or a Hell Coffin retirement. Never transfer an existing Hell Coffin copy. */
+/** A transfer is not a destruction or a Coffin retirement. Never transfer an existing Coffin copy. */
 export function prepareCurioAlbumDeckRemoval(state: RunState, copies: readonly CurioDeckCopy[], minimumDeck: number,
   isProtected: (card: CardId, index: number) => boolean): Omit<CurioDeckDestruction,
     'consumedAlbumUtilitySlots' | 'capacityCardWork' | 'capacityCardsDestroyed'> | undefined {

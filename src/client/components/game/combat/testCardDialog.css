@@ -29,10 +29,10 @@
 .test-card-rarities button[aria-pressed='true'] { color: var(--color-on-accent); background: var(--color-accent); border-color: var(--color-accent); }
 
 /* --- SHELVES --- */
-/* content-visibility skips painting off-screen shelves, so 500+ cards stay smooth. */
+/* The scroll structure stays mounted; only nearby slots receive real card faces. */
 .test-card-shelves { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: .2rem .5rem .8rem;
   border-radius: .25rem; background: linear-gradient(147deg, #f5e7c8, #e6d1aa); color: var(--color-on-parchment); }
-.test-card-shelf { content-visibility: auto; contain-intrinsic-size: auto 24rem; padding-bottom: .4rem; border-bottom: 1px solid var(--tcd-line); }
+.test-card-shelf { padding-bottom: .4rem; border-bottom: 1px solid var(--tcd-line); }
 .test-card-shelf h3 { position: sticky; top: -.2rem; z-index: 20; margin: 0 -.5rem; padding: .45rem .6rem .35rem;
   background: #e9d6b0; border-bottom: 1px solid var(--tcd-line); font: 750 1.05rem/1.2 var(--font-display); }
 .test-card-shelf :is(h3, h4) span { font: 700 .75rem/1 var(--font-body); opacity: .7; }
@@ -40,6 +40,12 @@
 .test-card-gem { position: relative; display: inline-block; width: 13px; height: 10px; }
 /* Room above each card for its cost orb and rarity gem. */
 .test-card-grid { display: grid; grid-template-columns: repeat(auto-fill, 6.5rem); justify-content: center; gap: 1rem .6rem; padding: .9rem .2rem .2rem; }
-.test-card-grid > li { display: flex; justify-content: center; }
+/* Match the offer card's 6.5rem × 10rem box even when its face is unmounted. */
+.test-card-grid > li { position: relative; display: flex; justify-content: center; height: 10rem; }
+.test-card-slot-placeholder { position: absolute; inset: 0; border-radius: .4rem; background: #a1845520; }
+.test-card-slot-placeholder[data-card-mounted] { opacity: 0; pointer-events: none; }
+/* Keep the approved art; skip idle zooms in the dense picker. */
+.test-card-dialog [data-legendary-art-motion]::before,
+.test-card-dialog .card-face[data-card-id='corruptedSun'] .card-window[data-card-illustrated]::before { animation: none; }
 .test-card-dialog :is(button, input, select):focus-visible { outline: 2px solid #b77831; outline-offset: -2px; }
 .test-card-empty { padding: 1rem .4rem; font: 600 .9rem/1.3 var(--font-body); }

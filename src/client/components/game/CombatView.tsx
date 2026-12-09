@@ -1,5 +1,6 @@
 import { AtlasArtifacts } from './AtlasArtifacts';
 import { PlayerIceCrack } from './combat/PlayerIceCrack';
+import type { CombatWaveProgress } from '../../lib/combatBattleTitle';
 import { playerKnockbackCue, showPlayerIceCrack } from '../../lib/knockbackCue';
 // ===================================================================
 // COMBAT VIEW
@@ -22,7 +23,7 @@ import { playerKnockbackCue, showPlayerIceCrack } from '../../lib/knockbackCue';
 // All game state comes from the engine; this view only routes input.
 // ===================================================================
 
-import { startHexClimb } from '../../lib/hexClimb';
+import { startCurseClimb } from '../../lib/curseClimb';
 import { equipmentHandOwner, equipmentHandUsesSpent } from '../../../shared/game/combat';
 import './combat/dueling-table.css';
 import { trainingTurnDamage } from '../../../shared/game/combatHistory';
@@ -41,7 +42,7 @@ import { isAreaFireSpell, isBarrelFireball } from '../../lib/combatFx';
 import { useEffect, useLayoutEffect, useCallback, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { getCard, type CardId } from '../../../shared/game/cards';
 import { isAloft, rowDepth } from '../../../shared/game/battlefield';
-import { channelPercentOf, liveCardX, sealedTurnsOf, endTurn, handCapacity, forcedMoveResistersOf, pendingPlayerBurnDamage, forecastEnemyDamage, plannedSummonSkills, SELF_TARGET_UID, hasStaggeredSpellHits, skipWait, waitLandingTargets, waitSkipCost, playCard, playWaits } from '../../../shared/game/combat';
+import { channelPercentOf, liveCardX, sealedTurnsOf, endTurn, handCapacity, forcedMoveResistersOf, pendingPlayerBurnDamage, forecastEnemyDamage, forecastImmediateHeal, forecastNextTurnHeal, plannedSummonSkills, SELF_TARGET_UID, hasStaggeredSpellHits, skipWait, waitLandingTargets, waitSkipCost, playCard, playWaits } from '../../../shared/game/combat';
 import { cardHasKeyword, cardImbuesAt, imbueEffectOf, isChannelSpell } from '../../../shared/game/imbue';
 import type { PendingWaitPlay } from '../../../shared/game/combat';
 import type { LegendaryTollOf } from '../../../shared/game/hellArtifacts';
@@ -147,7 +148,7 @@ import { useIsAdmin } from '../../lib/adminRole';
 import { PileDialog, type CardBrowserView, type PileId } from './combat/PileDialog';
 import { PileStack } from './combat/PileStack';
 import { PlayerCorner } from './combat/PlayerCorner';
-import { PlayerHealthBar } from './combat/PlayerHealthBar';
+import { PlayerHealthBar, type HealthRecoveryPreview } from './combat/PlayerHealthBar';
 import type { Health } from '../../lib/healthImpacts';
 import { BorrowedPowerBuff } from './BorrowedPowerView';
 import { TutorialSpotlight } from './combat/TutorialSpotlight';
@@ -201,6 +202,7 @@ export type CombatViewProps = {
   manualTurns?: boolean;
   hasFollowingWave?: boolean;
   /** "Wave 2/5": shown as a later wave marches in. */
+  waveProgress?: CombatWaveProgress | undefined;
   waveLabel?: string | undefined;
   formationKey?: string | undefined;
   reinforcementWave?: boolean;
@@ -305,22 +307,15 @@ const DragAim = ({ from, controls }: { from: Point; controls: ReturnType<typeof 
   </>;
 };
 
-/** The cards in each pile, by its id. */
-/**
- * DOOM'S CLIMB: each target's Hex chip counts up as each banshee touches
- * it (banshee i arrives one wave gap after the last, a full flight after
- * leaving), ending at the Hex the play actually leaves it with.
- */
-function climbDoomHex(combat: CombatState, action: Extract<RunAction, { type: 'playCard' }>, plan: ShotPlan) {
-  const resolved = playCard(combat, action.handIndex, action.targetUid, action.targetUids, action.imbueIndex);
-  const flight = plan.flightMs ?? 0;
-  const arrivals = Array.from({ length: plan.hits }, (_, i) => i * (plan.waveStaggerMs ?? 0) + flight);
-  for (const uid of plan.targetUids) {
-    const hexOf = (state: CombatState) => state.heroes.find(unit => unit.uid === uid)?.statuses.hex ?? 0;
-    startHexClimb(uid, hexOf(combat), hexOf(resolved), arrivals);
-  }
+/** Present each real curse roll on arrival without changing the combat clock. */
+function climbRandomCurses(combat: CombatState, action: Extract<RunAction, { type: 'playCard' }>, plan: ShotPlan) {
+  const rolls: CombatState['heroes'][number][] = [];
+  playCard(combat, action.handIndex, action.targetUid, action.targetUids, action.imbueIndex, unit => rolls.push(unit));
+  const flight = plan.flightMs ?? flightTimeOf(plan.kind);
+  startCurseClimb(combat.heroes, rolls, flight, plan.landsAfterMs ?? flight);
 }
 
+/** The cards in each pile, by its id. */
 const pileCards = (combat: CombatState, pile: PileId): readonly CardId[] =>
   ({
     draw: combat.drawPile,
@@ -329,6 +324,22 @@ const pileCards = (combat: CombatState, pile: PileId): readonly CardId[] =>
   })[pile];
 
 // --- SUBCOMPONENTS ---
+type RecoveryCardHover = { index: number; cardId: string };
+
+function recoveryCardAt(target: EventTarget | null): RecoveryCardHover | undefined {
+  if (!(target instanceof Element)) return;
+  const face = target.closest('.card-face[data-card-id]');
+  const slot = face?.closest('[' + HAND_SLOT_ATTR + ']');
+  const rawIndex = slot?.getAttribute(HAND_SLOT_ATTR);
+  const cardId = face?.getAttribute('data-card-id');
+  const index = Number(rawIndex);
+  if (rawIndex != null && cardId && Number.isInteger(index) && index >= 0) return { index, cardId };
+}
+
+function nextRecoveryCard(previous: RecoveryCardHover | undefined, next: RecoveryCardHover | undefined) {
+  return previous?.index === next?.index && previous?.cardId === next?.cardId ? previous : next;
+}
+
 /**
  * The row above the hand: portrait | health, energy and card piles |
  * End Turn. A 3-column grid whose side columns share the
@@ -338,6 +349,7 @@ const pileCards = (combat: CombatState, pile: PileId): readonly CardId[] =>
 const PlayerBar = ({
   combat,
   health,
+  recoveryPreview,
   incomingDamage,
   burnDamage,
   hexDamage,
@@ -357,6 +369,7 @@ const PlayerBar = ({
 }: {
   combat: CombatState;
   health: Health;
+  recoveryPreview?: HealthRecoveryPreview | undefined;
   incomingDamage: number;
   burnDamage: number;
   hexDamage: number;
@@ -408,7 +421,7 @@ const PlayerBar = ({
             <div className="table-hand-resources">
           <EnergyTray manualPlays={combat.equipmentManualTurn === combat.turn ? combat.equipmentManualCount ?? 0 : 0} inspectable={energyInspectable} energy={combat.energy} energySpent={energySpent} bonusEnergyGained={combat.bonusEnergyGained ?? 0} infinite={!!combat.trainingInfiniteEnergy} reserve={combat.reserve} player={combat.player} details={energyDetails(combat)} />
             </div>
-            <PlayerHealthBar {...health} guard={combat.player.guard} incomingDamage={incomingDamage} burnDamage={burnDamage} lethal={lethal} hexDamage={hexDamage} hits={hits} frost={combat.player.statuses.frost}
+            <PlayerHealthBar {...health} recoveryPreview={recoveryPreview} guard={combat.player.guard} incomingDamage={incomingDamage} burnDamage={burnDamage} lethal={lethal} hexDamage={hexDamage} hits={hits} frost={combat.player.statuses.frost}
             />
           </div>
           <div className="table-draw-counter">
@@ -467,6 +480,7 @@ export const CombatView = ({
   manualTurns,
   hasFollowingWave = false,
   waveLabel,
+  waveProgress,
   formationKey,
   reinforcementWave = false,
   respiteActive = false,
@@ -1227,7 +1241,7 @@ export const CombatView = ({
           const firstImpactAt = performance.now() + flightMs;
           if (destinations.size) setLastCard(current => current && { ...current, meteorPoints: destinations });
           if (cardId) playCardSound(cardId);
-          if (cardId === 'doom') climbDoomHex(realCombat, action, plan);
+          if (card?.effects.some(effect => effect.kind === 'randomCurses')) climbRandomCurses(realCombat, action, plan);
           // Consume Curses: the soul-suck, its gulp timed to the last banshee reaching you.
           if (plan.toVillain) playSoulDrain(flightMs);
           // A curse on several targets echoes once per extra target, each at a new pitch.
@@ -1267,6 +1281,9 @@ export const CombatView = ({
     ]
   );
   const controls = useCombatControls(combat, routeAction, isAnimating || isShooting || fieldLocked);
+  const [hoveredRecoveryCard, setHoveredRecoveryCard] = useState<RecoveryCardHover>();
+  const [focusedRecoveryCard, setFocusedRecoveryCard] = useState<RecoveryCardHover>();
+  const nextTurnHeal = useMemo(() => forecastNextTurnHeal(realCombat), [realCombat]);
   const cardFlights = useCardFlights(combat);
   const [showCharacter, setShowCharacter] = useState(false);
   const [testCardsOpen, setTestCardsOpen] = useState(false);
@@ -1415,6 +1432,19 @@ export const CombatView = ({
   const landOfStorms = combat.lastingPlays?.find(active => active.cardId === 'stormBrand');
 
   const visibleBorrowedPowers = (combat.borrowedPowers ?? []).filter(power => power.seed !== dailyPandoraArtifactSeed);
+  const recoveryPreview = useMemo<HealthRecoveryPreview | undefined>(() => {
+    if (isAnimating || isShooting || fieldLocked || isPaused || isSettingsOpen || showCharacter || testCardsOpen || bossEntrance.entering) return;
+    if (!controls.imbueSlots.length) {
+      const candidate = hoveredRecoveryCard ?? focusedRecoveryCard;
+      const slot = candidate && realCombat.hand[candidate.index] === candidate.cardId
+        ? candidate.index : controls.heldIndex;
+      const playHeal = slot != null ? forecastImmediateHeal(realCombat, slot) : undefined;
+      // These are alternatives, never two additive promises about the same HP.
+      if (playHeal !== undefined) return { amount: playHeal, when: 'onPlay' };
+    }
+    if (nextTurnHeal > 0) return { amount: nextTurnHeal, when: 'nextTurn' };
+  }, [isAnimating, isShooting, fieldLocked, isPaused, isSettingsOpen, showCharacter, testCardsOpen, bossEntrance.entering,
+    controls.imbueSlots.length, controls.heldIndex, realCombat, hoveredRecoveryCard, focusedRecoveryCard, nextTurnHeal]);
 
   return (
     <div
@@ -1433,6 +1463,7 @@ export const CombatView = ({
       <div inert={!!bossEntrance.entering} className="table-field-frame relative flex min-h-0 flex-1 flex-col">
         <TopBar
           location={campaignLocation ?? bossArena?.name ?? mapName}
+          waveProgress={waveProgress}
           where={where}
           score={score}
           scoreUnit={scoreUnit}
@@ -1521,9 +1552,24 @@ export const CombatView = ({
       <KillBanner combat={combat} />
       {ashCues.map(cue => cue.kind === 'flip' ? <CardFlip key={cue.id} cue={cue} onEnd={clearAsh} /> : <CardAsh key={cue.id} cue={cue} onEnd={clearAsh} />)}
       {/* BOTTOM BAND: rises over the field's foreground */}
-      <div inert={!!bossEntrance.entering} className="table-console relative z-(--combat-layer-hud) flex shrink-0 flex-col">
+      <div inert={!!bossEntrance.entering} className="table-console relative z-(--combat-layer-hud) flex shrink-0 flex-col"
+        onPointerOver={event => {
+          if (event.pointerType === 'touch') return;
+          const next = recoveryCardAt(event.target);
+          setHoveredRecoveryCard(previous => nextRecoveryCard(previous, next));
+        }}
+        onPointerLeave={() => setHoveredRecoveryCard(undefined)}
+        onFocus={event => {
+          const next = recoveryCardAt(event.target);
+          setFocusedRecoveryCard(previous => nextRecoveryCard(previous, next));
+        }}
+        onBlur={event => {
+          const next = recoveryCardAt(event.relatedTarget);
+          setFocusedRecoveryCard(previous => nextRecoveryCard(previous, next));
+        }}>
         <PlayerBar
           health={playerHealth}
+          recoveryPreview={recoveryPreview}
           energySpent={realCombat.energySpent ?? 0}
           energyInspectable={tutorialCue?.selector === '.table-pips'}
           incomingDamage={isAnimating || isShooting ? 0 : incomingDamage}

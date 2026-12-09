@@ -1,0 +1,94 @@
+{
+  "dawnfireBasin": {
+    "existingHit": [],
+    "existingDeath": [
+      "pride"
+    ],
+    "installed": [
+      "royalGuard",
+      "desertBlade",
+      "sunCaptainAzhar",
+      "sunMirror",
+      "sandStriderRider",
+      "duneSpearman",
+      "sandArcher",
+      "princesMarksman",
+      "sunMage",
+      "sunPriest",
+      "heroOfTheSouth",
+      "desertPrince",
+      "archangelUriel"
+    ],
+    "generating": [],
+    "pending": [
+      "pride:hit"
+    ]
+  },
+  "twinEclipseRange": {
+    "existingHit": [],
+    "existingDeath": [],
+    "installed": [
+      "eclipseMarshalDaerys",
+      "sunKnight",
+      "wyvernRider",
+      "dragonfireSiphon",
+      "drakeSquire",
+      "drakeArcher",
+      "eclipseMage",
+      "dragonTamer",
+      "dragonRiderCaptain"
+    ],
+    "generating": [],
+    "pending": [
+      "archangelZeruel"
+    ],
+    "deferred": [
+      "moonKnight"
+    ],
+    "referencedByAnotherRegion": [
+      "lightLordMori"
+    ]
+  },
+  "worldSummit": {
+    "existingHit": [],
+    "existingDeath": [],
+    "installed": [
+      "wingedLancer",
+      "wingedArcher",
+      "hornedSentinel",
+      "judgmentEngine",
+      "angelAssassin",
+      "angelMage",
+      "angelArcher",
+      "apollyonSeraph"
+    ],
+    "generating": [],
+    "pending": [
+      "archangelMikhael"
+    ],
+    "visualAliases": {
+      "grandangelApollyon": "apollyonSeraph",
+      "grandangelSariel": "angelAssassin"
+    }
+  },
+  "coordination": {
+    "ownedElsewhere": [
+      "holyKing",
+      "lightLordMori",
+      "mageBorneAzula"
+    ],
+    "variants": [
+      "High Priest Leo has death art for actual defeat only. Existing scripted retreat still takes priority."
+    ],
+    "notes": [
+      "Only mark complete when both clips include actual distinct poses and are installed; generic CSS recoil/vanish does not count.",
+      "Dune Spearman regenerated with narrow registered spear poses. Rejected wide-weapon draft was not installed.",
+      "Moon Knight intentionally left unchanged while its separate visual revision is pending.",
+      "No boss alias was enabled automatically. World Summit city aliases share the base drawing but should get separate boss-specific staging before coverage is claimed.",
+      "Mikhael and Zeruel require phase-specific sources before installing new art. Preserve their existing art and bespoke sequences."
+    ],
+    "installed": [
+      "highPriestLeo"
+    ]
+  }
+}

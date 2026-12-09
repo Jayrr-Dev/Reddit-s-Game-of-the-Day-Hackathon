@@ -7,7 +7,9 @@
 // ===================================================================
 
 import type { ReactNode } from 'react';
+import type { CombatWaveProgress } from '../../../lib/combatBattleTitle';
 import { Glyph } from '../../ui/Glyph';
+import { Tooltip } from '../../ui/Tooltip';
 import { GoldAmount } from '../GoldAmount';
 import { SettingsDialog } from '../menu/SettingsDialog';
 
@@ -15,6 +17,7 @@ import { SettingsDialog } from '../menu/SettingsDialog';
 export type TopBarProps = {
   location: string;
   where: string;
+  waveProgress?: CombatWaveProgress | undefined;
   score: number;
   scoreUnit?: string;
   runGold?: number | undefined;
@@ -38,11 +41,27 @@ const BattleGear = ({ label, onClick }: { label: string; onClick: () => void }) 
   </button>
 );
 
+/** One diamond per wave, with no plaque or connecting line. */
+const WaveTrack = ({ difficulties, waveIndex }: CombatWaveProgress) => {
+  const spacing = 12;
+  const first = 6;
+  const last = first + (difficulties.length - 1) * spacing;
+  return (
+    <svg className="table-wave-track" width={last + first} height="10" viewBox={['0 0', last + first, '10'].join(' ')} aria-hidden="true">
+      {difficulties.map((difficulty, index) => (
+        <path key={index} className="table-wave-diamond" d="M 0 1.3 L 3.7 5 0 8.7 -3.7 5 Z"
+          transform={'translate(' + (first + index * spacing) + ' 0)'} data-difficulty={difficulty}
+          data-wave-state={index < waveIndex ? 'complete' : index === waveIndex ? 'current' : 'upcoming'} />
+      ))}
+    </svg>
+  );
+};
 // --- COMPONENT ---
 /** Renders the strip. */
 export const TopBar = ({
   location,
   where,
+  waveProgress,
   score,
   scoreUnit = 'pts',
   runGold,
@@ -56,7 +75,7 @@ export const TopBar = ({
   testCardsDisabled = false,
   onExitBattle,
 }: TopBarProps) => (
-  <header className="table-header relative z-(--combat-layer-top-bar) shrink-0">
+  <header className={'table-header relative z-(--combat-layer-top-bar) shrink-0' + (waveProgress ? ' table-header--waves' : '')}>
     {/* Pinned under the arena plaque so the name keeps its centred plaque. */}
     {onExitBattle && (
       <button type="button" className="table-exit" title="Exit Battle" aria-label="Exit Battle" onClick={onExitBattle}>
@@ -67,7 +86,25 @@ export const TopBar = ({
     <div className="table-brand">
       <strong title={location}>{location}</strong>
     </div>
-    <span className="table-location" data-training-location={where === 'Illusion Training' ? '' : undefined}>{where}</span>
+    {waveProgress ? (
+      <span className="table-location table-location--waves">
+        <Tooltip content={{
+          title: waveProgress.encounter,
+          description: [
+            waveProgress.difficulties.length > 1 ? 'Wave ' + (waveProgress.waveIndex + 1) + '/' + waveProgress.difficulties.length : '',
+            waveProgress.waveName,
+            waveProgress.composition || 'No enemies listed.',
+          ].filter(Boolean).join(' · '),
+        }} opensOn="hover-or-tap" fitToViewport>
+          <button type="button" className="table-wave-dots"
+            aria-label={[waveProgress.encounter, 'Wave ' + (waveProgress.waveIndex + 1) + '/' + waveProgress.difficulties.length, waveProgress.composition].filter(Boolean).join(', ')}>
+            <WaveTrack {...waveProgress} />
+          </button>
+        </Tooltip>
+      </span>
+    ) : (
+      <span className="table-location" data-training-location={where === 'Illusion Training' ? '' : undefined}>{where}</span>
+    )}
     <div className="table-tools">
       {/* First in the row: on wide screens it opens the empty right-hand panel. */}
       {runGold !== undefined && <span className="table-gold font-display font-bold text-accent [&_svg]:size-3" title="Run gold"><GoldAmount amount={runGold}/></span>}

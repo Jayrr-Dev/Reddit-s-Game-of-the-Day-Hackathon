@@ -23,7 +23,7 @@ import type { SkillPick } from './skills.ts';
  *           move; the villain's whole turn), then halves (3 -> 1, 1 -> 0)
  * - frost:  increases damage received by 1% per stack and loses 1 stack after each action;
  *           Knockback clears the stacks for 2 Shatter damage each
- * - shock:  every third damage hit or Shock application bursts and halves the stacks
+ * - shock:  every third landed attack or Shock application bursts and halves the stacks
  * - bleed:  once after a landed Melee/Range attack, deal half the existing stacks
  *           past Guard and lose 1 stack (see Combatant.bleedTaken)
  * - hex:    the first application primes the target; there is no passive growth.
@@ -181,6 +181,10 @@ export type Combatant = {
   /** The new Movement skill, replacing the old Skirmisher projectile bonus. */
   defensiveManeuvers?: true;
   /** Voluntary movement sheds one Shock stack. */
+  shockPerAttack?: true;
+  parryDecay?: true;
+  pinHoldsFormation?: true;
+  deferLastingRecycle?: true;
   shockShedOnMove?: true;
   legacyCardTuning?: true;
   legacyScytheEbb?: true;
@@ -282,7 +286,7 @@ export type Combatant = {
   burnDamageTaken?: number;
   /** Cumulative HP lost to Poison ticks. */
   poisonDamageTaken?: number;
-  /** Landed hits and Shock applications toward the next burst this turn. */
+  /** Qualifying attacks (hits on older rules) and Shock applications toward the next burst this turn. */
   shockHits?: number;
   /**
    * Times Shock has gone off this fight. The view watches this to show a
@@ -580,7 +584,7 @@ export type CardDef = {
   hpCostPercent?: number;
   /** Extra effect if Momentum is active when the card starts resolving. */
   momentumBonus?: { kind: 'draw' | 'guard'; amount: number };
-  repeatAfterPlay?: { name: 'Return' | 'Reload' | 'Repeat' | 'Repeat Cost'; count: number };
+  repeatAfterPlay?: { name: 'Return' | 'Reload'; count: number };
   /** Turns after this card is played before its effects resolve. */
   waitTurns?: number;
   /** Number of turns this card's effect stays active, including the cast turn. */

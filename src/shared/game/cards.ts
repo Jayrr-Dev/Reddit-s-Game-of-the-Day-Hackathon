@@ -363,7 +363,7 @@ export const CARDS = {
   hurlAside: card('Hurl Aside', 'melee', 0, 'common', [hit(3), knockback(1)], BLUNT),
   grab: card('Grab Stab', 'melee', 0, 'common', [pull(1), hit(4)], SHARP),
   bulkSmash: card('Bulk Smash', 'melee', 2, 'uncommon', [pull(1), hit(6), knockback(2)], BLUNT),
-  beckon: card('Beckon', 'curse', 0, 'common', [pull(2), weaken(1), hex(1)]),
+  beckon: card('Beckon', 'curse', 0, 'common', [pull(2), weaken(1)]),
   // The old Pull 1 Beckon, kept retired as the plain one-line Pull the engine tests aim with.
   lure: card('Lure', 'curse', 0, 'common', [pull(1), weaken(1), hex(1)], { retired: true }),
   repulse: card('Repulse', 'magic', 0, 'common', [hit(5), knockback(1)]),
@@ -737,8 +737,8 @@ export const CARDS = {
     ONE_USE
   ),
   emberArrow: card('Ember Arrow', 'range', 0, 'common', [hit(4), burn(2)], FIRE),
-  rimeArrow: card('Hit and Run', 'range', 1, 'common', [hit(6), { kind: 'rush', amount: 1 }], { repeatAfterPlay: { name: 'Repeat', count: 1 } }),
-  rimeSlash: card('Frost Cleaver', 'melee', 2, 'common', [hit(2, 2), knockback(1), { kind: 'frost', amount: 8, target: 'one' }], SHARP),
+  rimeArrow: card('Hit and Run', 'range', 1, 'common', [hit(6), { kind: 'rush', amount: 1 }], { repeatAfterPlay: { name: 'Reload', count: 1 } }),
+  rimeSlash: card('Frost Cleaver', 'melee', 2, 'common', [hit(2, 2), { kind: 'frost', amount: 8, target: 'one' }], SHARP),
   iceFlurry: card('Sleet Barrage', 'magic', 3, 'uncommon', [hitAll(2, 2)], { ...ICE, elementOnHitAmount: 4 }),
   stormArrow: card('Storm Arrow', 'range', 0, 'common', [hit(4), shock(2)], LIGHTNING),
   siphonArrow: card('Siphon Arrow', 'range', 0, 'uncommon', [hit(4), heal(3)], HEALING),
@@ -860,7 +860,7 @@ export const CARDS = {
   }),
   chaosBarrage: card('Chaos Barrage', 'range', 1, 'legendary', [{ kind: 'random', amount: 3, hits: 6, baseDamage: 2 }], {
     projectile: 'arrow',
-    repeatAfterPlay: { name: 'Repeat', count: 2 },
+    repeatAfterPlay: { name: 'Reload', count: 2 },
   }),
 
   // EXCLUSIVE SET SIGNATURES

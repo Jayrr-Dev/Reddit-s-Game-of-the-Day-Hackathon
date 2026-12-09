@@ -1,5 +1,7 @@
 import { hasArtusLeoWards, hasArtusEarlyLeo, hasArtusMidline, hasArtusSupport } from './artusSupport.ts';
-import { hasMovementShockShed } from './movementShock.ts';
+import { hasAttackShock, hasMovementShockShed } from './movementShock.ts';
+import { hasParryDecay } from './parryDecay.ts';
+import { defersLastingRecycle } from './lastingRecycle.ts';
 import { hasRioSkiesSeals, hasRioMidlinePhase, hasRioWatchtowerKit } from './rioAir.ts';
 import { hasUnifiedAloft } from './unifiedAloft.ts';
 import { rankedDailyBoonStats } from './rankedDailyBoons.ts';
@@ -140,7 +142,8 @@ import { DISABLED_CARD_IDS } from './cardAvailability.ts';
 import { deckWithout, runUsesSpent } from './uses.ts';
 import { battleNeedsRest, bossRestOpensFirst, CAMPFIRE_ROOM, sharedRestBattle, restHealPercent, REST_AMBUSH_PERCENT, REST_ITEM_FIND_PERCENT, restStashDeckFloor, restStashCapacity, PILGRIM_HEARTH, REST_AMULET_FIND_PERCENT, type RestSiteStyle, type StashedCard } from './restSites.ts';
 import { buildBranchSkirmish } from './conquestAreas.ts';
-import type { BattleTrial } from '../constants/battleTrials.ts';
+import { SIEGE_BALLISTA_FINALE_CONQUEST_VERSION, type BattleTrial } from '../constants/battleTrials.ts';
+import { shortenBattleTrial } from './battleTrials.ts';
 import { withUnitNicknames } from './unitNicknames.ts';
 import { HEAVEN_SERVICE_RELICS, STORY_CURIO_RELICS, type StoryCurioRelicId } from './storyCurioRelics.ts';
 import type { StoryCurioArtifactId } from './storyCurioArtifacts.ts';
@@ -282,6 +285,9 @@ export type RunState = {
   currentEndlessReducedRioDive?: true;
   currentEndlessRioMidlinePhase?: true;
   currentEndlessMovementShockShed?: true;
+  currentEndlessAttackShock?: true;
+  currentEndlessParryDecay?: true;
+  currentEndlessLastingRecycle?: true;
   currentEndlessArtusSupport?: true;
   currentEndlessArtusMidline?: true;
   currentEndlessArtusEarlyLeo?: true;
@@ -312,6 +318,10 @@ export type RunState = {
   firstWaveHome?: true;
   /** Adopted run-wide Uses mid-run (runs issued at v91+ have it by version). */
   runWideUses?: true;
+  shortBattleTrials?: true;
+  /** Local logs may adopt the Lasting fix prospectively; signed replays never do. */
+  lastingRecycleAdopted?: true;
+  localUnsignedEndless?: true;
   currentEndlessAttackBleed?: true;
   currentEndlessFrostVulnerability?: true;
   currentEndlessFrostSummons?: true;
@@ -471,6 +481,8 @@ export type RunAction =
   /** Older runs adopt the v84 first-wave rule from this point on. */
   | { type: 'firstWaveHome' }
   | { type: 'runWideUses' }
+  | { type: 'shortBattleTrials' }
+  | { type: 'lastingRecycle' }
   /** Lifts the run to the profile level (XP earned in other modes counts too). The server checks the totals. */
   | { type: 'syncLevel'; wins: number; xpStartWins: number; bonusXp: number }
   | { type: 'chooseRegion'; option: RegionChoice }
@@ -815,6 +827,10 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     // Defensive Maneuvers ships with the Guard expansion; old signed combat keeps its own rules.
     defensiveManeuvers: hasRunGuardExpansion(state),
     shockShedOnMove: hasMovementShockShed(state),
+    shockPerAttack: hasAttackShock(state),
+    parryDecay: hasParryDecay(state),
+    deferLastingRecycle: defersLastingRecycle(state),
+    pinHoldsFormation: hasParryDecay(state), // Both changes share the same issued-turn rules.
     unifiedAloft: hasUnifiedAloft(state),
     rioWatchtowerKit: hasRioWatchtowerKit(state),
     rioReducedDive: hasReducedRioDive(state),
@@ -917,7 +933,8 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
     const route = buildAreaBattles(stop.site, state.dailyKey, state.stop, stop.optionIndex ?? 0, state.conquestVersion, approach, state.character.level, isDailyCity(state));
     const battles = stop.site.secretBoss === 'previousLordOfWrath' && state.redTrail?.key
       ? route.filter(battle => battle.finish === 'secret-boss') : route;
-    return beginAreaBattle(state, { site: stop.site, stop, battles, battle: 0, wave: 0, ...(approach !== undefined && { approach }) });
+    const area = { site: stop.site, stop, battles, battle: 0, wave: 0, ...(approach !== undefined && { approach }) };
+    return beginAreaBattle(state, state.shortBattleTrials ? withShortBattleTrials(state, area) : area);
   }
   if (stop.kind === 'greed-bargain') return { ...state, phase: { kind: 'greed-bargain' } };
   if (stop.kind === 'grave') return { ...state, phase: { kind: 'grave' } };
@@ -975,6 +992,10 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
     // Defensive Maneuvers ships with the Guard expansion; old signed combat keeps its own rules.
     defensiveManeuvers: hasRunGuardExpansion(state),
     shockShedOnMove: hasMovementShockShed(state),
+    shockPerAttack: hasAttackShock(state),
+    parryDecay: hasParryDecay(state),
+    deferLastingRecycle: defersLastingRecycle(state),
+    pinHoldsFormation: hasParryDecay(state), // Both changes share the same issued-turn rules.
     unifiedAloft: hasUnifiedAloft(state),
     rioWatchtowerKit: hasRioWatchtowerKit(state),
     rioReducedDive: hasReducedRioDive(state),
@@ -1091,7 +1112,8 @@ const settleCombat = (
   stop: Stop,
   combat: CombatState,
   afterRespite = false,
-  playedUtility = false
+  playedUtility = false,
+  wavePreviouslySettled = false
 ): RunState => {
   if (combat.player.equipment && combat.player.equipment !== state.character.equipment) state = { ...state, character: { ...state.character, equipment: combat.player.equipment } };
   const area = state.area;
@@ -1106,7 +1128,7 @@ const settleCombat = (
     state = rest;
   }
   if (!afterRespite && state.phase.kind === 'combat' && combat === state.phase.combat) return state;
-  if ((state.conquestVersion ?? 0) >= CAPACITY_GOALS_CONQUEST_VERSION) {
+  if (!wavePreviouslySettled && (state.conquestVersion ?? 0) >= CAPACITY_GOALS_CONQUEST_VERSION) {
     const previous = state.phase.kind === 'combat' ? state.phase.combat : undefined;
     const destroyed = (combat.copies?.destroyed.length ?? combat.exhausted.length) -
       (previous?.copies?.destroyed.length ?? previous?.exhausted.length ?? 0);
@@ -1140,7 +1162,7 @@ const settleCombat = (
     }
     return { ...state, area: { ...area, respite: {} }, phase: { kind: 'combat', stop, combat } };
   }
-  if (won && area && state.secretProgress && regionIndexOf(state.stop) === 7 && area.site.kind !== 'secret') {
+  if (!wavePreviouslySettled && won && area && state.secretProgress && regionIndexOf(state.stop) === 7 && area.site.kind !== 'secret') {
     const riders = combat.fallen.filter(unit => unit.heroId === 'wyvernRider').length;
     if (riders) state = { ...state, secretProgress: { ...state.secretProgress, riders: (state.secretProgress.riders ?? 0) + riders } };
   }
@@ -2003,7 +2025,7 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
         return { ...state, phase: { kind: 'area-camp', explored: phase.explored + 1,
           visited: [...visited, FORGE_LIFT_ROOM], storyCurio: { id: lift.stageId, chain: lift } } };
     }
-    const shopSeed = { dailyKey: state.dailyKey, stop: state.stop, attempt: state.attempt, version: area.branchRules ?? state.conquestVersion, rulesVersion: state.conquestVersion,
+    const shopSeed = { dailyKey: state.dailyKey, stop: state.stop, attempt: state.attempt, version: area.branchRules ?? state.conquestVersion, rulesVersion: state.conquestVersion, shortTrials: state.shortBattleTrials,
       authoredVillage: (state.conquestVersion ?? 0) >= GREED_REWARDS_CONQUEST_VERSION };
     const extraShop = shopMap ? bonusShop(area.site, area.battles, shopSeed, state.bonusShopRegion) : undefined;
     if (choice === 'continue' && area.battles[area.battle]?.villageStage !== 'approach') {
@@ -2020,7 +2042,7 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
     const battle = area.battles[area.battle]!;
     const visited = areaVisitedRooms(phase.explored, phase.visited);
     const branches = areaBranches(area.site, battle, area.battle, {
-        dailyKey: state.dailyKey, stop: state.stop, attempt: state.attempt, version: area.branchRules ?? state.conquestVersion, rulesVersion: state.conquestVersion,
+        dailyKey: state.dailyKey, stop: state.stop, attempt: state.attempt, version: area.branchRules ?? state.conquestVersion, rulesVersion: state.conquestVersion, shortTrials: state.shortBattleTrials,
     });
     const wonRoom = area.branchWon?.visitManually && area.branchWon.battle === area.battle ? area.branchWon.room : undefined;
     const routeVisits = wonRoom === undefined || visited.includes(wonRoom) ? visited : [...visited, wonRoom];
@@ -2068,7 +2090,7 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
         hasCache: mainRouteVaultCache(area.site, area.battles, state.stop, state.conquestVersion)?.battle === area.battle,
     };
     const guard = branch?.skirmish ?? laneGuard(area.site, area.battles, area.battle, roomIndex, {
-        dailyKey: state.dailyKey, stop: state.stop, attempt: state.attempt, version: area.branchRules ?? state.conquestVersion, rulesVersion: state.conquestVersion },
+        dailyKey: state.dailyKey, stop: state.stop, attempt: state.attempt, version: area.branchRules ?? state.conquestVersion, rulesVersion: state.conquestVersion, shortTrials: state.shortBattleTrials },
         { visited: routeVisits, corridor });
     if (guard && !(area.branchWon?.battle === area.battle && area.branchWon.room === roomIndex)) {
         return beginAreaBattle(state, { ...area, battle: area.battles.length, wave: 0,
@@ -2341,7 +2363,7 @@ const isDamagingMovement = (card: CardId): boolean => {
   return definition.type === 'movement' && definition.effects.some(effect => effect.kind === 'damage' && effect.amount > 0);
 };
 const requiresMovementDamageDeck = (option: StoryCurioChoice) => storyCurioEffectStat(option.effect) === 'movementDamage';
-/** Mirror transformations never consume a Hell Coffin-linked, Judgement, quest, or borrowed gift copy. */
+/** Mirror transformations never consume a Coffin-linked, Judgement, quest, or borrowed gift copy. */
 const mirrorEligible = (state: RunState, card: CardId, index: number) =>
   curioCanDestroyCopy(state, card, index, 'eligible') && !getCard(card).judgement &&
   state.albumUtilitySlots?.[index] === undefined && !state.carriedCards?.includes(card);
@@ -2399,7 +2421,7 @@ export function storyCurioRevealedOffers(state: RunState, eventId: string, choic
   )[0];
 }
 
-/** Copy the printed card, not its Imbues, use counter, or Hell Coffin ownership. */
+/** Copy the printed card, not its Imbues, use counter, or Coffin ownership. */
 export function storyCurioCopyTargets(state: RunState): CurioDeckCopy[] {
   const counts = new Map<CardId, number>();
   for (const card of runOwnedCards(state)) counts.set(card, (counts.get(card) ?? 0) + 1);
@@ -2461,7 +2483,7 @@ export function storyCurioChoiceBlockReason(state: RunState, option: StoryCurioC
   if (option.ivenBottle && !isStoryCurioChoiceVisible(state, option)) return "You don't carry the bottle.";
   if (option.equipmentStake && !storyCurioEquipmentStakeChoices(state, option).length) return 'No gear to stake.';
   if (option.effect.kind === 'equipmentSalvage' && !canGrantCurioEquipmentSalvage(state, option.effect, !!option.equipmentStake)) return 'No gear it can use.';
-  if (option.effect.kind === 'albumTransfer' && storyCurioAlbumCandidates(state, option.effect.count).length < (option.effect.count ?? 1)) return 'Not enough cards for the Hell Coffin.';
+  if (option.effect.kind === 'albumTransfer' && storyCurioAlbumCandidates(state, option.effect.count).length < (option.effect.count ?? 1)) return 'Not enough cards for the Coffin.';
   if (option.pellaReceipt === 'consume' && state.pellaReceipt !== 'held') return "You need Pella's receipt.";
   if (option.effect.kind === 'holyRelicChoice' && HEAVEN_SERVICE_RELICS.some(relic => state.storyCurioRelics?.includes(relic))) return 'You already carry a holy relic.';
   const resolved = resolveStoryCurioEffect(option.effect, storyCurioEffectContext(state));
@@ -2595,7 +2617,7 @@ function prepareStoryCurioImbueTransfer(state: RunState, copies: readonly CurioD
   return { ...destruction, deckImbues };
 }
 
-/** Transfers are not destruction; existing Hell Coffin-origin and bound copies stay protected. */
+/** Transfers are not destruction; existing Coffin-origin and bound copies stay protected. */
 export function storyCurioAlbumCandidates(state: RunState, count = 1): CurioDeckCopy[] {
   if (!state.facedRegionBoss || state.deck.length - count < restStashDeckFloor(state)) return [];
   return state.deck.flatMap((card, index) => curioAlbumProtectedCopy(state, card, index) ? [] : [{ card, index }]);
@@ -3563,6 +3585,8 @@ function settleEndTurn(state: RunState, phase: Extract<RunPhase, { kind: 'combat
 
 /** Applies one action. Actions that don't fit the current phase are ignored. */
 const reduceRunAction = (state: RunState, action: RunAction): RunState => {
+  if (action.type === 'shortBattleTrials') return adoptShortBattleTrials(state);
+  if (action.type === 'lastingRecycle') return adoptLastingRecycle(state);
   if (action.type === 'firstWaveHome') return adoptFirstWaveHome(state);
   if (action.type === 'runWideUses') return usesLastAllRun(state) ? state : { ...state, runWideUses: true };
   const { phase } = state;
@@ -3813,6 +3837,55 @@ export const runReducer = (state: RunState, action: RunAction): RunState => {
   return newlyFound.length ? { ...next, capacityGearFound: [...new Set([...(state.capacityGearFound ?? []), ...newlyFound.map(item => item.id)])] } : next;
 };
 
+/** Existing local runs adopt only when no previously cast Lasting copy is active. */
+export function canAdoptLastingRecycle(state: RunState): boolean {
+  if ((!state.localMaps && !state.localUnsignedEndless) || defersLastingRecycle(state)) return false;
+  const { phase } = state;
+  // Don't guess the identity of a copy already cycling under the old rule.
+  return phase.kind !== 'fallen' && phase.kind !== 'conquered' && phase.kind !== 'sealing' &&
+    (phase.kind !== 'combat' || !phase.combat.lastingPlays?.length);
+}
+
+function adoptLastingRecycle(state: RunState): RunState {
+  if (!canAdoptLastingRecycle(state)) return state;
+  const next: RunState = { ...state, lastingRecycleAdopted: true };
+  const { phase } = state;
+  return phase.kind !== 'combat' ? next : {
+    ...next, phase: { ...phase, combat: {
+      ...phase.combat, player: { ...phase.combat.player, deferLastingRecycle: true },
+    } },
+  };
+}
+
+/** Existing unranked runs adopt shorter trials after replaying their original actions. */
+export function canAdoptShortBattleTrials(state: RunState): boolean {
+  const phase = state.phase.kind;
+  return !state.rankedDaily && !state.shortBattleTrials && (state.conquestVersion ?? 0) < SIEGE_BALLISTA_FINALE_CONQUEST_VERSION
+    && phase !== 'fallen' && phase !== 'conquered' && phase !== 'sealing';
+}
+
+function withShortBattleTrials(state: RunState, area: AreaProgress, keep = 0): AreaProgress {
+  return { ...area, battles: area.battles.map((battle, index) => index < area.battle ? battle
+    : shortenBattleTrial(battle, state.stop, stopSeed(state.dailyKey, 'short-trial-adoption:' + area.site.name + ':' + index + ':' + (area.approach ?? -1), state.stop),
+      area.site.kind === 'city' || area.site.kind === 'capital', index === area.battle ? keep : 0)) };
+}
+
+function adoptShortBattleTrials(state: RunState): RunState {
+  if (!canAdoptShortBattleTrials(state)) return state;
+  const next: RunState = { ...state, shortBattleTrials: true };
+  if (!state.area) return next;
+  const { phase } = state;
+  const active = phase.kind === 'combat';
+  const completed = phase.kind === 'reward' || phase.kind === 'area-camp';
+  const keep = completed ? state.area.battles[state.area.battle]?.waves.length ?? 0 : active ? state.area.wave + 1 : 0;
+  const area = withShortBattleTrials(next, state.area, keep);
+  if (phase.kind !== 'combat' || !area.wavePending || area.wave + 1 < area.battles[area.battle]!.waves.length) return { ...next, area };
+  // The last permitted wave has already been cleared while waiting for Next Wave.
+  // Settle once as a victory without counting its completed work again.
+  const { wavePending: _pending, waveRefillPending: _refill, ...progress } = area;
+  return settleCombat({ ...next, area: progress }, phase.stop, { ...phase.combat }, true, false, true);
+}
+
 /** Fights started after this action open in their best lines with no Arriving turn; a no-op once adopted. */
 function adoptFirstWaveHome(state: RunState): RunState {
   return startsFirstWaveHome(state) ? state : { ...state, firstWaveHome: true };
@@ -3896,6 +3969,8 @@ export const isRunAction = (value: unknown): value is RunAction => {
     case 'saveTraits': return true;
     case 'respec': return 'target' in value && (value.target === 'traits' || value.target === 'skills');
     case 'firstWaveHome': return Object.keys(value).length === 1;
+    case 'shortBattleTrials':
+    case 'lastingRecycle':
     case 'runWideUses': return Object.keys(value).length === 1;
     case 'syncLevel': return 'wins' in value && isIndex(value.wins) && 'xpStartWins' in value && isIndex(value.xpStartWins) &&
       'bonusXp' in value && Number.isSafeInteger(value.bonusXp);

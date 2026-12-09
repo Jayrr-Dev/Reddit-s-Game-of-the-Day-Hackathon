@@ -1,8 +1,8 @@
 // --- BATTLE TRIALS ---
 // Sam (2026-12-06): three harder side-lane fights with better spoils than a Skirmish.
 //   Challenge: one wave led by an Officer or Elite, alone or with support.
-//   Gauntlet:  five waves; the last always has an Officer or Elite.
-//   Siege:     ten waves; wave 5 is an Elite with support, wave 10 an Officer with support.
+//   Gauntlet:  three waves; the last always has an Officer or Elite (five on older saves).
+//   Siege:     five waves; two commanders on wave 4, a siege battery on wave 5 (ten on older saves).
 // Rewards climb Challenge < Gauntlet < Siege, all still below a City Boss
 // (which always offers Epic cards and boss equipment).
 
@@ -48,7 +48,7 @@ export const BATTLE_TRIAL_NAMES: Readonly<Record<BattleTrial, string>> = {
 export const BATTLE_TRIAL_LANE_PERCENT: Readonly<Record<BattleTrial, number>> = {
   challenge: 20,
   gauntlet: 18,
-  siege: 10,
+  siege: 5,
 };
 /** Before v119 the first area (stop 1) kept plain Skirmishes. */
 export const BATTLE_TRIAL_FIRST_STOP = 2;
@@ -60,7 +60,15 @@ export const FIRST_AREA_TRIALS_CONQUEST_VERSION = 119;
 
 // --- WAVES ---
 /** Wave counts per trial. */
-export const BATTLE_TRIAL_WAVES: Readonly<Record<BattleTrial, number>> = { challenge: 1, gauntlet: 5, siege: 10 };
+/** New Story runs get a three-wave Gauntlet; issued runs keep their seeded layout. */
+export const SHORT_GAUNTLET_CONQUEST_VERSION = 200;
+export const SHORT_SIEGE_CONQUEST_VERSION = 201;
+export const SIEGE_BALLISTA_FINALE_CONQUEST_VERSION = 204;
+export const BATTLE_TRIAL_WAVES: Readonly<Record<BattleTrial, number>> = { challenge: 1, gauntlet: 3, siege: 5 };
+export const battleTrialWaveCount = (trial: BattleTrial, version: number, shortTrials = false): number =>
+  shortTrials ? BATTLE_TRIAL_WAVES[trial] :
+  trial === 'gauntlet' && version < SHORT_GAUNTLET_CONQUEST_VERSION ? 5 :
+  trial === 'siege' && version < SHORT_SIEGE_CONQUEST_VERSION ? 10 : BATTLE_TRIAL_WAVES[trial];
 /** 1-based wave of a Siege that brings the Elite commander. */
 export const SIEGE_ELITE_WAVE = 5;
 /** Percent chance that a Siege's second leader is another Officer (otherwise an Elite) where the region has both. */

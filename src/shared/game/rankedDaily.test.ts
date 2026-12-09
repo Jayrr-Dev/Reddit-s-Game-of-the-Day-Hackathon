@@ -175,10 +175,12 @@ void test('refreshes share one pool across the slots and never bring back a deck
   assert.equal(rankedDailyDecksetSlots(DAY, [3]), undefined);
 });
 
-void test('the player keeps 1 to 3 decksets; none or repeats are refused', () => {
+void test('the player keeps 1 or 2 decksets out of 3 offers', () => {
   assert.equal(rankedDailyChosenDecksets(DAY, { refreshOrder: [], chosen: [] }), undefined);
   assert.equal(rankedDailyChosenDecksets(DAY, { refreshOrder: [], chosen: [1, 1] }), undefined);
+  assert.equal(rankedDailyChosenDecksets(DAY, { refreshOrder: [], chosen: [0, 1, 2] }), undefined);
   const slots = rankedDailyDecksetSlots(DAY, [2, 0])!;
+  assert.deepEqual(rankedDailyChosenDecksets(DAY, { refreshOrder: [2, 0], chosen: [2] }), [slots[2]]);
   assert.deepEqual(rankedDailyChosenDecksets(DAY, { refreshOrder: [2, 0], chosen: [2, 0] }), [slots[0], slots[2]]);
 });
 
@@ -217,6 +219,7 @@ void test('a full start request sets up the deck, boon and worn gear', () => {
   const input = readRankedDailyStart({ starter: 'Warrior', decksets: { refreshOrder: [], chosen: [0, 1] }, picks: firstPicks(),
     boon: { kind: 'curse', pick: 1 }, amulet: 0, rings: [1, 2], bringCards: [] })!;
   const setup = rankedDailySetup(DAY, input, LATEST_CONQUEST_VERSION)!;
+  assert.equal(rankedDailySetup(DAY, { ...input, decksets: { ...input.decksets, chosen: [0, 1, 2] } }, LATEST_CONQUEST_VERSION), undefined);
   assert.equal(setup.boon, rankedDailyBoonOffers(DAY, 'curse')[1]!.id);
   const run = rankedDailyRun(DAY, { id: 'gear', wins: 0, rankedDaily: setup, conquestVersion: LATEST_CONQUEST_VERSION });
   const offer = rankedDailyGearOffer(DAY);

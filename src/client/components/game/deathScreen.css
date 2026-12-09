@@ -107,3 +107,45 @@
     animation: none;
   }
 }
+
+/* The defeat card still uses the game's oak frame and display type. */
+.death-screen .death-script--splash {
+  width: min(100%, 42rem);
+  padding: 0;
+  overflow: hidden;
+  box-shadow: 0 1.5rem 4rem #080503c0;
+}
+.death-splash {
+  position: relative;
+  height: clamp(6rem, min(52vw, 38dvh), 15rem);
+  overflow: hidden;
+  background: #26160f;
+  isolation: isolate;
+}
+.death-splash img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 28%;
+}
+.death-splash::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, transparent 58%, #21160f 100%);
+}
+.death-script--splash .death-script-content {
+  position: relative;
+  margin-top: -0.85rem;
+  padding: 0 clamp(0.75rem, 3vw, 1.6rem) clamp(0.85rem, 4dvh, 1.6rem);
+}
+.death-script--splash .death-device {
+  margin-bottom: 0.35rem;
+}
+.death-script--splash h1 {
+  font-size: clamp(2rem, min(7.5vw, 9dvh), 3.75rem);
+}
+.death-script--splash p {
+  margin: 0.5rem 0 clamp(0.6rem, 3dvh, 1.15rem);
+}

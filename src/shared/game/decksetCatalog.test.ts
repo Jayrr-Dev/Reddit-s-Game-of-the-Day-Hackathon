@@ -151,7 +151,8 @@ void test('Frostguard keeps its summons and gives its light attacks distinct con
   const cards = sandboxDeckCards('frostSet');
   for (const card of ['iceWall', 'iceGolem', 'iceBenny', 'iceBeacon', 'iceWard', 'cryobomb', 'rimeSlash', 'whiteout'] as const) assert.ok(cards.includes(card));
   assert.ok(getCard('glacierSeal').effects.some(effect => effect.kind === 'protect'));
-  assert.ok(getCard('rimeSlash').effects.some(effect => effect.kind === 'push' && effect.rows === 1));
+  assert.ok(!getCard('rimeSlash').effects.some(effect => effect.kind === 'push'));
+  assert.ok(getCard('rimeSlash').effects.some(effect => effect.kind === 'frost' && effect.amount === 8));
   assert.ok(!cards.includes('rimePrism'));
   assert.equal(getCard('whiteout').lastingTurns, 3);
 });
@@ -273,7 +274,7 @@ const persistentHexSpread: Partial<Record<string, readonly [number, number, numb
   rangerSet: [24, 0, 5],
   rogueSet: [5, 0, 15],
   meleeSet: [27, 1, 3], // The Scythe and Ebb and Flow revisions put one fewer Sharp card in the centre band.
-  cursedSet: [18, 2, 7], // Cursed Doll gained Pin 1. Chains of Grief joined as a Common. Dampen/Blind/Fracture removed; Panic gained Lasting 2; Consume Curses and Force Reap added. Chains of Grief went to Hex 3.
+  cursedSet: [19, 2, 6], // Beckon keeps Weaken 1 but no longer adds Hex. Earlier tuning: // Cursed Doll gained Pin 1. Chains of Grief joined as a Common. Dampen/Blind/Fracture removed; Panic gained Lasting 2; Consume Curses and Force Reap added. Chains of Grief went to Hex 3.
   fireSet: [8, 2, 10], // Ember Cask payload priced; Channel growth lifts the channeled fire spells; Flamelance Piercing 3 reads high.
   movementSet: [29, 3, 1], // Grave Road heals 7 (2026-12-08). / Rush Potion and Gale Tonic Hold again (v140) and read centred. Demonlord's Assault doubles all damage while Momentum lasts (v138) and stands out. // Includes Gale Tonic; Rush Potion reads weak since it lost Hold. Duelist footwork (2026-12-07, theme over balance): the meter barely prices Parry, so Measured Retreat and Double Back read weak.
   otherSet: [16, 3, 6], // Potions and food Hold (v140), which the meter prices up. The new Sootcap Censer is narrow; Blood Pact is a high-payoff one-shot.
@@ -283,7 +284,7 @@ const persistentHexSpread: Partial<Record<string, readonly [number, number, numb
   magicSet: [5, 7, 10], // The meter now counts Channel growth as spells fire (x1.25 per turn), so long Channels read high.
   // Candle Debt (Sam, 2026-12-07) is now a pure Energy loan (+3 now, Strained 3), which the meter reads as weak (68%).
   healingSet: [19, 5, 3], // Mend costs 2 (Sam, 2026-12-08). / Curaga costs 3 (Sam, 2026-12-08). / Stitch Flesh heals 2% max HP, Use 5 (Sam, 2026-12-08). / Five heal cards heal 7 (2026-12-08). / Bloodmoss Tonic and Angel Heart Elixir Hold (v140). Mage heals now carry Use N per fight (Sam, 2026-12-07), which the meter counts like Remove.
-  frostSet: [12, 1, 8], // After the Frost rework; damaging Ice summons' Frost on hit is not priced yet. Ice Golem (Frost only) is priced by its Frost.
+  frostSet: [13, 1, 8], // Frost Cleaver no longer has Knockback; damaging Ice summons' Frost on hit is not priced yet. Ice Golem (Frost only) is priced by its Frost.
 };
 
 void test('every deckset meets rarity minimums and tracks its live playtest power spread', () => {

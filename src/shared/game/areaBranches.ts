@@ -7,7 +7,7 @@ import { sideFight, sideFightLabel } from './battleTrials.ts';
 import { AREA_BRANCH_LAYOUT, CACHE_FORK_PERCENT } from '../constants/areaBranches.ts';
 
 /** version = the area's frozen fork rules (branchRules); rulesVersion = the run's own Conquest version, for rules added after forks froze. */
-export type AreaBranchSeed = { dailyKey: string; stop: number; attempt: number; version?: number | undefined; rulesVersion?: number | undefined };
+export type AreaBranchSeed = { dailyKey: string; stop: number; attempt: number; version?: number | undefined; rulesVersion?: number | undefined; shortTrials?: boolean | undefined };
 export type AreaBranch = { room: number; event: RoomEvent; label: string; x: number; skirmish?: AreaBattle };
 
 /** Only ordinary locations in explicitly versioned new local runs gain forks. */
@@ -42,7 +42,7 @@ export function areaBranches(site: AreaSite, battle: AreaBattle, battleIndex: nu
   const events = nextInt(rng, 2)[0] ? [other, freeRoom] : [freeRoom, other];
   const offset = nextInt(rng, AREA_BRANCH_LAYOUT.offsetVariants)[0] * AREA_BRANCH_LAYOUT.offsetStep;
   return events.map((event, index) => ({ room: index === 0 ? replaced : Math.max(count, replaced + 1), event,
-    ...(fightFork && (!polished || (!event.reward && event !== hiddenPath && event !== eventRoom)) && { skirmish: sideFight(seed.stop, seed.rulesVersion ?? seed.version ?? 0, rng + index, () => buildBranchSkirmish(rng, seed.stop, index, tactical, !!event.reward), site.kind === 'city') }),
+    ...(fightFork && (!polished || (!event.reward && event !== hiddenPath && event !== eventRoom)) && { skirmish: sideFight(seed.stop, seed.rulesVersion ?? seed.version ?? 0, rng + index, () => buildBranchSkirmish(rng, seed.stop, index, tactical, !!event.reward), site.kind === 'city', seed.shortTrials) }),
     label: event === hiddenPath ? hiddenPath.title : polished ? 'Curio' : event.heal ? 'Balm ' + Math.round(event.heal * 100) + '%' : 'Card cache',
     x: index === 0 ? AREA_BRANCH_LAYOUT.left + offset : AREA_BRANCH_LAYOUT.right - offset }));
 }

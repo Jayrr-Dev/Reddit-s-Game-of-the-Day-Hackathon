@@ -252,15 +252,15 @@ api.post('/profile/discard-item', async (c) => {
 // --- POST /api/profile/album ---
 api.post('/profile/album', async (c) => {
   const id = context.userId;
-  if (!id) return jsonError(c, 401, 'Sign in to edit your Hell Coffin');
+  if (!id) return jsonError(c, 401, 'Sign in to edit your Coffin');
   const action: unknown = await c.req.json().catch(() => null);
   if (!action || typeof action !== 'object' || !('id' in action) || !('type' in action) ||
-    !isCarryCardId(action.id)) return jsonError(c, 400, 'Invalid Hell Coffin card');
-  if ('testVisit' in action) return jsonError(c, 400, 'Edit your cards in the Hell Coffin');
-  if (isTestCarryCardId(action.id)) return jsonError(c, 400, 'Invalid Hell Coffin card');
+    !isCarryCardId(action.id)) return jsonError(c, 400, 'Invalid Coffin card');
+  if ('testVisit' in action) return jsonError(c, 400, 'Edit your cards in the Coffin');
+  if (isTestCarryCardId(action.id)) return jsonError(c, 400, 'Invalid Coffin card');
   const selection = action.type === 'swap' && 'with' in action && isCarryCardId(action.with) && !isTestCarryCardId(action.with)
       ? { type: 'swap' as const, id: action.id, with: action.with } : undefined;
-  if (!selection) return jsonError(c, 400, 'Invalid Hell Coffin action');
+  if (!selection) return jsonError(c, 400, 'Invalid Coffin action');
   const carryCards = await updatePlayerAlbum(id, selection);
   return carryCards ? c.json({ carryCards }) : jsonError(c, 400, 'Those cards are no longer in those slots');
 });
@@ -457,11 +457,11 @@ api.post('/run/progress', async (c) => {
 
 api.post('/run/curio-album', async c => {
   const userId = context.userId;
-  if (!userId) return jsonError(c, 401, 'Sign in before transferring a card to the Hell Coffin.');
+  if (!userId) return jsonError(c, 401, 'Sign in before transferring a card to the Coffin.');
   const body: unknown = await c.req.json().catch(() => null);
   if (!isFinishRunRequest(body) || !isBossRecoveryRunId(body.runId) || !('transfer' in body) ||
       !isCurioAlbumTransferAction(body.transfer) || body.actions.length >= MAX_RUN_ACTIONS)
-    return jsonError(c, 400, 'Invalid Hell Coffin transfer.');
+    return jsonError(c, 400, 'Invalid Coffin transfer.');
   const transfer = body.transfer;
   const day = getCurrentPostDailyKey();
   const action = await commitCurioAlbumTransfer(userId, day, body.runId, body.actions, transfer, async saved => {
@@ -469,7 +469,7 @@ api.post('/run/curio-album', async c => {
     return !!verified && !verified.testVisit && !('albumAction' in verified && verified.albumAction) &&
       !('sealAction' in verified && verified.sealAction) && applyCurioAlbumTransfer(verified.run, transfer) !== verified.run;
   });
-  return action ? c.json({ action }) : jsonError(c, 400, 'This card cannot be transferred or the Hell Coffin has no room.');
+  return action ? c.json({ action }) : jsonError(c, 400, 'This card cannot be transferred or the Coffin has no room.');
 });
 
 api.post('/run/hex-box', async c => {
@@ -487,7 +487,7 @@ api.post('/run/hex-box', async c => {
   const result = await payHexBox(userId, day, body.runId, card, {
     index: body.index, actionCount: body.actions.length, digest: hexBoxActionDigest(body.actions),
   }, body.actions);
-  return result ? c.json(result) : jsonError(c, 400, 'No Hex Box available, or the Hell Coffin already has two copies of that card.');
+  return result ? c.json(result) : jsonError(c, 400, 'No Hex Box available, or the Coffin already has two copies of that card.');
 });
 
 // --- POST /api/run/finish ---
@@ -608,9 +608,9 @@ api.post('/endless/progress', async c => {
 
 api.post('/run/recovery', async c => {
   const { userId } = context;
-  if (!userId) return jsonError(c, 401, 'Log in to make your Hell Coffin selection.');
+  if (!userId) return jsonError(c, 401, 'Log in to make your Coffin selection.');
   const selection = bossRecoveryRequest(await c.req.json().catch(() => null));
-  if (!selection) return jsonError(c, 400, 'Invalid Hell Coffin selection.');
+  if (!selection) return jsonError(c, 400, 'Invalid Coffin selection.');
   const result = await claimBossRecovery(userId, selection.runId, selection.cardId);
   return result ? c.json(result) : c.json({ status: 'error', message: 'That card is no longer available to recover.' }, 409);
 });

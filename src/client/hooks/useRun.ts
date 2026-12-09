@@ -6,7 +6,7 @@ import { useCallback, useEffect, useReducer } from 'react';
 import { localBuild } from '../lib/playerBuild';
 import { starterDeck, validStarter } from '../../shared/game/starters';
 import type { PlayerBuild } from '../../shared/game/playerBuild';
-import { createRun, runReducer, startsFirstWaveHome, usesLastAllRun, type RunAction } from '../../shared/game/run';
+import { canAdoptLastingRecycle, canAdoptShortBattleTrials, createRun, runReducer, startsFirstWaveHome, usesLastAllRun, type RunAction } from '../../shared/game/run';
 import {
   restartLoggedRun,
   restoreLoggedRun,
@@ -73,6 +73,14 @@ export const useRun = (dailyKey: string, accountId?: string, localMaps = false, 
   useEffect(() => {
     if (needsRunWideUses) send({ type: 'act', action: { type: 'runWideUses' } });
   }, [needsRunWideUses]);
+  const needsLastingRecycle = state.actions.length > 0 && canAdoptLastingRecycle(state.run);
+  useEffect(() => {
+    if (needsLastingRecycle) send({ type: 'act', action: { type: 'lastingRecycle' } });
+  }, [needsLastingRecycle]);
+  const needsShortBattleTrials = slot === 'story' && state.actions.length > 0 && canAdoptShortBattleTrials(state.run);
+  useEffect(() => {
+    if (needsShortBattleTrials) send({ type: 'act', action: { type: 'shortBattleTrials' } });
+  }, [needsShortBattleTrials]);
   const act = useCallback(
     (action: RunAction) => send({ type: 'act', action: localMaps && action.type === 'chooseStop' ? { ...action, localBranches: true } : action }),
     [localMaps]

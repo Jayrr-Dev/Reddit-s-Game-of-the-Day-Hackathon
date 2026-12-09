@@ -99,6 +99,9 @@
   isolation: isolate; pointer-events: none;
   animation: encounter-gain-hold var(--event-gain-duration) ease-out both;
 }
+.encounter-gain-overlay:is([data-gain='heal'], [data-gain='healing']) {
+  --event-gain-label: var(--color-heal);
+}
 .encounter-gain-overlay:is([data-gain='damage'], [data-gain='hurt']) {
   --event-gain-seal: #ff9b9f;
   --event-gain-label: #f05f59;

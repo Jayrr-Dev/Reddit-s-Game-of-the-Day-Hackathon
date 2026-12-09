@@ -99,6 +99,56 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.table-location--waves {
+  display: grid;
+  max-width: min(45cqw, 360px, max(64px, calc(100cqw - 252px)));
+  justify-items: center;
+  overflow: visible;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.table-wave-dots {
+  display: grid;
+  place-items: center;
+  min-width: 28px;
+  min-height: 20px;
+  max-width: 100%;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  cursor: help;
+}
+.table-wave-dots:focus-visible { outline: 1px solid var(--gold-light); }
+
+.table-wave-track {
+  display: block;
+  max-width: 100%;
+  overflow: visible;
+}
+
+
+.table-wave-diamond {
+  --wave-color: #d3a85a;
+  stroke: var(--wave-color);
+  stroke-width: 1;
+  fill: var(--walnut);
+}
+
+.table-wave-diamond[data-difficulty="hard"] { --wave-color: #f18b72; }
+.table-wave-diamond[data-difficulty="very-hard"] { --wave-color: #cb4153; }
+.table-wave-diamond[data-difficulty="boss"] { --wave-color: #b98aef; }
+
+.table-wave-diamond[data-wave-state="complete"] {
+  fill: var(--wave-color);
+}
+
+.table-wave-diamond[data-wave-state="current"] {
+  stroke: color-mix(in srgb, var(--wave-color), white 55%);
+  fill: color-mix(in srgb, var(--wave-color), white 22%);
+  filter: drop-shadow(0 0 2px var(--wave-color));
+}
 /* Let the scene show through the arch cut into the header artwork. */
 .table-field-frame { --table-header-height: 32px; }
 .table-field-frame > .table-header {
@@ -246,6 +296,19 @@
   width: 20px;
   height: 20px;
 }
+@container duel (max-width: 420px) {
+  .table-field-frame > .table-header--waves {
+    grid-template-columns: minmax(0, 1fr) max-content;
+  }
+  .table-header--waves .table-location--waves {
+    position: absolute;
+    top: calc(100% - 3px);
+    left: 50%;
+    translate: -50% 0;
+    width: max-content;
+    max-width: min(56cqw, 160px);
+  }
+}
 .dueling-table [data-card-size]:disabled {
   opacity: 0.86;
   filter: saturate(0.38) brightness(0.65);
@@ -259,7 +322,7 @@
   inset: 0;
   background: var(--move-art) center / cover;
 }
-.dueling-table [data-move='backStep'] { --move-art: url('../../../assets/table/back-step.webp'); }
+.dueling-table [data-move='backStep'] { --move-art: url('../../../assets/table/back-step-clean.webp'); }
 .dueling-table [data-move='charge'] { --move-art: url('../../../assets/table/charge.webp'); }
 .dueling-table [data-move] .movement-direction {
   position: absolute;
@@ -543,6 +606,22 @@
     padding-inline: 4px;
     white-space: normal;
   }
+  .table-location--waves {
+    max-width: min(39cqw, max(64px, calc(100cqw - 244px)));
+  }
+}
+@container duel (max-width: 420px) {
+  .table-field-frame > .table-header--waves {
+    grid-template-columns: minmax(0, 1fr) max-content;
+  }
+  .table-header--waves .table-location--waves {
+    position: absolute;
+    top: calc(100% - 3px);
+    left: 50%;
+    translate: -50% 0;
+    width: max-content;
+    max-width: min(56cqw, 160px);
+  }
 }
 .dueling-table [data-card-size]:disabled {
   opacity: 1;
@@ -687,14 +766,38 @@
   0%,100% { opacity:0; }
   50% { opacity:.30; }
 }
+.table-player-health-forecast {
+  position:absolute; inset-block:0;
+  background:color-mix(in srgb,var(--color-heal) 65%,var(--health-track));
+  border-inline-end:1px solid var(--color-heal);
+}
+.table-player-health-forecast[data-recovery='nextTurn'] {
+  background:repeating-linear-gradient(135deg,var(--color-heal) 0 2px,color-mix(in srgb,var(--color-heal) 39%,var(--health-track)) 2px 5px);
+}
+.table-player-recovery-label {
+  position:absolute; z-index:2; inset:auto 0 calc(100% + 2px) auto;
+  color:var(--color-heal); white-space:nowrap; pointer-events:none;
+  font:800 clamp(.59rem,1.7cqw,.72rem)/1.05 var(--font-body);
+  text-shadow:0 1px 2px #000,0 0 3px #000;
+}
+@container duel (max-width: 650px) {
+  .table-player-recovery-label { inset-block-end:calc(100% + 13px); }
+}
+.table-player-health-fill[data-heal-fill] {
+  animation:table-health-reveal-fill var(--heal-fill-duration) linear var(--heal-hold) both;
+}
 .table-player-health-heal {
   position:absolute; inset-block:0;
-  background:linear-gradient(#b4ee9a,#63b766 60%,#397343);
-  animation:table-health-heal-fill 1050ms ease-out both;
+  background:linear-gradient(color-mix(in srgb, var(--color-heal) 64%, white),var(--color-heal) 55%,color-mix(in srgb, var(--color-heal) 69%, black));
+  animation:table-health-consume-preview var(--heal-fill-duration) linear var(--heal-hold) both;
 }
-@keyframes table-health-heal-fill {
-  0%, 14% { clip-path: inset(0); }
-  100% { clip-path: inset(0 0 0 100%); }
+@keyframes table-health-reveal-fill {
+  from { clip-path:inset(0 var(--heal-clip-start) 0 0); }
+  to { clip-path:inset(0); }
+}
+@keyframes table-health-consume-preview {
+  from { clip-path:inset(0); }
+  to { clip-path:inset(0 0 0 100%); }
 }
 .table-player-health-guard {
   position:absolute; inset:0 auto auto 0; height:52%;
@@ -822,6 +925,7 @@
 @media (prefers-reduced-motion:reduce) {
   .table-player-health-trail { transition:none; }
   .table-player-health-heal { display:none; }
+  .table-player-health-fill[data-heal-fill] { animation:none; }
   .table-player-health[data-low-health] .table-player-health-fill::after { animation:none; }
   .table-player-health::before { animation:none !important; }
   .table-player-health:is([data-low-health],[data-lethal])::before { opacity:.45; }

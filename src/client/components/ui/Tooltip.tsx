@@ -31,7 +31,7 @@ import { createPortal } from 'react-dom';
 import { Glyph } from './Glyph';
 import { RichText, type BoostedNumber } from './RichText';
 import { lookOfTerm } from '../../content/glossaryLooks';
-import { isCurseKeyword } from '../../../shared/game/describe';
+import { statusTooltipCategory, type StatusTooltipCategory } from '../../../shared/game/describe';
 import type { Look } from '../../content/visuals';
 import {
   placeFloating,
@@ -74,6 +74,12 @@ const TITLE_SIZE: Record<TooltipSize, string> = { default: 'text-xs', medium: 't
 
 // --- CONSTANTS ---
 /** Hover delay before showing with a mouse (ms). */
+const CATEGORY_TONE: Record<StatusTooltipCategory, string> = {
+  'Stacking Buff': 'text-[#8ab9ff]',
+  'Elemental': 'text-amber-300',
+  'Status Effect': 'text-ink-muted',
+  'Curse': 'uppercase text-blood',
+};
 const HOVER_DELAY_MS = 150;
 /** How long a finger must rest on the trigger to show it (ms). */
 const LONG_PRESS_MS = 400;
@@ -181,6 +187,7 @@ const TooltipLabel = ({
     };
   }, [content.title, fitToViewport, gap, placement.size, triggerRef]);
   const position = measured ?? placement;
+  const category = statusTooltipCategory(content.title);
   return <div
     ref={popoverRef}
     role={content.action ? 'dialog' : 'tooltip'}
@@ -213,8 +220,7 @@ const TooltipLabel = ({
         </div>
       )}
       {content.flavor && <p className={`mt-1 italic leading-snug ${content.flavorTone === 'gold' ? 'godly-flavor' : 'text-ink-muted'} ${placement.size === 'large' ? 'text-base' : placement.size === 'medium' ? 'text-sm' : 'text-[11px]'}`} data-tooltip-flavor>{content.flavor}</p>}
-      {/* CURSE TAG: a curse keyword is marked Curse, in red, at the bottom right */}
-      {isCurseKeyword(content.title) && <p className="mt-0.5 text-right text-[10px] font-bold uppercase tracking-wide text-blood">Curse</p>}
+      {category && <p data-tooltip-category className={"mt-1 text-right text-[10px] font-bold tracking-wide " + CATEGORY_TONE[category]}>{category}</p>}
       {content.action && <button type="button" className="mt-2 min-h-8 w-full rounded border border-edge bg-surface px-2 text-xs font-bold text-ink hover:text-accent focus-visible:outline focus-visible:outline-accent"
         onClick={content.action.onSelect}>{content.action.label}</button>}
       </div>

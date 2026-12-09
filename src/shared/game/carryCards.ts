@@ -38,7 +38,7 @@ export function seededAdminCarryCards(): CarryCards {
   }));
 }
 
-/** Import admin samples and earned visit cards without replacing normal Hell Coffin slots or reissuing trashed grants. */
+/** Import admin samples and earned visit cards without replacing normal Coffin slots or reissuing trashed grants. */
 export function grantAdminAlbumCards(owned: CarryCards, visit?: CarryCards): CarryCards {
   const originals = visit ?? seededAdminCarryCards();
   const alreadyOwned = new Set(availableCarryCards(owned).map(card => card.cardId));
@@ -55,7 +55,7 @@ export function grantAdminAlbumCards(owned: CarryCards, visit?: CarryCards): Car
 }
 
 export function carrySourceLabel(source: CarryCard['source']): string {
-  return source === 'hex-box' ? 'Hex Box' : source === 'shop' ? 'Shop' : source === 'test' ? 'Admin test' : source === 'pandora' ? 'Pandora' : source === 'curio' ? 'Curio' : source === 'grant' ? 'Hell Coffin' : 'From Hell';
+  return source === 'hex-box' ? 'Hex Box' : source === 'shop' ? 'Shop' : source === 'test' ? 'Admin test' : source === 'pandora' ? 'Pandora' : source === 'curio' ? 'Curio' : source === 'grant' ? 'Coffin' : 'From Hell';
 }
 
 export const isShopStockKey = (value: unknown): value is string => typeof value === 'string' &&
@@ -94,7 +94,7 @@ export function appendCarriedCards(starter: readonly CardId[], carried: readonly
   return deck;
 }
 
-/** Map run deck positions to the selected Hell Coffin slot, tracking all permanent origins in new runs. */
+/** Map run deck positions to the selected Coffin slot, tracking all permanent origins in new runs. */
 export function albumUtilitySlotsFor(starter: readonly CardId[], carried: readonly CardId[], all = false): Record<number, number> | undefined {
   let deck = [...starter];
   const slots: Record<number, number> = {};
@@ -147,7 +147,7 @@ export function readCarryCards(value: unknown, onUnread?: (id: string, row: unkn
   return cards;
 }
 
-/** Keep historical receipts intact; only in-limit copies appear in the usable Hell Coffin. */
+/** Keep historical receipts intact; only in-limit copies appear in the usable Coffin. */
 export function availableCarryCards(owned?: CarryCards): CarryCard[] {
   const counts = new Map<CardId, number>();
   return Object.values(owned ?? {}).flatMap(card => {

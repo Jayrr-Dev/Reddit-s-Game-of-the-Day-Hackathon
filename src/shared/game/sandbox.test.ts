@@ -28,7 +28,7 @@ void test('admin training adds a fresh hand copy without changing the draw or or
 
 import { FEATURES } from './features.ts';
 import { trainingTurnDamage } from './combatHistory.ts';
-import { characterBonuses, createCharacter } from './character.ts';
+import { buildStats, CURRENT_TRAIT_BOARD, characterBonuses, createCharacter } from './character.ts';
 import { canPush, cellsOf, combatRowOf, fallBack, isAnchored, sizeOf } from './battlefield.ts';
 import {
   SANDBOX_SCENARIOS,
@@ -100,9 +100,10 @@ void test('training spends energy, blocks unaffordable cards, and refills on a n
 
 void test('practice starts every selected deck or scenario with its saved traits and bonus health', () => {
   const { traits } = createCharacter();
-  const trained = { ...traits, vigor: 3, endurance: 32 };
-  // Training always uses the balanced trait board.
-  const expectedHp = characterBonuses(trained, undefined, undefined, false, false, false, 0, false, false, false, true).maxHp;
+  const trained = { ...traits, vigor: 18, endurance: 32 };
+  // Training always uses the current trait board, including Vigor's relocated HP.
+  const expectedHp = buildStats({ traits: trained, ...CURRENT_TRAIT_BOARD }).maxHp;
+  assert.ok(expectedHp > SANDBOX_HP);
   assert.equal(createSandbox(7).player.hp, SANDBOX_HP);
   for (const fight of [createSandbox(7, 'all', trained), createSandboxWith(7, ['archer'], true, 'fire', trained)]) {
     assert.deepEqual(fight.player.traits, trained);

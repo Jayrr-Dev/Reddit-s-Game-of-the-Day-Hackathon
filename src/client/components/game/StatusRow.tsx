@@ -11,7 +11,7 @@ import { ironMightPercent } from '../../../shared/game/winterfallStag';
 // still collapse into +N if their corner HUD runs out of space.
 // ===================================================================
 
-import { useHexClimb } from '../../lib/hexClimb';
+import { useCurseClimb } from '../../lib/curseClimb';
 import {
   useCallback,
   useEffect,
@@ -35,6 +35,7 @@ import {
   PASSIVE_INFO,
   describeStackedStatus,
   STATUS_INFO,
+  parryDescription,
   rowLabel,
 } from '../../../shared/game/describe';
 import {
@@ -252,7 +253,7 @@ const afflictionChipOf = (id: StatusId, stacks: number, target: Combatant, sourc
     }
     case 'shock': {
       const { damage, boostedNumber } = incoming(stacks * SHOCK_BURST_FACTOR);
-      return { shockCharge: SHOCK_PRIMED, description: `Burst: ${damage} damage\n${target.shockHits ?? 0}/3 hits or Shock applied this turn\nOn burst, removes half its stacks\nOn burst, sets off all other Shocks${isPlayer && target.shockShedOnMove ? '\nMoving removes **1** Shock stack.' : ''}`, boostedNumber };
+      return { shockCharge: SHOCK_PRIMED, description: `Burst: ${damage} damage\n${target.shockHits ?? 0}/3 attacks or Shock applications this turn\nOn burst, removes half its stacks\nOn burst, sets off all other Shocks${isPlayer && target.shockShedOnMove ? '\nMoving removes **1** Shock stack.' : ''}`, boostedNumber };
     }
     case 'frost': {
       const { damage, boostedNumber } = afflictionDamageLine(source, 3, from => frostShatterDamage(stacks, from));
@@ -431,6 +432,8 @@ const statusChipsOf = (
           ? `Cannot use Buff cards or buff moves for ${total} more ${total === 1 ? 'turn' : 'turns'}.`
           : id === 'cloak'
           ? untargetableDescription(total)
+          : id === 'parry'
+          ? parryDescription(String(total), (owner === 'player' ? combatant : source)?.parryDecay ?? false)
           : [id === 'momentum' ? momentumDescriptionOf(combatant) : STATUS_INFO[id].description, !handModifier && owner === 'player' && once === total ? 'Expires after your next card.' : id === 'momentum' ? '' : durationText].filter(Boolean).join('\n'),
       ...(id in STATUS_INFO && { flavor: STATUS_INFO[id].flavor }),
       ...afflictionChipOf(id, total, combatant, source, owner === 'player'),
@@ -654,12 +657,11 @@ export const EnemyStatuses = ({
   children: ReactNode;
 }) => {
   const splashed = useShockSplash(combatant);
-  // Doom's swarm climbs the Hex chip banshee by banshee (lib/hexClimb).
-  const climb = useHexClimb(combatant.uid);
-  const shownUnit = climb === undefined ? combatant : { ...combatant, statuses: { ...combatant.statuses, hex: climb } };
+  const climb = useCurseClimb(combatant.uid);
+  const shownUnit = climb === undefined ? combatant : { ...combatant, ...climb };
   const chips = [
     ...passiveChipsOf(passives, combatant),
-    ...disruptChipOf(combatant),
+    ...disruptChipOf(shownUnit),
     ...((combatant.stunTurns ?? 0) > 0 ? [{ key: 'stun' as const, ...INTENT_LOOK.stun, isDebuff: true,
       text: String(combatant.stunTurns), title: `Stun ${combatant.stunTurns}`, description: 'Skips its next turn.' }] : []),
     ...(combatant.summonTaunt ? [{ key: 'taunt' as const, glyph: 'taunt' as const, toneClass: 'text-hp',

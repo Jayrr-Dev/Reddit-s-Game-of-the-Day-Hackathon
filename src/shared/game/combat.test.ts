@@ -1,3 +1,4 @@
+import { curseCounterFrames } from './cursePlayback.ts';
 // ===================================================================
 // COMBAT ENGINE TESTS
 // ===================================================================
@@ -888,6 +889,41 @@ void test('Shock applications and individual hits share the same three-event cou
   assert.equal(repeated.heroes[0]!.shockBursts, 1);
   assert.equal(repeated.heroes[0]!.shockHits, 1, 'Magic starts the next count');
   assert.equal(repeated.heroes[0]!.shockDamageTaken, 7 * SHOCK_BURST_FACTOR);
+});
+
+void test('Shock applications and landed attacks each count once in updated fights', () => {
+  const fight = fightWith(['staticCharge', 'twinDaggers', 'manaDart']);
+  const target = fight.heroes[0]!;
+  const charged = {
+    ...fight,
+    player: { ...fight.player, shockPerAttack: true as const },
+    energy: 9,
+    heroes: [{ ...target, hp: 500, maxHp: 500, statuses: { ...target.statuses, shock: 2 } }],
+  };
+  const applied = playCard(withHand(charged, ['staticCharge']), 0, target.uid);
+  assert.equal(applied.heroes[0]!.shockHits, 1);
+  const attacked = playCard(withHand(applied, ['twinDaggers']), 0, target.uid);
+  assert.equal(attacked.heroes[0]!.shockHits, 2, 'both dagger hits count as one attack');
+  assert.equal(attacked.heroes[0]!.shockBursts ?? 0, 0);
+  const repeated = playCard(withHand(attacked, ['manaDart']), 0, target.uid);
+  assert.equal(repeated.heroes[0]!.shockBursts, 1);
+  assert.equal(repeated.heroes[0]!.statuses.shock, 3);
+});
+
+void test('a multi-hit enemy attack advances the updated Shock counter once', () => {
+  const start = griffonFight();
+  const shocked = {
+    ...start,
+    player: {
+      ...start.player,
+      shockPerAttack: true as const,
+      statuses: { ...start.player.statuses, shock: 6 },
+    },
+  };
+  const sliced = endTurnSteps(shocked).find((step) => step.actorUid === griffonOf(start).uid)!.state;
+  assert.equal(sliced.player.shockHits, 1);
+  assert.equal(sliced.player.statuses.shock, 6);
+  assert.equal(sliced.player.shockBursts ?? 0, 0);
 });
 
 void test('a hero shocked by the villain: four melee hits', () => {
@@ -2726,7 +2762,7 @@ void test('Curse cards use controlled effects instead of direct damage', () => {
 
 void test('each status reads as its name and number, one per line', () => {
   assert.deepEqual(describeCard('sneer'), ['Guard 5', 'Weaken 2', 'Push 1']);
-  assert.deepEqual(describeCard('beckon'), ['Pull 2', 'Weaken 1', 'Hex 1']);
+  assert.deepEqual(describeCard('beckon'), ['Pull 2', 'Weaken 1']);
   assert.ok(describeCard('hurlAside').includes('Knockback 1'));
   assert.deepEqual(describeCard('forcePull'), ['Hex 2', 'Pull 2']);
   assert.deepEqual(describeCard('forcePush'), ['Knockback 2', 'Hex 2']);
@@ -3528,6 +3564,7 @@ void test('a card hit for 0 (all Armor) lays none of its on-hit effects', () => 
 
 void test('Doom casts 33 random curses without bursting Hex for existing curses', () => {
   const doom = getCard('doom');
+  assert.equal(targetRuleOf('doom'), 'any', 'the interface must ask for an enemy');
   assert.equal(doom.rarity, 'legendary');
   assert.equal(doom.cost, 3);
   assert.deepEqual(doom.effects, [{ kind: 'randomCurses', target: 'one', amount: 33 }]);
@@ -3548,6 +3585,30 @@ void test('Doom casts 33 random curses without bursting Hex for existing curses'
   const oneBurst = playCard({ ...opening, heroes: [shielded] }, 0, target.uid).heroes[0]!;
   assert.equal(oneBurst.invincibleBlocks, 1);
   assert.equal(oneBurst.statuses.invincible, 9);
+});
+
+void test('Doom exposes each of its 33 real curse-roll snapshots without changing the outcome', () => {
+  const state = fightWith(['doom']);
+  const target = { ...state.heroes[0]!, hp: 9999, maxHp: 9999, disruptedOutput: 1,
+    statuses: { ...state.heroes[0]!.statuses, hex: 1, enfeeble: 1, vex: 1, pin: 1, weaken: 1, malaise: 1 } };
+  const opening = { ...state, heroes: [target] };
+  const rolls: (typeof state.heroes)[number][] = [];
+  const result = playCard(opening, 0, target.uid, undefined, undefined, unit => rolls.push(unit));
+  assert.equal(rolls.length, 33);
+  assert.deepEqual(result, playCard(opening, 0, target.uid));
+  const curseTotal = (unit: Pick<(typeof rolls)[number], 'statuses' | 'disruptedOutput'>) =>
+    unit.statuses.hex + unit.statuses.enfeeble + unit.statuses.vex + unit.statuses.pin +
+    unit.statuses.weaken + unit.statuses.malaise + (unit.disruptedOutput ?? 0);
+  let before = curseTotal(target);
+  let increments = 0;
+  for (const unit of curseCounterFrames(opening.heroes, rolls)) {
+    const after = curseTotal(unit);
+    assert.ok(after === before || after === before + 1);
+    if (after > before) increments++;
+    before = after;
+  }
+  assert.ok(increments > 12);
+  assert.equal(before, curseTotal(result.heroes[0]!));
 });
 
 void test('Doom treats Pin as a curse, so curse bonuses raise its Pin rolls', () => {

@@ -124,7 +124,7 @@ export function isCityBuildingRoom(battle: AreaBattle | undefined, room: number 
 
 // --- STREET SIDE FIGHTS ---
 /** Seed fields the guard needs; matches AreaBranchSeed. */
-type GuardSeed = { dailyKey: string; stop: number; attempt: number; version?: number | undefined; rulesVersion?: number | undefined };
+type GuardSeed = { dailyKey: string; stop: number; attempt: number; version?: number | undefined; rulesVersion?: number | undefined; shortTrials?: boolean | undefined };
 
 /**
  * The side fight guarding one street Curio, or undefined when the room is open.
@@ -140,7 +140,7 @@ export function cityStreetGuard(site: AreaSite, battles: readonly AreaBattle[], 
   // A building lane keeps the same guard draw; it just answers to the building's room number.
   if (room !== (battles[battleIndex]?.buildings?.[guarded] ?? guarded)) return undefined;
   const version = seed.rulesVersion ?? seed.version ?? 0;
-  return sideFight(seed.stop, version, rng + 7, () => buildBranchSkirmish(rng, seed.stop, room, true, false), true);
+  return sideFight(seed.stop, version, rng + 7, () => buildBranchSkirmish(rng, seed.stop, room, true, false), true, seed.shortTrials);
 }
 
 // --- TYPES ---

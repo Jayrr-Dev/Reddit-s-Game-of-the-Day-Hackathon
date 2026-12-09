@@ -35,7 +35,8 @@ void test('solo Tyrell rotates through eight moves, with Parry from Riposte, Mea
     const attacking = name !== TYRELL_MOVES.block && name !== TYRELL_MOVES.measuredRetreat;
     const parryGain = directParry + (attacking && ++attacks % 3 === 0 ? 1 : 0);
     assert.equal(next.heroes[0]!.tyrellAttackProgress ?? 0, attacks % 3, name);
-    assert.equal(next.heroes[0]!.statuses.parry - fight.heroes[0]!.statuses.parry, parryGain, name);
+    const beforeAttack = Math.max(0, fight.heroes[0]!.statuses.parry - (fight.player.parryDecay ? 1 : 0));
+    assert.equal(next.heroes[0]!.statuses.parry, beforeAttack + parryGain, name);
     if (name === TYRELL_MOVES.measuredRetreat) {
       assert.equal(next.heroes[0]!.row, 'back');
       assert.equal(next.player.hp, fight.player.hp);

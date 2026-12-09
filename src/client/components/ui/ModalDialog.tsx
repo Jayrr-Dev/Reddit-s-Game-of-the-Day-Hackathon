@@ -61,7 +61,7 @@ export const ModalDialog = ({ title, subtitle, header, children, actions, onDism
       // pointer-events-auto: a modal opened from a click-through HUD row (pointer-events:none, like the
       // player status row) would otherwise inherit it, ignore every click and lock the screen.
       className={MODAL_DIALOG_CLASSES.replace(WIDTH_CLASS, widthClass) + ' pointer-events-auto open:flex open:flex-col'}
-      onCancel={event => { event.preventDefault(); onDismiss(); }}
+      onCancel={event => { event.preventDefault(); event.stopPropagation(); onDismiss(); }}
       onClick={event => { if (event.target === event.currentTarget) onDismiss(); }}
     >
       <FantasyOrnament />

@@ -10,7 +10,7 @@ const EXTRA_LOOKS: Readonly<Record<string, Look>> = {
   Trigger: { glyph: 'hourglass', toneClass: 'text-ink' },
   HP: { glyph: 'heart', toneClass: 'text-hp' },
   Repair: { glyph: 'hourglass', toneClass: 'text-heal' },
-  Target: { glyph: 'targeting', toneClass: 'text-ink' },
+  Target: { glyph: 'targetReticle', toneClass: 'text-ink' },
   Hit: { glyph: 'ruleX', toneClass: 'text-ink' },
   Energy: { glyph: 'bolt', toneClass: 'text-energy' },
   Strained: STATUS_LOOK.strained,

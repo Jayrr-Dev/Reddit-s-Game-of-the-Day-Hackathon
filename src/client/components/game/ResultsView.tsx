@@ -25,6 +25,7 @@ import { CommentScoreButton } from './CommentScoreButton';
 // --- TYPES ---
 export type ResultsViewProps = {
   stats: RunStats;
+  daily?: boolean;
   /** Gold and deck totals read from the run; left out where the caller has no run. */
   spoils?: RunSpoils;
   conquered?: boolean;
@@ -80,6 +81,7 @@ const StatPage = ({ page }: { page: ResultsStatPage }) => (
 /** Renders the end-of-run screen as stat pages, then the score and actions. */
 export const ResultsView = ({
   stats,
+  daily = false,
   spoils,
   conquered,
   stashRetreat,
@@ -95,7 +97,7 @@ export const ResultsView = ({
   const note = submissionNote(submission);
   const [selection, setSelection] = useState<CardId | null>();
   const [pageIndex, setPageIndex] = useState(0);
-  const offer = selection === undefined && submission.status === 'saved' ? submission.result.bossRecovery : undefined;
+  const offer = !daily && selection === undefined && submission.status === 'saved' ? submission.result.bossRecovery : undefined;
   const awaitingOffer = (mayRecover || showHellReturn || stashRetreat) && (submission.status === 'idle' || submission.status === 'saving');
 
   if (offer) return <BossRecoveryPicker offer={offer} onResolve={setSelection} />;
@@ -113,9 +115,9 @@ export const ResultsView = ({
       <ProgressiveImg src={hellFallArt} alt="" className="hell-return-art" />
       <div className="hell-return-content results-content" key={pageIndex}>
         <header>
-          <p className="results-kicker" id="results-title">{runTitle(conquered, stashRetreat)}</p>
+          <p className="results-kicker" id="results-title">{daily ? 'Daily Run results' : runTitle(conquered, stashRetreat)}</p>
           <h1>{statPage?.title ?? 'Final Score'}</h1>
-          {!statPage && conquered && <p>The three Archangels were defeated. Wraith was sealed.</p>}
+          {!daily && !statPage && conquered && <p>The three Archangels were defeated. Wraith was sealed.</p>}
         </header>
         {statPage ? <StatPage page={statPage} /> : <>
           <FinalScore score={computeScore(stats)} />
@@ -123,9 +125,9 @@ export const ResultsView = ({
           <RingUnlockNotice slots={ringDrops} />
           {stashRetreat && submission.status === 'saved' && <p role="status">Double Stash room next Story run.</p>}
           {submission.status === 'saved' && !!submission.result.sealedHexCards?.length && <p role="status">
-            The Hex Box returned {submission.result.sealedHexCards.map(card => getCard(card).name).join(', ')} to your Hell Coffin.
+            The Hex Box returned {submission.result.sealedHexCards.map(card => getCard(card).name).join(', ')} to your Coffin.
           </p>}
-          {selection && <p role="status">{getCard(selection).name} was added to your Hell Coffin.</p>}
+          {selection && <p role="status">{getCard(selection).name} was added to your Coffin.</p>}
         </>}
         <PageDots count={pageCount} current={pageIndex} />
         {statPage ? <div className="hell-return-actions">
@@ -133,10 +135,10 @@ export const ResultsView = ({
         </div> : <>
           {showActions && <div className="results-actions">
             {(mayRecover || showHellReturn || stashRetreat) && submission.status === 'error' && <Button variant="menuPrimary" onClick={onRetrySave}>Retry saving run</Button>}
-            <Button variant="menuPrimary" onClick={onPlayAgain}>Start new story run</Button>
+            <Button variant="menuPrimary" onClick={onPlayAgain}>{daily ? 'Start new Daily Run' : 'Start new story run'}</Button>
             <Button variant="menu" onClick={onBackToMenu}>Main menu</Button>
           </div>}
-          {submission.status === 'saved' && submission.result.bestScoreToday !== null && <CommentScoreButton board="story" />}
+          {submission.status === 'saved' && submission.result.bestScoreToday !== null && <CommentScoreButton board={daily ? 'dailyRun' : 'story'} />}
           {entries.length > 0 && (
             <details className="results-board">
               <summary>Today's leaderboard</summary>
